@@ -2,6 +2,8 @@
 // GET  → clé publique des avis (créée la première fois, gardée dans panier_vapid, jamais montrée à personne).
 // POST {avis} → appelée par panier_signaler (règlement du magasin). POST {absence} → absence_signaler (27 nov.). POST {id, eleve} → avis à l'élève.
 // POST {id} → appelée par panier_envoyer : avertit les appareils de l'enseignant du panier (une seule fois, panier de moins de 2 min).
+// POST {id, rappel} → appelée chaque minute par panier_rappels (pg_cron, outils/magasin-rappel.sql, 28 nov.) : panier en attente depuis 5 min → rappel à l'enseignant
+//   (une seule fois : panier_rappels met rappel = true avant l'appel). Aucun avis à l'enseignant après l'approbation.
 // À déployer dans Supabase → Edge Functions (nom : panier-avis, « Verify JWT » désactivé).
 import * as webpush from "jsr:@negrel/webpush";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
       const raw = new Uint8Array(await crypto.subtle.exportKey("raw", (k as CryptoKeyPair).publicKey));
       return json({ cle: btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") });
     }
-    const { id, eleve, avis, comptoir, absence, boite } = await req.json();
+    const { id, eleve, avis, comptoir, absence, boite, pret, rappel } = await req.json();
     if (boite) {   /* 27 nov. (Loi 25) : la boîte remplace ntfy.sh; demandes d'accès, propositions, signalements et pannes → cellulaire des administrateurs */
       const { data: m } = await sb.from("boite").select("*").eq("id", boite).maybeSingle();
       if (!m || Date.now() - new Date(m.t).getTime() > 120000) return json({ ok: false });
@@ -84,6 +86,22 @@ Deno.serve(async (req) => {
       return json({ ok: true, n: await envoyer([a.ens, ...(a.profs || [])], msg, k) });
     }
     const { data: p } = await sb.from("panier").select("*").eq("id", id).maybeSingle();
+    if (rappel) {   /* 28 nov. (Jeremy : « une commande demandée depuis 5 min sans acceptation devrait envoyer un rappel ») : même étiquette que l'avis d'origine, qu'il remplace */
+      const age = p ? Date.now() - new Date(p.t).getTime() : 0;
+      if (!p || p.etat !== "attente" || age > 7200000) return json({ ok: false });
+      const msg = JSON.stringify({ title: `Rappel : L'élève ${p.code} attend ton approbation`, code: p.code,   /* prénom remis par sw.js, comme l'avis d'origine */
+        body: `Commande envoyée il y a ${Math.round(age / 60000)} min · ${(p.items || []).length} article(s)`, url: "/magasin.html?mode=prof", tag: "panier-" + p.id });
+      return json({ ok: true, n: await envoyer(p.avis_a ? [p.avis_a] : [p.ens, ...(p.profs || [])], msg, k) });   /* 28 nov. : enseignant choisi par l'élève (avis_a) */
+    }
+    if (pret) {   /* 28 nov. (Jeremy) : le magasinier a placé la commande dans une boîte de l'étagère (1 à 4) ou au comptoir */
+      if (!p || !p.abo || p.avise_pret || p.etat !== "remis" || !p.lieu || Date.now() - new Date(p.t_remis).getTime() > 120000) return json({ ok: false });
+      await sb.from("panier").update({ avise_pret: true }).eq("id", id);
+      const app = await webpush.ApplicationServer.new({ contactInformation: "https://metierplus.app", vapidKeys: k });
+      const c = p.lieu === "comptoir";
+      const msg = JSON.stringify({ title: c ? "Commande prête · au comptoir" : `Commande prête · boîte ${p.lieu}`, body: c ? "Va la chercher au comptoir du magasin." : `Elle t'attend sur l'étagère du magasin, boîte ${p.lieu}.`, url: "/magasin.html", tag: "panier-pret-" + p.code });   /* même étiquette par élève : les commandes réunies ne donnent qu'une notification */
+      try { await app.subscribe(p.abo).pushTextMessage(msg, {}); } catch (_) { /* appareil désabonné */ }
+      return json({ ok: true });
+    }
     if (eleve) {   /* avis à l'élève : son enseignant vient de décider (une seule fois) */
       if (!p || !p.abo || p.avise_eleve || !["approuve", "refuse"].includes(p.etat)) return json({ ok: false });
       await sb.from("panier").update({ avise_eleve: true }).eq("id", id);
@@ -101,6 +119,6 @@ Deno.serve(async (req) => {
       body: items.slice(0, 5).map((i) => `${i.q || 1} × ${i.nom || "?"}`).join(", ") + (items.length > 5 ? "…" : ""),
       url: "/magasin.html?mode=prof", tag: "panier-" + p.id,
     });
-    return json({ ok: true, n: await envoyer([p.ens, ...(p.profs || [])], msg, k) });
+    return json({ ok: true, n: await envoyer(p.avis_a ? [p.avis_a] : [p.ens, ...(p.profs || [])], msg, k) });   /* 28 nov. : enseignant choisi par l'élève (avis_a) */
   } catch (e) { return json({ ok: false, err: String(e) }, 500); }
 });

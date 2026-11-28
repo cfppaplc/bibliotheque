@@ -50,6 +50,10 @@ h1{font-size:1.5rem;margin:6px 0 4px}.sous{color:var(--doux);margin:0 0 16px}
 .barre .sp{flex:1}.barre b{font-size:1.05rem}
 .vide{color:var(--doux);text-align:center;padding:24px}
 .etat{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.8rem;font-weight:700}
+.lieux{margin-top:14px;padding:14px;border-radius:14px;background:#E9F6EF}.lieux>b{display:block;font-size:1.15rem;margin-bottom:10px}.lieux-b{display:grid;grid-template-columns:repeat(4,1fr) 1.4fr;gap:10px}.lieux-b .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:96px;gap:2px;width:auto}.lieux-b .boite span{font-size:.9rem;font-weight:600}.lieux-b .boite b{font-size:2.2rem;line-height:1}.lieux-b small{font-size:.75rem;font-weight:500;opacity:.85}.lieux-b .comptoir b{font-size:1.1rem}@media(max-width:620px){.lieux-b{grid-template-columns:repeat(4,1fr)}.lieux-b .comptoir{grid-column:1/-1;min-height:60px}}
+.btn.pris{width:100%;min-height:60px;font-size:1.15rem}
+.etag{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.etag>div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--ligne);border-radius:12px;background:var(--carte)}.etag>div.occ{background:#E9F6EF;border-color:#BFE3CF}.etag>div>b{font-size:1rem}.etag .btn{min-height:40px;margin-top:4px}@media(max-width:620px){.etag{grid-template-columns:repeat(2,1fr)}}
+.boiteE{margin:0 18px 14px;padding:10px 14px;border-radius:12px;background:#E9F6EF;color:var(--vert);text-align:center;font-size:1.05rem}.boiteE b{font-size:1.25rem}
 .etat.attente{background:#FFF3D6;color:#8a5a00}.etat.approuve{background:#E9F6EF;color:var(--vert)}.etat.refuse{background:#FBE9E7;color:var(--rouge)}.etat.remis{background:#E8ECF4;color:#3b4a6b}
 
 .cmd{border:1px solid var(--ligne);border-radius:16px;background:var(--carte);margin-bottom:14px;overflow:hidden}
@@ -600,6 +604,10 @@ function barre(){ const n = nbPanier(), b = $("#barre"); b.hidden = !n; if (!n) 
   b.innerHTML = `<b>Panier : ${n} article${n > 1 ? "s" : ""}</b><span class="sp"></span><button class="btn p" id="bVoir">${LS.get("magEdit", "") ? "Voir le panier modifié" : "Voir le panier et envoyer"}</button>`; $("#bVoir").onclick = panier; }
 function panier(){
   const EDIT = LS.get("magEdit", ""), ov = $("#ov"), ids = Object.keys(PANIER).filter(id => CAT.find(a => a.id === id));
+  /* 28 nov. (Jeremy : « jusqu'à 3 enseignants; tannant de recevoir les avis quand on n'est pas à l'horaire ») : l'élève choisit avec qui il est;
+     seul cet enseignant reçoit l'avis et le rappel (les autres voient quand même la commande). Choix retenu pour la journée. */
+  const PROFS = [...new Set([MOI.ens, ...(MOI.profs || [])])].filter(Boolean), QUI = !EDIT && !essai() && PROFS.length > 1;
+  let avec = (() => { const x = LS.get("magAvecQui", null); return x && x.j === jourCle(new Date()) && PROFS.includes(x.id) ? x.id : ""; })();
   ov.hidden = false; document.body.style.overflow = "hidden";
   ov.innerHTML = `<div class="top"><img src="img/metier-plus-blanc.svg" alt=""><b>Mon panier</b><span class="sp"></span><button id="pF">‹ Continuer</button></div><main>
     ${!EDIT && LS.get("magCorrige", null) ? `<div class="corrige"><b>Corrige ton panier selon ton enseignant :</b> ${esc(LS.get("magCorrige", {}).motif || "")}</div>` : ""}
@@ -607,7 +615,7 @@ function panier(){
     ${ids.length && !EDIT ? `<button class="lien vider" id="pVid">Vider le panier</button>` : ""}
     <label for="pNote"><b>Pour quel travail ?</b> <span class="sous">(facultatif : cabine, projet… Aucun nom ni renseignement personnel.)</span></label><textarea id="pNote" maxlength="120">${esc(LS.get("magNote", ""))}</textarea>
     <p class="sous" style="margin-top:12px">Ton enseignant reçoit ton panier sur son cellulaire. Quand il l'approuve, va au comptoir du magasin avec ta carte étudiante.</p>
-    ${!EDIT && etatMag().bientot ? `<p class="fermeN bientotN">Le magasin ferme dans ${etatMag().reste} min. Envoie ton panier maintenant.</p>` : ""}${!EDIT && !etatMag().ouvert && !essai() ? `<p class="fermeN">Le magasin est fermé. Ton panier reste gardé : tu pourras l'envoyer quand il rouvre.</p>` : ""}<p class="err" id="pErr"></p><button class="btn p" id="pEnv" ${ids.length ? "" : "disabled"}>${EDIT ? "Enregistrer les changements" : "Envoyer à mon enseignant"}</button>
+    ${!EDIT && etatMag().bientot ? `<p class="fermeN bientotN">Le magasin ferme dans ${etatMag().reste} min. Envoie ton panier maintenant.</p>` : ""}${!EDIT && !etatMag().ouvert && !essai() ? `<p class="fermeN">Le magasin est fermé. Ton panier reste gardé : tu pourras l'envoyer quand il rouvre.</p>` : ""}${QUI ? `<div class="carte abC" id="pQui" style="margin-top:12px"><div class="abS">Avec qui es-tu ?</div><div class="abP">${PROFS.map(id => `<button data-e="${esc(id)}" class="${avec === id ? "on" : ""}"><span class="av">${esc(nomEns(id).charAt(0))}</span>${esc(nomEns(id))}</button>`).join("")}</div><p class="sous" style="margin:8px 0 0">Seul cet enseignant reçoit l'avis sur son cellulaire.</p></div>` : ""}<p class="err" id="pErr"></p><button class="btn p" id="pEnv" ${ids.length ? "" : "disabled"}>${EDIT ? "Enregistrer les changements" : "Envoyer à mon enseignant"}</button>
     ${EDIT ? `<button class="btn" id="pEdX" style="margin-top:10px">Laisser mon panier comme il était</button>` : ""}</main>`;
   if (EDIT) $("#pEdX").onclick = () => { LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); fermer(); };
   const fermer = () => { ov.hidden = true; document.body.style.overflow = ""; eleveCatalogue(); };
@@ -615,9 +623,11 @@ function panier(){
   if ($("#pVid")) $("#pVid").onclick = e => { const b = e.currentTarget; if (!b.classList.contains("sur")) { b.classList.add("sur"); b.textContent = "Toucher encore pour tout enlever"; setTimeout(() => { if (b.isConnected) { b.classList.remove("sur"); b.textContent = "Vider le panier"; } }, 4000); return; }
     PANIER = {}; sauverPanier(); LS.set("magNote", ""); LS.set("magCorrige", null); fermer(); toast("Panier vidé."); };
   if (!EDIT) majEtat();
+  if (QUI) $("#pQui").querySelectorAll("[data-e]").forEach(b => b.onclick = () => { avec = b.dataset.e; LS.set("magAvecQui", { j:jourCle(new Date()), id:avec }); $("#pQui").querySelectorAll("[data-e]").forEach(x => x.classList.toggle("on", x === b)); $("#pErr").textContent = ""; });
   $("#pF").onclick = fermer; $("#pNote").oninput = e => LS.set("magNote", e.target.value);
   brancherQte($("#pL"), () => { if (!nbPanier()) $("#pEnv").disabled = true; });
-  $("#pEnv").onclick = async () => { const b = $("#pEnv"); if (!EDIT && !etatMag().ouvert && !essai()) { majEtat(); return; } b.dataset.envoi = "1"; b.disabled = true; b.textContent = "Envoi…";
+  $("#pEnv").onclick = async () => { const b = $("#pEnv"); if (!EDIT && !etatMag().ouvert && !essai()) { majEtat(); return; }
+    if (QUI && !avec) { $("#pErr").textContent = "Choisis avec qui tu es avant d'envoyer."; $("#pQui").scrollIntoView({ block:"center", behavior:"smooth" }); return; } b.dataset.envoi = "1"; b.disabled = true; b.textContent = "Envoi…";
     const items = Object.keys(PANIER).map(id => { const a = CAT.find(x => x.id === id); return a && { id, n:a.n, nom:a.nom, q:PANIER[id], r:a.r || "" }; }).filter(Boolean);
     if (EDIT) { try { const r = await rpc("panier_modifier", { p_id:EDIT, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null });   /* 25 nov. : modifier jusqu'à l'approbation */
         if (!r || !r.ok) throw new Error(r && r.err || "refus");
@@ -625,7 +635,9 @@ function panier(){
         LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier modifié."); fermer(); }
       catch(e){ $("#pErr").textContent = "Modification impossible : " + e.message; b.disabled = false; b.textContent = "Enregistrer les changements"; }
       return; }
-    try { const r = await rpc("panier_envoyer", { p_ens:MOI.ens, p_groupe:MOI.groupe, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null, p_prenom:null,   /* 27 nov. (Loi 25) : aucun prénom sur le serveur */ p_profs:MOI.profs && MOI.profs.length ? MOI.profs : null });
+    try { const A = { p_ens:MOI.ens, p_groupe:MOI.groupe, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null, p_prenom:null,   /* 27 nov. (Loi 25) : aucun prénom sur le serveur */ p_profs:MOI.profs && MOI.profs.length ? MOI.profs : null };
+      if (QUI && avec) A.p_avis = avec;   /* 28 nov. : outils/magasin-avis-prof.sql; repli sans p_avis si le serveur ne le connaît pas encore */
+      let r; try { r = await rpc("panier_envoyer", A); } catch(e2){ if (!("p_avis" in A) || !/ 404$/.test(e2.message)) throw e2; delete A.p_avis; r = await rpc("panier_envoyer", A); }
       if (!r || !r.ok) throw new Error(r && r.err || "refus");
       const COR = LS.get("magCorrige", null); let E = LS.get("magEnvois", []); if (COR) E = E.filter(y => y.id !== COR.id); LS.set("magCorrige", null);   /* 26 nov. : le panier corrigé remplace le refusé */
       E.unshift({ id:r.id, t:Date.now(), code:MOI.code, n:items.reduce((s, i) => s + i.q, 0), items:items.map(i => ({ id:i.id, q:i.q })) }); LS.set("magEnvois", E.slice(0, 20)); if (LS.get("magNotifE", false)) aboEleve(r.id).catch(() => {});
@@ -664,12 +676,17 @@ async function suivi(){
 const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · viens chercher ta commande", refuse:"Refusé", remis:"Remis" };
   const cpt = {}; S.forEach(s => { if (s) cpt[s.etat] = (cpt[s.etat] || 0) + 1; });   /* 26 nov. (Jeremy) : paniers envoyés repliés dans une barre */
   const resume = [["approuve", "approuvé"], ["attente", "en attente"], ["refuse", "refusé"], ["remis", "remis"]].filter(([k]) => cpt[k]).map(([k, t]) => `<span class="rp ${k}"><i></i>${cpt[k]} ${t}${cpt[k] > 1 && !/s$/.test(t) ? "s" : ""}</span>`).join("");
-  z.innerHTML = `<details class="mesP"${LS.get("magSuiviOuv", false) ? " open" : ""}><summary><b>Mes paniers envoyés</b>${resume}</summary>` + E.map((x, k) => { const s = S[k] || { etat:"?" };
-    return `<div class="carte suivi ${esc(s.etat)}"><div class="bandeau"><i></i><b>${esc(LBL[s.etat] || "…")}</b><small>${heure(x.t)} · ${x.n} article${x.n > 1 ? "s" : ""}</small></div>${etapes(s.etat)}${s.motif ? `<p class="motif">${esc(s.motif)}</p>` : ""}${s.etat === "refuse" && x.items && x.items.length ? `<div class="act" style="margin:0 14px 12px"><button class="btn p petit" data-cor="${esc(x.id)}">Corriger et renvoyer</button></div>` : ""}
+  z.innerHTML = `<details class="mesP"${LS.get("magSuiviOuv", false) || S.some(s => s && s.etat === "remis" && /^[1-4]$/.test(s.lieu || "") && !s.t_recupere && Date.now() - Date.parse(s.t_remis) < 864e5) ? " open" : ""}><summary><b>Mes paniers envoyés</b>${resume}</summary>` + E.map((x, k) => { const s = S[k] || { etat:"?" };
+    return `<div class="carte suivi ${esc(s.etat)}"><div class="bandeau"><i></i><b>${esc(s.etat === "remis" && s.t_recupere ? "Récupérée" : s.etat === "remis" && s.lieu ? (s.lieu === "comptoir" ? "Prête · au comptoir" : "Prête · boîte " + s.lieu) : LBL[s.etat] || "…")}</b><small>${heure(x.t)} · ${x.n} article${x.n > 1 ? "s" : ""}</small></div>${etapes(s.etat)}${s.motif ? `<p class="motif">${esc(s.motif)}</p>` : ""}${s.etat === "refuse" && x.items && x.items.length ? `<div class="act" style="margin:0 14px 12px"><button class="btn p petit" data-cor="${esc(x.id)}">Corriger et renvoyer</button></div>` : ""}
       ${s.etat === "attente" && x.abo ? `<small class="sous">Tu seras averti sur ce cellulaire dès que ton enseignant répond.</small>` : ""}
       ${s.etat === "attente" ? `<div class="act" style="margin:0 18px 14px;display:flex;gap:8px">${s.items ? `<button class="btn" data-mod="${esc(x.id)}">Modifier</button>` : ""}<button class="btn r" data-ann="${esc(x.id)}">Annuler ce panier</button></div>` : ""}
+      ${s.etat === "remis" && s.lieu && !s.t_recupere && Date.now() - Date.parse(s.t_remis) < 864e5 ? `<p class="boiteE">${s.lieu === "comptoir" ? "Va la chercher au <b>comptoir</b> du magasin." : `Va la chercher sur l'étagère du magasin : <b>boîte ${esc(s.lieu)}</b>`}</p>${s.lieu !== "comptoir" ? `<div class="act" style="margin:0 18px 14px"><button class="btn v pris" data-pris="${esc(x.id)}">J'ai pris ma commande</button></div>` : ""}` : ""}
       ${s.etat === "approuve" ? `<p class="sous" style="text-align:center;margin:0">Donne ton code ${esc(x.code)} au magasinier.</p>` : ""}</div>`; }).join("") + `</details>`;
   z.querySelector("details.mesP").ontoggle = e => LS.set("magSuiviOuv", e.target.open);
+  /* 28 nov. (Jeremy) : l'élève confirme qu'il a vidé sa boîte; le comptoir la voit libre */
+  z.querySelectorAll("[data-pris]").forEach(b => b.onclick = async () => { b.disabled = true;
+    try { if (await rpc("panier_recupere", { p_id:b.dataset.pris, p_code:MOI.code, p_cle:MOI.cle || "" }) !== true) throw new Error("déjà fait"); toast("Merci : la boîte est libre."); suivi(); }
+    catch(e){ toast("Impossible pour l'instant : " + e.message); b.disabled = false; } });
   z.querySelectorAll("[data-mod]").forEach(b => b.onclick = () => { const k = E.findIndex(y => y.id === b.dataset.mod), st = S[k]; if (!st || !st.items) return;
     PANIER = {}; st.items.forEach(i => { PANIER[i.id] = (PANIER[i.id] || 0) + (+i.q || 1); }); sauverPanier(); LS.set("magNote", st.note || ""); LS.set("magEdit", b.dataset.mod); panier(); });
   z.querySelectorAll("[data-cor]").forEach(b => b.onclick = () => { const k = E.findIndex(y => y.id === b.dataset.cor), x = E[k], st = S[k]; if (!x || !x.items) return;   /* 26 nov. (Jeremy) : après un refus, l'élève corrige selon le commentaire */
@@ -679,7 +696,7 @@ const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · vien
       LS.set("magEnvois", LS.get("magEnvois", []).filter(y => y.id !== b.dataset.ann)); if (LS.get("magEdit", "") === b.dataset.ann) LS.set("magEdit", ""); toast("Panier annulé."); suivi(); }
     catch(e){ toast("Annulation impossible : " + e.message); b.disabled = false; } });
   /* changement d'état pendant que la page est ouverte : son + vibration + message */
-  const avant = LS.get("magEtats", {}); S.forEach((st, k) => { if (!st) return; const id = E[k].id; if (avant[id] && avant[id] !== st.etat && (st.etat === "approuve" || st.etat === "refuse")) { bip(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} toast(st.etat === "approuve" ? "Accepté : viens chercher ta commande au comptoir." : "Ton panier est refusé."); } avant[id] = st.etat; }); LS.set("magEtats", avant);
+  const avant = LS.get("magEtats", {}); S.forEach((st, k) => { if (!st) return; const id = E[k].id; if (avant[id] && avant[id] !== st.etat && (st.etat === "approuve" || st.etat === "refuse" || (st.etat === "remis" && st.lieu))) { bip(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} toast(st.etat === "remis" ? (st.lieu === "comptoir" ? "Commande prête : va la chercher au comptoir." : "Commande prête : boîte " + st.lieu + " sur l'étagère.") : st.etat === "approuve" ? "Accepté : viens chercher ta commande au comptoir." : "Ton panier est refusé."); } avant[id] = st.etat; }); LS.set("magEtats", avant);
   if (S.some(s => s && (s.etat === "attente" || s.etat === "approuve"))) suiviT = setTimeout(suivi, 10000);
 }
 
@@ -962,6 +979,7 @@ let titreT = 0; function clignoterTitre(n){ clearInterval(titreT); const t0 = "C
   titreT = setInterval(() => { document.title = k++ % 2 ? t0 : msg; if (k > 20 || document.hasFocus()) { clearInterval(titreT); document.title = t0; } }, 800); }
 async function charger(){ clearTimeout(magT);
   try { MAG = await rpcM("panier_magasin", {}) || []; await prenomsComptoir(MAG);
+    try { BOITES = await rpc("panier_boites_c", { p_cle:LS.get("magCle", "") }) || []; } catch(e){ BOITES = null; }   /* 404 : SQL pas encore exécuté → magLieux */
     try { const S2 = new Map(); if (MAG.length) for (const r of await rpcM("panier_signalements", { p_ids:MAG.map(p => p.id) }) || []) { if (!S2.has(r.panier)) S2.set(r.panier, new Set()); S2.get(r.panier).add(r.regle); } SIG = S2; } catch(e){} const ids = MAG.filter(p => p.etat === "approuve").map(p => p.id);
     { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : [];   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
       if (neufs.length) { bip(); setTimeout(bip, 350); clignoterTitre(neufs.length); bandeauMag(neufs);
@@ -993,7 +1011,7 @@ function rassembler(L){ const M = new Map();
 function dessinerMag(){
   const z = $("#mL"); if (!z) return;
   const v = MAG.filter(p => !FILTRE_CODE || p.code === FILTRE_CODE), app = v.filter(p => p.etat === "approuve"), rem = v.filter(p => p.etat === "remis").reverse();
-  const carte = p => `<div class="cmd e-${esc(p.etat)}${p.etat === "remis" ? " fin" + (OUV.has(p.id) ? "" : " repli") : ""}" data-cid="${esc(p.id)}"><div class="h"><button class="fl" aria-label="Voir le détail"></button><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><div><b class="pr">${esc(p.prenom || "Élève")}</b> <span class="cd">${esc(p.code)}</span><br><small class="sous">${esc(p.groupe)} · ${esc(nomEns(p.ens))}</small><br><small class="sous">${p.etat === "remis" ? "Remis " + heure(p.t_remis) : (p.items || []).length + " raccord" + ((p.items || []).length > 1 ? "s" : "") + " · approuvé " + heure(p.t_app)}${p.ids ? ` · <b class="multi">${p.ids.length} commandes réunies</b>` : ""}</small></div><span class="sp"></span>
+  const carte = p => `<div class="cmd e-${esc(p.etat)}${p.etat === "remis" ? " fin" + (OUV.has(p.id) ? "" : " repli") : ""}" data-cid="${esc(p.id)}"><div class="h"><button class="fl" aria-label="Voir le détail"></button><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><div><b class="pr">${esc(p.prenom || "Élève")}</b> <span class="cd">${esc(p.code)}</span><br><small class="sous">${esc(p.groupe)} · ${esc(nomEns(p.ens))}</small><br><small class="sous">${p.etat === "remis" ? "Remis " + heure(p.t_remis) + (LIEUX()[p.id] ? ` · <b class="multi">${lieuTxt(LIEUX()[p.id])}</b>` : "") : (p.items || []).length + " raccord" + ((p.items || []).length > 1 ? "s" : "") + " · approuvé " + heure(p.t_app)}${p.ids ? ` · <b class="multi">${p.ids.length} commandes réunies</b>` : ""}</small></div><span class="sp"></span>
     ${p.etat === "approuve" ? `<button class="btn p" data-prep="${p.id}">Préparer</button><button class="btn v" data-rem="${p.id}">Remis</button>` : `<button class="lien" data-ann="${p.id}">Annuler la remise</button>`}</div>
     ${etapes(p.etat)}
     ${p.note ? `<p style="margin:10px 16px 0"><b>Travail :</b> ${esc(p.note)}</p>` : ""}
@@ -1004,6 +1022,7 @@ function dessinerMag(){
   const AP = regrouper(app); MULTI = new Map(AP.filter(p => p.ids).map(p => [p.id, p]));
   z.innerHTML = (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
 
+    + (FILTRE_CODE ? "" : etagere())
     + `<div class="sec">À préparer (${AP.length})</div>` + (AP.length ? AP.map(carte).join("") : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`)
     + (rem.length ? `<div class="sec">Remis aujourd'hui (${rem.length})</div>` + rem.map(carte).join("") : "");
   const trouve = id => MULTI.get(id) || MAG.find(p => p.id === id);
@@ -1011,6 +1030,7 @@ function dessinerMag(){
   z.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => imprimerBon(trouve(b.dataset.imp)));
   z.querySelectorAll("[data-rem]").forEach(b => b.onclick = async () => { const m = MULTI.get(b.dataset.rem); if (!m) return remettre(b.dataset.rem, true); for (const id of m.ids) await remettre(id, true); });
   z.querySelectorAll("[data-ann]").forEach(b => b.onclick = () => remettre(b.dataset.ann, false));
+  z.querySelectorAll("[data-vider]").forEach(b => b.onclick = () => { b.disabled = true; vider(b.dataset.vider); });
   /* 25 nov. (Jeremy) : la règle est cochée ici, puis envoyée à l'enseignant seulement quand le magasinier confirme « Remis » */
   z.querySelectorAll("[data-sig]").forEach(b => b.onclick = async () => { if (b.classList.contains("sig")) return; let [id, r] = b.dataset.sig.split("|"); if (MULTI.get(id)) id = MULTI.get(id).ids[0]; const p = MAG.find(x => x.id === id);
     if (p && p.etat === "remis") { b.disabled = true; await envoyerRegles(id, [+r]); b.disabled = false; dessinerMag(); return; }   /* déjà remis : envoi tout de suite */
@@ -1048,12 +1068,12 @@ function preparer(p){ if (!p) return;
       ${L.reduce((R, i) => { const l = PlanMagasin.lettre(rangee(i)) || ""; if (!R.length || R[R.length - 1].l !== l) R.push({ l, G:[] }); R[R.length - 1].G.push(i); return R; }, []).map(({ l, G }) => {   /* rangées dans l'ordre du trajet */
         return `<div class="prep-g${finies.has(l) ? " fini" : ""}"><div class="prep-t">${l ? "Rangée " + esc(l) : "Sans rangée"}</div>${G.map(i => { const k = i.id || i.n, ok = faits.has(k);
           return `<label class="prep-i${ok ? " ok" : ""}${i === prochain ? " proch" : ""}"><input type="checkbox" data-k="${esc(k)}"${ok ? " checked" : ""}><span class="rg"><i class="pt">${L.indexOf(i) + 1}</i>${esc(caseTxt(rangee(i)) || "–")}</span><span class="q">${+i.q || 1} ×</span>${vigCmd(i)}<span class="nm">${esc(i.nom)}<small>${esc(i.n)}</small>${aussi(i)}</span></label>`; }).join("")}</div>`; }).join("")}
-      <button class="btn ${tout ? "v" : ""}" id="prOk" ${tout ? "" : "disabled"} style="width:100%;margin-top:10px">${tout ? "Tout est prêt · remis à l'élève" : "Coche chaque raccord en le prenant"}</button></div></main>`;
+      ${tout ? choixLieu(p) : `<button class="btn" disabled style="width:100%;margin-top:10px">Coche chaque raccord en le prenant</button>`}</div></main>`;
     ov.querySelector(".prep-plan svg").onclick = e => { const g = e.target.closest("[data-l]"); if (g) { faceL = g.dataset.l; faceS = g.dataset.s; dessiner(); } };
     if ($("#prFace")) $("#prFace").onclick = () => { faceL = ""; faceS = null; dessiner(); };
     $("#prF").onclick = () => { PREP_MAJ = null; ov.hidden = true; document.body.style.overflow = ""; dessinerMag(); $("#mC").focus(); };
     ov.querySelectorAll("[data-k]").forEach(c => c.onchange = () => { c.checked ? faits.add(c.dataset.k) : faits.delete(c.dataset.k); LS.set(cle, [...faits]); dessiner(); });
-    $("#prOk").onclick = async () => { for (const id of (p.ids || [p.id])) await remettre(id, true); try { localStorage.removeItem(cle); } catch(e){} PREP_MAJ = null; ov.hidden = true; document.body.style.overflow = ""; };
+    ov.querySelectorAll("[data-lieu]").forEach(b => b.onclick = async () => { ov.querySelectorAll("[data-lieu]").forEach(x => x.disabled = true); for (const id of (p.ids || [p.id])) await remettre(id, true, b.dataset.lieu); toast(b.dataset.lieu === "comptoir" ? "Laissée au comptoir : l'élève est averti." : "Boîte " + b.dataset.lieu + " : l'élève est averti."); try { localStorage.removeItem(cle); } catch(e){} PREP_MAJ = null; ov.hidden = true; document.body.style.overflow = ""; });
   };
   PREP_MAJ = dessiner; dessiner();
 }
@@ -1063,7 +1083,24 @@ function imprimerBon(p){ if (!p) return;
     + `<table><tr><th>Rangée</th><th>Qté</th><th>Raccord</th><th>N° d'article</th><th>✓</th></tr>${parRangee(p.items).map(i => `<tr><td class="rg">${esc([rangee(i), ...autresCases(i)].filter(Boolean).map(caseTxt).join(" / ") || "–")}</td><td class="q">${+i.q || 1}</td><td>${esc(i.nom)}</td><td class="no">${esc(i.n)}</td><td class="ok">☐</td></tr>`).join("")}</table></body></html>`;
   const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0;left:-10px"; document.body.appendChild(f);
   f.contentDocument.open(); f.contentDocument.write(h); f.contentDocument.close(); setTimeout(() => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch(e){} setTimeout(() => f.remove(), 60000); }, 300); }
-async function remettre(id, oui){ try { await rpcM("panier_remettre", { p_id:id, p_remis:oui });
+/* 28 nov. (Jeremy) : à la fin de la préparation, le magasinier place la commande dans une boîte de l'étagère (1 à 4) ou au comptoir; l'élève reçoit « Commande prête · boîte 1 » */
+const LIEUX = () => LS.get("magLieux", {});
+/* 28 nov. (Jeremy : « savoir quand une boîte est vidée ») : boîtes occupées selon le serveur (panier_boites_c); sinon (RPC pas encore là) selon magLieux */
+let BOITES = null;
+function occBoites(sauf){ const occ = {}, S = sauf || [], nom = id => { const p = MAG.find(x => x.id === id); return p ? (p.prenom || p.code) : ""; };
+  if (BOITES) BOITES.filter(b => !S.includes(b.id)).forEach(b => { occ[b.lieu] = { id:b.id, nom:nom(b.id) || b.code, code:b.code }; });
+  else { const L = LIEUX(); MAG.filter(x => x.etat === "remis" && /^[1-4]$/.test(L[x.id] || "") && !S.includes(x.id)).forEach(x => { occ[L[x.id]] = { id:x.id, nom:x.prenom || x.code, code:x.code }; }); }
+  return occ; }
+function etagere(){ const occ = occBoites();
+  return `<div class="sec">Étagère</div><div class="etag">${["1", "2", "3", "4"].map(n => { const o = occ[n];
+    return `<div class="${o ? "occ" : ""}"><b>Boîte ${n}</b><small class="sous">${o ? esc(o.nom) + (o.nom !== o.code ? " · " + esc(o.code) : "") : "libre"}</small>${o ? `<button class="btn" data-vider="${esc(o.id)}">Vider</button>` : ""}</div>`; }).join("")}</div>`; }
+async function vider(id){ try { await rpcM("panier_vider", { p_id:id }); } catch(e){ if (BOITES) { toast("Impossible : " + e.message); return; } }
+  if (BOITES) BOITES = BOITES.filter(b => b.id !== id); else { const L = LIEUX(); delete L[id]; LS.set("magLieux", L); } dessinerMag(); }
+const lieuTxt = l => l === "comptoir" ? "Au comptoir" : l ? "Boîte " + l : "";
+function choixLieu(p){ const occ = {}, O = occBoites(p.ids || [p.id]); Object.keys(O).forEach(k => occ[k] = O[k].nom);
+  return `<div class="lieux"><b>Tout est prêt. Où laisses-tu la commande ?</b><div class="lieux-b">${["1", "2", "3", "4"].map(n => `<button class="btn v boite" data-lieu="${n}"><span>Boîte</span><b>${n}</b>${occ[n] ? `<small>déjà : ${esc(occ[n])}</small>` : ""}</button>`).join("")}<button class="btn comptoir" data-lieu="comptoir"><b>Au comptoir</b><small>remise en main propre</small></button></div></div>`; }
+async function remettre(id, oui, lieu){ try { if (lieu) { try { await rpcM("panier_remettre", { p_id:id, p_remis:oui, p_lieu:lieu }); } catch(e){ await rpcM("panier_remettre", { p_id:id, p_remis:oui }); } } else await rpcM("panier_remettre", { p_id:id, p_remis:oui });
+    { const L = LIEUX(); if (oui && lieu) L[id] = lieu; else delete L[id]; Object.keys(L).forEach(k => { if (k !== id && !MAG.some(x => x.id === k)) delete L[k]; }); LS.set("magLieux", L); if (BOITES) { BOITES = BOITES.filter(b => b.id !== id); if (oui && /^[1-4]$/.test(lieu || "")) { const q = MAG.find(x => x.id === id); BOITES.push({ id, code:q ? q.code : "", lieu }); } } }   /* on oublie les commandes qui ne sont plus au comptoir */
     if (oui && REG_ATT.get(id) && REG_ATT.get(id).size) { await envoyerRegles(id, [...REG_ATT.get(id)]); REG_ATT.delete(id); } const p = MAG.find(x => x.id === id); if (p) { p.etat = oui ? "remis" : "approuve"; p.t_remis = oui ? new Date().toISOString() : null; } dessinerMag(); $("#mC").focus(); } catch(e){ toast("Impossible : " + e.message); } }
 
 /* =================================================================== départ =================================================================== */

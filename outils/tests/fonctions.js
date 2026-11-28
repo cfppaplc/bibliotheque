@@ -416,7 +416,7 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   vrai(await m.evaluate(() => /#F2C230/.test(PlanMagasin.vueFace("J", [], 1)) && PlanMagasin.place("J-145")), "Vue de face : les cases jaunes 143-152 (partie 5) ne sont pas jaunes ou plus placées");
   for (const c of await m.$$("[data-k]")) { await c.click(); await attendre(150); }
   vrai(await m.$$eval(".pm-s.actif", L => L.length) === 0, "Plan : une rangée clignote encore après tout coché");
-  await m.click("#prOk"); await attendre(400); vrai(P[0].etat === "remis", "Remis : " + P[0].etat);
+  await m.click('[data-lieu="1"]'); await attendre(600); vrai(P[0].etat === "remis", "Remis : " + P[0].etat);   /* 28 nov. : « Tout est prêt » = choix de la boîte */
   vrai(A.length === 1 && A[0].regle === 2, "Règlement pas envoyé à la confirmation « Remis » : " + JSON.stringify(A));
   vrai(!!(await m.$(".cmd.fin.repli")), "Commande remise : pas repliée au comptoir");
   await m.click(".cmd.fin .fl"); await attendre(200); vrai(!(await m.$(".cmd.fin.repli")), "Flèche : ne rouvre pas la commande");
@@ -630,6 +630,55 @@ test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bande
   await p.click("#mgBan"); await attendre(400); vrai(!(await p.$("#mgBan.on")), "Comptoir : le bandeau ne se ferme pas au toucher");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
+test("Magasin : à la fin de la préparation, le magasinier choisit la boîte (1 à 4) ou le comptoir; l'élève voit « Prête · boîte 2 »", async b => {   /* 28 nov. */
+  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = [], REM = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
+    if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "c1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "20221", prenom: "Zach", items: [{ id: "x1", nom: "Coude", q: 4 }, { id: "x2", nom: "Té", q: 1 }] }];
+    else if (f === "panier_remettre_c") { REM.push(JSON.parse(r.request().postData())); o = true; }
+    else if (f === "panier_etat") o = { etat: "remis", lieu: "2", t_remis: t };
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1");
+    localStorage.setItem("magEleve", JSON.stringify({ code: "12345", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2606PLC1", profs: [], prenom: "Alex" }));
+    localStorage.setItem("magEnvois", JSON.stringify([{ id: "c9", t: Date.now() - 6e4, code: "12345", n: 2, items: [] }])); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
+  await p.click('[data-prep="c1"]'); await attendre(500);
+  vrai(!(await p.$("[data-lieu]")), "Préparation : le choix de la boîte paraît avant que tout soit coché");
+  for (const k of ["x1", "x2"]) { await p.click('#ov [data-k="' + k + '"]'); await attendre(250); }
+  vrai((await p.$$("[data-lieu]")).length === 5, "Préparation : il manque les boutons Boîte 1 à 4 et Au comptoir");
+  await p.click('[data-lieu="2"]'); await attendre(700);
+  vrai(REM.length === 1 && REM[0].p_lieu === "2" && REM[0].p_remis === true, "Préparation : la boîte choisie n'est pas envoyée (" + JSON.stringify(REM) + ")");
+  vrai(/Boîte 2/.test(await p.textContent("#app")), "Comptoir : la commande remise n'indique pas sa boîte");
+  const e = await ctx.newPage(); await e.goto(BASE + "magasin.html"); await attendre(2500);
+  vrai(/boîte 2/i.test(await e.textContent("#mesEnvois")), "Élève : « Prête · boîte 2 » n'apparaît pas");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+test("Magasin : l'élève touche « J'ai pris ma commande » (panier_recupere); le comptoir montre l'étagère et vide une boîte (panier_vider_c)", async b => {   /* 28 nov. */
+  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = [], REC = [], VID = []; let recup = null, vide = false;
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
+    if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "c3", etat: "remis", t, t_app: t, t_remis: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "20221", prenom: "Zach", items: [{ id: "x1", nom: "Coude", q: 4 }] }];
+    else if (f === "panier_boites_c") o = vide ? [] : [{ id: "c3", code: "20221", lieu: "3" }];
+    else if (f === "panier_vider_c") { VID.push(JSON.parse(r.request().postData())); vide = true; o = true; }
+    else if (f === "panier_recupere") { REC.push(JSON.parse(r.request().postData())); recup = t; o = true; }
+    else if (f === "panier_etat") o = { etat: "remis", lieu: "2", t_remis: t, t_recupere: recup };
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1");
+    localStorage.setItem("magEleve", JSON.stringify({ code: "12345", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2606PLC1", profs: [], prenom: "Alex" }));
+    localStorage.setItem("magEnvois", JSON.stringify([{ id: "c9", t: Date.now() - 6e4, code: "12345", n: 2, items: [] }])); });
+  const e = await ctx.newPage(); e.on("pageerror", x => errs.push(x.message)); await e.goto(BASE + "magasin.html"); await attendre(2500);
+  vrai(!!(await e.$("[data-pris]")), "Élève : pas de bouton « J'ai pris ma commande » sous « Prête · boîte 2 »");
+  await e.click("[data-pris]"); await attendre(1200);
+  vrai(REC.length === 1 && REC[0].p_id === "c9" && REC[0].p_code === "12345" && REC[0].p_cle === "K7Q9X2", "Élève : panier_recupere mal appelée (" + JSON.stringify(REC) + ")");
+  const tx = await e.textContent("#mesEnvois"); vrai(/Récupérée/.test(tx) && !/boîte 2/i.test(tx) && !(await e.$("[data-pris]")), "Élève : la carte ne dit pas « Récupérée » ou montre encore la boîte");
+  const p = await ctx.newPage(); p.on("pageerror", x => errs.push(x.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
+  vrai(/Étagère/.test(await p.textContent("#mL")) && (await p.$$(".etag > div")).length === 4, "Comptoir : la rangée Étagère (4 boîtes) n'apparaît pas");
+  vrai((await p.$$("[data-vider]")).length === 1 && /Zach/.test(await p.textContent(".etag > div.occ")), "Comptoir : la boîte 3 occupée (Zach) n'a pas son bouton « Vider »");
+  await p.click('[data-vider="c3"]'); await attendre(700);
+  vrai(VID.length === 1 && VID[0].p_id === "c3" && VID[0].p_cle === "k", "Comptoir : panier_vider_c mal appelée (" + JSON.stringify(VID) + ")");
+  vrai(!(await p.$("[data-vider]")) && !(await p.$(".etag > div.occ")), "Comptoir : la boîte n'est pas libre après « Vider »");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
 test("Déconnexion (Loi 25) : le registre et les coffres sont retirés de l'appareil, sauf ce qui n'est pas encore envoyé", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ serviceWorkers: "block" }); const p = await ctx.newPage(); await p.goto(BASE + "confidentialite.html"); await attendre(400);
   if (!(await p.evaluate(() => !!window.COFFRE))) await p.addScriptTag({ url: "coffre.js?v=272" });
@@ -654,6 +703,29 @@ test("Magasin : la carte d'essai de l'administrateur peut envoyer une commande m
   if (await p.$("#pEnv")) { await p.click("#pEnv"); await attendre(800); }
   vrai(ENV.length === 1 && ENV[0].p_code === "69696", "Carte d'essai : la commande n'est pas envoyée quand le magasin est fermé");
   await ctx.close();
+});
+test("Magasin : l'élève choisit avec quel enseignant il est; seul cet enseignant reçoit l'avis (p_avis); pas de question avec un seul enseignant", async b => {   /* 28 nov. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), ENV = [], errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
+    if (f === "panier_envoyer") { ENV.push(JSON.parse(r.request().postData())); o = { ok: true, id: "e" + ENV.length }; }
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1");
+    localStorage.setItem("magEleve", JSON.stringify({ code: "48213", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLCA1", profs: ["sylvain.gagne"], prenom: "" })); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html"); await attendre(1500);
+  const remplir = () => p.evaluate(() => { PANIER = { [CAT[0].id]: 1 }; LS.set("magPanier", PANIER); panier(); });
+  await remplir(); await attendre(500);
+  vrai((await p.$$("#pQui [data-e]")).length === 2, "Le choix « Avec qui es-tu ? » ne paraît pas avec 2 enseignants");
+  await p.click("#pEnv"); await attendre(400);
+  vrai(!ENV.length && /Choisis/.test(await p.textContent("#pErr")), "Le panier part sans choix d'enseignant");
+  await p.click('#pQui [data-e="sylvain.gagne"]'); await p.click("#pEnv"); await attendre(800);
+  vrai(ENV.length === 1 && ENV[0].p_avis === "sylvain.gagne" && ENV[0].p_ens === "jeremy.raymond", "L'envoi ne contient pas p_avis de l'enseignant choisi");
+  await remplir(); await attendre(500);
+  vrai(await p.$eval('#pQui [data-e="sylvain.gagne"]', e => e.classList.contains("on")), "Le choix n'est pas retenu pour la journée");
+  await p.evaluate(() => { MOI.profs = []; LS.set("magEleve", MOI); document.querySelector("#pF").click(); }); await remplir(); await attendre(500);
+  vrai(!(await p.$("#pQui")), "Le choix paraît avec un seul enseignant");
+  await p.click("#pEnv"); await attendre(800);
+  vrai(ENV.length === 2 && !("p_avis" in ENV[1]), "Un seul enseignant : p_avis envoyé quand même");
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 test("Carte : s'ouvre seulement par le code QR de la fiche ou le code complet; le code à 5 chiffres seul ne suffit pas; le serveur ne garde que l'empreinte", async b => {   /* 27 nov. (Loi 25) */
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), R = {}, errs = []; let lu = 0;
