@@ -25,7 +25,10 @@ jobs:
             pannes=""
             c=$(curl -s -o site.html -w "%{http_code}" -m 20 https://metierplus.app/)
             if [ "$c" != "200" ] || ! grep -q "Métier" site.html; then pannes="$pannes site (HTTP $c);"; fi
-            c=$(curl -s -o /dev/null -w "%{http_code}" -m 20 "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/journal_lire?p_heures=1" -H "apikey: sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh")
+            # 28 nov. : boite_ping (réponse publique et inoffensive); journal_lire est réservé à l'administrateur.
+            # Avant l'installation de outils/securite-28nov.sql, boite_ping n'existe pas (404) : Supabase répond quand même.
+            c=$(curl -s -o /dev/null -w "%{http_code}" -m 20 "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/boite_ping" -H "apikey: sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh")
+            if [ "$c" = "404" ]; then c=200; fi
             if [ "$c" != "200" ]; then pannes="$pannes Supabase (HTTP $c);"; fi
             [ -z "$pannes" ] && break; sleep 60
           done

@@ -2,6 +2,7 @@
 <html lang="fr-CA">
 <head><meta name="color-scheme" content="light">
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Magasin · Métier+</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
@@ -15,7 +16,7 @@
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
   document.title = v[2]; }</script>
-<script src="vieux-navigateur.js?v=275"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=275"></script>
+<script src="vieux-navigateur.js?v=276"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=276"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
 :root{--fond:#F4F1EC;--carte:#fff;--carte2:#F8F6F2;--txt:#1E2A44;--doux:#6b7280;--ligne:#E5DAC6;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
@@ -298,6 +299,7 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
 </style>
+<link rel="stylesheet" href="css/premium.css?v=1"><script src="js/premium.js?v=1" defer></script>
 </head>
 <body>
 <div class="top"><img src="img/metier-plus-blanc.svg" alt="Métier+"><b id="tTitre">Magasin</b><span class="sp"></span><span class="qui" id="tQui"></span><button id="tSortir" hidden>Changer<span class="gp"> d'élève</span></button></div>
@@ -324,7 +326,8 @@ const empreinteNIP = async nip => [...new Uint8Array(await crypto.subtle.digest(
 async function rpcM(f, a){ const k = LS.get("magCle", ""); try { return await rpc(f + "_c", Object.assign({ p_cle:k }, a)); } catch(e){ if (/ 404$/.test(e.message)) return rpc(f, a); throw e; } }
 async function rpc(f, a, get){ const r = await fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a || {}), cache:"no-store" }); if (!r.ok) throw new Error("Supabase " + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; }
 const heure = t => { const d = new Date(t); return d.toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) + " " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
-function toast(m){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function toast(m, ok){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; if (ok && window.mpPremium) mpPremium.succes(d); document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }   /* 28 nov. : ok = succès (crochet dessiné, js/premium.js) */
+const bravo = () => { if (window.mpPremium) mpPremium.succes({}); };   /* 28 nov. : grand crochet au centre (envoi, approbation, boîte) */
 function bip(){ try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.frequency.value = 1320; }, 140); setTimeout(() => { o.stop(); a.close(); }, 300); } catch(e){} }
 /* carte de l'élève : le lecteur de codes-barres tape « MP-123-K7Q9X2 » puis Entrée; à la main, l'élève tape 123 */
 const lireCarte = v => { const m = String(v || "").toUpperCase().match(/(\d{5}|\d{3})(?:-([A-Z0-9]{4,12}))?\s*$/); return m ? { code:m[1], cle:m[2] || "" } : null; };
@@ -600,8 +603,9 @@ function liste(){
   const z = $("#liste"); z.innerHTML = aide + (L.length ? L.slice(0, 120).map(ligneArt).join("") + (L.length > 120 ? `<p class="vide">${L.length - 120} autres : précise ta recherche.</p>` : "") : `<p class="vide">Aucun raccord trouvé. Essaie un autre mot, par exemple « coude », « té » ou « adaptateur ».</p>`);
   brancherQte(z);
 }
-function barre(){ const n = nbPanier(), b = $("#barre"); b.hidden = !n; if (!n) return;
-  b.innerHTML = `<b>Panier : ${n} article${n > 1 ? "s" : ""}</b><span class="sp"></span><button class="btn p" id="bVoir">${LS.get("magEdit", "") ? "Voir le panier modifié" : "Voir le panier et envoyer"}</button>`; $("#bVoir").onclick = panier; }
+let barreN = 0;   /* 28 nov. : le compteur roule de l'ancien nombre au nouveau */
+function barre(){ const n = nbPanier(), b = $("#barre"), n0 = barreN; barreN = n; b.hidden = !n; if (!n) return;
+  b.innerHTML = `<b>Panier : <span id="bN">${n0 && window.mpPremium ? n0 : n}</span> article${n > 1 ? "s" : ""}</b><span class="sp"></span><button class="btn p" id="bVoir">${LS.get("magEdit", "") ? "Voir le panier modifié" : "Voir le panier et envoyer"}</button>`; $("#bVoir").onclick = panier; if (n0 && n0 !== n && window.mpPremium) mpPremium.rouler($("#bN"), n, { de:n0 }); }
 function panier(){
   const EDIT = LS.get("magEdit", ""), ov = $("#ov"), ids = Object.keys(PANIER).filter(id => CAT.find(a => a.id === id));
   /* 28 nov. (Jeremy : « jusqu'à 3 enseignants; tannant de recevoir les avis quand on n'est pas à l'horaire ») : l'élève choisit avec qui il est;
@@ -632,7 +636,7 @@ function panier(){
     if (EDIT) { try { const r = await rpc("panier_modifier", { p_id:EDIT, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null });   /* 25 nov. : modifier jusqu'à l'approbation */
         if (!r || !r.ok) throw new Error(r && r.err || "refus");
         const E = LS.get("magEnvois", []), x = E.find(y => y.id === EDIT); if (x) { x.n = items.reduce((s, i) => s + i.q, 0); x.items = items.map(i => ({ id:i.id, q:i.q })); } LS.set("magEnvois", E);
-        LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier modifié."); fermer(); }
+        LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier modifié.", true); bravo(); fermer(); }
       catch(e){ $("#pErr").textContent = "Modification impossible : " + e.message; b.disabled = false; b.textContent = "Enregistrer les changements"; }
       return; }
     try { const A = { p_ens:MOI.ens, p_groupe:MOI.groupe, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null, p_prenom:null,   /* 27 nov. (Loi 25) : aucun prénom sur le serveur */ p_profs:MOI.profs && MOI.profs.length ? MOI.profs : null };
@@ -641,7 +645,7 @@ function panier(){
       if (!r || !r.ok) throw new Error(r && r.err || "refus");
       const COR = LS.get("magCorrige", null); let E = LS.get("magEnvois", []); if (COR) E = E.filter(y => y.id !== COR.id); LS.set("magCorrige", null);   /* 26 nov. : le panier corrigé remplace le refusé */
       E.unshift({ id:r.id, t:Date.now(), code:MOI.code, n:items.reduce((s, i) => s + i.q, 0), items:items.map(i => ({ id:i.id, q:i.q })) }); LS.set("magEnvois", E.slice(0, 20)); if (LS.get("magNotifE", false)) aboEleve(r.id).catch(() => {});
-      PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier envoyé à ton enseignant."); fermer(); }   /* 25 nov. : les iPad sont rangés dans les coffres (un par équipe) : on ne vide plus l'écran après l'envoi, seulement après 2 minutes sans toucher */
+      PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier envoyé à ton enseignant.", true); bravo(); fermer(); }   /* 25 nov. : les iPad sont rangés dans les coffres (un par équipe) : on ne vide plus l'écran après l'envoi, seulement après 2 minutes sans toucher */
     catch(e){ $("#pErr").textContent = "Envoi impossible : " + (e.message === "trop de paniers en attente" ? "tu as déjà 2 paniers en attente. Touche « Modifier » sur un panier en attente pour y ajouter des raccords." : e.message); b.disabled = false; b.textContent = "Envoyer à mon enseignant"; } };
 }
 /* suivi des paniers envoyés (sur cet iPad), mis à jour toutes les 10 s */
@@ -728,7 +732,7 @@ async function dessinerProf(){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=275")).then(() => charge("js/registre-auto.js?v=3")); }
+    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=276")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
   { const N = await prenomsDossier(); (L || []).forEach(p => { p.prenom = N[p.code] || ""; }); PRENOMS_CMD = Object.fromEntries((L || []).map(p => [p.id, p.prenom || ""])); }   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
   let AVIS = []; try { AVIS = await rpc("panier_prof_avis", { p_ens:ENS, p_jeton:JETON }) || []; } catch(e){}
@@ -785,7 +789,7 @@ const cmdHtml = (p, attente) => `<div class="cmd e-${esc(p.etat)}${attente && !V
   <table>${(p.items || []).map(i => `<tr><td class="q"><span class="qb">${+i.q || 1}</span></td><td class="vg">${vigCmd(i)}</td><td>${esc(i.nom)}<small class="no">${esc(i.n)}</small></td></tr>`).join("")}</table>
   ${attente ? `<div class="act"><button class="btn v" data-ok="${p.id}">Approuver</button><button class="btn r" data-non="${p.id}">Refuser</button></div>` : ""}</div>`;
 let PRENOMS_CMD = {};
-async function decider(id, ok, motif){ try { if (await rpc("panier_decider", { p_ens:ENS, p_jeton:JETON, p_id:id, p_ok:ok, p_motif:motif || null, p_prenom:ok ? await pourComptoir(PRENOMS_CMD[id]) : null }) !== true) throw new Error("déjà traité"); toast(ok ? "Approuvé : le magasinier le voit maintenant." : "Refusé."); } catch(e){ toast("Impossible : " + e.message); } dessinerProf(); }
+async function decider(id, ok, motif){ try { if (await rpc("panier_decider", { p_ens:ENS, p_jeton:JETON, p_id:id, p_ok:ok, p_motif:motif || null, p_prenom:ok ? await pourComptoir(PRENOMS_CMD[id]) : null }) !== true) throw new Error("déjà traité"); toast(ok ? "Approuvé : le magasinier le voit maintenant." : "Refusé.", ok); if (ok) bravo(); } catch(e){ toast("Impossible : " + e.message); } dessinerProf(); }
 async function abonner(oui){
   const er = $("#avErr"); if (er) er.textContent = "";
   const perm1 = oui ? await Notification.requestPermission() : "";   /* iPhone : la permission en premier, au toucher */
@@ -814,13 +818,14 @@ async function ouvrirClePriv(nip, emp){ try { const r = await rpc("magasin_priv"
 async function nipComptoir(){ let k = LS.get("magCle", "");
   if (k && !/^prof:/.test(k) && !LS.get("magPriv", null)) { try { const p = await rpc("magasin_pub", {}); if (p && p.x) { LS.set("magCle", ""); k = ""; } } catch(e){} }   /* une seule fois : le NIP ouvre maintenant les prénoms */
   if (k) { try { const ok = await rpc("magasin_cle_verifier", { p_cle:k }); if (ok === false) LS.set("magCle", ""); else return true; } catch(e){ return true; } }
-  $("#tTitre").textContent = "Comptoir du magasin"; $("#app").innerHTML = `<h1>Comptoir du magasin</h1><p class="sous">Entre le NIP du comptoir (6 chiffres). Ton enseignant le définit dans Administration → Magasin.</p>
-    <div class="carte"><input class="code cache-code" id="nip" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000" aria-label="NIP du comptoir"><p class="err" id="nE"></p><button class="btn p" id="nOk">Entrer</button></div>`;
-  return new Promise(fin => { const go = async () => { const v = $("#nip").value.trim(); if (!/^\d{6}$/.test(v)) { $("#nE").textContent = "Le NIP a 6 chiffres."; return; }
-      const k = await empreinteNIP(v); let ok; try { ok = await rpc("magasin_cle_verifier", { p_cle:k }); } catch(e){ ok = / 404$/.test(e.message) ? true : null; }
-      if (ok === null) { $("#nE").textContent = "Internet ne répond pas. Réessaie."; return; } if (!ok) { $("#nE").textContent = "NIP incorrect."; $("#nip").value = ""; return; }
+  $("#tTitre").textContent = "Comptoir du magasin"; $("#app").innerHTML = `<h1>Comptoir du magasin</h1><p class="sous">Entre le NIP du comptoir. Ton enseignant le définit dans Administration → Magasin.</p>
+    <div class="carte"><input class="code cache-code" id="nip" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="NIP" aria-label="NIP du comptoir"><p class="err" id="nE"></p><button class="btn p" id="nOk">Entrer</button></div>`;
+  return new Promise(fin => { const go = async () => { const v = $("#nip").value.trim(); if (!/^[A-Za-z0-9]{6,40}$/.test(v)) { $("#nE").textContent = "Entre le NIP au complet (lettres et chiffres)."; return; }   /* 28 nov. : NIP de 8 caractères ou plus (les anciens NIP de 6 chiffres passent encore) */
+      const k = await empreinteNIP(v); let ok; try { ok = await rpc("magasin_cle_verifier", { p_cle:k }); } catch(e){ ok = / 404$/.test(e.message) ? true : undefined; }
+      if (ok === undefined) { $("#nE").textContent = "Internet ne répond pas. Réessaie."; return; }
+      if (ok === null) { $("#nE").textContent = "Trop d'essais : le comptoir est en pause 15 minutes. Réessaie plus tard, ou demande à ton enseignant."; $("#nip").value = ""; return; }   /* 28 nov. : 10 mauvais NIP en 15 min */ if (!ok) { $("#nE").textContent = "NIP incorrect."; $("#nip").value = ""; return; }
       LS.set("magCle", k); await ouvrirClePriv(v, k); fin(true); };
-    $("#nip").oninput = () => { if (/^\d{6}$/.test($("#nip").value.trim())) go(); }; $("#nip").onkeydown = e => { if (e.key === "Enter") go(); }; $("#nOk").onclick = go; $("#nip").focus(); }); }
+    $("#nip").onkeydown = e => { if (e.key === "Enter") go(); }; $("#nOk").onclick = go; $("#nip").focus(); }); }
 /* 27 nov. (Jeremy : « moyen de voir le code des élèves rapidement, pour mes profs, sur leur cell dans le raccourci Commandes ») :
    magasin.html?mode=codes. Codes = registres partagés (groupes de l'enseignant ou partagés avec lui). Prénoms = son registre de formation
    (sur cet appareil, sinon son coffre s'il est connecté à Métier+ ici), sinon les prénoms vus dans ses commandes. Rien n'est envoyé. */
@@ -853,7 +858,7 @@ async function prenomsComptoir0(L){ if (!L.some(p => chiffre(p.prenom))) { L.for
   if (!LS.get("magPriv", null)) await sessionCoffre();
   let pc = null; try { const j = LS.get("magPriv", null); if (j) pc = await crypto.subtle.importKey("jwk", j, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]); } catch(e){}
   for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of [pc, SESS_C && SESS_C.priv]) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; } }
-async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=275"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
+async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
   for (const a of L) { if (!a.data) continue; try { const o = JSON.parse(await ouvrirEnv(a.data, S.priv)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p || "j", heure:o.h || "" }); } catch(e){ a.genre = ""; a.motif = 0; a.illisible = true; } } }
@@ -866,7 +871,7 @@ async function prenomsDossier(){
   if (PRD && Date.now() - PRD_T < 3e5) return PRD;
   const N = {}, ajoute = el => { for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { N[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if (!Object.keys(N).length) { try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=275"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  if (!Object.keys(N).length) { try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const r = await COFFRE.recevoir("passeport"); ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el); } catch(e){} }
   PRD = N; PRD_T = Date.now();
   try { if (Object.keys(N).length && self.caches) caches.open("mp-prenoms").then(c => c.put("/__prenoms", new Response(JSON.stringify(N), { headers:{ "Content-Type":"application/json" } }))); } catch(e){}   /* pour les avis du cellulaire (sw.js) */
@@ -938,7 +943,7 @@ async function aCommander(){
     $("#acS").querySelectorAll("[data-ac]").forEach(b => b.onclick = e => { if (e.target.closest("[data-ph]")) return; choix = CAT.find(a => a.id === b.dataset.ac); $("#acS").innerHTML = ""; q.value = ""; montrerChoix(); });
     $("#acS").querySelector("[data-libre]").onclick = () => { choix = { id:"", n:"", nom:t }; $("#acS").innerHTML = ""; q.value = ""; montrerChoix(); }; };
   q.oninput = sug;
-  const liste = async () => { const z = $("#acL"); let L; try { L = (await rpc("magasin_acommander_liste", {})).filter(x => !x.fait); } catch(e){ z.innerHTML = `<p class="vide">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; return; }
+  const liste = async () => { const z = $("#acL"); let L; try { L = (await rpcM("magasin_acommander_liste", {})).filter(x => !x.fait); } catch(e){ z.innerHTML = `<p class="vide">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; return; }
     z.innerHTML = L.length ? L.map(x => { const a = CAT.find(c => x.n && c.n === x.n) || { nom:x.nom };
         return `<div class="ac-l carte">${vignette(a)}<span class="ac-n"><b>${esc(x.nom)}</b><small>${esc([x.n, x.note].filter(Boolean).join(" · "))}</small></span><span class="qb">${x.q}</span><button class="btn petit" data-acr="${x.id}">Retirer</button></div>`; }).join("")
       : `<p class="vide">Rien à commander pour l'instant.</p>`;
@@ -995,7 +1000,7 @@ function bandeauMag(L){ let b = $("#mgBan"); if (!b) { b = document.createElemen
 const OUV = new Set();   /* commandes terminées que l'utilisateur a rouvertes */
 const MODE_PROF = /[?&]mode=prof/.test(location.search);
 document.addEventListener("click", e => { const h = e.target.closest(".cmd.fin > .h"); if (!h || (e.target.closest("button,a,select,input") && !e.target.closest(".fl"))) return;
-  const c = h.parentNode, id = c.dataset.cid; c.classList.toggle("repli"); c.classList.contains("repli") ? OUV.delete(id) : OUV.add(id); });
+  const c = h.parentNode, id = c.dataset.cid; c.classList.toggle("repli"); c.classList.contains("repli") ? OUV.delete(id) : (OUV.add(id), window.mpPremium && mpPremium.ouvrir(c)); });
 const REG_ATT = new Map();   /* règles cochées, pas encore envoyées (id du panier → numéros) */
 async function envoyerRegles(id, L){ let n = 0; for (const r of L) { try { const o = await rpcM("panier_signaler", { p_id:id, p_regle:r }); if (o && o.ok) { n++; if (!SIG.has(id)) SIG.set(id, new Set()); SIG.get(id).add(r); } } catch(e){} }
   if (n) toast("Enseignant averti : " + L.map(r => REGLES_L[r]).join(", ") + "."); return n; }
@@ -1073,7 +1078,7 @@ function preparer(p){ if (!p) return;
     if ($("#prFace")) $("#prFace").onclick = () => { faceL = ""; faceS = null; dessiner(); };
     $("#prF").onclick = () => { PREP_MAJ = null; ov.hidden = true; document.body.style.overflow = ""; dessinerMag(); $("#mC").focus(); };
     ov.querySelectorAll("[data-k]").forEach(c => c.onchange = () => { c.checked ? faits.add(c.dataset.k) : faits.delete(c.dataset.k); LS.set(cle, [...faits]); dessiner(); });
-    ov.querySelectorAll("[data-lieu]").forEach(b => b.onclick = async () => { ov.querySelectorAll("[data-lieu]").forEach(x => x.disabled = true); for (const id of (p.ids || [p.id])) await remettre(id, true, b.dataset.lieu); toast(b.dataset.lieu === "comptoir" ? "Laissée au comptoir : l'élève est averti." : "Boîte " + b.dataset.lieu + " : l'élève est averti."); try { localStorage.removeItem(cle); } catch(e){} PREP_MAJ = null; ov.hidden = true; document.body.style.overflow = ""; });
+    ov.querySelectorAll("[data-lieu]").forEach(b => b.onclick = async () => { ov.querySelectorAll("[data-lieu]").forEach(x => x.disabled = true); for (const id of (p.ids || [p.id])) await remettre(id, true, b.dataset.lieu); toast(b.dataset.lieu === "comptoir" ? "Laissée au comptoir : l'élève est averti." : "Boîte " + b.dataset.lieu + " : l'élève est averti.", true); bravo(); try { localStorage.removeItem(cle); } catch(e){} PREP_MAJ = null; ov.hidden = true; document.body.style.overflow = ""; });
   };
   PREP_MAJ = dessiner; dessiner();
 }

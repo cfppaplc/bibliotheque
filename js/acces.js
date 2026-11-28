@@ -605,7 +605,9 @@ window.ACCES = (function(){
         .filter(d => d && (!BROUILLON.comptes[d.id] || BROUILLON.comptes[d.id].pub.x !== d.pub.x)).sort((a, b) => b.t - a.t);
       const sd = document.getElementById("gStatDem"); if (sd){ sd.textContent = att.length; sd.parentNode.classList.toggle("on", att.length > 0); }
       zone.innerHTML = att.length ? att.map(d => '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2f"><div style="flex:1"><b>' + esc(d.nom) + '</b> <small style="color:#8c8c92">' + esc(d.id) + '</small><br><small style="color:#a9a9ae">' + (BROUILLON.comptes[d.id] ? '<b style="color:#ffb020">Nouveau mot de passe</b>' : (d.prog || []).map(court).join(", ")) + ' · ' + new Date(d.t * 1000).toLocaleString("fr-CA", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) + '</small></div>'
-        + '<button class="abtn prim" data-acc="' + esc(d.id) + '">Accepter</button><button class="abtn" data-ign="' + esc(d.id) + '">Ignorer</button></div>').join("") : '<p class="sous" style="margin:0">Aucune demande en attente.</p>';
+        + '<button class="abtn prim" data-acc="' + esc(d.id) + '">Accepter</button><button class="abtn" data-ign="' + esc(d.id) + '">Ignorer</button></div>').join("")
+        : (window.mpBoite && mpBoite.sansCle && mpBoite.sansCle()) ? '<p class="acces-err" style="margin:0">Les demandes ne peuvent pas être lues sur cet appareil : ouvre d\'abord « Commandes à approuver » (clé d\'approbation), puis reviens.</p>'   /* 28 nov. : lecture réservée à l'administrateur */
+        : '<p class="sous" style="margin:0">Aucune demande en attente.</p>';
       zone.querySelectorAll("[data-acc]").forEach(bt => bt.onclick = () => { const d = att.find(x => x.id === bt.dataset.acc); document.getElementById("gDem").value = d.code; document.getElementById("gAjout").click(); });
       zone.querySelectorAll("[data-ign]").forEach(bt => bt.onclick = () => { oublierDemande(bt.dataset.ign, true); compterDemandes && compterDemandes().catch(()=>{}); dessinerGerer({ ok:"Demande ignorée." }); }); });
     document.getElementById("gNon").onclick = fermer;
@@ -638,12 +640,13 @@ window.ACCES = (function(){
         if (JSON.stringify(D2) !== JSON.stringify(DATA)) fichiers["comptes.json"] = JSON.stringify(D2, null, 1);
         if (JSON.stringify(REGL) !== JSON.stringify(REGLAGES)) fichiers["reglages.json"] = JSON.stringify(REGL, null, 1);
         Object.assign(fichiers, EXTRA);
-        if (!Object.keys(fichiers).length) return dessinerGerer({ ok:"Rien à publier : tout est déjà en ligne." });
+        if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); return dessinerGerer(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
         bt.textContent = "Envoi…";
         await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)"].filter(Boolean).join(", "));
         BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
         try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){}
-        box().classList.remove("large", "gestion"); box().innerHTML = succes('Publié !', '<p class="sous">Les changements seront en ligne d\'ici une minute ou deux.</p><div class="acces-btns" style="justify-content:center"><button id="gRet">Retour aux accès</button><button class="prim" id="gFin2">Fermer</button></div>');
+        const mE = await inscrireEnseignants(D2);   /* 28 nov. : comptes enseignants inscrits au serveur (clés d'approbation du magasin) */
+        box().classList.remove("large", "gestion"); box().innerHTML = succes('Publié !', '<p class="sous">Les changements seront en ligne d\'ici une minute ou deux.</p>' + (mE ? '<p class="acces-err">' + esc(mE) + '</p>' : '') + '<div class="acces-btns" style="justify-content:center"><button id="gRet">Retour aux accès</button><button class="prim" id="gFin2">Fermer</button></div>');
         document.getElementById("gRet").onclick = () => { box().classList.add("large", "gestion"); dessinerGerer(); }; document.getElementById("gFin2").onclick = fermer;
         try { render(); } catch(e){} compterDemandes().catch(() => {}); }
       catch(e){ const refusee = /401|403|Bad credentials|refusée/i.test(e.message);   /* la clé reste enregistrée : personne ne peut la changer d'ici */
@@ -709,6 +712,19 @@ window.ACCES = (function(){
     for (const f of avait) BROUILLON.livres[f].cles[d.id] = await envelopper(f, d.pub);
     if (!anc) await appliquerProgs(d.id, d.prog || [], []);
     return !!anc;
+  }
+  /* 28 nov. (sécurité) : le serveur ne donne une clé d'approbation (magasin, absences, cartes) qu'aux comptes de sa table « enseignants ».
+     Après chaque publication, l'administrateur y inscrit les comptes enseignants (pas les groupes d'élèves) avec enseignant_ajouter
+     (sa clé d'approbation « magJeton|<id> » de cet appareil). Sans SQL installé (404) : rien à faire. Retourne un message si quelque chose manque. */
+  async function inscrireEnseignants(D){
+    const moi = SESSION && SESSION.id; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + moi) || '""') || ""; } catch(e){}
+    const ids = Object.keys((D && D.comptes) || {}).filter(id => !D.comptes[id].eleve); if (!moi || !ids.length) return "";
+    if (!j) return "Les comptes enseignants ne sont pas inscrits au serveur du magasin : ouvre d'abord « Commandes à approuver » sur cet appareil (clé d'approbation), puis touche « Publier » de nouveau.";
+    let refus = 0;
+    for (const id of ids){ try { const r = await fetch(RPC + "enseignant_ajouter", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, cache:"no-store",
+        body:JSON.stringify({ p_admin:moi, p_jeton:j, p_id:id, p_admin_flag:!!D.comptes[id].admin }) });
+      if (r.status === 404) return ""; if (!r.ok || (await r.json()) !== true) refus++; } catch(e){ refus++; } }
+    return refus ? refus + " compte(s) pas inscrit(s) au serveur du magasin (clé d'approbation refusée ou Internet). Touche « Publier » de nouveau plus tard." : "";
   }
   async function appliquerProgs(id, ajouter, retirer){       /* donne / retire tous les livres protégés d'un programme */
     for (const f in BROUILLON.livres){ const l = LIVRES.find(x => x.fichier === f); if (!l) continue;

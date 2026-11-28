@@ -77,7 +77,7 @@ window.MESDOCS = (function(){
   async function apercu(bl, ext){
     const cv = document.createElement("canvas");
     try {
-      if (ext === "pdf"){ await pdfjs(); const pdf = await pdfjsLib.getDocument({ data:await bl.arrayBuffer() }).promise, pg = await pdf.getPage(1), v = pg.getViewport({ scale:1 }), vp = pg.getViewport({ scale:420 / v.width });
+      if (ext === "pdf"){ await pdfjs(); const pdf = await pdfjsLib.getDocument({ data:await bl.arrayBuffer(), isEvalSupported:false }).promise, pg = await pdf.getPage(1), v = pg.getViewport({ scale:1 }), vp = pg.getViewport({ scale:420 / v.width });
         cv.width = Math.round(vp.width); cv.height = Math.round(vp.height); const c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);
         await pg.render({ canvasContext:c, viewport:vp }).promise; return { couv:cv.toDataURL("image/jpeg", .78), pages:pdf.numPages }; }
       if (ext === "img"){ const im = await createImageBitmap(bl), k = 420 / im.width; cv.width = 420; cv.height = Math.round(im.height * k);
@@ -134,10 +134,11 @@ window.MESDOCS = (function(){
     return livreDePdf(bl, titre, !!complet); }
   async function ouvrirLivrePerso(l){
     const x = doc(l.id); if (!x) return; pleinEcran(); chargement(l, true);
-    try { const bl = await blob(x.id), h = await versLivre(bl, x.ext, x.titre); chargement(l); ouvrirLivre(l, h); }
+    try { const bl = await blob(x.id), h = await versLivre(bl, x.ext, x.titre); chargement(l); ouvrirLivre(l, x.ext === "html" ? livreSansScripts(h) : h); }   /* 28 nov. : HTML perso sans script */
     catch(er){ chargement(null); if (/court/.test(er.message)) ouvrirFichier(x.id); else avis(er.message === "introuvable" ? "Ce fichier n'est pas sur cet ordinateur (il dépasse 20 Mo ou n'est pas encore arrivé)." : "Impossible d'ouvrir ce document : " + er.message); } }
   async function ouvrirFichier(id, telecharger){
-    const x = doc(id); try { const bl = await blob(id), u = URL.createObjectURL(bl);
+    const x = doc(id); try { let bl = await blob(id); if (x && x.ext === "html" && !telecharger) bl = new Blob([livreSansScripts(await bl.text())], { type:"text/html" });   /* 28 nov. : onglet ouvert avec les droits du site → sans script */
+      const u = URL.createObjectURL(bl);
       if (telecharger){ const a = document.createElement("a"); a.href = u; a.download = (x ? x.titre : "document") + (x && x.ext === "pdf" ? ".pdf" : ""); document.body.append(a); a.click(); a.remove(); }
       else window.open(u, "_blank");
       setTimeout(() => URL.revokeObjectURL(u), 60000); } catch(er){ avis("Ce fichier n'est pas sur cet ordinateur."); } }
@@ -201,7 +202,7 @@ window.MESDOCS = (function(){
     if (ext === "html"){ const d = new DOMParser().parseFromString(await f.text(), "text/html"); d.querySelectorAll("script,style,.reponse,.ans").forEach(x => x.remove());
       return { lignes:[...d.querySelectorAll("h1,h2,h3,p,li")].map(x => x.textContent.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 80).map((t, k) => ({ t, p:k < 6 ? 1 : 2 })), titre:(d.querySelector("title") || {}).textContent || "" }; }
     if (ext !== "pdf") return null;
-    await pdfjs(); const pdf = await pdfjsLib.getDocument({ data:await f.arrayBuffer() }).promise, lignes = [];
+    await pdfjs(); const pdf = await pdfjsLib.getDocument({ data:await f.arrayBuffer(), isEvalSupported:false }).promise, lignes = [];
     let titre = ""; try { const m = await pdf.getMetadata(); titre = (m && m.info && m.info.Title) || ""; } catch(x){}
     for (let i = 1; i <= Math.min(4, pdf.numPages); i++){ const tc = await (await pdf.getPage(i)).getTextContent(); let l = "", y = null, fin = 0;
       tc.items.forEach(it => { const t = it.transform || [0, 0, 0, 0, 0, 0], yy = Math.round(t[5]), x = t[4];
@@ -350,7 +351,7 @@ window.MESDOCS = (function(){
     const ov = q("#accesOv"); if (ov) ov.hidden = true;
     if (p.k === "plan"){ q("#planBtn").click(); setTimeout(() => window.__plans.charger({ id:"prop_" + p.pid, name:"Aperçu : " + p.titre, type:p.ext === "pdf" ? "pdf" : "img", blob:bl, used:Date.now() }), 300); return; }
     const l = { titre:"Aperçu : " + p.titre, fichier:"prop-" + p.pid, categorie:p.prog };
-    chargement(l, true); try { const h = await versLivre(bl, p.ext, p.titre); chargement(l); ouvrirLivre(l, h); } catch(er){ chargement(null); const u = URL.createObjectURL(bl); window.open(u, "_blank"); } }
+    chargement(l, true); try { const h = await versLivre(bl, p.ext, p.titre); chargement(l); ouvrirLivre(l, p.ext === "html" ? livreSansScripts(h) : h); } catch(er){ chargement(null); const u = URL.createObjectURL(p.ext === "html" ? new Blob([livreSansScripts(await bl.text())], { type:"text/html" }) : bl); window.open(u, "_blank"); } }
   async function jpgDe(bl, ext){ const ap = await apercu(bl, ext); return ap.couv ? unb64(ap.couv.split(",")[1]) : null; }
   async function publier(p){
     const jt = localStorage.getItem("ghJeton"); if (!jt) throw new Error("la publication n'est pas activée sur cet ordinateur");

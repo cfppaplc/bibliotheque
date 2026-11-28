@@ -81,7 +81,7 @@
       if (f.type === "pdf") {
         await pdfjs();
         const buf = await f.blob.arrayBuffer();
-        pdfDoc = await window.pdfjsLib.getDocument({ data: buf }).promise;
+        pdfDoc = await window.pdfjsLib.getDocument({ data: buf, isEvalSupported: false }).promise;
         plan.pages = pdfDoc.numPages;
       }
       await afficherPage(1);

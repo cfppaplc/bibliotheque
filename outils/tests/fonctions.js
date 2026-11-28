@@ -362,7 +362,8 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   const c3 = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: "block" }); await mock(c3);
   const m = await c3.newPage(); m.on("pageerror", e => errs.push(e.message));
   { const n = await m.context().newPage(); await n.goto(BASE + "magasin.html?mode=magasin"); await attendre(900);   /* sans NIP : le comptoir le demande */
-    vrai(!!(await n.$("#nip")) && !(await n.$("#mC")), "Comptoir ouvert sans NIP"); await n.fill("#nip", "123456"); await attendre(900); vrai(!!(await n.$("#mC")), "Bon NIP : le comptoir ne s'ouvre pas"); await n.close(); }
+    vrai(!!(await n.$("#nip")) && !(await n.$("#mC")), "Comptoir ouvert sans NIP"); await n.fill("#nip", "Ab12cd34"); await attendre(400);   /* 28 nov. : NIP de 8 caractères, lettres permises; plus d'envoi automatique */
+    vrai(!(await n.$("#mC")), "Le NIP part tout seul avant la touche Entrée"); await n.press("#nip", "Enter"); await attendre(900); vrai(!!(await n.$("#mC")), "Bon NIP : le comptoir ne s'ouvre pas"); await n.close(); }
   await m.addInitScript(() => { localStorage.magCle = JSON.stringify("e".repeat(64)); });   /* NIP du comptoir déjà entré sur cet appareil */
   await m.goto(BASE + "magasin.html?mode=magasin"); await attendre(1500);
   /* 25 nov. (Jeremy) : le magasinier déclare une pièce à commander (catalogue), elle s'additionne dans la liste */
@@ -879,6 +880,83 @@ test("Facture : l'élève (sa carte) fait une facture, importe ses raccords du m
   const p4 = await c2.newPage(); await p4.addInitScript(() => { const d = new Date(); localStorage.mpCarte = JSON.stringify({ c: "MP-51234-ZZZZ99", g: String(d.getFullYear() % 100) + String(d.getMonth() + 1).padStart(2, "0") + "PLCA1", p: "Léa", t: 1 }); });
   await p4.goto(BASE + "facture.html"); await attendre(900); vrai(/s'ouvre plus tard dans ton DEP \(tu es en DEP 1\)/.test(await p4.textContent("#app")), "Facture ouverte en DEP 1");
   vrai(!errs.length, errs.join(" | ")); await c.close(); await c2.close();
+});
+
+/* 28 nov. (sécurité, chantier A) */
+test("Sécurité : identifiant de joueur malveillant refusé (Défi+ et simulateur), esc échappe & < > \" '", async b => {
+  const mal = ['x"><img src=x onerror=alert(1)>', "__proto__", "constructor", "ab", "a b c d", "abc'de", 12345];
+  for (const url of ["quiz.html", "simulateur.html"]) {
+    const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + url); await attendre(1200);   /* sans cache hors ligne : la version du disque */
+    const r = await p.evaluate(mal => ({ bons: ["k3f9x2a", "abcd", "a_b-C9"].every(idOk), mauvais: mal.filter(idOk), esc: esc(`&<>"'`) }), mal);
+    vrai(r.bons, url + " : un identifiant normal est refusé");
+    vrai(!r.mauvais.length, url + " : identifiant malveillant accepté : " + r.mauvais.join(" | "));
+    vrai(r.esc === "&amp;&lt;&gt;&quot;&#39;", url + " : esc incomplet : " + r.esc);
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+  }
+  const q = await page(b, { serviceWorkers: "block" }); await q.goto(BASE + "passeport.html"); await attendre(1200);
+  vrai(await q.evaluate(() => esc(`&<>"'`)) === "&amp;&lt;&gt;&quot;&#39;", "passeport.html : esc incomplet");
+  vrai(await q.evaluate(() => !/["<]/.test(sigSvg([[[0, '"/><script>'], [5, 5]]]).split('d="')[1].split('"')[0])), "passeport.html : signature non nettoyée");
+  await q.context().close();
+});
+
+test("Sécurité : livre HTML perso sans script (le lecteur garde son chargement normal)", async b => {
+  const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + "index.html");
+  await p.waitForFunction(() => typeof livreSansScripts === "function", null, { timeout: 15000 });
+  const h = await p.evaluate(() => livreSansScripts('<html><head><script>x()</script><base href="https://exemple.com/"></head><body><h1 onclick="x()">Titre</h1><a href=" javascript:x()">a</a><iframe srcdoc="<script>x()</script>"></iframe><svg><a xlink:href="javascript:x()"><text>t</text></a></svg><p>Texte</p></body></html>'));
+  vrai(/Titre/.test(h) && /Texte/.test(h), "Le contenu du livre a disparu");
+  vrai(!/<script|onclick|javascript:|<iframe|<base/i.test(h), "Il reste du code exécutable : " + h);
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Sécurité : chaque pdfjsLib.getDocument du site a isEvalSupported:false (CVE-2024-4367)", async () => {
+  const fs = require("fs"), path = require("path"), RAC = path.join(__dirname, "..", ".."), fautifs = [];
+  const fouiller = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => { const f = path.join(d, e.name);
+    if (e.isDirectory()) { if (!/^(lib|node_modules|\.git|livres|outils)$/.test(e.name)) fouiller(f); return; }
+    if (!/\.(js|html)$/.test(e.name)) return;
+    const s = fs.readFileSync(f, "utf8"); let i = -1;
+    while ((i = s.indexOf("getDocument(", i + 1)) !== -1) { if (/function\s+$/.test(s.slice(Math.max(0, i - 10), i))) continue;
+      const bout = s.slice(i, i + 250), appel = bout.slice(0, (bout.indexOf("})") + 1 || bout.length) + 1); if (!/isEvalSupported\s*:\s*false/.test(appel)) fautifs.push(path.relative(RAC, f) + " : " + appel.slice(0, 80)); } });
+  fouiller(RAC);
+  vrai(!fautifs.length, "getDocument sans isEvalSupported:false : " + fautifs.join(" | "));
+});
+
+test("Sécurité (28 nov.) : comptoir en pause après trop de mauvais NIP (magasin_cle_verifier → null), sans effacer la clé", async b => {
+  const ctx = await b.newContext({ serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; });
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1];
+    r.fulfill({ body: f === "magasin_cle_verifier" ? "null" : f === "magasin_pub" ? "null" : "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(1000);
+  await p.fill("#nip", "12345"); await p.press("#nip", "Enter"); await attendre(300);
+  vrai(/au complet/.test(await p.textContent("#nE")), "Un NIP trop court est envoyé");
+  await p.fill("#nip", "Zz98yy76"); await p.press("#nip", "Enter"); await attendre(800);
+  vrai(/Trop d'essais/.test(await p.textContent("#nE")) && !(await p.$("#mC")), "La pause du comptoir n'est pas annoncée : " + await p.textContent("#nE"));
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+});
+test("Sécurité (28 nov.) : la boîte se lit avec le compte + la clé d'approbation, la carte est publiée par un enseignant; repli si le SQL n'est pas installé", async b => {
+  const ctx = await b.newContext({ serviceWorkers: "block" }), errs = [], A = []; let installe = true;
+  await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.dernierId = "jeremy.raymond"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j".repeat(32))); });
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"), h = { "access-control-allow-origin": "*" };
+    if (f === "boite_lire" || f === "carte_code_ecrire") { A.push([f, a]);
+      if (!installe && "p_ens" in a) return r.fulfill({ status: 404, body: "{}", contentType: "application/json", headers: h });
+      return r.fulfill({ body: f === "boite_lire" ? JSON.stringify([{ id: "b1", time: 1, event: "message", message: "DEMANDE-x" }]) : "true", contentType: "application/json", headers: h }); }
+    r.fulfill({ body: "[]", contentType: "application/json", headers: h }); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "passeport.html"); await attendre(1500);
+  const essai = () => p.evaluate(async () => [await (await mpBoite.lire("metierplus-signal-f3ce60fd2f6c0f46", 24)).text(), await ELEVE_CARTES.publierCode({ c: "12345", k: "ABCD" })]);
+  A.length = 0; let [t, c] = await essai();
+  const bl = A.find(x => x[0] === "boite_lire"), ce = A.find(x => x[0] === "carte_code_ecrire");
+  vrai(/b1/.test(t) && bl && bl[1].p_ens === "jeremy.raymond" && bl[1].p_jeton === "j".repeat(32), "boite_lire sans le compte ni la clé d'approbation");
+  vrai(c === true && ce && ce[1].p_ens === "jeremy.raymond" && ce[1].p_ens_jeton === "j".repeat(32) && ce[1].p_code === "12345", "carte_code_ecrire sans le compte enseignant");
+  installe = false; A.length = 0; [t, c] = await essai();
+  vrai(/b1/.test(t) && c === true && A.filter(x => !("p_ens" in x[1])).length === 2, "Pas de repli vers l'ancienne signature (404)");
+  vrai(await p.evaluate(() => { const a = mpBoite.sansCle(); localStorage.removeItem("magJeton|jeremy.raymond"); return !a && mpBoite.sansCle(); }), "sansCle() ne dit pas si la clé manque");
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+});
+test("Sécurité (28 nov.) : avis seulement par mp_avis (secret partagé), la fonction panier-avis exige x-mp-secret et limite CORS", async () => {
+  const fs = require("fs"), path = require("path"), RAC = path.join(__dirname, "..", "..");
+  const sql = fs.readFileSync(path.join(RAC, "outils", "securite-28nov.sql"), "utf8"), ts = fs.readFileSync(path.join(RAC, "outils", "supabase", "panier-avis", "index.ts"), "utf8");
+  vrai((sql.match(/net\.http_post/g) || []).length === 1 && /function public\.mp_avis[\s\S]{0,600}x-mp-secret/.test(sql), "Un net.http_post n'utilise pas mp_avis");
+  vrai(/x-mp-secret/.test(ts) && /MP_SECRET/.test(ts) && /"Access-Control-Allow-Origin": "https:\/\/metierplus\.app"/.test(ts) && !/err: String\(e\)/.test(ts), "panier-avis : secret, CORS ou message d'erreur");
+  vrai(!/8f2f917e3d5a/.test(sql), "Le code d'essai (empreinte) est recopié dans securite-28nov.sql");
 });
 
 (async () => {

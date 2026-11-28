@@ -33,8 +33,17 @@ window.ELEVE_CARTES = (function(){
   const prenomN = p => String(p || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   /* 27 nov. (Loi 25, Jeremy : « go ») : la carte ne s'ouvre plus avec le code tapé à la main (seulement le code QR de la fiche).
      Le serveur ne garde que l'empreinte de la carte (code + clé secrète), qui sert à reconnaître la carte au magasin et aux absences. */
+  /* 28 nov. (sécurité) : publier une carte est réservé aux enseignants (compte + clé d'approbation « magJeton|<id> », comme le magasin).
+     Pas encore de clé sur cet appareil : elle est créée ici (même façon que js/avis-magasin.js). Avant le SQL (404) : ancienne façon. */
+  async function jetonEns(){ const ens = localStorage.getItem("dernierId") || ""; if (!ens) return { ens, j:"" };
+    let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""') || ""; } catch(x){} if (j) return { ens, j };
+    try { const n = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/[+/=]/g, c => ({ "+":"-", "/":"_", "=":"" }[c]));
+      if (await rpc("panier_prof_regler", { p_ens:ens, p_jeton:n, p_sujet:null }) === true) { localStorage.setItem("magJeton|" + ens, JSON.stringify(n)); j = n; } } catch(x){}
+    return { ens, j }; }
   async function publierCode(e, kAncien){ if (!/^\d{5}$/.test(e.c) || !e.k) return false;
-    const j = c2 => hex("metier+|carte-code-jeton|" + e.c + "|" + c2);
-    return (await rpc("carte_code_ecrire", { p_code:e.c, p_jeton:await j(kAncien || e.k), p_nouveau:kAncien ? await j(e.k) : null, p_data:null, p_ph:null })) === true; }
+    const j = c2 => hex("metier+|carte-code-jeton|" + e.c + "|" + c2), A = { p_code:e.c, p_jeton:await j(kAncien || e.k), p_nouveau:kAncien ? await j(e.k) : null, p_data:null, p_ph:null };
+    const P = await jetonEns();
+    try { return (await rpc("carte_code_ecrire", Object.assign({ p_ens:P.ens, p_ens_jeton:P.j }, A))) === true; }
+    catch(x){ if (!/ 404$/.test(x.message)) throw x; return (await rpc("carte_code_ecrire", A)) === true; } }
   return { transferer, livres, publierCode, prenomN };
 })();

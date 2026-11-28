@@ -9,7 +9,10 @@ function surnom(v){ return String(v || "").trim().split(/\s+/)[0].replace(/[^\p{
 const PREFIXE = "pda-quiz-";
 const SB_URL = "https://nhxhfiaznuifcbobjuuv.supabase.co", SB_CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+/* 28 nov. (sécurité) : identifiant de joueur reçu par le relais (pid, id) : lettres, chiffres, _ et - seulement (4 à 40),
+   jamais un nom réservé d'objet (__proto__, constructor…). Sinon le message est ignoré. */
+const idOk = x => typeof x === "string" && /^[a-zA-Z0-9_-]{4,40}$/.test(x) && !(x in Object.prototype);
 const SYMB = ["A", "B", "C", "D", "E", "F"];
 /* ---- Types de questions (7 nov., « pour les caler ») : choix (défaut, aussi vrai ou faux), multi (plusieurs bonnes),
    ordre (remettre en ordre), nombre (calcul tapé), erreur (trouve le morceau faux d'une phrase); une question à choix avec image
@@ -276,7 +279,7 @@ function telecommande(bord){
   function listeLob(){
     const L = ids();
     $("nbP").textContent = L.length ? "(" + L.length + ")" : "";
-    $("listeLob").innerHTML = L.length ? L.map(id => `<div class="pj"><span>${visage(P[id].av, "v-s")}${esc(P[id].nom)}${P[id].prenom ? ` <small class="sous">(${esc(P[id].prenom)})</small>` : ""}</span><button class="kick" data-kick="${id}" title="Retirer de la partie (il pourra revenir)">✕</button></div>`).join("") : "Personne pour l'instant.";
+    $("listeLob").innerHTML = L.length ? L.map(id => `<div class="pj"><span>${visage(P[id].av, "v-s")}${esc(P[id].nom)}${P[id].prenom ? ` <small class="sous">(${esc(P[id].prenom)})</small>` : ""}</span><button class="kick" data-kick="${esc(id)}" title="Retirer de la partie (il pourra revenir)">✕</button></div>`).join("") : "Personne pour l'instant.";
   }
   function table(){
     const r = rangs(), Q = G.jeu[G.i];
@@ -286,7 +289,7 @@ function telecommande(bord){
       else if (G.etat === "mise") c = P[id].mise ? '<span class="ok">mise tout</span>' : '<span class="att">garde ses points</span>';
       else if (G.etat === "rev" && Q && ["sondage", "echelle", "nuage"].includes(typeDe(Q))) c = x && x.c != null ? esc(texteRep(Q, x.c)) : '<span class="att">Pas répondu</span>';
       else if (G.etat === "rev" && Q) c = x && x.c != null ? `${esc(texteRep(Q, x.c))} · <span class="${x.ok ? "ok" : "ko"}">${x.ok ? (x.g ? "+" + x.g : "bonne") : x.g < 0 ? x.g : "mauvaise"}</span>${x.dbl ? ` · <b>${x.dbl > 0 ? "double +" + x.dbl : "mise perdue"}</b>` : ""}` : '<span class="ko">Pas répondu</span>' + (x && x.dbl ? " · <b>mise perdue</b>" : "");
-      return `<tr><td><b>${visage(P[id].av, "v-s")}${esc(P[id].nom)}</b>${P[id].prenom ? ` <span class="sous">(${esc(P[id].prenom)})</span>` : ""}</td><td>${c}</td><td>${P[id].pts}</td><td>${G.etat === "lobby" ? "—" : r[id]}</td><td style="text-align:right"><button class="kick" data-kick="${id}" title="Retirer de la partie (il pourra revenir)">✕</button></td></tr>`;
+      return `<tr><td><b>${visage(P[id].av, "v-s")}${esc(P[id].nom)}</b>${P[id].prenom ? ` <span class="sous">(${esc(P[id].prenom)})</span>` : ""}</td><td>${c}</td><td>${P[id].pts}</td><td>${G.etat === "lobby" ? "—" : r[id]}</td><td style="text-align:right"><button class="kick" data-kick="${esc(id)}" title="Retirer de la partie (il pourra revenir)">✕</button></td></tr>`;
     }).join("") || '<tr><td colspan="5" class="sous">Personne pour l\'instant.</td></tr>';
     /* 9 nov. : qui n'a pas encore répondu (seulement sur la télécommande, jamais au tableau) */
     const att = G.etat === "question" ? ids().filter(id => !G.reps[id]) : [];
@@ -492,10 +495,11 @@ function telecommande(bord){
       ids().filter(id => !G.reps[id]).forEach(id => envoyer(topic, qMsg(id))); maj(); }
     else if (m.b === "vanim" && G.etat === "vtr" && (P[m.id] || m.id === "passe")) { G.vtrAnim = m.id === "passe" ? null : m.id; maj(); }
     else if (m.b === "dbl" && G.etat !== "choix" && G.etat !== "fin") { G.dblProch = !G.dblProch; maj(); }
-    else if (m.b === "kick" && m.id && P[m.id]) { const k = document.querySelector(`[data-kick="${m.id}"]`); if (k) k.click(); }
+    else if (m.b === "kick" && idOk(m.id) && P[m.id]) { const k = document.querySelector(`[data-kick="${CSS.escape(m.id)}"]`); if (k) k.click(); }
     else if (m.b === "fin" && G.etat !== "choix") $("bFin").click();
     setTimeout(() => pousserMan(true), 250); }
   if (!bord) ecouter(topic, m => {
+    if (!m || (m.pid != null && !idOk(m.pid)) || (m.m === "ici" && !idOk(m.pid)) || (m.id != null && m.id !== "passe" && !idOk(m.id))) return;   /* 28 nov. : identifiant malformé → ignoré */
     if (m.m === "cmd") { if (m.k === MK) manetteCmd(m); return; }
     if (m.m === "ecran?") { envoyer(topic, vueObj()); envoyerCouv(); const Q = G.jeu[G.i]; if (G.etat === "question" && Q && Q.img) envoyer(topic, {m: "img", i: G.i, data: Q.img}); return; }
     if (m.m === "persos?") { envoyerPersos(); return; }
@@ -789,7 +793,7 @@ function telecommande(bord){
   async function importerPdf(fi){
     const b = $("ePdf"), t0 = b.textContent; b.disabled = true;
     try { b.textContent = "Ouverture du PDF…"; await pdfjsPret();
-      const pdf = await window.pdfjsLib.getDocument({data: await fi.arrayBuffer()}).promise, n = Math.min(pdf.numPages, 60), L = [];
+      const pdf = await window.pdfjsLib.getDocument({data: await fi.arrayBuffer(), isEvalSupported: false}).promise, n = Math.min(pdf.numPages, 60), L = [];
       for (let i = 1; i <= n; i++){ b.textContent = "Diapo " + i + " sur " + n + "…";
         const pg = await pdf.getPage(i), v0 = pg.getViewport({scale: 1}), v = pg.getViewport({scale: 2400 / Math.max(v0.width, v0.height)}), c = document.createElement("canvas");
         c.width = Math.round(v.width); c.height = Math.round(v.height); const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
@@ -1119,7 +1123,7 @@ function joueur(code){
           ${m.classement === "oui" ? `<div class="rang monte">Tu es <b>${ord(r.rang)}</b> sur ${m.n}${m.points !== "aucun" ? " · " + pts + " points" : ""}${fl}</div>` : ""}`);
         if (!bon && !rien) { $("jBx").classList.add("secoue"); setTimeout(() => $("jBx").classList.remove("secoue"), 500); }
         if (bon && $("jGain")) compter($("jGain"), 0, r.g, 900);
-        if (m.points !== "aucun") $("ptsJ").textContent = pts + " pts";
+        if (m.points !== "aucun") { if (window.mpPremium) mpPremium.rouler($("ptsJ"), pts, { apres:" pts" }); else $("ptsJ").textContent = pts + " pts"; }   /* 28 nov. : les points roulent (js/premium.js) */
       } else if (m.m === "fin" && m.sp) {
         bx(`<div class="finJ">${visage(av, "v-l")}</div><div class="gros monte">Merci !</div><div style="margin-top:8px;opacity:.75">Fin de la présentation. Merci, ${esc(nom)}.</div>`);
       } else if (m.m === "fin") {

@@ -37,8 +37,12 @@ window.ADMIN_PLUS = (function(){
   }
 
   /* ---------- Journaux de fluidité (Supabase, 30 jours) ---------- */
+  /* 28 nov. (sécurité) : lecture réservée à l'administrateur (compte + clé d'approbation de cet appareil); avant le SQL (404) : ancienne lecture */
   async function journaux(h){
-    const r = await delai(fetch(SUPA + "/rest/v1/rpc/journal_lire?p_heures=" + h, { headers:{ apikey:CLE }, cache:"no-store" }), 12000);
+    const id = localStorage.getItem("dernierId") || "", j = (() => { try { return JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){ return ""; } })();
+    let r = await delai(fetch(SUPA + "/rest/v1/rpc/journal_lire", { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify({ p_heures:h, p_ens:id, p_jeton:j }), cache:"no-store" }), 12000);
+    if (r.status === 404) r = await delai(fetch(SUPA + "/rest/v1/rpc/journal_lire?p_heures=" + h, { headers:{ apikey:CLE }, cache:"no-store" }), 12000);
+    else if (!j) throw new Error("Ouvre d'abord « Commandes à approuver » sur cet appareil (clé d'approbation) pour voir les journaux.");
     if (!r.ok) throw new Error("Supabase a répondu " + r.status); return r.json();
   }
   const appareilDe = t => (String(t).match(/Journal fluidite (\S+)/) || [, "?"])[1];
@@ -156,7 +160,7 @@ window.ADMIN_PLUS = (function(){
     /* 26 nov. : écrire passe par la clé (enseignant : « prof:<compte>:<jeton d'approbation> »); avant l'installation, anciennes fonctions */
     const idP = localStorage.getItem("dernierId") || "", jP = (() => { try { return JSON.parse(localStorage.getItem("magJeton|" + idP) || "\"\""); } catch(e){ return ""; } })(), cleP = "prof:" + idP + ":" + jP;
     const rqC = async (f, a) => { try { return await rq(f + "_c", Object.assign({ p_cle:cleP }, a)); } catch(e){ return rq(f, a); } };
-    let L; try { L = await rq("magasin_acommander_liste"); } catch(e){ c.innerHTML = '<h3>Pièces à commander</h3><p class="sous">Liste indisponible pour l\'instant.</p>'; return; }
+    let L; try { L = await rqC("magasin_acommander_liste"); } catch(e){ c.innerHTML = '<h3>Pièces à commander</h3><p class="sous">Liste indisponible pour l\'instant.</p>'; return; }
     const A = L.filter(x => !x.fait), F = L.filter(x => x.fait), d = t => new Date(t).toLocaleDateString("fr-CA", { day:"numeric", month:"short" });
     /* 26 nov. (Jeremy : « le même look » que le comptoir : photos, étapes simples) */
     const acPh = x => { const r = MG && x.n ? MG.raccords.find(a => a.n === x.n) : null, u = r ? mgPhoto(r) : ""; return u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=ap-ci-v></span>\'">' : '<span class="ap-ci-v"></span>'; };
@@ -331,7 +335,7 @@ window.ADMIN_PLUS = (function(){
       + '<div class="as-carte"><h3 class="ap-ico"><img src="img/magasin-comptoir-192.png" alt="">Comptoir du magasinier</h3><p class="sous">Sur l\'iPad du magasinier, ouvert toute la journée (Partager → « Sur l\'écran d\'accueil », puis « Recevoir les avis »). Le lecteur de codes-barres lit la carte de l\'élève.</p><div class="ap-btns"><a class="abtn prim" href="magasin.html?mode=magasin" target="_blank" rel="noopener">Ouvrir le comptoir</a><button class="abtn" data-copie="' + esc(lienM) + '">Copier le lien</button></div></div>'
       + '<div class="as-carte"><h3 class="ap-ico"><img src="img/magasin-prof-192.png" alt="">Approbation et dossiers</h3><button class="as-lien" data-ici="magasin.html?mode=prof" data-t="Commandes à approuver">Commandes à approuver<small>Approuver, refuser, avis sur ton cellulaire</small></button><button class="as-lien" data-ici="outils-atelier.html" data-t="Dossiers des élèves">Dossiers des élèves<small>Touche un élève : formations, coffre, commandes</small></button><button class="as-lien" data-ici="passeport.html" data-t="Collants pour la carte étudiante">Collants pour la carte étudiante<small>Choisis le groupe, puis « Codes des élèves »</small></button></div>'
       + '</div>'
-      + '<div class="as-carte" id="mgNip"><h3>Compte du magasinier (NIP du comptoir)</h3><p class="sous">Le comptoir demande ce NIP une fois par appareil. Change-le si quelqu\'un d\'autre l\'a vu : les appareils devront l\'entrer de nouveau.</p><div class="acces-per"><input id="nipV" class="cache-code" inputmode="numeric" maxlength="6" placeholder="Nouveau NIP (6 chiffres)" style="width:200px;-webkit-text-security:disc"><button class="abtn prim" id="nipOk">Définir</button></div><p class="sous" id="nipM"></p></div>'
+      + '<div class="as-carte" id="mgNip"><h3>Compte du magasinier (NIP du comptoir)</h3><p class="sous">Le comptoir demande ce NIP une fois par appareil. Change-le si quelqu\'un d\'autre l\'a vu : les appareils devront l\'entrer de nouveau.</p><div class="acces-per"><input id="nipV" class="cache-code" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Nouveau NIP (8 caractères ou plus)" style="width:260px;-webkit-text-security:disc"><button class="abtn prim" id="nipOk">Définir</button></div><p class="sous" id="nipM"></p></div>'
       /* 26 nov. (Jeremy : « je veux voir la même chose que le magasinier; je clique sur la case et je vois ce qu'elle a dedans; enlève la vieille, on décide tout par ici ») */
       + (window.PlanMagasin && ((PlanMagasin.tailles = (MG.plan || {}).tailles), (PlanMagasin.cases = (MG.plan || {}).parties || {}), 1) ? '<div class="as-carte" id="mgPlan"><h3>Plan du magasin</h3><p class="sous">Touche une lettre pour voir l\'étagère de face, puis une case pour voir ce qu\'elle contient.</p>'
         + '<div class="ap-plan-svg">' + PlanMagasin.svg(new Set(), new Set(), []).replace("<svg ", '<svg style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto" ') + '</div></div>' : '')
@@ -363,11 +367,11 @@ window.ADMIN_PLUS = (function(){
       const k = await S.deriveKey({ name:"PBKDF2", salt:sel, iterations:200000, hash:"SHA-256" }, await S.importKey("raw", new TextEncoder().encode("metier+|comptoir|" + nip), "PBKDF2", false, ["deriveKey"]), { name:"AES-GCM", length:256 }, false, ["encrypt"]);
       return { p_pub:{ kty:"EC", crv:"P-256", x:pub.x, y:pub.y }, p_priv:JSON.stringify({ s:b64(sel), i:b64(iv), c:b64(await S.encrypt({ name:"AES-GCM", iv }, k, p8)) }) }; };
     { const b = z.querySelector("#nipOk"); if (b) b.onclick = async () => { const v = z.querySelector("#nipV").value.trim(), m = z.querySelector("#nipM");
-        if (!/^\d{6}$/.test(v)) { m.textContent = "Le NIP a 6 chiffres."; return; }
+        if (!/^[A-Za-z0-9]{8,40}$/.test(v)) { m.textContent = "Le NIP doit avoir au moins 8 caractères (lettres et chiffres, sans espace ni accent)."; return; }   /* 28 nov. : 8 caractères au moins (avant : 6 chiffres) */
         const id = localStorage.getItem("dernierId") || "", j = (() => { try { return JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\""); } catch(e){ return ""; } })(); if (!j) { m.textContent = "Ouvre d'abord « Commandes à approuver » sur cet appareil (clé d'approbation), puis reviens."; return; }
         const e = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|magasin|" + v)))].map(x => x.toString(16).padStart(2, "0")).join("");
         try { const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/magasin_cle_definir", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify(Object.assign({ p_ens:id, p_jeton:j, p_empreinte:e }, await clesComptoir(v))) });
-          if (r.status === 404) { m.textContent = "La mise à jour du magasin n'est pas encore installée dans Supabase."; return; } m.textContent = (await r.json()) === true ? "NIP défini. Donne-le au magasinier." : "Refusé : clé d'approbation invalide sur cet appareil."; z.querySelector("#nipV").value = ""; }
+          if (r.status === 404) { m.textContent = "La mise à jour du magasin n'est pas encore installée dans Supabase."; return; } m.textContent = (await r.json()) === true ? "NIP défini. Donne-le au magasinier." : "Refusé : réservé à un administrateur, avec sa clé d'approbation sur cet appareil."; z.querySelector("#nipV").value = ""; }
         catch(err){ m.textContent = "Internet ne répond pas."; } }; }
     z.querySelectorAll("[data-copie]").forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.copie); b.textContent = "Lien copié"; } catch(e){} });
     z.querySelectorAll("[data-ici]").forEach(b => b.onclick = () => ouvrirIci(z, b.dataset.ici, b.dataset.t, magasin, "Magasin"));

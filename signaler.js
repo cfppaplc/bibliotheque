@@ -13,9 +13,17 @@
   window.mpBoite = {
     poster: function(sujet, corps, titre, tags, prio, keep){ return rpcB("boite_poster", { p_sujet:String(sujet).replace(/^https:\/\/ntfy\.sh\//, ""), p_corps:String(corps), p_titre:titre || null, p_prio:PRIO[prio] || +prio || 3, p_tags:tags || null }, keep)
       .then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }).then(function(ok){ if (ok !== true) throw new Error("refusé"); return { ok:true }; }); },
-    lire: function(sujet, heures){ return rpcB("boite_lire", { p_sujet:String(sujet).replace(/^https:\/\/ntfy\.sh\//, ""), p_heures:heures || 12 }).then(function(r){ if (!r.ok) return { ok:false, text:function(){ return Promise.resolve(""); } };
-      return r.json().then(function(L){ var t = (L || []).map(function(m){ return JSON.stringify(m); }).join("\n"); return { ok:true, text:function(){ return Promise.resolve(t); } }; }); }); }
+    /* 28 nov. (sécurité) : lire exige un administrateur (son compte + sa clé d'approbation « magJeton|<id> » sur cet appareil).
+       Avant l'installation du SQL (outils/securite-28nov.sql), la nouvelle signature répond 404 : on lit à l'ancienne. */
+    lire: function(sujet, heures){ var s = String(sujet).replace(/^https:\/\/ntfy\.sh\//, ""), a = cleAdmin(), vide = { ok:false, text:function(){ return Promise.resolve(""); } };
+      var lu = function(r){ return r.json().then(function(L){ var t = (L || []).map(function(m){ return JSON.stringify(m); }).join("\n"); return { ok:true, text:function(){ return Promise.resolve(t); } }; }); };
+      return rpcB("boite_lire", { p_sujet:s, p_heures:heures || 12, p_ens:a.ens, p_jeton:a.jeton }).then(function(r){
+        if (r.status === 404) return rpcB("boite_lire", { p_sujet:s, p_heures:heures || 12 }).then(function(r2){ return r2.ok ? lu(r2) : vide; });
+        return r.ok ? lu(r) : vide; }); },
+    /* vrai si cet appareil n'a pas la clé d'approbation du compte connecté (les demandes et signalements ne peuvent pas être lus) */
+    sansCle: function(){ return !cleAdmin().jeton; }
   };
+  function cleAdmin(){ var ens = "", j = ""; try { ens = localStorage.getItem("dernierId") || ""; j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""') || ""; } catch(e){} return { ens:ens, jeton:j }; }
 
   function contexte(){
     var c = [];

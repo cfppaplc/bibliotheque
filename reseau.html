@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. -->
-<html lang="fr-CA"><head><meta charset="utf-8"><script src="garde-admin.js"></script><title>Métier+ — Test de connexion</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr-CA"><head><meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><title>Métier+ — Test de connexion</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/metier-plus-icone.svg">
 <style>
@@ -19,6 +20,7 @@ button.s{background:#232c40}
 </style>
 
 <script src="lib/supabase/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="css/premium.css?v=1"><script src="js/premium.js?v=1" defer></script>
 </head><body>
 <img class="logo" src="img/metier-plus-blanc.svg" alt="Métier+">
 <h1>Test de connexion</h1>
@@ -50,8 +52,8 @@ function t3(){return new Promise(res=>{let fini=false;const fin=(c,t,v)=>{if(fin
    if(!a.length)return fin("mal","aucun message",null);const m=Math.round(med(a));
    fin(perdus?"mal":m<250?"ok":m<700?"moy":"mal",m+" ms"+(perdus?"<br><small>"+perdus+" perdu(s) sur 10</small>":""),m)},1500);return}
    envoi[n]=performance.now();ch.send({type:"broadcast",event:"p",payload:{i:n}});n++;setTimeout(go,300)};go()})})}
-async function t4(){try{const t=performance.now();const r=await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/boite_lire",{method:"POST",cache:"no-store",headers:{apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh","Content-Type":"application/json"},body:"{\"p_sujet\":\"essai\",\"p_heures\":1}"});/* 27 nov. : boîte au Canada (plus ntfy.sh) */const m=Math.round(performance.now()-t);
- mettre("r4",r.ok?"ok":"mal",r.ok?m+" ms":"erreur");return r.ok}catch(e){mettre("r4","mal","bloqué");return false}}
+async function t4(){try{const t=performance.now();const r=await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/boite_ping",{method:"POST",cache:"no-store",headers:{apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh","Content-Type":"application/json"},body:"{}"});/* 27 nov. : boîte au Canada (plus ntfy.sh); 28 nov. : boite_ping (la lecture de la boîte est réservée à l'administrateur) */const m=Math.round(performance.now()-t),bon=r.ok||r.status===404;/* 404 : SQL du 28 nov. pas encore installé, Supabase répond quand même */
+ mettre("r4",bon?"ok":"mal",bon?m+" ms":"erreur");return bon}catch(e){mettre("r4","mal","bloqué");return false}}
 $("#go").onclick=async()=>{$("#go").disabled=true;$("#go").textContent="Test en cours…";$("#bilan").textContent="";
  document.querySelectorAll(".r").forEach(r=>{r.className="r";r.querySelector(".v").textContent="…"});
  let a,b,c,d;try{a=await t1()}catch(e){mettre("r1","mal","bloqué")}try{b=await t2()}catch(e){mettre("r2","mal","bloqué")}

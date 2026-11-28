@@ -1,9 +1,11 @@
 # Copie de sauvegarde de la base Supabase (25 nov.) : le forfait gratuit n'en fait aucune.
-# Chaque dimanche, toutes les tables sont copiées, chiffrées avec le mot de passe de Jeremy, puis gardées 90 jours
+# Chaque dimanche, toutes les tables sont copiées, chiffrées avec le mot de passe de sauvegarde, puis gardées 7 jours (28 nov. : avant 90)
 # dans les « Artifacts » de cette tâche (Actions → Sauvegarde Supabase → une exécution → sauvegarde-…).
-# Un seul secret (Settings → Secrets and variables → Actions) : SAUVEGARDE_MDP = mot de passe de Jeremy (le garder : il ouvre la sauvegarde).
+# Un seul secret (Settings → Secrets and variables → Actions) : SAUVEGARDE_MDP = mot de passe PROPRE à la sauvegarde, 20 caractères ou plus
+# (le garder : il ouvre la sauvegarde). 28 nov. : le jeton d'écriture du coffre n'est plus copié en clair (seulement son empreinte « h:… »).
 # La base vérifie ce mot de passe (fonction sauvegarde_lire, outils/sauvegarde.sql : seule son empreinte est gardée dans Supabase).
-# Ouvrir une sauvegarde : openssl enc -d -aes-256-cbc -pbkdf2 -in sauvegarde.tar.gz.enc -out sauvegarde.tar.gz
+# Ouvrir une sauvegarde : openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in sauvegarde.tar.gz.enc -out sauvegarde.tar.gz
+#   (sauvegardes d'avant le 28 nov. : sans « -iter 600000 »)
 name: Sauvegarde Supabase
 on:
   schedule:
@@ -36,10 +38,10 @@ jobs:
           done
           date -u +"%Y-%m-%dT%H:%MZ" > sauvegarde/date.txt
           tar czf sauvegarde.tar.gz sauvegarde
-          openssl enc -aes-256-cbc -pbkdf2 -salt -in sauvegarde.tar.gz -out sauvegarde.tar.gz.enc -pass env:MDP
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in sauvegarde.tar.gz -out sauvegarde.tar.gz.enc -pass env:MDP
           rm -rf sauvegarde sauvegarde.tar.gz page.json req.json
       - uses: actions/upload-artifact@v4
         with:
           name: sauvegarde-${{ github.run_number }}
           path: sauvegarde.tar.gz.enc
-          retention-days: 90
+          retention-days: 7

@@ -1,6 +1,7 @@
 <!doctype html>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Page de diagnostic : ce que le tableau interactif envoie au navigateur. -->
-<html lang="fr"><head><meta charset="utf-8"><script src="garde-admin.js"></script><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Métier+ — Essai du toucher</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
 <style>
@@ -11,7 +12,8 @@ html,body{margin:0;height:100%;background:#0e1320;color:#EEF2F7;font:500 22px/1.
 #liste{position:fixed;left:24px;top:150px;z-index:2;white-space:pre;font:600 24px/1.5 Consolas,monospace}
 #max{position:fixed;left:24px;bottom:24px;z-index:2;font-size:26px}
 .rond{position:fixed;border:3px solid #F28A3C;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
-</style></head><body>
+</style><link rel="stylesheet" href="css/premium.css?v=1"><script src="js/premium.js?v=1" defer></script>
+</head><body>
 <div class="haut">Essai du toucher : touche l'écran avec <b>un doigt</b>, puis pose <b>la paume</b> à plat et glisse.<br>Prends une photo de l'écran pendant que la paume est posée et envoie-la à Claude.</div>
 <div id="zone"></div><div id="liste"></div><div id="max"></div>
 <script>

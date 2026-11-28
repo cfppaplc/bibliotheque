@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. -->
-<html lang="fr"><head><meta charset="utf-8"><script src="garde-admin.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Métier+ — Test du navigateur</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
@@ -11,7 +12,8 @@ h1{font-size:34px;margin:0 0 6px}p{color:#aaa;margin:0 0 20px}
 table{border-collapse:collapse;width:100%;max-width:1100px}td{padding:6px 10px;border-bottom:1px solid #333}
 .ok{color:#5dd27a;font-weight:bold}.non{color:#ff5a4f;font-weight:bold}
 #res{font-size:30px;margin:18px 0}
-</style></head><body>
+</style><link rel="stylesheet" href="css/premium.css?v=1"><script src="js/premium.js?v=1" defer></script>
+</head><body>
 <h1>Métier+ : test du navigateur</h1>
 <p>Prends une photo de cette page et envoie-la à Claude.</p>
 <div id="ua"></div><div id="res"></div>
@@ -51,5 +53,5 @@ var n = 0; T.forEach(function(x){ if (!x[1]) n++; });
 document.getElementById("res").innerHTML = (m ? "Moteur : Chrome " + m[1] + " · " : "") + (n ? '<span class="non">' + n + " élément(s) manquant(s)</span>" : '<span class="ok">Tout est pris en charge</span>');
 document.getElementById("t").innerHTML = T.map(function(x){ return "<tr><td>" + x[0] + "</td><td class=\"" + (x[1] ? "ok\">Oui" : "non\">Non") + "</td></tr>"; }).join("");
 </script>
-<script src="plein-ecran.js?v=275"></script>
+<script src="plein-ecran.js?v=276"></script>
 </body></html>

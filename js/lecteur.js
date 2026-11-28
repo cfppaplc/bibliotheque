@@ -789,6 +789,20 @@ $("#penC").onclick = () => { const st = RD.wb ? wbEtat() : null;
   if (!strokes().length) return; snapInk(); INKS[inkKey()] = []; redrawInk(); };
 $("#penX").onclick = () => { const w = RD.wb; RD.pen = false; RD.eraser = false; RD.text = false; if (w){ RD.wb = true; toggleWb(); } else { RD.wb = false; refreshTools(); } };
 
+/* 28 nov. (sécurité) : livre HTML qui ne vient PAS de la bibliothèque officielle (document perso, livre proposé en aperçu) :
+   on retire ce qui pourrait exécuter du code avec les droits du site (script, iframe, attributs on…, liens javascript:).
+   Jamais utilisé pour les livres officiels de livres/ (ils gardent leur chargement habituel). */
+function livreSansScripts(html){
+  try {
+    const d = new DOMParser().parseFromString(String(html || ""), "text/html");
+    d.querySelectorAll("script,iframe,frame,frameset,object,embed,applet,base,portal,meta[http-equiv]").forEach(x => x.remove());
+    const dangereux = v => /^(javascript|vbscript|data:\s*text\/html|data:\s*image\/svg)/i.test(String(v).replace(/[\u0000- ]/g, ""));
+    d.querySelectorAll("*").forEach(x => [...x.attributes].forEach(a => { const n = a.name.toLowerCase();
+      if (n.startsWith("on") || n === "srcdoc" || n === "formaction" || ((n === "href" || n === "src" || n === "action" || n === "xlink:href" || n === "data" || n === "to" || n === "values" || n === "from") && dangereux(a.value))) x.removeAttribute(a.name); }));
+    return "<!doctype html>\n" + d.documentElement.outerHTML;
+  } catch(e){ return "<!doctype html><html><body><p>Ce document n'a pas pu être affiché.</p></body></html>"; }
+}
+
 /* ---- Ouvrir et fermer le lecteur ---- */
 function ouvrirLivre(l, brut){
   try {
@@ -815,7 +829,7 @@ function lire(l){
   /* « Lire » ouvre le livre en plein écran (réglage Mes préférences → Livre en plein écran); demandé tout de suite, pendant le geste de l'enseignant */
   try { if (!document.fullscreenElement && !document.body.classList.contains("classe") && !(window.PREF && window.PREF().plein === false)){ window.FS_PAR = "livre"; document.documentElement.requestFullscreen().catch(() => { window.FS_PAR = ""; }); } } catch(e){}
   if (l.user){
-    DB.getHtml(l.id).then(h => { if (h) ouvrirLivre(l, h); else aviser("Ce livre est introuvable sur cet ordinateur."); })
+    DB.getHtml(l.id).then(h => { if (h) ouvrirLivre(l, livreSansScripts(h)); else aviser("Ce livre est introuvable sur cet ordinateur."); })
       .catch(() => aviser("Impossible de lire le livre enregistré."));
     return;
   }

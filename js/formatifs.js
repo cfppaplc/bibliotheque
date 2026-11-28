@@ -85,7 +85,7 @@
   const STYLE_PDF = '<style>html,body{margin:0;background:#fff}.page{width:816px;position:relative;background:#fff;overflow:hidden}.page img{display:block;width:100%;height:100%;object-fit:contain}.page i.att{position:absolute;inset:0;display:grid;place-items:center;font:600 18px Arial,sans-serif;color:#9a9aa2;font-style:normal}</style>';
   async function livreDePdf(blob, titre, complet){
     await pdfjsPret();
-    const pdf = await window.pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
+    const pdf = await window.pdfjsLib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise;
     if (pdf.numPages < 3) throw new Error("trop court");
     const p1 = (await pdf.getPage(1)).getViewport({ scale:1 }), h = Math.round(816 * p1.height / p1.width);
     let out = "";
