@@ -680,6 +680,19 @@ test("Magasin : l'élève touche « J'ai pris ma commande » (panier_recupere); 
   vrai(!(await p.$("[data-vider]")) && !(await p.$(".etag > div.occ")), "Comptoir : la boîte n'est pas libre après « Vider »");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
+test("Magasin : un panier modifié ou annulé par l'élève apparaît tout de suite chez l'enseignant (avis + rafraîchi en 5 s)", async b => {   /* 28 nov. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: "block" }), errs = []; let v = 1;
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
+    if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", items: [{ n: "X", nom: "Coude", q: v }] }].concat(v < 3 ? [{ id: "c2", etat: "attente", t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "11111", items: [{ n: "Y", nom: "Té", q: 1 }] }] : []);
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j")); });
+  const q = await ctx.newPage(); q.on("pageerror", x => errs.push(x.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000);
+  v = 2; await attendre(6000);
+  vrai(!!(await q.$('.cmd.modif[data-cid="c1"]')), "Enseignant : le panier modifié n'est pas signalé (ou pas rafraîchi en 5 s)");
+  v = 3; await attendre(6000);
+  vrai(!(await q.$('[data-cid="c2"]')) && /annulé/.test(await q.evaluate(() => document.body.innerText)), "Enseignant : le panier annulé reste affiché ou sans avis");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
 test("Déconnexion (Loi 25) : le registre et les coffres sont retirés de l'appareil, sauf ce qui n'est pas encore envoyé", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ serviceWorkers: "block" }); const p = await ctx.newPage(); await p.goto(BASE + "confidentialite.html"); await attendre(400);
   if (!(await p.evaluate(() => !!window.COFFRE))) await p.addScriptTag({ url: "coffre.js?v=272" });
@@ -690,6 +703,49 @@ test("Déconnexion (Loi 25) : le registre et les coffres sont retirés de l'appa
   vrai(r[2] === "{}", "Déconnexion : des coffres pas encore envoyés ont été effacés (perte de données)");
   vrai(r[3] === null, "Déconnexion : les données d'une autre page (quiz) restent sur l'appareil");
   await ctx.close();
+});
+test("Magasin : le prénom (ou au moins « Élève + code ») est visible dans Approuvé; le rafraîchi aux 5 s garde le volet de refus; bandeau NIP au comptoir", async b => {   /* 28 nov. */
+  const errs = [], t = new Date().toISOString(); let v = 1;
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
+    if (f === "panier_prof_lire") o = [{ id: "a1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "22222", prenom: "E" + "A".repeat(80), items: [{ n: "X", nom: "Coude", q: 1 }] },
+      { id: "a2", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", items: [{ n: "Y", nom: "Té", q: 1 }] },
+      { id: "w1", etat: "attente", t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "22222", items: [{ n: "Z", nom: "Manchon", q: v }] }];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j"));
+    localStorage.setItem("passeportOutils", JSON.stringify({ el: { e1: { c: "22222", p: "Mia Gagnon" } } })); });
+  const q = await ctx.newPage(); q.on("pageerror", x => errs.push(x.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  const noms = await q.evaluate(() => ["a1", "a2"].map(id => (document.querySelector(`[data-cid="${id}"] .pr`) || {}).textContent));
+  vrai(noms[0] === "Mia" && noms[1] === "Élève 59564", "Enseignant : Approuvé sans prénom ni code (" + noms.join(" | ") + ")");
+  if (process.env.CAPT) { await q.$eval('[data-cid="a1"]', e => e.scrollIntoView({ block: "center" })); await attendre(300); await q.screenshot({ path: "/tmp/cmp/mag-approuve.png" }); await q.evaluate(() => scrollTo(0, 0)); }
+  await q.click('[data-non="w1"]'); await q.fill(".refus textarea", "Mauvais diamètre"); await attendre(6000);
+  vrai(await q.evaluate(() => { const ta = document.querySelector(".refus textarea"); return !!ta && ta.value === "Mauvais diamètre"; }), "Enseignant : le rafraîchi aux 5 s ferme le volet de refus (données inchangées)");
+  v = 2; await attendre(6000);
+  vrai(!!(await q.$(".refus textarea")), "Enseignant : le volet de refus se ferme quand l'élève modifie un autre détail");
+  await q.click(".refus [data-ann]"); await attendre(6000);
+  vrai(!!(await q.$('.cmd.modif[data-cid="w1"]')), "Enseignant : après le volet, la modification n'est pas montrée");
+  await ctx.close();
+  /* comptoir : clé du NIP absente ou d'avant le changement de NIP → bandeau + code en grand */
+  const c2 = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }); let D = {};
+  await c2.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
+    if (f === "magasin_pub") o = D.pub; else if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "m1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", prenom: D.env, items: [{ n: "X", nom: "Coude", q: 1 }] }];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  const m = await c2.newPage(); m.on("pageerror", x => errs.push(x.message)); await m.goto(BASE + "magasin.html?mode=codes"); await attendre(800);
+  D = await m.evaluate(async () => { const S = crypto.subtle, g = () => S.generateKey({ name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]);
+    const nouv = await g(), anc = await g(), pn = await S.exportKey("jwk", nouv.publicKey), pa = await S.exportKey("jwk", anc.publicKey);
+    PUB_C = { kty:"EC", crv:"P-256", x:pa.x, y:pa.y }; const env = await pourComptoir("Lucas Tremblay");   /* approuvée avec l'ancienne clé */
+    return { pub:{ kty:"EC", crv:"P-256", x:pn.x, y:pn.y }, env, anc:await S.exportKey("jwk", anc.privateKey) }; });
+  await m.evaluate(a => { localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magPriv", JSON.stringify(a)); }, D.anc);   /* l'iPad a encore l'ancienne clé */
+  await m.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
+  vrai(!(await m.$("#mgNip")) && /Lucas/.test(await m.textContent("#mL")), "Comptoir : avec l'ancienne clé, la commande approuvée avant le changement de NIP n'est plus lisible");
+  D.pub = null; await m.evaluate(() => localStorage.removeItem("magPriv")); await m.reload(); await attendre(2500);   /* NIP pas encore redéfini dans Administration → Magasin */
+  vrai(!(await m.$("#nip")), "Comptoir : le NIP est redemandé alors que le comptoir est déjà ouvert");
+  const ban = await m.$("#mgNip"); vrai(!!ban && /entre le NIP du comptoir/.test(await ban.textContent()) && !!(await m.$("#nipRe")), "Comptoir : pas de bandeau « Les prénoms ne s'affichent pas »");
+  vrai((await m.textContent("#mL .cmd .pr")) === "Élève 59564", "Comptoir : le code de l'élève n'est pas affiché en grand à la place du prénom");
+  if (process.env.CAPT) await m.screenshot({ path: "/tmp/cmp/mag-comptoir-nip.png" });
+  await m.click("#nipRe"); await attendre(600); vrai(!!(await m.$("#nip")), "Comptoir : le bouton du bandeau ne demande pas le NIP");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await c2.close();
 });
 test("Magasin : la carte d'essai de l'administrateur peut envoyer une commande même quand le magasin est fermé", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: "block" }), ENV = [];

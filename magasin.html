@@ -55,6 +55,9 @@ h1{font-size:1.5rem;margin:6px 0 4px}.sous{color:var(--doux);margin:0 0 16px}
 .btn.pris{width:100%;min-height:60px;font-size:1.15rem}
 .etag{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.etag>div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--ligne);border-radius:12px;background:var(--carte)}.etag>div.occ{background:#E9F6EF;border-color:#BFE3CF}.etag>div>b{font-size:1rem}.etag .btn{min-height:40px;margin-top:4px}@media(max-width:620px){.etag{grid-template-columns:repeat(2,1fr)}}
 .boiteE{margin:0 18px 14px;padding:10px 14px;border-radius:12px;background:#E9F6EF;color:var(--vert);text-align:center;font-size:1.05rem}.boiteE b{font-size:1.25rem}
+.mgNip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#FFF4DC;border:2px solid #E8A317;color:#5A3B00;border-radius:14px;padding:14px 18px;margin:0 0 14px}.mgNip span{flex:1 1 280px;font-size:.95rem;line-height:1.4}.mgNip b{display:block;font-size:1.12rem;margin-bottom:3px}.mgNip .btn{min-height:52px}
+.cmd .pr.sansNom{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
+.cmd.modif{animation:mpModif 1.6s ease-out 1}@keyframes mpModif{0%,30%{box-shadow:0 0 0 4px #E8A317}100%{box-shadow:0 0 0 0 transparent}}
 .etat.attente{background:#FFF3D6;color:#8a5a00}.etat.approuve{background:#E9F6EF;color:var(--vert)}.etat.refuse{background:#FBE9E7;color:var(--rouge)}.etat.remis{background:#E8ECF4;color:#3b4a6b}
 
 .cmd{border:1px solid var(--ligne);border-radius:16px;background:var(--carte);margin-bottom:14px;overflow:hidden}
@@ -326,7 +329,7 @@ const empreinteNIP = async nip => [...new Uint8Array(await crypto.subtle.digest(
 async function rpcM(f, a){ const k = LS.get("magCle", ""); try { return await rpc(f + "_c", Object.assign({ p_cle:k }, a)); } catch(e){ if (/ 404$/.test(e.message)) return rpc(f, a); throw e; } }
 async function rpc(f, a, get){ const r = await fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a || {}), cache:"no-store" }); if (!r.ok) throw new Error("Supabase " + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; }
 const heure = t => { const d = new Date(t); return d.toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) + " " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
-function toast(m, ok){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; if (ok && window.mpPremium) mpPremium.succes(d); document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }   /* 28 nov. : ok = succès (crochet dessiné, js/premium.js) */
+function toast(m, ok, ms){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; if (ok && window.mpPremium) mpPremium.succes(d); document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); }   /* 28 nov. : ok = succès (crochet dessiné, js/premium.js) */
 const bravo = () => { if (window.mpPremium) mpPremium.succes({}); };   /* 28 nov. : grand crochet au centre (envoi, approbation, boîte) */
 function bip(){ try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.frequency.value = 1320; }, 140); setTimeout(() => { o.stop(); a.close(); }, 300); } catch(e){} }
 /* carte de l'élève : le lecteur de codes-barres tape « MP-123-K7Q9X2 » puis Entrée; à la main, l'élève tape 123 */
@@ -728,35 +731,63 @@ async function prof(){
   }
   await dessinerProf();
 }
-let profT = 0;
-async function dessinerProf(){
+let profT = 0, MODIFS = new Set();
+/* 28 nov. : retour sur la page (cellulaire déverrouillé, onglet revenu) → mise à jour immédiate */
+document.addEventListener("visibilitychange", () => { if (!document.hidden && MODE_PROF && JETON && typeof dessinerProf === "function" && $("#app") && !document.querySelector(".refus textarea:focus, .refus input:focus")) dessinerProf(); });
+/* 28 nov. (Jeremy : « on voit juste Élève dans Approuvé ») : prénom de chaque commande, du plus sûr au moins sûr :
+   dossier de l'enseignant (cet appareil ou son coffre) → prénoms déjà vus sur cet appareil (cache mp-prenoms, effacé à la déconnexion)
+   → enveloppe du comptoir si la clé du comptoir est sur cet appareil → carte d'essai (Kaleb). Sinon : « Élève + code ». */
+async function nommer(L){ if (!L || !L.length) return; const N = await prenomsDossier(L.map(p => p.code)); let V = null, pc;
+  for (const p of L) { const srv = p.prenom; let t = N[p.code] || "";
+    if (!t) { if (V === null) V = await prenomsCache(); t = V[p.code] || ""; }
+    if (!t && chiffre(srv)) { if (pc === undefined) { pc = null; try { const j = LS.get("magPriv", null); if (j) pc = await crypto.subtle.importKey("jwk", j, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]); } catch(e){} }
+      if (pc) { try { t = await ouvrirEnv(srv, pc); } catch(e){} } }
+    if (!t && (p.groupe === "ESSAI" || (window.codeEssai && await codeEssai(p.code)))) t = "Kaleb";
+    p.prenom = t; } }
+const nomCmd = p => p.prenom || "Élève " + (p.code || "");   /* jamais « Élève » tout court : au moins le code */
+async function dessinerProf(force){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
     (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=276")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
-  { const N = await prenomsDossier(); (L || []).forEach(p => { p.prenom = N[p.code] || ""; }); PRENOMS_CMD = Object.fromEntries((L || []).map(p => [p.id, p.prenom || ""])); }   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
+  L = L || []; await nommer(L);   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
+  PRENOMS_CMD = Object.fromEntries(L.map(p => [p.id, p.prenom || ""]));
   let AVIS = []; try { AVIS = await rpc("panier_prof_avis", { p_ens:ENS, p_jeton:JETON }) || []; } catch(e){}
   let ABS = []; try { ABS = await rpc("absence_prof_lire", { p_ens:ENS, p_jeton:JETON }) || []; } catch(e){}
-  { const N = await prenomsDossier(); AVIS.forEach(a => a.prenom = N[a.code] || ""); ABS.forEach(a => a.prenom = N[a.code] || "");
-    for (const a of AVIS.concat(ABS)) if (!a.prenom && window.codeEssai && await codeEssai(a.code)) a.prenom = "Kaleb"; }
+  await nommer(AVIS); await nommer(ABS);
   await ouvrirAbs(ABS, ENS);   /* 27 nov. (Loi 25) : le serveur ne garde aucun prénom */   /* 27 nov. : absences signalées par les élèves */
   const att = L.filter(p => p.etat === "attente"), aut = L.filter(p => p.etat !== "attente" && Date.now() - Date.parse(p.t_remis || p.t_app || p.t) < 108e5);   /* 26 nov. (Jeremy) : traités = 3 dernières heures (avant : 24 h); le reste est dans les archives */
+  /* 28 nov. : rafraîchi aux 5 s, mais redessiné seulement si quelque chose a changé (sinon un volet de refus, une archive ouverte ou le défilement seraient perdus).
+     Un volet de refus ouvert retarde le dessin (sauf après une action de l'enseignant : force). */
+  const sigR = JSON.stringify([att, aut.map(p => [p.id, p.etat, p.prenom, p.motif || ""]), AVIS, ABS, etatPill(), "Notification" in window ? Notification.permission : "", LS.get("magAbonne|" + ENS, false)]);
+  if (!force && $("#arVoir") && (sigR === window.__sigRendu || document.querySelector("#app .refus"))) { profT = setTimeout(dessinerProf, document.hidden ? 30000 : 5000); return; }
+  window.__sigRendu = sigR;
+  const arD = document.querySelector("#app details.arch"), arO = !!(arD && arD.open), arMv = arO ? $("#arM").value : "", arH = arO ? $("#arL").innerHTML : "", sy = window.scrollY;
+  /* 28 nov. (Jeremy : « un panier modifié ou annulé doit apparaître rapidement ») : comparaison avec le dernier affichage */
+  { const avant = window.__sigProf, mtn = new Map(att.map(p => [p.id, JSON.stringify([p.items, p.note || ""])])); MODIFS = new Set();
+    if (avant) { for (const [id, sg] of mtn) if (avant.has(id) && avant.get(id).sg !== sg) MODIFS.add(id);
+      const ann = [...avant].filter(([id]) => !mtn.has(id) && !L.some(p => p.id === id)).map(([, v]) => v.nom);
+      if (MODIFS.size) { bip(); toast(MODIFS.size > 1 ? MODIFS.size + " paniers modifiés par les élèves." : "Panier modifié par l'élève.", false, 6000); }   /* 6 s : le temps de lever les yeux */
+      if (ann.length) toast(ann.length > 1 ? ann.length + " paniers annulés par les élèves." : "Panier annulé par " + (ann[0] || "l'élève") + ".", false, 6000); }
+    window.__sigProf = new Map(att.map(p => [p.id, { sg:mtn.get(p.id), nom:p.prenom || "l'élève " + p.code }])); }
   const neufs = att.filter(p => !VUS.has(p.id)); if (neufs.length && VUS.size) bip(); att.forEach(p => VUS.add(p.id)); LS.set("magVus", [...VUS].slice(-300));
   const avis = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, perm = avis ? Notification.permission : "non";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Commandes")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><button class="lien" id="avNon">Désactiver les notifications</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
-    ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(a.prenom || "Élève")}</b> <small class="sous">${esc(a.code)} · ${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
+    ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
     <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a></div>
     <div id="absZ"></div>
     <div class="sec">En attente</div>${att.length ? att.map(p => cmdHtml(p, true)).join("") : `<p class="vide">Rien à approuver.</p>`}
     <div class="sec">Traités (3 dernières heures)</div>${aut.length ? aut.map(p => cmdHtml(p, false)).join("") : `<p class="vide">Aucun.</p>`}
     <details class="arch"><summary>Archives de l'année</summary><div class="carte" style="margin-top:10px"><label for="arM">Mois</label> <select id="arM">${(() => { const o = []; for (let i = 0; i < 12; i++){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); o.push(`<option value="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}">${d.toLocaleDateString("fr-CA", { month:"long", year:"numeric" })}</option>`); } return o.join(""); })()}</select> <button class="btn" id="arVoir" style="min-height:40px">Voir</button><div id="arL"></div></div></details>`;
+  if (arO) { document.querySelector("#app details.arch").open = true; $("#arM").value = arMv; $("#arL").innerHTML = arH; }
+  if (sy) window.scrollTo(0, sy);
   { const z = $("#absZ"), auj = jourCle(new Date()), nv = ABS.filter(a => !a.vu), V = [];   /* 28 nov. (Jeremy) : une absence vue est archivée dans le dossier de l'élève (Gestion d'atelier) */
-    if (z && (nv.length || V.length)) { const l = a => `<div class="abR${a.vu ? "" : " nv"}"><div><b>${esc(a.prenom || "Élève")}</b> <small class="sous">${esc(a.code)} · ${esc(a.groupe)}</small><br>${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}<br><small class="sous">${a.illisible ? "Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire" : esc(MOTIFS_C[a.motif] || "")}</small></div>${a.vu ? "" : `<button class="btn" data-av="${esc(a.id)}">Vu</button>`}</div>`;
+    if (z && (nv.length || V.length)) { const l = a => `<div class="abR${a.vu ? "" : " nv"}"><div><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small><br>${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}<br><small class="sous">${a.illisible ? "Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire" : esc(MOTIFS_C[a.motif] || "")}</small></div>${a.vu ? "" : `<button class="btn" data-av="${esc(a.id)}">Vu</button>`}</div>`;
       z.innerHTML = `<div class="sec">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}</div><div class="carte" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Une fois vue, l'absence est classée dans le dossier de l'élève (Gestion d'atelier).</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
-      z.querySelectorAll("[data-av]").forEach(b => b.onclick = async () => { b.disabled = true; try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.av }); } catch(e){} dessinerProf(); }); } }
+      z.querySelectorAll("[data-av]").forEach(b => b.onclick = async () => { b.disabled = true; try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.av }); } catch(e){} dessinerProf(true); }); } }
   document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => decider(b.dataset.ok, true));
   document.querySelectorAll("[data-non]").forEach(b => b.onclick = () => { const act = b.parentNode; if (act.nextElementSibling && act.nextElementSibling.classList.contains("refus")) return;
     const z = document.createElement("div"); z.className = "refus";
@@ -765,9 +796,9 @@ async function dessinerProf(){
     z.querySelectorAll(".vite .btn").forEach(c => c.onclick = () => { ta.value = ta.value.trim() ? ta.value.trim() + " · " + c.textContent : c.textContent; ta.focus(); });
     z.querySelector("[data-ann]").onclick = () => z.remove();
     z.querySelector("[data-env]").onclick = () => { const m = ta.value.trim(); if (!m) { toast("Écris un commentaire pour l'élève."); ta.focus(); return; } decider(b.dataset.non, false, m); }; });
-  document.querySelectorAll("[data-vu]").forEach(b => b.onclick = async () => { b.disabled = true; try { if (await rpc("panier_avis_vu", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.vu }) !== true) throw new Error("refus"); dessinerProf(); } catch(e){ toast("Impossible : " + e.message); b.disabled = false; } });
+  document.querySelectorAll("[data-vu]").forEach(b => b.onclick = async () => { b.disabled = true; try { if (await rpc("panier_avis_vu", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.vu }) !== true) throw new Error("refus"); dessinerProf(true); } catch(e){ toast("Impossible : " + e.message); b.disabled = false; } });
   $("#arVoir").onclick = async () => { const m = $("#arM").value, [a, mo] = m.split("-").map(Number), fin = new Date(a, mo, 0), z = $("#arL"); z.innerHTML = `<p class="sous">Chargement…</p>`;   /* 25 nov. : archives des commandes traitées */
-    try { const A = await rpc("panier_prof_archives", { p_ens:ENS, p_jeton:JETON, p_depuis:m + "-01", p_jusqua:m + "-" + String(fin.getDate()).padStart(2, "0") }) || [];
+    try { const A = await rpc("panier_prof_archives", { p_ens:ENS, p_jeton:JETON, p_depuis:m + "-01", p_jusqua:m + "-" + String(fin.getDate()).padStart(2, "0") }) || []; await nommer(A);
       z.innerHTML = A.length ? `<p class="sous">${A.length} commande${A.length > 1 ? "s" : ""}</p>` + A.map(p => cmdHtml(p, false)).join("") : `<p class="vide">Aucune commande ce mois-là.</p>`; }
     catch(e){ z.innerHTML = `<p class="err">${esc(e.message)}</p>`; } };
   const t = $("#avTest"); if (t) t.onclick = async () => {   /* 25 nov. : un avis tout de suite sur cet appareil + inscription refaite */
@@ -782,15 +813,15 @@ async function dessinerProf(){
     if (!("PushManager" in window) || !("Notification" in window)) { $("#avErr").textContent = "Ce navigateur ne reçoit pas d'avis. Garde la page ouverte : un son t'avertit."; return; }
     abonner(true); }; const n = $("#avNon"); if (n) n.onclick = () => abonner(false);
   /* 26 nov. (Jeremy : « Recevoir aussi sur mon cellulaire, pas utile ») : lien et code QR retirés */
-  profT = setTimeout(dessinerProf, 15000);
+  profT = setTimeout(dessinerProf, document.hidden ? 30000 : 5000);   /* 28 nov. : 5 s quand la page est à l'écran */
 }
 const fini = p => p.etat === "remis" || p.etat === "refuse" || (p.etat === "approuve" && MODE_PROF);
-const cmdHtml = (p, attente) => `<div class="cmd e-${esc(p.etat)}${attente && !VUS.has(p.id) ? " neuf" : ""}${!attente && fini(p) && !OUV.has(p.id) ? " repli" : ""}${!attente && fini(p) ? " fin" : ""}" data-cid="${esc(p.id)}"><div class="h"><button class="fl" aria-label="Voir le détail"></button><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><div><b class="pr">${esc(p.prenom || "Élève")}</b> <span class="cd">${esc(p.code)}</span><br><small class="sous">${esc(p.groupe)} · ${heure(p.t)}</small></div><span class="sp"></span><span class="etat ${esc(p.etat)}">${{ attente:"En attente", approuve:"Approuvé", refuse:"Refusé", remis:"Remis" }[p.etat] || esc(p.etat)}</span></div>${etapes(p.etat)}
+const cmdHtml = (p, attente) => `<div class="cmd e-${esc(p.etat)}${attente && !VUS.has(p.id) ? " neuf" : ""}${MODIFS.has(p.id) ? " modif" : ""}${!attente && fini(p) && !OUV.has(p.id) ? " repli" : ""}${!attente && fini(p) ? " fin" : ""}" data-cid="${esc(p.id)}"><div class="h"><button class="fl" aria-label="Voir le détail"></button><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><div><b class="pr">${esc(nomCmd(p))}</b>${p.prenom ? ` <span class="cd">${esc(p.code)}</span>` : ""}<br><small class="sous">${esc(p.groupe)} · ${heure(p.t)}</small></div><span class="sp"></span><span class="etat ${esc(p.etat)}">${{ attente:"En attente", approuve:"Approuvé", refuse:"Refusé", remis:"Remis" }[p.etat] || esc(p.etat)}</span></div>${etapes(p.etat)}
   ${p.note ? `<p style="margin:10px 16px 0"><b>Travail :</b> ${esc(p.note)}</p>` : ""}${p.motif ? `<p style="margin:10px 16px 0"><b>Motif :</b> ${esc(p.motif)}</p>` : ""}
   <table>${(p.items || []).map(i => `<tr><td class="q"><span class="qb">${+i.q || 1}</span></td><td class="vg">${vigCmd(i)}</td><td>${esc(i.nom)}<small class="no">${esc(i.n)}</small></td></tr>`).join("")}</table>
   ${attente ? `<div class="act"><button class="btn v" data-ok="${p.id}">Approuver</button><button class="btn r" data-non="${p.id}">Refuser</button></div>` : ""}</div>`;
 let PRENOMS_CMD = {};
-async function decider(id, ok, motif){ try { if (await rpc("panier_decider", { p_ens:ENS, p_jeton:JETON, p_id:id, p_ok:ok, p_motif:motif || null, p_prenom:ok ? await pourComptoir(PRENOMS_CMD[id]) : null }) !== true) throw new Error("déjà traité"); toast(ok ? "Approuvé : le magasinier le voit maintenant." : "Refusé.", ok); if (ok) bravo(); } catch(e){ toast("Impossible : " + e.message); } dessinerProf(); }
+async function decider(id, ok, motif){ try { if (await rpc("panier_decider", { p_ens:ENS, p_jeton:JETON, p_id:id, p_ok:ok, p_motif:motif || null, p_prenom:ok ? await pourComptoir(PRENOMS_CMD[id]) : null }) !== true) throw new Error("déjà traité"); toast(ok ? "Approuvé : le magasinier le voit maintenant." : "Refusé.", ok); if (ok) bravo(); } catch(e){ toast("Impossible : " + e.message); } dessinerProf(true); }
 async function abonner(oui){
   const er = $("#avErr"); if (er) er.textContent = "";
   const perm1 = oui ? await Notification.requestPermission() : "";   /* iPhone : la permission en premier, au toucher */
@@ -805,7 +836,7 @@ async function abonner(oui){
       LS.set("magAbonne|" + ENS, true); toast("C'est fait : tu seras averti ici.");
     } else { if (sub) { await rpc("panier_prof_abonner", { p_ens:ENS, p_jeton:JETON, p_abonnement:sub.toJSON(), p_oui:false }); await sub.unsubscribe(); } LS.set("magAbonne|" + ENS, false); }
   } catch(e){ er.textContent = "Les avis n'ont pas pu être activés. Réessaie, ou demande à ton enseignant."; return; }
-  dessinerProf();
+  dessinerProf(true);
 }
 
 /* =================================================================== MAGASINIER =================================================================== */
@@ -814,7 +845,8 @@ let MAG = [], FILTRE_CODE = "", magT = 0, MAG_VUS = null;
 async function ouvrirClePriv(nip, emp){ try { const r = await rpc("magasin_priv", { p_cle:emp }); if (!r) return; const o = JSON.parse(r), S = crypto.subtle;
   const k = await S.deriveKey({ name:"PBKDF2", salt:b64d(o.s), iterations:200000, hash:"SHA-256" }, await S.importKey("raw", new TextEncoder().encode("metier+|comptoir|" + nip), "PBKDF2", false, ["deriveKey"]), { name:"AES-GCM", length:256 }, false, ["decrypt"]);
   const p8 = await S.decrypt({ name:"AES-GCM", iv:b64d(o.i) }, k, b64d(o.c)), pk = await S.importKey("pkcs8", p8, { name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]);
-  LS.set("magPriv", await S.exportKey("jwk", pk)); } catch(e){} }
+  const j = await S.exportKey("jwk", pk), av = LS.get("magPriv", null); if (av && av.x !== j.x) LS.set("magPrivAnc", av);   /* 28 nov. : l'ancienne clé reste pour lire les commandes approuvées avant le changement de NIP */
+  LS.set("magPriv", j); } catch(e){} }
 /* NIP du comptoir : demandé une fois sur l'appareil du magasinier */
 async function nipComptoir(){ let k = LS.get("magCle", "");
   if (k && !/^prof:/.test(k) && !LS.get("magPriv", null)) { try { const p = await rpc("magasin_pub", {}); if (p && p.x) { LS.set("magCle", ""); k = ""; } } catch(e){} }   /* une seule fois : le NIP ouvre maintenant les prénoms */
@@ -854,11 +886,19 @@ async function pourComptoir(prenom){ try { if (PUB_C === undefined) { PUB_C = nu
   const c = COMPTES[COMPTOIR], pub = (PUB_C && PUB_C.x) ? PUB_C : c && c.pub; if (!prenom || !pub || pub.kty !== "EC") return null;
   return await envPour(pub, String(prenom).split(/\s+/)[0].slice(0, 20)); } catch(e){ return null; } }
 let SESS_C;
-async function prenomsComptoir(L){ await prenomsComptoir0(L); for (const p of L) if (!p.prenom && window.codeEssai && await codeEssai(p.code)) p.prenom = "Kaleb"; }   /* 28 nov. : la carte d'essai s'appelle Kaleb au comptoir aussi */
-async function prenomsComptoir0(L){ if (!L.some(p => chiffre(p.prenom))) { L.forEach(p => { if (chiffre(p.prenom)) p.prenom = ""; }); return; }
-  if (!LS.get("magPriv", null)) await sessionCoffre();
-  let pc = null; try { const j = LS.get("magPriv", null); if (j) pc = await crypto.subtle.importKey("jwk", j, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]); } catch(e){}
-  for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of [pc, SESS_C && SESS_C.priv]) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; } }
+async function prenomsComptoir(L){ await prenomsComptoir0(L); for (const p of L) if (!p.prenom && p.groupe === "ESSAI") p.prenom = "Kaleb"; for (const p of L) if (!p.prenom && window.codeEssai && await codeEssai(p.code)) p.prenom = "Kaleb"; }   /* 28 nov. : la carte d'essai s'appelle Kaleb au comptoir aussi */
+/* 28 nov. : NOM_C.sansCle = le comptoir ne peut pas lire les prénoms (pas de clé ouverte par le NIP, ou NIP changé depuis) → bandeau */
+let NOM_C = { sansCle:false };
+async function prenomsComptoir0(L){
+  if (PUB_C === undefined) { PUB_C = null; try { PUB_C = await rpc("magasin_pub", {}); } catch(e){} }
+  const j = LS.get("magPriv", null), imp = async k => { try { return k ? await crypto.subtle.importKey("jwk", k, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]) : null; } catch(e){ return null; } };
+  NOM_C = { sansCle: !j || !!(PUB_C && PUB_C.x && j.x !== PUB_C.x) };
+  if (!L.some(p => chiffre(p.prenom))) return;
+  if (!j) await sessionCoffre();
+  const ks = [await imp(j), await imp(LS.get("magPrivAnc", null)), SESS_C && SESS_C.priv];
+  let n = 0, rate = 0;
+  for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; n++; if (!t) rate++; }
+  if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
 async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
@@ -866,18 +906,22 @@ async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = aw
 const cleAbs = async (code, cle) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|absence|" + code + "|" + String(cle).toUpperCase())), "AES-GCM", false, ["encrypt", "decrypt"]);
 /* 27 nov. (Jeremy : « le prénom doit venir du dossier de l'élève ») : prénoms du registre de formation de l'enseignant
    (cet appareil, sinon son coffre). Seulement le prénom (premier mot). Gardé en mémoire 5 min. */
-let PRD = null, PRD_T = 0;
+let PRD = null, PRD_T = 0, PRD_CF = {}, PRD_CF_T = 0;
 const CLES_DOSSIER = {};   /* 28 nov. : clé de la carte de chaque élève (dossier de l'enseignant, sur cet appareil seulement) pour montrer son code QR */
-async function prenomsDossier(){
-  if (PRD && Date.now() - PRD_T < 3e5) return PRD;
-  const N = {}, ajoute = el => { for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { N[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
+async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un code absent de cet appareil fait aussi chercher dans le coffre (au plus aux 5 min) */
+  const C = (codes || []).filter(Boolean), recent = Date.now() - PRD_CF_T < 3e5;
+  if (PRD && Date.now() - PRD_T < 3e5 && (recent || C.every(c => PRD[c]))) return PRD;
+  const N = {}, ajoute = (el, D) => { D = D || N; for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { D[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if (!Object.keys(N).length) { try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
-    const r = await COFFRE.recevoir("passeport"); ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el); } catch(e){} }
+  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+    const r = await COFFRE.recevoir("passeport"), M = {}; ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el, M); PRD_CF = M; } catch(e){} }
+  for (const c in PRD_CF) if (!N[c]) N[c] = PRD_CF[c];
   PRD = N; PRD_T = Date.now();
-  try { if (Object.keys(N).length && self.caches) caches.open("mp-prenoms").then(c => c.put("/__prenoms", new Response(JSON.stringify(N), { headers:{ "Content-Type":"application/json" } }))); } catch(e){}   /* pour les avis du cellulaire (sw.js) */
+  try { if (Object.keys(N).length && self.caches) caches.open("mp-prenoms").then(async c => { let A = {}; try { const r = await c.match("/__prenoms"); if (r) A = await r.json() || {}; } catch(e){}   /* 28 nov. : on ajoute (un élève vu une fois reste nommé sur cet appareil) */
+    await c.put("/__prenoms", new Response(JSON.stringify(Object.assign(A, N)), { headers:{ "Content-Type":"application/json" } })); }); } catch(e){}   /* pour les avis du cellulaire (sw.js) */
   return N;
 }
+async function prenomsCache(){ try { if (!self.caches) return {}; const r = await (await caches.open("mp-prenoms")).match("/__prenoms"); return r ? (await r.json() || {}) : {}; } catch(e){ return {}; } }
 async function codesEleves(){
   const PROF = !!(ENS && JETON && !(COMPTES[ENS] && COMPTES[ENS].eleve));
   $("#tTitre").textContent = "Codes des élèves";
@@ -1017,7 +1061,7 @@ function rassembler(L){ const M = new Map();
 function dessinerMag(){
   const z = $("#mL"); if (!z) return;
   const v = MAG.filter(p => !FILTRE_CODE || p.code === FILTRE_CODE), app = v.filter(p => p.etat === "approuve"), rem = v.filter(p => p.etat === "remis").reverse();
-  const carte = p => `<div class="cmd e-${esc(p.etat)}${p.etat === "remis" ? " fin" + (OUV.has(p.id) ? "" : " repli") : ""}" data-cid="${esc(p.id)}"><div class="h"><button class="fl" aria-label="Voir le détail"></button><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><div><b class="pr">${esc(p.prenom || "Élève")}</b> <span class="cd">${esc(p.code)}</span><br><small class="sous">${esc(p.groupe)} · ${esc(nomEns(p.ens))}</small><br><small class="sous">${p.etat === "remis" ? "Remis " + heure(p.t_remis) + (LIEUX()[p.id] ? ` · <b class="multi">${lieuTxt(LIEUX()[p.id])}</b>` : "") : (p.items || []).length + " raccord" + ((p.items || []).length > 1 ? "s" : "") + " · approuvé " + heure(p.t_app)}${p.ids ? ` · <b class="multi">${p.ids.length} commandes réunies</b>` : ""}</small></div><span class="sp"></span>
+  const carte = p => `<div class="cmd e-${esc(p.etat)}${p.etat === "remis" ? " fin" + (OUV.has(p.id) ? "" : " repli") : ""}" data-cid="${esc(p.id)}"><div class="h"><button class="fl" aria-label="Voir le détail"></button><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><div><b class="pr${p.prenom ? "" : " sansNom"}">${esc(nomCmd(p))}</b>${p.prenom ? ` <span class="cd">${esc(p.code)}</span>` : ""}<br><small class="sous">${esc(p.groupe)} · ${esc(nomEns(p.ens))}</small><br><small class="sous">${p.etat === "remis" ? "Remis " + heure(p.t_remis) + (LIEUX()[p.id] ? ` · <b class="multi">${lieuTxt(LIEUX()[p.id])}</b>` : "") : (p.items || []).length + " raccord" + ((p.items || []).length > 1 ? "s" : "") + " · approuvé " + heure(p.t_app)}${p.ids ? ` · <b class="multi">${p.ids.length} commandes réunies</b>` : ""}</small></div><span class="sp"></span>
     ${p.etat === "approuve" ? `<button class="btn p" data-prep="${p.id}">Préparer</button><button class="btn v" data-rem="${p.id}">Remis</button>` : `<button class="lien" data-ann="${p.id}">Annuler la remise</button>`}</div>
     ${etapes(p.etat)}
     ${p.note ? `<p style="margin:10px 16px 0"><b>Travail :</b> ${esc(p.note)}</p>` : ""}
@@ -1026,11 +1070,13 @@ function dessinerMag(){
   /* 25 nov. (Jeremy : « s'il en a fait 3, ça les rassemble pour éviter les allers-retours ») : toutes les commandes de l'élève en une seule préparation */
   /* 25 nov. (Jeremy : « pas de bouton : si c'est accepté, elles se rassemblent toutes seules ») : une seule carte par élève */
   const AP = regrouper(app); MULTI = new Map(AP.filter(p => p.ids).map(p => [p.id, p]));
-  z.innerHTML = (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
+  const banNip = NOM_C.sansCle && MAG.some(p => !p.prenom) ? `<div class="mgNip" id="mgNip"><span><b>Les prénoms ne s'affichent pas : entre le NIP du comptoir</b>En attendant, vérifie le code de l'élève sur sa carte. Si le message reste après le NIP, ton enseignant doit redéfinir le NIP (8 caractères) dans Administration → Magasin.</span><button class="btn p" id="nipRe">Entrer le NIP</button></div>` : "";   /* 28 nov. */
+  z.innerHTML = banNip + (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
 
     + (FILTRE_CODE ? "" : etagere())
     + `<div class="sec">À préparer (${AP.length})</div>` + (AP.length ? AP.map(carte).join("") : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`)
     + (rem.length ? `<div class="sec">Remis aujourd'hui (${rem.length})</div>` + rem.map(carte).join("") : "");
+  const nb = $("#nipRe"); if (nb) nb.onclick = async () => { clearTimeout(magT); LS.set("magCle", ""); if (await nipComptoir()) location.reload(); };
   const trouve = id => MULTI.get(id) || MAG.find(p => p.id === id);
   z.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => preparer(trouve(b.dataset.prep)));
   z.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => imprimerBon(trouve(b.dataset.imp)));
