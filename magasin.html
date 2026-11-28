@@ -720,6 +720,7 @@ async function prof(){
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi d'abord à Métier+ avec ton compte d'enseignant sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   $("#tQui").textContent = nomEns(ENS);
   if (Q.get("cle")) { JETON = Q.get("cle"); LS.set(cleJ(), JETON); history.replaceState(null, "", "magasin.html?mode=prof"); }
+  if (/[#&]reactiver\b/.test(location.hash)) { JETON = ""; try { localStorage.removeItem(cleJ()); } catch(e){} history.replaceState(null, "", "magasin.html?mode=prof"); }   /* 28 nov. : clé remise à zéro par l'administrateur → réactiver sur cet appareil */
   { const h = (location.hash.match(/[#&]cle=([A-Za-z0-9_-]{16,80})/) || [])[1]; if (h) { JETON = h; LS.set(cleJ(), h); history.replaceState(null, "", "magasin.html?mode=prof"); toast("Approbation activée sur cet appareil."); } }   /* 28 nov. : clé passée dans le # (jamais envoyée au serveur) */
   if (!JETON) {
     $("#app").innerHTML = `<h1>Commandes à approuver</h1><div class="carte"><b>Activer l'approbation sur cet appareil</b><p class="sous">Une clé d'approbation sera créée et gardée sur cet appareil. Pour approuver aussi depuis ton cellulaire, tu pourras l'y ajouter avec un code QR.</p>
