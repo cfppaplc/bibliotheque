@@ -55,5 +55,30 @@
   /* <details> : animation seulement quand la personne l'ouvre (pas à chaque mise à jour de la page) */
   document.addEventListener("toggle", e => { const d = e.target; if (d && d.tagName === "DETAILS" && d.open && !d.closest("#reader")) ouvrir(d); }, true);
 
-  window.mpPremium = { succes, rouler, ouvrir };
+  /* 28 nov. (Jeremy : « regarde à nouveau la vidéo » : « Sink, then spring ») : au clic, le bouton s'enfonce (92 %) puis rebondit
+     (105 % → 99 % → 100 %, ≈ 520 ms), même pour un clic très court. Propriété « scale » : ne brise pas les transform existants. */
+  const PRESSE = "button,.btn,.primary,.sbtn,.adm-btn,[role=button],a.btn";
+  document.addEventListener("pointerdown", e => {
+    const b = e.target.closest && e.target.closest(PRESSE);
+    if (!b || b.disabled || b.closest("#reader,#tb,.livre") || !b.animate) return;
+    try { b.animate([{ scale:"1" }, { scale:".92", offset:.22 }, { scale:"1.05", offset:.6 }, { scale:".99", offset:.82 }, { scale:"1" }], { duration:520, easing:"ease-out" }); } catch(err){}
+  }, { passive:true, capture:true });
+
+  /* 28 nov. : une image (ou un point) vole d'un élément vers une cible (ex. la photo du raccord → la barre du panier), puis la cible rebondit */
+  function voler(de, vers){
+    if (!de || !vers || !document.body.animate) return;
+    const a = de.getBoundingClientRect(), c = vers.getBoundingClientRect(); if (!a.width || !c.width) return;
+    const t = Math.min(a.width, a.height, 90), d = document.createElement("div");
+    d.className = "mp-vole"; d.style.cssText = `left:${a.left + a.width / 2 - t / 2}px;top:${a.top + a.height / 2 - t / 2}px;width:${t}px;height:${t}px`;
+    const img = de.tagName === "IMG" ? de : de.querySelector && de.querySelector("img"); if (img && img.src) d.style.backgroundImage = `url("${img.src.replace(/"/g, "%22")}")`;
+    document.body.appendChild(d);
+    const dx = c.left + Math.min(c.width / 2, 60) - (a.left + a.width / 2), dy = c.top + c.height / 2 - (a.top + a.height / 2);
+    const an = d.animate([
+      { transform:"translate(0,0) scale(1)", opacity:1 },
+      { transform:`translate(${dx * .45}px,${dy * .45 - 70}px) scale(.75)`, opacity:1, offset:.45 },
+      { transform:`translate(${dx}px,${dy}px) scale(.22)`, opacity:.2 }], { duration:620, easing:"cubic-bezier(.5,0,.25,1)" });
+    an.onfinish = () => { d.remove(); try { vers.animate([{ scale:"1" }, { scale:"1.06", offset:.4 }, { scale:".98", offset:.75 }, { scale:"1" }], { duration:380, easing:"ease-out" }); } catch(e){} };
+  }
+
+  window.mpPremium = { succes, rouler, ouvrir, voler };
 })();

@@ -186,7 +186,7 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
 .etapes .et.cours{color:#B2470F}.etapes .et.cours i{border-color:var(--acc);animation:etP 1.2s ease-in-out infinite}@keyframes etP{0%,100%{box-shadow:0 0 0 0 rgba(235,106,34,.45)}50%{box-shadow:0 0 0 8px rgba(235,106,34,0)}}
 .etapes .bar{flex:1;height:4px;border-radius:2px;background:#d5dae3;margin-top:11px}.etapes .bar.ok{background:var(--vert)}
 /* 26 nov. (Jeremy : « il manque d'animation légère ») : apparition douce au premier affichage seulement (pas à chaque mise à jour), boutons qui répondent au toucher, nouvelle commande qui glisse, message qui monte. */
-@media (prefers-reduced-motion:no-preference){
+@media all{   /* 28 nov. : visibles même si « effets d'animation » est coupé (PC de l'école) */
 body:not(.anim-ok) main .carte,body:not(.anim-ok) .cmd,body:not(.anim-ok) .ed-k>div,body:not(.anim-ok) main h1{animation:mpIn .4s cubic-bezier(.2,.8,.2,1) both}
 body:not(.anim-ok) .cmd:nth-of-type(2),body:not(.anim-ok) .carte:nth-of-type(2),body:not(.anim-ok) .ed-k>div:nth-child(2){animation-delay:.06s}
 body:not(.anim-ok) .cmd:nth-of-type(3),body:not(.anim-ok) .carte:nth-of-type(3),body:not(.anim-ok) .ed-k>div:nth-child(3){animation-delay:.12s}
@@ -204,12 +204,12 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 @keyframes mpCloche{0%,100%{transform:rotate(0)}20%{transform:rotate(14deg)}40%{transform:rotate(-12deg)}60%{transform:rotate(8deg)}80%{transform:rotate(-4deg)}}
 @keyframes mpToast{from{opacity:0;transform:translate(-50%,14px)}}
 /* 26 nov. : « Ajouter » → − n + en douceur, barre du panier qui monte ou rebondit doucement */
-@media (prefers-reduced-motion:no-preference){
-.qte.doux{animation:mpQte .32s cubic-bezier(.2,.8,.2,1) both}.qte.doux span{animation:mpNum .35s cubic-bezier(.2,.8,.2,1) both}.qte.doux-m span{animation:mpNum .3s ease both}
+@media all{   /* 28 nov. : visibles même si « effets d'animation » est coupé (PC de l'école) */
+.qte.doux{animation:mpQte .52s cubic-bezier(.2,.8,.2,1) both}.qte.doux span{animation:mpNum .35s cubic-bezier(.2,.8,.2,1) both}.qte.doux-m span{animation:mpNum .3s ease both}
 #barre.entre{animation:mpBarreIn .38s cubic-bezier(.2,.8,.2,1) both}#barre.bump b{display:inline-block;animation:mpNum .35s cubic-bezier(.2,.8,.2,1) both}
 }
-@keyframes mpQte{from{opacity:.25;transform:scale(.94)}}
-@keyframes mpNum{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes mpQte{0%{opacity:.3;transform:scale(.86)}55%{opacity:1;transform:scale(1.08)}80%{transform:scale(.98)}100%{transform:none}}
+@keyframes mpNum{0%{transform:scale(1)}35%{transform:scale(1.35)}65%{transform:scale(.92)}100%{transform:scale(1)}}
 @keyframes mpBarreIn{from{opacity:0;transform:translateY(24px)}}
 .vider{display:block;margin:10px 0 4px auto;color:var(--rouge);font-weight:700}.vider.sur{background:#FBE9E7;border-radius:10px;padding:8px 12px}
 /* heures du magasin */
@@ -299,7 +299,7 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
 </style>
-<link rel="stylesheet" href="css/premium.css?v=2"><script src="js/premium.js?v=2" defer></script>
+<link rel="stylesheet" href="css/premium.css?v=3"><script src="js/premium.js?v=3" defer></script>
 </head>
 <body>
 <div class="top"><img src="img/metier-plus-blanc.svg" alt="Métier+"><b id="tTitre">Magasin</b><span class="sp"></span><span class="qui" id="tQui"></span><button id="tSortir" hidden>Changer<span class="gp"> d'élève</span></button></div>
@@ -593,7 +593,8 @@ const ligneArt = a => { const q = PANIER[a.id] || 0;
   return `<div class="art" data-id="${esc(a.id)}">${vignette(a)}<div class="tx"><b>${esc(a.nom)}</b></div><div class="qte">${q ? `<button data-m="-1" aria-label="Enlever un">−</button><span>${q}</span><button data-m="1" aria-label="Ajouter un">+</button>` : `<button class="aj" data-m="1">Ajouter</button>`}</div></div>`; };
 function brancherQte(z, apres){ z.querySelectorAll(".art [data-m]").forEach(b => b.onclick = () => { const id = b.closest(".art").dataset.id; PANIER[id] = Math.max(0, Math.min(99, (PANIER[id] || 0) + +b.dataset.m)); if (!PANIER[id]) delete PANIER[id]; sauverPanier();
   const a = CAT.find(x => x.id === id), el = b.closest(".art"); const vis = $("#barre").hidden; if (a) { /* 26 nov. (Jeremy : « la photo flash ») : on remplace seulement les boutons, pas la photo */ const t = document.createElement("div"); t.innerHTML = ligneArt(a); const n = t.firstElementChild; el.className = n.className; el.querySelector(".qte").replaceWith(n.querySelector(".qte")); const q = el.querySelector(".qte"); if (q) q.classList.add(+b.dataset.m > 0 ? "doux" : "doux-m"); } brancherQte(z, apres); barre();
-  { const br = $("#barre"); if (!br.hidden) { br.classList.remove("bump", "entre"); void br.offsetWidth; br.classList.add(vis ? "entre" : "bump"); } }   /* 26 nov. (Jeremy : « moins rough ») : transition douce du bouton et de la barre du panier */ if (apres) apres(); }); }
+  { const br = $("#barre"); if (!br.hidden) { br.classList.remove("bump", "entre"); void br.offsetWidth; br.classList.add(vis ? "entre" : "bump"); } }
+  if (+b.dataset.m > 0 && window.mpPremium && mpPremium.voler) mpPremium.voler(el.querySelector(".vig img, img, .vig") || el, $("#barre"));   /* 28 nov. (Jeremy : « Ajouter est très fade ») : la photo vole jusqu'au panier */   /* 26 nov. (Jeremy : « moins rough ») : transition douce du bouton et de la barre du panier */ if (apres) apres(); }); }
 function liste(){
   /* 26 nov. (Jeremy : « la recherche doit comprendre ce que l'élève veut ») : js/magasin-recherche.js (synonymes, mesures, fautes de frappe, meilleurs résultats d'abord) */
   const filtre = a => (!FILTRE.cat || a.cat === FILTRE.cat) && (!FILTRE.mat || a.mat === FILTRE.mat) && (!FILTRE.d || a.d === FILTRE.d);
