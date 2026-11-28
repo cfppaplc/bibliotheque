@@ -3,7 +3,8 @@
    Une seule source, avec js/premium.js. Règles :
    - jamais dans les livres ni dans leur lecteur (#reader, barre #tb) : écrans noirs au TNI;
    - seulement transform / opacity (et le trait d'un petit SVG), courtes, rien en boucle;
-   - prefers-reduced-motion : tout est désactivé (bloc à la fin). */
+   - 28 nov. (Jeremy : les ordinateurs de l'école ont « effets d'animation » coupés) : les animations restent actives,
+     car elles sont petites et courtes (pas de grands déplacements). */
 :root{
   --mp-ressort:cubic-bezier(.34,1.56,.64,1);   /* léger dépassement au retour */
   --mp-sortie:cubic-bezier(.16,1,.3,1);       /* rapide puis lent (ease-out) */
@@ -13,7 +14,7 @@
 /* 1. Bouton ressort : s'enfonce à l'appui (95 %), revient avec un petit dépassement (≈ 450 ms).
    Propriété « scale » (séparée de transform) pour ne pas briser les transform déjà posés;
    la liste de transitions reprend celles qui existaient sur les boutons des pages. */
-@media (prefers-reduced-motion:no-preference){
+@media all{
   html :is(.btn,.primary,.sbtn,.adm-btn):not(#reader *):not(#tb *){
     transition:scale .45s var(--mp-ressort),background .2s,background-color .2s,border-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s}
   html :is(.btn,.primary,.sbtn,.adm-btn):not(#reader *):not(#tb *):not(:disabled):not([aria-disabled="true"]):not(.off):active{
@@ -37,7 +38,7 @@
 
 /* 5. Volet qui s'ouvre (rapide puis lent, 350 ms) : <details>, commandes repliées (classe posée par premium.js),
    fenêtres (.modal .panel de la bibliothèque) et volets plein écran du magasin (.ov). */
-@media (prefers-reduced-motion:no-preference){
+@media all{
   .mp-ouvre>:not(summary):not(.h){animation:mpVolet .35s var(--mp-sortie) both}
   .modal.open .panel{animation-duration:.35s!important;animation-timing-function:var(--mp-sortie)!important}
   .modal .panel{transition-duration:.35s;transition-timing-function:var(--mp-sortie)}
@@ -62,7 +63,3 @@
 @keyframes mpSIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
 @keyframes mpSOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.92)}}
 
-/* Mouvement réduit : tout désactivé (le crochet est affiché d'un coup, les nombres changent sans rouler). */
-@media (prefers-reduced-motion:reduce){
-  .mp-ok path,.mp-succes,.mp-succes.fin,.mp-rc>i,.mp-ouvre>*,.ov>main{animation:none!important}
-}

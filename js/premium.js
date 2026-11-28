@@ -10,7 +10,7 @@
 (function(){
   "use strict";
   if (window.mpPremium) return;
-  const calme = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch(e){ return false; } };
+  const calme = () => false;   /* 28 nov. (Jeremy) : animations gardées même si « effets d'animation » est coupé dans Windows (petites et courtes) */
   /* iPhone / iPad : :active ne s'applique au toucher que s'il y a un écouteur touchstart */
   try { document.addEventListener("touchstart", () => {}, { passive:true }); } catch(e){}
 
