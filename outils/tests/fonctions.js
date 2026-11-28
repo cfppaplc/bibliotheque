@@ -713,6 +713,16 @@ test("Magasin : un panier modifié ou annulé par l'élève apparaît tout de su
   vrai(!(await q.$('[data-cid="c2"]')) && /annulé/.test(await q.evaluate(() => document.body.innerText)), "Enseignant : le panier annulé reste affiché ou sans avis");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
+test("Magasin : la clé d'approbation passe à un autre appareil par le lien #cle= (jamais dans l'adresse envoyée au serveur)", async b => {   /* 28 nov. */
+  const ctx = await b.newContext({ viewport: { width: 1200, height: 800 }, serviceWorkers: "block" });
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); });
+  const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof#cle=AbCdEfGhIjKlMnOpQrSt"); await attendre(1800);
+  vrai(await p.evaluate(() => JSON.parse(localStorage.getItem("magJeton|jeremy.raymond") || "null")) === "AbCdEfGhIjKlMnOpQrSt", "La clé du lien #cle= n'est pas gardée");
+  vrai(!/cle=/.test(p.url()), "La clé reste dans l'adresse");
+  vrai(!!(await p.$("#autreApp")), "Bouton « Activer sur un autre appareil » absent");
+  await ctx.close();
+});
 test("Déconnexion (Loi 25) : le registre et les coffres sont retirés de l'appareil, sauf ce qui n'est pas encore envoyé", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ serviceWorkers: "block" }); const p = await ctx.newPage(); await p.goto(BASE + "confidentialite.html"); await attendre(400);
   if (!(await p.evaluate(() => !!window.COFFRE))) await p.addScriptTag({ url: "coffre.js?v=272" });

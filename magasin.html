@@ -720,13 +720,14 @@ async function prof(){
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi d'abord à Métier+ avec ton compte d'enseignant sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   $("#tQui").textContent = nomEns(ENS);
   if (Q.get("cle")) { JETON = Q.get("cle"); LS.set(cleJ(), JETON); history.replaceState(null, "", "magasin.html?mode=prof"); }
+  { const h = (location.hash.match(/[#&]cle=([A-Za-z0-9_-]{16,80})/) || [])[1]; if (h) { JETON = h; LS.set(cleJ(), h); history.replaceState(null, "", "magasin.html?mode=prof"); toast("Approbation activée sur cet appareil."); } }   /* 28 nov. : clé passée dans le # (jamais envoyée au serveur) */
   if (!JETON) {
     $("#app").innerHTML = `<h1>Commandes à approuver</h1><div class="carte"><b>Activer l'approbation sur cet appareil</b><p class="sous">Une clé d'approbation sera créée et gardée sur cet appareil. Pour approuver aussi depuis ton cellulaire, tu pourras l'y ajouter avec un code QR.</p>
       <p class="err" id="aErr"></p><button class="btn p" id="aOk">Activer</button></div>`;
     $("#aOk").onclick = async () => { const j = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/[+/=]/g, c => ({ "+":"-", "/":"_", "=":"" }[c]));
       try { if (await rpc("panier_prof_regler", { p_ens:ENS, p_jeton:j, p_sujet:null }) !== true) throw new Error("déjà activé ailleurs");
         JETON = j; LS.set(cleJ(), j); prof(); }
-      catch(e){ $("#aErr").innerHTML = e.message === "déjà activé ailleurs" ? "L'approbation est déjà activée sur un autre de tes appareils. Sur cet appareil-là, ouvre « Commandes à approuver » → « Ajouter un appareil » et scanne le code QR avec celui-ci." : esc(e.message); } };
+      catch(e){ $("#aErr").innerHTML = e.message === "déjà activé ailleurs" ? "L'approbation est déjà activée sur un autre de tes appareils (souvent ton cellulaire). Sur cet appareil-là, ouvre « Commandes à approuver » → « Activer sur un autre appareil », puis ouvre le lien ici." : esc(e.message); } };
     return;
   }
   await dessinerProf();
@@ -777,7 +778,8 @@ async function dessinerProf(force){
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Commandes")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><button class="lien" id="avNon">Désactiver les notifications</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
-    <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a></div>
+    <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a><button class="btn edB" id="autreApp">Activer sur un autre appareil</button></div>
+    <div class="carte" id="autreZ" hidden><b>Activer l'approbation sur un autre appareil</b><p class="sous">Sur ton autre appareil (ex. ton ordinateur), ouvre ce lien. Il donne le droit d'approuver et d'administrer le magasin : ne le partage avec personne.</p><div id="autreQr" style="width:180px;margin:8px auto"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="autreCop">Copier le lien</button><button class="btn" id="autreFer">Fermer</button></div></div>
     <div id="absZ"></div>
     <div class="sec">En attente</div>${att.length ? att.map(p => cmdHtml(p, true)).join("") : `<p class="vide">Rien à approuver.</p>`}
     <div class="sec">Traités (3 dernières heures)</div>${aut.length ? aut.map(p => cmdHtml(p, false)).join("") : `<p class="vide">Aucun.</p>`}
@@ -808,6 +810,11 @@ async function dessinerProf(force){
       await reg.showNotification("Métier+ · Essai", { body:"Si tu vois ceci, les avis s'affichent sur cet appareil.", tag:"essai", icon:"img/magasin-prof-192.png" });
       await abonner(true); $("#avErr").textContent = "Avis d'essai envoyé. Rien en bas à droite ? Regarde Windows + N : s'il y est, c'est « Ne pas déranger »; sinon, c'est le navigateur.";
     } catch(e){ er.textContent = "Essai impossible : " + e.message; } };
+  /* 28 nov. (Jeremy : « Refusé : réservé à un administrateur, avec sa clé d'approbation sur cet appareil ») : transfert de la clé vers l'ordinateur */
+  if ($("#autreApp")) $("#autreApp").onclick = () => { const z = $("#autreZ"), u = location.origin + "/magasin.html?mode=prof#cle=" + JETON; z.hidden = !z.hidden;
+    if (!z.hidden) { $("#autreQr").innerHTML = ""; try { new QRCode($("#autreQr"), { text:u, width:180, height:180 }); } catch(e){}
+      $("#autreCop").onclick = async () => { try { await navigator.clipboard.writeText(u); toast("Lien copié : ouvre-le sur ton autre appareil."); } catch(e){ prompt("Copie ce lien :", u); } };
+      $("#autreFer").onclick = () => { z.hidden = true; }; } };
   const o = $("#avOui"); if (o) o.onclick = () => {
     if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document && !navigator.standalone) { $("#avErr").textContent = "Sur iPhone et iPad, Apple exige d'ouvrir la page depuis l'écran d'accueil : Partager → Sur l'écran d'accueil, puis ouvre l'icône « Commandes » et touche ce bouton."; return; }
     if (!("PushManager" in window) || !("Notification" in window)) { $("#avErr").textContent = "Ce navigateur ne reçoit pas d'avis. Garde la page ouverte : un son t'avertit."; return; }
