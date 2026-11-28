@@ -400,12 +400,97 @@ window.ACCES = (function(){
     return null; }
   async function dlgGerer(){
     if (!SESSION || !SESSION.admin) return;
+    if (!ordinateur()){ try { aviser("L'administration s'ouvre seulement sur un ordinateur."); } catch(e){} return; }   /* 28 nov. (Jeremy) : panneau réservé à l'ordinateur */
     const frais = await enLigne(); if (frais){ DATA = frais; try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} }
-    BROUILLON = JSON.parse(JSON.stringify(DATA)); REGL = clone(REGLAGES); FORCER_RECH.clear(); box().classList.add("large", "gestion"); ov().hidden = false; dessinerGerer();
+    BROUILLON = JSON.parse(JSON.stringify(DATA)); REGL = clone(REGLAGES); FORCER_RECH.clear(); PUB_AVANT = 0; ANIM_OUV = true; box().classList.add("large", "gestion"); ov().hidden = false; dessinerGerer();
   }
   const OUVERTS = new Set();
   let ONGLET = "accueil", REGL = null; const FORCER_RECH = new Set(), VU = {}, EXTRA = {}, EXTRA_LIV = new Set();   /* EXTRA : fichiers à joindre à la publication (livre ajouté ou remplacé) */
   const clone = o => JSON.parse(JSON.stringify(o));
+  /* ---------- 28 nov. : nouveau panneau, étape 1 (coquille). Ouvert seulement sur ordinateur (décision de Jeremy). ---------- */
+  const ordinateur = () => { try { return matchMedia("(hover:hover) and (pointer:fine)").matches; } catch(e){ return true; } };
+  const SECTIONS = [
+    { k:"accueil", nom:"Accueil", ongs:[["accueil", "Tableau de bord"], ["diff", "Message et mise à jour"]], desc:"Tout Métier+ en un coup d'œil : ce qui demande ton attention aujourd'hui." },
+    { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Groupes et élèves"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche « Choisir les livres » pour donner ou retirer des livres.",
+      prim:["Inviter un enseignant", () => { montrerOnglet("profs"); setTimeout(() => { const g = document.getElementById("gInv"); if (g) g.scrollIntoView({ block:"center", behavior:"smooth" }); }, 450); }] },
+    { k:"livres", nom:"Livres", ongs:[["livres", "Livres"], ["ajliv", "Ajouter"], ["defi", "Défi+"], ["nouv", "Quoi de neuf"], ["props", "Propositions"]], desc:"Ce que les enseignants voient dans la bibliothèque : visible, nouveau, en vedette.", prim:["Ajouter un livre", () => montrerOnglet("ajliv")] },
+    { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Magasin"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare." },
+    { k:"atelier", nom:"Classe et atelier", ongs:[["classe", "Classe et atelier"]], desc:"Les cabines, le ménage de la semaine, les coffres et les formations." },
+    { k:"stats", nom:"Statistiques", ongs:[["stats", "Statistiques"]], desc:"Combien de fois chaque livre, quiz ou outil est ouvert. Anonyme : jamais par qui.", prim:["Rapport à imprimer", () => { if (window.ADMIN_PLUS) ADMIN_PLUS.rapport().catch(e => alert("Rapport impossible : " + e.message)); }, '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>'] },
+    { k:"fluidite", nom:"Fluidité", ongs:[["journaux", "Fluidité"]], desc:"Est-ce que Métier+ répond vite au TNI, au cellulaire, à l'ordinateur et à l'iPad?" },
+    { k:"signal", nom:"Signalements et état", ongs:[["site", "Signalements et état"]], desc:"Ce que les enseignants ont signalé, et si le site répond comme il faut." },
+    { k:"auto", nom:"Automatisations", ongs:[["auto", "Automatisations"]], desc:"Ce qui roule tout seul : surveillance, tests et sauvegarde." } ];
+  const ICO_SEC = {
+    accueil:'<path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1H15v-5.5H9V20H4.5a1 1 0 0 1-1-1z"/>',
+    comptes:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 19.5c.8-3.4 3.2-5.2 6.2-5.2s5.4 1.8 6.2 5.2"/><circle cx="17.2" cy="9.5" r="2.6"/><path d="M17.5 14.5c2.2.2 3.5 1.7 4 4.2"/>',
+    livres:'<path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>',
+    magasin:'<path d="M3 4h2.2l2.3 11h10.3L20 7.5H6.3"/><circle cx="9.5" cy="19.3" r="1.4"/><circle cx="16.5" cy="19.3" r="1.4"/>',
+    atelier:'<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.6-.4-.4-2.6z"/>',
+    stats:'<path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/>',
+    fluidite:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+    signal:'<path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/>',
+    auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>' };
+  const PLUS = '<path d="M12 5v14M5 12h14"/>';
+  const secDe = k => SECTIONS.find(s => s.ongs.some(o => o[0] === k)) || SECTIONS[0];
+  const titreSec = s => s.k === "accueil" ? "Bonjour " + (String((SESSION && SESSION.nom) || "").trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()) || "") : (s.titre || s.nom);
+  let PUB_AVANT = 0, ANIM_OUV = false;
+  /* nombre de changements à publier : personnes touchées (compte ou livres), livres ajoutés ou à rechiffrer, réglages modifiés */
+  function nbChangements(D){
+    const J = x => JSON.stringify(x === undefined ? null : x), ids = new Set();
+    new Set([...Object.keys(D.comptes || {}), ...Object.keys(DATA.comptes || {})]).forEach(id => { if (J(D.comptes[id]) !== J(DATA.comptes[id])) ids.add(id); });
+    new Set([...Object.keys(D.livres || {}), ...Object.keys(DATA.livres || {})]).forEach(f => { if (EXTRA_LIV.has(f)) return; const a = ((D.livres[f] || {}).cles) || {}, b = ((DATA.livres[f] || {}).cles) || {};
+      new Set([...Object.keys(a), ...Object.keys(b)]).forEach(id => { if (a[id] !== b[id]) ids.add(id); }); });
+    let n = ids.size + EXTRA_LIV.size + FORCER_RECH.size;
+    new Set([...Object.keys(REGL || {}), ...Object.keys(REGLAGES || {})]).forEach(k => { const a = (REGL || {})[k], b = (REGLAGES || {})[k]; if (J(a) === J(b)) return;
+      if (Array.isArray(a) && Array.isArray(b)){ const d = a.filter(x => !b.some(y => J(y) === J(x))).length + b.filter(x => !a.some(y => J(y) === J(x))).length; n += d || 1; }
+      else if (a && b && typeof a === "object" && typeof b === "object"){ let d = 0; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(s => { if (J(a[s]) !== J(b[s])) d++; }); n += d || 1; }
+      else n++; });
+    return Math.max(1, n); }
+  /* Pastille du rail : deux bords animés séparément (avant : 360 ms, arrière : 550 ms), comme la maquette.
+     L'animation lit le rail courant à chaque image : un redessin pendant le glissement ne la fait pas sauter. */
+  const PIL = { anim:null, sec:null };
+  const out3 = t => 1 - Math.pow(1 - t, 3), inOut3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const railNav = () => { const n = document.querySelector("#accesBox .ad-nav"); return n && n.isConnected ? n : null; };
+  const pillPos = k => { const n = railNav(), b = n && n.querySelector('[data-sec="' + k + '"]'); return b ? { top:b.offsetTop, bot:b.offsetTop + b.offsetHeight, w:b.offsetWidth } : null; };
+  function pillPoser(top, bot){ const n = railNav(); if (!n) return; const p = n.querySelector(".ad-pill"), b0 = n.querySelector("[data-sec]"), base = b0 ? b0.offsetWidth : 54;
+    const h = bot - top, w = base - Math.min(10, Math.max(0, h - base) * .05);
+    p.style.top = top + "px"; p.style.height = h + "px"; p.style.width = w + "px"; p.style.marginLeft = (-w / 2) + "px";
+    n.querySelectorAll("[data-sec]").forEach(b => { const m = b.offsetTop + b.offsetHeight / 2; b.classList.toggle("sur", m > top + 8 && m < bot - 8); }); }
+  function pastillePlacer(){ const k = secDe(ONGLET).k;
+    if (PIL.anim) return;   /* un glissement est en cours : il continue sur le nouveau rail */
+    if (PIL.sec && PIL.sec !== k){ pastilleGlisser(PIL.sec, k); return; }   /* vraie nouvelle section (ex. « Revenir » d'un historique) */
+    PIL.sec = k; const p = pillPos(k); if (p) pillPoser(p.top, p.bot); }
+  function pastilleGlisser(de, a){
+    const n = railNav(), p = n && n.querySelector(".ad-pill"), cur = p && p.style.height ? { top:parseFloat(p.style.top), bot:parseFloat(p.style.top) + parseFloat(p.style.height) } : pillPos(de);
+    PIL.sec = a; if (!cur || !pillPos(a)) return;
+    PIL.anim = { from:cur, a, t0:performance.now() };
+    const pas = now => { const A = PIL.anim; if (!A) return; const to = pillPos(A.a); if (!to){ PIL.anim = null; return; }
+      const ms = now - A.t0, bas = to.top > A.from.top, eAv = out3(Math.min(1, ms / 360)), eAr = inOut3(Math.min(1, ms / 550));
+      let top, bot;
+      if (bas){ bot = A.from.bot + (to.bot - A.from.bot) * eAv; top = A.from.top + (to.top - A.from.top) * eAr; }
+      else { top = A.from.top + (to.top - A.from.top) * eAv; bot = A.from.bot + (to.bot - A.from.bot) * eAr; }
+      pillPoser(top, bot); if (ms >= 550){ PIL.anim = null; return; } requestAnimationFrame(pas); };
+    requestAnimationFrame(pas); }
+  /* Changer d'onglet : même section → volet seulement; autre section → pastille, barre du haut, flou + fondu, cascade */
+  let JETON_SEC = 0;
+  function montrerOnglet(k){
+    const B = box(), avant = PIL.sec || secDe(ONGLET).k, s = secDe(k); ONGLET = k;
+    const volet = () => { const B2 = box(); B2.querySelectorAll("[data-ong]").forEach(x => x.classList.toggle("on", x.dataset.ong === ONGLET));
+      B2.querySelectorAll(".acces-pane").forEach(p => { p.hidden = p.dataset.pane !== ONGLET; p.classList.toggle("anim", !p.hidden); }); voletCharge(); };
+    const sc = B.querySelector(".ad-scene");
+    if (s.k === avant || !sc){ volet(); return; }
+    const jt = ++JETON_SEC; pastilleGlisser(avant, s.k);
+    const app = B.querySelector(".ad-app"); app.dataset.sec = s.k;
+    B.querySelectorAll(".ad-nav [data-sec]").forEach(b => b.classList.toggle("on", b.dataset.sec === s.k));
+    B.querySelector("#adSec").textContent = s.nom;
+    const og = B.querySelector(".ad-onglets"); og.classList.add("change");
+    const pr = B.querySelector("#adPrim"); pr.classList.toggle("cache", !s.prim); if (s.prim){ pr.querySelector("span").textContent = s.prim[0]; pr.querySelector("svg").innerHTML = s.prim[2] || PLUS; }
+    sc.classList.remove("ad-go", "entree"); sc.classList.add("sortie");
+    setTimeout(() => { if (jt !== JETON_SEC) return; const B2 = box(), sc2 = B2.querySelector(".ad-scene"), og2 = B2.querySelector(".ad-onglets"); if (!sc2) return;
+      og2.querySelectorAll("[data-ong]").forEach(b => b.classList.toggle("ailleurs", !s.ongs.some(o => o[0] === b.dataset.ong)));
+      og2.classList.toggle("cache", s.ongs.length < 2); requestAnimationFrame(() => og2.classList.remove("change"));
+      B2.querySelector("#adTitre").textContent = titreSec(s); B2.querySelector("#adDesc").textContent = s.desc;
+      sc2.classList.remove("sortie"); sc2.classList.add("entree", "ad-go"); volet(); sc2.scrollTop = 0; void sc2.offsetWidth; sc2.classList.remove("entree"); }, 200); }
   const ICO = {
     groupes:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h7"/></svg>',
     profs:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.6"/><path d="M16.5 14.6c2.6.2 4.4 1.9 5 5.4"/></svg>',
@@ -497,16 +582,24 @@ window.ACCES = (function(){
       + '<div class="acces-chips">' + progs.map(pg => '<label class="acces-chip"><input type="checkbox" class="invProg" value="' + esc(court(pg).toLowerCase()) + '" checked><span>' + esc(progNom(pg)) + '</span></label>').join("") + '</div>'
       + '<div class="acces-btns" style="justify-content:flex-start"><button class="abtn prim" id="gInv">' + ICO.lien + ' Copier le lien d\'invitation</button><span class="acces-ok" id="gInvOk" hidden style="margin:0">Lien copié !</span></div></div>';
     const puce = (v, l) => '<button class="abtn' + (FILTRE.type === v ? ' prim' : '') + '" data-ftype="' + esc(v) + '">' + esc(l) + '</button>';
-    const st0 = box().scrollTop;
-    box().innerHTML = '<div class="acces-tete"><img class="ad-logo lg-blc" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="ad-logo lg-clr" src="img/metier-plus.svg" alt=""><div><h2>Administration</h2><p class="sous" style="margin:0">Comptes, livres et suivi</p></div></div>'
+    const sc0 = box().querySelector(".ad-scene"), st0 = sc0 ? sc0.scrollTop : 0;
+    /* 28 nov. (étape 1 du nouveau panneau) : coquille rail + barre du haut + scène; le contenu des volets est inchangé */
+    const SEC = secDe(ONGLET), nPub = aPublier ? nbChangements(D) : 0, pubAvant = PUB_AVANT; PUB_AVANT = nPub;
+    let nSig = 0; try { nSig = ADMIN_SITE.lire().L.filter(x => !x.ok).length; } catch(e){}
+    const pt = { comptes:NB_DEM > 0, signal:nSig > 0, accueil:nPub > 0 };
+    const nomC = (SESSION && SESSION.nom) || "", ini = initiales(nomC) || "A";
+    box().innerHTML = '<div class="ad-app" data-sec="' + SEC.k + '"><aside class="ad-rail"><img class="ad-rlogo" src="img/metier-plus-icone.svg" alt="Métier+"><nav class="ad-nav" aria-label="Sections"><div class="ad-pill"></div>'
+      + SECTIONS.map((s, i) => (i === 1 || i === 5 ? '<div class="ad-sep"></div>' : '') + '<button type="button" data-sec="' + s.k + '" aria-label="' + esc(s.nom) + '"' + (s.k === SEC.k ? ' class="on"' : '') + '><svg viewBox="0 0 24 24">' + ICO_SEC[s.k] + '</svg>' + (pt[s.k] ? '<span class="pt"></span>' : '') + '<span class="bulle">' + esc(s.nom) + '</span></button>').join("")
+      + '</nav><div class="ad-av" title="' + esc(majus(nomC)) + ' (administrateur)">' + esc(ini) + '</div></aside>'
+      + '<div class="ad-main"><div class="ad-barre"><div class="ad-ariane"><span>Administration</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b id="adSec">' + esc(SEC.nom) + '</b></div>'
+      + '<div class="acces-onglets ad-onglets' + (SEC.ongs.length > 1 ? '' : ' cache') + '" role="tablist">' + SECTIONS.map(s => s.ongs.map(o => '<button type="button" class="' + (ONGLET === o[0] ? 'on' : '') + (s.k === SEC.k ? '' : ' ailleurs') + '" data-ong="' + o[0] + '">' + esc(o[1]) + '</button>').join("")).join("") + '</div>'
+      + '<div class="ad-esp"></div><button type="button" class="ad-prim' + (SEC.prim ? '' : ' cache') + '" id="adPrim"><svg viewBox="0 0 24 24">' + ((SEC.prim && SEC.prim[2]) || PLUS) + '</svg><span>' + esc(SEC.prim ? SEC.prim[0] : '') + '</span></button>'
+      + '<button type="button" class="ad-fermer" id="adFerme" title="Fermer l\'administration" aria-label="Fermer l\'administration"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
+      + '<section class="ad-scene' + (ANIM_OUV ? ' ad-go' : '') + '"><div class="ad-tete"><div><h1 id="adTitre">' + esc(titreSec(SEC)) + '</h1><p id="adDesc">' + esc(SEC.desc) + '</p></div>'
+      + '<div class="ad-pubbar' + (pubAvant ? '' : ' parti') + '" id="adPubBar"><i></i><span id="adPubN">' + (nPub || pubAvant) + ' changement' + ((nPub || pubAvant) > 1 ? 's' : '') + ' à publier</span><button type="button" class="ad-prim" id="adPub">' + (jeton ? 'Publier' : 'Activer la publication') + '</button></div></div>'
       + '<div class="acces-stats"><div><b>' + nProf + '</b><span>enseignant' + (nProf > 1 ? 's' : '') + '</span></div><div><b>' + nGr + '</b><span>groupe' + (nGr > 1 ? 's' : '') + ' d\'élèves</span></div>'
       + '<div><b>' + livres.length + '</b><span>livres protégés</span></div><div class="dem"><b id="gStatDem">…</b><span>demandes</span></div>'
       + '<div class="' + (aPublier ? 'pub' : 'ok') + '"><b>' + (aPublier ? '!' : '✓') + '</b><span>' + (aPublier ? 'à publier' : 'tout est publié') + '</span></div></div>'
-      + '<nav class="acces-onglets">' + grpT("Vue d'ensemble") + ong("accueil", "Tableau de bord")
-        + grpT("Personnes") + ong("profs", "Comptes et accès") + ong("groupes", "Groupes et élèves") + ong("voir", "Voir comme un collègue") + ong("diff", "Message et mise à jour")
-        + grpT("Contenu") + ong("livres", "Livres") + ong("ajliv", "Ajouter un livre") + ong("defi", "Défi+ des livres") + ong("nouv", "Quoi de neuf") + ong("props", "Propositions") + ong("magasin", "Magasin") + ong("classe", "Classe et atelier")
-        + grpT("Suivi") + ong("stats", "Statistiques") + ong("journaux", "Fluidité") + ong("site", "Signalements et état") + ong("hist", "Historique et copies")
-        + grpT("Site") + ong("auto", "Automatisations") + '</nav>'
       + '<div class="acces-pane"' + vol("profs") + '><details class="acces-info"><summary>Comment ça marche</summary><p class="sous">Touche « Choisir les livres » pour cocher les livres d\'un enseignant, ou ses programmes (EGI, Plomberie) pour tout lui donner d\'un coup. Pastille verte : venu dans les 7 derniers jours. Les changements partent en ligne quand tu touches « Publier ».</p></details>'
       + '<div class="acces-outils"><input type="text" id="gQ" enterkeyhint="search" placeholder="Chercher un nom…" value="' + esc(FILTRE.q) + '" autocomplete="off">'
       + '<select id="gTri" title="Trier"><option value="nom"' + (FILTRE.tri === "nom" ? " selected" : "") + '>Trier : nom de famille</option><option value="prog"' + (FILTRE.tri === "prog" ? " selected" : "") + '>Trier : programme</option><option value="peu"' + (FILTRE.tri === "peu" ? " selected" : "") + '>Trier : moins de livres</option></select>'
@@ -533,10 +626,17 @@ window.ACCES = (function(){
         : '<p class="sous acces-nocle">Cet appareil n\'a pas encore la clé GitHub : tu peux regarder sans rien publier. <a href="#" id="gAct" style="color:#a9a9ae">Activer la publication ici</a> (une seule fois : la clé ne pourra plus être changée ni affichée).</p>'
           + '<div id="gActZone" hidden><input type="password" id="gJeton" placeholder="Clé GitHub (github_pat_…)" value="" autocomplete="off"><div class="acces-btns" style="justify-content:flex-start"><button class="abtn prim" id="gActOk">Enregistrer la clé</button></div></div>')
       + '<div class="acces-pied"><div class="acces-err" id="gErr"' + (msg && msg.err ? "" : " hidden") + '>' + (msg && msg.err ? esc(msg.err) : "") + '</div><div class="acces-ok" id="gOk"' + (msg && msg.ok ? "" : " hidden") + '>' + (msg && msg.ok ? esc(msg.ok) : "") + '</div>'
-      + '<div class="acces-btns"><span class="acces-etat' + (aPublier ? ' pub' : '') + '">' + (aPublier ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span><button id="gNon">Fermer</button>' + (jeton ? '<button class="prim" id="gPub">Publier</button>' : '') + '</div></div>';
-    const B = box(); B.scrollTop = st0;
-    B.querySelectorAll("[data-ong]").forEach(b => b.onclick = () => { ONGLET = b.dataset.ong; B.querySelectorAll("[data-ong]").forEach(x => x.classList.toggle("on", x === b));
-      B.querySelectorAll(".acces-pane").forEach(p => { p.hidden = p.dataset.pane !== ONGLET; p.classList.toggle("anim", !p.hidden); }); voletCharge(); });
+      + '<div class="acces-btns"><span class="acces-etat' + (aPublier ? ' pub' : '') + '">' + (aPublier ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span><button id="gNon">Fermer</button>' + (jeton ? '<button class="prim" id="gPub">Publier</button>' : '') + '</div></div></section></div></div>';
+    const B = box(), scn = B.querySelector(".ad-scene"); scn.scrollTop = st0; ANIM_OUV = false;
+    B.querySelectorAll("[data-ong]").forEach(b => b.onclick = () => montrerOnglet(b.dataset.ong));
+    B.querySelectorAll(".ad-nav [data-sec]").forEach(b => b.onclick = () => { const s = SECTIONS.find(x => x.k === b.dataset.sec); if (s && s.k !== secDe(ONGLET).k) montrerOnglet(s.ongs[0][0]); });
+    document.getElementById("adFerme").onclick = () => document.getElementById("gNon").click();
+    document.getElementById("adPrim").onclick = () => { const s = secDe(ONGLET); if (s.prim) s.prim[1](); };
+    document.getElementById("adPub").onclick = () => { const g = document.getElementById("gPub"); if (g) return g.click();
+      const a = document.getElementById("gAct"); if (a){ a.click(); const z = document.getElementById("gActZone"); if (z) z.scrollIntoView({ block:"center", behavior:"smooth" }); } };
+    requestAnimationFrame(() => { const pb = document.getElementById("adPubBar"); if (pb && pb.isConnected){ pb.classList.toggle("parti", !nPub);
+      if (nPub){ const n = document.getElementById("adPubN"); n.textContent = nPub + " changement" + (nPub > 1 ? "s" : "") + " à publier"; } } });
+    pastillePlacer();
     const sdem = B.querySelector(".acces-stats .dem"); if (sdem) sdem.onclick = () => B.querySelector('[data-ong="profs"]').click();
     B.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { const f = b.dataset.f, l = [...LIVRES, ...LIVRES_CACHES].find(x => x.fichier === f), k = b.dataset.rl;
       if (k === "vis") REGL.caches = REGL.caches.includes(f) ? REGL.caches.filter(x => x !== f) : REGL.caches.concat(f);
@@ -604,6 +704,7 @@ window.ACCES = (function(){
       const att = Object.keys(vues || {}).map(id => { try { return Object.assign(lireDemande(vues[id].code), { t:vues[id].t, code:vues[id].code }); } catch(e){ return null; } })
         .filter(d => d && (!BROUILLON.comptes[d.id] || BROUILLON.comptes[d.id].pub.x !== d.pub.x)).sort((a, b) => b.t - a.t);
       const sd = document.getElementById("gStatDem"); if (sd){ sd.textContent = att.length; sd.parentNode.classList.toggle("on", att.length > 0); }
+      const rb = document.querySelector('.ad-nav [data-sec="comptes"]'); if (rb){ const p0 = rb.querySelector(".pt"); if (att.length && !p0) rb.querySelector("svg").insertAdjacentHTML("afterend", '<span class="pt"></span>'); if (!att.length && p0) p0.remove(); }
       zone.innerHTML = att.length ? att.map(d => '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2f"><div style="flex:1"><b>' + esc(d.nom) + '</b> <small style="color:#8c8c92">' + esc(d.id) + '</small><br><small style="color:#a9a9ae">' + (BROUILLON.comptes[d.id] ? '<b style="color:#ffb020">Nouveau mot de passe</b>' : (d.prog || []).map(court).join(", ")) + ' · ' + new Date(d.t * 1000).toLocaleString("fr-CA", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) + '</small></div>'
         + '<button class="abtn prim" data-acc="' + esc(d.id) + '">Accepter</button><button class="abtn" data-ign="' + esc(d.id) + '">Ignorer</button></div>').join("")
         : (window.mpBoite && mpBoite.sansCle && mpBoite.sansCle()) ? '<p class="acces-err" style="margin:0">Les demandes ne peuvent pas être lues sur cet appareil : ouvre d\'abord « Commandes à approuver » (clé d\'approbation), puis reviens.</p>'   /* 28 nov. : lecture réservée à l'administrateur */
@@ -737,6 +838,7 @@ window.ACCES = (function(){
     publier: (fichiers, message) => { let j = ""; try { j = localStorage.getItem("ghJeton") || ""; } catch(e){} if (!j) return Promise.reject(new Error("Cet appareil n'a pas la clé GitHub (Administration → bas de la page).")); return commitGitHub(j, fichiers, message); },
     aller: k => { const b = document.querySelector('.acces-onglets [data-ong="' + k + '"]'); if (b) b.click(); },
     demandes: () => NB_DEM,
+    nbPublier: () => PUB_AVANT,
     aPublier: () => { const e = document.querySelector(".acces-etat"); return !!(e && e.classList.contains("pub")); },
     stats: () => STATS,
     regl: () => REGL,

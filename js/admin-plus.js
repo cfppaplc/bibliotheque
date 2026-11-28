@@ -49,16 +49,120 @@ window.ADMIN_PLUS = (function(){
   const pireDe = x => Math.max(0, ...[...String(x).matchAll(/pire (\d+) ms/g)].map(m => +m[1]));
   const accrDe = x => +((String(x).match(/: (\d+) accrochages/) || [, 0])[1]);
 
-  /* ---------- Tableau de bord ---------- */
+  /* ---------- Accueil (28 nov., nouveau panneau étape 1) : grande carte « à faire » + activité, jauge Santé du site, vignettes ----------
+     Les appels réseau sont gardés en mémoire (un redessin du panneau ne refait pas les appels). */
+  const MEM = {};
+  const memo = (k, ttl, f) => { const c = MEM[k]; if (c && Date.now() - c.t < ttl) return c.p; const e = { t:Date.now() }; e.p = Promise.resolve().then(f); MEM[k] = e;
+    e.p.then(v => { e.v = v; e.ok = true; }, () => { if (MEM[k] === e) delete MEM[k]; }); return e.p; };
+  const deja = k => MEM[k] && MEM[k].ok ? MEM[k].v : undefined;
+  const statsP = () => memo("stats", 600000, () => (A().stats && A().stats()) || COFFRE.statsLire());
+  const verifsP = () => memo("verifs", 120000, () => ADMIN_SITE.verifs());
+  const journP = () => memo("journ", 300000, () => journaux(24));
+  const wfP = () => memo("wf", 120000, () => etatWorkflows());
+  const SVG = d => '<svg class="ad-i" viewBox="0 0 24 24">' + d + '</svg>';
+  const FLE = '<path d="M5 12h14M13 6l6 6-6 6"/>';
+  const lisse = pts => pts.map((p, i) => { if (!i) return "M" + p[0] + " " + p[1]; const q = pts[i - 1], dx = (p[0] - q[0]) / 2; return "C" + (q[0] + dx) + " " + q[1] + " " + (p[0] - dx) + " " + p[1] + " " + p[0] + " " + p[1]; }).join(" ");
+  const titreLivre = f => { const l = (window.LIVRES || (typeof LIVRES !== "undefined" ? LIVRES : [])).find(x => x.fichier === f); return l ? l.titre : f.replace(/[-_]/g, " "); };
+  const nf = n => Number(n).toLocaleString("fr-CA").replace(/\s/g, " ");
+  function courbe(v, lab){   /* ouvertures par mois : trait qui se dessine, aire en fondu, point sur le dernier mois */
+    const W = 560, H = 260, max = Math.max(1, ...v) * 1.12, x = i => i * W / (v.length - 1), y = n => H - n / max * H, pts = v.map((n, i) => [x(i), y(n)]), d = lisse(pts), k = v.length - 1;
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><defs><linearGradient id="adGA" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#EB6A22" stop-opacity=".30"/><stop offset="1" stop-color="#EB6A22" stop-opacity="0"/></linearGradient></defs>'
+      + [0, .5, 1].map(f => '<line x1="0" x2="' + W + '" y1="' + (H - f * H * .89) + '" y2="' + (H - f * H * .89) + '" class="ad-gl"/>').join("")
+      + '<path class="ad-fondu ad-aire" d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + 'Z"/><path class="ad-trace" pathLength="1" d="' + d + '" fill="none" stroke="#EB6A22" stroke-width="3.5" stroke-linecap="round"/></svg>'
+      + '<i class="ad-pic ad-fondu" style="left:' + (x(k) / W * 100) + '%;--y:' + (y(v[k]) / H).toFixed(4) + '"><em>' + nf(v[k]) + '</em></i>'
+      + '<div class="ad-axe">' + lab.map((t, i) => '<span style="left:' + (i * 100 / (lab.length - 1)) + '%;' + (i === 0 ? "transform:none" : i === lab.length - 1 ? "transform:translateX(-100%)" : "") + '">' + esc(t) + '</span>').join("") + '</div>'; }
   async function accueil(z){
+    const anime = !!z.closest(".ad-go"), nDem = A().demandes ? A().demandes() : 0, nPub = A().nbPublier ? A().nbPublier() : (A().aPublier && A().aPublier() ? 1 : 0);
+    let sig = 0; try { sig = ADMIN_SITE.lire().L.filter(x => !x.ok).length; } catch(e){}
+    const faire = [];
+    if (nDem) faire.push(["profs", nDem + " demande" + (nDem > 1 ? "s" : "") + " d'accès", "Comptes"]);
+    if (sig) faire.push(["site", sig + " signalement" + (sig > 1 ? "s" : "") + " à régler", "État du site"]);
+    if (nPub) faire.push(["pub", nPub + " changement" + (nPub > 1 ? "s" : "") + " à publier", "Publier"]);
+    const W0 = deja("wf"); if (W0 && W0["test-pages.yml"] && W0["test-pages.yml"].fini && !W0["test-pages.yml"].ok) faire.unshift(["auto", "Un test a échoué après la publication", "Automatisations"]);
+    const date = new Date().toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" });
+    const puces = () => faire.length ? faire.map(f => '<button type="button" class="ad-puce" data-go="' + f[0] + '"><i></i>' + esc(f[1]) + '<em>' + esc(f[2]) + '</em></button>').join("") : '<p class="ad-phrase">Tout est à jour : aucune demande, aucun signalement, rien à publier.</p>';
+    const vig = (cls, im, t, s, go, id) => '<button type="button" class="ad-vig ad-carte ap-c' + cls + '"' + (go ? ' data-go="' + go + '"' : '') + (id ? ' id="' + id + '"' : '') + '>' + im + '<div class="tx"><b>' + t + '</b><span>' + s + '</span></div></button>';
+    z.innerHTML = '<div class="ad-acc"><div class="ad-grille"><div class="ad-carte ad-hero ap-c" style="--i:1"><div class="ad-gauche">'
+      + '<img class="ad-logo-h lg-blc" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="ad-logo-h lg-clr" src="img/metier-plus.svg" alt="">'
+      + '<div class="ad-surt">' + esc(date) + '</div><div class="ad-gros"><b id="acN">' + faire.length + '</b><small id="acNs">' + (faire.length ? (faire.length > 1 ? "choses à faire" : "chose à faire") : "chose à faire") + '</small></div>'
+      + '<div class="ad-puces" id="acFaire">' + puces() + '</div>'
+      + '<div class="ad-actions">' + (faire.length ? '<button type="button" class="ad-prim" id="acGo">Commencer' + SVG(FLE) + '</button>' : '<button type="button" class="ad-sec" id="acDet">Tout le tableau de bord</button>') + '</div></div>'
+      + '<div class="ad-visuel"><div class="ad-lueur"></div><div class="ad-graph" id="acAct"><div class="ad-gt">Activité <span>ouvertures par mois</span></div><div class="ad-gz" id="acCourbe"></div></div></div></div>'
+      + '<div class="ad-carte ad-cote ap-c" style="--i:2"><h3>Santé du site</h3><div class="ad-ss" id="acVu">Vérification…</div>'
+      + '<div class="ad-jauge"><svg viewBox="0 0 200 200"><path d="M47 153 A75 75 0 1 1 153 153" fill="none" class="ad-jfond" stroke-width="14" stroke-linecap="round" pathLength="100"/><path id="acArc" d="M47 153 A75 75 0 1 1 153 153" fill="none" stroke="#EB6A22" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg><div class="val"><b id="acPct">…</b><span id="acPctL">vérification</span></div></div>'
+      + '<div class="ad-trois"><div title="Version en ligne"><b id="acVer">…</b><span>version</span></div><div title="Tests après la dernière publication"><b id="acTest">…</b><span>tests</span></div><div title="Base de données"><b id="acSupa">…</b><span>Supabase</span></div></div></div></div>'
+      + '<div class="ad-bande" id="acBande">'
+      + vig("", '<div class="im ad-vide"></div>', "Livres", "Chargement…", "livres", "acL1") + vig("", '<div class="im ad-vide"></div>', "Livres", "Chargement…", "stats", "acL2")
+      + vig("", '<div class="ic">' + SVG('<path d="M3 12h4l3-7 4 14 3-7h4"/>') + '</div>', "Fluidité 24 h", "Chargement…", "journaux", "acFlu")
+      + '<button type="button" class="ad-vig ad-carte ad-voir ap-c" id="acTout">Tout le tableau de bord' + SVG(FLE) + '</button></div></div>';
+    z.querySelectorAll(".ad-bande .ap-c").forEach((v, i) => v.style.setProperty("--i", 3 + i));
+    if (anime && window.mpPremium) mpPremium.rouler(z.querySelector("#acN"), faire.length, { de:0 });
+    const aller = go => { if (go === "pub"){ const b = document.getElementById("adPubBar"); if (b){ b.classList.remove("flash"); void b.offsetWidth; b.classList.add("flash"); } return; } A().aller(go); };
+    const lier = () => z.querySelectorAll("[data-go]").forEach(b => b.onclick = () => aller(b.dataset.go));
+    lier();
+    const go = z.querySelector("#acGo"); if (go) go.onclick = () => aller(faire[0][0]);
+    z.querySelector("#acTout").onclick = () => tiroir(); const dt = z.querySelector("#acDet"); if (dt) dt.onclick = () => tiroir();
+    /* Activité : COFFRE.statsLire() est par mois → 6 derniers mois */
+    const activite = (S, an) => { const el = z.querySelector("#acCourbe"); if (!el) return; const rows = (S || []).filter(r => !/^test:/.test(r.cle)), mois = [], lab = [], d = new Date();
+      for (let i = 5; i >= 0; i--){ const m = new Date(d.getFullYear(), d.getMonth() - i, 1); mois.push(m.toLocaleDateString("en-CA").slice(0, 7)); lab.push(m.toLocaleDateString("fr-CA", { month:"short" }).replace(".", "")); }
+      const v = mois.map(m => rows.filter(r => r.mois === m).reduce((a, r) => a + r.n, 0));
+      if (!v.some(Boolean)){ el.innerHTML = '<p class="ad-phrase">Les ouvertures de livres apparaîtront ici dès les premières statistiques.</p>'; return; }
+      el.innerHTML = courbe(v, lab); if (an) el.classList.add("ad-anime");
+      /* livres les plus ouverts (ce mois-ci, sinon les 12 derniers mois) */
+      const top = per => { const s = {}; rows.filter(r => /^livre:/.test(r.cle) && (!per || r.mois === per)).forEach(r => s[r.cle.slice(6)] = (s[r.cle.slice(6)] || 0) + r.n); return Object.entries(s).sort((a, b) => b[1] - a[1]); };
+      let T = top(mois[5]), ceMois = true; if (T.length < 2){ T = top(null); ceMois = false; }
+      [["acL1", T[0]], ["acL2", T[1]]].forEach(([id, t]) => { const b = z.querySelector("#" + id); if (!b) return;
+        if (!t){ b.querySelector("b").textContent = "Statistiques"; b.querySelector("span").textContent = "Toutes les ouvertures"; b.querySelector(".im").outerHTML = '<div class="ic">' + SVG('<path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/>') + '</div>'; return; }
+        const cv = (window.COUVERTURES || {})[t[0]]; b.querySelector(".im").style.backgroundImage = cv ? "url('" + cv + "')" : ""; b.querySelector(".im").classList.toggle("ad-vide", !cv);
+        b.querySelector("b").textContent = titreLivre(t[0]); b.querySelector("span").textContent = nf(t[1]) + " ouverture" + (t[1] > 1 ? "s" : "") + (ceMois ? "" : " (12 mois)"); b.title = titreLivre(t[0]); }); };
+    const sansStats = () => { const el = z.querySelector("#acCourbe"); if (el) el.innerHTML = '<p class="ad-phrase">Statistiques non disponibles pour l\'instant.</p>';
+      ["acL1", "acL2"].forEach((id, i) => { const b = z.querySelector("#" + id); if (!b) return; b.querySelector("b").textContent = i ? "Statistiques" : "Livres"; b.querySelector("span").textContent = i ? "Toutes les ouvertures" : "Visible, nouveau, en vedette";
+        const im = b.querySelector(".im"); if (im) im.outerHTML = '<div class="ic">' + SVG(i ? '<path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/>' : '<path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>') + '</div>'; }); };
+    const S0 = deja("stats"); if (S0) activite(S0, anime); else statsP().then(S => activite(S, true)).catch(sansStats);
+    /* Santé du site : version, Supabase, tests et surveillance */
+    const sante = (R, W) => { if (!z.isConnected) return; const t = W && W["test-pages.yml"], s = W && W["surveillance.yml"];
+      const ver = R && R.version && R.version.ok ? String(R.version.txt) : "", d = ver ? new Date(ver.replace(" ", "T")) : null;
+      const pose = (id, txt, ok) => { const e = z.querySelector("#" + id); if (e){ e.textContent = txt; e.classList.toggle("ko", ok === false); } };
+      pose("acVer", d && !isNaN(d) ? d.toLocaleDateString("fr-CA", { day:"numeric", month:"short" }).replace(".", "") : "?", !!ver);
+      if (d && !isNaN(d)) z.querySelector("#acVer").parentNode.title = "Version en ligne : " + d.toLocaleString("fr-CA", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" });
+      pose("acTest", !t ? "?" : !t.fini ? "en cours" : t.ok ? "OK" : "échec", t && t.fini ? t.ok : null);
+      pose("acSupa", R && R.supa ? (R.supa.ok ? "OK" : "panne") : "?", R && R.supa ? R.supa.ok : null);
+      const L = [R && R.version && R.version.ok, R && R.supa && R.supa.ok, t && t.fini ? t.ok : null, s && s.fini ? s.ok : null].filter(x => x !== null && x !== undefined);
+      const ok = L.filter(Boolean).length, pct = L.length ? Math.round(ok / L.length * 100) : 0, ko = L.length - ok;
+      const arc = z.querySelector("#acArc"); arc.style.stroke = ko ? "var(--ad-rouge)" : ""; requestAnimationFrame(() => requestAnimationFrame(() => arc.setAttribute("stroke-dasharray", pct + " 100")));
+      const b = z.querySelector("#acPct"); if (window.mpPremium && anime) mpPremium.rouler(b, pct, { de:0, apres:" %" }); else b.textContent = pct + " %";
+      z.querySelector("#acPctL").textContent = !L.length ? "inconnu" : ko ? ko + (ko > 1 ? " points" : " point") + " à vérifier" : "tout fonctionne";
+      z.querySelector("#acVu").textContent = "Vérifié à " + new Date(MEM.verifs ? MEM.verifs.t : Date.now()).toLocaleTimeString("fr-CA", { hour:"2-digit", minute:"2-digit" }).replace(":", " h ");
+      if (t && t.fini && !t.ok && !faire.some(f => f[0] === "auto")){ faire.unshift(["auto", "Un test a échoué après la publication", "Automatisations"]); z.querySelector("#acFaire").innerHTML = puces(); z.querySelector("#acN").textContent = faire.length; lier(); } };
+    const R0 = deja("verifs"), W1 = deja("wf");
+    if (R0 && W1) sante(R0, W1); else Promise.all([verifsP().catch(() => null), wfP().catch(() => null)]).then(([R, W]) => sante(R, W));
+    /* Fluidité 24 h : l'appareil le plus lent */
+    const flu = L => { const b = z.querySelector("#acFlu"); if (!b) return; const v = (L || []).filter(x => /fluidite/.test(x.titre) && !/essai/.test(x.titre)), sp = b.querySelector("span");
+      if (!v.length){ sp.textContent = "Tout a été fluide"; return; }
+      const par = {}; v.forEach(x => { const a = appareilDe(x.titre); par[a] = par[a] || { acc:0, pire:0 }; par[a].acc += accrDe(x.texte); par[a].pire = Math.max(par[a].pire, pireDe(x.texte)); });
+      const [a, p] = Object.entries(par).sort((x, y) => y[1].pire - x[1].pire)[0], nom = a === "tni" ? "TNI" : a.charAt(0).toUpperCase() + a.slice(1);
+      sp.textContent = nom + " : " + p.acc + " accrochage" + (p.acc > 1 ? "s" : "") + " · pire " + p.pire + " ms"; b.classList.toggle("chaud", p.pire >= 300); };
+    const J0 = deja("journ"); if (J0) flu(J0); else journP().then(flu).catch(() => { const b = z.querySelector("#acFlu span"); if (b) b.textContent = "Journaux non disponibles"; });
+  }
+  /* Tiroir à droite : l'ancien tableau de bord complet (À faire, Santé, Fluidité, Plus utilisés, Raccourcis) */
+  function tiroir(){
+    const B = document.getElementById("accesBox"); B.querySelectorAll(".ad-voile,.ad-tiroir").forEach(e => e.remove());
+    B.insertAdjacentHTML("beforeend", '<div class="ad-voile"></div><aside class="ad-tiroir" role="dialog" aria-label="Tableau de bord"><div class="ad-th"><h2>Tableau de bord</h2><button type="button" class="ad-tf" aria-label="Fermer">' + SVG('<path d="M6 6l12 12M18 6 6 18"/>') + '</button></div><div class="ad-tl"></div></aside>');
+    const v = B.querySelector(".ad-voile"), t = B.querySelector(".ad-tiroir"), fermerT = () => { v.classList.remove("on"); t.classList.remove("on"); setTimeout(() => { v.remove(); t.remove(); }, 450); };
+    v.onclick = fermerT; t.querySelector(".ad-tf").onclick = fermerT;
+    tableau(t.querySelector(".ad-tl")); t.querySelector(".ad-tl").addEventListener("click", e => { if (e.target.closest("[data-go],[data-go2]")) fermerT(); });
+    requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.add("on"); t.classList.add("on"); }));
+  }
+
+  /* ---------- Tableau de bord complet (avant le 28 nov. : l'accueil; maintenant dans le tiroir) ---------- */
+  async function tableau(z){
     const nDem = A().demandes ? A().demandes() : 0, aPub = A().aPublier && A().aPublier();
     let sig = 0; try { sig = ADMIN_SITE.lire().L.filter(x => !x.ok).length; } catch(e){}
     const faire = [];
     if (nDem) faire.push(['profs', nDem + " demande" + (nDem > 1 ? "s" : "") + " d'accès à traiter", "Comptes et accès"]);
     if (sig) faire.push(['site', sig + " signalement" + (sig > 1 ? "s" : "") + " à régler", "Signalements et état"]);
     if (aPub) faire.push(['', "Des changements attendent d'être publiés", "bouton « Publier » en bas"]);
-    z.innerHTML = '<div class="ap-tete"><h3>Bonjour Jérémy</h3><p class="sous">Tout Métier+ en un coup d\'œil. Touche une ligne pour y aller.</p></div>'
-      + '<div class="as-grille ap-g3">'
+    z.innerHTML = '<div class="as-grille ap-g3">'
       + '<div class="as-carte"><h3>À faire</h3><div id="apFaire">' + (faire.length ? faire.map(f => '<button class="ap-faire" data-go="' + f[0] + '"><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></button>').join("") : '<p class="sous ap-rien">Rien à faire pour l\'instant.</p>') + '</div></div>'
       + '<div class="as-carte"><h3>Santé du site</h3><div id="apSante">' + ligne(null, "Version en ligne", "…", "apVer") + ligne(null, "Supabase", "…", "apSupa") + ligne(null, "Tests après publication", "…", "apTest") + ligne(null, "Surveillance", "…", "apSurv") + ligne(null, "Dernière sauvegarde", "…", "apSauv") + '</div>'
       + '<button class="abtn" data-go="auto">Automatisations</button></div>'
@@ -72,12 +176,12 @@ window.ADMIN_PLUS = (function(){
     z.querySelector("#apRap").onclick = () => rapport().catch(e => alert("Rapport impossible : " + e.message));
     z.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go) A().aller(b.dataset.go); else { const p = document.getElementById("gPub"); if (p) p.scrollIntoView({ block:"center" }); } });
     const pose = (id, e, txt) => { const el = z.querySelector("#" + id); if (!el) return; el.className = "as-l " + (e === true ? "ok" : e === false ? "ko" : "neutre"); el.querySelector("b").textContent = txt; };
-    try { const R = await ADMIN_SITE.verifs(); pose("apVer", R.version.ok, R.version.txt); pose("apSupa", R.supa.ok, R.supa.txt); } catch(e){}
-    etatWorkflows().then(W => { const t = W["test-pages.yml"], s = W["surveillance.yml"], b = W["sauvegarde-supabase.yml"];
+    try { const R = await verifsP(); pose("apVer", R.version.ok, R.version.txt); pose("apSupa", R.supa.ok, R.supa.txt); } catch(e){}
+    wfP().then(W => { const t = W["test-pages.yml"], s = W["surveillance.yml"], b = W["sauvegarde-supabase.yml"];
       pose("apTest", ...etatTxt(t)); pose("apSurv", ...etatTxt(s)); pose("apSauv", ...etatTxt(b));
       if (t && t.fini && !t.ok) { const f = z.querySelector("#apFaire"); const r = f.querySelector(".ap-rien"); if (r) r.remove();
         f.insertAdjacentHTML("afterbegin", '<button class="ap-faire ko" data-go2="auto"><b>Un test a échoué après la dernière publication</b><small>Automatisations</small></button>'); f.querySelector("[data-go2]").onclick = () => A().aller("auto"); } });
-    journaux(24).then(L => { const el = z.querySelector("#apFlu"); if (!el) return; const v = L.filter(x => /fluidite/.test(x.titre) && !/essai/.test(x.titre));
+    journP().then(L => { const el = z.querySelector("#apFlu"); if (!el) return; const v = L.filter(x => /fluidite/.test(x.titre) && !/essai/.test(x.titre));
       if (!v.length) { el.innerHTML = '<p class="sous">Aucun rapport : tout a été fluide, ou personne n\'a utilisé Métier+.</p>'; return; }
       const par = {}; v.forEach(x => { const a = appareilDe(x.titre); par[a] = par[a] || { n:0, acc:0, pire:0 }; par[a].n++; par[a].acc += accrDe(x.texte); par[a].pire = Math.max(par[a].pire, pireDe(x.texte)); });
       el.innerHTML = Object.entries(par).map(([a, p]) => ligne(p.pire < 300, esc(a.charAt(0).toUpperCase() + a.slice(1)), p.acc + " accrochage" + (p.acc > 1 ? "s" : "") + " · pire " + p.pire + " ms")).join(""); })

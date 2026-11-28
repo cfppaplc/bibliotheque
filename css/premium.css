@@ -18,7 +18,7 @@
   html :is(.btn,.primary,.sbtn,.adm-btn):not(#reader *):not(#tb *){
     transition:scale .45s var(--mp-ressort),background .2s,background-color .2s,border-color .2s,color .2s,opacity .2s,box-shadow .2s,transform .15s}
   html :is(.btn,.primary,.sbtn,.adm-btn):not(#reader *):not(#tb *):not(:disabled):not([aria-disabled="true"]):not(.off):active{
-    scale:.95;transform:none;transition:scale .1s ease-out,background .2s,background-color .2s,border-color .2s,color .2s,opacity .2s,box-shadow .2s}
+    scale:.95;transition:scale .1s ease-out,background .2s,background-color .2s,border-color .2s,color .2s,opacity .2s,box-shadow .2s}
 }
 
 /* 3. Nombres qui roulent : chaque chiffre qui change monte (ou descend), décalé de 100 ms.

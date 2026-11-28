@@ -377,17 +377,7 @@
 .as-sig pre{white-space:pre-wrap;font:inherit;font-size:.85rem;opacity:.85;margin:8px 0 0}
 body.clair .as-carte{background:#fff;border-color:#e3e6ee}body.clair .as-l{border-color:#eef0f5}
 body.clair .as-lien{background:#f5f6fa;border-color:#e3e6ee}body.clair .as-sig{background:#f7f8fb}
-  /* 25 nov. : panneau d'administration complet (menu de gauche par groupes, js/admin-plus.js) */
-  .acces-onglets .og-t{display:none}
-  .acces-box.gestion .acces-onglets{flex-wrap:wrap}
-  .acces-box.gestion .acces-onglets button{flex:1 1 auto}
-  @media (min-width:1000px){
-    .acces-box.gestion{padding-left:calc(max(18px,(100vw - 1240px) / 2) + 236px)}
-    .acces-box.gestion .acces-onglets{position:fixed;top:22px;left:max(18px,calc((100vw - 1240px) / 2));width:216px;max-height:calc(100dvh - 44px);flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0;padding:8px;z-index:4}
-    .acces-box.gestion .acces-onglets button{flex:none;justify-content:flex-start;padding:9px 10px;font-size:.88rem}
-    .acces-box.gestion .acces-onglets .og-t{display:block;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7c7c84;padding:12px 10px 4px}
-    .acces-box.gestion .acces-onglets .og-t:first-child{padding-top:4px}
-  }
+  /* 28 nov. : l'ancien menu de gauche par groupes est remplacé par la coquille (css/admin-coquille.css) */
   .ap-tete h3{margin:0 0 2px;font-size:1.1rem}.ap-tete{margin-bottom:12px}
   .ap-g3{grid-template-columns:repeat(3,1fr)}
   @media (max-width:1100px){.ap-g3{grid-template-columns:1fr 1fr}}

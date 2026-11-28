@@ -76,7 +76,7 @@
 .reader.wbon.rb-fold #rbOpen{display:flex;align-items:center;justify-content:center;position:absolute;top:0;left:50%;translate:-50% 0;z-index:60;width:64px;height:30px;border:1px solid #333;border-top:0;border-radius:0 0 14px 14px;background:#141414;color:#eee;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @media (pointer:coarse){.reader.wbon #rbFold{width:46px;height:46px}.reader.wbon.rb-fold #rbOpen{width:80px;height:40px}}
 </style>
-<link rel="stylesheet" href="css/premium.css?v=3"><script src="js/premium.js?v=3" defer></script>
+<link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
 </head><body>
 <script>/* 8 nov. : déjà connecté sur cet appareil → en-tête et accueil d'enseignant dès la 1re image (plus d'ancien en-tête une seconde) */try{if(localStorage.getItem("etaitConnecte"))document.body.classList.add("pre-co")}catch(e){}
 /* arrivée d'une autre page avec ?ouvrir=… : l'accueil reste caché (écran noir) jusqu'à ce que l'outil s'ouvre, au lieu de clignoter */
@@ -515,12 +515,12 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 window.addEventListener("offline", () => { try { aviser("Pas d'Internet : les livres déjà ouverts sur cet ordinateur restent disponibles."); } catch(e){} });
 window.addEventListener("online", () => { try { aviser("Internet est revenu."); } catch(e){} });
 </script>
-<link rel="stylesheet" href="css/acces.css?v=21">
+<link rel="stylesheet" href="css/acces.css?v=22"><link rel="stylesheet" href="css/admin-coquille.css?v=1">
 <div class="acces-ov" id="accesOv" hidden role="dialog" aria-modal="true"><div class="acces-box" id="accesBox"></div></div>
 <div class="acces-menu" id="accesMenu" hidden></div>
-<script src="js/acces.js?v=21"></script>
-<script src="js/admin-site.js?v=10"></script>
-<script src="js/plan-magasin.js?v=18"></script><script src="js/magasin-recherche.js?v=1"></script><script src="js/admin-plus.js?v=36"></script>
+<script src="js/acces.js?v=22"></script>
+<script src="js/admin-site.js?v=11"></script>
+<script src="js/plan-magasin.js?v=18"></script><script src="js/magasin-recherche.js?v=1"></script><script src="js/admin-plus.js?v=37"></script>
 
 
 <script src="js/avis-magasin.js?v=4"></script><script src="js/preferences.js?v=3"></script>

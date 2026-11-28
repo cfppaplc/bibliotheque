@@ -97,23 +97,24 @@ test("Administration : chaque onglet s'ouvre; Quoi de neuf se modifie et s'annul
   await attendre(300); await p.evaluate(() => { const m = document.querySelector("button[data-a=gerer]"); if (m) m.click(); }); await attendre(2500);
   const tabs = await p.evaluate(() => [...document.querySelectorAll(".acces-onglets [data-ong]")].map(b => b.dataset.ong));
   vrai(tabs.length >= 11 && tabs[0] === "accueil", "Onglets : " + tabs.join(","));
-  for (const k of tabs) { await p.click('.acces-onglets [data-ong="' + k + '"]'); await attendre(700);
+  const ong = k => p.evaluate(k => ACCES_ADMIN.aller(k), k);   /* 28 nov. : les sous-onglets des autres sections sont cachés dans la barre du haut */
+  for (const k of tabs) { await ong(k); await attendre(700);
     const vide = await p.evaluate(k => { const z = document.querySelector('.acces-pane[data-pane="' + k + '"]'); return !z || z.hidden || !z.innerText.trim(); }, k);
     vrai(!vide, "Onglet vide : " + k);
     if (await p.$(".ap-plein")) { await p.click("#apRet"); await attendre(300); vrai(!(await p.$(".ap-plein")), "Plein écran : « Retour » ne ferme pas"); } }   /* 25 nov. : outils d'administration en plein écran */
-  await p.click('.acces-onglets [data-ong="nouv"]'); await attendre(800);
+  await ong("nouv"); await attendre(800);
   await p.click('.ap-nv[data-i="0"]'); await p.fill("#nvT", "Essai titre"); await attendre(200);
   vrai(/attendent/.test(await p.textContent(".ap-pub .acces-etat")), "La modification n'est pas signalée");
   await p.click("#nvAnn"); await attendre(500);
   vrai(/Tout est publié/.test(await p.textContent(".ap-pub .acces-etat")), "Annuler n'a pas remis la liste");
-  { const ongS = tabs.find(k => /site/.test(k)); if (ongS) { await p.click('.acces-onglets [data-ong="' + ongS + '"]'); await attendre(800);   /* 26 nov. : heures du magasin */
+  { const ongS = tabs.find(k => /site/.test(k)); if (ongS) { await ong(ongS); await attendre(800);   /* 26 nov. : heures du magasin */
     vrai((await p.$$(".as-hm [data-hp$=\"|0\"]")).length === 6 && (await p.$$(".as-hm [data-cx]")).length === 2, "Heures du magasin : les 6 périodes ou les 2 fermetures de la semaine ne sont pas affichées");
     await p.click("#hFa"); await attendre(300); vrai(/Rouvrir/.test(await p.textContent("#hFa")), "Heures du magasin : « Fermer aujourd'hui » ne fonctionne pas");
     if (process.env.CAPTURES) await (await p.$(".as-hm")).screenshot({ path: process.env.CAPTURES + "/heures-admin.png" });
     await p.click("#hFa"); await attendre(300); } }
   /* 26 nov. (Jeremy) : Administration → Magasin : même plan que le magasinier; une lettre → l'étagère de face; une case → ce qu'elle contient */
   const ongMg = tabs.find(k => /mag/.test(k));
-  if (ongMg) { await p.click('.acces-onglets [data-ong="' + ongMg + '"]'); await attendre(1500);
+  if (ongMg) { await ong(ongMg); await attendre(1500);
     vrai(!(await p.$("[data-pc]")), "Plan : les anciens champs de cases sont encore là");
     await p.click('#mgPlan [data-l="J"][data-s="0"]'); await attendre(300);
     vrai(!!(await p.$("#mgPlan .ap-face .pm-face")) && !/du bas/.test(await p.textContent("#mgPlan .ap-face")), "Plan : la lettre J n'ouvre pas son étagère de face");
@@ -153,7 +154,7 @@ async function pageAdmin(b) {
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
   await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.admin, null, { timeout: 15000 }); await attendre(2000);
   await p.evaluate(() => ACCES.menu()); await attendre(300); await p.evaluate(() => document.querySelector("button[data-a=gerer]").click()); await attendre(2000);
-  p.onglet = async k => { await p.click('.acces-onglets [data-ong="' + k + '"]'); await attendre(800); };
+  p.onglet = async k => { await p.evaluate(k => ACCES_ADMIN.aller(k), k); await attendre(800); };
   return p;
 }
 
@@ -178,6 +179,25 @@ test("Administration : message, mise à jour forcée, voir comme, Défi+, ajoute
   await p.setInputFiles("#lvF", "/tmp/livre-essai.html"); await p.fill("#lvT", "Livre essai test"); await p.click("#lvOk"); await attendre(2500);
   const ex = await p.evaluate(() => ACCES_ADMIN.extra());
   vrai(["livres/livre-essai-test.chiffre", "recherche/livre-essai-test.chiffre", "js/livres.js"].every(k => ex.includes(k)), "Livre pas préparé : " + ex.join(","));
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (nouveau panneau, étape 1) : la pastille du rail glisse seulement lors d'un vrai changement de section; la barre « à publier » n'apparaît qu'avec des changements */
+test("Administration : pastille du rail et barre « à publier »", async b => {
+  const p = await pageAdmin(b);
+  const pos = () => p.evaluate(() => { const pl = document.querySelector(".ad-pill"), bt = document.querySelector('.ad-nav [data-sec="livres"]'); return { top: parseFloat(pl.style.top), h: parseFloat(pl.style.height), cible: bt.offsetTop, bh: bt.offsetHeight }; });
+  vrai(await p.evaluate(() => document.querySelector("#adPubBar").classList.contains("parti")), "Barre « à publier » visible sans changement");
+  await p.evaluate(() => ACCES_ADMIN.aller("livres")); await attendre(140);
+  const mi = await pos(); vrai(mi.h > mi.bh + 4, "La pastille ne s'étire pas en glissant (" + mi.h + " px)");
+  await attendre(700); const fin = await pos(); vrai(Math.abs(fin.top - fin.cible) < 1 && Math.abs(fin.h - fin.bh) < 1, "La pastille n'arrive pas sur « Livres »");
+  vrai(await p.evaluate(() => document.getElementById("adSec").textContent === "Livres" && !document.querySelector('.ad-onglets [data-ong="ajliv"]').classList.contains("ailleurs") && document.querySelector('.ad-onglets [data-ong="profs"]').classList.contains("ailleurs")), "Barre du haut : sous-onglets de Livres pas affichés");
+  await p.evaluate(() => { window.__anc = JSON.stringify(ACCES_ADMIN.regl().annonce); ACCES_ADMIN.regl().annonce = { id: "t", texte: "Essai", jusqu: "2099-01-01" }; ACCES_ADMIN.redessiner(); }); await attendre(60);
+  const apres = await pos(); vrai(Math.abs(apres.top - fin.top) < 1 && Math.abs(apres.h - fin.h) < 1, "La pastille bouge lors d'un redessin");
+  await attendre(400);
+  vrai(await p.evaluate(() => !document.querySelector("#adPubBar").classList.contains("parti") && /1 changement à publier/.test(document.querySelector("#adPubBar").textContent) && ACCES_ADMIN.aPublier()), "Barre « à publier » absente avec un changement");
+  await p.evaluate(() => { if (window.__anc === undefined) delete ACCES_ADMIN.regl().annonce; else ACCES_ADMIN.regl().annonce = JSON.parse(window.__anc); ACCES_ADMIN.redessiner(); }); await attendre(400);
+  vrai(await p.evaluate(() => document.querySelector("#adPubBar").classList.contains("parti") && !ACCES_ADMIN.aPublier()), "Barre « à publier » reste après annulation");
+  vrai(await p.evaluate(() => document.querySelector(".ad-scene").scrollHeight >= document.querySelector(".ad-scene").clientHeight && getComputedStyle(document.getElementById("accesBox")).overflowY === "hidden"), "Coquille : la scène doit être la seule zone qui défile");
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
