@@ -371,7 +371,7 @@ begin
   insert into public.magasin_cle as m (id, empreinte, pub, priv) values (1, p_empreinte, p_pub, p_priv)
     on conflict (id) do update set empreinte = excluded.empreinte, pub = excluded.pub, priv = excluded.priv, maj = now(),
       anciennes = case when m.empreinte = excluded.empreinte then m.anciennes else (array[m.empreinte] || m.anciennes)[1:5] end;
-  delete from public.nip_echecs;
+  delete from public.nip_echecs where true;   -- 28 nov. : pg-safeupdate refuse un delete sans where par l'API
   perform public.audit_noter('nip_defini', p_ens, null);
   return true;
 end $$;
