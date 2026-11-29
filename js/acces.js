@@ -439,7 +439,7 @@ window.ACCES = (function(){
   }
   async function dlgGerer(){
     if (!SESSION || !SESSION.admin) return;
-    if (!ordinateur()){ try { aviser("L'administration s'ouvre seulement sur un ordinateur."); } catch(e){} return; }   /* 28 nov. (Jeremy) : panneau réservé à l'ordinateur */
+    /* 29 nov. (Jeremy : « donne-moi accès à mon panneau admin sur mobile ») : plus réservé à l'ordinateur; au cellulaire, mise en page css/admin-mobile.css (html.ad-cell) */
     await chargerAdmin();
     const frais = await enLigne(); if (frais){ DATA = frais; try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} }
     BROUILLON = JSON.parse(JSON.stringify(DATA)); REGL = clone(REGLAGES); FORCER_RECH.clear(); PUB_AVANT = 0; ANIM_OUV = true; box().classList.add("large", "gestion"); ov().hidden = false; dessinerGerer();
@@ -447,8 +447,7 @@ window.ACCES = (function(){
   const OUVERTS = new Set();
   let ONGLET = "accueil", REGL = null; const FORCER_RECH = new Set(), VU = {}, EXTRA = {}, EXTRA_LIV = new Set();   /* EXTRA : fichiers à joindre à la publication (livre ajouté ou remplacé) */
   const clone = o => JSON.parse(JSON.stringify(o));
-  /* ---------- 28 nov. : nouveau panneau, étape 1 (coquille). Ouvert seulement sur ordinateur (décision de Jeremy). ---------- */
-  const ordinateur = () => { try { return matchMedia("(hover:hover) and (pointer:fine)").matches; } catch(e){ return true; } };
+  /* ---------- 28 nov. : nouveau panneau, étape 1 (coquille). 29 nov. : aussi au cellulaire et sur iPad (css/admin-mobile.css). ---------- */
   const SECTIONS = [
     { k:"accueil", nom:"Accueil", ongs:[["accueil", "Tableau de bord"], ["diff", "Message et mise à jour"]], desc:"Tout Métier+ en un coup d'œil : ce qui demande ton attention aujourd'hui." },
     { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Groupes et élèves"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche une personne pour choisir ses livres.",

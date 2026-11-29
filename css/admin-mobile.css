@@ -1,0 +1,59 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-mobile.css (29 nov.)
+   Panneau d'administration au cellulaire (Jeremy : « donne-moi accès à mon panneau admin sur mobile »).
+   Chargé après les autres feuilles de l'administration (template adminFichiers d'index.html).
+   Tout est sous @media (max-width:760px) : rien ne change à l'ordinateur ni sur l'iPad.
+   Étape 1 : rail → barre du bas, barre du haut compacte, barre « à publier » en bas, contenus en une colonne,
+   Comptes (demandes d'accès) lisible avec des boutons de 44 px. Une seule zone qui défile : la scène. */
+@media (max-width:760px){
+  #accesBox.gestion .ad-app{flex-direction:column;gap:0;padding:0;padding-top:env(safe-area-inset-top)}
+  /* ----- rail → barre du bas ----- */
+  #accesBox.gestion .ad-rail{order:3;width:auto;flex-direction:row;border-radius:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--ad-bord);box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+  #accesBox.gestion .ad-rlogo,#accesBox.gestion .ad-av,#accesBox.gestion .ad-sep,#accesBox.gestion .ad-nav .bulle{display:none}
+  #accesBox.gestion .ad-nav{flex-direction:row;gap:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;width:100%;scroll-snap-type:x proximity}
+  #accesBox.gestion .ad-nav::-webkit-scrollbar{display:none}
+  #accesBox.gestion .ad-nav .ad-pill{display:none}
+  #accesBox.gestion .ad-nav button{flex:1 0 64px;width:auto;height:52px;border-radius:16px;scroll-snap-align:center;transition:color .25s,background .25s}
+  #accesBox.gestion .ad-nav button svg{width:22px!important;height:22px!important}
+  #accesBox.gestion .ad-nav button.on{background:var(--ad-acc);color:var(--ad-acc-txt)}
+  #accesBox.gestion .ad-nav .pt{top:8px;right:calc(50% - 18px)}
+  /* ----- barre du haut : section + fermer ----- */
+  #accesBox.gestion .ad-main{order:1;flex:1;min-height:0}
+  #accesBox.gestion .ad-barre{height:auto;min-height:56px;border-radius:0;border-width:0 0 1px;padding:6px 6px 6px 16px;gap:8px;flex-wrap:wrap;box-shadow:none}
+  #accesBox.gestion .ad-ariane>span,#accesBox.gestion .ad-ariane>svg{display:none}
+  #accesBox.gestion .ad-ariane{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  #accesBox.gestion .ad-esp{display:none}
+  #accesBox.gestion .ad-prim#adPrim span{display:none}
+  #accesBox.gestion .ad-prim#adPrim{min-width:44px;min-height:44px;padding:0 10px!important;justify-content:center}
+  #accesBox.gestion .ad-fermer{min-width:44px;min-height:44px}
+  /* sous-onglets : bande qui défile horizontalement, sur sa propre ligne */
+  #accesBox.gestion .ad-onglets{order:9;flex:1 0 100%;max-width:none!important;margin:0!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:2px 0 4px}
+  #accesBox.gestion .ad-onglets::-webkit-scrollbar{display:none}
+  #accesBox.gestion .ad-onglets.cache{display:none}
+  #accesBox.gestion .ad-onglets button{min-height:40px;padding:8px 14px;font-size:14px}
+  /* ----- scène : une colonne ----- */
+  #accesBox.gestion .ad-scene{padding:16px 14px calc(96px + env(safe-area-inset-bottom));margin:0;overscroll-behavior:contain}
+  #accesBox.gestion .ad-tete{flex-direction:column;align-items:stretch;gap:8px;padding:0 0 14px}
+  #accesBox.gestion .ad-tete h1{font-size:28px!important;line-height:1.1}
+  #accesBox.gestion .ad-tete p{font-size:15px!important}
+  /* barre « N changements à publier » : toujours visible, au-dessus de la barre du bas */
+  #accesBox.gestion .ad-pubbar{position:fixed;left:10px;right:10px;bottom:calc(68px + env(safe-area-inset-bottom));z-index:5;max-width:none;margin:0;justify-content:space-between;background:var(--ad-fond2);box-shadow:var(--ad-ombre)}
+  #accesBox.gestion .ad-pubbar.parti{display:none}
+  #accesBox.gestion .ad-pubbar .ad-prim{min-height:44px}
+  #accesBox.gestion .acces-stats{grid-template-columns:repeat(2,1fr)}
+  /* ----- Comptes ----- */
+  #accesBox.gestion .cp-grille,#accesBox.gestion .cp-hero{grid-template-columns:1fr!important;min-height:0}
+  #accesBox.gestion .cp-hero>*,#accesBox.gestion .cp-grille>*{min-width:0;max-width:100%}
+  #accesBox.gestion .cp-g{padding:20px 18px 10px!important}
+  #accesBox.gestion .cp-orb{width:min(300px,78vw)!important;height:min(300px,78vw)!important;margin:10px auto!important}
+  #accesBox.gestion .cp-cartes{grid-template-columns:1fr 1fr!important;gap:10px}
+  #accesBox.gestion .cp-carte{min-height:56px}
+  #accesBox.gestion #gBoite>div{flex-wrap:wrap;row-gap:8px}
+  #accesBox.gestion #gBoite>div>div{flex:1 1 100%!important;min-width:0}
+  #accesBox.gestion #gBoite .abtn{flex:1;min-height:44px}
+  #accesBox.gestion .acces-fiches{display:block}
+  #accesBox.gestion .acces-outils{flex-wrap:wrap}
+  #accesBox.gestion .acces-outils input{flex:1 1 100%;min-height:44px}
+  #accesBox.gestion .abtn{min-height:44px}
+  #accesBox.gestion .acces-sec,#accesBox.gestion .acces-pane{min-width:0;max-width:100%}
+  #accesBox.gestion textarea,#accesBox.gestion input,#accesBox.gestion select{max-width:100%}
+}
