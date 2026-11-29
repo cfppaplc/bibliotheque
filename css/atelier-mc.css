@@ -22,7 +22,7 @@ html.mcc.clair{
   --mc-txt:#141b2b; --mc-doux:#46526a; --mc-faible:#6c7790;
   --mc-ombre:0 18px 50px rgba(30,42,68,.10); --mc-ombre-p:0 10px 26px rgba(30,42,68,.14); --mc-acc-doux:rgba(235,106,34,.13)}
 html:is(.mc,.mcc){--am-op:#1f1a16;--am-op2:#29231e;--am-dlg:#1c1713}
-html:is(.mc,.mcc).clair{--am-op:#ffffff;--am-op2:#f3eee8;--am-dlg:#f9f6f2}
+html:is(.mc,.mcc).clair{--am-op:#ffffff;--am-op2:#eef1f6;--am-dlg:#f8f9fc}
 html:is(.mc,.mcc){--fond:var(--mc-fond);--carte:var(--am-op);--carte2:var(--am-op2);--txt:var(--mc-txt);--gris:var(--mc-doux);--ligne:var(--mc-bord);--rouge:#EB6A22;--or:#EB6A22;--muted:var(--mc-faible)}
 html:is(.mc,.mcc) body{background:var(--mc-fond);color:var(--mc-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 html.mc body.am-page::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:-1;

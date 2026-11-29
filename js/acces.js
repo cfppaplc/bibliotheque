@@ -70,6 +70,28 @@ window.ACCES = (function(){
     const brut = await ouvrirEnveloppe(env);
     return CLES[f] = await sub.importKey("raw", brut, "AES-GCM", false, ["decrypt"]);
   }
+  /* 29 nov. : données réservées aux enseignants dans un fichier à part ({ cles:{id:enveloppe}, d:base64(iv + AES-GCM(gzip(JSON))) },
+     même format que les livres; ex. horaires/groupes.chiffre.json fait par outils/horaire-outlook.py) */
+  const PROT = {};   /* url -> promesse du fichier protégé (gardé : la liste des clés sert aussi au menu) */
+  const protFichier = (url, frais) => { if (frais || !PROT[url]) PROT[url] = fetch(url, { cache:"no-cache" }).then(r => r.ok ? r.json() : null).catch(() => { delete PROT[url]; return null; }); return PROT[url]; };
+  /* 29 nov. (Jeremy : « si tu n'as pas de groupe assigné, le bouton calendrier ne s'affiche pas ») : entrée du menu seulement si le compte a une enveloppe; seule la liste des clés est lue */
+  let HG_IDS = null;
+  function hgVerifier(){ if (!SESSION || SESSION.eleve || HG_IDS) return; HG_IDS = []; protFichier("horaires/groupes.chiffre.json").then(o => { HG_IDS = Object.keys((o && o.cles) || {}); }); }
+  const hgPermis = () => !!(SESSION && !SESSION.eleve && HG_IDS && HG_IDS.includes(SESSION.id));
+  async function lireProtege(url){
+    if (!SESSION || SESSION.eleve || !SESSION.priv) throw new Error("connexion d'un enseignant requise");
+    const o = await protFichier(url); if (!o) { delete PROT[url]; throw new Error("fichier introuvable"); }
+    const env = o.cles && o.cles[SESSION.id];
+    if (!env) throw new Error("pas permis pour ce compte");
+    const k = await sub.importKey("raw", await ouvrirEnveloppe(env), "AES-GCM", false, ["decrypt"]), u = unb64(o.d);
+    const clair = await sub.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, k, u.subarray(12));
+    return JSON.parse(dec.decode(await gunzip(new Uint8Array(clair)))); }
+  /* « Horaire du groupe » (29 nov.) : enseignants connectés seulement; module chargé à la demande */
+  function ouvrirHoraire(){
+    const go = () => window.mpHoraire.ouvrir({ enseignant:true }).catch(e => aviser("Horaire introuvable : " + e.message));
+    if (window.mpHoraire) return go();
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=3"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=3"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
@@ -257,6 +279,7 @@ window.ACCES = (function(){
     b.setAttribute("aria-label", b.title);
     const t = document.getElementById("plusCompte"); if (t) t.textContent = SESSION ? "Mon compte (" + SESSION.nom + ")" : "Se connecter";
     document.body.classList.toggle("connecte", !!SESSION);
+    hgVerifier();
     try { if (SESSION && !SESSION.eleve) localStorage.setItem("etaitConnecte", SESSION.nom || "1"); else if (estPret) localStorage.removeItem("etaitConnecte"); } catch(e){}
     if (SESSION || estPret) document.body.classList.remove("pre-co");
     document.body.classList.toggle("eleve", !!(SESSION && SESSION.eleve));   /* compte de groupe d'élèves : lecture, crayon et texte seulement */   /* Plans, Accueil de classe, Tableau blanc : seulement une fois connecté */
@@ -268,9 +291,9 @@ window.ACCES = (function(){
     if (!m.hidden){ m.hidden = true; return; }
     m.innerHTML = '<div class="qui"><b>' + esc(SESSION.nom) + '</b>' + esc(SESSION.id) + (SESSION.admin ? ' <span class="acces-tag">admin</span>' : '') + '</div>'
       + (SESSION.admin ? '<button data-a="gerer">Administration' + (NB_DEM ? ' (' + NB_DEM + ' demande' + (NB_DEM > 1 ? 's' : '') + ')' : '') + '</button>' : '')
-      + (window.MESDOCS && document.body.classList.contains("md-permis") ? '<button data-a="ajout">Ajouter un document</button>' : '') + '<button data-a="prefs">Mes préférences</button><button data-a="neuf">Quoi de neuf' + (document.getElementById("qnPoint") && !document.getElementById("qnPoint").hidden ? ' <span class="qn-point"></span>' : '') + '</button><button data-a="aide">Aide</button><button data-a="changer">Changer de compte</button><button data-a="sortir">Se déconnecter</button>';
+      + (window.MESDOCS && document.body.classList.contains("md-permis") ? '<button data-a="ajout">Ajouter un document</button>' : '') + (hgPermis() ? '<button data-a="horaire">Horaire du groupe</button>' : '') + '<button data-a="prefs">Mes préférences</button><button data-a="neuf">Quoi de neuf' + (document.getElementById("qnPoint") && !document.getElementById("qnPoint").hidden ? ' <span class="qn-point"></span>' : '') + '</button><button data-a="aide">Aide</button><button data-a="changer">Changer de compte</button><button data-a="sortir">Se déconnecter</button>';
     const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 8 + scrollY) + "px"; m.style.left = Math.max(8, Math.min(innerWidth - 240, r.right - 230)) + "px"; m.hidden = false;
-    m.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; m.hidden = true; if (a.dataset.a === "neuf" || a.dataset.a === "aide"){ document.getElementById(a.dataset.a === "neuf" ? "quoiNeuf" : "lienAide").click(); return; } if (a.dataset.a === "ajout"){ window.MESDOCS.dlgAjout(); return; } if (a.dataset.a === "signal"){ window.mpSignaler(); return; } if (a.dataset.a === "changer"){ dlgComptes(); return; } if (a.dataset.a === "sortir") (async () => {   /* 27 nov. (Loi 25) : se déconnecter vide l'appareil : clé du compte, registre, jeton du magasin (seulement ce qui est déjà envoyé) */
+    m.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; m.hidden = true; if (a.dataset.a === "neuf" || a.dataset.a === "aide"){ document.getElementById(a.dataset.a === "neuf" ? "quoiNeuf" : "lienAide").click(); return; } if (a.dataset.a === "ajout"){ window.MESDOCS.dlgAjout(); return; } if (a.dataset.a === "signal"){ window.mpSignaler(); return; } if (a.dataset.a === "changer"){ dlgComptes(); return; } if (a.dataset.a === "horaire"){ ouvrirHoraire(); return; } if (a.dataset.a === "sortir") (async () => {   /* 27 nov. (Loi 25) : se déconnecter vide l'appareil : clé du compte, registre, jeton du magasin (seulement ce qui est déjà envoyé) */
         const id = SESSION && SESSION.id; try { if (window.COFFRE && COFFRE.quitter) await COFFRE.quitter(); } catch(e){}
         if (id) { try { await oublierCompte(id); localStorage.removeItem("magJeton|" + id); } catch(e){} }
         await deconnexion(); })().then(() => aviser("Tu es déconnecté sur cet ordinateur.")); else if (a.dataset.a === "prefs") window.dlgPrefs(); else dlgGerer(); };
@@ -389,18 +412,35 @@ window.ACCES = (function(){
   }
 
   /* ---- gestion des accès (admin) : demandes, cases à cocher par livre, publication ---- */
-  let BROUILLON = null;
+  let BROUILLON = null, SHA_LU = null;   /* SHA_LU : dernier commit lu par enLigne() (29 nov. : réutilisé par commitGitHub) */
   const titreDe = f => { const l = LIVRES.find(x => x.fichier === f); return l ? l.titre : f; };
   async function enLigne(){   /* la liste des comptes telle qu'elle est vraiment sur GitHub (pas une copie en cache) */
     let jt = ""; try { jt = localStorage.getItem("ghJeton") || ""; } catch(e){}
     if (jt) try { const h = { Authorization:"Bearer " + jt }, api = "https://api.github.com/repos/" + DEPOT;   /* par le numéro du dernier commit : jamais une vieille copie */
-      const rf = await fetch(api + "/git/ref/heads/main?t=" + Date.now(), { headers:h, cache:"no-store" }); const sha = rf.ok ? (await rf.json()).object.sha : "main";
-      const r = await fetch(api + "/contents/comptes.json?ref=" + sha, { headers:Object.assign({ Accept:"application/vnd.github.raw+json" }, h), cache:"no-store" }); if (r.ok) return await r.json(); } catch(e){}
+      const sg = (self.AbortSignal && AbortSignal.timeout) ? () => AbortSignal.timeout(20000) : () => undefined;   /* 29 nov. : jamais d'attente sans fin */
+      const rf = await fetch(api + "/git/ref/heads/main?t=" + Date.now(), { headers:h, cache:"no-store", signal:sg() }); const sha = rf.ok ? (await rf.json()).object.sha : "main";
+      const r = await fetch(api + "/contents/comptes.json?ref=" + sha, { headers:Object.assign({ Accept:"application/vnd.github.raw+json" }, h), cache:"no-store", signal:sg() }); if (r.ok){ const d = await r.json(); SHA_LU = sha !== "main" ? sha : null; return d; } } catch(e){}
+    SHA_LU = null;
     try { const r = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (r.ok) return await r.json(); } catch(e){}
     return null; }
+  /* 29 nov. (ménage TNI) : feuilles et scripts de l'Administration (<template id="adminFichiers"> d'index.html) chargés à la première ouverture seulement,
+     au même rang qu'avant dans la cascade (juste après css/acces.css) et dans le même ordre. Sans le modèle (autre page) : rien à charger. */
+  let ADMIN_CHARGE = null;
+  function chargerAdmin(){
+    if (ADMIN_CHARGE) return ADMIN_CHARGE;
+    const t = document.getElementById("adminFichiers"); if (!t) return ADMIN_CHARGE = Promise.resolve();
+    ADMIN_CHARGE = (async () => { const L = [...t.content.children];
+      let apres = document.querySelector('link[href^="css/acces.css"]');
+      await Promise.all(L.filter(e => e.tagName === "LINK").map(l => new Promise(ok => { const n = document.createElement("link"); n.rel = "stylesheet"; n.href = l.getAttribute("href"); n.onload = n.onerror = ok;
+        if (apres && apres.parentNode){ apres.after(n); apres = n; } else document.head.appendChild(n); setTimeout(ok, 8000); })));
+      for (const e of L.filter(e => e.tagName === "SCRIPT")) await new Promise(ok => { const n = document.createElement("script"); n.src = e.getAttribute("src"); n.async = false; n.onload = n.onerror = ok; document.body.appendChild(n); setTimeout(ok, 15000); });
+      try { if (window.SEC_ATELIER) SEC_ATELIER.brancher(); } catch(e){} })();
+    return ADMIN_CHARGE;
+  }
   async function dlgGerer(){
     if (!SESSION || !SESSION.admin) return;
     if (!ordinateur()){ try { aviser("L'administration s'ouvre seulement sur un ordinateur."); } catch(e){} return; }   /* 28 nov. (Jeremy) : panneau réservé à l'ordinateur */
+    await chargerAdmin();
     const frais = await enLigne(); if (frais){ DATA = frais; try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} }
     BROUILLON = JSON.parse(JSON.stringify(DATA)); REGL = clone(REGLAGES); FORCER_RECH.clear(); PUB_AVANT = 0; ANIM_OUV = true; box().classList.add("large", "gestion"); ov().hidden = false; dessinerGerer();
   }
@@ -414,7 +454,7 @@ window.ACCES = (function(){
     { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Groupes et élèves"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche une personne pour choisir ses livres.",
       prim:["Inviter un enseignant", () => { montrerOnglet("profs"); setTimeout(() => { const g = document.getElementById("gInv"); if (g) g.scrollIntoView({ block:"center", behavior:"smooth" }); }, 450); }] },
     { k:"livres", nom:"Livres", ongs:[["livvue", "Vue d'ensemble"], ["livres", "Livres"], ["ajliv", "Ajouter"], ["defi", "Défi+"], ["nouv", "Quoi de neuf"], ["props", "Propositions"]], desc:"Ce que les enseignants voient dans la bibliothèque : visible, nouveau, en vedette.", prim:["Ajouter un livre", () => montrerOnglet("ajliv")] },
-    { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Vue d'ensemble"], ["mgcpt", "Comptoir"], ["mgapp", "Approbation"], ["mgcat", "Catalogue et plan"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare.",
+    { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Vue d'ensemble"], ["mgcpt", "Comptoir"], ["mgapp", "Approbation"], ["mgcat", "Catalogue et plan"], ["mgsort", "Raccords sortis"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare.",
       /* 28 nov. (Jeremy : « l'onglet Magasin n'est pas beau ») : vue d'ensemble + 3 sous-onglets, comme la maquette */
       prim:["Ajouter un raccord", () => { montrerOnglet("mgcat"); setTimeout(() => { const b = document.getElementById("mgAj"); if (b) b.click(); }, 700); }] },
     { k:"atelier", nom:"Classe et atelier", ongs:[["classe", "Classe et atelier"]], desc:"Les cabines, le ménage de la semaine, les coffres et les formations." },
@@ -435,7 +475,32 @@ window.ACCES = (function(){
   const PLUS = '<path d="M12 5v14M5 12h14"/>';
   const secDe = k => SECTIONS.find(s => s.ongs.some(o => o[0] === k)) || SECTIONS[0];
   const titreSec = s => s.k === "accueil" ? "Bonjour " + (String((SESSION && SESSION.nom) || "").trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()) || "") : (s.titre || s.nom);
-  let PUB_AVANT = 0, ANIM_OUV = false;
+  let PUB_AVANT = 0, ANIM_OUV = false, PUB_ETAPE = null;
+  /* 29 nov. : étape de la publication en cours, dans la barre « à publier » (texte + petite barre qui avance); null = fini */
+  function etapePub(txt, frac){
+    PUB_ETAPE = txt ? { txt, frac } : null;
+    const pb = document.getElementById("adPubBar"), n = document.getElementById("adPubN"), b = document.getElementById("adPub"), g = document.getElementById("gPub");
+    if (g){ g.disabled = !!txt; if (txt) g.textContent = txt; }
+    if (!pb) return;
+    pb.classList.toggle("envoi", !!txt); if (b) b.disabled = !!txt;
+    let pr = pb.querySelector(".ad-pubprog");
+    if (!txt){ if (pr) pr.remove(); return; }
+    pb.classList.remove("parti"); if (n) n.textContent = txt;
+    if (!pr){ pr = document.createElement("b"); pr.className = "ad-pubprog"; pr.innerHTML = "<i></i>"; pb.appendChild(pr); }
+    pr.firstChild.style.width = Math.round(Math.max(0.05, Math.min(1, frac || 0)) * 100) + "%";
+  }
+  /* 29 nov. : après « Publié ! », vérifie sans bloquer quand GitHub Pages sert la nouvelle version d'un des fichiers envoyés (pastille « En ligne ») */
+  function suivreEnLigne(fichiers){
+    const ch = ["reglages.json", "comptes.json"].find(c => typeof fichiers[c] === "string") || Object.keys(fichiers).find(c => typeof fichiers[c] === "string") || Object.keys(fichiers)[0];
+    if (!ch) return; const v = fichiers[ch], t0 = Date.now();
+    const fin = (ok, txt) => { const z = document.getElementById("gEnL"); if (!z) return; z.classList.add(ok ? "fait" : "long"); const s = document.getElementById("gEnLt"); if (s) s.textContent = txt; };
+    const essai = async () => { if (!document.getElementById("gEnL")) return;
+      try { const r = await fetch(ch + (/^livres\//.test(ch) ? "?frais=" : "?t=") + Date.now(), { cache:"no-store" });
+        if (r.ok){ const same = typeof v === "string" ? (await r.text()) === v : (await r.arrayBuffer()).byteLength === v.length; if (same) return fin(true, "En ligne"); } } catch(e){}
+      if (Date.now() - t0 > 300000) return fin(false, "Toujours en cours chez GitHub : ce sera en ligne sous peu.");
+      setTimeout(essai, 5000); };
+    setTimeout(essai, 4000);
+  }
   /* nombre de changements à publier : personnes touchées (compte ou livres), livres ajoutés ou à rechiffrer, réglages modifiés */
   function nbChangements(D){
     const J = x => JSON.stringify(x === undefined ? null : x), ids = new Set();
@@ -470,7 +535,8 @@ window.ACCES = (function(){
     const pas = now => { const A = PIL.anim; if (!A) return; const to = pillPos(A.a); if (!to){ PIL.anim = null; return; }
       const ms = now - A.t0, bas = to.top > A.from.top, eAv = out3(Math.min(1, ms / 360)), eAr = inOut3(Math.min(1, ms / 550));
       let top, bot;
-      if (bas){ bot = A.from.bot + (to.bot - A.from.bot) * eAv; top = A.from.top + (to.top - A.from.top) * eAr; }
+      if (window.mpPastilleCalc){ const r = window.mpPastilleCalc(A.from, to, ms); top = r.top; bot = r.bot; }   /* 29 nov. : même calcul que le rail du site (garde-nav.js) */
+      else if (bas){ bot = A.from.bot + (to.bot - A.from.bot) * eAv; top = A.from.top + (to.top - A.from.top) * eAr; }
       else { top = A.from.top + (to.top - A.from.top) * eAv; bot = A.from.bot + (to.bot - A.from.bot) * eAr; }
       pillPoser(top, bot); if (ms >= 550){ PIL.anim = null; return; } requestAnimationFrame(pas); };
     requestAnimationFrame(pas); }
@@ -565,7 +631,6 @@ window.ACCES = (function(){
     const aRech = [...new Set([...retires, ...FORCER_RECH])].filter(f => D.livres[f]);
     const aPublier = JSON.stringify(D) !== JSON.stringify(DATA) || JSON.stringify(REGL) !== JSON.stringify(REGLAGES) || FORCER_RECH.size > 0 || Object.keys(EXTRA).length > 0;
     const vol = k => ' data-pane="' + k + '"' + (ONGLET === k ? '' : ' hidden');
-    const grpT = t => '<div class="og-t">' + t + '</div>';
     const ong = (k, lab) => '<button class="' + (ONGLET === k ? 'on' : '') + '" data-ong="' + k + '">' + ICO[k] + '<span>' + lab + '</span></button>';
     const pool = [...LIVRES.filter(l => l.fichier && !l.user && l.fichier !== "tableau-blanc"), ...LIVRES_CACHES];
     const tg = (k, f, on, lab, ic) => '<button class="tg' + (on ? ' on' : '') + '" data-rl="' + k + '" data-f="' + esc(f) + '">' + ic + lab + '</button>';
@@ -623,7 +688,7 @@ window.ACCES = (function(){
       + '<div class="acces-pane"' + vol("stats") + '>' + volStats + '</div>'
       + '<div class="acces-pane"' + vol("hist") + '>' + volHist + '</div>'
       + '<div class="acces-pane"' + vol("site") + '><div id="gSite"></div></div>'
-      + ["accueil", "nouv", "classe", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
+      + ["accueil", "nouv", "classe", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
       + (aRech.length ? '<label class="acces-rech"><input type="checkbox" id="gRech" checked><span><b>Couper vraiment l\'accès</b> : nouvelle clé pour ' + aRech.map(f => '« ' + esc(titreDe(f)) + ' »').join(", ") + '. Une vieille copie gardée par quelqu\'un qui n\'a plus l\'accès ne s\'ouvrira plus (un peu plus long à publier).</span></label>' : '')
       + (jeton   /* clé déjà enregistrée : invisible et impossible à changer dans le panneau (demande de Jeremy, 8 nov.); redemandée seulement si GitHub la refuse */
         ? '<input type="hidden" id="gJeton" value="">'
@@ -639,7 +704,8 @@ window.ACCES = (function(){
     document.getElementById("adPub").onclick = () => { const g = document.getElementById("gPub"); if (g) return g.click();
       const a = document.getElementById("gAct"); if (a){ a.click(); const z = document.getElementById("gActZone"); if (z) z.scrollIntoView({ block:"center", behavior:"smooth" }); } };
     requestAnimationFrame(() => { const pb = document.getElementById("adPubBar"); if (pb && pb.isConnected){ pb.classList.toggle("parti", !nPub);
-      if (nPub){ const n = document.getElementById("adPubN"); n.textContent = nPub + " changement" + (nPub > 1 ? "s" : "") + " à publier"; } } });
+      if (nPub){ const n = document.getElementById("adPubN"); n.textContent = nPub + " changement" + (nPub > 1 ? "s" : "") + " à publier"; }
+      if (PUB_ETAPE) etapePub(PUB_ETAPE.txt, PUB_ETAPE.frac); } });   /* 29 nov. : un redessin pendant la publication garde l'étape affichée */
     pastillePlacer();
     const sdem = B.querySelector(".acces-stats .dem"); if (sdem) sdem.onclick = () => B.querySelector('[data-ong="profs"]').click();
     B.querySelectorAll("[data-rl]").forEach(b => b.onclick = () => { const f = b.dataset.f, l = [...LIVRES, ...LIVRES_CACHES].find(x => x.fichier === f), k = b.dataset.rl;
@@ -712,7 +778,7 @@ window.ACCES = (function(){
       const rb = document.querySelector('.ad-nav [data-sec="comptes"]'); if (rb){ const p0 = rb.querySelector(".pt"); if (att.length && !p0) rb.querySelector("svg").insertAdjacentHTML("afterend", '<span class="pt"></span>'); if (!att.length && p0) p0.remove(); }
       zone.innerHTML = att.length ? att.map(d => '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2f"><div style="flex:1"><b>' + esc(d.nom) + '</b> <small style="color:#8c8c92">' + esc(d.id) + '</small><br><small style="color:#a9a9ae">' + (BROUILLON.comptes[d.id] ? '<b style="color:#ffb020">Nouveau mot de passe</b>' : (d.prog || []).map(court).join(", ")) + ' · ' + new Date(d.t * 1000).toLocaleString("fr-CA", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) + '</small></div>'
         + '<button class="abtn prim" data-acc="' + esc(d.id) + '">Accepter</button><button class="abtn" data-ign="' + esc(d.id) + '">Ignorer</button></div>').join("")
-        : (window.mpBoite && mpBoite.sansCle && mpBoite.sansCle()) ? '<p class="acces-err" style="margin:0">Les demandes ne peuvent pas être lues sur cet appareil : ouvre d\'abord « Commandes à approuver » (clé d\'approbation), puis reviens.</p>'   /* 28 nov. : lecture réservée à l'administrateur */
+        : (window.mpBoite && mpBoite.sansCle && mpBoite.sansCle()) ? '<p class="acces-err" style="margin:0">Les demandes ne peuvent pas être lues sur cet appareil : ouvre d\'abord « Centre de contrôle » (clé d\'approbation), puis reviens.</p>'   /* 28 nov. : lecture réservée à l'administrateur */
         : '<p class="sous" style="margin:0">Aucune demande en attente.</p>';
       zone.querySelectorAll("[data-acc]").forEach(bt => bt.onclick = () => { const d = att.find(x => x.id === bt.dataset.acc); document.getElementById("gDem").value = d.code; document.getElementById("gAjout").click(); });
       zone.querySelectorAll("[data-ign]").forEach(bt => bt.onclick = () => { oublierDemande(bt.dataset.ign, true); compterDemandes && compterDemandes().catch(()=>{}); dessinerGerer({ ok:"Demande ignorée." }); }); });
@@ -725,8 +791,9 @@ window.ACCES = (function(){
     if (document.getElementById("gPub")) document.getElementById("gPub").onclick = async () => {
       let jt = document.getElementById("gJeton").value.trim(); if (!jt) jt = jeton; if (!jt) return dessinerGerer({ err:"Colle d'abord ta clé GitHub (ou utilise « Télécharger comptes.json »)." });
       try { localStorage.setItem("ghJeton", jt); } catch(e){}
-      const bt = document.getElementById("gPub"); bt.disabled = true; bt.textContent = "Publication…";
-      try { const frais = await enLigne();   /* quelqu'un (ou un autre appareil) a publié depuis l'ouverture du panneau : ne pas écraser son travail */
+      const bt = document.getElementById("gPub"); if (PUB_ETAPE) return; bt.disabled = true;
+      etapePub("Vérification de la version en ligne…", 0.12);   /* 29 nov. : étapes visibles dans la barre « à publier » (le bouton du pied est caché) */
+      try { const frais = await enLigne(), shaLu = SHA_LU;   /* quelqu'un (ou un autre appareil) a publié depuis l'ouverture du panneau : ne pas écraser son travail */
         if (frais && JSON.stringify(frais) !== JSON.stringify(DATA)){   /* fusion : mes changements (DATA → BROUILLON) posés sur la version en ligne, celle des autres est gardée */
           const J = x => JSON.stringify(x === undefined ? null : x), M = clone(frais); M.comptes = M.comptes || {}; M.livres = M.livres || {};
           const ids = new Set([...Object.keys(DATA.comptes || {}), ...Object.keys(BROUILLON.comptes || {})]);
@@ -742,20 +809,24 @@ window.ACCES = (function(){
           for (const f in M.livres) for (const id in (M.livres[f].cles || {})) if (!M.comptes[id]) delete M.livres[f].cles[id];   /* pas de clé pour un compte retiré */
           DATA = frais; BROUILLON = M; try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} }
         const D2 = clone(BROUILLON), fichiers = {}, rch = document.getElementById("gRech") && document.getElementById("gRech").checked ? aRech : [];
-        for (const f of rch){ bt.textContent = "Nouvelle clé : « " + titreDe(f) + " »…"; Object.assign(fichiers, await rechiffrer(f, D2)); }
-        if (JSON.stringify(D2) !== JSON.stringify(DATA)) fichiers["comptes.json"] = JSON.stringify(D2, null, 1);
+        for (let i = 0; i < rch.length; i++){ etapePub("Nouvelle clé : « " + titreDe(rch[i]) + " »…", 0.15 + 0.25 * i / rch.length); Object.assign(fichiers, await rechiffrer(rch[i], D2)); }
+        if (JSON.stringify(D2) !== JSON.stringify(DATA)) fichiers["comptes.json"] = JSON.stringify(D2, null, 1);   /* seulement les fichiers qui ont changé */
         if (JSON.stringify(REGL) !== JSON.stringify(REGLAGES)) fichiers["reglages.json"] = JSON.stringify(REGL, null, 1);
         Object.assign(fichiers, EXTRA);
-        if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); return dessinerGerer(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
-        bt.textContent = "Envoi…";
-        await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)"].filter(Boolean).join(", "));
+        if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); etapePub(null); return dessinerGerer(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
+        etapePub("Envoi des fichiers…", 0.45);
+        await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)"].filter(Boolean).join(", "),
+          false, { sha:shaLu, suivi:(k, n, N) => k === "envoi" ? (N ? etapePub("Envoi des fichiers (" + n + " sur " + N + ")…", 0.45 + 0.35 * n / N) : null) : etapePub("Enregistrement sur GitHub…", 0.85) });
         BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
         try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){}
-        const mE = await inscrireEnseignants(D2);   /* 28 nov. : comptes enseignants inscrits au serveur (clés d'approbation du magasin) */
-        box().classList.remove("large", "gestion"); box().innerHTML = succes('Publié !', '<p class="sous">Les changements seront en ligne d\'ici une minute ou deux.</p>' + (mE ? '<p class="acces-err">' + esc(mE) + '</p>' : '') + '<div class="acces-btns" style="justify-content:center"><button id="gRet">Retour aux accès</button><button class="prim" id="gFin2">Fermer</button></div>');
+        etapePub(null);
+        /* 29 nov. : confirmation tout de suite (le commit est fait); la mise en ligne par GitHub Pages et l'inscription au serveur du magasin continuent sans bloquer */
+        box().classList.remove("large", "gestion"); box().innerHTML = succes('Publié !', '<p class="sous">En ligne d\'ici environ une minute.</p><div class="acces-enl" id="gEnL"><div class="acces-enl-b"><i></i></div><span id="gEnLt">Mise en ligne…</span></div><p class="acces-err" id="gInsErr" hidden></p><div class="acces-btns" style="justify-content:center"><button id="gRet">Retour aux accès</button><button class="prim" id="gFin2">Fermer</button></div>');
         document.getElementById("gRet").onclick = () => { box().classList.add("large", "gestion"); dessinerGerer(); }; document.getElementById("gFin2").onclick = fermer;
-        try { render(); } catch(e){} compterDemandes().catch(() => {}); }
-      catch(e){ const refusee = /401|403|Bad credentials|refusée/i.test(e.message);   /* la clé reste enregistrée : personne ne peut la changer d'ici */
+        inscrireEnseignants(D2).then(mE => { const z = document.getElementById("gInsErr"); if (mE && z){ z.textContent = mE; z.hidden = false; } }).catch(() => {});   /* 28 nov. : comptes enseignants inscrits au serveur (clés d'approbation du magasin) */
+        suivreEnLigne(fichiers);
+        setTimeout(() => { try { render(); } catch(e){} compterDemandes().catch(() => {}); }, 60); }   /* après l'affichage de la confirmation */
+      catch(e){ etapePub(null); const refusee = /401|403|Bad credentials|refusée/i.test(e.message);   /* la clé reste enregistrée : personne ne peut la changer d'ici */
         dessinerGerer({ err:refusee ? "GitHub a refusé la clé enregistrée (elle a peut-être expiré). Demande à Claude de la remplacer." : "Publication impossible : " + e.message}); } };
   }
   let STATS = null, HIST = null;
@@ -826,12 +897,13 @@ window.ACCES = (function(){
   async function inscrireEnseignants(D){
     const moi = SESSION && SESSION.id; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + moi) || '""') || ""; } catch(e){}
     const ids = Object.keys((D && D.comptes) || {}).filter(id => !D.comptes[id].eleve); if (!moi || !ids.length) return "";
-    if (!j) return "Les comptes enseignants ne sont pas inscrits au serveur du magasin : ouvre d'abord « Commandes à approuver » sur cet appareil (clé d'approbation), puis touche « Publier » de nouveau.";
-    let refus = 0;
-    for (const id of ids){ try { const r = await fetch(RPC + "enseignant_ajouter", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, cache:"no-store",
-        body:JSON.stringify({ p_admin:moi, p_jeton:j, p_id:id, p_admin_flag:!!D.comptes[id].admin }) });
-      if (r.status === 404) return ""; if (!r.ok || (await r.json()) !== true) refus++; } catch(e){ refus++; } }
-    return refus ? refus + " compte(s) pas inscrit(s) au serveur du magasin (clé d'approbation refusée ou Internet). Touche « Publier » de nouveau plus tard." : "";
+    if (!j) return "Les comptes enseignants ne sont pas inscrits au serveur du magasin : ouvre d'abord « Centre de contrôle » sur cet appareil (clé d'approbation), puis touche « Publier » de nouveau.";
+    let refus = 0, sansSql = false;   /* 29 nov. : tous en même temps (avant : un après l'autre), 15 s au plus chacun */
+    await Promise.all(ids.map(async id => { try { const r = await fetch(RPC + "enseignant_ajouter", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, cache:"no-store",
+        signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, body:JSON.stringify({ p_admin:moi, p_jeton:j, p_id:id, p_admin_flag:!!D.comptes[id].admin }) });
+      if (r.status === 404){ sansSql = true; return; } if (!r.ok || (await r.json()) !== true) refus++; } catch(e){ refus++; } }));
+    if (sansSql) return "";
+    return refus ?refus + " compte(s) pas inscrit(s) au serveur du magasin (clé d'approbation refusée ou Internet). Touche « Publier » de nouveau plus tard." : "";
   }
   async function appliquerProgs(id, ajouter, retirer){       /* donne / retire tous les livres protégés d'un programme */
     for (const f in BROUILLON.livres){ const l = LIVRES.find(x => x.fichier === f); if (!l) continue;
@@ -883,16 +955,33 @@ window.ACCES = (function(){
       return { pages:pages.length, comptes:Object.keys(cles).length, existe };
     }
   };
-  async function commitGitHub(jeton, fichiers, message, essai){   /* plusieurs fichiers en un seul commit (API Git Data) : comptes.json, reglages.json, livres rechiffrés */
+  /* 29 nov. (Jeremy : « quasiment 60 secondes avant l'écran de confirmation ») : moins d'allers-retours.
+     o.sha = numéro du dernier commit déjà lu par enLigne() (pas de 2e lecture de la branche); fichiers texte écrits directement dans l'arbre
+     (champ « content », sans blob); fichiers binaires (livres) envoyés 5 à la fois; chaque appel a un délai maximal (plus d'attente sans fin).
+     Toujours sûr : le PATCH de la branche n'est pas forcé, donc si quelqu'un a publié entre-temps il est refusé et on recommence sur la nouvelle version. */
+  async function commitGitHub(jeton, fichiers, message, essai, o){   /* plusieurs fichiers en un seul commit (API Git Data) : comptes.json, reglages.json, livres rechiffrés */
+    o = o || {}; const suivi = typeof o.suivi === "function" ? o.suivi : () => {};
     const api = "https://api.github.com/repos/" + DEPOT + "/git/", h = { Authorization:"Bearer " + jeton, Accept:"application/vnd.github+json", "Content-Type":"application/json" };
-    const j = async (u, o) => { const r = await fetch(api + u, Object.assign({ headers:h, cache:"no-store" }, o)); if (r.status === 401) throw new Error("clé GitHub refusée"); if (!r.ok) throw new Error("GitHub a répondu " + r.status); return r.json(); };
-    const ref = await j("ref/heads/main"), base = await j("commits/" + ref.object.sha), tree = [];
-    for (const chemin in fichiers){ const v = fichiers[chemin], bl = await j("blobs", { method:"POST", body:JSON.stringify({ content:b64(typeof v === "string" ? enc.encode(v) : v), encoding:"base64" }) });
-      tree.push({ path:chemin, mode:"100644", type:"blob", sha:bl.sha }); }
+    const delai = ms => (self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+    const j = async (u, op, ms) => { let r; try { r = await fetch(api + u, Object.assign({ headers:h, cache:"no-store", signal:delai(ms || 45000) }, op)); }
+      catch(e){ throw new Error(e && /Timeout|Abort/i.test(e.name) ? "GitHub ne répond pas (délai dépassé)" : "Internet ne répond pas"); }
+      if (r.status === 401) throw new Error("clé GitHub refusée"); if (!r.ok) throw new Error("GitHub a répondu " + r.status); return r.json(); };
+    const sha = (!essai && o.sha) ? o.sha : (await j("ref/heads/main")).object.sha;
+    const chemins = Object.keys(fichiers), bin = chemins.filter(c => typeof fichiers[c] !== "string"), tree = [];
+    for (const c of chemins) if (typeof fichiers[c] === "string") tree.push({ path:c, mode:"100644", type:"blob", content:fichiers[c] });
+    let fait = 0; suivi("envoi", 0, bin.length);
+    const blobs = async () => { const file = bin.slice(), out = {};
+      await Promise.all(Array.from({ length:Math.min(5, file.length) }, async () => { while (file.length){ const c = file.shift();
+        out[c] = (await j("blobs", { method:"POST", body:JSON.stringify({ content:b64(fichiers[c]), encoding:"base64" }) }, 180000)).sha; suivi("envoi", ++fait, bin.length); } }));
+      return out; };
+    const [base, shas] = await Promise.all([j("commits/" + sha), blobs()]);   /* lecture du commit en même temps que l'envoi des fichiers */
+    for (const c of bin) tree.push({ path:c, mode:"100644", type:"blob", sha:shas[c] });
+    suivi("enreg");
     const tr = await j("trees", { method:"POST", body:JSON.stringify({ base_tree:base.tree.sha, tree }) });
-    const c = await j("commits", { method:"POST", body:JSON.stringify({ message, tree:tr.sha, parents:[ref.object.sha] }) });
+    const c = await j("commits", { method:"POST", body:JSON.stringify({ message, tree:tr.sha, parents:[sha] }) });
     try { await j("refs/heads/main", { method:"PATCH", body:JSON.stringify({ sha:c.sha }) }); }
-    catch(e){ if (essai) throw e; return commitGitHub(jeton, fichiers, message, true); }   /* quelqu'un a publié entre-temps : on recommence sur la nouvelle version */
+    catch(e){ if (essai || /refusée/.test(e.message)) throw e; return commitGitHub(jeton, fichiers, message, true, { suivi }); }   /* quelqu'un a publié entre-temps : on recommence sur la nouvelle version */
+    return c.sha;
   }
   /* Couper vraiment un accès : nouvelle clé pour le livre (et sa recherche), donnée seulement à ceux qui l'ont encore */
   async function rechiffrer(f, D){
@@ -917,6 +1006,6 @@ window.ACCES = (function(){
     if (SESSION) go(); else dlgConnexion(go);
   }
   setTimeout(() => { const b = document.getElementById("compteBtn"); if (b) b.onclick = menu; charger(); accepterDepuisLien(); invitationDepuisLien(); }, 0);
-  return { pret, get estPret(){ return estPret; }, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, recherche, connexion, connexionCarte, activerCartes, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
+  return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, recherche, connexion, connexionCarte, activerCartes, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
     integrer(f, livre, ajouts){ if (f && livre){ DATA.livres[f] = JSON.parse(JSON.stringify(livre)); if (BROUILLON) BROUILLON.livres[f] = JSON.parse(JSON.stringify(livre)); } if (REGL) REGL.ajouts = JSON.parse(JSON.stringify(ajouts || [])); } } };
 })();

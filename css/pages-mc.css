@@ -115,7 +115,6 @@ html.pmc .pm-essai textarea{width:100%;box-sizing:border-box;font:13.5px ui-mono
 html.pmc .pm-essai .pm-num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:12px;margin-right:12px;background:var(--mc-acc-doux);color:var(--mc-acc);font:700 16px var(--mc-police);font-style:normal;vertical-align:middle}
 
 /* ---------- 5. Mouvement : arrivée douce (coupée si l'appareil le demande) ---------- */
-html.pmc .pm-entre{animation:pmEntre .5s var(--mc-sortie) backwards}
-html.pmc .pm-entre.d1{animation-delay:60ms} html.pmc .pm-entre.d2{animation-delay:120ms} html.pmc .pm-entre.d3{animation-delay:180ms}
-@keyframes pmEntre{from{opacity:0;transform:translateY(12px)}}
-@media (prefers-reduced-motion:reduce){html.pmc .pm-entre{animation:none}}
+
+
+@media (prefers-reduced-motion:reduce){}

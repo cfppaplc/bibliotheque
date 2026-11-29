@@ -199,7 +199,10 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   const vtc = () => { H.classList.toggle("mc-vtc", leger());
     try { const f = document.body && getComputedStyle(document.body).getPropertyValue("--mc-fond").trim(); if (f) H.style.setProperty("--mc-vt-fond", f); } catch(e){} };
   vtc(); if (!("onpagereveal" in window)) H.classList.add("mc-sansvt");
-  addEventListener("pagereveal", e => { if (!e.viewTransition) return; if (!H.classList.contains("mc")) return e.viewTransition.skipTransition(); vtc();
+  addEventListener("pagereveal", e => { if (!e.viewTransition) return;
+    /* 29 nov. : une transition sautée ou interrompue rejette ces promesses (« Transition was aborted… Page already revealed », erreur JS au cellulaire) */
+    [e.viewTransition.ready, e.viewTransition.updateCallbackDone].forEach(p => { if (p && p.catch) p.catch(() => {}); });
+    if (!H.classList.contains("mc")) return e.viewTransition.skipTransition(); vtc();
     H.classList.add("mc-vt"); const f = () => H.classList.remove("mc-vt"); e.viewTransition.finished.then(f, f);
     /* page gardée (garde.js : corps caché le temps de vérifier le compte) : la transition attend que la page soit prête (au plus 700 ms), sinon on verrait une page vide */
     e.viewTransition.ready.then(() => { if (!H.classList.contains("garde-attente") || !window.gardeOk) return;
@@ -221,6 +224,8 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     lune:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
     liste:'<path d="M6 3h12v18l-6-4-6 4z"/>', gros:'<path d="M4 18L9 6l5 12M5.8 14h6.4M15 18l3-7 3 7M16 16h4"/>', compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' };
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+  /* 29 nov. : logo du rail intégré (copie de img/metier-plus-icone.svg) : affiché dès la 1re image d'une nouvelle page (avant : absent une image pendant la transition) */
+  const LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MCA4MCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIj48dGl0bGU+TcOpdGllcis8L3RpdGxlPjxyZWN0IHdpZHRoPSI4MCIgaGVpZ2h0PSI4MCIgcng9IjIwIiBmaWxsPSIjMUUyQTQ0Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOS43IDIyKSI+PHBhdGggZD0iTTEuNzE4NzUgMzUuMkgxMC40ODQzNzVWMjIuODI1MDAwMDAwMDAwMDAzQzEwLjQ4NDM3NSAyMC43NjI1MDAwMDAwMDAwMDMgMTAuMzEyNSAxNi42NTg5ODQzNzUwMDAwMDMgMTAuMjA1MDc4MTI1IDEyLjcwNTg1OTM3NTAwMDAwM0MxMS4yMzYzMjgxMjUgMTYuNjE2MDE1NjI1MDAwMDAzIDEyLjMxMDU0Njg3NSAyMC42NTUwNzgxMjUwMDAwMDMgMTIuOTc2NTYyNSAyMi44MjUwMDAwMDAwMDAwMDNMMTYuNzU3ODEyNSAzNS4ySDIzLjk3NjU2MjVMMjcuNjkzMzU5Mzc1IDIyLjgyNTAwMDAwMDAwMDAwM0MyOC4zNTkzNzUgMjAuNTY5MTQwNjI1MDAwMDAzIDI5LjQ3NjU2MjUgMTYuMzM2NzE4NzUwMDAwMDAzIDMwLjQ4NjMyODEyNSAxMi4zMTkxNDA2MjUwMDAwMDNDMzAuNDAwMzkwNjI1IDE2LjM3OTY4NzUwMDAwMDAwMyAzMC4yMDcwMzEyNSAyMC42NzY1NjI1MDAwMDAwMDMgMzAuMjA3MDMxMjUgMjIuODI1MDAwMDAwMDAwMDAzVjM1LjJIMzguOTcyNjU2MjVWMy4xODgyODEyNTAwMDAwMDNIMjUuNTg3ODkwNjI1TDIyLjc1MTk1MzEyNSAxMy4yMDAwMDAwMDAwMDAwMDNDMjIuMTI4OTA2MjUgMTUuMzY5OTIxODc1MDAwMDAzIDIxLjE4MzU5Mzc1IDE5LjA4NjcxODc1MDAwMDAwMyAyMC4zNjcxODc1IDIyLjM3MzgyODEyNTAwMDAwM0MxOS41NTA3ODEyNSAxOS4wODY3MTg3NTAwMDAwMDMgMTguNTgzOTg0Mzc1IDE1LjM2OTkyMTg3NTAwMDAwMyAxNy45NjA5Mzc1IDEzLjIwMDAwMDAwMDAwMDAwM0wxNS4wODIwMzEyNSAzLjE4ODI4MTI1MDAwMDAwM0gxLjcxODc1WiIgZmlsbD0iI2ZmZiIvPjwvZz48cmVjdCB4PSI0OSIgeT0iMTMiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjYiIGZpbGw9IiNFQjZBMjIiLz48cGF0aCBkPSJNNTkgMTcuNXYxMU01My41IDIzaDExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=";
   const HREF = { biblio:"./", plans:"./?ouvrir=plans", activites:"./?ouvrir=activites", outils:"outils-atelier.html", labo:"labo.html", accueil:"./?ouvrir=accueil", tableau:"./?ouvrir=tableau" };
   const NOM = { biblio:"Bibliothèque", plans:"Plans", activites:"Formatifs", outils:"Gestion d'atelier", labo:"Labo", accueil:"Accueil de classe", tableau:"Tableau blanc" };
   const CELL_PLUS = ["outils", "accueil", "tableau"];
@@ -242,27 +247,55 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function construire(){
     if (document.getElementById("mpRail")) return;
     rail = document.createElement("aside"); rail.id = "mpRail"; rail.setAttribute("aria-label", "Navigation");
-    rail.innerHTML = `<a class="mc-logo logo-pav" href="./" data-mc="logo" aria-label="Métier+ : bibliothèque"><img src="img/metier-plus-icone.svg" alt=""></a>`
+    rail.innerHTML = `<a class="mc-logo logo-pav" href="./" data-mc="logo" aria-label="Métier+ : bibliothèque"><img src="${LOGO}" alt="" decoding="sync"${/^#[0-9a-f]{6}$/i.test(lire("logoCouleur") || "") ? ' data-m0="img/metier-plus-icone.svg"' : ""}></a>`
       + `<nav class="mc-nav" aria-label="Outils"><i class="mc-pill cache" aria-hidden="true"></i>`
-      + Object.keys(NOM).map(k => `<a href="${HREF[k]}" data-mc="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${CELL_PLUS.includes(k) ? ' class="mc-cacheCell"' : ""}>${svg(k)}<span>${NOM[k]}</span></a>`).join("")
+      + Object.keys(NOM).map(k => `<a href="${HREF[k]}" data-mc="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${CELL_PLUS.includes(k) ? ' class="mc-cacheCell"' : ""} aria-label="${NOM[k]}">${svg(k)}<span class="mc-lib">${NOM[k]}</span><span class="mc-bulle" aria-hidden="true">${NOM[k]}</span></a>`).join("")
       + `<button type="button" class="mc-seulCell" data-mc="plus" aria-haspopup="menu" aria-expanded="false">${svg("plus")}<span>Plus</span></button></nav>`
       + `<div class="mc-bas"><a class="mc-rond" href="./?ouvrir=aide" data-mc="aide" title="Aide" aria-label="Aide">${svg("aide")}</a></div>`;
     document.body.prepend(rail);
     const fond = document.createElement("div"); fond.id = "mcFondRail"; document.body.prepend(fond);
+    const haut = document.createElement("div"); haut.id = "mcFondHaut"; document.body.prepend(haut);   /* 29 nov. : zone haute opaque sous la barre (page défilée) */
+    let rd = 0; const defile = () => { rd = 0; H.classList.toggle("mc-defile", scrollY > 2); };
+    addEventListener("scroll", () => { if (!rd) rd = requestAnimationFrame(defile); }, { passive:true }); defile();
     rail.addEventListener("click", surClic);
+    /* 29 nov. (rail à icônes seules) : au toucher (TNI, tablette), le nom du bouton paraît dans sa bulle pendant que la page s'ouvre (un seul toucher) */
+    rail.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; const a = e.target.closest(".mc-nav>a"); if (!a) return;
+      rail.querySelectorAll(".mc-bulle-on").forEach(x => x.classList.remove("mc-bulle-on")); a.classList.add("mc-bulle-on"); clearTimeout(a._bt); a._bt = setTimeout(() => a.classList.remove("mc-bulle-on"), 1100); });
     document.body.classList.toggle("leger", leger());
   }
+  /* 29 nov. (Jeremy : « l'animation du rail de l'Administration fonctionne numéro un; celle de l'accueil devrait fonctionner PAREIL ») :
+     même pastille que le panneau d'administration (js/acces.js, pastilleGlisser) : transform seulement (translateY + scale), le bord avant part
+     en 360 ms (out3), le bord arrière suit en 550 ms (inOut3) = étirement pendant le glissement, plus étroite quand elle s'étire; les libellés
+     passent en couleur au passage de la pastille. Calcul partagé : window.mpPastilleCalc (aussi utilisé par acces.js). Cellulaire : barre du bas inchangée. */
+  const out3 = t => 1 - Math.pow(1 - t, 3), inOut3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  window.mpPastilleCalc = (de, a, ms) => { const bas = a.top > de.top, eAv = out3(Math.min(1, ms / 360)), eAr = inOut3(Math.min(1, ms / 550));
+    return bas ? { top: de.top + (a.top - de.top) * eAr, bot: de.bot + (a.bot - de.bot) * eAv, fini: ms >= 550 }
+               : { top: de.top + (a.top - de.top) * eAv, bot: de.bot + (a.bot - de.bot) * eAr, fini: ms >= 550 }; };
+  const PIL = { cur: null, anim: null };
+  function pilPoser(pill, top, bot){ const b0 = rail.querySelector(".mc-nav>[data-mc]"), base = b0 ? b0.offsetWidth : 72, b1 = pill.offsetHeight || 54;
+    const h = bot - top, w = base - Math.min(10, Math.max(0, h - base) * .05);
+    PIL.cur = { top, bot }; pill.style.transform = "translateY(" + top + "px) scale(" + (w / base).toFixed(4) + "," + (h / b1).toFixed(4) + ")";
+    if (PIL.anim) rail.querySelectorAll(".mc-nav>[data-mc]").forEach(x => { if (!x.offsetParent) return; const m = x.offsetTop + x.offsetHeight / 2; x.classList.toggle("sur", m > top + 8 && m < bot - 8); }); }
   function placer(saut){
     if (!rail || !H.classList.contains("mc")) return;
     const pill = rail.querySelector(".mc-pill"); let b = rail.querySelector(`.mc-nav>[data-mc="${ici}"]`);
     if (b && !b.offsetParent) b = cell() && CELL_PLUS.includes(ici) ? rail.querySelector('[data-mc="plus"]') : null;
-    rail.querySelectorAll(".mc-nav>[data-mc]").forEach(x => { x.classList.toggle("sur", x === b); if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
-    if (!b || !b.offsetParent){ pill.classList.add("cache"); return; }
-    if (saut || pill.classList.contains("cache")) pill.style.transition = "none";
-    pill.classList.remove("cache");
-    if (cell()){ pill.style.setProperty("--mc-pw", b.offsetWidth + "px"); pill.style.transform = `translateX(${b.offsetLeft}px)`; }
-    else { pill.style.removeProperty("--mc-pw"); pill.style.transform = `translateY(${b.offsetTop}px)`; }
-    if (pill.style.transition){ pill.offsetWidth; pill.style.transition = ""; }
+    const marquer = () => rail.querySelectorAll(".mc-nav>[data-mc]").forEach(x => { x.classList.toggle("sur", x === b); if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    if (!b || !b.offsetParent){ PIL.anim = null; marquer(); pill.classList.add("cache"); return; }
+    if (cell()){ PIL.anim = null; PIL.cur = null; marquer();
+      if (saut || pill.classList.contains("cache")) pill.style.transition = "none";
+      pill.classList.remove("cache"); pill.style.setProperty("--mc-pw", b.offsetWidth + "px"); pill.style.transform = `translateX(${b.offsetLeft}px)`;
+      if (pill.style.transition){ pill.offsetWidth; pill.style.transition = ""; } return; }
+    pill.style.removeProperty("--mc-pw");
+    const cible = { top: b.offsetTop, bot: b.offsetTop + b.offsetHeight };
+    if (saut || pill.classList.contains("cache") || !PIL.cur){ PIL.anim = null; pill.classList.remove("cache"); pilPoser(pill, cible.top, cible.bot); marquer(); return; }
+    if (PIL.anim ? PIL.anim.b === b : (Math.abs(PIL.cur.top - cible.top) < .5 && Math.abs(PIL.cur.bot - cible.bot) < .5)){ if (!PIL.anim) marquer(); return; }
+    rail.querySelectorAll(".mc-nav>[data-mc]").forEach(x => { if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    const A = PIL.anim = { de: PIL.cur, b, t0: performance.now() };
+    const pas = now => { if (PIL.anim !== A) return; if (!A.b.offsetParent){ PIL.anim = null; return placer(true); }
+      const r = window.mpPastilleCalc(A.de, { top: A.b.offsetTop, bot: A.b.offsetTop + A.b.offsetHeight }, Math.max(0, now - A.t0));
+      pilPoser(pill, r.top, r.bot); if (r.fini){ PIL.anim = null; marquer(); return; } requestAnimationFrame(pas); };
+    requestAnimationFrame(pas);
   }
   /* 29 nov. : même mouvement dans la bibliothèque qu'entre deux pages (View Transition du document) pour Plans, Formatifs et l'accueil de classe.
      maj(fin) fait le changement puis appelle fin() quand l'écran final est prêt (au plus 700 ms). Jamais pour le lecteur ni le tableau blanc. */
@@ -290,8 +323,8 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
       if (k === avant){ ici = k; placer(); return; }   /* outil déjà ouvert : rien (avant : un 2e clic le refermait et la pastille revenait sur Bibliothèque) */
       ici = k; verrou = Date.now();
       const fr = $("#accueilFrame");
-      if (k !== "tableau" && (k !== "accueil" || (fr && fr.getAttribute("src"))) && vtOk() && !enVT){
-        placer(); vt(fin => { window.mpAller(k); attendreRendu(k, fin); }); return; }
+      /* 29 nov. (soir) : plus de View Transition à l'ouverture : elle figeait l'écran le temps d'ouvrir l'outil et la pastille partait en retard.
+         La pastille part tout de suite (comme dans l'Administration); l'outil arrive en fondu + montée (css/coquille.css, mcOvEntre). */
       /* sans transition : la pastille part tout de suite; l'outil s'ouvre 2 images plus tard (sinon son ouverture, lourde, fige le glissement) */
       placer(); requestAnimationFrame(() => requestAnimationFrame(() => window.mpAller(k))); return; }
     if (k === PROPRE && !location.search){ if (e) e.preventDefault(); scrollTo({ top:0, behavior:"smooth" }); return; }
@@ -330,12 +363,14 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function initiales(){ const id = lire("dernierId") || ""; const p = id.split(/[.\-_ @]/).filter(Boolean); return p.length > 1 ? (p[0][0] + p[1][0]).toUpperCase() : (id.slice(0, 2) || "").toUpperCase(); }
   function barre(){
     const ar = (parent, nom) => `<img class="mc-logoCell" src="img/metier-plus-icone.svg" alt=""><span class="mc-ariane"><a href="./">Métier+</a><i>›</i>${parent ? `<a href="${HREF[parent]}">${NOM[parent]}</a><i>›</i>` : ""}<b>${nom}</b></span>`;
-    const neuf = BIB ? `<button type="button" class="mc-bb mc-neuf" aria-label="Quoi de neuf"><span class="pt" hidden></span>${svg("neuf")}<span class="mc-lbl">Quoi de neuf</span></button>` : `<a class="mc-bb mc-neuf" href="./?ouvrir=neuf">Quoi de neuf</a>`;
+    const neuf = BIB ? `<button type="button" class="mc-bb mc-neuf" aria-label="Quoi de neuf"><span class="pt" hidden></span>${svg("neuf")}<span class="mc-lbl">Quoi de neuf</span></button>` : `<a class="mc-bb mc-neuf" href="./?ouvrir=neuf" aria-label="Quoi de neuf"><span class="pt" hidden></span><span class="mc-lbl">Quoi de neuf</span></a>`;   /* 29 nov. : même contenu partout (même largeur) */
     const t = $("#topbar");
     if (BIB && t && !t.querySelector(".mc-ariane")){
       t.insertAdjacentHTML("afterbegin", ar("", "Bibliothèque"));
       const hb = t.querySelector(".hbtns"); (hb || t.lastElementChild).insertAdjacentHTML("beforebegin", `<span class="mc-outils">${neuf}</span>`);
       t.querySelector(".mc-neuf").onclick = () => clic("quoiNeuf");
+      /* 29 nov. : initiales du compte dès la 1re image (avant : bouton vide jusqu'à la vérification de la session, puis « JR » apparaissait) */
+      const cb = document.getElementById("compteBtn"); if (cb && !cb.textContent.trim() && lire("etaitConnecte") && initiales()) cb.innerHTML = '<span class="ini">' + initiales() + "</span>";
       const qp = document.getElementById("qnPoint"), pt = t.querySelector(".mc-neuf .pt");
       if (qp){ const s = () => { pt.hidden = qp.hidden; }; s(); new MutationObserver(s).observe(qp, { attributes:true, attributeFilter:["hidden"] }); }
       return; }
@@ -394,6 +429,9 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     debut(); requestAnimationFrame(() => { debut(); requestAnimationFrame(() => { de = null; placer(); }); });
     if (BIB) suivreBiblio();
     const fin = () => { barre(); placer(); };
+    /* 29 nov. : barre complétée dès que son en-tête est lu (avant : au DOMContentLoaded, la 1re image montrait une barre vide puis le fil d'Ariane apparaissait) */
+    const tete = () => { const t = $("#topbar .hbtns") ? $("#topbar") : $(".mp-tete"); return t && (t.nextElementSibling || document.readyState !== "loading") ? t : null; };
+    if (tete()) barre(); else if (document.readyState === "loading"){ const mo = new MutationObserver(() => { if (tete()){ mo.disconnect(); barre(); } }); mo.observe(document.body, { childList:true, subtree:true }); document.addEventListener("DOMContentLoaded", () => mo.disconnect()); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fin); else fin();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!enVT) placer(); });   /* sans « saut » : ne coupe pas un glissement en cours */
     let rt = 0; addEventListener("resize", () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { fermerPlus(); placer(true); }); });

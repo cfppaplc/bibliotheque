@@ -1,0 +1,256 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — dossier-eleve.js (29 nov.)
+   Jeremy : « Le dossier des élèves plus sous forme de tableau de bord. On doit pouvoir imprimer un rapport de ses absences
+   et de ses actes de contrevenance signalés par le magasinier. »
+   Fiche de l'élève de la Gestion d'atelier (outils-atelier.html, fiche()) en tableau de bord : tuiles de chiffres, petits graphiques,
+   frise récente, filtres de période (Cette session / 30 jours / Tout) et « Imprimer le rapport » (feuille @media print de
+   css/dossier-eleve.css, papier Lettre). Mêmes données et mêmes droits que l'ancienne fiche :
+   - absences vues de l'élève (absence_prof_eleve, 1 an), déchiffrées sur cet appareil avec la clé du compte de l'enseignant;
+   - commandes au magasin (panier_eleve) et avis du magasinier (panier_dossier_avis, sinon panier_eleve_avis).
+   Loi 25 : rien de nouveau n'est recueilli ni envoyé; le prénom est celui du dossier de l'enseignant; le rapport est imprimé
+   sur l'appareil (aucune génération sur un serveur). */
+(function(){
+  "use strict";
+  const SB = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
+  const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const G = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" };
+  const M = [null, "Raison personnelle (non motivée)", "Rendez-vous", "Raison personnelle (non motivée)", "Services aux élèves", "Activité autorisée", "Autre (non motivée)", "Motivée selon le règlement", "Transport (non motivée)", "Travail (non motivée)", "Raison familiale (non motivée)"];
+  const RG = [null, "Ne connaissait pas le nom exact du raccord", "Sans carte étudiante", "Consignes d'accès non respectées", "Matériel rendu sale", "Sans feuille de l'enseignant", "Bris ou usage personnel"];
+  /* 29 nov. : manquements santé-sécurité signalés par un enseignant (Centre de contrôle, outils/sst.sql; même liste que SST_L de magasin.html) */
+  const SST = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
+  const PER = [["session", "Cette session"], ["30", "30 jours"], ["tout", "Tout"]];
+  const sorte = m => m === 7 ? "mo" : /non motivée/.test(M[m] || "") ? "nm" : "au";   /* motivée, non motivée, autre (anciens motifs) */
+  const jour = d => new Date(String(d).slice(0, 10) + "T12:00:00");
+  const fJ = (d, an) => jour(d).toLocaleDateString("fr-CA", Object.assign({ weekday:"short", day:"numeric", month:"short" }, an ? { year:"numeric" } : {}));
+  const fT = (t, an) => new Date(t).toLocaleDateString("fr-CA", Object.assign({ day:"numeric", month:"short" }, an ? { year:"numeric" } : {}));
+  const fH = t => new Date(t).toLocaleTimeString("fr-CA", { hour:"2-digit", minute:"2-digit" }).replace(/(\d+)\D+(\d+).*/, "$1 h $2");
+  const pl = (n, s, p) => n + " " + (n > 1 ? p || s + "s" : s);
+
+  /* début de la session du DEP en cours (même règle que js/session-dep.js : le code du groupe donne l'année et le mois du début) */
+  function debutSession(g, now){
+    now = now || new Date(); const m = String(g || "").match(/^(\d{2})(\d{2})/);
+    if (m && +m[2] >= 1 && +m[2] <= 12){ const d0 = new Date(2000 + +m[1], +m[2] - 1, 1), x = (now.getFullYear() - d0.getFullYear()) * 12 + now.getMonth() - d0.getMonth();
+      return x < 0 ? d0 : new Date(d0.getFullYear(), d0.getMonth() + Math.floor(x / 6) * 6, 1); }
+    const mo = now.getMonth(); return mo >= 7 ? new Date(now.getFullYear(), 7, 1) : mo === 0 ? new Date(now.getFullYear() - 1, 7, 1) : new Date(now.getFullYear(), 1, 1);
+  }
+  function depuis(per, g){ if (per === "tout") return 0; if (per === "30") return Date.now() - 30 * 864e5; return debutSession(g).getTime(); }
+  function libPer(per, g){ if (per === "tout") return "Tout le dossier (1 an)"; if (per === "30") return "30 derniers jours";
+    return "Cette session (depuis le " + debutSession(g).toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }).replace(/^1 /, "1er ") + ")"; }
+
+  /* ---------- données (lues comme avant; rien de nouveau) ---------- */
+  function jeton(){ let ens = "", j = ""; try { ens = localStorage.getItem("dernierId") || ""; j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""'); } catch(x){} return { ens, j }; }
+  const rpc = (f, b) => fetch(SB + f, { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(b) });
+  async function absences(c, ens, j){
+    let A = []; try { const r = await rpc("absence_prof_eleve", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return null; A = await r.json(); } catch(x){ return null; }
+    if (!Array.isArray(A)) return [];
+    if (A.some(a => a.data)){
+      let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=286"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
+      const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
+      const ouvrir = async env => { const u = u8(String(env).slice(1));
+        if (env[0] === "E") { const bits = await S.deriveBits({ name:"ECDH", public:await S.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []) }, priv, 256);
+          const k = await S.importKey("raw", await S.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]); return new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv:u.subarray(65, 77) }, k, u.subarray(77))); }
+        return new TextDecoder().decode(await S.decrypt({ name:"RSA-OAEP" }, priv, u)); };
+      for (const a of A) { if (!a.data) continue; try { const o = JSON.parse(await ouvrir(a.data)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p, heure:o.h }); } catch(x){ a.illisible = true; } }
+    }
+    return A.map(a => Object.assign(a, { motif:+a.motif || 0, quand:jour(a.du).getTime() }));
+  }
+  async function commandes(c, ens, j){ try { const r = await rpc("panier_eleve", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return null; const P = await r.json(); return Array.isArray(P) ? P : []; } catch(x){ return null; } }
+  /* 29 nov. : signalements santé-sécurité (sst_dossier); fonction absente (SQL pas encore exécuté) ou erreur → liste vide, sans message */
+  async function sst(c, ens, j){ try { const r = await rpc("sst_dossier", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return []; const A = await r.json(); return Array.isArray(A) ? A : []; } catch(x){ return []; } }
+  /* prénom de l'enseignant qui signale (jamais son nom complet dans le rapport) : copie de comptes.json de cet appareil, sinon l'identifiant */
+  let NOMS = null;
+  function prenomEns(id){ if (!NOMS){ NOMS = {}; try { NOMS = (JSON.parse(localStorage.getItem("accesCopie") || "null") || {}).comptes || {}; } catch(x){} }
+    const n = (NOMS[id] && NOMS[id].nom) || String(id || "").split(".")[0]; const p = String(n).trim().split(/\s+/)[0] || "—"; return p.charAt(0).toUpperCase() + p.slice(1); }
+  async function avis(c, ens, j){
+    const b = { p_ens:ens, p_jeton:j, p_code:String(c) };
+    try { let r = await rpc("panier_dossier_avis", b); if (!r.ok) r = await rpc("panier_eleve_avis", b); if (!r.ok) return null; const A = await r.json(); return Array.isArray(A) ? A : []; } catch(x){ return null; }
+  }
+
+  /* ---------- tableau de bord ---------- */
+  const ICO = {
+    sst:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>',
+    abs:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 14.5l5 4M14.5 14.5l-5 4"/>',
+    avis:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/>',
+    cmd:'<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    fo:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M7 10.8V16c0 1.3 2.2 3 5 3s5-1.7 5-3v-5.2"/>',
+    imp:'<path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/>' };
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
+  const barre = S => { const t = S.reduce((s, x) => s + x[0], 0);
+    return `<div class="de-bar" aria-hidden="true">${t ? S.filter(x => x[0]).map(x => `<i class="${x[1]}" style="flex:${x[0]}"></i>`).join("") : `<i class="vide" style="flex:1"></i>`}</div>`; };
+
+  let PERIODE = "session";
+  try { const p = localStorage.getItem("dossierPeriode"); if (PER.some(x => x[0] === p)) PERIODE = p; } catch(x){}
+
+  /* o = { e, dep, adm, formations:{fait, total, demo, html}, equipe, coffres, histo:[[t, texte]], modifier(), imprimerTout() } */
+  function ouvrir(dlg, o){
+    const e = o.e, ini = (e.p || "?").split(/\s+/).map(m => m[0]).join("").slice(0, 2).toUpperCase();
+    const st = { abs:undefined, cmd:undefined, avis:undefined, sst:undefined, inclA:true, inclV:true, inclS:true };
+    dlg.classList.add("de");
+    dlg.innerHTML = `<div class="fi-t de-t"><div class="fi-av">${esc(ini)}</div><div class="de-qui"><h3>${esc(e.p)}</h3><small>${[e.g ? "Groupe " + esc(e.g) : "", o.dep ? "DEP " + o.dep : "", e.c ? "code " + esc(e.c) : ""].filter(Boolean).join(" · ")}</small></div>
+      <div class="de-act">${o.adm ? `<button data-mod class="de-lien">Modifier</button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer le rapport</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
+      <div class="fi-b de-b">
+        <div class="de-imp" hidden><div class="de-imp-i"><b>Rapport de l'élève</b><span class="de-imp-p"></span>
+          <label><input type="checkbox" data-incl="a" checked> Absences</label><label><input type="checkbox" data-incl="v" checked> Avis du magasinier</label><label><input type="checkbox" data-incl="s" checked> Santé-sécurité</label>
+          <button data-go class="de-bt plein">${svg("imp")}<span>Imprimer</span></button></div><small>Le rapport est préparé sur cet appareil : rien n'est envoyé.</small></div>
+        <div class="de-bar-per"><div class="de-per" role="group" aria-label="Période">${PER.map(([k, t]) => `<button data-per="${k}" aria-pressed="${k === PERIODE}" class="${k === PERIODE ? "on" : ""}">${t}</button>`).join("")}</div><span class="de-perl"></span></div>
+        <div class="de-tuiles">
+          <div class="de-tu" data-tu="abs" style="--i:0"><div class="de-tu-h">${svg("abs")}<small>Absences</small></div><b data-n>–</b><span data-s>Chargement…</span><div data-g></div></div>
+          <div class="de-tu" data-tu="avis" style="--i:1"><div class="de-tu-h">${svg("avis")}<small>Avis du magasinier</small></div><b data-n>–</b><span data-s>Chargement…</span><div data-g></div></div>
+          <div class="de-tu" data-tu="sst" style="--i:2"><div class="de-tu-h">${svg("sst")}<small>Santé-sécurité</small></div><b data-n>–</b><span data-s>Chargement…</span><div data-g></div></div>
+          <div class="de-tu" data-tu="cmd" style="--i:2"><div class="de-tu-h">${svg("cmd")}<small>Commandes au magasin</small></div><b data-n>–</b><span data-s>Chargement…</span><div data-g></div></div>
+          <div class="de-tu" data-tu="fo" style="--i:3"><div class="de-tu-h">${svg("fo")}<small>Formations</small></div><b><span data-n>${o.formations.fait}</span><em> / ${o.formations.total}</em></b><span>${o.formations.demo ? pl(o.formations.demo, "démonstration") + " à faire" : o.formations.total - o.formations.fait ? pl(o.formations.total - o.formations.fait, "formation") + " à signer" : "Toutes signées"}</span>${barre([[o.formations.fait, "ok"], [o.formations.total - o.formations.fait, "vide"]])}</div>
+        </div>
+        <div class="de-grille">
+          <section class="de-c de-c-frise" style="--i:4"><h4>Récemment <small>absences, avis et santé-sécurité</small></h4><ol class="de-frise"><li class="de-vide">Chargement…</li></ol></section>
+          <section class="de-c" style="--i:5"><h4>Motifs d'absence</h4><div class="de-motifs"><p class="de-vide">Chargement…</p></div></section>
+          <section class="de-c" style="--i:6"><h4>Équipe et coffre${o.coffresN > 1 ? "s" : ""}</h4><div class="fi-l">${o.equipe}</div>${o.coffres ? `<div class="fi-l">${o.coffres}</div>` : ""}${o.adm ? `<p class="fi-note">Pour changer l'équipe ou le coffre : Réglages du groupe → Placer les équipes.</p>` : ""}</section>
+          <section class="de-c" data-slot="acces" hidden style="--i:7"></section>
+          <section class="de-c" style="--i:8"><h4>Absences signalées</h4><div class="fi-l" data-l="abs"><div><span class="s">…</span>Chargement…</div></div></section>
+          <section class="de-c" style="--i:9"><h4>Avis du magasinier <small>règlement, 1 an</small></h4><div class="fi-l" data-l="avis"><div><span class="s">…</span>Chargement…</div></div></section>
+          <section class="de-c" style="--i:10"><h4>Commandes au magasin</h4><div class="fi-l" data-l="cmd"><div><span class="s">…</span>Chargement…</div></div></section>
+          <section class="de-c" style="--i:11"><h4>Formations · ${o.formations.fait} sur ${o.formations.total}</h4><div class="fi-l">${o.formations.html || `<div><span class="s">–</span>Aucune formation encore</div>`}</div></section>
+          <section class="de-c" style="--i:12"><h4>Historique <button class="de-lien" data-imp>Imprimer tout</button></h4><div class="fi-l">${o.histo.slice(0, 10).map(([t, x]) => `<div>${esc(x)}<small>${esc(fT(t))}</small></div>`).join("") || `<div>Rien encore</div>`}</div></section>
+        </div>
+      </div>`;
+    const $ = s => dlg.querySelector(s), $$ = s => [...dlg.querySelectorAll(s)];
+    $("[data-x]").onclick = () => dlg.close();
+    if ($("[data-mod]")) $("[data-mod]").onclick = () => o.modifier();
+    $("[data-imp]").onclick = () => o.imprimerTout();
+    const imp = $(".de-imp"), bRap = $("[data-rap]");
+    bRap.onclick = () => { const ouvert = imp.hidden; imp.hidden = !ouvert; bRap.setAttribute("aria-expanded", String(ouvert)); if (ouvert){ majImp(); imp.classList.remove("de-in2"); void imp.offsetWidth; imp.classList.add("de-in2"); } };
+    $$("[data-incl]").forEach(c => c.onchange = () => { st.inclA = $('[data-incl="a"]').checked; st.inclV = $('[data-incl="v"]').checked; st.inclS = $('[data-incl="s"]').checked; majImp(); });
+    const majImp = () => { $(".de-imp-p").textContent = "Période : " + libPer(PERIODE, e.g); $("[data-go]").disabled = !st.inclA && !st.inclV && !st.inclS; };
+    $("[data-go]").onclick = async ev => { const b = ev.currentTarget; b.disabled = true; try { await pret; imprimer(dlg, o, st); } finally { b.disabled = !st.inclA && !st.inclV && !st.inclS; } };
+
+    /* pastille de la période */
+    const per = $(".de-per"), sp = document.createElement("i"); sp.className = "de-sp"; sp.setAttribute("aria-hidden", "true"); per.prepend(sp);
+    let premier = true;
+    const placer = () => { const b = per.querySelector("button.on"); if (!b || !b.offsetWidth) return;
+      if (window.mpPremium && mpPremium.pilule) mpPremium.pilule(sp, b.offsetLeft, b.offsetWidth, premier);
+      else { sp.style.width = b.offsetWidth + "px"; sp.style.transform = `translateX(${b.offsetLeft}px)`; }
+      premier = false; };
+    $$("[data-per]").forEach(b => b.onclick = () => { if (PERIODE === b.dataset.per) return; PERIODE = b.dataset.per; try { localStorage.setItem("dossierPeriode", PERIODE); } catch(x){}
+      $$("[data-per]").forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); placer(); dessiner(true); majImp(); });
+    requestAnimationFrame(placer); setTimeout(placer, 350);
+
+    /* chiffres, graphiques, frise et listes selon la période */
+    const rouler = (el, v) => { if (!el) return; if (window.mpPremium && mpPremium.rouler && /^\d+$/.test(String(v))) mpPremium.rouler(el, v); else el.textContent = v; };
+    const fondu = el => { if (!el) return; el.classList.remove("de-fondu"); void el.offsetWidth; el.classList.add("de-fondu"); };
+    function dessiner(change){
+      const d0 = depuis(PERIODE, e.g), A = st.abs ? st.abs.filter(a => a.quand >= d0 - 432e5 || jour(a.au).getTime() >= d0) : st.abs, V = st.avis ? st.avis.filter(a => new Date(a.t).getTime() >= d0) : st.avis,
+        C = st.cmd ? st.cmd.filter(p => new Date(p.t).getTime() >= d0) : st.cmd, S = st.sst ? st.sst.filter(a => new Date(a.t).getTime() >= d0) : st.sst;
+      $(".de-perl").textContent = libPer(PERIODE, e.g).replace(/^Cette session /, "");
+      const tu = k => dlg.querySelector(`[data-tu="${k}"]`);
+      /* absences */
+      if (A !== undefined){ const t = tu("abs");
+        if (A === null){ t.querySelector("[data-n]").textContent = "–"; t.querySelector("[data-s]").textContent = st.sansCle ? "Clé du magasin absente sur cet appareil" : "Non disponibles"; t.querySelector("[data-g]").innerHTML = ""; }
+        else { const mo = A.filter(a => !a.illisible && sorte(a.motif) === "mo").length, nm = A.filter(a => !a.illisible && sorte(a.motif) === "nm").length, au = A.length - mo - nm;
+          rouler(t.querySelector("[data-n]"), A.length); t.querySelector("[data-s]").textContent = A.length ? [pl(mo, "motivée"), pl(nm, "non motivée"), au ? pl(au, "autre") : ""].filter(Boolean).join(" · ") : "Aucune pour cette période";
+          t.querySelector("[data-g]").innerHTML = barre([[mo, "ok"], [nm, "acc"], [au, "gris"]]);
+          /* motifs regroupés (tels qu'enregistrés; aucun détail de santé n'est demandé à l'élève) */
+          const R = {}; A.forEach(a => { const k = a.illisible ? "Détails chiffrés (autre appareil)" : M[a.motif] || "Autre"; R[k] = (R[k] || 0) + 1; });
+          const L = Object.entries(R).sort((x, y) => y[1] - x[1]), mx = Math.max(1, ...L.map(x => x[1]));
+          const GE = {}; A.forEach(a => { const g = G[a.genre] || "Absence"; GE[g] = (GE[g] || 0) + 1; });
+          $(".de-motifs").innerHTML = L.length ? L.map(([k, n]) => `<div class="de-mo"><span>${esc(k)}</span><i><b class="${/^Motivée/.test(k) ? "ok" : /non motivée/.test(k) ? "acc" : "gris"}" style="transform:scaleX(${n / mx})"></b></i><em>${n}</em></div>`).join("")
+            + `<p class="de-ge">${Object.entries(GE).map(([g, n]) => pl(n, g.toLowerCase(), g === "Absence" ? "absences" : g === "Retard" ? "retards" : "départs hâtifs")).join(" · ")}</p>` : `<p class="de-vide">Aucune absence pour cette période.</p>`;
+          const per = a => a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : "";
+          $('[data-l="abs"]').innerHTML = A.length ? A.map(a => `<div><span class="s ${a.illisible ? "" : sorte(a.motif) === "mo" ? "ok" : "dm"}">${a.vu ? "✓" : "!"}</span>${a.illisible ? "Absence" : esc(G[a.genre] || "Absence")} · ${esc(a.du === a.au ? fJ(a.du) : fJ(a.du) + " au " + fJ(a.au))}${per(a)}${a.heure ? " · " + esc(a.heure) : ""}<small>${a.illisible ? "détails chiffrés : connecte-toi à Métier+ sur cet appareil" : esc(M[a.motif] || "")}${a.vu ? "" : " · pas encore vue"}</small></div>`).join("")
+            : `<div><span class="s">–</span>Aucune absence ${PERIODE === "tout" ? "classée" : "pour cette période"}</div>`; } }
+      /* avis du magasinier */
+      if (V !== undefined){ const t = tu("avis");
+        if (V === null){ t.querySelector("[data-n]").textContent = "–"; t.querySelector("[data-s]").textContent = st.sansCle ? "Clé du magasin absente sur cet appareil" : "Non disponibles"; t.querySelector("[data-g]").innerHTML = ""; $('[data-l="avis"]').innerHTML = `<div><span class="s">–</span>Avis non disponibles</div>`; }
+        else { const suivi = V.some(a => typeof a.vu === "boolean"), vus = V.filter(a => a.vu).length;
+          rouler(t.querySelector("[data-n]"), V.length); t.querySelector("[data-s]").textContent = !V.length ? "Aucun pour cette période" : suivi ? pl(vus, "vu") + " · " + pl(V.length - vus, "non vu") : pl(V.length, "règle non respectée", "règles non respectées");
+          t.querySelector("[data-g]").innerHTML = suivi ? barre([[vus, "ok"], [V.length - vus, "rouge"]]) : barre([[V.length, "rouge"]]);
+          $('[data-l="avis"]').innerHTML = V.length ? V.map(a => `<div><span class="s r">!</span>${esc(RG[a.regle] || "Règle du magasin")}<small>${esc(fT(a.t))} · ${esc(fH(a.t))}${a.vu === false ? " · pas encore vu" : ""}</small></div>`).join("") : `<div><span class="s">–</span>Aucun avis pour cette période</div>`; } }
+      /* santé-sécurité (29 nov.) */
+      if (S !== undefined){ const t = tu("sst");
+        if (S === null){ t.querySelector("[data-n]").textContent = "0"; t.querySelector("[data-s]").textContent = st.sansCle ? "Clé du magasin absente sur cet appareil" : "Aucun pour cette période"; t.querySelector("[data-g]").innerHTML = barre([]); }
+        else { const R = {}; S.forEach(a => { R[a.regle] = (R[a.regle] || 0) + 1; }); const top = Object.entries(R).sort((x, y) => y[1] - x[1])[0];
+          rouler(t.querySelector("[data-n]"), S.length); t.querySelector("[data-s]").textContent = S.length ? "Le plus fréquent : " + (SST[top[0]] || "Autre") : "Aucun pour cette période";
+          t.querySelector("[data-g]").innerHTML = barre([[S.length, "rouge"]]); } }
+      /* commandes */
+      if (C !== undefined){ const t = tu("cmd"), L = $('[data-l="cmd"]');
+        if (C === null){ t.querySelector("[data-n]").textContent = "–"; t.querySelector("[data-s]").textContent = st.sansCle ? "Clé du magasin absente sur cet appareil" : "Non disponibles"; t.querySelector("[data-g]").innerHTML = "";
+          L.innerHTML = st.sansCle ? `<div><span class="s">–</span>Active l'approbation du magasin sur cet appareil pour voir ses commandes (<a href="magasin.html?mode=prof" target="_top" style="color:var(--mc-acc,#EB6A22)">Centre de contrôle</a>).</div>` : `<div><span class="s">!</span>Commandes non disponibles</div>`; }
+        else { const ok = C.filter(p => p.etat === "approuve" || p.etat === "remis").length, rf = C.filter(p => p.etat === "refuse").length;
+          rouler(t.querySelector("[data-n]"), C.length); t.querySelector("[data-s]").textContent = C.length ? "Dernière : " + fT(C[0].t) + (rf ? " · " + pl(rf, "refusée") : "") : "Aucune pour cette période";
+          t.querySelector("[data-g]").innerHTML = barre([[ok, "ok"], [C.length - ok - rf, "acc"], [rf, "rouge"]]);
+          const ET = { attente:["dm", "◐", "en attente"], approuve:["ok", "✓", "approuvé"], refuse:["r", "✕", "refusé"], remis:["ok", "✓", "remis"] };
+          L.innerHTML = C.length ? C.map(p => { const et = ET[p.etat] || ["", "◐", p.etat], n = (p.items || []).reduce((s, i) => s + (+i.q || 1), 0);
+            return `<div><span class="s ${et[0]}">${et[1]}</span>${n} article${n > 1 ? "s" : ""} · ${esc(et[2])}${p.motif ? " (" + esc(p.motif) + ")" : ""}${p.note ? " · " + esc(p.note) : ""}<small>${esc(fT(p.t))}</small></div>`
+              + `<div class="de-art">${(p.items || []).map(i => (+i.q || 1) + " × " + esc(i.nom)).join(", ")}</div>`; }).join("") : `<div><span class="s">–</span>Aucune commande pour cette période</div>`; } }
+      /* frise : absences et avis, du plus récent */
+      if (A !== undefined && V !== undefined && S !== undefined){
+        const F = [...(A || []).map(a => ({ t:a.quand, k:a.illisible ? "au" : sorte(a.motif), titre:(a.illisible ? "Absence" : G[a.genre] || "Absence") + (a.du !== a.au ? " (" + fJ(a.du) + " au " + fJ(a.au) + ")" : a.part === "am" ? " (avant-midi)" : a.part === "pm" ? " (après-midi)" : a.heure ? " (" + a.heure + ")" : ""), sous:a.illisible ? "Détails chiffrés" : M[a.motif] || "" })),
+          ...(V || []).map(a => ({ t:new Date(a.t).getTime(), k:"av", titre:"Avis du magasinier", sous:RG[a.regle] || "Règle du magasin" })),
+          ...(S || []).map(a => ({ t:new Date(a.t).getTime(), k:"ss", titre:"Santé-sécurité", sous:(SST[a.regle] || "Autre") + (a.note ? " · " + a.note : "") + " · " + prenomEns(a.ens) }))].sort((x, y) => y.t - x.t);
+        $(".de-frise").innerHTML = F.length ? F.slice(0, 8).map((x, i) => `<li class="${x.k}" style="--j:${i}"><time>${esc(fT(x.t))}</time><b>${esc(x.titre)}</b><small>${esc(x.sous)}</small></li>`).join("")
+          + (F.length > 8 ? `<li class="de-plus">et ${F.length - 8} autre${F.length - 8 > 1 ? "s" : ""} plus ancien${F.length - 8 > 1 ? "s" : ""} (listes plus bas)</li>` : "")
+          : `<li class="de-vide">${A === null && V === null ? "Absences et avis non disponibles sur cet appareil." : "Rien à signaler pour cette période."}</li>`;
+        if (change) fondu($(".de-frise")); }
+      if (change) ["[data-l=abs]", "[data-l=avis]", "[data-l=cmd]", ".de-motifs"].forEach(s => fondu($(s.replace(/=(\w+)\]/, '="$1"]'))));
+    }
+    dessiner(false);
+
+    /* chargement (comme l'ancienne fiche : seulement avec la clé d'approbation du magasin de cet appareil) */
+    const { ens, j } = jeton(); st.sansCle = !j;
+    const fin = () => { if (dlg.open) dessiner(false); };
+    let pret;
+    if (!e.c || !j){ st.abs = st.cmd = st.avis = st.sst = null; pret = Promise.resolve(); fin(); }
+    else pret = Promise.all([absences(e.c, ens, j).then(x => { st.abs = x; fin(); }), commandes(e.c, ens, j).then(x => { st.cmd = x; fin(); }), avis(e.c, ens, j).then(x => { st.avis = x; fin(); }), sst(e.c, ens, j).then(x => { st.sst = x; fin(); })]);
+    pret.then(() => { prechargerLogos(); });
+    dlg._dossier = { st, pret, imprimer:() => imprimer(dlg, o, st) };
+    return { acces:$('[data-slot="acces"]') };
+  }
+
+  /* ---------- rapport imprimé (papier Lettre, noir sur blanc) ---------- */
+  const LOGOS = ["img/metier-plus.svg", "img/pavillon-avenir.png"];
+  function prechargerLogos(){ LOGOS.forEach(s => { const i = new Image(); i.src = s; }); }
+  function rapportHTML(o, st){
+    const e = o.e, d0 = depuis(PERIODE, e.g), now = new Date();
+    const A = (st.abs || []).filter(a => a.quand >= d0 - 432e5 || jour(a.au).getTime() >= d0).slice().sort((x, y) => x.quand - y.quand);
+    const V = (st.avis || []).filter(a => new Date(a.t).getTime() >= d0).slice().sort((x, y) => new Date(x.t) - new Date(y.t));
+    const S = (st.sst || []).filter(a => new Date(a.t).getTime() >= d0).slice().sort((x, y) => new Date(x.t) - new Date(y.t));
+    const CM = {}; (st.cmd || []).forEach(p => { if (p.id) CM[p.id] = p; });
+    const lPart = a => (a.part === "am" ? "Avant-midi" : a.part === "pm" ? "Après-midi" : a.genre === "absence" || !a.genre ? "Journée" : "") + (a.heure ? (a.part === "am" || a.part === "pm" ? " · " : "") + a.heure : "");
+    const mo = A.filter(a => !a.illisible && sorte(a.motif) === "mo").length, nm = A.filter(a => !a.illisible && sorte(a.motif) === "nm").length;
+    const GE = {}; A.forEach(a => { const g = G[a.genre] || "Absence"; GE[g] = (GE[g] || 0) + 1; });
+    const cmdLiee = a => { const p = a.panier && CM[a.panier]; if (!p) return a.panier ? "Commande du magasin" : "—"; const n = (p.items || []).reduce((s, i) => s + (+i.q || 1), 0); return "Commande du " + fT(p.t, true) + " · " + pl(n, "article"); };
+    const vu = a => a.vu === true ? "Oui" : a.vu === false ? (a.vus > 0 ? "Oui (autre enseignant)" : "Non") : "—";
+    const ligneId = (k, v) => `<tr><th>${k}</th><td>${v}</td></tr>`;
+    const tabAbs = st.abs === null ? `<p class="rp-vide">Absences non disponibles sur cet appareil.</p>` : A.length ? `<table class="rp-tab"><thead><tr><th>Date</th><th>Type</th><th>Période / heure</th><th>Motif (tel qu'enregistré)</th></tr></thead><tbody>${A.map(a => `<tr><td>${esc(a.du === a.au ? fJ(a.du, true) : fJ(a.du, true) + " au " + fJ(a.au, true))}</td><td>${esc(a.illisible ? "Absence" : G[a.genre] || "Absence")}</td><td>${esc(lPart(a) || "—")}</td><td>${esc(a.illisible ? "Détails chiffrés (non lisibles sur cet appareil)" : M[a.motif] || "—")}</td></tr>`).join("")}</tbody></table>
+      <p class="rp-tot"><b>Total : ${pl(A.length, "signalement")}</b> · ${pl(mo, "motivée")} · ${pl(nm, "non motivée")}${A.length - mo - nm ? " · " + pl(A.length - mo - nm, "autre") : ""}${Object.keys(GE).length ? " — " + Object.entries(GE).map(([g, n]) => g + " : " + n).join(" · ") : ""}</p>` : `<p class="rp-vide">Aucune absence signalée pour cette période.</p>`;
+    const tabAv = st.avis === null ? `<p class="rp-vide">Avis du magasinier non disponibles sur cet appareil.</p>` : V.length ? `<table class="rp-tab"><thead><tr><th>Date</th><th>Heure</th><th>Règle du magasin non respectée</th><th>Commande liée</th><th>Vu</th></tr></thead><tbody>${V.map(a => `<tr><td>${esc(fT(a.t, true))}</td><td>${esc(fH(a.t))}</td><td>${esc(RG[a.regle] || "Règle du magasin")}</td><td>${esc(cmdLiee(a))}</td><td>${esc(vu(a))}</td></tr>`).join("")}</tbody></table>
+      <p class="rp-tot"><b>Total : ${pl(V.length, "acte signalé", "actes signalés")}</b></p>` : `<p class="rp-vide">Aucun acte de contrevenance signalé pour cette période.</p>`;
+    const tabSs = st.sst === null ? `<p class="rp-vide">Signalements santé-sécurité non disponibles sur cet appareil.</p>` : S.length ? `<table class="rp-tab"><thead><tr><th>Date</th><th>Heure</th><th>Manquement</th><th>Note</th><th>Signalé par</th></tr></thead><tbody>${S.map(a => `<tr><td>${esc(fT(a.t, true))}</td><td>${esc(fH(a.t))}</td><td>${esc(SST[a.regle] || "Autre")}</td><td>${esc(a.note || "—")}</td><td>${esc(prenomEns(a.ens))}</td></tr>`).join("")}</tbody></table>
+      <p class="rp-tot"><b>Total : ${pl(S.length, "manquement signalé", "manquements signalés")}</b></p>` : `<p class="rp-vide">Aucun manquement santé-sécurité signalé pour cette période.</p>`;
+    return `<header class="rp-t"><img src="img/metier-plus.svg" alt="Métier+"><div><h1>Rapport de l'élève</h1><p>Pavillon de l'Avenir · Gestion d'atelier</p></div><img src="img/pavillon-avenir.png" alt="Pavillon de l'Avenir"></header>
+      <table class="rp-id">${ligneId("Élève", esc(e.p || "—"))}${ligneId("Code", esc(e.c || "—"))}${ligneId("Groupe", esc(e.g || "—") + (o.dep ? " · DEP " + o.dep : ""))}${ligneId("Période", esc(libPer(PERIODE, e.g)))}${ligneId("Imprimé le", esc(now.toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }) + ", " + fH(now)))}</table>
+      ${st.inclA ? `<h2>Absences signalées</h2>${tabAbs}` : ""}
+      ${st.inclV ? `<h2>Actes de contrevenance signalés par le magasinier</h2>${tabAv}` : ""}
+      ${st.inclS !== false ? `<h2>Manquements santé-sécurité signalés</h2>${tabSs}` : ""}
+      <div class="rp-sig"><div><span></span>Signature de l'enseignant</div><div><span></span>Date</div><div><span></span>Signature de l'élève</div><div><span></span>Date</div></div>
+      <footer class="rp-pied">Document confidentiel — usage pédagogique · Métier+ · Pavillon de l'Avenir</footer>`;
+  }
+  function imprimer(dlg, o, st){
+    let R = document.getElementById("mpRapport");
+    if (!R){ R = document.createElement("div"); R.id = "mpRapport"; R.className = "de-rap"; document.body.appendChild(R); }
+    R.innerHTML = rapportHTML(o, st);
+    const H = document.documentElement;
+    if (window === window.top){
+      H.classList.add("de-imprime");
+      const fin = () => { H.classList.remove("de-imprime"); removeEventListener("afterprint", fin); };
+      addEventListener("afterprint", fin);
+      try { window.print(); } catch(x){}
+      return;
+    }
+    /* page dans un cadre (Administration) : imprimer le cadre fait planter l'aperçu (15 nov.); petit cadre à part, mêmes styles */
+    const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0"; document.body.appendChild(f);
+    const base = location.href.replace(/[^/]*$/, ""), css = [...document.querySelectorAll('link[href*="dossier-eleve.css"]')].map(l => l.href)[0] || base + "css/dossier-eleve.css";
+    f.contentDocument.open(); f.contentDocument.write(`<!doctype html><html lang="fr-CA" class="de-imprime"><head><meta charset="utf-8"><base href="${esc(base)}"><title>Rapport de l'élève</title><link rel="stylesheet" href="${esc(css)}"></head><body><div id="mpRapport" class="de-rap">${R.innerHTML}</div></body></html>`); f.contentDocument.close();
+    let fait = false; const go = () => { if (fait) return; fait = true; try { f.contentWindow.focus(); f.contentWindow.print(); } catch(x){} setTimeout(() => f.remove(), 60000); };
+    f.onload = go; setTimeout(go, 1200);
+  }
+
+  window.DOSSIER_EL = { ouvrir, debutSession, rapportHTML };
+})();

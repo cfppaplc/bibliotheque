@@ -1,0 +1,59 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — centre-controle.css (29 nov.)
+   Centre de contrôle des enseignants (magasin.html?mode=prof, js/centre-controle.js) : barre d'onglets en bas, comme la barre du bas
+   de la coquille au cellulaire (pastille orange qui glisse, en transform seulement), et onglet Signaler.
+   Couleurs de css/eleve-clair.css (html.ec, version claire du magasin). Aucune zone qui défile dans une autre : la page défile. */
+html.cc-on main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+html.cc-on .toast,html.ec.cc-on .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.cc-p[hidden]{display:none!important}
+.cc-in{animation:ccIn .32s cubic-bezier(.16,1,.3,1) both}
+@keyframes ccIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- barre d'onglets ---------- */
+#ccBar{position:fixed;z-index:50;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(480px,calc(100% - 20px));height:72px;
+  display:flex;align-items:center;padding:0 6px;box-sizing:border-box;border-radius:36px;background:var(--ec-carte,#fff);
+  box-shadow:0 0 0 1px var(--ec-bord,rgba(30,42,68,.10)),0 18px 50px rgba(30,42,68,.16);font-family:var(--ec-police,system-ui,sans-serif)}
+#ccBar button{position:relative;z-index:1;flex:1;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:20px;
+  background:none;color:var(--ec-doux,#46526a);font:700 12px var(--ec-police,system-ui,sans-serif);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s}
+#ccBar button[hidden]{display:none}
+#ccBar button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+#ccBar button[aria-current]{color:var(--ec-acc-txt,#1d0f06)}
+#ccBar button[aria-current] svg{transform:translateY(-1px) scale(1.06)}
+#ccBar button:active svg{transform:scale(.9)}
+#ccBar button:focus-visible{outline:3px solid var(--ec-acc,#EB6A22);outline-offset:-3px}
+#ccBar .cc-pill{position:absolute;left:0;top:6px;height:60px;width:0;border-radius:20px;background:var(--ec-acc,#EB6A22);box-shadow:0 8px 22px rgba(235,106,34,.28);
+  transition:transform .45s cubic-bezier(.34,1.3,.64,1),width .3s ease;will-change:transform}
+#ccBar .cc-pill.saut{transition:none}
+@media (min-width:900px){#ccBar{height:66px}#ccBar button{height:54px;flex-direction:row;gap:8px;font-size:14px}#ccBar .cc-pill{height:54px}}
+:is(body.leger,html.leger) #ccBar .cc-pill{transition-duration:.2s;box-shadow:none}
+
+/* ---------- onglet Signaler ---------- */
+#ccSig{max-width:860px}
+#ccSig h1{margin-top:6px}
+.cc-trouve label{display:block;margin-bottom:8px}
+.cc-lig{display:flex;gap:8px}
+.cc-code{flex:1;min-width:0;min-height:56px;padding:0 16px;border-radius:16px;border:2px solid var(--ec-bord,#DDE1E8);background:var(--ec-fond2,#f8f9fc);
+  font:800 1.5rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center}
+.cc-code:focus,.cc-ch:focus,#ccNote:focus{outline:none;border-color:var(--ec-acc,#EB6A22);box-shadow:0 0 0 4px rgba(235,106,34,.16)}
+.cc-ou{margin:16px 0 8px!important}
+.cc-ch{width:100%;min-height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--ec-bord,#DDE1E8);background:var(--ec-fond2,#f8f9fc);font-size:1rem;box-sizing:border-box}
+.cc-noms{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cc-nom{min-height:48px;padding:0 18px;border:0;border-radius:24px;background:var(--ec-fond,#f2f4f8);box-shadow:inset 0 0 0 1px var(--ec-bord,rgba(30,42,68,.10));
+  font:700 1rem var(--ec-police,system-ui,sans-serif);color:var(--ec-txt,#141b2b);cursor:pointer;transition:transform .12s,background .2s}
+.cc-nom small{font-weight:600;color:var(--ec-faible,#6c7790);margin-left:4px}
+.cc-nom:active{transform:scale(.96)}.cc-nom[hidden]{display:none}
+.cc-elv{display:flex;align-items:center;gap:14px}
+.cc-elv .av{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:1.3rem;background:var(--ec-acc-doux,rgba(235,106,34,.13));color:var(--ec-acc-fonce,#B2470F)}
+.cc-elv>div{flex:1;min-width:0}.cc-elv b{font-size:1.2rem}
+.cc-regles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cc-r{min-height:64px;padding:10px 14px;border:0;border-radius:18px;background:var(--ec-carte,#fff);box-shadow:var(--ec-ombre-l,0 2px 8px rgba(22,35,63,.10));
+  font:700 1rem/1.25 var(--ec-police,system-ui,sans-serif);color:var(--ec-txt,#141b2b);text-align:left;cursor:pointer;transition:transform .12s,box-shadow .2s,background .2s}
+.cc-r:active{transform:scale(.97)}
+.cc-r[aria-pressed="true"]{background:var(--ec-acc-doux,rgba(235,106,34,.13));box-shadow:inset 0 0 0 3px var(--ec-acc,#EB6A22);color:var(--ec-acc-fonce,#B2470F)}
+.cc-note{margin:16px 0 0}.cc-note label{display:block;margin-bottom:6px}.cc-note small{color:var(--ec-faible,#6c7790);font-weight:500}
+#ccNote{width:100%;min-height:52px;padding:0 16px;border-radius:16px;border:2px solid var(--ec-bord,#DDE1E8);background:var(--ec-carte,#fff);font-size:1rem;box-sizing:border-box}
+.cc-av{display:block;margin-top:6px}
+.cc-go{width:100%;margin-top:20px;min-height:64px!important;font-size:1.2rem!important;border-radius:20px!important}
+.cc-go svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cc-aide{text-align:center;color:var(--ec-doux,#46526a);margin:10px 0 0;font-size:.95rem}
+@media (max-width:640px){.cc-regles{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-r{min-height:60px;font-size:.95rem}}
+@media print{#ccBar{display:none!important}}

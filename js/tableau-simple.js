@@ -2,6 +2,10 @@
 (function(){
   if (typeof toggleWb !== "function" || typeof RD === "undefined") return;
   const Q = s => document.querySelector(s), bar = Q("#penBar"); if (!bar) return;
+  /* 29 nov. (ménage TNI) : les 5 minuteries de ce fichier ne tournent que si le tableau blanc ou un livre est ouvert
+     (plus un dernier tour après la fermeture, pour cacher les boutons), et jamais quand l'onglet est caché. */
+  window.__tsTours = 0;
+  const setInterval = (f, ms) => { let avant = true; return window.setInterval(() => { if (document.hidden) return; const o = !!(RD.wb || RD.book); if (!o && !avant) return; window.__tsTours++; avant = o; f(); }, ms); };
   const svg = d => '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 
   /* 1. le dessin suit toujours le fond (avant : il restait sur l'ancien fond, avec un avis « Apporter ici ») */

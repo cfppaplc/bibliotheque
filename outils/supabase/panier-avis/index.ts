@@ -7,6 +7,8 @@
 // 28 nov. (sécurité) : chaque POST doit porter l'en-tête x-mp-secret = secret MP_SECRET (Edge Functions → Secrets), le même que le secret
 //   « mp_secret » du coffre (vault) de la base, envoyé par public.mp_avis (outils/securite-28nov.sql). Sans lui : refusé (401). Le GET reste public.
 //   Chaque avis est « pris » une seule fois (drapeau avise… mis à true avant l'envoi) : un rejeu ne renvoie rien. CORS : metierplus.app seulement.
+// 29 nov. : POST {sst} → appelée par sst_signaler (outils/sst.sql) : rappel santé-sécurité à l'élève (abonnement de sa dernière commande).
+//   Le corps ne contient que le manquement (jamais la note, aucun nom). Une seule fois (drapeau sst_signal.avise).
 // À déployer dans Supabase → Edge Functions (nom : panier-avis, « Verify JWT » désactivé).
 import * as webpush from "jsr:@negrel/webpush";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -58,7 +60,18 @@ Deno.serve(async (req) => {
       const raw = new Uint8Array(await crypto.subtle.exportKey("raw", (k as CryptoKeyPair).publicKey));
       return json({ cle: btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") });
     }
-    const { id, eleve, avis, comptoir, absence, boite, pret, rappel } = await req.json();
+    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst } = await req.json();
+    if (sst) {   /* 29 nov. (Jeremy : « l'élève reçoit un rappel ET c'est ajouté au dossier ») */
+      const SST = ["", "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
+      const { data: s } = await sb.from("sst_signal").select("id,t,code,regle").eq("id", sst).maybeSingle();
+      if (!s || Date.now() - new Date(s.t).getTime() > 120000 || !(await prendre("sst_signal", "avise", sst))) return json({ ok: false });
+      const { data: P } = await sb.from("panier").select("abo").eq("code", s.code).not("abo", "is", null).order("t", { ascending: false }).limit(1);
+      const abo = P && P[0] && P[0].abo; if (!abo) return json({ ok: true, n: 0 });
+      const app = await webpush.ApplicationServer.new({ contactInformation: "https://metierplus.app", vapidKeys: k });
+      const msg = JSON.stringify({ title: "Rappel santé-sécurité", body: SST[s.regle] || "Mesures de santé-sécurité", url: "/magasin.html", tag: "sst-" + s.code });
+      try { await app.subscribe(abo).pushTextMessage(msg, {}); } catch (_) { return json({ ok: true, n: 0 }); }
+      return json({ ok: true, n: 1 });
+    }
     if (boite) {   /* 27 nov. (Loi 25) : la boîte remplace ntfy.sh; demandes d'accès, propositions, signalements et pannes → cellulaire des administrateurs */
       const { data: m } = await sb.from("boite").select("*").eq("id", boite).maybeSingle();
       if (!m || Date.now() - new Date(m.t).getTime() > 120000 || !(await prendre("boite", "avise", boite))) return json({ ok: false });

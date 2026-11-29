@@ -10,11 +10,16 @@ async function page(b, opt = {}, prep) {
   await ctx.addInitScript(p => { localStorage.bienvenueVu = "1"; if (p) localStorage.dernierId = p; }, prep || "");
   const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message));
   p.envois = { supabase: 0, ntfy: 0 };
+  await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(comptesEssai()), contentType: "application/json" }));
   await p.route(/supabase\.co\/rest\/v1\/rpc\/(journal_ecrire|stats_plus)/, r => { p.envois.supabase++; r.fulfill({ status: p.sbStatut || 204, body: "", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
   await p.route(/ntfy\.sh|supabase\.co\/rest\/v1\/rpc\/boite_poster/, r => { p.envois.ntfy++; r.fulfill({ body: "true", contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });   /* « ntfy » = boîte de secours (au Canada depuis le 27 nov.) */
   return p;
 }
 const vrai = (c, m) => { if (!c) throw new Error(m); };
+/* 29 nov. : le compte de groupe 2608egi1 a été retiré de comptes.json (Administration, 29 nov.) : les tests élèves l'ajoutent eux-mêmes (aucune clé de livre, donc tous les livres protégés ont un cadenas) */
+function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirname.endsWith("tests") ? __dirname + "/../../comptes.json" : "comptes.json", "utf8"));
+  if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
+  return C; }
 
 test("Tableau blanc : dessiner, annuler, garder après rechargement", async b => {
   const p = await page(b);
@@ -123,8 +128,69 @@ test("Rail : chaque bouton fonctionne depuis chaque outil ouvert, pastille sans 
   /* autre page : la pastille est sur la bonne destination dès la 1re image (pas de saut au chargement) */
   await bib(); await clic("labo"); await p.waitForURL(/labo/, { timeout: 20000 }); await attendre(1500);
   vrai(await sur() === "labo" && await p.evaluate(() => !document.querySelector("#mpRail .mc-pill").classList.contains("cache")), "Labo : pastille absente ou mal placée");
-  vrai(await p.evaluate(() => document.getElementById("mpRail").getBoundingClientRect().width <= 90), "Rail : plus large que 90 px");
+  vrai(await p.evaluate(() => document.getElementById("mpRail").getBoundingClientRect().width <= 80), "Rail : plus large que 80 px");
+  /* rail à icônes seules (29 nov.) : seul le nom de la page en cours est écrit (dans sa pastille, sans déborder); bulle au survol (après 250 ms) et au toucher */
+  const lib = await p.evaluate(() => [...document.querySelectorAll("#mpRail .mc-nav>a")].filter(a => a.offsetParent).map(a => { const l = a.querySelector(".mc-lib"), r = l.getBoundingClientRect(), ra = a.getBoundingClientRect();
+    return { k: a.dataset.mc, vu: +getComputedStyle(l).opacity, cour: a.getAttribute("aria-current") === "page", nom: !!a.getAttribute("aria-label"), deb: r.left < ra.left - .5 || r.right > ra.right + .5 || r.bottom > ra.bottom + .5, h: ra.height }; }));
+  vrai(lib.every(x => x.nom && x.h >= 48 && (x.cour ? x.vu === 1 && !x.deb : x.vu === 0)), "Rail : libellés (seulement la page en cours, sans déborder), aria-label ou cible < 48 px : " + JSON.stringify(lib));
+  const bul = async () => p.evaluate(() => +getComputedStyle(document.querySelector('#mpRail [data-mc="plans"] .mc-bulle')).opacity);
+  const bp = await p.locator('#mpRail [data-mc="plans"]').boundingBox(); await p.mouse.move(bp.x + 20, bp.y + 20); await attendre(100);
+  const b0 = await bul(); await attendre(600); const b1 = await bul();
+  vrai(b0 < 0.5 && b1 === 1, `Rail : bulle au survol (${b0} à 100 ms, ${b1} à 700 ms)`);
+  await p.mouse.move(700, 400); await attendre(400);
+  await p.evaluate(() => document.querySelector('#mpRail [data-mc="plans"]').dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true })));
+  vrai(await p.evaluate(() => document.querySelector('#mpRail [data-mc="plans"]').classList.contains("mc-bulle-on")), "Rail : pas de bulle au toucher");
   vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 29 nov. (Jeremy : « à chaque page leur barre en haut est différente et décalée; ça doit être smooth ») : une seule barre, mêmes rectangles partout,
+   complète dès la 1re image (avant : fil d'Ariane et boutons ajoutés au DOMContentLoaded, Quoi de neuf plus large sur la bibliothèque, barre de l'Administration
+   à 118 px et 68 px de haut), pleine (avant : translucide, les couvertures se voyaient dessous) */
+test("Barre du haut identique sur toutes les pages, sans décalage", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; window.__cls = 0;
+    try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: "layout-shift", buffered: true }); } catch(e){} });
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  const mes = () => p.evaluate(() => { const B = document.querySelector("#planOv:not([hidden]) .pl-top, #actOv:not([hidden]) .act-top") || document.querySelector("html.mc #topbar, html.mc .mp-tete");
+    const r = x => { if (!x) return "-"; const q = x.getBoundingClientRect(); return q.width ? [q.left, q.top, q.width, q.height].map(Math.round).join(",") : "0"; }, q = s => B && B.querySelector(s);
+    const cs = B && getComputedStyle(B);
+    return { barre: r(B), fond: cs && cs.backgroundColor, flou: cs && cs.backdropFilter, ariane: q(".mc-ariane, .mp-tit") ? Math.round(q(".mc-ariane, .mp-tit").getBoundingClientRect().left) : "-",
+      neuf: r(q(".mc-neuf")), theme: r(q(".mc-theme, #themeBtn")), compte: r(q(".mc-av, #compteBtn")), logo: r(document.querySelector("#mpRail .mc-logo")), rail: r(document.getElementById("mpRail")) }; });
+  const ref = { barre: "104,16,1152,64", ariane: 129, neuf: "1005,25,130,46", theme: "1145,25,46,46", compte: "1201,25,46,46" };
+  let logo0 = null;
+  for (const u of ["index.html", "labo.html", "outils-atelier.html", "passeport.html", "coffres.html"]) {
+    await p.goto(BASE + u, { waitUntil: "commit" }); await p.waitForFunction(() => document.querySelector("html.mc #topbar .mc-ariane, html.mc .mp-tete .mc-ariane"), null, { timeout: 20000 }); await attendre(100);
+    const m1 = await mes(); await attendre(1500); const m2 = await mes();
+    for (const k of Object.keys(ref)) vrai(String(m2[k]) === String(ref[k]), `${u} : ${k} = ${m2[k]} (attendu ${ref[k]})`);
+    vrai(JSON.stringify(m1) === JSON.stringify(m2), `${u} : la barre bouge entre 100 ms et 1,6 s (${JSON.stringify(m1)} → ${JSON.stringify(m2)})`);
+    vrai(/0\.9[7-9]\)|rgb\(/.test(m2.fond) && m2.flou === "none", `${u} : barre translucide ou floue (${m2.fond}, ${m2.flou})`);
+    logo0 = logo0 || m2.logo; vrai(m2.logo === logo0 && m2.rail === "16,16,76,688", `${u} : logo ou rail décalé (${m2.logo}, ${m2.rail})`);
+    const cls = await p.evaluate(() => window.__cls || 0); vrai(cls < 0.05, `${u} : la page saute au chargement (CLS ${cls.toFixed(3)})`); }
+  /* Plans et Formatifs ouverts : même barre, fil d'Ariane au même endroit */
+  for (const k of ["plans", "activites"]) { await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.mpAller && window.ACCES && ACCES.session, null, { timeout: 20000 }); await attendre(800);
+    await p.evaluate(k => mpAller(k), k); await attendre(1500); const m = await mes();
+    vrai(m.barre === ref.barre && m.ariane === ref.ariane, `${k} ouvert : barre ${m.barre}, fil d'Ariane à ${m.ariane}`); }
+  /* bibliothèque défilée : zone haute opaque sous la barre */
+  await p.goto(BASE + "index.html"); await attendre(2000); await p.evaluate(() => scrollTo(0, 900)); await attendre(400);
+  vrai(await p.evaluate(() => { const z = document.getElementById("mcFondHaut"); return !!z && getComputedStyle(z).opacity === "1" && z.getBoundingClientRect().height >= 100; }), "Page défilée : pas de zone opaque sous la barre");
+  /* Administration : rail et barre aux mêmes places */
+  await p.waitForFunction(() => ACCES.session && ACCES.session.admin, null, { timeout: 15000 });
+  await p.evaluate(() => ACCES.menu()); await attendre(300); await p.evaluate(() => document.querySelector("button[data-a=gerer]").click()); await attendre(2500);
+  const ad = await p.evaluate(() => { const r = x => { const q = x.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map(Math.round).join(","); }; return { rail: r(document.querySelector("#accesBox .ad-rail")), barre: r(document.querySelector("#accesBox .ad-barre")) }; });
+  vrai(ad.rail === "16,16,76,688" && ad.barre === "104,16,1152,64", "Administration : rail " + ad.rail + ", barre " + ad.barre);
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 29 nov. (photo de Jeremy : « 11h26 » coupé par le bord de la carte de l'accueil de classe) */
+test("Accueil de classe : horloge jamais coupée", async b => {
+  for (const [W, H] of [[1024, 720], [1280, 720], [1366, 768], [1920, 1080]]) for (const hm of ["11:26", "10:08", "23:59"]) {
+    const p = await page(b, { viewport: { width: W, height: H } }); await p.clock.install({ time: new Date("2026-11-29T" + hm + ":30") });
+    await p.goto(BASE + "accueil.html"); await p.clock.runFor(3000);
+    const m = await p.evaluate(() => { const c = document.querySelector(".app .heure .clock"); if (!c || !c.offsetParent) return null; const k = c.closest(".heure"), cs = getComputedStyle(k);
+      const r = document.createRange(); r.selectNodeContents(c); return { t: r.getBoundingClientRect().right, k: k.getBoundingClientRect().right - parseFloat(cs.paddingRight) + 1 }; });
+    vrai(m && m.t <= m.k, `${W}×${H}, ${hm} : l'heure dépasse de sa carte (${m && Math.round(m.t)} > ${m && Math.round(m.k)})`);
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
 });
 
 /* 28 nov. (refonte, étape 3) : bibliothèque sous la coquille : vedette, filtre segmenté, recherche du haut; l'ancienne présentation reste avec mpCoquille = "0" */
@@ -391,7 +457,10 @@ test("Administration : message, mise à jour forcée, voir comme, Défi+, ajoute
   vrai(await p.evaluate(() => ACCES_ADMIN.regl().annonce && ACCES_ADMIN.aPublier()), "Message pas prêt à publier");
   await p.onglet("diff"); await p.click("#fmOk"); await attendre(300); vrai(await p.evaluate(() => !!ACCES_ADMIN.regl().forcer), "Mise à jour forcée pas notée");
   await p.onglet("voir"); const av = await p.evaluate(() => LIVRES.filter(l => ACCES.verrouille(l.fichier)).length);
-  await p.click("[data-voir]"); await attendre(600);
+  /* 29 nov. : le premier compte de la liste (claude.assistant) a maintenant tous les livres : prendre un compte qui a au moins un livre fermé */
+  const vid = await p.evaluate(() => { const D = ACCES.data; return [...document.querySelectorAll("[data-voir]")].map(x => x.dataset.voir).find(id => Object.values(D.livres).some(l => !l.cles[id])); });
+  vrai(vid, "Aucun compte avec un livre fermé dans « Voir comme »");
+  await p.click('[data-voir="' + vid + '"]'); await attendre(600);
   vrai(await p.evaluate(() => !!document.getElementById("mpVoir")), "Pas de bandeau « Voir comme »");
   vrai(await p.evaluate(() => ACCES.session.voir === true && LIVRES.some(l => ACCES.verrouille(l.fichier))), "« Voir comme » ne change pas la session ou les cadenas");
   await p.click("#mpVoir button"); await attendre(400);
@@ -484,6 +553,40 @@ test("Administration : sous-pages Livres et Magasin", async b => {
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
+/* 29 nov. (Jeremy : « quasiment 60 secondes avant l'écran de confirmation de publication ») : GitHub et Supabase simulés avec 250-400 ms par requête.
+   Une modification simple (reglages.json) : confirmation en moins de 8 s, aucun blob (fichier texte écrit dans l'arbre), seul le fichier modifié envoyé,
+   étapes visibles pendant l'envoi, conflit (quelqu'un a publié entre-temps) repris sur la nouvelle version, pastille « En ligne » quand le site sert le fichier. */
+test("Administration : Publier est rapide", async b => {
+  const p = await pageAdmin(b), cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const lat = () => attendre(250 + Math.random() * 150), gh = [], sb = []; let refN = 0, patchN = 0, envoye = null;
+  await p.route(/api\.github\.com/, async r => { const q = r.request(), u = q.url(), m = q.method(); if (m === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    await lat(); gh.push(m + " " + u.replace(/^.*\/repos\/[^/]+\/[^/]+/, "").replace(/\?.*/, "") + (m !== "GET" ? " " + q.postData() : ""));
+    const rep = o => r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: cors });
+    if (/contents\/comptes\.json/.test(u)) return r.fulfill({ body: JSON.stringify(await p.evaluate(() => ACCES.data)), contentType: "application/json", headers: cors });
+    if (/git\/ref\/heads\/main/.test(u)) return rep({ object: { sha: "c" + (++refN) } });
+    if (/git\/commits\/c/.test(u)) return rep({ tree: { sha: "t-" + u.split("/").pop() } });
+    if (/git\/trees/.test(u)) { envoye = JSON.parse(q.postData()); return rep({ sha: "arbre" }); }
+    if (/git\/commits$/.test(u)) return rep({ sha: "neuf" + gh.length });
+    if (/git\/refs\/heads\/main/.test(u)) { if (++patchN === 1) return r.fulfill({ status: 422, body: "{}", headers: cors }); return rep({ object: { sha: "neuf" } }); }
+    rep({ sha: "x" }); });
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/enseignant_ajouter/, async r => { if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors }); sb.push(Date.now()); await lat(); r.fulfill({ body: "true", contentType: "application/json", headers: cors }); });
+  await p.evaluate(() => { localStorage.ghJeton = "github_pat_essai"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("essai")); ACCES_ADMIN.regl().annonce = { id: "rapide", texte: "Essai rapide", jusqu: "2099-01-01" }; ACCES_ADMIN.redessiner(); });
+  await attendre(500);
+  const t0 = Date.now(); await p.evaluate(() => document.getElementById("adPub").click());
+  await p.waitForFunction(() => document.getElementById("adPubBar") && document.getElementById("adPubBar").classList.contains("envoi") && /…/.test(document.getElementById("adPubN").textContent), null, { timeout: 2000 });
+  await p.waitForSelector(".acces-succes", { timeout: 20000 }); const dt = Date.now() - t0;
+  vrai(dt < 8000, "Confirmation de publication en " + dt + " ms (8 s au plus)");
+  vrai(!gh.some(l => /blobs/.test(l)), "Blobs envoyés pour un simple fichier texte : " + gh.filter(l => /blobs/.test(l)).length);
+  vrai(envoye && envoye.tree.length === 1 && envoye.tree[0].path === "reglages.json" && JSON.parse(envoye.tree[0].content).annonce.id === "rapide", "Fichiers envoyés : " + JSON.stringify(envoye && envoye.tree.map(e => e.path)));
+  vrai(envoye.base_tree === "t-c2", "Après le conflit, le commit n'est pas refait sur la nouvelle version (" + envoye.base_tree + ")");
+  vrai(gh.filter(l => /POST \/git\/commits/.test(l)).pop().includes('"parents":["c2"]'), "Parent du commit repris : " + gh.filter(l => /POST \/git\/commits/.test(l)).pop());
+  vrai(/En ligne d'ici environ une minute/.test(await p.textContent(".acces-succes")), "Message « En ligne d'ici environ une minute » absent");
+  await attendre(1200); vrai(sb.length >= 2 && Math.max(...sb) - Math.min(...sb) < 200, "Inscription des enseignants au serveur pas faite en parallèle (" + sb.length + ")");
+  const txt = envoye.tree[0].content; await p.context().route(/localhost:\d+\/reglages\.json/, r => r.fulfill({ body: txt, contentType: "application/json" }));
+  await p.waitForFunction(() => document.getElementById("gEnL") && document.getElementById("gEnL").classList.contains("fait"), null, { timeout: 15000 }).catch(async () => { throw new Error("Pastille « En ligne » absente : " + await p.evaluate(() => { const z = document.getElementById("gEnL"); return z ? z.className + " / " + z.textContent : "plus de confirmation : " + document.getElementById("accesBox").textContent.slice(0, 80); })); });
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
 test("Administration : Comptes, vue d'ensemble et détail", async b => {
   const p = await pageAdmin(b);
   await p.onglet("profs"); await attendre(1500);
@@ -511,6 +614,7 @@ test("Administration : Comptes, vue d'ensemble et détail", async b => {
 /* 28 nov. (nouveau panneau) : vues d'ensemble Classe et atelier, Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous */
 test("Administration : vues Classe et atelier, Signalements et état, Automatisations", async b => {
   const p = await pageAdmin(b);
+  await p.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });   /* 29 nov. : fichiers de l'admin chargés à la demande */
   vrai(await p.evaluate(() => { const f = SEC_ATELIER.prochaine; return f("41 7 * * 0", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-11-29T07:41:00.000Z"
     && f("17 9 */3 * *", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-12-01T09:17:00.000Z" && f("7,37 * * * *", new Date("2026-11-28T12:10:00Z")).toISOString() === "2026-11-28T12:37:00.000Z"; }), "Automatisations : prochaine exécution mal calculée");
   await p.onglet("classe"); await attendre(600);
@@ -664,7 +768,7 @@ test("Élève : entrer avec sa carte (sans mot de passe) une fois les cartes du 
   const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
   const d = Buffer.from(jwk.d, "base64url"), ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, d)), B = x => Buffer.from(x).toString("base64");
-  const C = JSON.parse(require("fs").readFileSync("comptes.json", "utf8"));
+  const C = comptesEssai();
   C.comptes["essai.groupe"] = { nom: "Essai groupe", eleve: true, pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
   const SAV = {}, prep = async pg => { await pg.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
     await pg.route(/supabase\.co\/rest\/v1\/rpc\/coffre_(lire|ecrire|effacer)/, r => { const f = r.request().url().match(/coffre_(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}");
@@ -765,6 +869,7 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   vrai(!!(await m.$("#acL .ac-l .ph")), "Pièces à commander : pas de photo dans la liste");
   await m.click("#acF"); await attendre(300);
   await m.keyboard.type("MP-45678-AAAAAA"); await m.keyboard.press("Enter"); await attendre(300);
+  await m.waitForFunction(() => !document.querySelector("[data-rem]"), null, { timeout: 2500 }).catch(() => {});   /* 29 nov. : la carte filtrée sort en fondu */
   vrai(!(await m.$("[data-rem]")), "Code 45678 : la commande de 12345 s'affiche");
   await m.keyboard.type("MP-12345-K7Q9X2"); await m.keyboard.press("Enter"); await attendre(300);
   vrai(!!(await m.$("[data-rem]")), "Code 12345 : commande absente");
@@ -1332,7 +1437,7 @@ test("Distribuer les cartes à l'écran : un code QR à la fois, prénom seuleme
   await p.evaluate(() => distribuer([{ id: "a", p: "Marc Tremblay", c: "12345", k: "K7Q9X2" }, { id: "b", p: "Lucas", c: "22222", k: "ZZZZ99" }], e => window.QRLib ? "data:," + e.c : ""));
   vrai((await p.$$("[data-i]")).length === 2, "La liste des élèves n'apparaît pas");
   await p.click("[data-i='0']"); await attendre(300);
-  vrai(await p.evaluate(() => document.body.innerText.includes("Marc") && !document.body.innerText.includes("Tremblay") && document.querySelectorAll("img[src^='data:']").length === 1), "Pas un seul code, ou nom de famille affiché");
+  vrai(await p.evaluate(() => document.body.innerText.includes("Marc") && !document.body.innerText.includes("Tremblay") && document.querySelectorAll("img[src^='data:,']").length === 1), "Pas un seul code, ou nom de famille affiché");   /* 29 nov. : « data:, » = les codes du test seulement (le logo de la barre du haut est aussi une image data:) */
   await p.click("[data-ok]"); await attendre(200); vrai(/1 sur 2/.test(await p.evaluate(() => document.body.innerText)), "L'élève n'est pas coché");
   vrai(!errs.length, errs.join(" | "));
 });
@@ -1632,6 +1737,37 @@ test("Pages élèves (version claire, 28 nov.) : Mon accès est clair; magasin �
 });
 
 
+/* 29 nov. (captures iPhone de Jeremy) : bande opaque du haut qui cachait l'en-tête de « Mon accès »; rectangle gris sous « Mes paniers envoyés » (ombre -40px de la recherche); bande beige au-dessus de « Les plus commandés » */
+test("Pages élèves au cellulaire : rien ne couvre l'en-tête, carte des paniers propre, aucune teinte chaude", async b => {
+  const CH = /#(f3eee8|5c524a|fbf8f4|f7f3ee|f1ece6|7a6e64|f4f1ec|e5dac6|f8f6f2|fff0e6)\b|rgba?\((26,\s*22,\s*19|255,\s*244,\s*232|120,\s*80,\s*50|241,\s*236,\s*230|40,\s*28,\s*18|29,\s*24,\s*20|40,\s*25,\s*10)\b/i;
+  const fs = require("fs"), R = __dirname.endsWith("tests") ? __dirname + "/../../" : "";
+  for (const f of ["css/eleve-clair.css", "carte.html", "magasin.html", "facture.html", "recuperer.html", "partage.html"]) { const m = fs.readFileSync(R + f, "utf8").match(CH); vrai(!m, f + " : teinte chaude " + (m && m[0])); }
+  for (const [w, h] of [[390, 844], [375, 667]]) for (const pan of ["refuse", "aucun", "ouvert"]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, serviceWorkers: "block" }), errs = [];
+    await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: JSON.stringify(/panier_etat/.test(r.request().url()) ? { etat: "refuse", motif: "Trop de coudes" } : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+    await ctx.addInitScript(pan => { localStorage.bienvenueVu = "1"; localStorage.magHeuresTest = "false"; localStorage.magSuiviOuv = pan === "ouvert" ? "true" : "false";
+      localStorage.magEleve = JSON.stringify({ code: "12345", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608 EGI", profs: [], prenom: "Kaleb" });
+      localStorage.magEnvois = JSON.stringify(pan === "aucun" ? [] : [{ id: "id0", t: Date.now(), code: "12345", n: 2, items: [] }]); }, pan);
+    const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); const tag = w + "×" + h + " " + pan;
+    const bande = () => p.evaluate(() => getComputedStyle(document.body, "::before").content);
+    for (const u of ["carte.html#c=MP-12345-K7Q9X2&g=2608PLCA1&p=Kaleb", "facture.html", "recuperer.html", "partage.html"]) {
+      await p.goto(BASE + u); await attendre(500); await p.evaluate(() => scrollTo(0, 60)); await attendre(200);
+      vrai(await bande() === "none", tag + " " + u + " : une bande opaque couvre le haut de la page (en-tête caché)"); }
+    await p.goto(BASE + "magasin.html"); await attendre(1300);
+    let r = await p.evaluate(() => { const c = document.querySelector("#app>.cherche"), m = document.querySelector(".mesP"), cs = getComputedStyle(c);
+      return { bande: getComputedStyle(document.body, "::before").content, fond: cs.backgroundColor, ombre: cs.boxShadow, fondu: getComputedStyle(c, "::after").opacity,
+        haut: c.getBoundingClientRect().top, bas: m ? m.getBoundingClientRect().bottom : 0, refus: !!document.querySelector(".mesP .rp.refuse"), suivi: [...document.querySelectorAll(".mesP[open] .suivi")].map(x => x.getBoundingClientRect().bottom) }; });
+    vrai(r.bande === "none" && r.fond === "rgba(0, 0, 0, 0)" && r.ombre === "none" && r.fondu === "0", tag + " magasin en haut : bande, fond ou fondu visibles sans rien dessous " + JSON.stringify(r));
+    vrai(r.haut >= r.bas, tag + " : la recherche recouvre la carte des paniers " + JSON.stringify(r));
+    if (pan !== "aucun") vrai(r.refus, tag + " : pastille « refusé » absente");
+    if (pan === "ouvert") vrai(r.suivi.length === 1 && r.suivi[0] <= r.haut, tag + " : panier refusé caché ou coupé " + JSON.stringify(r));
+    await p.evaluate(() => scrollTo(0, 700)); await attendre(600);
+    r = await p.evaluate(() => { const c = document.querySelector("#app>.cherche"), t = document.querySelector("body>.top").getBoundingClientRect();
+      return { cl: document.documentElement.className, b: getComputedStyle(document.body, "::before").backgroundColor, bh: parseFloat(getComputedStyle(document.body, "::before").height), tb: t.bottom, fond: getComputedStyle(c).backgroundColor, fondu: getComputedStyle(c, "::after").opacity, img: getComputedStyle(c, "::after").backgroundImage }; });
+    vrai(/ec-colle/.test(r.cl) && r.b === "rgb(242, 244, 248)" && r.fond === r.b && parseFloat(r.fondu) > .95 && /rgb\(242, 244, 248\)/.test(r.img) && r.bh >= r.tb - 1, tag + " magasin défilé : recherche collée mal masquée " + JSON.stringify(r));
+    vrai(!errs.length, tag + " : " + errs.join(" | ")); await ctx.close(); }
+});
+
 test("Pages autonomes (28 nov.) : nouveau style pages-mc.css, s'ouvrent sans erreur en clair et en foncé", async b => {
   const PG = ["telecommande.html", "horaire.html", "confidentialite.html", "presentation.html", "404.html", "tests.html", "perf.html", "compat.html", "reseau.html", "sons.html", "ecran.html", "contact.html"];
   for (const clair of ["1", "0"]) {
@@ -1702,10 +1838,10 @@ test("Animations premium (aller et retour)", async b => {
   vrai(+(await p.evaluate(() => getComputedStyle(document.querySelector("#rows .mcg-cv")).scale)) < .99, "Appui long : la carte ne reste pas enfoncée");
   await p.mouse.move(c.x + 600, c.y - 300); await p.mouse.up(); await attendre(700);
   vrai(await p.evaluate(() => { const s = getComputedStyle(document.querySelector("#rows .mcg-cv")).scale; return s === "none" || +s === 1; }), "Appui long : la carte ne remonte pas");
-  /* Labo : grand titre qui rétrécit, nom de la page dans la barre seulement après le défilement */
+  /* Labo : grand titre qui rétrécit; 29 nov. : le nom de la page reste TOUJOURS dans la barre (barre du haut identique partout dès la 1re image, coquille.css) */
   await p.goto(BASE + "labo.html"); await attendre(2500);
   const bar = () => p.evaluate(() => { const a = document.querySelector(".mc-ariane"); return { gt: a.classList.contains("mp-gt-bar"), vu: a.classList.contains("mp-gt-vu"), op: +getComputedStyle(a.querySelector("b")).opacity }; });
-  let e = await bar(); vrai(e.gt && !e.vu && e.op < .1, "Labo, en haut : le nom paraît déjà dans la barre " + JSON.stringify(e));
+  let e = await bar(); vrai(e.gt && !e.vu && e.op > .9, "Labo, en haut : le nom de la page manque dans la barre " + JSON.stringify(e));
   await p.evaluate(() => scrollTo(0, 400)); await attendre(500); e = await bar(); vrai(e.vu && e.op > .9, "Labo, après défilement : nom absent de la barre " + JSON.stringify(e));
   vrai(await p.evaluate(() => /scale/.test(document.querySelector(".mp-gt").style.transform)), "Labo : le grand titre ne rétrécit pas");
   /* <details> : se referme en douceur (encore ouvert juste après le toucher, fermé ensuite); message du magasin qui repart en fondu */
@@ -1844,6 +1980,491 @@ test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu Plus an
   vrai(await vt(), "Magasin : pas de transition entre les pages au cellulaire");
   vrai(!/fixed/.test(await p.evaluate(() => getComputedStyle(document.body).backgroundAttachment)), "Magasin : fond « fixed » (redessiné à chaque image du défilement)");
   vrai(!errs.length, errs.join(" | ")); await c.close();
+});
+
+/* 29 nov. : « Horaire du groupe » (menu du compte) : ENSEIGNANTS CONNECTÉS SEULEMENT (Jeremy : « pour protéger l'horaire »).
+   Données chiffrées horaires/groupes.chiffre.json (outils/horaire-outlook.py, même format que les livres). Ici : petit horaire d'essai chiffré pour un compte d'essai. */
+test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, congé, filtre Mon horaire), rien en clair pour les autres", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), zlib = require("zlib"), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");
+  const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey);
+  const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(jwk.d, "base64url")));
+  const C = comptesEssai();
+  C.comptes["essai.prof"] = { nom: "Essai prof", pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
+  const c = (g, d, de, a, o) => Object.assign({ d, de, a }, o), G1 = "2608PLC1";
+  const H = { maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" }, "2508PLC1": { nom: "DEP 3" } },
+    profs: { jeremy: { nom: "Jérémy", couleur: "#2f7fe0" }, michel: { nom: "Michel", couleur: "#12a39a" }, sylvain: { nom: "Sylvain", couleur: "#e8664f" }, jeanrene: { nom: "Jean-René", couleur: "#d9961a" } },
+    horaire: { "2608PLC1": [
+      c(G1, "2026-10-12", "08:30", "16:00", { type: "conge", module: "Congé" }),
+      c(G1, "2026-11-23", "13:00", "16:20", { type: "cours", module: "Composantes électriques", code: "307 435", prof: null }),
+      c(G1, "2026-11-30", "08:30", "11:50", { type: "cours", module: "Santé sécurité", code: "254 992", local: "R-1024", prof: "sylvain" }),
+      c(G1, "2026-11-30", "13:00", "16:20", { type: "cours", module: "Composantes électriques", code: "307 435", prof: "jeremy" }),
+      c(G1, "2026-12-01", "08:30", "11:50", { type: "cours", module: "Matériaux équipements", local: "R-1024", prof: "michel" }),
+      c(G1, "2026-12-02", "17:00", "21:00", { type: "cours", module: "Soudage", code: "307 485", prof: "jeanrene", soir: true }),
+      c(G1, "2026-12-03", "13:00", "14:00", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }),
+      c(G1, "2026-12-03", "14:00", "16:00", { type: "plage", module: "Plage verte" }) ],
+      "2508PLC1": [ c("", "2026-11-30", "08:30", "11:50", { type: "cours", module: "Radiant", code: "307 565", prof: "michel", note: "SYLVAIN remise temps" }) ] } };
+  const cle = nc.randomBytes(32), eph = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const cible = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
+  const iv2 = nc.randomBytes(12), c2 = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: iv2 }, k, cle)), ep = new Uint8Array(await sub.exportKey("raw", eph.publicKey));
+  const iv3 = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, iv3), z = zlib.gzipSync(Buffer.from(JSON.stringify(H)));
+  const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
+  const ouvrir = async (w, h, qui, clair) => {
+    const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500 }, qui === "eleve" ? "2608egi1" : qui === "sans" ? "jeremy.raymond" : "");
+    p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text())) p.errs.push(m.text()); });
+    await p.context().addInitScript(() => localStorage.removeItem("hgProf"));
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(P), contentType: "application/json" }));
+    await p.goto(BASE + "index.html?jour=2026-11-30"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    if (qui === "eleve" || qui === "sans") { const id = qui === "eleve" ? "2608egi1" : "jeremy.raymond";
+      await p.evaluate(id => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id, priv: null }, "session"); t.oncomplete = ok; }; }), id);
+      await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session, null, { timeout: 15000 }); }
+    if (qui === "prof") { await p.evaluate(() => ACCES.connexion("essai.prof", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "essai.prof", null, { timeout: 15000 }); }
+    await p.evaluate(c => document.body.classList.toggle("clair", c), !!clair); await attendre(500);
+    return p; };
+  const texte = p => p.locator("#hgOv .hg-zone").innerText();
+  const CAP = process.env.CAPTURES;
+  /* ordinateur, TNI et iPad : grille de la semaine */
+  for (const [w, h, clair] of [[1280, 720, false], [1280, 720, true], [768, 1024, false]]) {
+    const tag = w + " px " + (clair ? "clair" : "foncé"), p = await ouvrir(w, h, "prof", clair);
+    await p.click("#compteBtn"); await attendre(300);
+    vrai(await p.locator('#accesMenu [data-a="horaire"]').isVisible(), tag + " : « Horaire du groupe » absent du menu du compte de l'enseignant");
+    await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(450);
+    vrai(!(await p.locator("#hgOv .hg-m").count()), tag + " : version cellulaire au lieu de la grille");
+    let t = await texte(p);
+    vrai(/Santé sécurité[\s\S]*Sylvain/.test(t) && /Soudage/.test(t) && /Plage verte/.test(t) && /Cette semaine/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : semaine du 30 nov. incomplète : " + t.slice(0, 200));
+    vrai(await p.evaluate(() => { const e = [...document.querySelectorAll("#hgOv .hg-c")].find(x => /Soudage/.test(x.textContent)); return !!e && getComputedStyle(e.closest(".hg-cel")).gridRowStart === "4"; }), tag + " : Soudage pas dans la rangée Soir");
+    vrai(await p.evaluate(() => { const e = [...document.querySelectorAll("#hgOv .hg-c.t-plage")][0]; return !!e && e.closest(".hg-cel").querySelectorAll(".hg-c").length === 2; }), tag + " : la plage verte ne partage pas la case PM du jeudi");
+    if (CAP && w === 768) await p.screenshot({ path: CAP + "/mobile-ipad-768.png" });
+    await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
+    vrai(/Non assigné/.test(await texte(p)) && await p.locator("#hgOv .hg-c.na").count() === 1, tag + " : « Non assigné » absent la semaine du 23 nov.");
+    for (let i = 0; i < 6; i++) { await p.click('#hgOv [data-dir="-1"]'); await attendre(350); }
+    vrai(await p.evaluate(() => [...document.querySelectorAll("#hgOv .hg-off")].some(x => /Congé/.test(x.textContent))), tag + " : congé du 12 oct. pas grisé");
+    await p.click('#hgOv .hg-ici'); await attendre(450); await p.click('#hgOv [data-vue="mois"]'); await attendre(500);
+    vrai(await p.locator("#hgOv .hg-md").count() >= 20 && /novembre 2026/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : vue Mois");
+    await p.click('#hgOv [data-jour="2026-12-02"]'); await attendre(500);
+    vrai(/Soudage/.test(await texte(p)), tag + " : toucher un jour du mois n'ouvre pas sa semaine");
+    await p.click('#hgOv [data-prof="michel"]'); await attendre(400);
+    const f = await p.evaluate(() => ({ pale: [...document.querySelectorAll("#hgOv .hg-c.pale")].map(x => x.querySelector("b").textContent), vif: [...document.querySelectorAll("#hgOv .hg-c:not(.pale)")].map(x => x.querySelector("b").textContent), op: getComputedStyle(document.querySelector("#hgOv .hg-c.pale")).opacity }));
+    vrai(f.pale.includes("Santé sécurité") && f.vif.includes("Matériaux équipements") && f.vif.includes("Radiant") && +f.op < .6, tag + " : filtre Michel (pâlit les autres, ajoute ses cours du DEP 3) " + JSON.stringify(f));
+    vrai(await p.evaluate(() => localStorage.hgProf === "michel"), tag + " : choix du filtre pas mémorisé");
+    await p.keyboard.press("Escape"); await attendre(400);
+    vrai(!(await p.locator("#hgOv").count()), tag + " : la fenêtre ne se ferme pas");
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  /* cellulaire : vraie vue mobile (bandeau des jours, cartes du jour, glisser, mois en points, fermer en tirant) */
+  for (const [w, h, clair] of [[360, 740, false], [390, 844, true], [430, 932, false]]) {
+    const tag = w + " px " + (clair ? "clair" : "foncé"), p = await ouvrir(w, h, "prof", clair), cap = n => CAP ? p.screenshot({ path: CAP + "/mobile-" + w + "-" + n + ".png" }) : null;
+    const lj = () => p.locator("#hgOv .hg-mliste").innerText();
+    const glisse = async dx => { const r = await p.locator("#hgOv .hg-mliste").boundingBox(), x = r.x + r.width / 2, y = r.y + Math.min(160, r.height / 2);
+      await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x + dx * i / 8, y); await p.mouse.up(); await attendre(600); };
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-m .hg-jour", { timeout: 10000 }); await attendre(600);
+    let t = await lj();
+    vrai(/Lundi 30 novembre/.test(t) && /Aujourd'hui/.test(t) && /Santé sécurité/.test(t) && /Sylvain/.test(t) && /8 h 30 – 11 h 50/.test(t), tag + " : n'ouvre pas sur aujourd'hui : " + t.slice(0, 160));
+    const z = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-box"), r = B.getBoundingClientRect();
+      const sc = [...B.querySelectorAll("*")].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(e => e.className);
+      const petits = [...B.querySelectorAll(".hg-mh button, .hg-strip button")].filter(x => x.getClientRects().length && x.getBoundingClientRect().height < 44).map(x => x.textContent.trim());
+      return { box: getComputedStyle(B).overflowY, sc, plein: r.height > innerHeight * .95 && r.width >= innerWidth - 1, petits, jours: document.querySelectorAll("#hgOv .hg-strip button").length, on: (document.querySelector("#hgOv .hg-strip button.on") || {}).dataset?.mj }; });
+    vrai(z.box === "hidden" && z.sc.every(c => /hg-mliste/.test(c)) && z.plein && !z.petits.length && z.jours === 5 && z.on === "2026-11-30", tag + " : plein écran, une seule zone qui défile, bandeau des 5 jours, cibles de 44 px " + JSON.stringify(z));
+    await cap("jour");
+    await p.click('#hgOv [data-mj="2026-12-02"]'); await attendre(600);
+    vrai(/Mercredi 2 décembre/.test(await lj()) && /Soudage[\s\S]*Jean-René/.test(await lj()) && /17 h – 21 h/.test(await lj()), tag + " : mercredi (cours du soir)");
+    await glisse(-160);
+    t = await lj(); vrai(/Jeudi 3 décembre/.test(t) && /Plage verte/.test(t) && /13 h – 14 h/.test(t), tag + " : glisser à gauche ne passe pas au jeudi : " + t.slice(0, 80));
+    await cap("jeudi");
+    await glisse(-160); await glisse(-160);
+    vrai(/Lundi 7 décembre/.test(await lj()) && await p.locator('#hgOv .hg-strip [data-mj="2026-12-07"].on').count() === 1 && /Semaine prochaine/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : glisser au bout de la semaine ne change pas de semaine");
+    await glisse(170);
+    vrai(/Vendredi 4 décembre/.test(await lj()), tag + " : glisser à droite ne revient pas au vendredi");
+    await p.click("#hgOv .hg-ici"); await attendre(600);
+    vrai(/Lundi 30 novembre/.test(await lj()), tag + " : « Aujourd'hui » ne revient pas au jour même");
+    await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
+    vrai(/Lundi 23 novembre/.test(await lj()) && await p.locator("#hgOv .hg-k.na").count() === 1 && /Non assigné/.test(await lj()), tag + " : « Non assigné » absent le 23 nov.");
+    for (let i = 0; i < 6; i++) { await p.click('#hgOv [data-dir="-1"]'); await attendre(350); }
+    vrai(/Lundi 12 octobre/.test(await lj()) && await p.locator("#hgOv .hg-koff").count() === 1 && await p.locator('#hgOv .hg-strip [data-mj="2026-10-12"].off').count() === 1, tag + " : congé du 12 oct. pas grisé");
+    await p.click("#hgOv .hg-ici"); await attendre(500); await p.click('#hgOv [data-vue="mois"]'); await attendre(600);
+    vrai(await p.locator("#hgOv .hg-mm .hg-md").count() >= 20 && await p.locator("#hgOv .hg-mm .hg-dot").count() > 5 && await p.locator("#hgOv .hg-strip").isHidden(), tag + " : vue Mois compacte (points)");
+    await cap("mois");
+    await p.click('#hgOv [data-jour="2026-12-02"]'); await attendre(600);
+    vrai(/Mercredi 2 décembre/.test(await lj()), tag + " : toucher un jour du mois n'ouvre pas ce jour");
+    await p.click("#hgOv .hg-ici"); await attendre(500); await p.click('#hgOv [data-prof="michel"]'); await attendre(400);
+    const f = await p.evaluate(() => ({ pale: [...document.querySelectorAll("#hgOv .hg-k.pale .hg-km")].map(x => x.textContent), vif: [...document.querySelectorAll("#hgOv .hg-k:not(.pale) .hg-km")].map(x => x.textContent) }));
+    vrai(f.pale.some(x => /Santé/.test(x)) && f.vif.some(x => /Radiant/.test(x)), tag + " : filtre Michel " + JSON.stringify(f));
+    await cap("michel");
+    const r = await p.locator("#hgOv .hg-poi").boundingBox();
+    await p.mouse.move(r.x + r.width / 2, r.y + 2); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(r.x + r.width / 2, r.y + 2 + i * 30); await p.mouse.up(); await attendre(500);
+    vrai(!(await p.locator("#hgOv").count()), tag + " : tirer la poignée vers le bas ne ferme pas");
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  /* élève (compte de groupe), visiteur et enseignant sans groupe (sans enveloppe) : aucune entrée; aucun horaire en clair servi par le site */
+  for (const qui of ["eleve", "visiteur", "sans"]) {
+    const p = await ouvrir(1280, 720, qui);
+    if (qui !== "visiteur") { await attendre(500); await p.click("#compteBtn"); await attendre(300); vrai(await p.locator("#accesMenu").isVisible(), qui + " : menu du compte pas ouvert"); }
+    vrai(!(await p.locator('[data-a="horaire"]').count()), qui + " : l'entrée « Horaire du groupe » est offerte");
+    vrai(await p.evaluate(async () => { try { await ACCES.lireProtege("horaires/groupes.chiffre.json"); return false; } catch(e){ return true; } }), qui + " : l'horaire se déchiffre sans enveloppe pour ce compte");
+    vrai(!p.errs.length, qui + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  const q = await page(b);
+  const pub = await q.evaluate(async () => { const r = {}; for (const u of ["horaires/groupes.chiffre.json", "horaire-groupes.json", "outils/horaire-outlook-29nov.txt"]) { try { const x = await fetch(u, { cache: "no-store" }); r[u] = x.ok ? await x.text() : ""; } catch(e){ r[u] = ""; } } return r; });
+  vrai(Object.values(pub).every(t => !/Système périmétrique|Mécanique tuyauterie|Beauchesne/.test(t)), "Horaire en clair servi publiquement : " + Object.keys(pub).filter(u => /Système|Mécanique/.test(pub[u])).join(", "));
+  await q.context().close();
+  /* Administration → Site : date de mise à jour et couleur de chaque enseignant (reglages.json → horaireCouleurs) */
+  const ad = await pageAdmin(b); await ad.onglet("site"); await attendre(1200);
+  vrai(await ad.locator("#asHor [data-hc]").count() === 4 && /Mis à jour le \d/.test(await ad.locator("#asHor").innerText()), "Administration : bloc « Horaire des groupes » incomplet");
+  if (process.env.CAPTURES) await ad.locator("#asHor").screenshot({ path: process.env.CAPTURES + "/horaire-admin.png" });
+  await ad.locator('#asHor [data-hc="michel"]').evaluate(i => { i.value = "#2266aa"; i.dispatchEvent(new Event("change")); }); await attendre(400);
+  vrai(await ad.locator("#hcRaz").count() === 1 && await ad.locator('#asHor [data-hc="michel"]').inputValue() === "#2266aa", "Administration : la couleur de Michel n'est pas gardée");
+  vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
+});
+
+/* ===== 29 nov. : ménage TNI (minuteries, images, Administration à la demande) et bogues avant la bêta ===== */
+async function pageSes(b, id, opt) {
+  const p = await page(b, opt || {}, id || "");
+  await p.goto(BASE + "robots.txt");
+  await p.evaluate(id => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); const st = t.objectStore("s"); if (id) st.put({ id, priv: null }, "session"); else st.delete("session"); t.oncomplete = ok; }; }), id || "");
+  return p;
+}
+const cacher = (p, h) => p.evaluate(h => { if (h) { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" }); } else { delete document.hidden; delete document.visibilityState; } document.dispatchEvent(new Event("visibilitychange")); }, h);
+
+test("Bibliothèque au repos : rien n'est réécrit sans cesse (boutons de retour, minuteries du tableau blanc)", async b => {
+  const p = await pageSes(b, "jeremy.raymond"); await p.goto(BASE + "index.html"); await attendre(3000);
+  const r = await p.evaluate(() => new Promise(ok => { let n = 0; const mo = new MutationObserver(l => { n += l.length; });
+    ["readerBack", "plClose", "actBack"].forEach(id => { const e = document.getElementById(id); if (e) mo.observe(e, { childList: true, subtree: true, characterData: true, attributes: true }); });
+    const t0 = window.__tsTours; setTimeout(() => { mo.disconnect(); ok({ n, tours: window.__tsTours - t0 }); }, 2500); }));
+  vrai(r.n === 0, "Les boutons « ‹ Bibliothèque » ont été réécrits " + r.n + " fois en 2,5 s au repos");
+  vrai(r.tours === 0, "Les minuteries de tableau-simple.js tournent sans tableau blanc ni livre (" + r.tours + ")");
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Tableau blanc : la palette d'objets est dessinée à sa première ouverture seulement", async b => {
+  const p = await page(b); await p.goto(BASE + "index.html");
+  await p.waitForFunction(() => typeof ouvrirTableauBlanc === "function" && typeof VIG_TB !== "undefined", null, { timeout: 15000 }); await attendre(500);
+  vrai(await p.evaluate(() => VIG_TB.length) > 50, "Les vignettes de la palette sont dessinées dès le chargement");
+  await p.evaluate(() => ouvrirTableauBlanc()); await p.waitForFunction(() => document.getElementById("reader")?.classList.contains("wbon"), null, { timeout: 15000 }); await attendre(600);
+  await p.evaluate(() => { RD.obj = true; refreshTools(); majObjUI(); }); await attendre(300);
+  const r = await p.evaluate(() => { const c = [...document.querySelectorAll("#objBar .cgrid canvas")]; const plein = c.filter(x => { const d = x.getContext("2d").getImageData(0, 0, x.width, x.height).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return true; return false; }).length; return { reste: VIG_TB.length, n: c.length, plein }; });
+  vrai(r.reste === 0 && r.plein > r.n * 0.8, "Palette mal dessinée à l'ouverture : " + JSON.stringify(r));
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Onglet caché : l'horloge de l'accueil s'arrête et reprend au retour", async b => {
+  const p = await page(b); await p.goto(BASE + "accueil.html"); await attendre(2500);
+  await cacher(p, true); const s0 = await p.locator("#v-s").textContent(); await attendre(2300);
+  vrai(await p.locator("#v-s").textContent() === s0, "L'horloge tourne encore quand l'onglet est caché");
+  await cacher(p, false); await attendre(200);
+  vrai(await p.locator("#v-s").textContent() !== s0, "L'horloge ne reprend pas au retour");
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Labo : les vignettes prennent les petites images (pas les couvertures pleine taille)", async b => {
+  const p = await pageSes(b, "jeremy.raymond"); const lourdes = [], manquantes = [];
+  p.on("response", r => { const u = r.url(); if (/img\/couvertures\/[^/]+\.jpg|img\/labo\/(incendie-immeuble|quiz\/electricite-couv|quiz\/multimetre-couv)\.jpg/.test(u) && !/petites/.test(u)) lourdes.push(u); if (r.status() === 404) manquantes.push(u); });
+  await p.goto(BASE + "labo.html"); await attendre(3500);
+  const n = await p.evaluate(() => [...document.querySelectorAll(".lbm-mini")].filter(i => i.complete && i.naturalWidth).length);
+  vrai(n > 5, "Les vignettes du Labo ne s'affichent pas (" + n + ")");
+  vrai(!lourdes.length, "Images pleine taille téléchargées pour des vignettes : " + lourdes.slice(0, 3).join(", "));
+  vrai(!manquantes.length, "Images manquantes : " + manquantes.slice(0, 3).join(", "));
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Administration chargée à la demande : rien pour un visiteur, tout à l'ouverture, dans le même ordre", async b => {
+  const v = await pageSes(b, ""); await v.goto(BASE + "index.html"); await attendre(2500);
+  vrai(await v.evaluate(() => !window.ADMIN_PLUS && !document.querySelector('link[href*="admin-coquille"]')), "Un visiteur télécharge l'Administration");
+  vrai(!v.errs.length, v.errs.join(" | ")); await v.context().close();
+  const p = await pageAdmin(b);
+  const r = await p.evaluate(() => { const L = [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute("href").split("?")[0]), i = L.indexOf("css/acces.css");
+    return { plus: !!window.ADMIN_PLUS, suivi: !!window.ADMIN_SUIVI, comptes: !!window.ADMIN_COMPTES, livres: !!window.ADMIN_SEC_LIVRES, atelier: !!window.SEC_ATELIER, branche: !!(window.ADMIN_PLUS && ADMIN_PLUS.__sa), suite: L.slice(i + 1, i + 7) }; });
+  vrai(r.plus && r.suivi && r.comptes && r.livres && r.atelier && r.branche, "Modules de l'Administration absents : " + JSON.stringify(r));
+  vrai(r.suite.join() === "css/admin-coquille.css,css/admin-sec-suivi.css,css/admin-sec-comptes.css,css/admin-sec-livres.css,css/admin-sec-atelier.css,css/admin-sec-magasin.css", "Feuilles de l'Administration pas au bon rang : " + r.suite.join());
+  vrai(await p.locator(".ad-app").count() === 1, "Le panneau ne s'ouvre pas");
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Défi+ : couvertures des livres trouvées (pas de 404 sous css/)", async b => {
+  const p = await page(b); const r404 = []; p.on("response", r => { if (r.status() === 404) r404.push(r.url()); });
+  await p.goto(BASE + "quiz.html"); await attendre(3500);
+  vrai(!r404.length, "Images introuvables : " + r404.slice(0, 3).join(", "));
+  vrai(await p.evaluate(() => [...document.querySelectorAll(".cq .im.livre")].some(e => /^https?:/.test((getComputedStyle(e).getPropertyValue("--u").match(/url\(['"]?([^'")]+)/) || [])[1] || ""))), "Les couvertures de livres n'ont pas d'adresse absolue");
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Présentation : aucune image manquante", async b => {
+  const p = await page(b); const r404 = []; p.on("response", r => { if (r.status() === 404) r404.push(r.url()); });
+  await p.goto(BASE + "presentation.html"); await attendre(2500);
+  vrai(!r404.length, "Images introuvables : " + r404.join(", ")); vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Pages d'essai hors connexion : page cachée, sans erreur JavaScript", async b => {
+  for (const pg of ["compat.html", "contact.html", "ecran.html", "perf.html", "sons.html", "tests.html", "reseau.html", "horaire.html"]) {
+    const p = await pageSes(b, ""); await p.goto(BASE + pg); await attendre(1800);
+    vrai(await p.locator("#gaOv").isVisible(), pg + " : l'avis « Réservé à l'administrateur » n'est pas affiché");
+    vrai(!p.errs.length, pg + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+});
+
+test("Changement de page au cellulaire (transition) : aucune erreur JavaScript", async b => {
+  const p = await pageSes(b, "jeremy.raymond", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await p.goto(BASE + "labo.html"); await attendre(1500);
+  for (const u of ["outils-atelier.html", "labo.html", "./"]) { await p.evaluate(u => { location.href = u; }, u); await attendre(1500); }
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+});
+
+test("Versions : js/qrcode.js a le même ?v= dans toutes les pages et dans sw.js", async b => {
+  const p = await page(b); await p.goto(BASE + "robots.txt");
+  const v = await p.evaluate(async () => { const S = new Set(); for (const u of ["index.html", "carte.html", "magasin.html", "passeport.html", "sw.js"]) { const t = await (await fetch(u)).text(); (t.match(/js\/qrcode\.js(\?v=\d+)?(?=["'])/g) || []).forEach(x => S.add(x)); } return [...S]; });
+  vrai(v.length === 1 && /\?v=/.test(v[0]), "Versions différentes : " + v.join(", ")); await p.context().close();
+});
+
+/* 29 nov. : dossier de l'élève en tableau de bord + rapport imprimable (js/dossier-eleve.js, css/dossier-eleve.css) */
+test("Dossier élève : tableau de bord et rapport imprimable", async b => {
+  const J = n => new Date(Date.now() - n * 864e5), jd = n => { const d = J(n); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const debut = (() => { const n = new Date(), x = (n.getFullYear() - 2026) * 12 + n.getMonth() - 7; return new Date(2026, 7 + Math.floor(Math.max(0, x) / 6) * 6, 1); })();
+  const avant = new Date(debut.getTime() - 40 * 864e5), av = avant.toISOString(), avd = av.slice(0, 10);
+  const ABS = [{ id: "a1", t: J(3).toISOString(), du: jd(3), au: jd(3), genre: "absence", part: "j", motif: 7, vu: true },
+    { id: "a2", t: J(10).toISOString(), du: jd(10), au: jd(10), genre: "retard", part: "j", heure: "9:35", motif: 8, vu: true },
+    { id: "a3", t: J(45).toISOString(), du: jd(45), au: jd(45), genre: "absence", part: "am", motif: 10, vu: true },
+    { id: "a4", t: av, du: avd, au: avd, genre: "absence", part: "j", motif: 6, vu: true }].filter(a => a.du >= debut.toISOString().slice(0, 10) || a.id === "a4");
+  const AVIS = [{ id: "v1", t: J(2).toISOString(), regle: 2, panier: "p1", vu: true, vus: 1 }, { id: "v2", t: J(40).toISOString(), regle: 4, panier: null, vu: false, vus: 0 }, { id: "v3", t: av, regle: 6, panier: null, vu: false, vus: 1 }];
+  const CMD = [{ id: "p1", t: J(2).toISOString(), etat: "remis", items: [{ nom: "Coude 90° 1/2 po", q: 2 }] }, { id: "p2", t: J(20).toISOString(), etat: "refuse", motif: "mauvais diamètre", items: [{ nom: "Té 3/4 po", q: 1 }] }, { id: "p3", t: av, etat: "remis", items: [{ nom: "Manchon 1/2 po", q: 4 }] }];
+  /* 29 nov. : manquements santé-sécurité signalés par un enseignant (sst_dossier, Centre de contrôle) */
+  const SS = [{ id: "s1", t: J(1).toISOString(), regle: 1, note: null, ens: "jeremy.raymond" }, { id: "s2", t: J(35).toISOString(), regle: 9, note: "Meuleuse sans protecteur", ens: "sylvain.gagne" }];
+  const dansSes = l => l.filter(x => new Date(x.t || x.du) >= debut), d30 = l => l.filter(x => new Date(x.t || x.du + "T12:00:00") >= J(30));
+  const attendu = { session: [dansSes(ABS).length, dansSes(AVIS).length, dansSes(CMD).length, dansSes(SS).length], "30": [d30(ABS).length, d30(AVIS).length, d30(CMD).length, d30(SS).length], tout: [ABS.length, AVIS.length, CMD.length, SS.length] };
+  const D = { el: { a: { p: "Kaleb", c: "41000", k: "K7Q9X2", g: "2608PLCA1", eq: 1 }, b: { p: "Noé", c: "41037", g: "2608PLCA1", eq: 2 } }, val: { "a|meuleuse": { d: 5, s: "x", m: 6, t: 5 } }, grp: { "2608PLCA1": { t: 1 } } };
+  for (const [vp, nom] of [[{ width: 1280, height: 720 }, "tni"], [{ width: 390, height: 844 }, "cell"]]) {
+    const p = await page(b, Object.assign({ viewport: vp, serviceWorkers: "block" }, nom === "cell" ? { isMobile: true, hasTouch: true } : {}), "jeremy.raymond");
+    const cons = []; p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) cons.push(m.text()); });
+    await p.context().addInitScript(d => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLCA1"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j")); localStorage.removeItem("dossierPeriode"); if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+    await p.route(/supabase\.co\/rest\/v1\/rpc\/(absence_prof_eleve|panier_eleve|panier_dossier_avis|panier_eleve_avis|sst_dossier)$/, r => { const f = r.request().url().split("/").pop();
+      r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(f === "absence_prof_eleve" ? ABS : f === "panier_eleve" ? CMD : f === "sst_dossier" ? SS : AVIS) }); });
+    await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+    await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => window.DOSSIER_EL && document.querySelector('[data-el="a"]'), null, { timeout: 15000 });
+    await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS; }, null, { timeout: 15000 }); await attendre(1500);   /* chef de groupe ou Administration : accès de l'élève et Modifier */
+    await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; document.querySelector('[data-el="a"]').click(); });
+    await p.waitForFunction(() => document.querySelector("#fiche.de[open] .de-frise li:not(.de-vide)"), null, { timeout: 10000 }); await attendre(1200);
+    const chif = () => p.evaluate(() => ["abs", "avis", "cmd", "sst"].map(k => +document.querySelector(`[data-tu="${k}"] [data-n]`).textContent.replace(/\D/g, "")));
+    for (const per of ["session", "30", "tout"]) {
+      if (per !== "session") { await p.click(`[data-per="${per}"]`); await attendre(1100); }
+      const c = await chif(); vrai(JSON.stringify(c) === JSON.stringify(attendu[per]), `Dossier (${nom}, ${per}) : tuiles ${c} au lieu de ${attendu[per]}`);
+      const fr = await p.evaluate(() => document.querySelectorAll(".de-frise li:not(.de-vide):not(.de-plus)").length);
+      vrai(fr === Math.min(8, attendu[per][0] + attendu[per][1] + attendu[per][3]), `Dossier (${nom}, ${per}) : frise ${fr} entrées`);
+      vrai(await p.evaluate(() => document.querySelectorAll(".de-frise li.ss").length) === Math.min(attendu[per][3], 8), `Dossier (${nom}, ${per}) : santé-sécurité absent de la frise`);
+    }
+    const g = await p.evaluate(() => ({ h: document.querySelector("#fiche h3").textContent, s: document.querySelector("#fiche .de-qui small").textContent, fo: document.querySelector('[data-tu="fo"]').textContent,
+      acces: !document.querySelector('[data-slot="acces"]').hidden, hist: !!document.querySelector("[data-imp]"), mod: !!document.querySelector("[data-mod]"), vus: document.querySelector('[data-tu="avis"] [data-s]').textContent,
+      motifs: document.querySelector(".de-motifs").textContent, deb: document.querySelector("#fiche .de-b").scrollWidth <= document.querySelector("#fiche .de-b").clientWidth + 1 }));
+    vrai(g.h === "Kaleb" && /2608PLCA1/.test(g.s) && /DEP \d/.test(g.s) && /41000/.test(g.s), "Dossier : en-tête " + JSON.stringify(g));
+    vrai(g.acces && g.mod && g.hist && /1/.test(g.fo), "Dossier : accès de l'élève, historique ou formations disparus " + JSON.stringify(g));
+    vrai(/1 vu · 2 non vus/.test(g.vus) && /Motivée selon le règlement/.test(g.motifs) && g.deb, "Dossier : vus/non vus, motifs ou débordement " + JSON.stringify(g));
+    await p.screenshot({ path: `/tmp/dossier-agent/dossier-${nom}-fonce.png` });
+    await p.click('[data-per="session"]'); await attendre(300);
+    await p.evaluate(() => { const t = document.querySelector(".mc-theme"); if (t) t.click(); }); await attendre(700);
+    await p.screenshot({ path: `/tmp/dossier-agent/dossier-${nom}-clair.png` });
+    if (nom === "cell") { await p.evaluate(() => document.querySelector("#fiche .de-b").scrollTop = 600); await attendre(400); await p.screenshot({ path: `/tmp/dossier-agent/dossier-cell-clair-bas.png` }); }
+    /* rapport : rien n'est envoyé, seul le rapport s'imprime */
+    await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; });
+    await p.click("[data-rap]"); await attendre(400);
+    vrai(await p.isVisible(".de-imp [data-go]"), "Rapport : options absentes");
+    const req = []; p.on("request", r => req.push(r.url()));
+    await p.click(".de-imp [data-go]"); await attendre(400);
+    await p.emulateMedia({ media: "print" }); await attendre(300);
+    const r = await p.evaluate(() => { const R = document.getElementById("mpRapport"), vis = el => !!el && getComputedStyle(el).display !== "none" && el.getClientRects().length > 0;
+      return { imp: window.__imp, rap: vis(R), fiche: vis(document.getElementById("fiche")), main: vis(document.querySelector("main")), autres: [...document.body.children].filter(x => x !== R && vis(x)).map(x => x.tagName + "#" + x.id),
+        t: R.textContent, tabs: [...R.querySelectorAll(".rp-tab")].map(t => t.tBodies[0].rows.length), h2: [...R.querySelectorAll("h2")].map(h => h.textContent), sig: R.querySelectorAll(".rp-sig span").length }; });
+    vrai(r.imp === 1 && r.rap && !r.fiche && !r.main && !r.autres.length, "Rapport : autre chose que le rapport s'imprime " + JSON.stringify(r).slice(0, 300));
+    vrai(/Rapport de l'élève/.test(r.t) && /Kaleb/.test(r.t) && /41000/.test(r.t) && /2608PLCA1/.test(r.t) && /Document confidentiel — usage pédagogique/.test(r.t) && /Imprimé le/.test(r.t) && /Cette session/.test(r.t), "Rapport : contenu " + r.t.slice(0, 200));
+    vrai(/Manquements santé-sécurité signalés/.test(r.t) && /Lunettes de sécurité/.test(r.t) && /J[ée]r[ée]my/.test(r.t) && !/Raymond/.test(r.t), "Rapport : section santé-sécurité (prénom de l'enseignant seulement) " + r.t.slice(-400));
+    vrai(JSON.stringify(r.tabs) === JSON.stringify([attendu.session[0], attendu.session[1], attendu.session[3]]) && r.sig === 4 && /Commande du/.test(r.t) && /Total/.test(r.t), "Rapport : tableaux " + JSON.stringify(r.tabs));
+    vrai(!req.length, "Rapport : requêtes réseau pendant l'impression " + req.join(", "));
+    if (nom === "tni") { await p.pdf({ path: "/tmp/dossier-agent/rapport.pdf", format: "Letter", printBackground: true }); }
+    await p.emulateMedia({ media: "screen" }); await p.evaluate(() => dispatchEvent(new Event("afterprint")));
+    await p.uncheck('[data-incl="a"]'); await p.click(".de-imp [data-go]"); await attendre(300);
+    const h2 = await p.evaluate(() => [...document.querySelectorAll("#mpRapport h2")].map(h => h.textContent));
+    vrai(h2.length === 2 && /contrevenance/.test(h2[0]) && /santé-sécurité/.test(h2[1]), "Rapport : l'option « Absences » ne retire pas les absences " + h2);
+    vrai(!p.errs.length && !cons.length, nom + " : " + p.errs.concat(cons).join(" | "));
+    await p.context().close();
+  }
+});
+
+/* 29 nov. (Jeremy : « l'onglet Raccords sortis est laid et pas à jour; on veut imprimer un rapport ») : tableau de bord (js/admin-sec-sorties.js), rapport Lettre */
+test("Administration : Raccords sortis (tableau de bord et rapport)", async b => {
+  const p = await pageAdmin(b), cons = [];
+  p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|net::ERR|supabase/i.test(m.text())) cons.push(m.text()); });
+  const auj = await p.evaluate(() => { const d = new Date(); return [d.getFullYear(), d.getMonth(), d.getDate(), d.getDay()]; });
+  const jr = k => { const d = new Date(auj[0], auj[1], auj[2] - k, 12); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const CAT = JSON.parse(require("fs").readFileSync(__dirname + "/../../magasin-catalogue.json", "utf8")).raccords.filter(a => a.img).slice(0, 12);
+  const S = [];   /* table magasin_sorties fictive : { jour, panier, groupe, n, nom, q } — aucun code ni prénom */
+  for (let k = 0; k < 45; k++) for (let c = 0; c < (k % 3) + 1; c++) { const pa = "p" + k + "-" + c; for (let i = 0; i < 3; i++) { const a = CAT[(k * 3 + c + i * 5) % CAT.length]; S.push({ jour: jr(k), panier: pa, groupe: k % 2 ? "2608PLCA1" : "2602PLCA2", n: a.n, nom: a.nom, q: 1 + ((k + i) % 4) }); } }
+  const dans = (a) => S.filter(x => x.jour >= a.p_depuis && x.jour <= (a.p_jusqua || jr(0)) && (!a.p_groupe || x.groupe === a.p_groupe));
+  const stats = a => { const M = new Map(); dans(a).forEach(x => { const r = M.get(x.n) || { n: x.n, nom: x.nom, q: 0, P: new Set() }; r.q += x.q; r.P.add(x.panier); M.set(x.n, r); }); return [...M.values()].map(r => ({ n: r.n, nom: r.nom, q: r.q, fois: r.P.size })).sort((a, b) => b.q - a.q); };
+  const resume = a => { const L = dans(a), J = new Map(); L.forEach(x => { const r = J.get(x.jour) || { j: x.jour, q: 0, P: new Set() }; r.q += x.q; r.P.add(x.panier); J.set(x.jour, r); });
+    return { q: L.reduce((s, x) => s + x.q, 0), c: new Set(L.map(x => x.panier)).size, art: new Set(L.map(x => x.n)).size, jours: [...J.values()].map(r => ({ j: r.j, q: r.q, c: r.P.size })) }; };
+  const req = []; let suivre = false;
+  p.on("request", r => { if (suivre && ["fetch", "xhr"].includes(r.resourceType()) && !/\/livres\//.test(r.url())) req.push(r.url()); });   /* page.pdf charge les images « lazy » du reste de la page et les livres se téléchargent d'avance : pas des requêtes du rapport */
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(panier_stats|panier_sorties_resume|panier_stats_groupes)$/, r => { const f = r.request().url().split("/").pop(), a = JSON.parse(r.request().postData() || "{}");
+    const body = f === "panier_stats" ? stats(a) : f === "panier_sorties_resume" ? resume(a) : [{ groupe: "2602PLCA2", commandes: 9 }, { groupe: "2608PLCA1", commandes: 9 }];
+    r.fulfill({ body: JSON.stringify(body), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+  const chiffre = async id => +((await p.locator(id).innerText()).replace(/\D/g, ""));
+  const lundi = (auj[3] + 6) % 7, sem = resume({ p_depuis: jr(lundi) }), mois = resume({ p_depuis: jr(auj[2] - 1) });
+  for (const clair of [false, true]) {
+    await p.evaluate(c => document.body.classList.toggle("clair", c), clair);
+    await p.onglet("magasin"); await p.click('.mg-carte[data-mgo="sort"]'); await attendre(2200);
+    vrai(await p.evaluate(() => document.querySelector('.acces-pane[data-pane="mgsort"]:not([hidden]) .sr-vue') && !document.querySelector(".ad-tiroir")), "Raccords sortis : la carte n'ouvre pas l'onglet dans le panneau");
+    vrai(await chiffre("#srQ") === sem.q && await chiffre("#srC") === sem.c && await chiffre("#srA") === sem.art, "Cette semaine : chiffres faux (" + [await chiffre("#srQ"), await chiffre("#srC"), await chiffre("#srA")] + " au lieu de " + [sem.q, sem.c, sem.art] + ")");
+    const g = [await p.locator("#srBars .su-b").count(), await p.locator("#srL .sr-r").count(), await p.locator("#srL .sr-ph img, #srL .sr-ph .sr-pv").count()];
+    vrai(g[0] >= 1 && g[1] === Math.min(8, stats({ p_depuis: jr(lundi) }).length) && g[2] === g[1], "Cette semaine : graphique, top ou vignettes absents (" + g + ")");
+    await p.screenshot({ path: "/tmp/sorties-agent/onglet-" + (clair ? "clair" : "fonce") + ".png" });
+  }
+  /* filtre de période, recherche */
+  await p.click('[data-srp="mois"]'); await attendre(2000);
+  vrai(await chiffre("#srQ") === mois.q && await chiffre("#srC") === mois.c, "Ce mois : chiffres faux (" + await chiffre("#srQ") + " au lieu de " + mois.q + ")");
+  const Lm = stats({ p_depuis: jr(auj[2] - 1) }), mot = Lm[Lm.length - 1].nom.split(/\s+/)[0];
+  await p.fill("#srQr", mot.toLowerCase()); await attendre(300);
+  const att = Lm.filter(r => r.nom.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(mot.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""))).length;
+  vrai(await p.locator("#srL .sr-r").count() === att, "Recherche « " + mot + " » : " + await p.locator("#srL .sr-r").count() + " lignes au lieu de " + att);
+  await p.fill("#srQr", ""); await attendre(200);
+  /* une nouvelle remise au comptoir : visible au retour dans l'onglet */
+  S.push({ jour: jr(0), panier: "nouveau", groupe: "2608PLCA1", n: CAT[0].n, nom: CAT[0].nom, q: 7 });
+  await p.onglet("magasin"); await p.onglet("mgsort"); await attendre(2000);
+  vrai(await chiffre("#srQ") === mois.q + 7 && await chiffre("#srC") === mois.c + 1, "Nouvelle remise : l'onglet n'est pas à jour (" + await chiffre("#srQ") + " au lieu de " + (mois.q + 7) + ")");
+  await p.screenshot({ path: "/tmp/sorties-agent/onglet-mois.png" }); await p.locator(".sr-liste").scrollIntoViewIfNeeded(); await attendre(1200); await p.screenshot({ path: "/tmp/sorties-agent/onglet-liste.png" });
+  /* impression : seul le rapport, tableau complet, aucune requête */
+  await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; });
+  await p.click("#srImp"); await attendre(400); suivre = true;
+  await p.emulateMedia({ media: "print" }); await attendre(300);
+  const r = await p.evaluate(() => { const R = document.getElementById("srRapport"); return { imp: window.__imp, vu: getComputedStyle(R).display !== "none", autres: [...document.body.children].filter(e => e !== R && getComputedStyle(e).display !== "none").map(e => e.id || e.className || e.tagName),
+    lignes: R.querySelectorAll(".sr-it:not(.sr-icat) tbody tr").length, t: R.innerText, svg: !!R.querySelector("svg.sr-isvg rect"), logos: [...R.querySelectorAll("img")].filter(i => i.complete && i.naturalWidth).length }; });
+  vrai(r.imp === 1 && r.vu && !r.autres.length, "Impression : rapport pas seul (" + r.autres.join(",") + ")");
+  const nL = stats({ p_depuis: jr(auj[2] - 1) }).length;
+  vrai(r.lignes === nL && r.svg && r.logos === 2, "Rapport : tableau, graphique ou logos incomplets (" + r.lignes + "/" + nL + ", logos " + r.logos + ")");
+  vrai(/Rapport des raccords sortis/.test(r.t) && /Imprimé le/.test(r.t) && /Ce mois/.test(r.t) && /Total/.test(r.t) && r.t.includes(String(mois.q + 7).replace(/\B(?=(\d{3})+(?!\d))/g, " ")), "Rapport : contenu " + r.t.slice(0, 200));
+  vrai(!/\b\d{5}\b/.test(r.t.replace(/\d{4}-\d{2}-\d{2}/g, "")), "Rapport : un nombre de 5 chiffres (code d'élève ?) apparaît");
+  require("fs").mkdirSync("/tmp/sorties-agent", { recursive: true }); await p.pdf({ path: "/tmp/sorties-agent/rapport.pdf", format: "Letter", printBackground: true });
+  vrai(!req.length, "Impression : requêtes pendant l'impression " + req.join(", "));
+  suivre = false; await p.emulateMedia({ media: "screen" });
+  vrai(!p.errs.length && !cons.length, p.errs.concat(cons).join(" | "));
+  await p.context().close();
+});
+
+/* 29 nov. (Jeremy : « le raccourci Commandes devient leur centre de contrôle »; « l'élève reçoit un rappel ET c'est ajouté au dossier ») */
+test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucun prénom envoyé)", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), zlib = require("zlib"), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");
+  const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey);
+  const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(jwk.d, "base64url")));
+  const C = comptesEssai();
+  C.comptes["essai.prof"] = { nom: "Essai prof", pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
+  const H = { maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" } }, profs: { jeremy: { nom: "Jérémy", couleur: "#2f7fe0" }, sylvain: { nom: "Sylvain", couleur: "#e8664f" } },
+    horaire: { "2608PLC1": [{ d: "2026-11-30", de: "08:30", a: "11:50", type: "cours", module: "Santé sécurité", code: "254 992", local: "R-1024", prof: "sylvain" }, { d: "2026-11-30", de: "13:00", a: "16:20", type: "cours", module: "Composantes électriques", prof: "jeremy" }] } };
+  const cle = nc.randomBytes(32), eph = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const cible = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
+  const iv2 = nc.randomBytes(12), c2 = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: iv2 }, k, cle)), ep = new Uint8Array(await sub.exportKey("raw", eph.publicKey));
+  const iv3 = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, iv3), z = zlib.gzipSync(Buffer.from(JSON.stringify(H)));
+  const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
+  const D = { el: { a: { p: "Alexis Tremblay", c: "41000", k: "K7Q9X2", g: "2608PLC1" }, b: { p: "Noé Gagnon", c: "41037", k: "ABCD12", g: "2608PLC1" } } };
+  const CAP = "/tmp/cc-agent"; require("fs").mkdirSync(CAP, { recursive: true });
+  const ouvrir = async (w, h, fonce, avecEnv) => {
+    const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500, colorScheme: fonce ? "dark" : "light" }, "");
+    p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text())) p.errs.push(m.text()); });
+    p.sst = []; p.corps = [];
+    await p.context().addInitScript(([d, f]) => { localStorage.passeportOutils = d; localStorage.accueilClair = f ? "0" : "1"; sessionStorage.removeItem("ccOnglet"); }, [JSON.stringify(D), fonce]);
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(avecEnv ? P : Object.assign({}, P, { cles: {} })), contentType: "application/json" }));
+    await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); p.corps.push(f + " " + (r.request().postData() || ""));
+      let o = [];
+      if (f === "panier_prof_regler") o = true;
+      else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
+      else if (f === "sst_signaler") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: a.p_regle === 9 }; }
+      r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+    await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    await p.evaluate(() => ACCES.connexion("essai.prof", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "essai.prof", null, { timeout: 15000 });
+    await p.evaluate(() => { localStorage.dernierId = "essai.prof"; localStorage.setItem("magJeton|essai.prof", JSON.stringify("j")); });
+    await p.goto(BASE + "magasin.html?mode=prof&jour=2026-11-30"); await p.waitForSelector("#ccBar", { timeout: 15000 }); await attendre(1500);
+    return p; };
+  const pastille = p => p.evaluate(() => { const b = document.querySelector("#ccBar [aria-current]"), x = document.querySelector("#ccBar .cc-pill"); const a = b.getBoundingClientRect(), c = x.getBoundingClientRect(); return Math.abs(a.left - c.left) < 3 && Math.abs(a.width - c.width) < 3 ? b.dataset.cc : "decalee"; });
+  for (const [w, h, fonce] of [[390, 844, false], [390, 844, true], [1280, 720, false], [1280, 720, true]]) {
+    const tag = w + " px " + (fonce ? "foncé" : "clair"), p = await ouvrir(w, h, fonce, true);
+    const e = await p.evaluate(() => ({ t: document.querySelector("#tTitre").textContent, dt: document.title, n: [...document.querySelectorAll("#ccBar [data-cc]")].filter(x => !x.hidden).map(x => x.textContent), app: document.querySelector("#app").innerText, man: document.querySelector('link[rel="manifest"]').href }));
+    vrai(e.t === "Centre de contrôle" && e.dt === "Centre de contrôle" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
+    vrai(e.n.join(",") === "Commandes,Horaire,Signaler", tag + " : onglets " + e.n);
+    vrai(/Commandes à approuver/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
+    vrai(await pastille(p) === "cmd", tag + " : pastille pas sous Commandes");
+    await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-commandes.png` });
+    /* Horaire */
+    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-box", { timeout: 10000 }); await attendre(700);
+    vrai(await pastille(p) === "hor" && await p.isHidden("#app"), tag + " : Horaire pas affiché ou pastille");
+    const hz = await p.evaluate(() => ({ t: document.querySelector("#ccHor").innerText, m: !!document.querySelector("#ccHor .hg-m"), x: !!document.querySelector("#ccHor .hg-x") && getComputedStyle(document.querySelector("#ccHor .hg-x")).display !== "none",
+      defile: [...document.querySelectorAll("#ccHor *")].some(el => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2), fixe: getComputedStyle(document.getElementById("hgOv")).position }));
+    vrai(/Santé sécurité/.test(hz.t) && /Sylvain/.test(hz.t) && hz.m === (w < 500) && !hz.x && hz.fixe === "static", tag + " : horaire intégré " + JSON.stringify(hz).slice(0, 300));
+    vrai(!hz.defile, tag + " : une zone défile dans l'horaire (la page doit défiler)");
+    await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-horaire.png` });
+    /* Signaler par la liste du dossier */
+    await p.click('#ccBar [data-cc="sig"]'); await p.waitForSelector("#ccNoms .cc-nom", { timeout: 10000 }); await attendre(500);
+    vrai(await pastille(p) === "sig", tag + " : pastille pas sous Signaler");
+    vrai(await p.locator("#ccSig [data-r]").count() === 9 && await p.isDisabled("#ccGo"), tag + " : 9 manquements ou bouton actif sans choix");
+    vrai(!(await p.locator("#ccSig button", { hasText: /^Rappel$/ }).count()), tag + " : bouton « Rappel » sans archive encore là");
+    await p.click('#ccNoms .cc-nom[data-c="41000"]'); await p.click('#ccSig [data-r="1"]'); await attendre(300);
+    if (w === 390 && !fonce) await p.screenshot({ path: `${CAP}/cc-390-clair-signaler.png`, fullPage: true });
+    await p.click("#ccGo"); await attendre(800);
+    const t1 = await p.evaluate(() => [...document.querySelectorAll(".toast")].map(x => x.textContent).join(" "));
+    vrai(p.sst.length === 1 && p.sst[0].p_code === "41000" && p.sst[0].p_regle === 1 && p.sst[0].p_groupe === "2608PLC1" && !("p_dossier" in p.sst[0]), tag + " : appel sst_signaler " + JSON.stringify(p.sst));
+    vrai(/Ajouté au dossier\. L'élève n'a pas activé les notifications\./.test(t1), tag + " : message sans notifications « " + t1 + " »");
+    /* Signaler par la carte (lecteur de codes-barres), « Autre » exige une note */
+    await p.fill("#ccCode", "MP-41037-ABCD12"); await attendre(300);
+    vrai(/Noé/.test(await p.textContent("#ccEl")), tag + " : carte scannée pas reconnue");
+    await p.click('#ccSig [data-r="9"]'); await attendre(200);
+    vrai(await p.isDisabled("#ccGo") && /aucun détail de santé ni aucun nom/i.test(await p.textContent("#ccSig .cc-note")), tag + " : « Autre » sans note accepté ou avertissement absent");
+    await p.fill("#ccNote", "Meuleuse sans protecteur"); await p.click("#ccGo"); await attendre(800);
+    const t2 = await p.evaluate(() => [...document.querySelectorAll(".toast")].map(x => x.textContent).join(" "));
+    vrai(p.sst.length === 2 && p.sst[1].p_code === "41037" && p.sst[1].p_regle === 9 && p.sst[1].p_note === "Meuleuse sans protecteur" && /Rappel envoyé/.test(t2), tag + " : 2e signalement " + JSON.stringify(p.sst[1]) + " " + t2);
+    vrai(!p.corps.some(x => /Alexis|Tremblay|No[ée]\b|Gagnon/.test(x)), tag + " : un prénom est envoyé au serveur : " + p.corps.filter(x => /Alexis|Tremblay|No[ée]|Gagnon/.test(x)).join(" | ").slice(0, 200));
+    await p.click('#ccBar [data-cc="cmd"]'); await attendre(500);
+    vrai(await pastille(p) === "cmd" && await p.isVisible("#app") && /Commandes à approuver/.test(await p.textContent("#app")), tag + " : retour à Commandes");
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | "));
+    await p.context().close();
+  }
+  /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
+  const q = await ouvrir(390, 844, false, false); await attendre(500);
+  vrai(await q.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').hidden) && await q.isVisible('#ccBar [data-cc="sig"]'), "Sans enveloppe : l'onglet Horaire paraît");
+  vrai(!q.errs.length, q.errs.join(" | ")); await q.context().close();
+});
+
+/* 29 nov. (Jeremy : « il me bloque pour effacer un groupe » : groupe 2608 de 4 élèves, sans fiche dans D.grp) */
+test("Gestion d'atelier : effacer un groupe qui n'existe que par ses élèves (sans fiche de groupe)", async b => {
+  const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLC1" }, b: { p: "Léa", c: "41037", g: "2608PLC1" }, z: { p: "Zoé", c: "41074", g: "2606PLC1" } },
+    val: {}, grp: { "2606PLC1": { t: 1 } } };
+  const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(d => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLC1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => { const f = document.getElementById("fFo"); return f && f.contentWindow && f.contentWindow.PASS && f.contentWindow.PASS.effacer && [...document.querySelectorAll("#peG option")].some(o => o.value === "2608PLC1"); }, null, { timeout: 15000 });
+  await p.evaluate(() => { const s = document.getElementById("peG"); s.value = "2608PLC1"; s.dispatchEvent(new Event("change")); });
+  await p.evaluate(() => { const m = document.getElementById("mEff"); m.click(); m.click(); });
+  await p.waitForFunction(() => ![...document.querySelectorAll("#peG option")].some(o => o.value === "2608PLC1"), null, { timeout: 6000 }).catch(() => {});
+  const r = await p.evaluate(() => ({ opts: [...document.querySelectorAll("#peG option")].map(o => o.value), toast: (document.querySelector(".ga-toast") || {}).textContent || "" }));
+  vrai(!r.opts.includes("2608PLC1"), "Le groupe 2608PLC1 n'a pas été effacé : " + JSON.stringify(r));
+  vrai(r.opts.includes("2606PLC1"), "Un autre groupe a été effacé : " + JSON.stringify(r));
+  vrai(!/Impossible/.test(r.toast), "Message de blocage : " + r.toast);
+});
+
+/* 29 nov. (capture de Jeremy : pastille des filtres plus courte que « DEP 5333 · Plomberie », bout droit détaché) */
+test("Bibliothèque : la pastille des filtres suit la largeur du bouton quand la police ou la taille change", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; localStorage.removeItem("filtreProg"); });
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.reload(); await p.waitForFunction(() => document.querySelectorAll("#filtres [data-seg]").length > 2, null, { timeout: 15000 });
+  await p.waitForFunction(() => { const x = document.querySelectorAll("#filtres [data-seg]")[2]; return x && x.offsetWidth > 0; }, null, { timeout: 15000 });
+  await (await p.$$("#filtres [data-seg]"))[2].click(); await attendre(900);
+  await p.addStyleTag({ content: "#filtres [data-seg]{font-size:19px!important;letter-spacing:.04em}" }); await attendre(900);
+  const r = await p.evaluate(() => { const s = document.querySelector("#filtres .mc-sp"), bt = document.querySelector("#filtres .sur"), a = s.getBoundingClientRect(), q = bt.getBoundingClientRect(), f = getComputedStyle(s, "::after"), w = parseFloat(getComputedStyle(s).getPropertyValue("--pl-d")) + parseFloat(getComputedStyle(s).getPropertyValue("--pl-h"));
+    return { g: Math.round(a.left - q.left), w: Math.round(w), bw: Math.round(q.width) }; });
+  vrai(Math.abs(r.g) <= 1 && Math.abs(r.w - r.bw) <= 1, "Pastille décalée : " + JSON.stringify(r));
 });
 
 (async () => {

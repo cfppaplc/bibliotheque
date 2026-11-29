@@ -172,7 +172,7 @@ body.presseJ #joueur::after{content:"";position:fixed;inset:0;pointer-events:non
 #man .mt{font-size:15px;color:#9AA3B5}#man .mc{font-size:26px;font-weight:800;line-height:1.25}
 #man .ma{background:rgba(235,106,34,.14);border:1px solid rgba(235,106,34,.4);border-radius:12px;padding:10px 12px;font-size:16px}#man .ma:empty{display:none}
 #man{overflow-y:auto;padding-bottom:calc(30vh + 20px)}
-#man .mrow{display:flex;gap:10px;align-items:center}#man .mvol{flex:1.2;text-align:center;font-weight:700;color:#C9CFDB;font-size:15px}#man #mVm,#man #mVp{flex:0 0 64px;font-size:28px}#man .mrow .m2{flex:1}#man .mtmp{font-size:28px;font-weight:800;min-width:76px;color:#F28A3C}
+#man .mvol{flex:1.2;text-align:center;font-weight:700;color:#C9CFDB;font-size:15px}#man #mVm,#man #mVp{flex:0 0 64px;font-size:28px}#man .mtmp{font-size:28px;font-weight:800;min-width:76px;color:#F28A3C}
 #man .m2.on{background:#1E8A55}#man .m2:disabled{opacity:.4}#man .mfin{background:transparent;border:1px solid #3A4358;color:#9AA3B5;min-height:48px;font-size:15px}
 #man .mlist{background:#161d2c;border-radius:14px;padding:10px 12px}#man .mlist summary{font-weight:700;font-size:17px;cursor:pointer}
 #man .mj{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #232c40;font-size:16px}#man .mj b{width:26px;color:#9AA3B5}#man .mj .mn{flex:1;min-width:0}#man .mj small{display:block;font-size:13px;color:#9AA3B5}#man .mj small.ok{color:#7CF0A8}#man .mj small.ko{color:#FF9A90}
@@ -320,7 +320,6 @@ body.bord{--acc:#EB6A22;--fond:#F3F1EC}html.sombre body.bord{--acc:#EB6A22}
 .conf{position:fixed;width:.7vw;height:1.1vw;border-radius:.15vw;z-index:49;pointer-events:none;animation:confV 1.6s cubic-bezier(.2,.7,.4,1) forwards}
 @keyframes confV{0%{transform:translate(0,0) rotate(0)}60%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 30vh)) rotate(var(--r));opacity:0}}
 
-
 /* Couleurs des choix (7 nov., « c'est mêlant ») : sarcelle, violet, orange, rose — lettre colorée + liséré, cartes foncées (pas de blocs pleins ni de formes) */
 .k0{--lc:#14A3A3}.k1{--lc:#8B6CE0}.k2{--lc:#E0892B}.k3{--lc:#D9488A}
 i.let,.ch4 button i{background:var(--lc,var(--acc))!important;color:#fff!important}
@@ -333,7 +332,7 @@ i.let,.ch4 button i{background:var(--lc,var(--acc))!important;color:#fff!importa
 .lbl{display:block;font-size:12px;font-weight:800;color:var(--gris);text-transform:uppercase;letter-spacing:.04em;margin:10px 0 4px}
 .regD{margin:14px 0;border:1px solid var(--ligne);border-radius:12px;padding:0 14px;background:#FBFAF7}.regD summary{cursor:pointer;padding:14px 0;font-weight:800;list-style:none}.regD summary::before{content:"▸ ";color:var(--acc)}.regD[open] summary::before{content:"▾ "}.regD summary span{display:block;font-weight:500;font-size:13px;color:var(--gris);margin-top:2px}
 /* ---- Types de questions (7 nov.) ---- */
-.k4{--lc:#5B8DEF}.k5{--lc:#9AA34A}
+.k5{--lc:#9AA34A}
 .ech>div.k4,.ech>div.k5,.eord>div{box-shadow:inset .45vw 0 0 var(--lc);background:color-mix(in srgb,var(--lc) 14%,#262A31)!important}
 .ch4 button.k4,.ch4 button.k5{border-color:color-mix(in srgb,var(--lc) 65%,transparent)!important;background:color-mix(in srgb,var(--lc) 22%,rgba(0,0,0,.25))!important;box-shadow:inset 6px 0 0 var(--lc)}
 .ch4 button:disabled{cursor:default}.ch4.multi button:not(.choisi){opacity:.8}.ch4.multi button.choisi i{background:#fff!important;color:#24211E!important}.ch4.multi button.choisi,.ch4.ordre button.choisi{border-color:#fff!important;box-shadow:inset 6px 0 0 var(--lc),0 0 0 2px #fff}
@@ -418,7 +417,6 @@ html.sombre body.bord :is(.qe,.regD,#modes .regRap){background:#17171b}
 html.sombre body.bord :is(.ch4 button,.qe .k0,.qe .k1,.qe .k2,.qe .k3){border-color:#3a3a40}
 html.sombre body.bord .tbar a{color:#a99ff0}
 .wrap>.mp-tete{--mp-haut:14px}
-
 
 /* transitions (8 nov.) */
 @keyframes fenFond{from{opacity:0}to{opacity:1}}

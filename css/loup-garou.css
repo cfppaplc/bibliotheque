@@ -170,12 +170,6 @@ body.nuit .ciel-j,body.jour .ciel-n{opacity:0}
 .j-opt{background:var(--carte)}
 .j-res{font-family:Georgia,"Times New Roman",serif}
 
-.lg-vifs{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0;font-size:17px}
-.lg-vifs h4{width:100%;margin:0;font-size:15px;color:var(--doux);text-transform:uppercase;letter-spacing:.06em}
-.lg-vifs span{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:8px 14px}
-.lg-vifs b{color:var(--acc);margin-right:4px}
-.lg-vifs em{font-style:normal;color:var(--doux);margin-left:6px}
-.lg-bots{margin-top:12px;font-size:14px}
 .lg-village small{font-weight:500;color:var(--doux)}
 
 /* maire, maître du jeu */
@@ -301,7 +295,7 @@ body.photo .ciel-j{opacity:0}
 .lg-lobby .lg-ligne{margin:5px 0}
 .lg-lobby .lg-roles{margin:8px 0}
 .lg-lobby .lg-chip{padding:8px 14px;font-size:15px}
-.lg-lobby .lg-bots{margin-top:6px}
+
 .lg-lobby .lg-code{font-size:26px}.lg-lobby .lg-url{font-size:14px;line-height:1.35}.lg-lobby .lg-rej{gap:8px}.lg-lobby .lg-qrbox{padding:8px}
 /* 21 nov. (« comme la version en bois ») : cartes en bois gravé — veinage en CSS, symbole brûlé dans un médaillon, lettres gravées */
 .j-carte,.lg-rev-face,.j-mort{--bois:repeating-linear-gradient(92deg,rgba(90,50,15,.0) 0 5px,rgba(90,50,15,.10) 5px 7px,rgba(90,50,15,0) 7px 13px,rgba(90,50,15,.16) 13px 14px),radial-gradient(ellipse 18px 9px at 72% 64%,rgba(70,35,10,.35),transparent 70%),radial-gradient(ellipse 30px 60px at 20% 30%,rgba(255,235,200,.18),transparent 70%),linear-gradient(160deg,#D6AD72,#C69559 50%,#B98547);

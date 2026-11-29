@@ -12,14 +12,14 @@
    (un manifest par défaut chargé avant faisait proposer « Métier+ » par l'iPhone). */
 { const m = new URLSearchParams(location.search), mo = m.get("mode"),
     v = mo === "magasin" ? ["magasin-comptoir.webmanifest", "img/magasin-comptoir-180.png", "Comptoir"]
-      : mo === "prof" ? ["magasin-prof.webmanifest", "img/magasin-prof-180.png", "Commandes"]
+      : mo === "prof" ? ["magasin-prof.webmanifest", "img/magasin-prof-180.png", "Contrôle"]
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
-  document.title = v[2]; }</script>
-<script src="vieux-navigateur.js?v=284"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=284"></script>
+  document.title = mo === "prof" ? "Centre de contrôle" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Centre de contrôle », même adresse -->
+<script src="vieux-navigateur.js?v=286"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=286"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
-:root{--fond:#F4F1EC;--carte:#fff;--carte2:#F8F6F2;--txt:#1E2A44;--doux:#6b7280;--ligne:#E5DAC6;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
+:root{--fond:#f2f4f8;--carte:#fff;--carte2:#f8f9fc;--txt:#1E2A44;--doux:#6b7280;--ligne:#dde2ec;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
 
 #avisZ>:empty{display:none}[hidden]{display:none!important}*{box-sizing:border-box}html,body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -303,15 +303,15 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
 </style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=5">
-<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=6" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
+<link rel="stylesheet" href="css/eleve-clair.css?v=7"><link rel="stylesheet" href="css/centre-controle.css?v=1">
+<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 </head>
 <body>
 <div class="top"><img src="img/metier-plus-icone.svg" alt="Métier+"><b id="tTitre">Magasin</b><span class="sp"></span><span class="qui" id="tQui"></span><button id="tSortir" hidden>Changer<span class="gp"> d'élève</span></button></div>
 <main id="app"><p class="vide">Chargement…</p></main>
 <div class="ov" id="ov" hidden></div>
 <div class="barre" id="barre" hidden></div>
-<script src="js/qrcode.js"></script><script src="js/code128.js?v=1"></script><script src="js/plan-magasin.js?v=18"></script>
+<script src="js/qrcode.js?v=1"></script><script src="js/code128.js?v=1"></script><script src="js/plan-magasin.js?v=18"></script>
 <script src="js/magasin-recherche.js?v=1"></script><script src="js/cle-approb.js?v=1"></script>
 <script>
 "use strict";
@@ -758,6 +758,9 @@ async function prof(){
       $("#app").innerHTML = `<h1>Commandes à approuver</h1>${txt}`;
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
+  /* 29 nov. : Centre de contrôle (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=1"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (window.CC) CC.init();
   await dessinerProf();
 }
 let profT = 0, MODIFS = new Set();
@@ -778,7 +781,7 @@ async function dessinerProf(force){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=284")).then(() => charge("js/registre-auto.js?v=3")); }
+    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=286")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
   L = L || []; await nommer(L);   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
   PRENOMS_CMD = Object.fromEntries(L.map(p => [p.id, p.prenom || ""]));
@@ -804,7 +807,7 @@ async function dessinerProf(force){
   const avis = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, perm = avis ? Notification.permission : "non";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
   const flA = window.mpPremium && mpPremium.avant ? mpPremium.avant($("#app"), ".cmd[data-cid]", el => el.dataset.cid) : () => {};   /* 29 nov. : approuver / refuser / nouveau panier animés (la carte glisse, arrive ou part) */
-  $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Commandes")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
+  $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Contrôle")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
     <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a></div>
@@ -931,7 +934,7 @@ async function prenomsComptoir0(L){
   let n = 0, rate = 0;
   for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; n++; if (!t) rate++; }
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
-async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=284"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
+async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=286"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
   for (const a of L) { if (!a.data) continue; try { const o = JSON.parse(await ouvrirEnv(a.data, S.priv)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p || "j", heure:o.h || "" }); } catch(e){ a.genre = ""; a.motif = 0; a.illisible = true; } } }
@@ -945,7 +948,7 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   if (PRD && Date.now() - PRD_T < 3e5 && (recent || C.every(c => PRD[c]))) return PRD;
   const N = {}, ajoute = (el, D) => { D = D || N; for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { D[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=284"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=286"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const r = await COFFRE.recevoir("passeport"), M = {}; ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el, M); PRD_CF = M; } catch(e){} }
   for (const c in PRD_CF) if (!N[c]) N[c] = PRD_CF[c];
   PRD = N; PRD_T = Date.now();
@@ -957,8 +960,8 @@ async function prenomsCache(){ try { if (!self.caches) return {}; const r = awai
 async function codesEleves(){
   const PROF = !!(ENS && JETON && !(COMPTES[ENS] && COMPTES[ENS].eleve));
   $("#tTitre").textContent = "Codes des élèves";
-  if (!PROF) { $("#app").innerHTML = `<h1>Codes des élèves</h1><p class="sous">Ouvre d'abord la page Commandes de ton compte.</p><a class="btn" href="magasin.html?mode=prof">Commandes</a>`; return; }
-  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Commandes</a><h1>Codes des élèves</h1><p class="sous">Chargement…</p>`;
+  if (!PROF) { $("#app").innerHTML = `<h1>Codes des élèves</h1><p class="sous">Ouvre d'abord le Centre de contrôle de ton compte.</p><a class="btn" href="magasin.html?mode=prof">Centre de contrôle</a>`; return; }
+  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Centre de contrôle</a><h1>Codes des élèves</h1><p class="sous">Chargement…</p>`;
   const N = Object.assign({}, await prenomsDossier());
   const deCoffre = Object.keys(N).length > 0;
   try { (await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }) || []).forEach(p => { if (p.code && p.prenom && !chiffre(p.prenom) && !N[p.code]) N[p.code] = p.prenom; }); } catch(e){}
@@ -968,7 +971,7 @@ async function codesEleves(){
   const dessiner = () => { const q = norm($("#cdQ").value.trim()); let n = 0;
     $("#cdL").innerHTML = grps.map(g => { const L = [...G[g]].map(c => ({ c, p:N[c] || "" })).filter(x => !q || x.c.includes(q) || norm(x.p).includes(q)).sort((a, b) => (a.p || "~").localeCompare(b.p || "~", "fr") || a.c.localeCompare(b.c));
       n += L.length; return L.length ? `<div class="sec">${esc(g)}</div><div class="carte cdC">${L.map(x => `<div class="cdR"${CLES_DOSSIER[x.c] ? ` data-qr="${esc(x.c)}" data-g="${esc(g)}" style="cursor:pointer"` : ""}><span>${x.p ? esc(x.p) : `<span class="sous">Prénom inconnu</span>`}</span><b>${esc(x.c)}</b>${CLES_DOSSIER[x.c] ? `<span class="lien" style="margin-left:10px">Code QR</span>` : ""}</div>`).join("")}</div>` : ""; }).join("") || `<p class="vide">${grps.length ? "Aucun élève trouvé." : "Aucun groupe avec des codes. Les codes se créent dans Gestion d'atelier → Élèves."}</p>`; };
-  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Commandes</a><h1>Codes des élèves</h1>
+  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Centre de contrôle</a><h1>Codes des élèves</h1>
     <input id="cdQ" type="search" placeholder="Prénom ou code" autocomplete="off" style="width:100%;font-size:1.1rem;padding:12px 14px;border:1px solid var(--ligne);border-radius:12px;margin:6px 0 4px">
     ${deCoffre ? "" : `<p class="sous" style="font-size:.85rem">Pour voir tous les prénoms ici, connecte-toi une fois à <a href="index.html">Métier+</a> sur cet appareil.</p>`}<div id="cdL"></div>`;
   $("#cdQ").oninput = dessiner; dessiner();
@@ -1212,6 +1215,12 @@ async function remettre(id, oui, lieu){ try { if (lieu) { try { await rpcM("pani
   eleveEntree();
 })();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+<script>/* 29 nov. : bande du haut et fond de la recherche collante seulement quand la page a défilé / la recherche est collée (css/eleve-clair.css) */
+(() => { let f = 0; const maj = () => { f = 0; const h = document.documentElement, c = document.querySelector("#app>.cherche,#app>.mag-code");
+  h.classList.toggle("ec-defile", scrollY > 2);
+  h.classList.toggle("ec-colle", !!c && scrollY > 2 && c.getBoundingClientRect().top <= parseFloat(getComputedStyle(c).top) + 1); };
+  addEventListener("scroll", () => { if (!f) f = requestAnimationFrame(maj); }, { passive: true }); addEventListener("resize", maj); maj(); })();
 </script>
 <script src="js/journal-perf.js?v=10"></script>
 </body>

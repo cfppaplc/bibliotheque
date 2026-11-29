@@ -1701,7 +1701,7 @@ function ouvrirSchemas(){
 /* ---- Barre et souris des objets ---- */
 const SELO = { s:null };
 RD.objK = null; RD.objO = 0;   /* aucun outil au départ */
-function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj;
+function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj; if (RD.obj && VIG_TB.length) VIG_TB.splice(0).forEach(f => { try { f(); } catch(e){} });
   if (!RD.obj){ if (RD.formeK){ RD.formeK = null; } return; }
   /* onglet : Formes, Isométrique (fond iso) ou Électricité (fond quadrillé) */
   const isoBg = !!RD.wb && /^iso/.test(wbBg());
@@ -1729,6 +1729,8 @@ function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj;
   { const bv = b.querySelector("#objV"); if (bv){ const o = sel ? SELO.s : null, ok = o && o.t === "objet" && DEBOUT_OK.test(o.k); bv.style.display = ok ? "" : "none"; if (ok) bv.textContent = !o.v ? "↕ Debout" : o.v > 0 ? "↕ Autre côté" : "↕ Couché"; } }
   if ((se && (se.k === "rails" || se.k === "jonction")) || (sel && FORMES[SELO.s.t])) b.querySelector("#objR").style.display = "none";
   b.querySelector("#objTaille").style.display = se && se.k === "rails" ? "" : "none"; }
+/* 29 nov. (ménage TNI) : les 85 vignettes de la palette (canevas 120×64) sont dessinées à la première ouverture de la palette, pas au chargement de la bibliothèque. */
+const VIG_TB = [];
 (function(){
   const bar = document.createElement("div"); bar.id = "objBar"; bar.hidden = true;
   bar.style.cssText = "position:absolute;z-index:75;left:12px;top:70px;display:flex;flex-direction:column;gap:6px;width:184px;max-height:calc(100% - 150px);overflow-y:auto;overflow-x:hidden;padding:8px;border-radius:12px;background:rgba(14,14,15,.96);border:1px solid #2f2f33;color:#d4d4d8;font:600 .8rem system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)";
@@ -1775,7 +1777,7 @@ function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj;
   const majCats = () => bar.querySelectorAll(".cat").forEach(h => { const o = !!cats[h.dataset.cat]; h.classList.toggle("ferme", !o); bar.querySelector('.cgrid[data-cat="' + h.dataset.cat + '"]').hidden = !o; });
   bar.querySelectorAll(".cat").forEach(h => h.onclick = () => { cats[h.dataset.cat] = cats[h.dataset.cat] ? 0 : 1; try { localStorage.setItem("objCats", JSON.stringify(cats)); } catch(e){} majCats(); });
   majCats();
-  bar.querySelectorAll(".cgrid button").forEach(b => { const k = b.dataset.k, cv = b.querySelector("canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  bar.querySelectorAll(".cgrid button").forEach(b => VIG_TB.push(() => { const k = b.dataset.k, cv = b.querySelector("canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
     g.strokeStyle = "#24282c"; g.fillStyle = "#24282c"; g.lineWidth = 3; g.lineCap = "round";
     if (k === "fil"){ g.beginPath(); g.moveTo(14, 44); g.lineTo(60, 44); g.lineTo(60, 20); g.lineTo(106, 20); g.stroke(); g.fillStyle = "#2a7bcf"; [[14, 44], [106, 20]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); return; }
     if (k === "rails"){ g.lineWidth = 4; g.beginPath(); g.moveTo(26, 8); g.lineTo(26, 60); g.moveTo(94, 8); g.lineTo(94, 60); g.stroke(); g.lineWidth = 2.5; g.beginPath(); [24, 44].forEach(y => { g.moveTo(26, y); g.lineTo(94, y); }); g.stroke(); return; }
@@ -1784,7 +1786,7 @@ function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj;
     const U = k === "transfo" ? 17 : 34, w = k === "transfo" ? 4 : 2, y0 = k === "transfo" ? 18 : (k === "bp" ? 40 : k === "contactT" ? 44 : 36);
     if (k === "relais"){ dessinerElec(g, { t:"objet", k:"bobine", p:[[(W - 2 * 30) / 2 / W, 20 / H]], lb:"CR", __u:30 }, W, H, 1.2, "#24282c");
       dessinerElec(g, { t:"objet", k:"contact", p:[[(W - 2 * 22) / 2 / W, 50 / H]], lb:"", __u:22 }, W, H, 1, "#24282c"); return; }
-    dessinerElec(g, { t:"objet", k, p:[[(W - w * U) / 2 / W, y0 / H]], lb:{ bobine:"CR", moteur:"M" }[k] || "", nf:0, __u:U }, W, H, 1.2, "#24282c"); });
+    dessinerElec(g, { t:"objet", k, p:[[(W - w * U) / 2 / W, y0 / H]], lb:{ bobine:"CR", moteur:"M" }[k] || "", nf:0, __u:U }, W, H, 1.2, "#24282c"); }));
   bar.querySelectorAll("[data-k]").forEach(b => b.onclick = ev => { if (b.dataset.glisse) return;
     if (ev && (ev.ctrlKey || ev.metaKey) && SELO.s && SELO.s.t === "objet" && strokes().includes(SELO.s) && !/^(fil|rails|jonction|serpentin|relais)$/.test(b.dataset.k) && SELO.s.k !== "rails" && SELO.s.k !== "serpentin"){ if (window.remplacerObjet(SELO.s, b.dataset.k)) return; }   /* Ctrl + vignette : remplace l'objet choisi */
     const k = b.dataset.k, deja = RD.objK === k; if (ELEC[k]) RD.objKe = deja ? null : k; else RD.objKi = deja ? null : k; RD.formeK = null; SELO.s = null; redrawInk(); majObjUI(); });
@@ -1802,8 +1804,9 @@ function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj;
     b.addEventListener("pointerup", fin); b.addEventListener("pointercancel", fin); });
   /* vignettes des formes (dessinées avec le vrai moteur) */
   const P_FORME = { maison:[[.1, .06], [.9, .94]], tuyEF:[[.12, .5], [.88, .5]], tuyEC:[[.12, .5], [.88, .5]], tuyDR:[[.12, .5], [.88, .5]], tuyEV:[[.12, .5], [.88, .5]], tuyGZ:[[.12, .5], [.88, .5]], plCF:[[.15, .2], [.85, .8]], plCC:[[.15, .2], [.85, .8]], plBain:[[.15, .25], [.85, .8]], plEvier:[[.25, .12], [.75, .9]], cercle:[[.5, .5], [.8, .5]], bulle:[[.5, .5], [.68, .5]], angle:[[.25, .8], [.75, .2]], fleche:[[.15, .7], [.85, .3]], fleche2:[[.15, .5], [.85, .5]], cote:[[.15, .55], [.85, .55]], ligne:[[.15, .75], [.85, .25]] };
-  bar.querySelectorAll("[data-f]").forEach(b => { const t = b.dataset.f, cv = b.querySelector("canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height, wb = RD.wb; RD.wb = false;
-    try { drawStroke(g, { t, c:"#24282c", hl:false, hc:null, w:2.2, n:1, p:P_FORME[t] || [[.3, .15], [.7, .85]] }, W, H, 1); } catch(e){} RD.wb = wb;
+  bar.querySelectorAll("[data-f]").forEach(b => { const t = b.dataset.f;
+    VIG_TB.push(() => { const cv = b.querySelector("canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height, wb = RD.wb; RD.wb = false;
+      try { drawStroke(g, { t, c:"#24282c", hl:false, hc:null, w:2.2, n:1, p:P_FORME[t] || [[.3, .15], [.7, .85]] }, W, H, 1); } catch(e){} RD.wb = wb; });
     b.onclick = ev => { const o = SELO.s;
       if (ev && (ev.ctrlKey || ev.metaKey) && o && FORMES[o.t] && o.t !== t && strokes().includes(o)){                /* Ctrl + forme : la forme choisie change de type, même place et même taille */
         snapInk(); const C = ["cercle", "bulle"], W = $("#inkCanvas").width, H = $("#inkCanvas").height, [a, z] = o.p;
@@ -1828,12 +1831,12 @@ function majObjUI(){ const b = $("#objBar"); if (!b) return; b.hidden = !RD.obj;
             c.dispatchEvent(new PointerEvent("pointerdown", Object.assign({ buttons:1 }, o))); c.dispatchEvent(new PointerEvent("pointerup", Object.assign({ buttons:0 }, o))); } } } g0 = null; };
     b.addEventListener("pointerup", fin); b.addEventListener("pointercancel", fin); });
   /* vignettes des objets isométriques : on dessine l'objet à petite échelle puis on le centre */
-  bar.querySelectorAll(".ciso [data-k]").forEach(b => { const k = b.dataset.k, cv = b.querySelector("canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  bar.querySelectorAll(".ciso [data-k]").forEach(b => VIG_TB.push(() => { const k = b.dataset.k, cv = b.querySelector("canvas"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
     const z0 = RD.z, dpr = DPRI();
     try { RD.z = 9 / (34 * 1.2 * dpr); const s0 = { t:"objet", k, p:[[0, 0]] }, G = objGeo(s0, W, H), bw = G.bbox[2] - G.bbox[0], bh = G.bbox[3] - G.bbox[1];
       const f = Math.min((W - 10) / Math.max(1, bw), (H - 8) / Math.max(1, bh)); RD.z *= Math.min(f, 3.5);
       const G2 = objGeo(s0, W, H), s1 = { t:"objet", k, p:[[(W / 2 - (G2.bbox[0] + G2.bbox[2]) / 2) / W, (H / 2 - (G2.bbox[1] + G2.bbox[3]) / 2) / H]] };
-      dessinerObjet(g, s1, W, H, RD.z * dpr, "#3a424b"); } catch(e){} RD.z = z0; });
+      dessinerObjet(g, s1, W, H, RD.z * dpr, "#3a424b"); } catch(e){} RD.z = z0; }));
   /* onglets : Formes partout; Isométrique et Électricité changent le fond du tableau au besoin */
   bar.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { const t = b.dataset.tab;
     if (t !== "formes" && t !== "plomb" && !RD.wb){ aviser("Les objets isométriques et les symboles électriques se posent sur le tableau blanc (bouton Tableau blanc)."); return; }

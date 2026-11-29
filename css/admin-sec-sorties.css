@@ -1,0 +1,68 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-sec-sorties.css (29 nov.)
+   Administration → Magasin → « Raccords sortis » (js/admin-sec-sorties.js). Réutilise su-* (admin-sec-suivi.css) et ss-* (admin-sec-livres.css);
+   ici seulement les ajouts (préfixe sr-). Suit body.clair. Rapport imprimé : #srRapport, visible seulement à l'impression (html.sr-rap). */
+.sr-vue .ss-tete{position:relative}
+.acces-box.gestion .sr-vue .ss-tete .abtn svg{width:18px;height:18px;margin-right:6px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.acces-box.gestion .sr-sel{min-height:44px;padding:0 16px;border-radius:999px;background:var(--ad-fort);border:1px solid var(--ad-bord);color:var(--ad-txt);font:600 14.5px/1 inherit;max-width:220px}
+.sr-charge{padding:40px;min-height:200px;display:flex;align-items:center;justify-content:center}
+.sr-perso{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.sr-perso label{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ad-doux)}
+.acces-box.gestion .sr-perso input{height:40px;padding:0 12px;border-radius:14px;background:var(--ad-fort);border:1px solid var(--ad-bord);color:var(--ad-txt);font:500 14.5px inherit;color-scheme:dark}
+body.clair .acces-box.gestion .sr-perso input{color-scheme:light}
+.sr-cats .su-rangs{margin:18px 0 auto}
+.sr-cats .su-rang{grid-template-columns:minmax(0,46%) 1fr auto}
+.sr-cats .ad-trois{margin-top:18px}
+
+/* liste des raccords : vignette du catalogue, nom + numéro, barre, quantité */
+.sr-liste .su-clh{flex-wrap:wrap}
+.sr-liste .su-clh>div{flex:1;min-width:200px}
+.sr-q{position:relative;flex:0 1 420px;min-width:260px}
+.acces-box.gestion .sr-q svg{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--ad-faible);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;pointer-events:none}
+.acces-box.gestion .sr-q input{width:100%;box-sizing:border-box;height:46px;padding:0 16px 0 44px;border-radius:999px;background:var(--ad-fort);border:1px solid var(--ad-bord);color:var(--ad-txt);font:500 15px inherit;transition:border-color .2s}
+.acces-box.gestion .sr-q input:focus{outline:none;border-color:var(--ad-acc)}
+.sr-liste .su-rang.sr-r{grid-template-columns:52px minmax(0,38%) 1fr auto;padding:6px 10px}
+.sr-ph{width:52px;height:52px;border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--ad-bord);display:grid;place-items:center}
+.sr-ph img{width:100%;height:100%;object-fit:contain}
+.sr-pv{width:20px;height:20px;border-radius:6px;border:2px dashed var(--ad-faible);opacity:.6}
+.sr-r .n b{display:block;font-size:14.5px;font-weight:600;color:var(--ad-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-r .n small{display:block;font-size:12.5px;color:var(--ad-faible);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-r>b{min-width:96px}
+.acces-box.gestion .sr-tout{margin:12px 0 0 8px}
+.sr-vue .su-delta{white-space:nowrap}
+.sr-vue .su-seg{border-radius:24px}
+.sr-note{margin:0 4px;font-size:13.5px;color:var(--ad-faible)}
+@media (prefers-reduced-motion:reduce){.sr-vue .su-b,.sr-vue .su-rang .b i{animation:none!important}}
+
+/* ---------- rapport imprimé ---------- */
+#srRapport{display:none}
+@media print{
+  @page{size:letter;margin:13mm 14mm}
+  html.sr-rap,html.sr-rap body{color-scheme:light!important;height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;color:#000!important;margin:0!important;padding:0!important;width:auto!important}
+  html.sr-rap::before,html.sr-rap::after,html.sr-rap body::before,html.sr-rap body::after{display:none!important}
+  html.sr-rap body>*:not(#srRapport){display:none!important}
+  html.sr-rap #srRapport{display:block!important;position:static!important;width:auto!important;margin:0!important;color:#000;font:11pt/1.35 "Segoe UI",Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #srRapport .sr-ie{display:flex;align-items:center;gap:16px;padding-bottom:10px;border-bottom:2px solid #000}
+  #srRapport .sr-ie img{height:44px;width:auto;filter:grayscale(1)}
+  #srRapport .sr-ie div{flex:1;text-align:center}
+  #srRapport h1{margin:0;font-size:19pt;font-weight:700;letter-spacing:-.01em}
+  #srRapport .sr-ie p{margin:2px 0 0;font-size:10pt;color:#444}
+  #srRapport h2{margin:12px 0 5px;font-size:12.5pt;font-weight:700;break-after:avoid}
+  #srRapport .sr-im{width:100%;border-collapse:collapse;margin:10px 0 4px;font-size:10pt}
+  #srRapport .sr-im th{text-align:left;font-weight:600;color:#444;padding:3px 8px 3px 0;width:80px;white-space:nowrap}
+  #srRapport .sr-im td{padding:3px 14px 3px 0}
+  #srRapport .sr-ich{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+  #srRapport .sr-ich div{border:1px solid #000;border-radius:6px;padding:8px 10px;text-align:center}
+  #srRapport .sr-ich b{display:block;font-size:18pt;font-weight:700;line-height:1.1}
+  #srRapport .sr-ich span{display:block;font-size:9pt;color:#333;margin-top:2px}
+  #srRapport svg.sr-isvg{width:100%;height:auto;display:block;font-family:inherit}
+  #srRapport .sr-it{width:100%;border-collapse:collapse;font-size:9.5pt}
+  #srRapport .sr-it th{text-align:left;font-weight:700;border-bottom:1.5px solid #000;padding:4px 6px;background:#e6e6e6}
+  #srRapport .sr-it td{padding:3px 6px;border-bottom:.5px solid #bbb;vertical-align:top}
+  #srRapport .sr-it tr{break-inside:avoid}
+  #srRapport .sr-it tbody tr:nth-child(even) td{background:#f4f4f4}
+  #srRapport .sr-it tfoot td{border-top:1.5px solid #000;border-bottom:0;font-weight:700;padding-top:5px}
+  #srRapport .sr-it .nb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #srRapport .sr-icat{width:60%}
+  #srRapport .sr-ivide{color:#444}
+  #srRapport .sr-ipied{margin-top:14px;padding-top:6px;border-top:.5px solid #999;font-size:8.5pt;color:#444}
+}

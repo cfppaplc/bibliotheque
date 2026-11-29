@@ -1,0 +1,199 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — horaire-groupe.css (29 nov.)
+   Fenêtre « Horaire du groupe » (js/horaire-groupe.js), même langage que css/fenetres-mc.css (coins 28 px, pilules, accent orange).
+   Foncé par défaut, clair sous body.clair. Aucun flou. Une seule zone qui défile : la fenêtre (rien ne défile dedans).
+   Cellulaire (< 760 px) : feuille qui monte du bas, semaine en liste de jours. */
+#hgOv{--h-acc:#EB6A22;--h-acc-txt:#1d0f06;--h-fond:#1a2438;--h-carte:rgba(220,232,255,.055);--h-fort:rgba(220,232,255,.10);--h-bord:rgba(210,225,255,.10);
+  --h-txt:#f1f4fa;--h-doux:#b0bccf;--h-faible:#8492aa;--h-vert:#3fbf75;--h-gris:#7d879b;--h-off:rgba(150,160,180,.16);--h-auj:rgba(235,106,34,.10);
+  --h-police:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;--h-ressort:cubic-bezier(.16,1,.3,1);
+  position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;
+  background:rgba(12,9,7,0);transition:background .28s ease;font-family:var(--h-police);color:var(--h-txt)}
+body.clair #hgOv{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#f1ece6;--h-bord:rgba(30,42,68,.12);--h-txt:#141b2b;--h-doux:#46526a;--h-faible:#6c7790;
+  --h-vert:#1f9d58;--h-gris:#7a8496;--h-off:rgba(90,100,120,.10);--h-auj:rgba(235,106,34,.08)}
+#hgOv.vu{background:rgba(12,9,7,.62)}
+body.clair #hgOv.vu{background:rgba(60,42,26,.36)}
+#hgOv .hg-box{width:min(1180px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
+  padding:22px 24px 16px;border-radius:28px;background:var(--h-fond);border:1px solid var(--h-bord);box-shadow:0 30px 80px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(14px) scale(.97);transition:opacity .22s ease,transform .38s var(--h-ressort)}
+body.clair #hgOv .hg-box{box-shadow:0 30px 70px rgba(30,42,68,.22)}
+#hgOv.vu .hg-box{opacity:1;transform:none}
+#hgOv.sort .hg-box{opacity:0;transform:translateY(10px) scale(.97);transition:opacity .2s ease-in,transform .24s ease-in}
+#hgOv button{font-family:var(--h-police);color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* en-tête */
+#hgOv .hg-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+#hgOv h2{margin:0;font:800 24px/1.15 var(--h-police);letter-spacing:-.01em;color:var(--h-txt)}
+#hgOv .hg-sous{margin:4px 0 0;color:var(--h-doux);font-size:14px}
+#hgOv .hg-x{width:46px;height:46px;flex:none;border-radius:50%;border:0;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);color:var(--h-doux);font-size:17px;transition:background .2s,scale .3s var(--h-ressort)}
+#hgOv .hg-x:hover{background:var(--h-fort);color:var(--h-txt)}
+#hgOv .hg-x:active{scale:.92}
+
+/* barre : Semaine / Mois, flèches, aujourd'hui */
+#hgOv .hg-barre{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+#hgOv .hg-seg{display:inline-flex;padding:4px;border-radius:26px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord)}
+#hgOv .hg-seg button{min-height:42px;padding:0 18px;border:0;border-radius:21px;background:transparent;font:700 15px var(--h-police);color:var(--h-doux);transition:background .2s,color .2s}
+#hgOv .hg-seg button.on{background:var(--h-acc);color:var(--h-acc-txt)}
+#hgOv .hg-nav{display:flex;align-items:center;gap:6px;flex:1;justify-content:center;min-width:240px}
+#hgOv .hg-fl{width:50px;height:50px;border-radius:50%;border:0;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);font-size:26px;line-height:1;transition:background .2s,scale .3s var(--h-ressort)}
+#hgOv .hg-fl:hover{background:var(--h-fort)}
+#hgOv .hg-fl:active{scale:.9}
+#hgOv .hg-nt{min-width:210px;text-align:center}
+#hgOv .hg-nt b{display:block;font-size:18px}
+#hgOv .hg-nt span{color:var(--h-doux);font-size:13.5px}
+#hgOv .hg-ici{min-height:46px;padding:0 20px;border:0;border-radius:23px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);font:700 15px var(--h-police)}
+#hgOv .hg-ici:hover{background:var(--h-fort)}
+
+/* enseignant : groupe + Mon horaire */
+#hgOv .hg-ens{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#hgOv .hg-flt{display:flex;gap:6px;flex-wrap:wrap}
+#hgOv .hg-flt button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 16px;border:0;border-radius:21px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);font:600 14.5px var(--h-police);transition:background .2s,box-shadow .2s}
+#hgOv .hg-flt button i{width:11px;height:11px;border-radius:50%;background:var(--p)}
+#hgOv .hg-flt button.on{background:var(--h-fort);box-shadow:inset 0 0 0 2px var(--p,var(--h-acc))}
+
+/* ---------- vue Semaine ---------- */
+#hgOv .hg-sem{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));gap:6px}
+#hgOv .hg-coin{grid-column:1;grid-row:1}
+#hgOv .hg-rl{grid-column:1;grid-row:var(--r);align-self:center;text-align:center;font:800 13px var(--h-police);color:var(--h-faible);letter-spacing:.04em}
+#hgOv .hg-jt{grid-column:var(--c);grid-row:1;padding:8px 10px;border-radius:14px;text-align:center}
+#hgOv .hg-jt b{display:block;font-size:15px}
+#hgOv .hg-jt span{color:var(--h-doux);font-size:13px}
+#hgOv .hg-jt.auj{background:var(--h-acc);color:var(--h-acc-txt)}
+#hgOv .hg-jt.auj span{color:var(--h-acc-txt);opacity:.8}
+#hgOv .hg-cel{grid-column:var(--c);grid-row:var(--r) / span var(--rs,1);display:flex;flex-direction:column;gap:6px;min-height:96px;padding:6px;border-radius:16px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);box-sizing:border-box}
+#hgOv .hg-cel.auj{background:var(--h-auj)}
+#hgOv .hg-rm{display:none}
+#hgOv .hg-vide{margin:auto;color:var(--h-faible)}
+#hgOv .hg-off{align-items:center;justify-content:center;text-align:center;background:repeating-linear-gradient(135deg,var(--h-off) 0 10px,transparent 10px 20px),var(--h-carte);color:var(--h-doux)}
+#hgOv .hg-off b{font-size:16px}
+/* une case */
+#hgOv .hg-c{--p:#5b8def;--pa:rgba(91,141,239,.18);flex:1;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:var(--pa);border-left:4px solid var(--p);box-sizing:border-box;min-width:0;transition:opacity .25s,filter .25s}
+#hgOv .hg-c b{font-size:14.5px;line-height:1.2;overflow-wrap:anywhere}
+#hgOv .hg-l,#hgOv .hg-h{font-size:12.5px;color:var(--h-doux)}
+#hgOv .hg-p{font-style:normal;font-weight:700;color:var(--h-txt)}
+#hgOv .hg-n{font-size:12px;font-style:italic;color:var(--h-faible)}
+#hgOv .hg-g{align-self:flex-start;font:800 11px var(--h-police);padding:1px 7px;border-radius:8px;background:var(--h-fort);color:var(--h-doux)}
+#hgOv .hg-ex{align-self:flex-start;font:800 11.5px var(--h-police);padding:2px 8px;border-radius:8px;background:#8f5bd6;color:#fff;letter-spacing:.02em}
+#hgOv .hg-c.t-plage{--p:var(--h-vert);--pa:rgba(63,191,117,.16)}
+#hgOv .hg-c.na{--p:var(--h-gris);--pa:transparent;border:2px dashed var(--h-gris);border-left-width:2px}
+#hgOv .hg-c.na .hg-p{color:var(--h-faible)}
+#hgOv .hg-c.t-libre{--p:var(--h-bord);--pa:transparent;color:var(--h-doux)}
+#hgOv .hg-c.t-autre{--p:#8a97ad;--pa:rgba(138,151,173,.16)}
+#hgOv .hg-c.pale{opacity:.32;filter:saturate(.15)}
+
+/* ---------- vue Mois ---------- */
+#hgOv .hg-mois{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#hgOv .hg-mj{text-align:center;font:800 13px var(--h-police);color:var(--h-faible);padding:4px 0}
+#hgOv .hg-md{display:flex;flex-direction:column;gap:4px;min-height:84px;padding:6px;border:0;border-radius:14px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);text-align:left;transition:background .2s,scale .3s var(--h-ressort)}
+#hgOv .hg-md:hover{background:var(--h-fort)}
+#hgOv .hg-md:active{scale:.96}
+#hgOv .hg-md.hors{opacity:.45}
+#hgOv .hg-md.auj{box-shadow:inset 0 0 0 2px var(--h-acc)}
+#hgOv .hg-md.off{background:repeating-linear-gradient(135deg,var(--h-off) 0 8px,transparent 8px 16px),var(--h-carte)}
+#hgOv .hg-mn{display:flex;align-items:center;gap:6px;font:800 14px var(--h-police)}
+#hgOv .hg-mo{font-size:12.5px;color:var(--h-doux);margin:auto 0}
+#hgOv .hg-b{--p:#5b8def;display:block;min-height:20px;padding:1px 6px;border-radius:6px;background:var(--p);color:#0d1320;font:700 11.5px/18px var(--h-police);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hgOv .hg-b.vide{background:transparent}
+#hgOv .hg-b.t-plage{--p:var(--h-vert)}
+#hgOv .hg-b.na{background:transparent;border:1.5px dashed var(--h-gris);color:var(--h-doux);line-height:15px}
+#hgOv .hg-b.t-libre{background:var(--h-fort);color:var(--h-doux)}
+#hgOv .hg-b.t-autre{--p:#8a97ad}
+#hgOv .hg-b.pale{opacity:.3}
+#hgOv .hg-pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--h-acc)}
+#hgOv .hg-leg{margin:10px 0 0;font-size:13px;color:var(--h-doux)}
+#hgOv .hg-pied{margin:14px 0 0;font-size:12.5px;color:var(--h-faible)}
+
+/* ---------- cellulaire (≤ 760 px) : vraie vue mobile (js : .hg-box.hg-m) ----------
+   Plein écran qui monte du bas (poignée : tirer vers le bas pour fermer). En-tête fixe (ne défile pas), puces groupe/enseignant
+   dans une rangée qui défile de côté, bandeau des 5 jours, puis la liste du jour = la SEULE zone qui défile. */
+@media (max-width:760px){
+  #hgOv{align-items:flex-end;padding:0}
+  #hgOv .hg-box.hg-m{width:100%;height:calc(100vh - 10px);height:calc(100dvh - 10px - env(safe-area-inset-top));max-height:none;overflow:hidden;display:flex;flex-direction:column;
+    border-radius:24px 24px 0 0;padding:0;border-bottom:0;transform:translateY(100%);opacity:1;transition:transform .42s var(--h-ressort)}
+  #hgOv.vu .hg-box.hg-m{transform:none}
+  #hgOv.sort .hg-box.hg-m{transform:translateY(100%);transition:transform .28s ease-in}
+  #hgOv .hg-mh{flex:none;padding:0 14px 8px;border-bottom:1px solid var(--h-bord);background:var(--h-fond);z-index:1}
+  #hgOv .hg-tire{touch-action:none;padding-top:8px}
+  #hgOv .hg-poi{width:44px;height:5px;border-radius:3px;background:var(--h-faible);opacity:.5;margin:0 auto 8px}
+  #hgOv .hg-m .hg-tete{margin-bottom:10px;align-items:center}
+  #hgOv .hg-m h2{font-size:20px}
+  #hgOv .hg-m .hg-sous{font-size:13px;margin-top:2px}
+  #hgOv .hg-m .hg-x{width:44px;height:44px}
+  #hgOv .hg-m .hg-barre{flex-wrap:nowrap;gap:8px;margin-bottom:10px}
+  #hgOv .hg-m .hg-seg button{min-height:44px;padding:0 16px;font-size:14.5px}
+  #hgOv .hg-m .hg-ici{margin-left:auto;min-height:44px;padding:0 16px;font-size:14.5px}
+  #hgOv .hg-chips{display:flex;align-items:center;gap:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:0 -14px 8px;padding:2px 14px;touch-action:pan-x;overscroll-behavior-x:contain}
+  #hgOv .hg-chips::-webkit-scrollbar{display:none}
+  #hgOv .hg-chips .hg-seg{flex:none}
+  #hgOv .hg-chips .hg-seg button{min-height:44px;padding:0 14px}
+  #hgOv .hg-chips .hg-flt{flex-wrap:nowrap;flex:none}
+  #hgOv .hg-chips .hg-flt button{min-height:44px;padding:0 14px;white-space:nowrap}
+  #hgOv .hg-m .hg-nav{min-width:0;justify-content:space-between;gap:4px;margin-bottom:6px}
+  #hgOv .hg-m .hg-fl{width:44px;height:44px;font-size:24px}
+  #hgOv .hg-m .hg-nt{min-width:0}
+  #hgOv .hg-m .hg-nt b{font-size:16px}
+  #hgOv .hg-m .hg-nt span{font-size:12.5px}
+  /* bandeau des 5 jours */
+  #hgOv .hg-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  #hgOv .hg-strip[hidden]{display:none}
+  #hgOv .hg-strip button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:62px;padding:6px 0 5px;border:0;border-radius:16px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);transition:background .2s,color .2s,scale .3s var(--h-ressort)}
+  #hgOv .hg-strip button:active{scale:.94}
+  #hgOv .hg-strip span{font-size:12px;color:var(--h-doux);font-weight:600}
+  #hgOv .hg-strip b{font-size:18px;line-height:1.15}
+  #hgOv .hg-strip em{display:flex;gap:3px;height:7px;align-items:center}
+  #hgOv .hg-strip em i{width:6px;height:6px;border-radius:50%;background:var(--p,#8a97ad)}
+  #hgOv .hg-strip em i.t-plage{background:var(--h-vert)}
+  #hgOv .hg-strip em i.na{background:transparent;box-shadow:inset 0 0 0 1.5px var(--h-gris)}
+  #hgOv .hg-strip button.auj b{color:var(--h-acc)}
+  #hgOv .hg-strip button.off{background:repeating-linear-gradient(135deg,var(--h-off) 0 6px,transparent 6px 12px),var(--h-carte)}
+  #hgOv .hg-strip button.on{background:var(--h-acc);box-shadow:none;color:var(--h-acc-txt)}
+  #hgOv .hg-strip button.on span,#hgOv .hg-strip button.on b{color:var(--h-acc-txt)}
+  #hgOv .hg-strip button.on em{background:rgba(255,255,255,.92);border-radius:6px;padding:0 3px;height:10px}
+  /* liste du jour : seule zone qui défile */
+  #hgOv .hg-mliste{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+    padding:12px 14px calc(20px + env(safe-area-inset-bottom))}
+  #hgOv .hg-jour{display:flex;flex-direction:column;gap:10px}
+  #hgOv .hg-jour h3{margin:2px 0 2px;font:800 17px var(--h-police);color:var(--h-txt);display:flex;align-items:center;gap:8px}
+  #hgOv .hg-tag{font:800 11.5px var(--h-police);padding:3px 9px;border-radius:9px;background:var(--h-acc);color:var(--h-acc-txt)}
+  #hgOv .hg-k{--p:#8a97ad;--pa:rgba(138,151,173,.14);display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:18px;background:var(--pa);border-left:5px solid var(--p);transition:opacity .25s,filter .25s}
+  #hgOv .hg-kh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  #hgOv .hg-kh b{font-size:20px;letter-spacing:-.01em}
+  #hgOv .hg-kh span{font-size:13px;color:var(--h-doux);font-weight:600}
+  #hgOv .hg-kh .hg-g{margin-left:auto}
+  #hgOv .hg-km{font:800 17px/1.25 var(--h-police)}
+  #hgOv .hg-kl{font-size:14px;color:var(--h-doux)}
+  #hgOv .hg-kq{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+  #hgOv .hg-kq i{width:10px;height:10px;border-radius:50%;background:var(--p)}
+  #hgOv .hg-k.t-plage{--p:var(--h-vert);--pa:rgba(63,191,117,.15)}
+  #hgOv .hg-k.na{--pa:transparent;border:2px dashed var(--h-gris);border-left-width:5px}
+  #hgOv .hg-k.na .hg-kq{color:var(--h-faible)}
+  #hgOv .hg-k.na .hg-kq i{background:transparent;box-shadow:inset 0 0 0 2px var(--h-gris)}
+  #hgOv .hg-k.t-libre{--p:var(--h-bord);--pa:transparent;color:var(--h-doux);box-shadow:inset 0 0 0 1px var(--h-bord)}
+  #hgOv .hg-k.pale{opacity:.35;filter:saturate(.15)}
+  #hgOv .hg-koff{--p:var(--h-gris);background:repeating-linear-gradient(135deg,var(--h-off) 0 10px,transparent 10px 20px),var(--h-carte);padding:28px 18px}
+  #hgOv .hg-rien{margin:20px 0;text-align:center;color:var(--h-doux)}
+  /* mois compact : points de couleur */
+  #hgOv .hg-mm{gap:5px}
+  #hgOv .hg-mm .hg-md{min-height:56px;padding:6px 4px;align-items:center;gap:6px}
+  #hgOv .hg-mm .hg-md.on{box-shadow:inset 0 0 0 2px var(--h-txt)}
+  #hgOv .hg-mm .hg-md.auj .hg-mn{color:var(--h-acc)}
+  #hgOv .hg-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:44px}
+  #hgOv .hg-dot{width:8px;height:8px;border-radius:50%;background:var(--p,#8a97ad)}
+  #hgOv .hg-dot.t-plage{background:var(--h-vert)}
+  #hgOv .hg-dot.na{background:transparent;box-shadow:inset 0 0 0 1.5px var(--h-gris)}
+  #hgOv .hg-dot.soir{box-shadow:0 0 0 1.5px var(--h-fond),0 0 0 3px var(--p,#8a97ad)}
+  #hgOv .hg-dot.pale{opacity:.25}
+  #hgOv .hg-mm .hg-mo{font-size:10.5px;color:var(--h-doux)}
+}
+
+/* ---------- 29 nov. : horaire intégré dans une page (js : #hgOv.hg-dans; onglet Horaire du Centre de contrôle, magasin.html?mode=prof) ----------
+   Pas de fenêtre : ni voile, ni ombre, ni bouton Fermer, ni poignée. Au cellulaire, c'est la page qui défile (jamais la liste du jour). */
+#hgOv.hg-dans,#hgOv.hg-dans.vu{position:static;inset:auto;z-index:auto;display:block;padding:0;background:none}
+html.ec #hgOv.hg-dans{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#f1ece6;--h-bord:rgba(30,42,68,.12);--h-txt:#141b2b;--h-doux:#46526a;--h-faible:#6c7790;
+  --h-vert:#1f9d58;--h-gris:#7a8496;--h-off:rgba(90,100,120,.10);--h-auj:rgba(235,106,34,.08)}
+#hgOv.hg-dans .hg-box{width:100%;max-height:none;overflow:visible;padding:4px 0 8px;border:0;border-radius:0;background:none;box-shadow:none;opacity:1;transform:none}
+#hgOv.hg-dans .hg-x,#hgOv.hg-dans .hg-poi{display:none}
+@media (max-width:760px){
+  #hgOv.hg-dans .hg-box.hg-m{height:auto;max-height:none;overflow:visible;display:block;transform:none;border-radius:0;box-shadow:none;background:none}
+  #hgOv.hg-dans .hg-mh{position:sticky;top:var(--cc-haut,64px);z-index:3;padding:6px 0 8px;background:var(--ec-fond,var(--h-fond));border-bottom:1px solid var(--h-bord)}
+  #hgOv.hg-dans .hg-tire{padding-top:0;touch-action:auto}
+  #hgOv.hg-dans .hg-mliste{flex:none;min-height:0;overflow:visible;overflow-x:clip;touch-action:pan-y}
+}

@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#1E2A44">
 <script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
 (function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
-<link rel="stylesheet" href="/css/pages-mc.css?v=1">
+<link rel="stylesheet" href="/css/pages-mc.css?v=2">
 <style>
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}

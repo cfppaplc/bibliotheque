@@ -1,5 +1,41 @@
 [
  {
+  "date": "2026-11-29",
+  "type": "ajout",
+  "titre": "Centre de contrôle : commandes, horaire et santé-sécurité",
+  "texte": "Le raccourci « Commandes » des enseignants devient le Centre de contrôle (raccourci « Contrôle », même adresse). Trois onglets en bas : Commandes (comme avant), Horaire (ton horaire du groupe, jour par jour au cellulaire) et Signaler : choisis l'élève (sa carte ou son prénom) et le manquement de santé-sécurité. C'est ajouté à son dossier et l'élève reçoit un rappel sur son cellulaire.",
+  "formation": [
+   {
+    "t": "Signaler : l'élève, le manquement, puis « Signaler ». Pour « Autre », une note courte, sans détail de santé ni nom.",
+    "img": "nouveautes/centre-controle.jpg"
+   }
+  ]
+ },
+ {
+  "date": "2026-11-29",
+  "type": "ajout",
+  "titre": "Dossier de l'élève en tableau de bord, avec rapport à imprimer",
+  "texte": "Gestion d'atelier : touche un élève. Son dossier montre ses absences, les avis du magasinier, ses commandes et ses formations, avec une frise récente et le choix de la période (Cette session, 30 jours, Tout). « Imprimer le rapport » prépare une feuille Lettre (absences et actes signalés par le magasinier, zone de signature), imprimée sur ton appareil seulement.",
+  "formation": [
+   {
+    "t": "Choisis la période, puis « Imprimer le rapport » : coche les absences, les avis du magasinier et la santé-sécurité.",
+    "img": "nouveautes/dossier-eleve.jpg"
+   }
+  ]
+ },
+ {
+  "date": "2026-11-29",
+  "type": "ajout",
+  "titre": "Horaire des groupes dans le menu du compte",
+  "texte": "Enseignants : touche ton compte (en haut à droite), puis « Horaire du groupe ». Semaine en cours et suivante (flèches ‹ ›), vue du mois, une couleur par enseignant, plages vertes, congés et cours du soir. Le filtre à ton prénom pâlit les autres cours et ajoute tes cours de l'autre groupe.",
+  "formation": [
+   {
+    "t": "Touche un jour de la vue Mois pour ouvrir sa semaine.",
+    "img": "nouveautes/horaire-groupe.jpg"
+   }
+  ]
+ },
+ {
   "date": "2026-11-28",
   "type": "maj",
   "titre": "Nouveau look de Métier+",
@@ -24,7 +60,7 @@
    {
     "t": "Administration → Magasin : affiche le code QR de la page des élèves à l'atelier et ouvre le comptoir sur l'ordinateur du magasinier."
    },
-   "Commandes à approuver → « Activer », puis « Recevoir les avis ici » sur ton cellulaire (iPhone : ajoute d'abord la page à l'écran d'accueil).",
+   "Centre de contrôle (raccourci « Contrôle ») → touche la cloche pour recevoir les avis sur ton cellulaire (iPhone : ajoute d'abord la page à l'écran d'accueil).",
    "Cartes des élèves : Gestion d'atelier → ton groupe → « Codes des élèves » : collants à code-barres, ou fiches « Ma carte » (l'élève scanne le code QR avec son cellulaire).",
    "Le dossier de chaque élève (Gestion d'atelier → toucher l'élève) montre aussi ses commandes."
   ]

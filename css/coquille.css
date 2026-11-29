@@ -14,7 +14,7 @@ html.mc{
   --mc-ombre:0 20px 60px rgba(0,0,0,.35); --mc-ombre-p:0 10px 28px rgba(0,0,0,.35);
   --mc-barre:rgba(20,29,46,.72); --mc-barre-pleine:rgba(20,29,46,.97);
   --mc-r:28px; --mc-ressort:cubic-bezier(.34,1.56,.64,1); --mc-sortie:cubic-bezier(.16,1,.3,1);
-  --mc-g:112px;   /* place du rail : 16 + 84 + 12 (29 nov. : rail plus petit, avant 134) */
+  --mc-g:104px;   /* place du rail : 16 + 76 + 12 (29 nov. : rail à icônes seules; avant 134, puis 112) */
 }
 html.mc.clair,html.mc body.clair{
   --mc-fond:#f2f4f8; --mc-fond2:#f8f9fc; --mc-rail:#ffffff; --mc-rail-ico:#4d5a73;
@@ -35,7 +35,7 @@ html.mc .mc-etiq{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-tran
 
 /* ---------- 3. Rail (ordinateur, TNI, iPad) ---------- */
 #mpRail{display:none}
-html.mc #mpRail{display:flex;position:fixed;left:16px;top:16px;bottom:16px;width:84px;z-index:60;box-sizing:border-box;
+html.mc #mpRail{display:flex;position:fixed;left:16px;top:16px;bottom:16px;width:76px;z-index:60;box-sizing:border-box;
   flex-direction:column;align-items:center;padding:14px 0 12px;border-radius:40px;background:var(--mc-rail);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
   font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;visibility:visible!important;view-transition-name:mc-rail}
 html.mc #mpRail *{box-sizing:border-box}
@@ -43,10 +43,10 @@ html.mc #mpRail .mc-logo{position:relative;display:block;width:42px;height:42px;
 html.mc #mpRail .mc-logo img{width:42px;height:42px;border-radius:14px;display:block}
 html.mc #mpRail .mc-logo::after{top:-6px;right:-14px}
 html.mc #mpRail .mc-nav{position:relative;display:flex;flex-direction:column;gap:2px;flex:1;margin:0;padding:0;font-size:inherit;min-height:0}
-html.mc #mpRail .mc-pill{position:absolute;left:0;top:0;width:72px;height:54px;border-radius:18px;background:var(--mc-acc);box-shadow:0 8px 24px var(--mc-acc-doux);
+html.mc #mpRail .mc-pill{position:absolute;left:0;top:0;width:64px;height:56px;border-radius:18px;background:var(--mc-acc);box-shadow:0 8px 24px var(--mc-acc-doux);
   transition:transform .45s var(--mc-ressort),opacity .2s;will-change:transform;pointer-events:none}
 html.mc #mpRail .mc-pill.cache{opacity:0}
-html.mc #mpRail .mc-nav>a,html.mc #mpRail .mc-nav>button{position:relative;width:72px;height:54px;flex:none;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+html.mc #mpRail .mc-nav>a,html.mc #mpRail .mc-nav>button{position:relative;width:64px;height:56px;flex:none;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   color:var(--mc-rail-ico)!important;opacity:1!important;font:600 11px/1.1 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.01em;text-align:center;text-decoration:none;white-space:normal;
   background:none;border:0;padding:0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s}
 html.mc #mpRail .mc-nav>:is(a,button) span{max-width:70px}
@@ -62,7 +62,7 @@ html.mc #mpRail .mc-rond{width:46px;height:46px;border-radius:50%;display:grid;p
 html.mc #mpRail .mc-rond:hover{color:var(--mc-txt);background:var(--mc-carte)}
 html.mc #mpRail .mc-rond:active{scale:.92;transition:scale .1s}
 /* rail bas sur un écran court (TNI 1280 × 720 : 7 outils + aide tiennent; en dessous, on serre) */
-@media (min-width:701px) and (max-height:640px){html.mc #mpRail .mc-nav>:is(a,button){height:48px;font-size:10.5px;gap:2px}html.mc #mpRail .mc-pill{height:48px}html.mc #mpRail .mc-logo{margin-bottom:6px}}
+@media (min-width:701px) and (max-height:640px){html.mc #mpRail .mc-nav>:is(a,button){height:50px;gap:2px}html.mc #mpRail .mc-pill{height:50px}html.mc #mpRail .mc-logo{margin-bottom:6px}}
 
 /* place du rail : le contenu de la page est poussé à droite */
 html.mc body{padding-left:var(--mc-g)!important;box-sizing:border-box}
@@ -247,3 +247,67 @@ html.mc :is(body.leger,html.leger body) #mcPlus{animation:mcFondu .15s both}
 html.mc #agL{top:96px!important}
 /* 29 nov. : pendant une View Transition de la bibliothèque (html.mc-vt), l'outil n'a pas son propre fondu (la transition s'en charge) */
 html.mc.mc-vt :is(#planOv,#actOv,#accueilOv){animation:none!important}
+
+/* ---------- 10. Barre du haut unique et stable (29 nov., Jeremy : « à chaque page leur barre en haut est différente et décalée »;
+   photo : la pilule translucide laissait voir les couvertures qui défilent dessous) ----------
+   Une seule barre : 64 px, top 16, de --mc-g à 24 px du bord droit, rayon 32, padding 0 8 0 24, PLEINE (aucun contenu visible à travers), sans flou (TNI).
+   Zone haute opaque #mcFondHaut (garde-nav.js) : couleur du fond sur 92 px + fondu de 20 px, visible seulement quand la page est défilée (html.mc-defile),
+   pour que le contenu disparaisse proprement en passant sous la barre. Pastille « nouveau » de Quoi de neuf posée par-dessus (ne change plus la largeur). */
+html.mc{--mc-barre:rgb(20,29,46)}
+html.mc.clair,html.mc body.clair{--mc-barre:rgb(249,250,253)}   /* tout à fait opaque : même rendu que la pilule « pleine », rien ne transparaît (ni le contenu, ni l'ancienne barre pendant une transition) */
+html.mc :is(.mc-barre,.mp-tete,#topbar,#actOv .act-top,#planOv .pl-top){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#mcFondHaut{display:none}
+html.mc #mcFondHaut{display:block;position:fixed;left:0;right:0;top:0;height:112px;z-index:54;pointer-events:none;background:linear-gradient(var(--mc-fond) 92px,transparent);opacity:0;transition:opacity .2s}
+html.mc.mc-defile #mcFondHaut{opacity:1}
+html.mc .mc-bb.mc-neuf{position:relative}
+html.mc .mc-bb.mc-neuf .pt{position:absolute;top:8px;right:10px}
+/* page à en-tête : la place de la barre est réservée dès la 1re image (avant : padding posé au DOMContentLoaded, contenu qui sautait de 96 px) */
+html.mc body:has(>.mp-tete){padding-top:96px!important}
+/* Plans et Formatifs : fil d'Ariane au même endroit et à la même taille que sur les autres pages */
+html.mc :is(#actOv .act-top,#planOv .pl-top) .mp-tit{margin-left:0!important;font-size:15px!important;line-height:20px}
+@media (max-width:700px){html.mc body:has(>.mp-tete){padding-top:80px!important}}
+/* même écart (10 px) entre Quoi de neuf et le thème que sur les autres pages (la bibliothèque les a dans deux groupes) */
+html.mc #topbar .mc-outils{margin-right:-6px}
+html.mc :is(#actOv .act-top,#planOv .pl-top) .mp-tit{translate:0 -1px}
+/* Le fil d'Ariane est toujours complet (« Métier+ › Labo »), dès la 1re image et au défilement (avant : le nom de la page n'apparaissait qu'une fois
+   le grand titre passé sous la barre, premium.js mp-gt-bar : barre différente d'une page à l'autre). Le grand titre rétrécit toujours en passant dessous. */
+html.mc .mc-ariane.mp-gt-bar>i:last-of-type{opacity:.6;transform:none}
+html.mc .mc-ariane.mp-gt-bar>b{opacity:1;transform:none}
+/* Transition entre pages : la barre ne bouge pas d'un pixel et ne clignote pas. L'ancienne barre reste pleine dessous, la nouvelle (pleine aussi)
+   apparaît par-dessus en fondu : ce qui est pareil (forme, Quoi de neuf, thème, compte) ne change pas d'un pixel; seuls le fil d'Ariane et la recherche
+   de la bibliothèque passent de l'un à l'autre. Si la nouvelle page n'est pas encore prête (garde.js), l'ancienne barre reste affichée. */
+html.mc::view-transition-old(mc-barre){animation:none;opacity:1}
+html.mc::view-transition-new(mc-barre){animation:mcVtFonduIn .22s ease-out both}
+/* 29 nov. : pastille du rail (ordinateur, TNI) déplacée image par image comme celle de l'Administration (garde-nav.js, mpPastilleCalc) : pas de transition CSS */
+@media (min-width:701px){html.mc #mpRail .mc-pill{transition:opacity .2s;transform-origin:50% 0}}
+/* Plans, Formatifs, accueil de classe ouverts depuis le rail : arrivée en fondu + montée douce (même mouvement que l'entrée d'une page) */
+html.mc :is(#planOv,#actOv):not([hidden]){animation:mcOvEntre .34s cubic-bezier(.16,1,.3,1) backwards}
+html.mc #accueilOv:not([hidden]){animation:mcVtFonduIn .3s ease-out backwards}
+html.mc :is(body.leger,html.leger body) :is(#planOv,#actOv):not([hidden]){animation:mcVtFonduIn .16s linear backwards}
+@keyframes mcOvEntre{from{opacity:0;transform:translateY(14px)}}
+/* cellulaire : bouton du compte de la bibliothèque à 42 px comme sur les autres pages (avant : 46 px, décalé de 4 px) */
+@media (max-width:700px){html.mc #topbar .hbtns>#compteBtn{width:42px;min-width:42px}}
+/* la barre passe AU-DESSUS de la zone haute opaque et de tout le contenu de la page (avant : #topbar à 50, sous les couvertures et le fond) */
+html.mc :is(#topbar,.mp-tete){z-index:56!important}
+
+/* ---------- 11. Rail à icônes seules (29 nov., approuvé par Jeremy; ordinateur, TNI, tablette) ----------
+   Seule la page en cours garde son nom, écrit dans la pastille orange sous l'icône (l'icône monte, le nom apparaît : transform / opacity seulement,
+   aucune hauteur qui change, donc rien ne saute). Les autres boutons : icône seule; leur nom paraît dans une bulle à droite au survol (après 250 ms)
+   et au toucher (garde-nav.js : .mc-bulle-on, la page s'ouvre au même toucher). Même bulle que le rail de l'Administration. Cellulaire : libellés courts gardés. */
+#mpRail .mc-bulle{display:none}
+@media (min-width:701px){
+  html.mc #mpRail .mc-nav>a>svg{width:20px;height:20px;transition:transform .32s cubic-bezier(.16,1,.3,1)}
+  html.mc #mpRail .mc-nav>a>.mc-lib{position:absolute;left:0;right:0;bottom:7px;max-width:none;font-size:10px;line-height:1.05;letter-spacing:-.02em;text-align:center;
+    opacity:0;transform:translateY(5px);transition:opacity .16s,transform .32s cubic-bezier(.16,1,.3,1);pointer-events:none;overflow-wrap:normal;hyphens:none}
+  html.mc #mpRail .mc-nav>a[aria-current=page]>svg{transform:translateY(-10px)}
+  html.mc #mpRail .mc-nav>a[aria-current=page]>.mc-lib{opacity:1;transform:none;transition-delay:.06s}
+  html.mc #mpRail .mc-nav>a>.mc-bulle{display:block;position:absolute;left:calc(100% + 18px);top:50%;transform:translate(-6px,-50%);max-width:none;
+    background:var(--mc-fond2);color:var(--mc-txt);padding:8px 14px;border-radius:12px;font:500 14px/1.2 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;white-space:nowrap;
+    border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:2}
+  html.mc #mpRail .mc-nav>a.mc-bulle-on:not([aria-current=page])>.mc-bulle{opacity:1;transform:translate(0,-50%);transition-delay:0s}
+  html.mc #mpRail .mc-nav>a:focus-visible:not([aria-current=page])>.mc-bulle{opacity:1;transform:translate(0,-50%)}
+}
+@media (min-width:701px) and (hover:hover){
+  html.mc #mpRail .mc-nav>a:hover:not([aria-current=page])>.mc-bulle{opacity:1;transform:translate(0,-50%);transition-delay:.25s}
+}
+@media (min-width:701px) and (max-height:640px){html.mc #mpRail .mc-nav>a[aria-current=page]>svg{transform:translateY(-9px)}html.mc #mpRail .mc-nav>a>.mc-lib{bottom:4px;font-size:10px}}

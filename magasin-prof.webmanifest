@@ -1,7 +1,7 @@
 {
-  "name": "Magasin Métier+ — enseignant",
-  "short_name": "Commandes",
-  "description": "Magasin de raccords Métier+",
+  "name": "Métier+ Centre de contrôle",
+  "short_name": "Contrôle",
+  "description": "Centre de contrôle des enseignants Métier+ : commandes, horaire, santé-sécurité",
   "lang": "fr-CA",
   "id": "./magasin.html?mode=prof",
   "start_url": "./magasin.html?mode=prof",

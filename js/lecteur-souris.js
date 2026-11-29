@@ -446,6 +446,7 @@ function toggleDbl(){
 $("#readerFrame").addEventListener("load", () => { if ($("#reader").classList.contains("open") && $("#readerFrame").srcdoc) attach(); });
 
 function poll(){
+  if (document.hidden) return;   /* 29 nov. (ménage TNI) : rien à suivre quand l'onglet est caché */
   try { tdmSuivre(); } catch(e){}
   /* Un livre lent à démarrer (polices, scripts) : on réessaie de brancher la barre jusqu'à 8 fois */
   if ($("#reader").classList.contains("open") && RD.t0 && RD.book !== "tableau-blanc" && (RD.retry || 0) < 8 && (!RD.drv || (RD.tot || 0) <= 1) && Date.now() - RD.t0 > 1800 * ((RD.retry || 0) + 1)){

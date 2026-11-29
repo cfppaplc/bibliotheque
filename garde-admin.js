@@ -14,7 +14,8 @@
     if (fini) return; fini = true;
     html.className = html.className.replace(" ga-attente", "");
     if (ok) return;
-    var g = function(){ document.body.innerHTML = '<div id="gaOv"><div class="bx"><img src="img/metier-plus-blanc.svg" alt="Métier+"><h1>Réservé à l’administrateur</h1><p>Les pages d’essai sont offertes seulement au compte administrateur connecté sur cet appareil.</p><a href="./">Ouvrir Métier+</a></div></div>'; };
+    /* 29 nov. : on cache la page au lieu de la remplacer (les scripts de la page trouvaient leurs éléments disparus : erreurs JS hors connexion) */
+    var g = function(){ var c = document.createElement("style"); c.textContent = "body>*:not(#gaOv){display:none!important}"; document.head.appendChild(c); document.body.insertAdjacentHTML("beforeend", '<div id="gaOv"><div class="bx"><img src="img/metier-plus-blanc.svg" alt="Métier+"><h1>Réservé à l’administrateur</h1><p>Les pages d’essai sont offertes seulement au compte administrateur connecté sur cet appareil.</p><a href="./">Ouvrir Métier+</a></div></div>'); };
     document.body ? g() : addEventListener("DOMContentLoaded", g);
   }
   setTimeout(function(){ fin(false); }, 5000);

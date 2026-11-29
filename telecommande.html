@@ -4,7 +4,7 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=284"></script><script src="signaler.js?v=284"></script><script src="plein-ecran.js?v=284"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=286"></script><script src="signaler.js?v=286"></script><script src="plein-ecran.js?v=286"></script>
 <script>/* 9 nov. (« seuls les enseignants peuvent utiliser la remote ») : même garde que le Labo (session enseignant de Métier+ sur ce cellulaire; compte de groupe d'élèves refusé) */
 (function(){
   const q = new URLSearchParams(location.search);
@@ -43,7 +43,7 @@
 <script src="lib/supabase/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
 <script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
 (function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
-<link rel="stylesheet" href="css/pages-mc.css?v=1">
+<link rel="stylesheet" href="css/pages-mc.css?v=2">
 <style>
 /* 28 nov. : nouveau style (css/pages-mc.css), versions claire et foncée; mêmes id et mêmes fonctions */
 :root{--fond:var(--mc-fond);--carte:var(--mc-carte-fort);--carte2:var(--mc-plein2);--txt:var(--mc-txt);--gris:var(--mc-doux);--rouge:var(--mc-acc);--vert:#2E9E5B;--pad:#0f0c0a;--pad-pt:rgba(210,225,255,.09)}
@@ -124,7 +124,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 </style>
-<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=6" defer></script><script src="js/tirer.js?v=1" data-tirer="non" defer></script>
+<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-tirer="non" defer></script>
 </head>
 <body>
 <div class="l1"><img src="img/metier-plus-blanc.svg" alt="Métier+"><span class="etat" id="etat"><i></i><span>Connexion…</span></span></div>

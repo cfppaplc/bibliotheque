@@ -45,6 +45,8 @@ window.ADMIN_SITE = (function(){
   }
 
   let VOIR_REGLES = false;
+  /* couleurs par défaut = celles de outils/horaire-outlook.py (pas de mauve : réservé aux évaluations) */
+  const HG_PROFS = [["jeremy", "Jérémy", "#2f7fe0"], ["michel", "Michel", "#12a39a"], ["sylvain", "Sylvain", "#e8664f"], ["jeanrene", "Jean-René", "#d9961a"]], HG_INFO = {};
   function dessiner(z, REGL, redessiner){
     if (!z) return;
     const o = lire(), ouverts = o.L.filter(x => !x.ok), sem = Date.now() / 1000 - 7 * 86400;
@@ -63,6 +65,11 @@ window.ADMIN_SITE = (function(){
       /* 28 nov. (refonte) : version allégée de la coquille pour tous (reglages.allege, lu par garde-nav.js); « Automatique » = l'appareil décide (TNI, appareil lent) */
       + '<div class="as-reg"><span>Version allégée (TNI, appareil lent)</span><div class="as-seg">' + [["", "Automatique"], ["oui", "Toujours"], ["non", "Jamais"]].map(([v, l]) => '<button class="abtn' + ((REGL.allege || "") === v ? ' prim' : '') + '" data-alg="' + v + '">' + l + '</button>').join("") + '</div></div>'
       + '<div class="as-reg"><span>Facture des élèves (sessions du DEP)</span><div class="as-seg">' + [1, 2, 3, 4].map(n => '<button class="abtn' + ((REGL.facture || [2]).includes(n) ? ' prim' : '') + '" data-fac="' + n + '">DEP ' + n + '</button>').join("") + '</div></div>'
+      /* 29 nov. : « Horaire du groupe » (menu du compte des enseignants) : date de la dernière lecture des calendriers et couleur de chaque enseignant (reglages.horaireCouleurs) */
+      + (() => { const M = HG_INFO.maj ? new Date(HG_INFO.maj + "T12:00").toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }) : "…", C = REGL.horaireCouleurs || {};
+          return '<div class="as-hm" id="asHor"><div class="as-reg"><span>Horaire des groupes</span><span class="sous">Mis à jour le ' + M + '</span></div><div class="as-hp">'
+            + HG_PROFS.map(([k, n, d]) => '<label class="as-hpl">' + n + ' <input type="color" value="' + (C[k] || d) + '" data-hc="' + k + '" aria-label="Couleur de ' + n + '"></label>').join("")
+            + (REGL.horaireCouleurs ? '<button class="abtn" id="hcRaz">Couleurs par défaut</button>' : '') + '</div></div>'; })()
       /* 26 nov. (Jeremy : « l'horaire pourrait rendre notre système dynamique ») : heures du magasin; hors des heures, les paniers ne partent pas */
       + (() => { const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
           return '<div class="as-hm"><div class="as-reg"><span>Heures du magasin</span><div class="as-seg">' + ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"].map((j, k) => '<button class="abtn' + (H.jours.includes(k) ? ' prim' : '') + '" data-hj="' + k + '">' + j + '</button>').join("") + '</div></div>'
@@ -106,6 +113,9 @@ window.ADMIN_SITE = (function(){
       z.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => { const h = H(); h.fermes = (h.fermes || []).filter(x => x !== b.dataset.fx); redessiner(); });
       if (z.querySelector("#hFa")) z.querySelector("#hFa").onclick = () => { const h = H(), a = new Date(), c = a.getFullYear() + "-" + String(a.getMonth() + 1).padStart(2, "0") + "-" + String(a.getDate()).padStart(2, "0");
         h.fermes = (h.fermes || []).filter(x => x >= c.slice(0, 8) + "01"); h.fermes = h.fermes.includes(c) ? h.fermes.filter(x => x !== c) : h.fermes.concat(c); redessiner(); }; }
+    z.querySelectorAll("[data-hc]").forEach(i => i.onchange = () => { REGL.horaireCouleurs = Object.assign({}, REGL.horaireCouleurs, { [i.dataset.hc]:i.value }); redessiner(); });
+    if (z.querySelector("#hcRaz")) z.querySelector("#hcRaz").onclick = () => { delete REGL.horaireCouleurs; redessiner(); };
+    if (!HG_INFO.lu){ HG_INFO.lu = 1; fetch("horaires/groupes.chiffre.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { if (o && o.maj){ HG_INFO.maj = o.maj; dessiner(z, REGL, redessiner); } }).catch(() => {}); }
     z.querySelectorAll("[data-fac]").forEach(b => b.onclick = () => { const n = +b.dataset.fac, L = REGL.facture || [2]; REGL.facture = L.includes(n) ? L.filter(x => x !== n) : L.concat(n).sort(); redessiner(); });
     /* 28 nov. (Jeremy : « on ne devrait jamais quitter le panneau ») : ces outils s'ouvrent dans le panneau */
     z.querySelectorAll("[data-ici]").forEach(b => b.onclick = () => { if (window.ADMIN_PLUS && ADMIN_PLUS.ici) ADMIN_PLUS.ici(z, b.dataset.ici, b.dataset.t, null, "État du site"); });

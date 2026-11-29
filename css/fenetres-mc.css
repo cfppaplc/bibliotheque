@@ -21,7 +21,7 @@
 body.clair :is(#accesBox:not(.gestion),#accesMenu,#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){
   --f-acc-doux:rgba(235,106,34,.12); --f-lien:#b4500f;
   --f-fond:#f8f9fc; --f-lueur:rgba(235,106,34,.09);
-  --f-carte:#ffffff; --f-fort:#f3eee8; --f-bord:rgba(30,42,68,.11); --f-champ:#ffffff;
+  --f-carte:#ffffff; --f-fort:#eef1f6; --f-bord:rgba(30,42,68,.11); --f-champ:#ffffff;
   --f-txt:#141b2b; --f-doux:#46526a; --f-faible:#6c7790; --f-vert:#1f9d58; --f-rouge:#c93b2c;
   --f-ombre:0 30px 70px rgba(30,42,68,.22); --f-ombre-p:0 8px 22px rgba(30,42,68,.12);
 }
@@ -170,6 +170,7 @@ body.clair #accesBox:not(.gestion) .acces-marque{background:radial-gradient(120%
 #accesMenu button[data-a=changer]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h13l-3-3M20 16H7l3 3'/%3E%3C/svg%3E")}
 #accesMenu button[data-a=sortir]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10'/%3E%3C/svg%3E")}
 #accesMenu button[data-a=signal]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h11l-1.5 4L16 12H5'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=horaire]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='2.5'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3'/%3E%3C/svg%3E")}
 #accesMenu button[data-a=sortir]{margin-top:6px;position:relative}
 #accesMenu button[data-a=sortir]::after{content:"";position:absolute;left:10px;right:10px;top:-4px;border-top:1px solid var(--f-bord)}
 
@@ -256,8 +257,7 @@ body.clair #bienOv .bien-tete{background:radial-gradient(120% 150% at 0% 0%,rgba
 #qnOv .qn2-ft{font-size:30px;font-weight:700;letter-spacing:-.02em}
 #qnOv .qn2-n{background:var(--f-acc);color:var(--f-acc-txt)}
 #qnOv .qn-img{border-radius:18px;border-color:var(--f-bord)}
-#qnOv .qn-it{border-top-color:var(--f-bord)}
-#qnOv .qn-detail{background:var(--f-carte);border-color:var(--f-bord);border-radius:18px}
+
 #qnOv .qn-hist li{color:var(--f-doux)}
 
 /* ---------- 8. Code QR et Télécommande (#qrOv) ---------- */

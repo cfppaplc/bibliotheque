@@ -248,3 +248,9 @@ html.mc.sobre #planOv input[type=range]::-webkit-slider-thumb{transition-duratio
 html.mc body.leger :is(.bm-ind){transition:transform .16s ease-out,opacity .12s linear}
 html.mc body.leger #reader :is(#tb,.reader-bar,.barres-handle,.tdb-pill){transition-duration:.18s;transition-timing-function:ease-out;animation-duration:.18s}
 html.mc body.leger :is(#reader #penBar,#planOv) input[type=range]::-webkit-slider-thumb{transition-duration:.12s}
+/* 29 nov. : barre du haut au très petit écran (police de secours plus large sur certains appareils) : rien ne sort de l'écran */
+@media (max-width:420px){
+  html.mc #reader .reader-bar .rb-logo{display:none}
+  html.mc #reader .reader-bar button{flex:0 1 auto;min-width:0;padding:0 10px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html.mc #reader .reader-bar #rbFold{flex:none}
+}

@@ -4,9 +4,9 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=284"></script><script src="signaler.js?v=284"></script><script src="plein-ecran.js?v=284"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=286"></script><script src="signaler.js?v=286"></script><script src="plein-ecran.js?v=286"></script>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
-<script src="garde.js?v=284"></script><script src="garde-nav.js?v=284"></script><link rel="stylesheet" href="css/coquille.css?v=4"><link rel="stylesheet" href="css/atelier-mc.css?v=1"><script src="js/atelier-mc.js?v=2" defer></script>
+<script src="garde.js?v=286"></script><script src="garde-nav.js?v=286"></script><link rel="stylesheet" href="css/coquille.css?v=5"><link rel="stylesheet" href="css/atelier-mc.css?v=2"><script src="js/atelier-mc.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Métier+ — Gestion d'atelier</title>
@@ -198,7 +198,8 @@ html.admin-gr .ga-bar{justify-content:flex-end;min-height:0;margin:0}
 <script>/* 25 nov. : ouverte depuis Administration, la page prend tout de suite sa forme d'administration (pas d'éclair de la Gestion d'atelier) */
 try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.search)) { document.documentElement.classList.add("admin-gr"); break; } if (w === w.parent) break; } } catch(e){}</script>
 <style>html.admin-gr #peL,html.admin-gr .pe-bar{visibility:hidden}html.admin-gr.agPret #peL,html.admin-gr.agPret .pe-bar{visibility:visible}</style>
-<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=6" defer></script><script src="js/tirer.js?v=1" defer></script>
+<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" defer></script>
+<link rel="stylesheet" href="css/dossier-eleve.css?v=2"><script src="js/dossier-eleve.js?v=2" defer></script>
 </head>
 <body>
 <div class="mp-tete"><img class="lg-b" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="lg-c" src="img/metier-plus.svg" alt="Métier+"><a class="mp-retour" href="./">‹ Bibliothèque</a><h1 class="mp-nom">Gestion</h1><span class="mp-sous">Formations et inventaires de l'atelier</span><nav class="mp-nav" aria-label="Outils"><a href="./" data-nav="biblio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Bibliothèque</a><a href="./?ouvrir=plans" data-nav="plans"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Plans</a><a href="./?ouvrir=activites" data-nav="activites"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>Formatifs</a><a href="outils-atelier.html" data-nav="outils" class="ici" aria-current="page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Gestion d'atelier</a><a href="labo.html" data-nav="labo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Labo</a><a href="./?ouvrir=accueil" data-nav="accueil"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Accueil de classe</a><a href="./?ouvrir=tableau" data-nav="tableau"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Tableau blanc</a></nav><span class="mp-esp"></span></div>
@@ -379,6 +380,19 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     Object.values(K.ev).forEach(x => { if (!aLui(e, x)) return; const cn = ((K.cf[x.cf] || {}).nom || "Coffre") + (grpAts().length > 1 && K.cf[x.cf] ? " (" + nomAt(K.cf[x.cf].at) + ")" : "");
       if (x.k === "ok") H.push([x.d, (x.r ? "Remet " : "Prend ") + cn + " : tout est là"]); else if (x.k === "manque") H.push([x.d, cn + " : signale " + (x.items || []).map(i => i.n).join(", ")]); else if (x.k === "liste") H.push([x.d, "Écrit la liste de " + cn]); });
     H.sort((a, b) => b[0] - a[0]);
+    /* 29 nov. (Jeremy : « le dossier des élèves plus sous forme de tableau de bord » + rapport imprimable) : js/dossier-eleve.js, css/dossier-eleve.css.
+       Mêmes champs et actions qu'avant (équipe, coffres, formations, historique + Imprimer tout, Modifier, accès de l'élève, commandes, absences, avis) */
+    if (window.DOSSIER_EL){
+      const cf = cfs.length ? cfs.map(cf => `<div><span class="s ${cf.s.mq.length ? "r" : "ok"}">${cf.s.mq.length ? "!" : "✓"}</span>${esc(cf.nom)}${grpAts().length > 1 ? " · " + esc(nomAt(cf.at)) : ""}<small>${cf.s.mq.length ? "Manque : " + esc(cf.s.mq.join(", ")) : cf.s.att ? "changement d'équipe en cours" : cf.s.der ? "" : "pas encore scanné"}</small></div>`).join("") : `<div><span class="s">–</span>${e.eq ? "Aucun coffre numéro " + e.eq : "Choisis son équipe pour lui donner un coffre"}</div>`;
+      const demo = O.filter(o => { const v = D.val[e.id + "|" + o.id]; return !forme(v) && aDemo(v); }).length;
+      const z = DOSSIER_EL.ouvrir(dlg, { e, dep:depDe(e.g), adm:ADM(), formations:{ fait:O.length - reste, total:O.length, demo, html:fo }, equipe:`<div>${e.eq ? "Équipe " + esc(e.eq) : "Aucune équipe"}</div>`, coffres:cf, coffresN:cfs.length, histo:H,
+        modifier:() => { dlg.close(); viaFormations(w => w.eleveOuvrir(e.id)); },
+        imprimerTout:() => mpImprimer("Historique · " + e.p, [e.g, e.c ? "code " + e.c : "", e.eq ? "équipe " + e.eq : ""].filter(Boolean).join(" · "), ["Date et heure", "Action"], H.map(([t, x]) => [mpDateHeure(t), x])) });
+      if (!dlg.open) dlg.showModal();
+      carteFiche(dlg, e, z.acces);
+      return;
+    }
+    dlg.classList.remove("de");
     const ini = (e.p || "?").split(/\s+/).map(m => m[0]).join("").slice(0, 2).toUpperCase();
     dlg.innerHTML = `<div class="fi-t"><div class="fi-av">${esc(ini)}</div><div><h3>${esc(e.p)}</h3><small>${esc(e.g || "")}${depDe(e.g) ? " · DEP " + depDe(e.g) : ""}${e.c ? " · code " + esc(e.c) : ""}</small></div>${ADM() ? `<button data-mod class="fi-imp" style="margin-left:auto;font:inherit;font-size:13px;font-weight:700;color:#EB6A22;background:none;border:0;cursor:pointer;min-height:40px">Modifier</button>` : ""}<button data-x aria-label="Fermer">✕</button></div>
       <div class="fi-b"><h4>Équipe (coffre et ménage)</h4><div class="fi-l"><div>${e.eq ? "Équipe " + esc(e.eq) : "Aucune équipe"}</div></div>${ADM() ? `<p class="fi-note">Pour changer l'équipe ou le coffre : Réglages du groupe → Placer les équipes.</p>` : ""}
@@ -396,13 +410,13 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   /* 25 nov. (Jeremy : « tout voir sur le dossier de l'élève : compte, coffre, commandes ») : paniers du magasin de l'élève (60 jours),
      lus avec la clé d'approbation du magasin gardée sur cet appareil */
   /* 25 nov. (Jeremy : « je dois être capable de gérer les comptes s'il y a des pertes ») : carte de l'élève (administrateur seulement) */
-  async function carteFiche(dlg, e){
-    const P = PASS(), x = P && P.D.el[e.id]; if (!ADM() || !x || !x.c || !x.k) return; const b = dlg.querySelector(".fi-b"); if (!b) return;
+  async function carteFiche(dlg, e, slot){
+    const P = PASS(), x = P && P.D.el[e.id]; if (!ADM() || !x || !x.c || !x.k) return; const b = slot || dlg.querySelector(".fi-b"); if (!b) return;
     const z = document.createElement("div"); z.innerHTML = `<h4>Accès de l'élève</h4><div class="fi-l"><div><span class="s">▦</span>Clé : <b data-cle style="font-family:ui-monospace,monospace;letter-spacing:.05em">MP-${esc(x.c)}-••••••</b>
       <button data-voircle class="fi-imp" style="margin-left:8px;font:inherit;font-size:13px;font-weight:700;color:#EB6A22;background:none;border:0;cursor:pointer">Afficher</button></div>
       <div><button data-rep class="fi-imp" style="font:inherit;font-weight:700;color:#EB6A22;background:none;border:0;cursor:pointer;padding:0;min-height:36px">Voir ses réponses dans ses livres</button></div><div data-repl></div>
       <div><button data-nouv class="fi-imp" style="font:inherit;font-weight:700;color:#B3261E;background:none;border:0;cursor:pointer;padding:0;min-height:36px">Carte perdue ou volée : nouvelle carte</button></div></div>`;
-    b.prepend(...z.childNodes);
+    if (slot){ slot.append(...z.childNodes); slot.hidden = false; } else b.prepend(...z.childNodes);
     dlg.querySelector("[data-voircle]").onclick = ev => { dlg.querySelector("[data-cle]").textContent = "MP-" + x.c + "-" + x.k; ev.target.remove(); };
     dlg.querySelector("[data-rep]").onclick = async ev => { const L = dlg.querySelector("[data-repl]"); L.innerHTML = `<small>Chargement…</small>`;
       const T = window.top, livres = await ELEVE_CARTES.livres(x.c, x.k), nom = f => { try { const l = T.LIVRES.find(y => y.fichier === f); return l ? l.titre : f; } catch(er){ return f; } };
@@ -427,7 +441,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     L.innerHTML = `<div><span class="s">…</span>Chargement…</div>`; b.appendChild(h); b.appendChild(L);
     let A = []; try { const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/absence_prof_eleve", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:ens, p_jeton:j, p_code:String(e.c) }) }); A = r.ok ? await r.json() : []; } catch(x){}
     if (!A.length) { L.innerHTML = `<div><span class="s">–</span>Aucune absence classée</div>`; return; }
-    let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=284"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
+    let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=286"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
     const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
     const ouvrir = async env => { const u = u8(String(env).slice(1));
       if (env[0] === "E") { const bits = await S.deriveBits({ name:"ECDH", public:await S.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []) }, priv, 256);
@@ -443,7 +457,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     const z = document.createElement("div"); z.className = "fi-b"; z.innerHTML = `<h4>Commandes au magasin</h4><div class="fi-l"><div><span class="s">…</span>Chargement…</div></div>`;
     const b = dlg.querySelector(".fi-b"); if (b) b.appendChild(z.firstElementChild), b.appendChild(z.lastElementChild);
     const L = b ? b.lastElementChild : null; if (!L) return;
-    if (!j){ L.innerHTML = `<div><span class="s">–</span>Active l'approbation du magasin sur cet appareil pour voir ses commandes (<a href="magasin.html?mode=prof" target="_top" style="color:#EB6A22">Commandes à approuver</a>).</div>`; return; }
+    if (!j){ L.innerHTML = `<div><span class="s">–</span>Active l'approbation du magasin sur cet appareil pour voir ses commandes (<a href="magasin.html?mode=prof" target="_top" style="color:#EB6A22">Centre de contrôle</a>).</div>`; return; }
     try { const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/panier_eleve", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:ens, p_jeton:j, p_code:String(e.c) }) });
       const P = r.ok ? await r.json() : []; const ET = { attente:["…", "en attente"], approuve:["ok", "approuvé"], refuse:["r", "refusé"], remis:["ok", "remis"] };
       L.innerHTML = P.length ? P.map(p => { const et = ET[p.etat] || ["", p.etat], n = (p.items || []).reduce((s, i) => s + (+i.q || 1), 0);
@@ -586,9 +600,10 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     surEff = 0; B.textContent = "Effacer ce groupe"; fermerMenu();
     /* 27 nov. (bogue : « Effacer ce groupe a effacé les mauvais groupes ») : le registre caché gardait un autre groupe ouvert et effaçait celui-là.
        On lui donne d'abord le groupe affiché, et on vérifie avant d'effacer. */
-    const g = groupe(), P = PASS(); if (P) P.groupe(g);
-    if (!P || !P.groupeActuel || P.groupeActuel() !== g) { toast("Impossible d'effacer : recharge la page et réessaie."); return; }
-    b.click(); b.click(); setTimeout(() => { charger(); dessiner(); }, 300); };
+    /* 29 nov. : on efface le groupe NOMMÉ (P.effacer(g)), même s'il n'existe que par ses élèves; plus de clic sur le bouton caché du registre */
+    const g = groupe(), P = PASS();
+    if (!P || !P.effacer) { toast("Impossible d'effacer : recharge la page et réessaie."); return; }
+    if (P.effacer(g)) toast("Groupe « " + g + " » effacé."); setTimeout(() => { charger(); dessiner(); }, 300); };
   $("#mPl").onclick = () => { PLACE = true; fermerMenu(); onglet("el"); dessiner(); };
   /* menu « Réglages du groupe » (administrateur) : placer les équipes, locaux, partager */
   const fermerMenu = () => { $("#peRegM").hidden = true; };

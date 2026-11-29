@@ -156,26 +156,6 @@ function points(text, ctx) {
   }
   return { list, over: fixedSum > CLASS_MIN, cut };
 }
-// Points de coupure (traits d'union conditionnels) dans les longs mots, pour garder un gros texte lisible dans la timeline
-function cesure(txt) {
-  const V = "aeiouyàâäéèêëîïôöùûüœæ", insep = ["ch", "ph", "th", "gn", "qu", "gu"];
-  const isV = c => V.includes(c.toLowerCase());
-  const lettre = c => /[a-zà-öø-ÿœæ]/i.test(c);
-  return txt.split(" ").map(m => {
-    if (m.length < 8) return m;
-    let out = m[0];
-    for (let i = 1; i < m.length; i++) {
-      const a = m[i - 1], b = m[i], c = m[i + 1] || "";
-      let coupe = false;
-      if (i >= 2 && m.length - i >= 3 && lettre(a) && lettre(b)) {
-        if (!isV(a) && !isV(b) && !insep.includes((a + b).toLowerCase()) && !/[lr]/i.test(b) && (isV(c) || /[lr]/i.test(c))) coupe = true;
-        else if (isV(a) && !isV(b) && isV(c)) coupe = true;
-      }
-      out += (coupe ? "­" : "") + b;
-    }
-    return out;
-  }).join(" ");
-}
 function timeline(start, text, ctx) {
   ctx = ctx || ctxDe(start);
   const pts = points(text, ctx).list; const rows = []; let real = start, cls = 0;
@@ -415,10 +395,11 @@ function majBilan(rows, cur, nowMin){
   let pc = ""; try { pc = prochainCours(cur); } catch(e){} tx("biProch", pc || "—");
 }
 function tick() {
+  if (document.hidden) return;   /* 29 nov. (ménage TNI) : horloge en pause quand l'onglet est caché (reprise au retour, plus bas) */
   if (jourCouleurs && jourCouleurs !== jourAuj()) couleursDuJour();
   const now = new Date();
   const h = now.getHours();
-  tx("v-h", String(h)); tx("v-m", pad(now.getMinutes())); tx("v-s", pad(now.getSeconds()));
+  tx("v-h", String(h)); tx("v-m", pad(now.getMinutes())); tx("v-s", pad(now.getSeconds())); ajusterHorloge();
   htm("v-hmini", h + '<span class="hh">h</span>' + pad(now.getMinutes()));
   updateClock(now);
   tx("v-greet", h < 12 ? "Bonjour à tous!" : h < 18 ? "Bon après-midi!" : "Bonsoir!");
@@ -660,7 +641,19 @@ function overflows() {
   const els = [app, ...app.querySelectorAll(".barre, .haut, .carte, .maint .mt-g, .rot > [data-w], .piste-w")];   /* 28 nov. : cartes du nouvel accueil */
   return els.some(el => el.offsetParent !== null && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1));
 }
-function fit() {
+/* 29 nov. (photo de Jeremy : « 11h26 » coupé par le bord droit de sa carte) : la grande horloge rétrécit juste assez pour tenir dans sa carte,
+   quelle que soit l'heure, la largeur ou la police (mesurée à chaque changement de minute, de taille ou de police) */
+let horlCle = "";
+function ajusterHorloge(force){
+  const c = document.querySelector(".app .heure .clock"); if (!c || !c.offsetParent) return;
+  const k = c.textContent + "|" + innerWidth + "x" + innerHeight + "|" + document.documentElement.style.getPropertyValue("--fit");
+  if (!force && k === horlCle) return; horlCle = k;
+  c.style.fontSize = ""; const carte = c.closest(".heure"); if (!carte) return; const cs = getComputedStyle(carte);
+  const dispo = carte.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), w = c.scrollWidth;
+  if (dispo > 0 && w > dispo) c.style.fontSize = (parseFloat(getComputedStyle(c).fontSize) * dispo / w * .96).toFixed(1) + "px";
+}
+function fit(){ const c = document.querySelector(".app .heure .clock"); if (c) c.style.fontSize = ""; fit0(); ajusterHorloge(true); }
+function fit0() {
   const r = document.documentElement;
   if (innerWidth <= 900 || app.clientHeight < 200) { r.style.setProperty("--fit", 1); compactSteps(0); return; }
   const manual = +cfg.scale > 0;
@@ -1588,7 +1581,7 @@ $("f-duree").innerHTML = DUREES.map(([v, n]) => '<option value="' + v + '">' + n
 function heuresDebut(v){ const L = []; for (let m = 7 * 60; m <= 21 * 60; m += 5) L.push(m); [cfg.amStart, cfg.pmStart, v].forEach(t => { if (t && /\d/.test(t)) { const m = toMin(t); if (!L.includes(m)) L.push(m); } }); L.sort((a, b) => a - b);
   $("f-debut").innerHTML = L.map(m => '<option value="' + String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0") + '">' + fmt(m) + '</option>').join(""); $("f-debut").value = v; }
 appliquerPlans();
-renderStatic(); tick(); setInterval(tick, 1000);
+renderStatic(); tick(); setInterval(tick, 1000); document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 /* Téléphone : la frise défile toute seule jusqu'à l'activité en cours (si on ne vient pas de la faire défiler soi-même) */
 (function(){ let dernier = null, touche = 0; const w = () => document.querySelector(".piste-w");
   document.addEventListener("scroll", e => { if (e.target && e.target.classList && e.target.classList.contains("piste-w")) touche = Date.now(); }, true);

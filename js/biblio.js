@@ -424,7 +424,16 @@ function segMc(base, cats, choix, nAff){
   placerSeg(saut || MCS.seg === null);
   MCS.seg = choix;
 }
+/* 29 nov. (Jeremy, capture : pastille plus courte que « DEP 5333 · Plomberie ») : la largeur des boutons change quand la police arrive
+   ou que la fenêtre change; on replace la pastille sans animation chaque fois que la barre de filtres change de taille. */
+let segRO = null;
+function suivreSeg(){
+  const seg = document.querySelector("#filtres .mc-seg"); if (!seg || seg._ro) return; seg._ro = true;
+  if (window.ResizeObserver){ segRO = segRO || new ResizeObserver(() => placerSeg(true)); seg.querySelectorAll("[data-seg]").forEach(x => segRO.observe(x)); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placerSeg(true));
+}
 function placerSeg(saut){
+  suivreSeg();
   const s = document.querySelector("#filtres .mc-sp"), b = document.querySelector("#filtres [data-seg].sur");
   if (!s) return; if (!b || !b.offsetWidth){ s.style.opacity = "0"; return; }
   if (window.mpPremium && mpPremium.pilule){ const sa = saut || s.style.opacity === "0"; s.style.opacity = ""; mpPremium.pilule(s, b.offsetLeft, b.offsetWidth, sa); return; }   /* 29 nov. : transform seulement */

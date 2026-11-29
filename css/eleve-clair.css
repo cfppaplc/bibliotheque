@@ -1,7 +1,7 @@
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — eleve-clair.css (28 nov.)
    Pages des élèves au cellulaire (magasin : élève, ?mode=prof, ?mode=magasin, ?mode=codes; Mon accès; facture; récupérer; partage)
    dans le langage de la nouvelle coquille (css/coquille.css, version claire) SANS dépendre de html.mc :
-   fond crème, cartes blanches très arrondies, typographie DM Sans, boutons pastilles, accent orange #EB6A22, animations courtes.
+   fond gris-bleu pâle (Marine Métier+), cartes blanches très arrondies, typographie DM Sans, boutons pastilles, accent orange #EB6A22, animations courtes.
    Activé par la classe « ec » sur <html>; chargé APRÈS le style de la page (il le remplace).
    Règles : seulement transform / opacity animés; jamais de zone qui défile dans une zone qui défile; tous les id et classes des pages sont gardés. */
 
@@ -39,8 +39,7 @@ html.ec .top :is(button,a):active{scale:.95;transition:scale .1s}
 html.ec .ov .top{margin-top:var(--ec-haut)}
 /* éléments collés sous la barre : recherche, code du comptoir, étapes de la facture, plan du comptoir */
 html.ec :is(.cherche,.mag-code){top:calc(var(--ec-haut) + 64px)}
-html.ec .cherche{background:linear-gradient(var(--ec-fond) 78%,rgba(241,236,230,0))}
-html.ec .mag-code{background:linear-gradient(var(--ec-fond) 82%,rgba(241,236,230,0))}
+html.ec :is(.cherche,.mag-code){background:transparent}   /* 29 nov. : fond opaque seulement une fois collée (classe ec-colle, voir fin du fichier) */
 html.ec .prep-plan{top:calc(var(--ec-haut) + 74px)}
 html.ec .fsteps{top:calc(var(--ec-haut) + 66px)}
 @media (max-width:520px){html.ec .top>.sp:has(+.qui:not(:empty)){display:none}html.ec .top .qui:not(:empty){flex:1;text-align:left;font-size:15px!important;font-weight:600;color:var(--ec-txt)!important}
@@ -120,11 +119,11 @@ html.ec :is(.abM,.abP) button{border-radius:18px;border-color:var(--ec-bord)}
 html.ec .abP .av{background:var(--ec-txt);color:#fff}
 html.ec .abD input{border-radius:16px;border-color:var(--ec-bord)}
 html.ec :is(.abA,.fermeN,.corrige,.avisP){border-radius:16px}
-html.ec .hOv{background:rgba(29,24,20,.42)}
-html.ec .hBo{border-radius:28px;box-shadow:0 24px 60px rgba(40,25,10,.22)}
+html.ec .hOv{background:rgba(20,27,43,.42)}
+html.ec .hBo{border-radius:28px;box-shadow:0 24px 60px rgba(20,27,43,.22)}
 html.ec .hG th.auj,html.ec .hG tr.hd td{background:var(--ec-txt)!important}html.ec .hG tr:first-child th:not(:first-child){background:var(--ec-fond)}
 html.ec .hL.f{background:var(--ec-fond)}
-html.ec .phz{background:rgba(29,24,20,.7)}html.ec .phz figure{border-radius:28px;color:var(--ec-txt)}
+html.ec .phz{background:rgba(20,27,43,.7)}html.ec .phz figure{border-radius:28px;color:var(--ec-txt)}
 html.ec .ov{background:radial-gradient(760px 520px at 88% -8%,rgba(235,106,34,.09),transparent 62%),var(--ec-fond)}
 html.ec .ed-k b{color:var(--ec-acc)}
 html.ec #mL .videAP{border-radius:26px;border-color:rgba(235,106,34,.35);color:var(--ec-faible)}
@@ -159,30 +158,32 @@ html.ec .top{animation:ecBarre .45s var(--ec-sortie) backwards}
 @media print{html.ec body{background:#fff}html.ec .top,html.ec .barre{display:none!important}}
 
 /* 28 nov. (Jeremy : « c'est laid et fade ») : rangée des notifications en carte, cloche douce, état clair, petit bouton pilule */
-html.ec .avis-l{background:#fff;border-radius:22px;padding:12px 14px;gap:12px;flex-wrap:nowrap;box-shadow:0 6px 18px rgba(40,28,18,.07);margin:0 0 12px}
+html.ec .avis-l{background:#fff;border-radius:22px;padding:12px 14px;gap:12px;flex-wrap:nowrap;box-shadow:var(--ec-ombre-l);margin:0 0 12px}
 html.ec .avis-l .err{flex-basis:100%}
 html.ec .avis-l:has(.err:not(:empty)){flex-wrap:wrap}
-html.ec .cloche{width:48px;height:48px;border:0;background:#FFF0E6;color:var(--ec-acc);box-shadow:none}
+html.ec .cloche{width:48px;height:48px;border:0;background:var(--ec-acc-doux);color:var(--ec-acc);box-shadow:none}
 html.ec .cloche svg{width:24px;height:24px}
 html.ec .cloche.on{background:linear-gradient(145deg,#2FA36B,#1E8A55);color:#fff;box-shadow:0 6px 14px rgba(30,138,85,.28)}
 html.ec .avis-l .nt{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.25}
 html.ec .avis-l .nt b{font-size:1rem;color:#141b2b}
-html.ec .avis-l .nt small{font-size:.82rem;color:#7a6e64;margin-top:2px}
+html.ec .avis-l .nt small{font-size:.82rem;color:var(--ec-doux);margin-top:2px}
 html.ec .avis-l .lien.nt-off,html.ec .avis-l .lien.nt-on{flex:none;text-decoration:none;border-radius:999px;padding:9px 14px;font-weight:700;font-size:.88rem;min-height:40px}
-html.ec .avis-l .lien.nt-off{background:#F3EEE8;color:#5c524a}
+html.ec .avis-l .lien.nt-off{background:#eef1f6;color:#46526a}
 html.ec .avis-l .lien.nt-on{background:var(--ec-acc);color:#141b2b}
 html.ec .cloche:not(.on){animation:ecCloche 2.4s ease-in-out 1.2s 2}
 @keyframes ecCloche{0%,100%{transform:rotate(0)}6%{transform:rotate(12deg)}12%{transform:rotate(-10deg)}18%{transform:rotate(6deg)}24%{transform:rotate(0)}}
 
-/* 28 nov. (Jeremy : « c'est bien que la barre de recherche suive, mais on ne devrait pas voir les articles en dessous ») :
-   le haut de l'écran (zone de l'heure de l'iPhone + barre + recherche + filtres) est opaque; rien ne passe dessous */
-html.ec body::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--ec-haut) + 40px);background:var(--ec-fond);z-index:19;pointer-events:none}
+/* 28 nov. (Jeremy : « la barre de recherche suit, mais on ne devrait pas voir les articles en dessous; ils devraient disparaître en fondu »)
+   29 nov. (captures iPhone de Jeremy : bande claire qui cachait l'en-tête de « Mon accès », rectangle gris sur « Mes paniers envoyés », bande beige sur « Les plus commandés ») :
+   la bande opaque du haut et le fond de la recherche n'existent que sur les pages à recherche collante (magasin), et seulement quand la page a défilé
+   (classes ec-defile / ec-colle posées par magasin.html). Fondu = exactement la couleur du fond, visible seulement quand la recherche est collée. */
+html.ec.ec-defile body:has(.cherche,.mag-code)::before{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--ec-haut) + 62px);background:var(--ec-fond);z-index:19;pointer-events:none}
 html.ec .top{background:rgba(249,250,253,.97)}
-html.ec :is(.cherche,.mag-code){background:var(--ec-fond);box-shadow:0 -40px 0 0 var(--ec-fond),0 14px 18px -14px rgba(40,28,18,.18);z-index:18}
-/* 28 nov. (Jeremy : « ils devraient disparaître en fondu ») : sous la recherche, un dégradé : les articles s'effacent en douceur en passant dessous */
-html.ec :is(.cherche,.mag-code){box-shadow:0 -40px 0 0 var(--ec-fond)}
-html.ec :is(.cherche,.mag-code)::after{content:"";position:absolute;left:-12px;right:-12px;top:100%;height:34px;pointer-events:none;
-  background:linear-gradient(var(--ec-fond),rgba(241,236,230,.85) 35%,rgba(241,236,230,0))}
+html.ec :is(.cherche,.mag-code){z-index:18}
+html.ec.ec-colle :is(.cherche,.mag-code):not([style*="static"]){background:var(--ec-fond);box-shadow:0 -12px 0 0 var(--ec-fond)}
+html.ec :is(.cherche,.mag-code)::after{content:"";position:absolute;left:-12px;right:-12px;top:100%;height:34px;pointer-events:none;opacity:0;transition:opacity .2s;
+  background:linear-gradient(var(--ec-fond),rgba(242,244,248,.85) 35%,rgba(242,244,248,0))}
+html.ec.ec-colle :is(.cherche,.mag-code):not([style*="static"])::after{opacity:1}
 
 /* 29 nov. (Jeremy : « le mobile, c'est saccadé ») */
 /* (a) pulsations en boucle : anneau en transform/opacity au lieu d'une ombre animée (l'ombre redessinait la zone à chaque image) */

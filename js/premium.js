@@ -247,3 +247,11 @@
 
   window.mpPremium = { succes, rouler, ouvrir, voler, entrer, sortir, flip, avant, fermer, bascule, pilule };
 })();
+
+/* 29 nov. (test « Codes des élèves » : « Transition was aborted because of invalid state ») : une transition entre pages
+   interrompue (toucher rapide, page cachée) rejette ses promesses; c'est normal, on les attrape pour ne rien signaler. */
+(function(){
+  const calme = vt => { if (!vt) return; ["ready", "finished", "updateCallbackDone"].forEach(k => { try { vt[k] && vt[k].catch(() => {}); } catch(e){} }); };
+  addEventListener("pagereveal", e => calme(e.viewTransition));
+  addEventListener("pageswap", e => calme(e.viewTransition));
+})();

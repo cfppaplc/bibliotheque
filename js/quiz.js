@@ -10,6 +10,8 @@ const PREFIXE = "pda-quiz-";
 const SB_URL = "https://nhxhfiaznuifcbobjuuv.supabase.co", SB_CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+/* 29 nov. : une image dans --u est lue par css/quiz.css, donc cherchée sous css/ si l'adresse est relative (couvertures absentes, 404). On la rend absolue. */
+const absU = u => { u = String(u || ""); if (!u || /^(data:|blob:|https?:|\/)/.test(u)) return u; try { return new URL(u, location.href).href; } catch(e){ return u; } };
 /* 28 nov. (sécurité) : identifiant de joueur reçu par le relais (pid, id) : lettres, chiffres, _ et - seulement (4 à 40),
    jamais un nom réservé d'objet (__proto__, constructor…). Sinon le message est ignoré. */
 const idOk = x => typeof x === "string" && /^[a-zA-Z0-9_-]{4,40}$/.test(x) && !(x in Object.prototype);
@@ -564,7 +566,7 @@ function telecommande(bord){
   function listeQuiz(){
     const carte = q => { const c = (q.reg || {}).coul || REG_DEF.coul, pr = estPres(q), d1 = pr && (q.qs.find(x => x.t === "diapo") || {}).img, cv = q.couv || d1;
       const nd = q.qs.filter(x => x.t === "diapo").length, nq = q.qs.filter(x => !HORS_Q(x)).length;
-      return `<div class="cq"><div class="im${q.livre && q.couv ? " livre" : ""}" style="--c:${esc(c)};${cv ? (q.livre ? `--u:url('${esc(cv)}')` : `background-image:url('${esc(cv)}')`) : ""}"><span>${pr ? `Présentation · ${nd} diapos · ${nq} question${nq > 1 ? "s" : ""}` : q.qs.length + " questions"}</span></div>
+      return `<div class="cq"><div class="im${q.livre && q.couv ? " livre" : ""}" style="--c:${esc(c)};${cv ? (q.livre ? `--u:url('${esc(absU(cv))}')` : `background-image:url('${esc(cv)}')`) : ""}"><span>${pr ? `Présentation · ${nd} diapos · ${nq} question${nq > 1 ? "s" : ""}` : q.qs.length + " questions"}</span></div>
       <div class="co"><b>${esc(q.titre)}</b><span class="sous">${esc(q.sujet || (q.exemple ? "Défi+ d'exemple" : ""))}</span>
       <button class="jouer" data-jouer="${q.id}" style="background:${bord ? "#EB6A22" : esc(c)}">Jouer</button>
       <div class="pt">${q.fixe ? "" : q.exemple ? `<button class="btn2" data-copier="${q.id}">Copier et modifier</button>` : `<button class="btn2" data-modif="${q.id}">Modifier</button><button class="btn2" data-dupl="${q.id}">Dupliquer</button><button class="btn2" data-export="${q.id}">Exporter</button><button class="btn2" data-suppr="${q.id}">Supprimer</button>`}</div></div></div>`; };
@@ -1411,7 +1413,7 @@ function ecran(code){
     document.body.classList.toggle("eDiapo", v.etat === "diapo");
     if (v.etat === "lobby" && v.conn) {   /* présentation avec page de connexion plus loin : écran titre seulement */
       const cv = v.couv === "img" ? img[-1] : v.couv;
-      if (cle !== dernier || force) E.innerHTML = tete(v.titre) + (cv ? `<div class="banniere grande"><i class="bfond" style="--u:url('${esc(cv)}')"></i><img src="${esc(cv)}" alt=""><span>${v.sujet ? `<small>${esc(v.sujet)}</small>` : ""}${esc(v.titre)}</span></div>` : `<div class="eq">${esc(v.titre)}</div>`) + bSon();
+      if (cle !== dernier || force) E.innerHTML = tete(v.titre) + (cv ? `<div class="banniere grande"><i class="bfond" style="--u:url('${esc(absU(cv))}')"></i><img src="${esc(cv)}" alt=""><span>${v.sujet ? `<small>${esc(v.sujet)}</small>` : ""}${esc(v.titre)}</span></div>` : `<div class="eq">${esc(v.titre)}</div>`) + bSon();
     } else if (v.etat === "lobby" || v.etat === "connexion") {
       const nj = v.joueurs.length;   /* 10 nov. : petit son quand un participant arrive */
       if (rendre.nj != null && nj > rendre.nj && sonOK) { ton(784, .12, .07); setTimeout(() => ton(1175, .22, .07), 110); }
@@ -1422,7 +1424,7 @@ function ecran(code){
       const lobK = cle + "|" + (cv || "") + "|" + v.titre + "|" + innerWidth + "|" + sonOK, nbT = `${nj} participant${nj > 1 ? "s" : ""}`, nomsH = v.joueurs.map(j => `<span>${visage(j.av, "v-e")}${esc(j.n)}</span>`).join("");
       if (rendre.lobK === lobK && $("eNoms")) { if ($("eNb").textContent !== nbT) $("eNb").textContent = nbT; if (rendre.nomsH !== nomsH) { $("eNoms").innerHTML = nomsH; rendre.nomsH = nomsH; } }
       else { rendre.lobK = lobK; rendre.nomsH = nomsH;
-      E.innerHTML = tete(v.titre) + (cv ? `<div class="banniere" style="--u:url('${esc(cv)}')"><i class="bfond"></i><img src="${esc(cv)}" alt="" onload="if(this.naturalHeight>this.naturalWidth*1.1)this.parentNode.classList.add('port')"><span>${v.sujet ? `<small>${esc(v.sujet)}</small>` : ""}${esc(v.titre)}</span></div>` : "") + `<div class="lob"><div class="qrc"><div class="qr" id="eQr"></div><div class="codeL">Code de la partie</div><div class="code">${code.slice(0, 3)} ${code.slice(3)}</div></div><div>${V.pres ? "" : `<div class="defiLogo">Défi<span>+</span></div>`}<ol class="etapesL"><li><b>1</b>Prends ton cellulaire</li><li><b>2</b>Scanne le code QR<small>avec l'appareil photo</small></li><li><b>3</b>Pas de caméra ?<small>va sur <u>${esc(location.host)}/quiz</u> et tape le code</small></li><li><b>4</b>Choisis ton personnage<small>et écris ton prénom</small></li></ol><div id="eNb" style="font-size:1.6vw;color:#B5AFA6">${nbT}</div>
+      E.innerHTML = tete(v.titre) + (cv ? `<div class="banniere" style="--u:url('${esc(absU(cv))}')"><i class="bfond"></i><img src="${esc(cv)}" alt="" onload="if(this.naturalHeight>this.naturalWidth*1.1)this.parentNode.classList.add('port')"><span>${v.sujet ? `<small>${esc(v.sujet)}</small>` : ""}${esc(v.titre)}</span></div>` : "") + `<div class="lob"><div class="qrc"><div class="qr" id="eQr"></div><div class="codeL">Code de la partie</div><div class="code">${code.slice(0, 3)} ${code.slice(3)}</div></div><div>${V.pres ? "" : `<div class="defiLogo">Défi<span>+</span></div>`}<ol class="etapesL"><li><b>1</b>Prends ton cellulaire</li><li><b>2</b>Scanne le code QR<small>avec l'appareil photo</small></li><li><b>3</b>Pas de caméra ?<small>va sur <u>${esc(location.host)}/quiz</u> et tape le code</small></li><li><b>4</b>Choisis ton personnage<small>et écris ton prénom</small></li></ol><div id="eNb" style="font-size:1.6vw;color:#B5AFA6">${nbT}</div>
         <div class="noms" id="eNoms">${nomsH}</div></div></div>` + bSon();
       try { const tq = cv ? .16 : .22; new QRCode($("eQr"), {text: url, width: Math.round(innerWidth * tq), height: Math.round(innerWidth * tq), correctLevel: QRCode.CorrectLevel.H}); if (window.qrLogo) qrLogo($("eQr")); } catch(e) { $("eQr").textContent = url; } }
     } else if (v.etat === "diapo") {
