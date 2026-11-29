@@ -37,6 +37,18 @@
 
   function plageDe(e){ return e.de < "12:00" ? (e.a >= "15:00" ? "jour" : "am") : e.de < "17:00" ? "pm" : "soir"; }
   function duJour(g, d){ return (H.horaire[g] || []).filter(e => e.d === d); }
+  /* 29 nov. (Jeremy : « on devrait pouvoir superposer plusieurs groupes ») : ST.groupes = groupes actifs (au moins un; localStorage hgGroupes;
+     liste tirée des données). Journée d'un ou plusieurs groupes : [groupe, plage, index]; plage verte / congé / pédago une seule fois. */
+  function entreesJour(d, gs){
+    const out = [], vu = new Set();
+    for (const g of gs) duJour(g, d).forEach((e, k) => { if (e.type === "plage" || e.type === "conge" || e.type === "pedago") { const c = e.type + e.de; if (vu.has(c)) return; vu.add(c); } out.push([g, e, k]); });
+    return out.sort((a, b) => a[1].de.localeCompare(b[1].de)); }
+  const offJour = L => !L.some(([, e]) => e.type === "cours" || e.type === "autre") && L.find(([, e]) => e.type === "conge" || e.type === "pedago");
+  function conflits(L){   /* même prof dans deux groupes au même moment */
+    const c = new Set();
+    L.forEach(([g, e], i) => L.forEach(([g2, e2], j) => { if (i < j && g !== g2 && e.type === "cours" && e2.type === "cours" && e.prof && e.prof === e2.prof && e.de < e2.a && e2.de < e.a) { c.add(e); c.add(e2); } }));
+    return c; }
+  const CONF = '<p class="hg-cf">Même prof à deux endroits</p>';
 
   /* ---------- une case ---------- */
   function cas(e, g, opt){
@@ -45,6 +57,7 @@
     if (e.type === "cours" && !p) cl += " na";
     if (p) st = ' style="--p:' + p.c + ';--pa:' + p.c + '2e"';
     if (f && f !== "tout" && e.prof !== f) cl += " pale";
+    if (opt && opt.conf) cl += " conf";
     const autre = opt && opt.autre;
     const l2 = [e.code, e.local].filter(Boolean).join(" · ");
     const qui = e.type === "cours" ? (p ? esc(p.nom) : "Non assigné") : "";
@@ -59,37 +72,37 @@
 
   /* ---------- vue Semaine ---------- */
   function semaine(){
-    const L = lundi(ST.base), d0 = plus(L, 7 * ST.dec), auj = iso(aujourdhui()), g = ST.groupe;
-    const autreG = ST.ens && ST.prof !== "tout" ? Object.keys(H.groupes).filter(x => x !== g) : [];
+    const L = lundi(ST.base), d0 = plus(L, 7 * ST.dec), auj = iso(aujourdhui()), GA = ST.groupes, multi = GA.length > 1;
+    const autreG = ST.ens && ST.prof !== "tout" ? Object.keys(H.groupes).filter(x => !GA.includes(x)) : [];
     const jours = [0, 1, 2, 3, 4].map(i => iso(plus(d0, i)));
-    const soir = jours.some(d => duJour(g, d).concat(...autreG.map(x => duJour(x, d).filter(e => e.prof === ST.prof))).some(e => plageDe(e) === "soir"));
+    const soir = jours.some(d => entreesJour(d, GA).map(x => x[1]).concat(...autreG.map(x => duJour(x, d).filter(e => e.prof === ST.prof))).some(e => plageDe(e) === "soir"));
     const R = soir ? ["am", "pm", "soir"] : ["am", "pm"], NOM = { am:"AM", pm:"PM", soir:"Soir" };
     let h = '<div class="hg-sem' + (soir ? ' a-soir' : '') + '"><div class="hg-coin"></div>' + R.map((r, i) => '<div class="hg-rl" style="--r:' + (i + 2) + '">' + NOM[r] + '</div>').join("");
     jours.forEach((d, i) => {
-      const x = dt(d), L1 = duJour(g, d), jr = L1.find(e => plageDe(e) === "jour");
+      const x = dt(d), LL = entreesJour(d, GA), cf = conflits(LL), L1 = LL.map(y => y[1]), GO = new Map(LL.map(([gg, e]) => [e, gg])), off = offJour(LL), jr = off ? off[1] : L1.find(e => plageDe(e) === "jour" && e.type === "autre");
       h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>';
       if (jr && (jr.type === "conge" || jr.type === "pedago")) {
         h += '<div class="hg-cel hg-off' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:' + R.length + '"><span class="hg-rm">Journée</span><b>' + esc(jr.module) + '</b>' + (ST.ens && jr.note ? '<span class="hg-n">' + esc(jr.note) + '</span>' : '') + '</div>'; return; }
       R.forEach((r, k) => {
         if (jr && r === "pm") return;   /* journée « autre » (Mathématiques) : une seule case sur AM et PM */
-        const E = L1.filter(e => plageDe(e) === r || (plageDe(e) === "jour" && r === "am"));
+        const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
         h += '<div class="hg-cel' + (d === auj ? ' auj' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
-          + (E.length || A.length ? E.map(e => cas(e, g)).join("") + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + '</div>';
+          + (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e) })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + '</div>';
       });
     });
     return h + '</div>'; }
 
   /* ---------- vue Mois (ordinateur : bandes AM/PM; cellulaire : points de couleur) ---------- */
   function mois(){
-    const a = aujourdhui(), m0 = new Date(a.getFullYear(), a.getMonth() + ST.mdec, 1, 12), g = ST.groupe, auj = iso(a), M = mobile();
+    const a = aujourdhui(), m0 = new Date(a.getFullYear(), a.getMonth() + ST.mdec, 1, 12), auj = iso(a), M = mobile();
     let d = lundi(m0), h = '<div class="hg-mois' + (M ? ' hg-mm' : '') + '">' + JC.map(j => '<div class="hg-mj">' + j + '</div>').join("");
     const fin = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12);
     const attr = e => { const p = e.prof && H.profs[e.prof], pale = ST.prof !== "tout" && e.prof !== ST.prof;
       return ' class="X t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (pale ? ' pale' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : ''); };
     while (d <= fin) {
       for (let i = 0; i < 5; i++) {
-        const x = plus(d, i), k = iso(x), hors = x.getMonth() !== m0.getMonth(), L1 = duJour(g, k), jr = L1.find(e => plageDe(e) === "jour");
+        const x = plus(d, i), k = iso(x), hors = x.getMonth() !== m0.getMonth(), L1 = entreesJour(k, ST.groupes).map(y => y[1]), jr = L1.find(e => plageDe(e) === "jour");
         const off = jr && (jr.type === "conge" || jr.type === "pedago");
         const bande = r => { const e = L1.find(y => plageDe(y) === r) || (jr && !off ? jr : null); if (!e) return '<i class="hg-b vide"></i>';
           return '<i' + attr(e).replace("X", "hg-b") + '>' + esc(court(e.module)) + '</i>'; };
@@ -231,34 +244,47 @@
      session) qu'on fait défiler au doigt (défilement natif, aimanté par jour), colonne AM / PM / Soir fixe à gauche, séparation entre les semaines,
      ouverture sur aujourd'hui (1re colonne), bouton « Aujourd'hui » quand on s'en éloigne, toucher une case = détail. Jours remplis à l'approche (virtualisation). */
   const NOMR = { am:"AM", pm:"PM", soir:"Soir" };
-  function joursSession(g){
-    const L = H.horaire[g] || [], d0 = L.length ? L[0].d : jourInit(), d1 = L.length ? L[L.length - 1].d : jourInit();
-    let a = lundi(dt(d0 < jourInit() ? d0 : jourInit())); const fin = plus(lundi(dt(d1 > jourInit() ? d1 : jourInit())), 4), out = [];
+  /* 29 nov. (Jeremy : « même chose pour Mon horaire ») : la même bande sert à Mon horaire (ses cours, DEP 1 et DEP 3 confondus; case = module, DEP, local) */
+  function srcJour(d){   /* [groupe, plage, index dans duJour] */
+    if (grs()) return entreesJour(d, ST.groupes);
+    const out = [], vu = new Set();
+    for (const g of Object.keys(H.groupes)) duJour(g, d).forEach((e, k) => {
+      if (e.type === "cours" && e.prof === ST.moi) out.push([g, e, k]);
+      else if (e.type === "conge" || e.type === "pedago" || e.type === "plage") { const c = e.type + e.de; if (!vu.has(c)) { vu.add(c); out.push([g, e, k]); } } });
+    return out.sort((a, b) => a[1].de.localeCompare(b[1].de)); }
+  function joursSession(){
+    const L = (grs() ? ST.groupes : Object.keys(H.groupes)).flatMap(g => H.horaire[g] || []).map(e => e.d).sort(), a0 = jourInit();
+    const d0 = L.length && L[0] < a0 ? L[0] : a0, d1 = L.length && L[L.length - 1] > a0 ? L[L.length - 1] : a0;
+    let a = lundi(dt(d0)); const fin = plus(lundi(dt(d1)), 4), out = [];
     while (a <= fin) { const j = (a.getDay() + 6) % 7; if (j < 5) out.push(iso(a)); a = plus(a, 1); }
     return out; }
-  const aSoir = g => (H.horaire[g] || []).some(e => plageDe(e) === "soir");
-  function colonne(d, g, R){
-    const L1 = duJour(g, d), jr = L1.find(e => plageDe(e) === "jour");
-    if (jr && (jr.type === "conge" || jr.type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr.module) + '</span></div>';
+  const rangees = () => (grs() ? ST.groupes.some(g => (H.horaire[g] || []).some(e => plageDe(e) === "soir"))
+    : Object.values(H.horaire).some(L => L.some(e => e.prof === ST.moi && plageDe(e) === "soir"))) ? ["am", "pm", "soir"] : ["am", "pm"];
+  function colonne(d, R){
+    const L1 = srcJour(d), off = offJour(L1), jr = off || L1.find(([, e]) => plageDe(e) === "jour" && e.type === "autre"), cf = conflits(L1), multi = grs() && ST.groupes.length > 1 || !grs() && L1.filter(([, e]) => e.type === "cours").length > 1 && cf.size > 0;
+    if (jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr[1].module) + '</span></div>';
     return R.map(r => { if (jr && r === "pm") return "";
-      const E = L1.map((e, k) => [e, k]).filter(([e]) => plageDe(e) === r || (plageDe(e) === "jour" && r === "am"));
-      return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = d + "|" + k;
+      const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
+      return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
-        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
-          + (e.type === "cours" ? '<span>' + (p ? esc(p.nom) : 'Non assigné') + '</span>' : '') + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>'; }).join("") + '</div>'; }).join(""); }
+        if (multi) return '<button class="hg-gc hg-mini t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
+          + '<span><em class="hg-tg">' + esc(nomG(g)) + '</em> ' + (e.type === "cours" && grs() ? (p ? esc(p.nom) : 'Non assigné') : '') + '</span>' + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>';
+        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
+          + (e.type === "cours" ? '<span>' + (grs() ? (p ? esc(p.nom) : 'Non assigné') : esc(nomG(g))) + '</span>' : '') + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>'; }).join("") + (E.some(([, e]) => cf.has(e)) ? CONF : '') + '</div>'; }).join(""); }
+  const moiChevauche = () => joursSession().some(d => { const L = srcJour(d).filter(([, e]) => e.type === "cours"); return conflits(L).size > 0; });
   function bandeG(){
-    const g = ST.groupe, R = aSoir(g) ? ["am", "pm", "soir"] : ["am", "pm"], auj = jourInit();
-    let h = '<div class="hg-bd' + (R.length > 2 ? ' a-soir' : '') + '"><div class="hg-rl3"><i></i>' + R.map(r => '<i class="z-' + r + '">' + NOMR[r] + '</i>').join("") + '</div><div class="hg-band" tabindex="0" aria-label="Jours, glisser pour défiler">';
-    joursSession(g).forEach((d, i) => { const x = dt(d);
+    const R = rangees(), auj = jourInit();
+    let h = '<div class="hg-bd' + (R.length > 2 ? ' a-soir' : '') + (grs() && ST.groupes.length > 1 || !grs() && moiChevauche() ? ' multi' : '') + '"><div class="hg-rl3"><i></i>' + R.map(r => '<i class="z-' + r + '">' + NOMR[r] + '</i>').join("") + '</div><div class="hg-band" tabindex="0" aria-label="Jours, glisser pour défiler">';
+    joursSession().forEach((d, i) => { const x = dt(d);
       if (i && x.getDay() === 1) h += '<div class="hg-ws" aria-hidden="true"><span>Semaine du ' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>';
       h += '<div class="hg-dc' + (d === auj ? ' auj' : '') + '" data-d="' + d + '"><div class="hg-dh"><b>' + JC[(x.getDay() + 6) % 7] + '</b> ' + x.getDate() + ' ' + MC[x.getMonth()] + '</div></div>'; });
     return h + '</div></div>'; }
   function remplir(B){
     const b = B.querySelector(".hg-band"); if (!b) return;
-    const R = aSoir(ST.groupe) ? ["am", "pm", "soir"] : ["am", "pm"], w = b.clientWidth, x0 = b.scrollLeft;
+    const R = rangees(), w = b.clientWidth, x0 = b.scrollLeft;
     let centre = null, dmin = 1e9;
     b.querySelectorAll(".hg-dc").forEach(c => { const o = c.offsetLeft - x0;
-      if (!c.dataset.ok && o > -3 * w && o < 4 * w) { c.insertAdjacentHTML("beforeend", colonne(c.dataset.d, ST.groupe, R)); c.dataset.ok = "1"; }
+      if (!c.dataset.ok && o > -3 * w && o < 4 * w) { c.insertAdjacentHTML("beforeend", colonne(c.dataset.d, R)); c.dataset.ok = "1"; }
       const m = Math.abs(o); if (m < dmin) { dmin = m; centre = c; } });
     if (!centre) return;
     ST.mj = centre.dataset.d;
@@ -269,16 +295,15 @@
   function allerA(B, d, doux){
     const b = B.querySelector(".hg-band"); if (!b) return;
     const L = [...b.querySelectorAll(".hg-dc")], c = L.find(x => x.dataset.d >= d) || L[L.length - 1]; if (!c) return;
-    const x = c.offsetLeft - b.offsetLeft * 0;
-    if (doux && b.scrollTo) b.scrollTo({ left:x, behavior:"smooth" }); else b.scrollLeft = x;
+    if (doux && b.scrollTo) b.scrollTo({ left:c.offsetLeft, behavior:"smooth" }); else b.scrollLeft = c.offsetLeft;
     remplir(B); }
   function poserBande(B){
     const b = B.querySelector(".hg-band"); if (!b) return;
     let f = 0; b.addEventListener("scroll", () => { if (!f) f = requestAnimationFrame(() => { f = 0; remplir(B); }); }, { passive:true });
     requestAnimationFrame(() => allerA(B, ST.mj)); }
   function detailCase(key){
-    const [d, k] = String(key).split("|"), e = duJour(ST.groupe, d)[+k]; if (!e) return "";
-    const g = ST.groupe, p = H.profs[e.prof], x = dt(e.d);
+    const [g, d, k] = String(key).split("|"), e = duJour(g, d)[+k]; if (!e) return "";
+    const p = H.profs[e.prof], x = dt(e.d);
     return '<div class="hg-bc"' + (p ? ' style="--p:' + p.c + '"' : '') + '><p class="hg-bj">' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + ' · ' + heure(e.de) + ' – ' + heure(e.a) + '</p>'
       + '<p class="hg-bm">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</p>'
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
@@ -288,8 +313,8 @@
     if (grs()) return '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
-    return carteNow() + '<div class="hg-pj" role="group" aria-label="Jours de la semaine">' + joursMoi() + '</div><div class="hg-mjour">' + lignesMoi(ST.mj) + '</div>'
-      + '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
+    return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
+      + bandeG() + '<div class="hg-bulle" hidden></div><button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
   function majMoi(sens, semaine){
     const B = OV.querySelector(".hg-moi"); if (!B) return;
     const P = B.querySelector(".hg-pj"); P.innerHTML = joursMoi(); const sl = B.querySelector(".hg-seml"); if (sl) sl.textContent = semL();
@@ -315,16 +340,15 @@
   function dessiner(sens, semaineChange){
     const B = OV.querySelector(".hg-box"), M = B.classList.contains("hg-m"), G = Object.keys(H.groupes);
     if (B.classList.contains("hg-moi")) { const D = B.querySelector(".hg-dep");
-      if (D) { const i = G.indexOf(ST.groupe); D.style.setProperty("--i", i); D.querySelectorAll("[data-grp]").forEach(b => b.classList.toggle("on", b.dataset.grp === ST.groupe)); }
-      if (B.classList.contains("hg-grs")) { B.querySelector(".hg-mliste").innerHTML = moiM(); poserBande(B); return; }
-      glisser(B.querySelector(".hg-mliste"), moiM(), sens); return; }
+      if (D) D.querySelectorAll("[data-grp]").forEach(b => { const on = ST.groupes.includes(b.dataset.grp); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+      B.querySelector(".hg-mliste").innerHTML = moiM(); poserBande(B); return; }
     const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true);
     if (M && ST.vue === "semaine") ST.dec = Math.round((lundi(dt(ST.jour)) - ST.base) / (7 * 864e5));
     const [t1, t2] = titreNav();
-    B.querySelector(".hg-sous").textContent = H.groupes[ST.groupe].nom + " · " + ST.groupe;
+    B.querySelector(".hg-sous").textContent = ST.groupes.map(k => H.groupes[k].nom + " · " + k).join(" + ");
     B.querySelector(".hg-nt b").textContent = t1; B.querySelector(".hg-nt span").textContent = t2;
     B.querySelectorAll("[data-vue]").forEach(b => b.classList.toggle("on", b.dataset.vue === ST.vue));
-    B.querySelector(".hg-grp").innerHTML = G.map(k => '<button class="' + (k === ST.groupe ? 'on' : '') + '" data-grp="' + k + '">' + esc(H.groupes[k].nom) + '</button>').join("");
+    B.querySelector(".hg-grp").innerHTML = G.map(k => '<button class="' + (ST.groupes.includes(k) ? 'on' : '') + '" aria-pressed="' + ST.groupes.includes(k) + '" data-grp="' + k + '">' + esc(H.groupes[k].nom) + '</button>').join("");
     B.querySelector(".hg-flt").innerHTML = [["tout", M ? "Tous" : "Tout le groupe"]].concat(Object.entries(H.profs).map(([k, p]) => [k, p.nom])).map(([k, n]) =>
       '<button class="' + (k === ST.prof ? 'on' : '') + '" data-prof="' + k + '"' + (k !== "tout" ? ' style="--p:' + H.profs[k].c + '"' : '') + '>' + (k !== "tout" ? '<i></i>' : '') + esc(n) + '</button>').join("");
     if (M) {
@@ -341,7 +365,7 @@
     if (M && grs()) {
       const G = Object.keys(H.groupes);
       OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire des groupes</h2></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
-        + '<div class="hg-dep" role="group" aria-label="Groupe" style="--n:' + G.length + ';--i:' + G.indexOf(ST.groupe) + '">' + G.map(k => '<button data-grp="' + k + '" class="' + (k === ST.groupe ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>'
+        + '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>'
         + '</div><div class="hg-mliste"></div></div>';
       gestes(); return; }
     if (M && ST.moi && ST.mode === "moi") {
@@ -363,7 +387,7 @@
 
   function gestes(){   /* cellulaire : glisser la liste (jour) et tirer la poignée vers le bas (fermer) */
     const B = OV.querySelector(".hg-box"), Z = B.querySelector(".hg-mliste"), T = B.querySelector(".hg-tire");
-    let g = null; const gr = () => B.classList.contains("hg-grs"), cible = () => gr() ? (B.querySelector(".hg-gw") || Z).firstElementChild : B.classList.contains("hg-moi") ? (B.querySelector(".hg-mjour") || Z).firstElementChild : Z.firstElementChild;
+    let g = null; const gr = () => B.classList.contains("hg-moi"), cible = () => gr() ? (B.querySelector(".hg-gw") || Z).firstElementChild : B.classList.contains("hg-moi") ? (B.querySelector(".hg-mjour") || Z).firstElementChild : Z.firstElementChild;
     Z.addEventListener("pointerdown", e => { const moi = B.classList.contains("hg-moi"); if (gr() || (!moi && ST.vue !== "semaine") || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
     Z.addEventListener("pointermove", e => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
       if (!g.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) > 12) g.h = true; else return; }
@@ -388,6 +412,8 @@
     if (!g) return false;
     const a = aujourdhui(), we = a.getDay() === 0 || a.getDay() === 6;
     ST = { groupe:g, ens:true, prof:H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
+    try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
+    ST.groupe = ST.groupes[0];
     ST.moi = profDuCompte(); ST.mode = lire("hgMode") === "groupes" ? "groupes" : "moi"; ST.mj = ST.jour;
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", "Horaire du groupe");
@@ -405,7 +431,7 @@
         requestAnimationFrame(() => bu.classList.add("vu")); if (bu.scrollIntoView) bu.scrollIntoView({ block:"nearest", behavior:"smooth" }); return; }
       if (bu && !bu.hidden) { if (t.closest(".hg-bulle") && !t.closest(".hg-bx")) return;
         fermerBulle(); OV.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!t.closest("[data-grp],[data-mode],.hg-x")) return; }
-      if (t.closest(".hg-auj")) { const B2 = OV.querySelector(".hg-grs"); if (B2) allerA(B2, jourInit(), true); return; }
+      if (t.closest(".hg-auj")) { const B2 = OV.querySelector(".hg-moi"); if (B2) allerA(B2, jourInit(), true); return; }
       const md = t.closest("[data-mode]"); if (md) { ST.mode = md.dataset.mode; ecrire("hgMode", ST.mode); construire(); OV.classList.add("vu"); dessiner(); return; }
       const mm = t.closest("[data-mjm]"); if (mm) { if (mm.dataset.mjm !== ST.mj) { const s = mm.dataset.mjm > ST.mj ? 1 : -1; ST.mj = mm.dataset.mjm; majMoi(s); } return; }
       const mo = t.closest("[data-moij]"); if (mo) { ST.mode = "groupes"; ST.vue = "semaine"; ST.jour = mo.dataset.moij; construire(); OV.classList.add("vu"); dessiner(); return; }
@@ -414,7 +440,10 @@
       if (t.closest(".hg-ici")) { const s = ST.vue === "mois" ? -Math.sign(ST.mdec) : M ? (ST.jour > jourInit() ? -1 : 1) : -Math.sign(ST.dec); ST.dec = 0; ST.mdec = 0; ST.jour = jourInit(); dessiner(s || 0, true); return; }
       const mj = t.closest("[data-mj]"); if (mj) { const s = mj.dataset.mj > ST.jour ? 1 : -1; if (mj.dataset.mj !== ST.jour) { ST.jour = mj.dataset.mj; dessiner(s); } return; }
       const j = t.closest("[data-jour]"); if (j) { ST.vue = "semaine"; ST.jour = j.dataset.jour; ST.dec = Math.round((lundi(dt(j.dataset.jour)) - ST.base) / (7 * 864e5)); dessiner(-1, true); return; }
-      const gr = t.closest("[data-grp]"); if (gr) { ST.groupe = gr.dataset.grp; ecrire("hgGroupe", ST.groupe); dessiner(); return; }
+      const gr = t.closest("[data-grp]"); if (gr) { const k = gr.dataset.grp, on = ST.groupes.includes(k);
+        if (on && ST.groupes.length === 1) { if (gr.animate) gr.animate([{ transform:"translateX(0)" }, { transform:"translateX(-4px)" }, { transform:"translateX(4px)" }, { transform:"none" }], { duration:240 }); return; }   /* au moins un groupe */
+        ST.groupes = on ? ST.groupes.filter(x => x !== k) : Object.keys(H.groupes).filter(x => x === k || ST.groupes.includes(x));
+        ST.groupe = ST.groupes[0]; ecrire("hgGroupe", ST.groupe); ecrire("hgGroupes", JSON.stringify(ST.groupes)); dessiner(); return; }
       const p = t.closest("[data-prof]"); if (p) { ST.prof = p.dataset.prof; ecrire("hgProf", ST.prof); dessiner(); return; }
     });
     OV._k = e => { if (dans() && (!OV.offsetParent || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ""))) return;   /* onglet caché ou saisie en cours */

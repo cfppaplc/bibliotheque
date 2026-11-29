@@ -90,8 +90,8 @@ window.ACCES = (function(){
   function ouvrirHoraire(){
     const go = () => window.mpHoraire.ouvrir({ enseignant:true }).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=9"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=8"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=10"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=9"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
