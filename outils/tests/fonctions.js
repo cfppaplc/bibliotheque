@@ -121,6 +121,41 @@ test("Bibliothèque (coquille) : vedette ouvre son livre, filtre segmenté, rech
   vrai(!v.errs.length, v.errs.join(" | "));
 });
 
+/* 28 nov. (refonte, étape 4a) : Labo, Plans et Formatifs sous la coquille; ancienne présentation du Labo intacte; visionneuse de plan inchangée */
+test("Labo, Plans et Formatifs (coquille) : chiffres réels, onglets segmentés, cartes, visionneuse de plan inchangée", async b => {
+  const conn = async p => { await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; })); };
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; localStorage.removeItem("laboOnglet"); });
+  await conn(p); await p.goto(BASE + "labo.html"); await p.waitForFunction(() => document.documentElement.classList.contains("mc") && document.querySelectorAll(".lbm-chif").length === 3, null, { timeout: 15000 }); await attendre(900);
+  const l = await p.evaluate(() => { const ch = [...document.querySelectorAll(".lbm-chif b")].map(x => +x.textContent), t = document.querySelector("#lbQz .lb-t");
+    return { ch, tuiles: document.querySelectorAll("#lbQz .lb-t").length, n: getComputedStyle(t.querySelector(".lbm-n")).display, cv: getComputedStyle(t.querySelector(".lb-cv")).display, chif: parseInt(t.querySelector(".lbm-n").textContent, 10) }; });
+  vrai(l.ch[0] === l.tuiles && l.ch[1] >= 3 && l.ch[2] >= 1 && l.n !== "none" && l.cv === "none" && l.chif > 0, "Labo (coquille) : " + JSON.stringify(l));
+  await p.click('.lb-ong [data-ong="pres"]'); await attendre(700);
+  const o = await p.evaluate(() => { const sp = document.querySelector(".lb-ong .lbm-sp"), bt = document.querySelector('.lb-ong [data-ong="pres"]');   /* position visée (pas la position animée : lente sous charge) */
+    return { pastille: Math.abs(parseFloat(sp.style.width) - bt.offsetWidth) < 2 && sp.style.transform === "translateX(" + bt.offsetLeft + "px)", pres: !document.querySelector('[data-volet="pres"]').hidden, quiz: document.querySelector('[data-volet="quiz"]').hidden }; });
+  vrai(o.pastille && o.pres && o.quiz, "Onglets segmentés du Labo : " + JSON.stringify(o));
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* Plans : chiffres, cartes en verre; un dossier ouvre la visionneuse, qui garde son ancienne barre (logo) */
+  await p.goto(BASE + "index.html?ouvrir=plans"); await p.waitForFunction(() => document.querySelectorAll("#plEmpty .mcx-chif").length === 3, null, { timeout: 15000 }); await attendre(600);
+  const pl = await p.evaluate(() => ({ d: +document.querySelector("#plEmpty .mcx-chif b").textContent, n: document.querySelectorAll("#plEmpty .pl-ex").length, fond: getComputedStyle(document.querySelector("#plEmpty .pn-card")).backgroundColor, vis: getComputedStyle(document.querySelector("#plEmpty .mcx-chifs")).display }));
+  vrai(pl.d === pl.n && pl.n >= 5 && pl.vis === "flex" && !/rgba\(0, 0, 0, 0\)/.test(pl.fond), "Plans (coquille) : " + JSON.stringify(pl));
+  await p.click('#plEmpty .pl-ex[data-ex="1"]'); await p.waitForFunction(() => document.getElementById("plEmpty").hidden && !document.getElementById("plWorld").hidden, null, { timeout: 15000 }); await attendre(400);
+  vrai(await p.evaluate(() => [...document.querySelectorAll("#planOv .pl-top .top-logo")].some(x => getComputedStyle(x).display !== "none") && getComputedStyle(document.querySelector("#planOv .pl-top")).borderRadius === "0px"), "La visionneuse de plan a changé de barre");
+  /* Formatifs : chiffres réels, tuiles en grille (pas de rangée qui défile de côté) */
+  await p.goto(BASE + "index.html?ouvrir=activites"); await p.waitForFunction(() => document.querySelectorAll("#actOv .mcx-chif").length === 3 && document.querySelector("#actOv .act-tuile"), null, { timeout: 15000 }); await attendre(600);
+  const f = await p.evaluate(() => ({ n: +document.querySelector("#actOv .mcx-chif b").textContent, tot: window.__activites.length, grille: getComputedStyle(document.querySelector("#actOv .act-ligne")).display }));
+  vrai(f.n === f.tot && f.grille === "grid", "Formatifs (coquille) : " + JSON.stringify(f));
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* ancienne présentation du Labo (mpCoquille = "0") : couvertures, pas de chiffres */
+  const v = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await v.context().addInitScript(() => { localStorage.mpCoquille = "0"; });
+  await v.goto(BASE + "labo.html"); await attendre(2000);
+  const a = await v.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), ch: getComputedStyle(document.getElementById("lbChifs")).display, cv: getComputedStyle(document.querySelector("#lbQz .lb-cv")).display, n: getComputedStyle(document.querySelector("#lbQz .lbm-n")).display }));
+  vrai(!a.mc && a.ch === "none" && a.cv !== "none" && a.n === "none", "Ancienne présentation du Labo abîmée : " + JSON.stringify(a));
+  vrai(!v.errs.length, v.errs.join(" | "));
+});
+
 test("Accueil de classe : l'horloge avance et la page ne se réécrit pas sans cesse", async b => {
   const p = await page(b, { hasTouch: true, viewport: { width: 1280, height: 720 } });
   await p.goto(BASE + "accueil.html"); await attendre(2500);
@@ -1368,6 +1403,121 @@ test("Sécurité (28 nov.) : avis seulement par mp_avis (secret partagé), la fo
   vrai((sql.match(/net\.http_post/g) || []).length === 1 && /function public\.mp_avis[\s\S]{0,600}x-mp-secret/.test(sql), "Un net.http_post n'utilise pas mp_avis");
   vrai(/x-mp-secret/.test(ts) && /MP_SECRET/.test(ts) && /"Access-Control-Allow-Origin": "https:\/\/metierplus\.app"/.test(ts) && !/err: String\(e\)/.test(ts), "panier-avis : secret, CORS ou message d'erreur");
   vrai(!/8f2f917e3d5a/.test(sql), "Le code d'essai (empreinte) est recopié dans securite-28nov.sql");
+});
+
+/* 28 nov. (refonte, étape 4b) : Gestion d'atelier, Registre et Coffres sous la coquille (js/atelier-mc.js, css/atelier-mc.css) */
+test("Coquille (étape 4b) : Gestion d'atelier, Registre et Coffres refaits; élève, ancienne présentation et Administration inchangés", async b => {
+  const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLCA1", eq: 1 }, b: { p: "Léa", c: "41037", g: "2608PLCA1", eq: 2 }, z: { p: "Zoé", c: "41074", g: "2606PLC1" }, x: { p: "", g: "2606PLC1", x: 1 } },
+    val: { "a|meuleuse": { d: 5, s: "x", m: 6, t: 5 } }, grp: { "2608PLCA1": { t: 1 }, "2606PLC1": { t: 1 } } };
+  const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(d => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLCA1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => document.querySelectorAll(".am-chif").length >= 2 && document.querySelectorAll(".am-seg button").length === 2, null, { timeout: 15000 });
+  const g = await p.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), el: document.querySelectorAll(".am-chif b")[1].textContent, ong: document.querySelectorAll(".ga-ong>button").length, sp: !!document.querySelector(".ga-ong>.am-sp"),
+    fonctions: ["#peG", "#peReg", "#mPl", "#peLoc", "#peShare", "#mEff", "#peQ", "#gaCodes", "#fiche", "#gaAide", "#fFo", "#fCo"].filter(s => !document.querySelector(s)), noms: document.querySelector(".am-chifs").textContent }));
+  vrai(g.mc && g.el === "3" && g.ong === 3 && g.sp, "Gestion d'atelier : en-tête, chiffres ou onglets absents " + JSON.stringify(g));
+  vrai(!g.fonctions.length, "Gestion d'atelier : fonctions disparues " + g.fonctions.join(", "));
+  vrai(!/Alex|Léa|Zoé/.test(g.noms), "Loi 25 : un prénom dans les chiffres de l'en-tête");
+  await p.click('.am-seg button[data-g="2606PLC1"]'); await attendre(500);
+  vrai(await p.evaluate(() => document.getElementById("peG").value === "2606PLC1" && localStorage.passeportGroupe === "2606PLC1" && document.querySelector('.am-seg button.on').dataset.g === "2606PLC1"), "Le sélecteur de groupes ne change pas le groupe");
+  await p.waitForFunction(() => { const f = document.getElementById("fFo").contentDocument; return f && f.documentElement.classList.contains("mcc"); }, null, { timeout: 10000 });
+  await p.evaluate(() => document.querySelector(".mc-theme").click()); await attendre(300);
+  vrai(await p.evaluate(() => document.getElementById("fFo").contentDocument.documentElement.classList.contains("clair") === document.documentElement.classList.contains("clair")), "Onglet Formations : le thème ne suit pas la page");
+  for (const u of ["passeport.html", "coffres.html"]) { await p.goto(BASE + u); await p.waitForFunction(() => document.querySelectorAll(".hero .am-ico, .hero .am-chif").length >= 3, null, { timeout: 15000 }).catch(() => {});
+    vrai(await p.evaluate(() => document.querySelectorAll(".hero .am-ico").length === 1 && document.querySelectorAll(".hero .am-chif").length === 3), u + " : en-tête de la coquille absent"); }
+  /* élève (QR d'un outil ou d'un coffre) et ancienne présentation : rien ne change */
+  for (const u of ["passeport.html?o=meuleuse", "coffres.html?c=c1"]) { await p.goto(BASE + u); await attendre(1500);
+    vrai(await p.evaluate(() => !document.documentElement.classList.contains("mc") && !document.querySelector(".am-chifs,.am-ico") && !document.body.classList.contains("am-page")), u + " : la version élève a changé"); }
+  await p.evaluate(() => { localStorage.mpCoquille = "0"; }); await p.goto(BASE + "outils-atelier.html"); await attendre(2500);
+  vrai(await p.evaluate(() => !document.querySelector(".am-chifs,.am-seg,.am-sp") && getComputedStyle(document.getElementById("peG")).display !== "none"), "mpCoquille = 0 : l'ancienne Gestion d'atelier a changé");
+  await p.evaluate(() => { localStorage.removeItem("mpCoquille"); });
+  /* Administration → Groupes et élèves (cadre ?gestion=1) : pas de coquille dans le cadre */
+  await p.goto(BASE + "confidentialite.html?gestion=1"); await attendre(300);
+  await p.evaluate(() => { const f = document.createElement("iframe"); f.id = "essai"; f.src = "outils-atelier.html"; f.style.cssText = "width:1100px;height:600px"; document.body.append(f); }); await attendre(3500);
+  vrai(await p.evaluate(() => { const d = document.getElementById("essai").contentDocument; return !!d.getElementById("peG") && !d.documentElement.classList.contains("mc") && !d.querySelector(".am-chifs,.am-seg"); }), "Administration : la Gestion d'atelier du cadre a changé");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (refonte, lot A) : les fenêtres de la bibliothèque ont le nouveau style (css/fenetres-mc.css), en clair et en foncé; la connexion aussi sans la coquille (élèves, visiteurs) */
+test("Fenêtres (lot A) : connexion, menu, aide, bienvenue, Quoi de neuf, préférences, QR, Ajouter, Signaler et écran de fin dans le nouveau style", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } });
+  const theme = c => p.evaluate(c => { document.body.classList.toggle("clair", c); document.documentElement.classList.toggle("clair", c); }, c);
+  const fermer = () => p.evaluate(() => { ["accesOv", "bvOv", "bienOv", "qnOv", "qrOv"].forEach(i => { const e = document.getElementById(i); if (e) e.hidden = true; }); const m = document.getElementById("accesMenu"); if (m) m.hidden = true; try { closeModal(); } catch(e){} document.querySelectorAll(".sg-ov").forEach(x => x.remove()); });
+  const style = sel => p.evaluate(sel => { const e = document.querySelector(sel); if (!e || !e.offsetParent && getComputedStyle(e).position !== "fixed" && getComputedStyle(e).position !== "absolute") return null; const c = getComputedStyle(e);
+    return { fond: c.getPropertyValue("--f-fond").trim() || (c.getPropertyValue("--f").trim()), rayon: parseFloat(c.borderTopLeftRadius) }; }, sel);
+  const verifier = async (nom, sel, ouvrir) => { for (const c of [false, true]) { await fermer(); await theme(c); await p.evaluate(ouvrir); await attendre(400);
+    const s = await style(sel); vrai(s, nom + " : fenêtre absente (" + (c ? "clair" : "foncé") + ")");
+    vrai(s.fond === (c ? "#fbf8f4" : "#1e1915"), nom + " : couleurs du nouveau style absentes en " + (c ? "clair" : "foncé") + " (" + s.fond + ")");
+    vrai(s.rayon >= 24, nom + " : coins de " + s.rayon + " px"); } };
+  await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 }).catch(() => {}); await attendre(800);
+  vrai(await p.evaluate(() => !document.documentElement.classList.contains("mc")), "Visiteur : la coquille ne devrait pas être active");
+  await verifier("Connexion (sans coquille)", "#accesBox", () => ACCES.dlgConnexion());
+  vrai(await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("acOui")).minHeight) >= 50), "Connexion : bouton trop petit pour le TNI");
+  await verifier("Signaler (visiteur)", ".sg-b", () => mpSignaler());
+  /* version allégée : aucun flou derrière les fenêtres */
+  await fermer(); await p.evaluate(() => { document.documentElement.classList.add("leger"); ACCES.dlgConnexion(); }); await attendre(300);
+  vrai(await p.evaluate(() => getComputedStyle(document.getElementById("accesOv")).backdropFilter === "none"), "Version allégée : flou derrière la connexion");
+  await p.evaluate(() => document.documentElement.classList.remove("leger"));
+  /* enseignant connecté (coquille active) */
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.evaluate(() => { localStorage.etaitConnecte = "1"; }); await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session, null, { timeout: 15000 }); await attendre(1000);
+  await verifier("Menu du compte", "#accesMenu", () => ACCES.menu());
+  await verifier("Aide", "#bvOv>.bv-box", () => ouvrirBienvenue());
+  await verifier("Bienvenue", "#bienOv>.bien-box", () => { document.getElementById("bienOv").hidden = false; });
+  await verifier("Quoi de neuf", "#qnOv>.qn-box", () => document.getElementById("quoiNeuf").click());
+  await verifier("Préférences", "#accesBox", () => dlgPrefs());
+  await verifier("Code QR / Télécommande", "#qrOv>.qr-box", () => { document.getElementById("qrOv").hidden = false; });
+  await verifier("Ajouter un document", "#panel", () => MESDOCS.dlgAjout("livre"));
+  await verifier("Signaler", ".sg-b", () => mpSignaler());
+  await verifier("Changer de compte", "#accesBox", () => { ACCES.menu(); document.querySelector("#accesMenu [data-a=changer]").click(); });
+  /* l'administration garde son propre style (admin-coquille.css) */
+  await fermer(); await theme(false);
+  vrai(await p.evaluate(() => { const B = document.getElementById("accesBox"); B.classList.add("gestion"); const v = getComputedStyle(B).getPropertyValue("--f-fond").trim(); B.classList.remove("gestion"); return v === ""; }), "Administration : le style des fenêtres déborde sur le panneau");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+test("Pages élèves (version claire, 28 nov.) : Mon accès est clair; magasin élève, prof et comptoir, facture, récupérer et partage chargent eleve-clair.css", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\//, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.magHeuresTest = "false"; });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
+  const clair = () => p.evaluate(() => { const lum = c => { const m = c.match(/[\d.]+/g).map(Number); return m[3] === 0 ? 255 : (m[0] * .299 + m[1] * .587 + m[2] * .114); };
+    return { ec: document.documentElement.classList.contains("ec") && [...document.styleSheets].some(s => /eleve-clair\.css/.test(s.href || "")),
+      fond: lum(getComputedStyle(document.body).backgroundColor), txt: lum(getComputedStyle(document.body).color), theme: (document.querySelector('meta[name="theme-color"]') || {}).content }; });
+  await p.goto(BASE + "carte.html#c=MP-12345-K7Q9X2&g=2608PLCA1&p=Lucas"); await attendre(700);
+  let r = await clair(); vrai(r.ec && r.fond > 200 && r.txt < 80 && r.theme === "#f1ece6", "Mon accès n'est pas clair " + JSON.stringify(r));
+  vrai(await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#vue .carte")), b = getComputedStyle(document.querySelector("#bBoutons .btn"));
+    return parseFloat(c.borderTopLeftRadius) >= 24 && parseFloat(b.borderTopLeftRadius) >= 20 && /235, 106, 34/.test(b.backgroundColor); }), "Mon accès : carte ou boutons pas dans le nouveau style (arrondis, pastille orange)");
+  vrai(await p.evaluate(() => !!document.querySelector("#vQr svg") && !!document.querySelector("#bFac") && !!document.querySelector("#oublier") && !!document.querySelector("#aide #inst")), "Mon accès : une fonction a disparu (QR, facture, oublier, installer)");
+  for (const u of ["magasin.html", "magasin.html?mode=prof", "magasin.html?mode=magasin", "magasin.html?mode=codes", "facture.html", "recuperer.html", "partage.html"]) {
+    await p.goto(BASE + u); await attendre(600); r = await clair();
+    vrai(r.ec && r.fond > 200, u + " : n'utilise pas eleve-clair.css (version claire) " + JSON.stringify(r));
+    if (u.startsWith("magasin")) vrai(await p.evaluate(() => { const t = document.querySelector("body>.top"); return !!t && parseFloat(getComputedStyle(t).borderTopLeftRadius) >= 20 && !/metier-plus-blanc/.test(t.innerHTML); }), u + " : la barre du haut n'est pas la barre claire arrondie"); }
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+});
+
+
+test("Pages autonomes (28 nov.) : nouveau style pages-mc.css, s'ouvrent sans erreur en clair et en foncé", async b => {
+  const PG = ["telecommande.html", "horaire.html", "confidentialite.html", "presentation.html", "404.html", "tests.html", "perf.html", "compat.html", "reseau.html", "sons.html", "ecran.html", "contact.html"];
+  for (const clair of ["1", "0"]) {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript(c => { localStorage.bienvenueVu = "1"; localStorage.accueilClair = c; }, clair);
+    const p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
+    await p.route(/garde-admin\.js/, r => r.fulfill({ body: "", contentType: "text/javascript" }));   /* pages d'essai : sans la garde de l'administrateur */
+    await p.route(/supabase\.co/, r => r.fulfill({ status: 204, body: "" }));
+    for (const u of PG) {
+      await p.goto(BASE + u, { waitUntil: "load" }); await attendre(400);
+      const r = await p.evaluate(() => ({ css: [...document.styleSheets].some(s => /pages-mc\.css/.test(s.href || "") && s.cssRules.length > 20),
+        pmc: document.documentElement.classList.contains("pmc"), clair: document.documentElement.classList.contains("pm-clair"),
+        fond: getComputedStyle(document.body).backgroundColor }));
+      vrai(r.css && r.pmc, u + " : pages-mc.css absent ou pas appliqué");
+      const attendu = u === "presentation.html" ? false : clair === "1";   /* la présentation (vitrine) reste foncée */
+      vrai(r.clair === attendu, u + " : thème " + (clair === "1" ? "clair" : "foncé") + " pas suivi");
+      vrai(!errs.length, u + " : " + errs.join(" | "));
+    }
+    await ctx.close();
+  }
 });
 
 (async () => {

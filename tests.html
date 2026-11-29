@@ -6,32 +6,33 @@
 <meta name="robots" content="noindex">
 <title>Métier+ — Pages d'essai</title>
 <link rel="icon" href="img/metier-plus-icone.svg">
+<script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
+(function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
+<link rel="stylesheet" href="css/pages-mc.css?v=1">
 <style>
-body{margin:0;font-family:"Segoe UI",Roboto,sans-serif;background:#0e1320;color:#fff;display:flex;flex-direction:column;align-items:center;padding:30px 16px}
-img.logo{height:34px;margin-bottom:18px}
-h1{margin:0 0 6px;font-size:1.8rem}
-p.sous{margin:0 0 26px;color:#aab3c5;text-align:center;max-width:620px}
-.grille{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;width:100%;max-width:760px}
+.grille{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;width:100%}
 @media (max-width:600px){.grille{grid-template-columns:1fr}}
-a.carte{display:block;background:#161d2c;border:1px solid #232c40;border-radius:16px;padding:22px;color:#fff;text-decoration:none;min-height:110px;transition:border-color .2s,transform .2s}
-a.carte:hover,a.carte:focus{border-color:#EB6A22;transform:translateY(-2px)}
-a.carte b{display:block;font-size:1.3rem;margin-bottom:8px}
-a.carte b i{font-style:normal;color:#EB6A22;margin-right:8px}
-a.carte span{color:#aab3c5;line-height:1.4}
-.retour{margin-top:30px;color:#aab3c5}
-.retour a{color:#EB6A22}
+a.carte{display:block;background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:24px;padding:24px;color:var(--mc-txt);text-decoration:none;min-height:120px;box-shadow:var(--mc-ombre-p);transition:border-color .2s,transform .3s var(--mc-sortie)}
+a.carte:hover,a.carte:focus{border-color:var(--mc-acc);transform:translateY(-2px)}
+a.carte:active{transform:scale(.98);transition:transform .1s}
+a.carte b{display:flex;align-items:center;font-size:20px;margin-bottom:10px}
+a.carte b i{font-style:normal}
+a.carte span{color:var(--mc-doux);line-height:1.45}
 </style><link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
-</head><body>
-<img class="logo" src="img/metier-plus-blanc.svg" alt="Métier+">
+</head><body class="pm-essai">
+<header class="pm-tete"><a class="pm-logo" href="./"><img src="img/metier-plus-icone.svg" alt="Métier+"></a><span class="pm-ariane"><a href="./">Métier+</a><i>›</i><b>Pages d'essai</b></span></header>
+<main class="pm-corps">
+<span class="mc-etiq">Administrateur</span>
 <h1>Pages d'essai</h1>
 <p class="sous">Pour vérifier un appareil (tableau interactif, iPad, télé…) ou essayer quelque chose avant de le mettre dans le site.</p>
 <div class="grille">
- <a class="carte" href="compat.html"><b><i>1</i>Test du navigateur</b><span>Version du navigateur et ce qu'il sait faire. Si des lignes sont rouges, Métier+ ne marchera pas bien sur cet appareil.</span></a>
- <a class="carte" href="perf.html"><b><i>2</i>Test de vitesse</b><span>Mesure si l'écran est assez rapide pour les animations (images par seconde, processeur, mémoire).</span></a>
- <a class="carte" href="contact.html"><b><i>3</i>Essai du toucher</b><span>Montre comment l'écran voit le doigt, le crayon et la paume (taille, type de contact).</span></a>
- <a class="carte" href="reseau.html"><b><i>4</i>Test de connexion</b><span>Internet assez bon pour ouvrir les livres et jouer aux quiz? Mesure la vitesse et le relais des quiz.</span></a>
- <a class="carte" href="ecran.html"><b><i>5</i>Écran, son et stockage</b><span>Taille de l'écran, plein écran, son gauche / droite et volume, place pour les livres hors ligne.</span></a>
- <a class="carte" href="sons.html"><b><i>6</i>Sons du ménage</b><span>Écouter les sons proposés pour la fin du ménage de l'atelier.</span></a>
+ <a class="carte" href="compat.html"><b><i class="pm-num">1</i>Test du navigateur</b><span>Version du navigateur et ce qu'il sait faire. Si des lignes sont rouges, Métier+ ne marchera pas bien sur cet appareil.</span></a>
+ <a class="carte" href="perf.html"><b><i class="pm-num">2</i>Test de vitesse</b><span>Mesure si l'écran est assez rapide pour les animations (images par seconde, processeur, mémoire).</span></a>
+ <a class="carte" href="contact.html"><b><i class="pm-num">3</i>Essai du toucher</b><span>Montre comment l'écran voit le doigt, le crayon et la paume (taille, type de contact).</span></a>
+ <a class="carte" href="reseau.html"><b><i class="pm-num">4</i>Test de connexion</b><span>Internet assez bon pour ouvrir les livres et jouer aux quiz? Mesure la vitesse et le relais des quiz.</span></a>
+ <a class="carte" href="ecran.html"><b><i class="pm-num">5</i>Écran, son et stockage</b><span>Taille de l'écran, plein écran, son gauche / droite et volume, place pour les livres hors ligne.</span></a>
+ <a class="carte" href="sons.html"><b><i class="pm-num">6</i>Sons du ménage</b><span>Écouter les sons proposés pour la fin du ménage de l'atelier.</span></a>
 </div>
 <p class="retour"><a href="./">‹ Retour à Métier+</a></p>
+</main>
 </body></html>

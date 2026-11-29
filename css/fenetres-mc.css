@@ -1,0 +1,300 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — fenetres-mc.css (28 nov.)
+   Refonte, lot A : les fenêtres de la bibliothèque dans le nouveau style (couleurs chaudes, coins de 28 px, boutons-pilules, accent orange).
+   Fenêtres : connexion et écrans du compte (#accesBox, sauf l'administration .gestion), menu du compte (#accesMenu), Aide (#bvOv),
+   Bienvenue (#bienOv), Quoi de neuf (#qnOv), Préférences (.prefs dans #accesBox), code QR / Télécommande (#qrOv),
+   Ajouter un document (#panel avec .md-top). « Signaler un problème » a son propre style dans signaler.js (même palette).
+   Style AUTONOME : ne dépend pas de html.mc (la connexion s'affiche aussi aux élèves et aux visiteurs, sans la coquille).
+   Thème : body.clair = clair, sinon foncé. Version allégée (html.leger / body.leger) : aucun flou, pas d'ombre large, pas d'animation en boucle.
+   Jamais dans le lecteur de livres ni dans les livres (aucun sélecteur de #reader, #tb ou HOSTCSS). Une seule zone qui défile par fenêtre. */
+
+/* ---------- 1. Couleurs (sur les fenêtres elles-mêmes) ---------- */
+:is(#accesBox:not(.gestion),#accesMenu,#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){
+  --f-acc:#EB6A22; --f-acc-txt:#1d0f06; --f-acc-doux:rgba(235,106,34,.16); --f-lien:#ffad75;
+  --f-fond:#1e1915; --f-lueur:rgba(235,106,34,.13);
+  --f-carte:rgba(255,244,232,.055); --f-fort:rgba(255,244,232,.10); --f-bord:rgba(255,240,225,.10); --f-champ:rgba(0,0,0,.22);
+  --f-txt:#f5efe8; --f-doux:#bdb2a6; --f-faible:#8f847a; --f-vert:#5fd38d; --f-rouge:#ff7a6b;
+  --f-ombre:0 30px 80px rgba(0,0,0,.5); --f-ombre-p:0 10px 28px rgba(0,0,0,.35);
+  --f-police:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif; --f-ressort:cubic-bezier(.34,1.56,.64,1);
+  /* anciennes variables lues par certains contenus */
+  --text:var(--f-txt); --muted:var(--f-doux); --card:var(--f-fond);
+}
+body.clair :is(#accesBox:not(.gestion),#accesMenu,#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){
+  --f-acc-doux:rgba(235,106,34,.12); --f-lien:#b4500f;
+  --f-fond:#fbf8f4; --f-lueur:rgba(235,106,34,.09);
+  --f-carte:#ffffff; --f-fort:#f3eee8; --f-bord:rgba(60,40,20,.11); --f-champ:#ffffff;
+  --f-txt:#1d1814; --f-doux:#5b5148; --f-faible:#7a6f65; --f-vert:#1f9d58; --f-rouge:#c93b2c;
+  --f-ombre:0 30px 70px rgba(70,45,20,.22); --f-ombre-p:0 8px 22px rgba(70,45,20,.12);
+}
+
+/* ---------- 2. Voiles et boîtes ---------- */
+:is(#accesOv,#bvOv,#bienOv,#qnOv,#qrOv){background:rgba(12,9,7,.62)}
+#modal:has(#panel>.md-top){background:rgba(12,9,7,.62)}
+body.clair :is(#accesOv,#bvOv,#bienOv,#qnOv,#qrOv),body.clair #modal:has(#panel>.md-top){background:rgba(60,42,26,.36)}
+/* flou du fond : seulement en version complète (jamais au TNI allégé) */
+html:not(.leger) body:not(.leger) :is(#accesOv,#bvOv,#bienOv,#qnOv,#qrOv):not(:has(.gestion)){-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+:is(#accesBox:not(.gestion),#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){
+  background:radial-gradient(700px 380px at 88% -12%,var(--f-lueur),transparent 62%),var(--f-fond);color:var(--f-txt);
+  border:1px solid var(--f-bord);border-radius:28px;box-shadow:var(--f-ombre);font-family:var(--f-police);-webkit-font-smoothing:antialiased}
+:is(html.leger,body.leger) :is(#accesBox:not(.gestion),#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){--f-ombre:0 6px 18px rgba(0,0,0,.3)}
+:is(#accesBox:not(.gestion),#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)) :is(h2,h3,h4){font-family:var(--f-police);color:var(--f-txt)}
+
+/* boutons communs : pilules de 50 px (gros au TNI), principal orange */
+#accesBox:not(.gestion) :is(.acces-btns button,.abtn,.co-carte .prim),#bvOv :is(.bv-ok,.ah-go),#bienOv .bien-go,#qnOv :is(.qn2-go,.qn-fermer),#qrOv .qr-btns button,#panel:has(>.md-top)>.panel-body>.btn{
+  min-height:50px;padding:0 24px;border-radius:25px;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
+  font:700 16px var(--f-police);color:var(--f-txt);background:var(--f-carte);border:0;box-shadow:inset 0 0 0 1px var(--f-bord);cursor:pointer;text-decoration:none;
+  transition:scale .45s var(--f-ressort),background .2s,box-shadow .2s,opacity .2s}
+#accesBox:not(.gestion) :is(.acces-btns button,.abtn,.co-carte .prim):hover,#qrOv .qr-btns button:hover,#panel:has(>.md-top)>.panel-body>.btn:hover{background:var(--f-fort)}
+#accesBox:not(.gestion) :is(.acces-btns button,.abtn,.co-carte .prim):not(:disabled):active,#bvOv :is(.bv-ok,.ah-go):active,#bienOv .bien-go:active,#qnOv :is(.qn2-go,.qn-fermer):active,#qrOv .qr-btns button:active,#panel:has(>.md-top)>.panel-body>.btn:active{scale:.95;transition:scale .1s}
+#accesBox:not(.gestion) :is(.acces-btns button.prim,.abtn.prim,.co-carte .prim),#bvOv :is(.bv-ok,.ah-go),#bienOv .bien-go,#qnOv .qn2-go,#panel:has(>.md-top) #mdOk{
+  background:var(--f-acc);color:var(--f-acc-txt);box-shadow:0 8px 22px var(--f-acc-doux)}
+#accesBox:not(.gestion) :is(.acces-btns button.prim,.abtn.prim,.co-carte .prim):hover,#bvOv :is(.bv-ok,.ah-go):hover,#bienOv .bien-go:hover,#qnOv .qn2-go:hover,#panel:has(>.md-top) #mdOk:hover{background:#f37a35;transform:none}
+#accesBox:not(.gestion) .acces-btns button:disabled{opacity:.5;cursor:default}
+:is(html.leger,body.leger) :is(#accesBox,#bvOv,#bienOv,#qnOv,#panel) :is(.prim,.bv-ok,.ah-go,.bien-go,.qn2-go,#mdOk){box-shadow:none}
+/* liens */
+#accesBox:not(.gestion) .acces-lien,#bvOv :is(.bv-lien,.ah-mf),#bienOv .bv-lien,#qnOv :is(.qn2-ret,.qn-it p button),#accesBox:not(.gestion) .prefs .raz{color:var(--f-lien);font-family:var(--f-police);font-weight:600;text-decoration:none}
+#accesBox:not(.gestion) .acces-lien:hover,#bvOv :is(.bv-lien,.ah-mf):hover,#bienOv .bv-lien:hover,#qnOv .qn2-ret:hover,#accesBox:not(.gestion) .prefs .raz:hover{text-decoration:underline}
+/* bouton Fermer rond (✕) */
+#bvOv .ah-x,#qnOv .qn2-x,#panel:has(>.md-top)>.md-top>.close{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;
+  background:var(--f-carte);box-shadow:inset 0 0 0 1px var(--f-bord);color:var(--f-doux);font-size:17px;cursor:pointer;transition:background .2s,color .2s,scale .45s var(--f-ressort)}
+#bvOv .ah-x:hover,#qnOv .qn2-x:hover,#panel:has(>.md-top)>.md-top>.close:hover{background:var(--f-fort);color:var(--f-txt)}
+#bvOv .ah-x:active,#qnOv .qn2-x:active,#panel:has(>.md-top)>.md-top>.close:active{scale:.92;transition:scale .1s}
+/* focus visible au clavier */
+:is(#accesBox:not(.gestion),#accesMenu,#bvOv,#bienOv,#qnOv,#qrOv,#panel:has(>.md-top)) :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid var(--f-acc);outline-offset:2px}
+
+/* ---------- 3. Connexion et écrans du compte (#accesBox) ---------- */
+#accesBox:not(.gestion){padding:28px 30px 26px;width:min(460px,100%)}
+#accesBox:not(.gestion).large{width:min(860px,100%)}
+#accesBox:not(.gestion) h2{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+#accesBox:not(.gestion) p.sous{color:var(--f-doux);font-size:14.5px;line-height:1.5}
+#accesBox:not(.gestion) label:not([class]){color:var(--f-doux);font-size:13.5px;font-weight:700;margin:14px 0 6px}
+#accesBox:not(.gestion) :is(input[type=text],input[type=password],input[type=email],input[type=search],input:not([type]),textarea,select){
+  min-height:50px;box-sizing:border-box;border-radius:16px;border:1px solid var(--f-bord);background:var(--f-champ);color:var(--f-txt);font-family:var(--f-police);font-size:16px;padding:12px 16px}
+#accesBox:not(.gestion) textarea{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+#accesBox:not(.gestion) :is(input,textarea,select):focus{border-color:var(--f-acc);box-shadow:0 0 0 4px var(--f-acc-doux);outline:none}
+#accesBox:not(.gestion) ::placeholder{color:var(--f-faible)}
+#accesBox:not(.gestion) .acces-btns{gap:10px;margin-top:20px}
+#accesBox:not(.gestion) .acces-err{color:var(--f-rouge);font-weight:600}
+#accesBox:not(.gestion) .acces-ok{color:var(--f-vert);font-weight:600}
+#accesBox:not(.gestion) .acces-tag{background:var(--f-acc);color:var(--f-acc-txt);border-radius:99px;padding:1px 8px}
+#accesBox:not(.gestion) .acces-sec{border-top-color:var(--f-bord)}
+/* bandeau du haut : lueur orange, logo */
+#accesBox:not(.gestion) .acces-marque{margin:-28px -30px 18px;padding:26px 30px 20px;border-radius:28px 28px 0 0;border-bottom:1px solid var(--f-bord);
+  background:radial-gradient(120% 150% at 0% 0%,rgba(235,106,34,.24),transparent 62%)}
+body.clair #accesBox:not(.gestion) .acces-marque{background:radial-gradient(120% 150% at 0% 0%,rgba(235,106,34,.14),transparent 62%)}
+#accesBox:not(.gestion) .acces-marque img{height:36px}
+#accesBox:not(.gestion) .acces-marque h2{margin:12px 0 4px!important}
+/* connexion en deux parties */
+#accesBox.co2{padding:0;width:min(900px,94vw);border-radius:32px}
+#accesBox.co2 .co-form{padding:0 34px 28px}
+#accesBox.co2 .acces-marque{margin:0 -34px 18px;border-radius:0;padding:30px 34px 20px}
+#accesBox.co2 .co-vis{background:linear-gradient(165deg,#3a2414,#120d0a 70%);min-height:560px}
+#accesBox.co2 .co-col img{border-radius:12px}
+#accesBox.co2 .co-txt{padding:100px 32px 32px;background:linear-gradient(transparent,rgba(12,9,7,.95) 45%);gap:10px}
+#accesBox.co2 .co-txt b{font-family:var(--f-police);font-size:28px;letter-spacing:-.02em}
+#accesBox.co2 .co-txt span{color:#c9bdb0;font-size:15px}
+:is(html.leger,body.leger) #accesBox.co2 .co-col{animation:none}
+#accesBox:not(.gestion) .co-qui{color:var(--f-doux);opacity:1}
+#accesBox:not(.gestion) .co-oeil{width:44px;height:44px;border-radius:50%;right:4px;color:var(--f-doux);opacity:1}
+#accesBox:not(.gestion) .co-oeil:hover{background:var(--f-fort);color:var(--f-txt)}
+#accesBox:not(.gestion) .co-mdp input{padding-right:54px!important}
+#accesBox:not(.gestion) .co-prog{color:var(--f-doux)}
+#accesBox:not(.gestion) .co-prog i{background:var(--f-fort)}
+#accesBox:not(.gestion) .co-carte{border-top:1px solid var(--f-bord);margin-top:18px;padding-top:16px;gap:10px}
+#accesBox:not(.gestion) .co-carte>span{color:var(--f-doux);font-weight:700}
+#accesBox:not(.gestion) .co-carte input{letter-spacing:.04em}
+#accesBox:not(.gestion) .co-rc{min-height:48px;padding:6px 16px 6px 6px;border:0;box-shadow:inset 0 0 0 1px var(--f-bord);background:var(--f-carte);color:var(--f-txt);font-family:var(--f-police)}
+#accesBox:not(.gestion) .co-rc i{width:36px;height:36px;background:linear-gradient(135deg,#EB6A22,#a8431a)}
+#accesBox:not(.gestion) .co-rc.on{box-shadow:inset 0 0 0 2px var(--f-acc);background:var(--f-acc-doux)}
+#accesBox:not(.gestion) .co-recents>span{color:var(--f-doux);opacity:1}
+/* Changer de compte */
+#accesBox:not(.gestion) .cpt{border:0;box-shadow:inset 0 0 0 1px var(--f-bord);background:var(--f-carte);border-radius:22px}
+#accesBox:not(.gestion) .cpt.on{box-shadow:inset 0 0 0 2px var(--f-acc);background:var(--f-acc-doux)}
+#accesBox:not(.gestion) .cpt-go,#accesBox:not(.gestion) .cpt-autre{min-height:64px;padding:10px 14px;font-family:var(--f-police)}
+#accesBox:not(.gestion) .cpt i{background:linear-gradient(135deg,#EB6A22,#a8431a)}
+#accesBox:not(.gestion) .cpt-autre i{background:var(--f-fort);color:var(--f-txt)}
+#accesBox:not(.gestion) .cpt small{color:var(--f-doux);opacity:1}
+#accesBox:not(.gestion) .cpt-x{border-radius:50%;width:44px;padding:0}
+#accesBox:not(.gestion) .cpt-x:hover{background:var(--f-fort);opacity:1}
+#accesBox:not(.gestion) .cpt-x.sur{border-radius:22px;width:auto;padding:0 14px;background:#c93b2c;color:#fff}
+/* demande d'accès : choix du programme */
+#accesBox:not(.gestion) label.acces-prog{border:0;box-shadow:inset 0 0 0 1px var(--f-bord);background:var(--f-carte);border-radius:20px;color:var(--f-doux);font-family:var(--f-police);font-size:14px}
+#accesBox:not(.gestion) label.acces-prog:has(input:checked){box-shadow:inset 0 0 0 2px var(--f-acc);background:var(--f-acc-doux);color:var(--f-txt)}
+#accesBox:not(.gestion) label.acces-chip{border-color:var(--f-bord);color:var(--f-doux);border-radius:99px}
+#accesBox:not(.gestion) label.acces-chip:has(input:checked){color:var(--f-txt);background:var(--f-acc-doux);border-color:var(--f-acc)}
+/* écrans de fin (« Publié ! », demande envoyée) et bienvenue après la connexion */
+#accesBox:not(.gestion) .acces-succes h2{font-size:28px}
+#accesBox:not(.gestion) .acces-succes .acces-btns{justify-content:center}
+#accesBox:not(.gestion) .acces-succes .ident{background:var(--f-carte);border:1px solid var(--f-bord);border-radius:99px;padding:10px 18px}
+#accesBox:not(.gestion) .acces-succes .ident b{color:var(--f-txt)}
+#accesBox:not(.gestion) .acces-succes .fond{fill:var(--f-vert)}
+#accesBox:not(.gestion) .acces-succes .cercle{stroke:var(--f-vert)}
+#accesBox:not(.gestion) .acces-bienv .avatar .ini{background:linear-gradient(135deg,#EB6A22,#a8431a);font-family:var(--f-police)}
+#accesBox:not(.gestion) .acces-bienv .cad{border-color:var(--f-fond)}
+
+/* ---------- 4. Mes préférences (.prefs dans #accesBox) ---------- */
+#accesBox:has(.prefs){width:min(680px,100%);padding-top:30px}
+#accesBox .prefs h2{margin:0 0 14px}
+#accesBox .prefs .ap{gap:14px;padding:14px 16px;border-radius:22px;background:var(--f-carte);box-shadow:inset 0 0 0 1px var(--f-bord)}
+#accesBox .prefs .ap .ini{width:48px;height:48px;background:linear-gradient(135deg,#EB6A22,#a8431a);box-shadow:0 0 0 3px var(--f-fond),0 0 0 4px var(--f-bord)}
+#accesBox .prefs .ap small{color:var(--f-doux)!important}
+#accesBox .prefs h3{margin:24px 0 6px;padding:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--f-acc);border-bottom:1px solid var(--f-bord)}
+#accesBox .prefs .lig{grid-template-columns:minmax(0,1fr) 350px;padding:8px 0;border:0}
+#accesBox .prefs .lig>span{color:var(--f-txt);font-size:15.5px}
+#accesBox .prefs .lig>span small{color:var(--f-doux);opacity:1;font-size:12.5px}
+#accesBox .prefs .seg:not(.ronds){padding:4px;gap:4px;border-radius:24px;background:var(--f-carte);box-shadow:inset 0 0 0 1px var(--f-bord)}
+#accesBox .prefs .seg:not(.ronds) button{min-height:40px;border-radius:20px;color:var(--f-doux);font:600 14.5px var(--f-police);transition:background .2s,color .2s,scale .45s var(--f-ressort)}
+#accesBox .prefs .seg:not(.ronds) button:hover{color:var(--f-txt)}
+#accesBox .prefs .seg:not(.ronds) button.on{background:var(--f-acc)!important;color:var(--f-acc-txt)!important;box-shadow:0 4px 12px var(--f-acc-doux)}
+#accesBox .prefs .seg button:active{scale:.95;transition:scale .1s}
+#accesBox .prefs .rond{width:34px;height:34px;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);transition:scale .45s var(--f-ressort)}
+#accesBox .prefs .rond.on{outline:0;box-shadow:0 0 0 3px var(--f-fond),0 0 0 5px var(--f-txt)}
+@media (max-width:600px){#accesBox .prefs .lig{grid-template-columns:1fr}}
+
+/* ---------- 5. Menu du compte (#accesMenu) ---------- */
+#accesMenu{width:236px;min-width:0;box-sizing:border-box;padding:8px;border-radius:24px;background:var(--f-fond);border:1px solid var(--f-bord);box-shadow:var(--f-ombre);color:var(--f-txt);font-family:var(--f-police);
+  transform-origin:90% 0;animation:fMenu .22s cubic-bezier(.16,1,.3,1) both}
+@keyframes fMenu{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+:is(html.leger,body.leger) #accesMenu{animation:none}
+#accesMenu .qui{padding:10px 12px 12px;margin:0 0 6px;border-bottom:1px solid var(--f-bord);color:var(--f-doux);font-size:13px}
+#accesMenu .qui b{color:var(--f-txt);font-size:15.5px;margin-bottom:1px}
+#accesMenu .acces-tag{background:var(--f-acc);color:var(--f-acc-txt);border-radius:99px;padding:1px 8px}
+#accesMenu button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:16px;color:var(--f-txt);font:600 15px var(--f-police)}
+#accesMenu button:hover{background:var(--f-carte)}
+#accesMenu button:active{background:var(--f-fort)}
+#accesMenu button::before{content:"";width:20px;height:20px;flex:none;background:var(--f-acc);-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#accesMenu button[data-a=gerer]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 7h10M18 7h2M4 17h4M12 17h8'/%3E%3Ccircle cx='16' cy='7' r='2'/%3E%3Ccircle cx='10' cy='17' r='2'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=ajout]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=prefs]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=neuf]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=aide]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=changer]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h13l-3-3M20 16H7l3 3'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=sortir]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=signal]{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4h11l-1.5 4L16 12H5'/%3E%3C/svg%3E")}
+#accesMenu button[data-a=sortir]{margin-top:6px;position:relative}
+#accesMenu button[data-a=sortir]::after{content:"";position:absolute;left:10px;right:10px;top:-4px;border-top:1px solid var(--f-bord)}
+
+/* ---------- 6. Aide (#bvOv) et bienvenue (#bienOv) ---------- */
+#bvOv>.bv-box{max-width:1080px;padding:30px 32px 26px;box-sizing:border-box}
+#bvOv .bv-tete{gap:18px;margin-bottom:20px}
+#bvOv .bv-tete img{height:56px;padding:0;background:none;border-radius:16px;box-shadow:var(--f-ombre-p)}
+#bvOv .bv-tete h2{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0 0 2px}
+#bvOv .bv-tete p{color:var(--f-doux);font-size:15.5px}
+#bvOv .ah-cherche{height:52px;padding:0 20px;border-radius:26px;background:var(--f-carte);border:1px solid var(--f-bord);margin-bottom:16px;box-sizing:border-box}
+#bvOv .ah-cherche:focus-within{border-color:var(--f-acc);box-shadow:0 0 0 4px var(--f-acc-doux)}
+#bvOv .ah-cherche svg{color:var(--f-faible)}
+#bvOv .ah-cherche input{font:16px var(--f-police);color:var(--f-txt);padding:0;height:100%}
+#bvOv .ah-cherche input::placeholder{color:var(--f-faible)}
+/* onglets en pastilles; ils passent à la ligne (pas de zone qui défile dans la fenêtre qui défile) */
+#bvOv .ah-onglets{flex-wrap:wrap;overflow:visible;gap:8px;padding-bottom:16px;margin-bottom:8px;border-bottom:1px solid var(--f-bord)}
+#bvOv .ah-onglets button{min-height:44px;padding:0 18px;display:inline-flex;align-items:center;box-sizing:border-box;border-radius:22px;font:600 15px var(--f-police);color:var(--f-doux);background:var(--f-carte);box-shadow:inset 0 0 0 1px var(--f-bord);transition:background .2s,color .2s,scale .45s var(--f-ressort)}
+#bvOv .ah-onglets button:hover{color:var(--f-txt);background:var(--f-fort)}
+#bvOv .ah-onglets button:active{scale:.95;transition:scale .1s}
+#bvOv .ah-onglets button.on{background:var(--f-acc);color:var(--f-acc-txt);box-shadow:0 6px 16px var(--f-acc-doux)}
+#bvOv .ah-h{font-size:20px;font-weight:700;letter-spacing:-.01em;margin:16px 0 12px}
+#bvOv .ah-p,#bvOv .ah-vide{color:var(--f-doux)}
+#bvOv .ah-q{border:1px solid var(--f-bord);border-radius:20px;background:var(--f-carte);margin-bottom:10px;transition:background .2s}
+#bvOv .ah-q[open]{background:var(--f-fort)}
+#bvOv .ah-q summary{min-height:54px;box-sizing:border-box;display:flex;align-items:center;flex-wrap:wrap;padding:12px 50px 12px 20px;font-weight:700;font-size:15.5px}
+#bvOv .ah-q summary::after{border-color:var(--f-acc);right:22px}
+#bvOv .ah-q p{color:var(--f-doux);padding:0 20px 14px;font-size:15px}
+#bvOv .ah-q .ah-mf{margin:0 20px 16px}
+#bvOv .ah-tag{background:var(--f-acc-doux);color:var(--f-lien)}
+#bvOv .bv-leg{gap:14px}
+#bvOv .bv-leg section{border:1px solid var(--f-bord);border-radius:22px;background:var(--f-carte);padding:18px 18px 16px}
+#bvOv .bv-leg h4{font-size:12.5px;font-weight:700;letter-spacing:.12em;color:var(--f-acc)}
+#bvOv .bv-leg .bv-i{width:40px;height:40px;border-radius:14px;background:var(--f-acc-doux);color:var(--f-acc)}
+#bvOv .bv-leg b{color:var(--f-txt)}
+#bvOv .bv-leg p,#bvOv .bv-plus ul{color:var(--f-doux)}
+#bvOv .bv-leg kbd{background:var(--f-fort);border:1px solid var(--f-bord);color:var(--f-txt);border-radius:6px}
+#bvOv .bv-plus{border-top-color:var(--f-bord)}
+#bvOv .bv-pied{margin-top:22px;padding-top:16px;border-top:1px solid var(--f-bord)}
+#bvOv .bv-pied>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#bvOv .bv-lien{all:unset;cursor:pointer;color:var(--f-lien);font-weight:600;margin-right:16px}
+#bvOv .ah-liens{gap:12px 18px}
+/* bienvenue (1re visite) */
+#bienOv>.bien-box{max-width:480px;padding:0 0 22px;border-radius:32px}
+#bienOv .bien-tete{padding:30px 28px 22px;border-bottom:1px solid var(--f-bord);background:radial-gradient(120% 150% at 0% 0%,rgba(235,106,34,.26),transparent 62%)}
+body.clair #bienOv .bien-tete{background:radial-gradient(120% 150% at 0% 0%,rgba(235,106,34,.15),transparent 62%)}
+#bienOv .bien-tete h2{font-size:30px;font-weight:700;letter-spacing:-.02em}
+#bienOv .bien-tete p{color:var(--f-doux)}
+#bienOv .bien-et{margin:20px 22px}
+#bienOv .bien-et li{background:var(--f-carte);border:1px solid var(--f-bord);border-radius:20px;padding:14px 16px}
+#bienOv .bien-et span.bi{width:44px;height:44px;border-radius:15px;background:var(--f-acc-doux);color:var(--f-acc);box-shadow:none}
+#bienOv .bien-et b{color:var(--f-txt)}
+#bienOv .bien-et div{color:var(--f-doux)}
+#bienOv .bien-go{display:flex;width:calc(100% - 44px);margin:0 22px 12px;min-height:54px;border-radius:27px;font-size:17px}
+#bienOv .bien-b{gap:12px}#bienOv .bien-b .bv-lien{margin:0;min-height:44px;display:inline-flex;align-items:center}
+#bienOv .bien-b span{color:var(--f-faible)}
+:is(html.leger,body.leger) #bienOv :is(.bien-box,.bien-et li){animation:none}
+/* écran court (TNI 1280 × 720, cellulaire) : tout tient sans défiler */
+@media (max-height:780px),(max-width:640px){
+  #bienOv>.bien-box{margin-top:0}
+  #bienOv .bien-tete{padding:18px 24px 14px}#bienOv .bien-tete img{height:30px}#bienOv .bien-tete h2{font-size:24px;margin:8px 0 2px}#bienOv .bien-tete p{font-size:14px}
+  #bienOv .bien-et{margin:14px 18px;gap:8px}#bienOv .bien-et li{padding:10px 14px;gap:12px}#bienOv .bien-et div{font-size:13.5px;line-height:1.4}
+  #bienOv .bien-et span.bi{width:38px;height:38px;border-radius:13px}#bienOv .bien-go{width:calc(100% - 36px);margin:0 18px 10px;min-height:50px}}
+
+/* ---------- 7. Quoi de neuf (#qnOv) ---------- */
+#qnOv>.qn-box{padding:30px 32px 32px;box-sizing:border-box}
+#qnOv .qn2-tete h2{font-size:30px;font-weight:700;letter-spacing:-.02em}
+#qnOv .qn-sous,#qnOv .qn-jour{color:var(--f-doux)}
+#qnOv .qn2-h{font-size:12.5px;font-weight:700;letter-spacing:.12em;color:var(--f-acc)}
+#qnOv .qn2-carte{background:var(--f-carte);border:1px solid var(--f-bord);border-radius:24px;box-shadow:none;transition:transform .35s cubic-bezier(.16,1,.3,1),border-color .2s,box-shadow .2s}
+#qnOv .qn2-carte:hover{transform:translateY(-3px);border-color:rgba(235,106,34,.45);box-shadow:var(--f-ombre-p)}
+:is(html.leger,body.leger) #qnOv .qn2-carte:hover{transform:none;box-shadow:none}
+#qnOv .qn2-img{background-color:var(--f-fort)}
+#qnOv .qn2-txt{padding:14px 18px 18px}
+#qnOv .qn2-t{font-family:var(--f-police);font-weight:700}
+#qnOv .qn2-p,#qnOv .qn2-fp{color:var(--f-doux)}
+#qnOv .qn2-d{color:var(--f-faible)}
+#qnOv .qn2-voir{color:var(--f-lien)}
+#qnOv .qn2-nv{background:var(--f-acc);color:var(--f-acc-txt)}
+#qnOv .qn2-ico{border-radius:10px}
+#qnOv .qn2-puces{gap:8px}
+#qnOv .qn2-puces button{min-height:44px;padding:0 18px;display:inline-flex;align-items:center;box-sizing:border-box;border-radius:22px;font:600 15px var(--f-police);color:var(--f-doux);background:var(--f-carte);box-shadow:inset 0 0 0 1px var(--f-bord)}
+#qnOv .qn2-puces button:hover{color:var(--f-txt)}
+#qnOv .qn2-puces button.on{background:var(--f-acc);color:var(--f-acc-txt);box-shadow:0 6px 16px var(--f-acc-doux)}
+#qnOv .qn2-ft{font-size:30px;font-weight:700;letter-spacing:-.02em}
+#qnOv .qn2-n{background:var(--f-acc);color:var(--f-acc-txt)}
+#qnOv .qn-img{border-radius:18px;border-color:var(--f-bord)}
+#qnOv .qn-it{border-top-color:var(--f-bord)}
+#qnOv .qn-detail{background:var(--f-carte);border-color:var(--f-bord);border-radius:18px}
+#qnOv .qn-hist li{color:var(--f-doux)}
+
+/* ---------- 8. Code QR et Télécommande (#qrOv) ---------- */
+#qrOv>.qr-box{padding:4vmin;gap:4vmin;border-radius:32px}
+#qrOv .qr-code{background:#fff;padding:18px;border-radius:26px;box-shadow:var(--f-ombre-p);line-height:0}
+#qrOv .qr-txt h2{font-weight:700;letter-spacing:-.02em}
+#qrOv .qr-txt #qrPage{color:var(--f-acc)}
+#qrOv .qr-aide{color:var(--f-doux)}
+#qrOv .qr-url{color:var(--f-faible)}
+#qrOv .qr-btns{gap:10px}
+#qrOv .qr-btns #qrFermer{background:var(--f-acc);color:var(--f-acc-txt);box-shadow:0 8px 22px var(--f-acc-doux)}
+#qrOv .qr-btns #qrFermer:hover{background:#f37a35}
+#qrOv.tele .qr-ens{border-radius:99px;font-family:var(--f-police);letter-spacing:.12em;font-size:12.5px}
+
+/* ---------- 9. Mes documents : « Ajouter un document » (#panel avec .md-top) ---------- */
+#panel:has(>.md-top){max-width:760px;overflow:auto}
+#panel>.md-top{background:radial-gradient(120% 160% at 0% 0%,rgba(235,106,34,.24),transparent 62%)!important;border-bottom:1px solid var(--f-bord);padding:28px 32px 22px!important;color:var(--f-txt)}
+body.clair #panel>.md-top{background:radial-gradient(120% 160% at 0% 0%,rgba(235,106,34,.14),transparent 62%)!important}
+#panel>.md-top::after{display:none}
+#panel>.md-top h2{font-size:30px;font-weight:700;letter-spacing:-.02em;padding-right:56px!important}
+#panel>.md-top p{color:var(--f-doux);font-size:15px}
+#panel>.md-top>.close{top:22px;right:22px}
+#panel:has(>.md-top)>.md-corps{padding:22px 32px 28px;gap:14px}
+#panel:has(>.md-top) .md-zone{border:2px dashed var(--f-bord);border-radius:24px;background:var(--f-carte);padding:26px 18px}
+#panel:has(>.md-top) .md-zone:hover,#panel:has(>.md-top) .md-zone.sur,#panel:has(>.md-top) .md-zone.plein{border-color:var(--f-acc);background:var(--f-acc-doux)}
+#panel:has(>.md-top) .md-zone small{color:var(--f-doux);opacity:1}
+#panel:has(>.md-top) .md-q{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--f-acc);margin-top:6px}
+#panel:has(>.md-top) .md-types button{border:0;box-shadow:inset 0 0 0 1px var(--f-bord);background:var(--f-carte);border-radius:22px;padding:18px 10px;font-family:var(--f-police);color:var(--f-txt);transition:background .2s,box-shadow .2s,scale .45s var(--f-ressort)}
+#panel:has(>.md-top) .md-types button:hover{background:var(--f-fort)}
+#panel:has(>.md-top) .md-types button:active{scale:.96;transition:scale .1s}
+#panel:has(>.md-top) .md-types button svg{color:var(--f-acc)}
+#panel:has(>.md-top) .md-types button small{color:var(--f-doux);opacity:1}
+#panel:has(>.md-top) .md-types button.on{box-shadow:inset 0 0 0 2px var(--f-acc);background:var(--f-acc-doux);color:var(--f-txt)}
+#panel:has(>.md-top) .md-champs label{color:var(--f-doux);font-size:13.5px;font-weight:700}
+#panel:has(>.md-top) .md-champs :is(input,select,textarea){min-height:48px;box-sizing:border-box;border-radius:16px;border:1px solid var(--f-bord);background:var(--f-champ);color:var(--f-txt);font:16px var(--f-police);padding:11px 15px}
+#panel:has(>.md-top) .md-champs :is(input,select,textarea):focus{border-color:var(--f-acc);box-shadow:0 0 0 4px var(--f-acc-doux);outline:none}
+#panel:has(>.md-top) .md-prop{border-radius:20px;background:var(--f-carte);box-shadow:inset 0 0 0 1px var(--f-bord);padding:14px 16px}
+#panel:has(>.md-top) .md-prop small{color:var(--f-doux);opacity:1}
+#panel:has(>.md-top) .md-err{color:var(--f-rouge)}
+#panel:has(>.md-top)>.panel-body>.btn{width:100%;margin:0}

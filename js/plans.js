@@ -42,6 +42,7 @@
   // ---------- Ouvrir / fermer ----------
   async function ouvrir() {
     ov.hidden = false;
+    ov.classList.remove("mcx-in"); void ov.offsetWidth; ov.classList.add("mcx-in");   /* 28 nov. (refonte) : cascade d'entrée à chaque ouverture (css/outils-mc.css, coquille seulement) */
     if (!plan) showEmpty();
   }
   function fermer() {
@@ -53,6 +54,11 @@
     const box = $("plRecents"); box.innerHTML = "";
     const all = ((await getAll()) || []).sort((a, b) => b.used - a.used).slice(0, 12);
     $("plRecRow").hidden = !all.length;
+    /* 28 nov. (refonte, étape 4a) : chiffres réels de l'en-tête sous la coquille (dossiers, feuilles, mes plans récents; cachés sans la coquille) */
+    { const h = $("plEmpty").querySelector(".pn-hero"); let c = h && h.querySelector(".mcx-chifs");
+      if (h && !c){ c = document.createElement("div"); c.className = "mcx-chifs"; c.setAttribute("aria-label", "En chiffres"); h.append(c); }
+      if (c){ const ex = [...document.querySelectorAll("#plEmpty .pl-ex")], f = ex.reduce((t, b) => t + (parseInt((b.querySelector(".pn-img i") || {}).textContent, 10) || 0), 0);
+        c.innerHTML = [[ex.length, "dossiers de plans"], [f, "feuilles"], [all.length, "ouverts récemment"]].map(([v, t]) => '<div class="mcx-chif"><b>' + v + '</b><small>' + t + '</small></div>').join(""); } }
     all.forEach(f => {
       const r = document.createElement("div"); r.className = "pl-rec";
       const b = document.createElement("button"); b.type = "button"; b.textContent = f.name;

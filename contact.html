@@ -4,16 +4,20 @@
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Métier+ — Essai du toucher</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
+<script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
+(function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
+<link rel="stylesheet" href="css/pages-mc.css?v=1">
 <style>
-html,body{margin:0;height:100%;background:#0e1320;color:#EEF2F7;font:500 22px/1.4 "Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;overflow:hidden}
+html,body{margin:0;height:100%;font:500 22px/1.4 var(--mc-police);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 #zone{position:fixed;inset:0}
-.haut{position:fixed;top:0;left:0;right:0;padding:18px 24px;background:#161d2c;border-bottom:2px solid #EB6A22;z-index:2}
-.haut b{color:#F28A3C}
-#liste{position:fixed;left:24px;top:150px;z-index:2;white-space:pre;font:600 24px/1.5 Consolas,monospace}
-#max{position:fixed;left:24px;bottom:24px;z-index:2;font-size:26px}
-.rond{position:fixed;border:3px solid #F28A3C;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.haut{position:fixed;top:16px;left:24px;right:24px;padding:16px 24px 16px 84px;min-height:64px;box-sizing:border-box;background:var(--mc-barre);border:1px solid var(--mc-bord);border-radius:32px;box-shadow:var(--mc-ombre-p);z-index:2;font-size:19px;color:var(--mc-doux)}
+.haut::before{content:"";position:absolute;left:14px;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:15px;background:url(img/metier-plus-icone.svg) center/cover}
+.haut b{color:var(--mc-acc)}
+#liste{position:fixed;left:24px;top:170px;z-index:2;white-space:pre;font:600 22px/1.5 ui-monospace,Consolas,monospace;color:var(--mc-txt)}
+#max{position:fixed;left:24px;right:24px;bottom:24px;z-index:2;font-size:22px;font-weight:600;padding:14px 22px;border-radius:24px;background:var(--mc-carte);border:1px solid var(--mc-bord)}
+.rond{position:fixed;border:3px solid var(--mc-acc);background:var(--mc-acc-doux);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 </style><link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
-</head><body>
+</head><body class="pm-essai">
 <div class="haut">Essai du toucher : touche l'écran avec <b>un doigt</b>, puis pose <b>la paume</b> à plat et glisse.<br>Prends une photo de l'écran pendant que la paume est posée et envoie-la à Claude.</div>
 <div id="zone"></div><div id="liste"></div><div id="max"></div>
 <script>

@@ -1,0 +1,121 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — pages-mc.css (28 nov.)
+   Nouveau style (même langage que css/coquille.css) pour les pages AUTONOMES à en-tête, sans rail :
+   télécommande, horaires, confidentialité, présentation, page 404 et pages d'essai de l'administrateur.
+   Tout est sous html.pmc (classe posée par le petit script en tête de chaque page).
+   Thème : html.pm-clair = version claire (choix de la bibliothèque : localStorage.accueilClair, sinon l'ordinateur); sinon foncée.
+   (pm-clair et non « clair » : la présentation a déjà des sections .clair.)
+   Règles : rien de lourd (TNI lent) : pas de flou sur les pages d'essai, seulement transform / opacity animés; une seule zone qui défile. */
+
+/* ---------- 1. Couleurs (mêmes valeurs que la coquille) ---------- */
+html.pmc{
+  --mc-acc:#EB6A22; --mc-acc2:#f07a36; --mc-acc-txt:#1d0f06; --mc-acc-doux:rgba(235,106,34,.16);
+  --mc-fond:#14110e; --mc-fond2:#1e1915; --mc-plein:#1e1915; --mc-plein2:#27211b;
+  --mc-carte:rgba(255,244,232,.055); --mc-carte-fort:rgba(255,244,232,.085); --mc-bord:rgba(255,240,225,.09); --mc-bord-fort:rgba(255,240,225,.16);
+  --mc-txt:#f5efe8; --mc-doux:#bdb2a6; --mc-faible:#8f847a;
+  --mc-ok:#5fd38d; --mc-moy:#f5c84b; --mc-mal:#ff7a6b; --mc-ok-doux:rgba(95,211,141,.14); --mc-mal-doux:rgba(255,122,107,.14);
+  --mc-ombre:0 20px 60px rgba(0,0,0,.35); --mc-ombre-p:0 10px 28px rgba(0,0,0,.35);
+  --mc-barre:rgba(26,22,19,.88);
+  --mc-lueur:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.14),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(120,80,50,.16),transparent 60%);
+  --mc-r:28px; --mc-ressort:cubic-bezier(.34,1.56,.64,1); --mc-sortie:cubic-bezier(.16,1,.3,1);
+  --mc-police:"DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+  color-scheme:dark;
+}
+html.pmc.pm-clair{
+  --mc-fond:#f1ece6; --mc-fond2:#f7f3ee; --mc-plein:#ffffff; --mc-plein2:#f7f3ee;
+  --mc-carte:rgba(255,255,255,.78); --mc-carte-fort:#ffffff; --mc-bord:rgba(60,40,20,.10); --mc-bord-fort:rgba(60,40,20,.18);
+  --mc-txt:#1d1814; --mc-doux:#5b5148; --mc-faible:#7a6f65;
+  --mc-ok:#1f9d58; --mc-moy:#a16207; --mc-mal:#d64535; --mc-ok-doux:rgba(31,157,88,.12); --mc-mal-doux:rgba(214,69,53,.11);
+  --mc-ombre:0 18px 50px rgba(70,45,20,.10); --mc-ombre-p:0 10px 26px rgba(70,45,20,.14);
+  --mc-barre:rgba(250,247,243,.92); --mc-acc-doux:rgba(235,106,34,.13);
+  --mc-lueur:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.11),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(200,170,140,.24),transparent 60%);
+  color-scheme:light;
+}
+/* fond : couleur sûre d'abord (vieux navigateurs sans variables), puis la lueur dessinée une fois en haut (pas de couche fixe) */
+html.pmc body{background:#14110e;color:#f5efe8;font-family:"Segoe UI",Roboto,sans-serif;
+  background:var(--mc-lueur) top/100% 900px no-repeat,var(--mc-fond);color:var(--mc-txt);font-family:var(--mc-police);-webkit-font-smoothing:antialiased}
+html.pmc.pm-clair body{background:#f1ece6;color:#1d1814;background:var(--mc-lueur) top/100% 900px no-repeat,var(--mc-fond);color:var(--mc-txt)}
+html.pmc ::selection{background:var(--mc-acc-doux)}
+html.pmc :focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+
+/* logo : la version foncée ou claire selon le thème (même balise <img>, aucun changement de page) */
+html.pmc.pm-clair:not(.pm-vitrine) img[src$="metier-plus-blanc.svg"]{content:url(../img/metier-plus.svg)}
+html.pmc:not(.pm-clair):not(.pm-vitrine) img[src$="/metier-plus.svg"],html.pmc:not(.pm-clair):not(.pm-vitrine) img[src="img/metier-plus.svg"]{content:url(../img/metier-plus-blanc.svg)}
+
+/* ---------- 2. Composants : carte, bouton, étiquette (comme la coquille) ---------- */
+html.pmc .mc-carte{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:var(--mc-r);box-shadow:var(--mc-ombre)}
+html.pmc .mc-btn{min-height:52px;padding:0 24px;border-radius:26px;display:inline-flex;align-items:center;justify-content:center;gap:10px;font:inherit;font-size:16px;font-weight:700;border:0;cursor:pointer;color:var(--mc-txt);text-decoration:none;
+  background:var(--mc-carte-fort);box-shadow:inset 0 0 0 1px var(--mc-bord-fort);transition:scale .45s var(--mc-ressort),background .2s,box-shadow .2s}
+html.pmc .mc-btn:hover{background:var(--mc-carte-fort);box-shadow:inset 0 0 0 1px var(--mc-acc)}
+html.pmc .mc-btn:active{scale:.95;transition:scale .1s}
+html.pmc .mc-btn.or{background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 8px 22px var(--mc-acc-doux)}
+html.pmc .mc-btn.or:hover{background:var(--mc-acc2)}
+html.pmc .mc-btn:disabled{opacity:.5;cursor:default}
+html.pmc .mc-etiq{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mc-acc)}
+
+/* ---------- 3. En-tête autonome : barre arrondie (logo, fil d'Ariane, actions) ---------- */
+html.pmc .pm-tete{position:sticky;top:16px;z-index:20;margin:16px 24px 0;height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 8px 0 10px;
+  background:var(--mc-barre);border:1px solid var(--mc-bord);border-radius:32px;box-shadow:var(--mc-ombre-p);color:var(--mc-txt);font-family:var(--mc-police)}
+html.pmc .pm-tete .pm-logo{display:block;flex:none;width:46px;height:46px;border-radius:15px;overflow:hidden}
+html.pmc .pm-tete .pm-logo img{width:46px;height:46px;display:block}
+html.pmc .pm-ariane{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mc-faible);white-space:nowrap;min-width:0;flex:1;overflow:hidden}
+html.pmc .pm-ariane a{color:inherit;text-decoration:none}
+html.pmc .pm-ariane a:hover{color:var(--mc-txt)}
+html.pmc .pm-ariane i{font-style:normal;opacity:.6}
+html.pmc .pm-ariane b{color:var(--mc-txt);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+html.pmc .pm-bb{height:46px;padding:0 18px;border-radius:23px;display:inline-flex;align-items:center;gap:8px;font:600 15px var(--mc-police);flex:none;white-space:nowrap;
+  color:var(--mc-txt);background:var(--mc-carte);border:1px solid var(--mc-bord);cursor:pointer;text-decoration:none;transition:background .2s,scale .45s var(--mc-ressort)}
+html.pmc .pm-bb:hover{background:var(--mc-carte-fort)}
+html.pmc .pm-bb:active{scale:.95;transition:scale .1s}
+@media (max-width:700px){
+  html.pmc .pm-tete{top:10px;margin:10px 10px 0;height:58px;padding:0 6px}
+  html.pmc .pm-ariane>:not(b){display:none}
+  html.pmc .pm-ariane b{font-size:16px}
+  html.pmc .pm-tete .pm-logo,html.pmc .pm-tete .pm-logo img{width:42px;height:42px}
+  html.pmc .pm-bb{height:42px;padding:0 14px;font-size:14px}
+}
+
+/* ---------- 4. Pages d'essai de l'administrateur (body.pm-essai) : rien de lourd (TNI lent) ---------- */
+html.pmc body.pm-essai{margin:0;min-height:100vh}
+html.pmc .pm-essai .pm-corps{width:calc(100% - 32px);max-width:980px;margin:0 auto;padding:34px 0 60px;display:flex;flex-direction:column;align-items:stretch}
+html.pmc .pm-essai h1{font-size:42px;line-height:1.08;letter-spacing:-.02em;font-weight:700;margin:6px 0 8px;color:var(--mc-txt)}
+html.pmc .pm-essai h2{font-size:20px;margin:30px 0 12px;color:var(--mc-txt);font-weight:700}
+html.pmc .pm-essai p.sous,html.pmc .pm-essai .pm-sous{margin:0 0 24px;color:var(--mc-doux);font-size:17px;line-height:1.45;max-width:720px;text-align:left}
+html.pmc .pm-essai .retour{margin:30px 0 0;color:var(--mc-faible)}
+html.pmc .pm-essai .retour a{color:var(--mc-acc);font-weight:600;text-decoration:none}
+/* boutons : gros, en pilule */
+html.pmc .pm-essai button{font:inherit;font-weight:700;font-size:16px;min-height:52px;padding:0 24px;border-radius:26px;border:0;cursor:pointer;margin:4px 8px 4px 0;
+  background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 8px 22px var(--mc-acc-doux);transition:scale .45s var(--mc-ressort),background .2s,box-shadow .2s}
+html.pmc .pm-essai .pm-corps>button{align-self:flex-start}
+html.pmc .pm-essai button:hover{background:var(--mc-acc2)}
+html.pmc .pm-essai button:active{scale:.95;transition:scale .1s}
+html.pmc .pm-essai button:disabled{opacity:.6;cursor:default}
+html.pmc .pm-essai :is(button.s,button.g){background:var(--mc-carte-fort);color:var(--mc-txt);box-shadow:inset 0 0 0 1px var(--mc-bord-fort)}
+html.pmc .pm-essai :is(button.s,button.g):hover{box-shadow:inset 0 0 0 1px var(--mc-acc)}
+html.pmc .pm-essai button.on{box-shadow:inset 0 0 0 2px var(--mc-acc);color:var(--mc-acc)}
+/* lignes de résultat (connexion, écran) */
+html.pmc .pm-essai .l{width:100%;display:flex;flex-direction:column;gap:12px}
+html.pmc .pm-essai .r{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:22px;padding:18px 22px;display:flex;gap:16px;align-items:center;box-shadow:var(--mc-ombre-p)}
+html.pmc .pm-essai .r b{display:block;font-size:17px;color:var(--mc-txt)}
+html.pmc .pm-essai .r span{color:var(--mc-doux);font-size:15px}
+html.pmc .pm-essai .r .v{margin-left:auto;font-weight:700;font-size:18px;text-align:right;white-space:nowrap}
+html.pmc .pm-essai .r .v button{margin:4px 0 4px 8px}
+html.pmc .pm-essai .pt{width:14px;height:14px;border-radius:50%;background:var(--mc-faible);flex:none;opacity:.6}
+html.pmc .pm-essai .ok .pt{background:var(--mc-ok);opacity:1;box-shadow:0 0 0 4px var(--mc-ok-doux)}
+html.pmc .pm-essai .moy .pt{background:var(--mc-moy);opacity:1}
+html.pmc .pm-essai .mal .pt{background:var(--mc-mal);opacity:1;box-shadow:0 0 0 4px var(--mc-mal-doux)}
+/* tableaux de mesures */
+html.pmc .pm-essai table{width:100%;border-collapse:collapse}
+html.pmc .pm-essai td{padding:10px 6px;border-bottom:1px solid var(--mc-bord)}
+html.pmc .pm-essai tr:last-child td{border-bottom:0}
+html.pmc .pm-essai td:first-child{color:var(--mc-doux)}
+html.pmc .pm-essai .ok{color:var(--mc-ok)} html.pmc .pm-essai .moy{color:var(--mc-moy)} html.pmc .pm-essai .mal,html.pmc .pm-essai .non{color:var(--mc-mal)}
+html.pmc .pm-essai .r.ok,html.pmc .pm-essai .r.moy,html.pmc .pm-essai .r.mal{color:inherit}
+html.pmc .pm-essai textarea{width:100%;box-sizing:border-box;font:13.5px ui-monospace,Consolas,monospace;background:var(--mc-plein);color:var(--mc-txt);border:1px solid var(--mc-bord);border-radius:18px;padding:14px}
+/* cartes-liens et cartes-boutons (menu des essais, sons) */
+html.pmc .pm-essai .pm-num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:12px;margin-right:12px;background:var(--mc-acc-doux);color:var(--mc-acc);font:700 16px var(--mc-police);font-style:normal;vertical-align:middle}
+
+/* ---------- 5. Mouvement : arrivée douce (coupée si l'appareil le demande) ---------- */
+html.pmc .pm-entre{animation:pmEntre .5s var(--mc-sortie) backwards}
+html.pmc .pm-entre.d1{animation-delay:60ms} html.pmc .pm-entre.d2{animation-delay:120ms} html.pmc .pm-entre.d3{animation-delay:180ms}
+@keyframes pmEntre{from{opacity:0;transform:translateY(12px)}}
+@media (prefers-reduced-motion:reduce){html.pmc .pm-entre{animation:none}}

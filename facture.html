@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr-CA">
+<html lang="fr-CA" class="ec">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -7,10 +7,10 @@
 <title>Facture · Métier+</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1E2A44">
+<meta name="theme-color" content="#f1ece6">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Facture">
 <link rel="apple-touch-icon" href="img/carte-180.png">
-<script src="vieux-navigateur.js?v=279"></script><script src="signaler.js?v=279"></script>
+<script src="vieux-navigateur.js?v=280"></script><script src="signaler.js?v=280"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — facture au client (26 nov.)
    Jeremy : « à la fin de leur projet, les élèves font une facture au client, comme sur les chantiers; ça part de leur carte ».
@@ -75,11 +75,12 @@ input,textarea,select{border-radius:12px;border-color:var(--ligne)}
 @media (prefers-reduced-motion:no-preference){#app.anim .carte,#app.anim .fnav{animation:mpIn .4s cubic-bezier(.2,.8,.2,1) both}#app.anim .carte:nth-of-type(2){animation-delay:.06s}#app.anim .carte:nth-of-type(3){animation-delay:.12s}.toast{animation:mpToast .3s cubic-bezier(.2,.8,.2,1) both}}
 @keyframes mpIn{from{opacity:0;transform:translateY(10px)}}@keyframes mpToast{from{opacity:0;transform:translate(-50%,14px)}}
 </style>
+<link rel="stylesheet" href="css/eleve-clair.css?v=1">
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
 </head>
 <body>
-<div class="top"><img src="img/metier-plus-blanc.svg" alt="Métier+"><b>Facture</b><span class="sp"></span><span id="qui" style="font-size:.9rem;opacity:.85"></span><a href="carte.html">Mon accès</a></div>
+<div class="top"><img src="img/metier-plus-icone.svg" alt="Métier+"><b>Facture</b><span class="sp"></span><span id="qui" style="font-size:.9rem;opacity:.85"></span><a href="carte.html">Mon accès</a></div>
 <main id="app"></main>
 <div class="barre" id="barre" hidden></div>
 <script>

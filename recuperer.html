@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr-CA">
+<html lang="fr-CA" class="ec">
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Récupérer mes groupes · Métier+</title><link rel="icon" href="img/metier-plus-icone.svg"><meta name="theme-color" content="#1E2A44">
+<title>Récupérer mes groupes · Métier+</title><link rel="icon" href="img/metier-plus-icone.svg"><meta name="theme-color" content="#f1ece6">
 <style>
 :root{--fond:#F4F1EC;--carte:#fff;--txt:#1E2A44;--doux:#6b7280;--ligne:#E5DAC6;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--fond);color:var(--txt);font:16px/1.5 "Segoe UI",Roboto,system-ui,sans-serif}
@@ -13,12 +13,13 @@ main{max-width:640px;margin:0 auto;padding:22px 18px}h1{margin:0 0 6px;font-size
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 22px;border-radius:12px;border:0;background:var(--acc);color:#fff;font:700 1.05rem inherit;cursor:pointer}
 .btn:disabled{opacity:.5}.ok{color:var(--vert);font-weight:700}.err{color:var(--rouge);font-weight:700}
 </style>
+<link rel="stylesheet" href="css/eleve-clair.css?v=1">
 <link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
 </head>
-<body>
-<div class="top"><img src="img/metier-plus-blanc.svg" alt="Métier+"></div>
+<body class="ec-entre">
+<div class="top"><img src="img/metier-plus-icone.svg" alt="Métier+"><b>Métier+</b></div>
 <main><h1>Récupérer mes groupes</h1><p class="sous">Cette page compare la copie de tes groupes gardée sur cet appareil avec ton compte, et remet les élèves effacés aujourd'hui.</p><div id="z" class="carte">Vérification…</div></main>
-<script src="coffre.js?v=279"></script>
+<script src="coffre.js?v=280"></script>
 <script>
 /* 27 nov. (Jeremy : « remets-moi mes groupes ») : le bouton « Effacer ce groupe » de la Gestion d'atelier a effacé les mauvais groupes.
    Un autre appareil qui n'a pas rouvert la Gestion d'atelier garde l'ancienne copie (localStorage passeportOutils).
@@ -35,7 +36,7 @@ const $ = s => document.querySelector(s), esc = s => String(s == null ? "" : s).
   const depuis = Date.now() - 12 * 3600e3, rem = [], grp = {};
   for (const id in C.el) { const c = C.el[id], l = L.el[id]; if (c.x && (c.t || 0) > depuis && l && !l.x && l.c) { rem.push(id); grp[l.g] = (grp[l.g] || 0) + 1; } }
   if (!rem.length) { Z.innerHTML = `<p>Rien à récupérer avec la copie de cet appareil (elle est peut-être déjà à jour avec l'effacement). Essaie un autre appareil.</p>`; return; }
-  Z.innerHTML = `<p>La copie de cet appareil permet de remettre <b>${rem.length} élève${rem.length > 1 ? "s" : ""}</b> :</p><ul>${Object.entries(grp).map(([g, n]) => `<li><b>${esc(g)}</b> : ${n} élève${n > 1 ? "s" : ""}</li>`).join("")}</ul><button class="btn" id="go">Remettre ces groupes</button><p id="m"></p>`;
+  Z.innerHTML = `<p>La copie de cet appareil permet de remettre <b>${rem.length} élève${rem.length > 1 ? "s" : ""}</b> :</p><ul>${Object.entries(grp).map(([g, n]) => `<li><b>${esc(g)}</b> : ${n} élève${n > 1 ? "s" : ""}</li>`).join("")}</ul><button class="btn p" id="go">Remettre ces groupes</button><p id="m"></p>`;
   $("#go").onclick = async () => { $("#go").disabled = true; $("#m").textContent = "Récupération…";
     try { const c2 = await COFFRE.recevoir("passeport"), D = JSON.parse(c2.v.passeportOutils); ["el", "val", "grp"].forEach(k => D[k] = D[k] || {});
       const t = Date.now(), G = new Set(); let n = 0, sig = 0;

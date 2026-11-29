@@ -5,19 +5,31 @@
 <meta name="robots" content="noindex">
 <title>Métier+ — Test du navigateur</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
+<script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
+(function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
+<link rel="stylesheet" href="css/pages-mc.css?v=1">
 <style>
-body{margin:0;background:#141414;color:#eee;font:22px/1.4 Arial,sans-serif;padding:30px 40px}
-h1{font-size:34px;margin:0 0 6px}p{color:#aaa;margin:0 0 20px}
-#ua{font-size:17px;color:#ffb27a;word-break:break-all;margin-bottom:18px}
-table{border-collapse:collapse;width:100%;max-width:1100px}td{padding:6px 10px;border-bottom:1px solid #333}
-.ok{color:#5dd27a;font-weight:bold}.non{color:#ff5a4f;font-weight:bold}
-#res{font-size:30px;margin:18px 0}
+/* Page pour les VIEUX navigateurs : chaque couleur a d'abord une valeur fixe (sans variables), puis celle du thème. */
+body{margin:0;padding:0 0 40px;font-size:20px;line-height:1.4}
+.pm-corps{max-width:1100px;margin:0 auto;padding:30px 24px 0}
+h1{font-size:36px;margin:6px 0 6px;letter-spacing:-.02em}
+p{color:#bdb2a6;color:var(--mc-doux);margin:0 0 20px}
+#ua{font-size:16px;color:#f0a070;color:var(--mc-acc);word-break:break-all;margin-bottom:18px;padding:14px 18px;border-radius:18px;background:rgba(255,244,232,.055);background:var(--mc-carte);border:1px solid rgba(255,240,225,.09);border:1px solid var(--mc-bord)}
+.tab{border-radius:24px;padding:6px 18px;background:rgba(255,244,232,.055);background:var(--mc-carte);border:1px solid rgba(255,240,225,.09);border:1px solid var(--mc-bord)}
+table{border-collapse:collapse;width:100%}td{padding:9px 6px;border-bottom:1px solid rgba(255,240,225,.09);border-bottom:1px solid var(--mc-bord)}
+tr:last-child td{border-bottom:0}
+.ok{color:#5fd38d;color:var(--mc-ok);font-weight:bold}.non{color:#ff7a6b;color:var(--mc-mal);font-weight:bold}
+#res{font-size:28px;font-weight:700;margin:18px 0}
 </style><link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
-</head><body>
+</head><body class="pm-essai">
+<header class="pm-tete"><a class="pm-logo" href="./"><img src="img/metier-plus-icone.svg" alt="Métier+"></a><span class="pm-ariane"><a href="./">Métier+</a><i>›</i><a href="tests.html">Pages d'essai</a><i>›</i><b>Test du navigateur</b></span></header>
+<main class="pm-corps">
 <h1>Métier+ : test du navigateur</h1>
 <p>Prends une photo de cette page et envoie-la à Claude.</p>
 <div id="ua"></div><div id="res"></div>
-<table id="t"></table>
+<div class="tab"><table id="t"></table></div>
+<p class="retour" style="margin-top:24px"><a href="tests.html">‹ Pages d'essai</a></p>
+</main>
 <script>
 var T = [];
 function essai(nom, f){ var r = false; try { r = !!f(); } catch(e){ r = false; } T.push([nom, r]); }
@@ -53,5 +65,5 @@ var n = 0; T.forEach(function(x){ if (!x[1]) n++; });
 document.getElementById("res").innerHTML = (m ? "Moteur : Chrome " + m[1] + " · " : "") + (n ? '<span class="non">' + n + " élément(s) manquant(s)</span>" : '<span class="ok">Tout est pris en charge</span>');
 document.getElementById("t").innerHTML = T.map(function(x){ return "<tr><td>" + x[0] + "</td><td class=\"" + (x[1] ? "ok\">Oui" : "non\">Non") + "</td></tr>"; }).join("");
 </script>
-<script src="plein-ecran.js?v=279"></script>
+<script src="plein-ecran.js?v=280"></script>
 </body></html>

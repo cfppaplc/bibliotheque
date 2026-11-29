@@ -7,7 +7,7 @@
   if (/compat\.html/.test(location.pathname)) { try { new Function("async()=>{let a=null;return a?.b??1}"); } catch(e) { return; } }
   html.className += " ga-attente";
   var st = document.createElement("style");
-  st.textContent = "html.ga-attente body{visibility:hidden}#gaOv{position:fixed;inset:0;z-index:99999;background:#0e1320;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Segoe UI',Roboto,sans-serif;visibility:visible}#gaOv .bx{max-width:440px;background:#161d2c;border:1px solid #232c40;border-radius:18px;padding:26px;text-align:center}#gaOv img{height:30px}#gaOv h1{font-size:1.4rem;margin:16px 0 8px}#gaOv p{color:#aab3c5;line-height:1.45}#gaOv a{display:inline-block;margin-top:10px;background:#EB6A22;color:#fff;text-decoration:none;font-weight:700;border-radius:12px;padding:13px 22px}";
+  st.textContent = "html.ga-attente body{visibility:hidden}#gaOv{position:fixed;inset:0;z-index:99999;background:#14110e;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'DM Sans','Segoe UI',Roboto,sans-serif;visibility:visible}#gaOv .bx{max-width:440px;background:#1e1915;border:1px solid rgba(255,240,225,.12);border-radius:28px;padding:26px;text-align:center}#gaOv img{height:30px}#gaOv h1{font-size:1.4rem;margin:16px 0 8px}#gaOv p{color:#bdb2a6;line-height:1.45}#gaOv a{display:inline-block;margin-top:10px;background:#EB6A22;color:#fff;text-decoration:none;font-weight:700;border-radius:26px;padding:15px 26px}";
   document.head.appendChild(st);
   var fini = false;
   function fin(ok){

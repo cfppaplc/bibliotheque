@@ -9,37 +9,34 @@
 <title>Métier+ — Page introuvable</title>
 <link rel="icon" href="/img/metier-plus-icone.svg" type="image/svg+xml">
 <meta name="theme-color" content="#1E2A44">
+<script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
+(function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
+<link rel="stylesheet" href="/css/pages-mc.css?v=1">
 <style>
-  :root{--o:#EB6A22;--f:#1E2A44;--t:#1b1c20;--m:#5c5d64;--c:#fff;--fond:#F6F4F0}
-  @media (prefers-color-scheme:dark){:root{--t:#F2F0EC;--m:#A9ABB3;--c:#1d2333;--fond:#121722}}
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
-  body{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--fond);color:var(--t);
-    font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  .carte{width:min(560px,100%);background:var(--c);border-radius:28px;padding:40px 32px 32px;text-align:center;
-    box-shadow:0 24px 60px rgba(20,25,40,.14);animation:entre .5s cubic-bezier(.16,1,.3,1) both}
+  body{min-height:100dvh;display:grid;place-items:center;padding:24px;font-size:16px;line-height:1.5}
+  .carte{position:relative;overflow:hidden;width:min(560px,100%);padding:40px 32px 32px;text-align:center;animation:entre .5s var(--mc-sortie) both}
+  .carte::after{content:"";position:absolute;right:-140px;top:-170px;width:420px;height:420px;border-radius:50%;background:radial-gradient(closest-side,rgba(235,106,34,.16),transparent);pointer-events:none}
+  .carte>*{position:relative;z-index:1}
   .logo{height:44px;margin-bottom:26px}
   .lg-f{display:none}
-  @media (prefers-color-scheme:dark){.lg-c{display:none}.lg-f{display:inline}}
+  html.pmc:not(.pm-clair) .lg-c{display:none}html.pmc:not(.pm-clair) .lg-f{display:inline}
   .tuyau{width:220px;max-width:70%;margin:0 auto 14px;display:block}
   .tuyau path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-  .tuyau .t{stroke:var(--m);stroke-width:10;opacity:.35}
-  .tuyau .g{stroke:var(--o);stroke-width:3;stroke-dasharray:4 9;animation:goutte 1.4s linear infinite}
-  .code{font-size:64px;font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--o);margin:4px 0 8px}
-  h1{font-size:24px;margin:0 0 8px}
-  p{color:var(--m);margin:0 0 26px}
+  .tuyau .t{stroke:var(--mc-doux);stroke-width:10;opacity:.3}
+  .tuyau .g{stroke:var(--mc-acc);stroke-width:3;stroke-dasharray:4 9;animation:goutte 1.4s linear infinite}
+  .code{font-size:72px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--mc-acc);margin:4px 0 10px}
+  h1{font-size:26px;margin:0 0 8px;letter-spacing:-.01em}
+  p{color:var(--mc-doux);margin:0 0 26px;font-size:17px}
   .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
-  a.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:999px;
-    font-weight:700;text-decoration:none;font-size:17px;transition:scale .45s cubic-bezier(.34,1.56,.64,1)}
-  a.btn:active{scale:.95;transition-duration:.1s}
-  .p{background:var(--o);color:#fff}
-  .s{background:transparent;color:var(--t);border:2px solid rgba(128,128,128,.35)}
   @keyframes entre{from{opacity:0;transform:translateY(14px) scale(.98)}}
   @keyframes goutte{to{stroke-dashoffset:-26}}
+  @media (prefers-reduced-motion:reduce){.carte,.tuyau .g{animation:none}}
 </style>
 </head>
 <body>
-<main class="carte">
+<main class="carte mc-carte">
   <img class="logo lg-c" src="/img/metier-plus.svg" alt="Métier+"><img class="logo lg-f" src="/img/metier-plus-blanc.svg" alt="Métier+">
   <svg class="tuyau" viewBox="0 0 220 70" aria-hidden="true">
     <path class="t" d="M10 20h80q20 0 20 20v10q0 10 10 10h90"/>
@@ -49,8 +46,8 @@
   <h1>Cette page n'existe pas</h1>
   <p>Le lien est peut-être ancien ou mal copié. Le tuyau ne mène nulle part, mais la bibliothèque est juste à côté.</p>
   <div class="actions">
-    <a class="btn p" href="/">Ouvrir Métier+</a>
-    <a class="btn s" href="/acces">Mon accès (élèves)</a>
+    <a class="btn p mc-btn or" href="/">Ouvrir Métier+</a>
+    <a class="btn s mc-btn" href="/acces">Mon accès (élèves)</a>
   </div>
 </main>
 </body>

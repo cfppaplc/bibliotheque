@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr-CA">
+<html lang="fr-CA" class="ec">
 <head><meta name="color-scheme" content="light">
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -7,32 +7,44 @@
 <title>Mon accès Métier+</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1E2A44">
+<meta name="theme-color" content="#f1ece6">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon accès">
 <link rel="manifest" href="carte.webmanifest"><link rel="apple-touch-icon" href="img/carte-180.png">
+<link rel="stylesheet" href="css/eleve-clair.css?v=1">
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — « Mon accès Métier+ » (25 nov.) : la carte de l'élève sur son cellulaire, même sans Internet.
    La carte arrive par le code QR de sa fiche (carte.html#c=MP-123-K7Q9X2&g=…&p=…) : le # n'est jamais envoyé au serveur; tout reste sur le cellulaire. */
 [hidden]{display:none!important}*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#1E2A44;color:#fff;font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:460px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
-.tete{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.tete img{height:30px}.tete span{font-size:.8rem;opacity:.75;text-transform:uppercase;letter-spacing:.08em}
-.carte{background:#fff;color:#1E2A44;border-radius:22px;padding:22px 20px 18px;box-shadow:0 18px 40px rgba(0,0,0,.35);text-align:center}
-.carte .g{font-size:.85rem;color:#6b7280;text-transform:uppercase;letter-spacing:.06em}.carte .p{font-size:1.5rem;font-weight:800;margin:2px 0 6px}
-.carte .n{font:900 3.4rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;margin:6px 0 12px;color:#EB6A22}
+/* 28 nov. : passée en version CLAIRE, même langage que la bibliothèque (css/eleve-clair.css) : fond crème, carte blanche arrondie, boutons pastilles */
+html,body{margin:0;min-height:100%;font:16px/1.4 "DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif}
+main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.tete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;padding:8px 8px 8px 9px;background:rgba(250,247,243,.82);border:1px solid rgba(60,40,20,.10);border-radius:30px;box-shadow:0 10px 26px rgba(70,45,20,.12)}
+.tete img{width:40px;height:40px;border-radius:13px;display:block}.tete b{flex:1;font-size:1.05rem}
+.tete span{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#EB6A22;padding:0 10px}
+html.ec .carte{position:relative;overflow:hidden;background:#fff;color:#1d1814;border-radius:30px!important;padding:24px 20px 20px;box-shadow:0 22px 56px rgba(70,45,20,.16)!important;text-align:center;animation:caIn .55s cubic-bezier(.16,1,.3,1) both}
+.carte::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#EB6A22,#f39a5c)}
+@keyframes caIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
+.carte .g{font-size:12.5px;font-weight:700;color:#EB6A22;text-transform:uppercase;letter-spacing:.12em}.carte .p{font-size:1.6rem;font-weight:700;letter-spacing:-.01em;margin:4px 0 6px}
+.carte .n{font:800 3.2rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;margin:6px 0 12px;color:#EB6A22}
 .carte img.cb{width:100%;height:110px;image-rendering:pixelated;display:block}
-.carte .qr{display:inline-block;margin-top:14px}.carte small{display:block;color:#6b7280;margin-top:8px;font-size:.78rem}
-.aide{margin-top:18px;background:rgba(255,255,255,.08);border-radius:16px;padding:14px 16px;font-size:.92rem}.aide b{color:#FFB15C}
-.btn{display:block;width:100%;min-height:50px;margin-top:12px;border-radius:14px;border:0;background:#EB6A22;color:#fff;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;line-height:50px}
-.btn.s{background:transparent;border:1px solid rgba(255,255,255,.35)}
-input{width:100%;min-height:52px;border-radius:14px;border:0;padding:0 14px;font:700 1.2rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase}
-.err{color:#ffb0a8;min-height:1.3em}
+.carte .qr{display:inline-block;margin-top:10px;padding:8px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgba(60,40,20,.10)}.carte small{display:block;color:#7a6f65;margin-top:10px;font-size:.8rem}
+.aide{margin-top:14px;background:#fff;border:1px solid rgba(60,40,20,.10);border-radius:24px;padding:16px 18px;font-size:.95rem;box-shadow:0 1px 2px rgba(70,45,20,.05),0 8px 22px rgba(70,45,20,.07);animation:caIn .55s .08s cubic-bezier(.16,1,.3,1) both}.aide b{color:#B2470F}
+html.ec .btn{display:block;width:100%;min-height:54px;margin-top:12px;border-radius:27px;border:0;background:#EB6A22;color:#1d0f06;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;line-height:54px;box-shadow:0 8px 22px rgba(235,106,34,.26);transition:scale .45s cubic-bezier(.34,1.56,.64,1)}
+html.ec .btn:active{scale:.95;transition:scale .1s}
+html.ec .btn.s{background:#fff;color:#1d1814;border:1px solid rgba(60,40,20,.12);box-shadow:0 1px 2px rgba(70,45,20,.05)}
+#bBoutons{margin-top:12px;animation:caIn .55s .14s cubic-bezier(.16,1,.3,1) both}
+#bBoutons .btn{margin-top:0!important}
+html.ec #oublier{background:none;box-shadow:none;border:0;color:#7a6f65;font-weight:600;min-height:48px;line-height:48px}
+html.ec input{width:100%;min-height:52px;border-radius:18px;border:1.5px solid rgba(60,40,20,.14);padding:0 14px;font:700 1.2rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;background:#fff;color:#1d1814}
+html.ec .err{color:#C2382B;min-height:1.3em}
 /* même entrée que le magasin de raccords */
-.sous{opacity:.85}.boite{background:#fff;color:#1E2A44;border-radius:16px;padding:16px 18px}.boite label{display:block;font-weight:600;margin-top:6px}.boite .err{color:#b42318}
-input.code{display:block;font:800 2.6rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.25em;text-align:center;padding:16px;border-radius:16px;border:2px solid #d5dae3;margin:4px 0 10px;min-height:0}
-input.pre{border:2px solid #d5dae3;font:400 1.15rem system-ui,-apple-system,sans-serif;text-transform:none;padding:0 16px}
+html.ec h1{font-size:1.6rem;font-weight:700;letter-spacing:-.015em;margin:8px 0 8px}
+html.ec .sous{color:#5b5148}html.ec .boite{background:#fff;color:#1d1814;border:1px solid rgba(60,40,20,.10);border-radius:24px;padding:16px 18px;margin-top:10px;box-shadow:0 8px 22px rgba(70,45,20,.07)}.boite label{display:block;font-weight:600;margin-top:6px}.boite .err{color:#C2382B}
+details summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:#B2470F;font-weight:600}details summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}details[open] summary::before{transform:rotate(45deg)}details summary::-webkit-details-marker{display:none}
+html.ec input.code{display:block;font:800 2.2rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;padding:16px 8px;border-radius:24px;border:2px solid rgba(60,40,20,.14);margin:4px 0 10px;min-height:0}
+input.pre{border:2px solid rgba(60,40,20,.14);font:400 1.15rem "DM Sans",system-ui,-apple-system,sans-serif;text-transform:none;padding:0 16px}
 .carte.cachee{cursor:pointer}.carte.cachee img.cb,.carte.cachee .qr{filter:blur(14px);opacity:.35}
-.carte.cachee small::before{content:"Touche la carte pour l'afficher 10 secondes. ";display:block;font-weight:700;color:#EB6A22;margin-bottom:4px}
+.carte.cachee small::before{content:"Touche la carte pour l'afficher 10 secondes. ";display:block;font-weight:700;color:#B2470F;margin-bottom:4px}
 /* 26 nov. (Jeremy : « on ne devrait pas voir les chiffres quand on les écrit, comme un mot de passe ») */
 input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-security:disc}
 </style>
@@ -41,12 +53,12 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
 </head>
 <body>
 <main>
-  <div class="tete"><img src="img/metier-plus-blanc.svg" alt="Métier+"><span>Accès de l'élève</span></div>
+  <div class="tete"><img src="img/metier-plus-icone.svg" alt="Métier+"><b>Mon accès</b><span>Élève</span></div>
   <div id="vide" hidden>
     <h1 style="font-size:1.4rem">Mon accès Métier+</h1>
     <p class="sous">Scanne le code QR de ta fiche « Mon accès » avec l'appareil photo de ton cellulaire. Tu n'as à le faire qu'une fois : ton accès reste ensuite sur ton cellulaire.</p>
     <p class="sous">Tu n'as pas ta fiche ? Demande-la à ton enseignant.</p>
-    <details style="margin-top:14px;opacity:.85"><summary style="cursor:pointer;font-size:.9rem">J'ai le code complet de mon accès</summary>
+    <details style="margin-top:14px"><summary style="font-size:.95rem;list-style:none">J'ai le code complet de mon accès</summary>
     <div class="boite"><input class="cache-code code" id="cle" autocomplete="off" autocapitalize="characters" placeholder="MP-00000-XXXX" aria-label="Code complet de ton accès">
     <p class="err" id="err"></p>
     <button class="btn" id="ok">Afficher mon accès</button></div></details>

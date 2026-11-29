@@ -37,6 +37,7 @@
     const q = F.q.trim().toLowerCase();
     const l = ACTIVITES.filter(a => (!F.p || progsDe(a).includes(F.p)) && (!q || (a.titre + " " + a.comp + " " + a.desc + " " + a.type).toLowerCase().includes(q)));
     const sp = $("actProg"); if (sp && sp.options.length < 2){ [...new Set(ACTIVITES.flatMap(progsDe))].forEach(p => sp.add(new Option(p, p))); sp.parentNode.hidden = false; }
+    chiffres();
     if (!l.length){ $("actListe").innerHTML = '<div class="act-vide">Aucun formatif trouvé.</div>'; return; }
     const groupes = [...new Set(ACTIVITES.map(a => a.type))].sort((x, y) => (y === "Mes formatifs") - (x === "Mes formatifs"));
     $("actListe").innerHTML = groupes.map(g => {
@@ -44,6 +45,14 @@
       const ouvert = q || OUVERTS.has(g);
       return '<section class="act-rang' + (ouvert ? ' ouvert' : '') + '"><div class="act-rh"><h3>' + esc(g) + '<b>' + m.length + '</b></h3>' + (m.length > 5 ? '<button type="button" class="act-tout" data-g="' + esc(g) + '">' + (ouvert ? 'Réduire' : 'Tout voir (' + m.length + ')') + '</button>' : '') + '</div><div class="act-ligne">' + m.map(tuile).join("") + '</div></section>';
     }).join("");
+  }
+  /* 28 nov. (refonte, étape 4a) : chiffres réels de l'en-tête sous la coquille (css/outils-mc.css; cachés sans la coquille) */
+  function chiffres(){
+    const h = ov.querySelector(".act-hero"); if (!h) return;
+    let c = h.querySelector(".mcx-chifs"); if (!c){ c = document.createElement("div"); c.className = "mcx-chifs"; c.setAttribute("aria-label", "En chiffres"); h.append(c); }
+    const n = ACTIVITES.length, q = ACTIVITES.filter(a => a.type === "Questionnaires de plans").length, k = ACTIVITES.filter(a => a.corrige).length;
+    const html = [[n, n > 1 ? "formatifs" : "formatif"], [q, "questionnaires de plans"], [k, k > 1 ? "corrigés" : "corrigé"]].map(([v, t]) => '<div class="mcx-chif"><b>' + v + '</b><small>' + t + '</small></div>').join("");
+    if (c.innerHTML !== html) c.innerHTML = html;
   }
   function fiche(a){   /* même fiche que celle d'un livre (#modal / #panel de la bibliothèque) */
     const c = a.dossier ? COUL_DOS[a.dossier] : (COUL[a.prog] || "#EB6A22");

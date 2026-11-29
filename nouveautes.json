@@ -1,5 +1,21 @@
 [
  {
+  "date": "2026-11-28",
+  "type": "maj",
+  "titre": "Nouveau look de Métier+",
+  "texte": "Le site change d'habit : les outils sont dans une barre à gauche (en bas sur le cellulaire), toujours au même endroit. La bibliothèque montre un livre en vedette et des filtres (EGI, Plomberie, Nouveautés, Ma liste). Le Labo, les Plans et les Formatifs suivent le même style, avec leurs chiffres en haut. Au TNI, une version allégée s'active seule.",
+  "formation": [
+   {
+    "t": "Bibliothèque : touche un filtre pour ne voir qu'un programme; « Ouvrir le livre » ouvre le livre en vedette.",
+    "img": "nouveautes/look-biblio.jpg"
+   },
+   {
+    "t": "Labo : les activités en haut, puis Défi+ et Présentations (le grand chiffre = nombre de questions).",
+    "img": "nouveautes/look-labo.jpg"
+   }
+  ]
+ },
+ {
   "date": "2026-11-25",
   "type": "ajout",
   "titre": "Magasin de raccords : panier des élèves, approbation sur ton cellulaire",

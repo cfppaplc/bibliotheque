@@ -1,27 +1,26 @@
 <!DOCTYPE html>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. -->
 <html lang="fr"><head><meta charset="utf-8">
-<meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><script src="vieux-navigateur.js?v=279"></script>
+<meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><script src="vieux-navigateur.js?v=280"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Métier+ — Test de vitesse</title><link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
+<script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
+(function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
+<link rel="stylesheet" href="css/pages-mc.css?v=1">
 <style>
-body{margin:0;font:18px/1.45 "Segoe UI",Roboto,sans-serif;background:#0e1320;color:#eef1f6}
-main{max-width:980px;margin:0 auto;padding:28px 24px 60px}
-h1{font-size:30px;margin:6px 0 4px}h2{font-size:21px;margin:26px 0 10px;color:#F28A3C}
-.c{background:#161d2c;border:1px solid #2a3348;border-radius:14px;padding:16px 18px;margin:10px 0}
-table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-bottom:1px solid #2a3348}td:first-child{color:#a9b2c3;width:46%}
-button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:16px 22px;min-height:56px;background:#EB6A22;color:#fff;cursor:pointer;margin:4px 6px 4px 0}
-button.g{background:#232c40}button.on{outline:3px solid #F28A3C}
-.res{font-size:22px;font-weight:700}.ok{color:#4ade80}.moy{color:#facc15}.mal{color:#f87171}
-#scene{position:relative;height:220px;overflow:hidden;border-radius:12px;background:#fff;margin-top:12px}
-#scene .pg{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#fff 0 30px,#eef 30px 31px);display:flex;align-items:center;justify-content:center;color:#1E2A44;font-size:40px;font-weight:800}
+.c{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:22px;padding:16px 22px;margin:12px 0;box-shadow:var(--mc-ombre-p)}
+.res{font-size:20px;font-weight:700}
+#scene{position:relative;height:220px;overflow:hidden;border-radius:22px;background:#fff;margin-top:12px}
+#scene .pg{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#fff 0 30px,#f3ece4 30px 31px);display:flex;align-items:center;justify-content:center;color:#1d1814;font-size:40px;font-weight:800}
 #scene .flou{position:absolute;inset:0;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-textarea{width:100%;box-sizing:border-box;height:150px;font:14px monospace;background:#0b0f19;color:#cfd6e3;border:1px solid #2a3348;border-radius:10px;padding:10px}
+textarea{height:150px;margin-top:8px}
 </style><link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
-</head><body><main>
-<img src="img/metier-plus-blanc.svg" alt="Métier+" style="height:30px">
+</head><body class="pm-essai">
+<header class="pm-tete"><a class="pm-logo" href="./"><img src="img/metier-plus-icone.svg" alt="Métier+"></a><span class="pm-ariane"><a href="./">Métier+</a><i>›</i><a href="tests.html">Pages d'essai</a><i>›</i><b>Test de vitesse</b></span></header>
+<main class="pm-corps">
+<span class="mc-etiq">Page d'essai</span>
 <h1>Test de vitesse de cet écran</h1>
-<p>Ouvre cette page sur le tableau interactif et touche « Lancer le test ». Ça prend environ 20 secondes. Ensuite, touche « Copier le résultat » et envoie-le à Claude.</p>
+<p class="pm-sous">Ouvre cette page sur le tableau interactif et touche « Lancer le test ». Ça prend environ 20 secondes. Ensuite, touche « Copier le résultat » et envoie-le à Claude.</p>
 <div class="c"><table id="info"></table></div>
 <button id="go">Lancer le test</button>
 <div id="scene" hidden><div class="pg" id="pg">Page 1</div></div>
@@ -31,6 +30,7 @@ textarea{width:100%;box-sizing:border-box;height:150px;font:14px monospace;backg
 <button class="g" data-m="auto">Automatique</button><button class="g" data-m="oui">Légères</button><button class="g" data-m="non">Complètes</button></div>
 <button class="g" id="copie">Copier le résultat</button>
 <textarea id="out" readonly></textarea>
+<p class="retour"><a href="tests.html">‹ Pages d'essai</a></p>
 </main>
 <script>
 (function(){

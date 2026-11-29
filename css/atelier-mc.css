@@ -1,0 +1,180 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — atelier-mc.css (28 nov.)
+   Refonte du site, étape 4b : Gestion d'atelier, Registre de formation et Coffres dans la nouvelle coquille.
+   html.mc = page ouverte seule avec la coquille; html.mcc = Registre ou Coffres dans un onglet d'une Gestion d'atelier « coquille ».
+   Sans ces classes (élève ?o= / ?c=, mpCoquille = "0", cadre de l'Administration), rien ne change.
+   Seulement transform / opacity animés; version allégée (body.leger) : pas d'ombre large, pas de soulèvement. */
+
+/* éléments ajoutés par js/atelier-mc.js : invisibles dans l'ancienne présentation */
+.am-chifs,.am-seg,.am-sp,.am-ico{display:none}
+.ga-hero .am-txt p{display:none}
+
+/* ---------- Couleurs : les variables des pages prennent celles de la coquille ---------- */
+html.mcc{
+  --mc-acc:#EB6A22; --mc-acc-txt:#1d0f06; --mc-acc-doux:rgba(235,106,34,.16);
+  --mc-fond:#14110e; --mc-fond2:#1e1915;
+  --mc-carte:rgba(255,244,232,.055); --mc-carte-fort:rgba(255,244,232,.085); --mc-bord:rgba(255,240,225,.09);
+  --mc-txt:#f5efe8; --mc-doux:#bdb2a6; --mc-faible:#8f847a;
+  --mc-ombre:0 20px 60px rgba(0,0,0,.35); --mc-ombre-p:0 10px 28px rgba(0,0,0,.35);
+  --mc-r:28px; --mc-ressort:cubic-bezier(.34,1.56,.64,1); --mc-sortie:cubic-bezier(.16,1,.3,1)}
+html.mcc.clair{
+  --mc-fond:#f1ece6; --mc-fond2:#f7f3ee;
+  --mc-carte:rgba(255,255,255,.78); --mc-carte-fort:#ffffff; --mc-bord:rgba(60,40,20,.10);
+  --mc-txt:#1d1814; --mc-doux:#5b5148; --mc-faible:#7a6f65;
+  --mc-ombre:0 18px 50px rgba(70,45,20,.10); --mc-ombre-p:0 10px 26px rgba(70,45,20,.14); --mc-acc-doux:rgba(235,106,34,.13)}
+html:is(.mc,.mcc){--am-op:#1f1a16;--am-op2:#29231e;--am-dlg:#1c1713}
+html:is(.mc,.mcc).clair{--am-op:#ffffff;--am-op2:#f3eee8;--am-dlg:#f9f6f2}
+html:is(.mc,.mcc){--fond:var(--mc-fond);--carte:var(--am-op);--carte2:var(--am-op2);--txt:var(--mc-txt);--gris:var(--mc-doux);--ligne:var(--mc-bord);--rouge:#EB6A22;--or:#EB6A22;--muted:var(--mc-faible)}
+html:is(.mc,.mcc) body{background:var(--mc-fond);color:var(--mc-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html.mc body.am-page::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:-1;
+  background:radial-gradient(700px 320px at 30% -80px,var(--mc-acc-doux),transparent 70%)}
+html.mc body.am-page main{max-width:1500px;padding:26px 24px 60px 0;margin:0}
+html.mcc main{padding:4px 0 30px}
+
+/* ---------- En-tête : grande icône, titre, ligne, chiffres réels ---------- */
+html.mc :is(.ga-hero,.hero){display:flex;align-items:center;gap:22px;margin:6px 0 26px;flex-wrap:nowrap}
+html.mc :is(.ga-hero .lb-ico,.hero .am-ico){display:grid;place-items:center;width:72px;height:72px;border-radius:24px;flex:none;background:var(--mc-acc);box-shadow:0 10px 28px var(--mc-acc-doux)}
+html.mc :is(.ga-hero .lb-ico,.hero .am-ico) svg{width:34px;height:34px;fill:none;stroke:var(--mc-acc-txt);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html.mc .am-txt{min-width:0;flex:1}
+html.mc :is(.ga-hero,.hero) h1{margin:0;font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:1.05;color:var(--mc-txt)}
+html.mc :is(.ga-hero .am-txt p,.hero p.long){display:block;margin:10px 0 0;color:var(--mc-doux);font-size:17px;line-height:1.4;max-width:640px}
+html.mc .hero p.long{font-size:15.5px;max-width:600px}
+html.mc .am-chifs{display:flex;gap:14px;margin-left:auto;flex:none}
+html.mc .am-chif{min-width:118px;padding:16px 22px;border-radius:22px;background:var(--mc-carte);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p)}
+html.mc .am-chif b{display:block;font-size:40px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--mc-txt)}
+html.mc .am-chif small{display:block;color:var(--mc-doux);font-size:13.5px;margin-top:8px;white-space:nowrap}
+
+/* ---------- Barre d'outils : menus, boutons, recherche (gros, en pilule) ---------- */
+html:is(.mc,.mcc) :is(.ga-bar,.barre){gap:12px;margin:0 0 18px}
+html:is(.mc,.mcc) :is(.ga-bar select,.barre select,#peLoc,.pe-bar select){min-height:50px;border-radius:25px;padding:0 18px;border:1px solid var(--mc-bord);background:var(--mc-carte);color:var(--mc-txt);font:600 15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html:is(.mc,.mcc) :is(.ga-bar,.barre,.pe-bar) select option{background:var(--am-op);color:var(--mc-txt)}
+html:is(.mc,.mcc) :is(.btn,.pe-plb,.pd-a button){min-height:50px;border-radius:25px;padding:0 22px;border:0;background:var(--mc-carte);color:var(--mc-txt);box-shadow:inset 0 0 0 1px var(--mc-bord);font-weight:700;font-size:15.5px;
+  transition:scale .45s var(--mc-ressort),background .2s}
+html:is(.mc,.mcc) :is(.btn,.pe-plb,.pd-a button):hover{background:var(--mc-carte-fort)}
+html:is(.mc,.mcc) :is(.btn,.pe-plb,.pd-a button):active{scale:.95;transition:scale .1s}
+html:is(.mc,.mcc) :is(.btn.p,.pe-plb.on,.pd-a button.on){background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 8px 22px var(--mc-acc-doux)}
+html:is(.mc,.mcc) .btn.m{background:var(--mc-txt);color:var(--mc-fond);box-shadow:none}
+html:is(.mc,.mcc) .btn.lien{background:none;box-shadow:none;color:var(--mc-doux);text-decoration:underline}
+html.mc .lb-q{width:50px;height:50px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-doux);transition:scale .45s var(--mc-ressort),background .2s}
+html.mc .lb-q:hover{background:var(--mc-carte-fort);color:var(--mc-txt)}
+html.mc .pe-bar{gap:12px;margin:0 0 16px}
+html.mc .pe-bar input{min-height:52px;border-radius:26px;padding:0 22px;border:1px solid var(--mc-bord);background:var(--mc-carte);color:var(--mc-txt);font-size:16px;outline:none}
+html.mc .pe-bar input:focus{border-color:var(--mc-acc);box-shadow:0 0 0 4px var(--mc-acc-doux)}
+html.mc .pe-bar input::placeholder{color:var(--mc-faible)}
+html.mc #peRegM{background:var(--am-dlg);border:1px solid var(--mc-bord);border-radius:22px;padding:8px;box-shadow:var(--mc-ombre)}
+html.mc #peRegM button{border-radius:16px;min-height:58px;padding:10px 16px}
+html.mc #peRegM button:hover{background:var(--mc-carte-fort)}
+html.mc #peRegM small{color:var(--mc-doux)}
+
+/* ---------- Sélecteurs segmentés : onglets et groupes ---------- */
+html.mc :is(.ga-ong,.am-seg){position:relative;display:inline-flex;gap:0;padding:5px;border-radius:30px;background:var(--mc-carte);border:1px solid var(--mc-bord);max-width:100%}
+html.mc :is(.ga-ong,.am-seg)[hidden]{display:none}
+html.mc :is(.ga-ong,.am-seg)>button{position:relative;z-index:1;height:46px;min-height:46px;padding:0 20px;border-radius:23px;border:0;background:none!important;box-shadow:none!important;
+  font:600 15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;color:var(--mc-doux);white-space:nowrap;cursor:pointer;transition:color .25s;-webkit-tap-highlight-color:transparent}
+html.mc :is(.ga-ong,.am-seg)>button:hover{color:var(--mc-txt)}
+html.mc :is(.ga-ong,.am-seg)>button.on{color:var(--mc-fond)}
+html.mc :is(.ga-ong,.am-seg)>button:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc :is(.ga-ong,.am-seg)>button[hidden]{display:none}
+html.mc .ga-ong button b{background:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc .am-sp{display:block;position:absolute;z-index:0;top:5px;left:0;height:calc(100% - 10px);border-radius:23px;background:var(--mc-txt);pointer-events:none;
+  transition:transform .45s var(--mc-ressort),width .45s var(--mc-ressort),opacity .2s;will-change:transform}
+html.mc .am-seg:not([hidden]){display:inline-flex}
+html.mc .ga-bar.am-avecSeg>#peG{display:none}
+
+/* ---------- À faire ---------- */
+html.mc #afaire{gap:10px;margin:0 0 18px}
+html.mc #afaire button{min-height:46px;padding:0 18px;border-radius:23px;border:1px solid var(--mc-bord);background:var(--mc-carte);color:var(--mc-txt);font-size:15px;transition:background .2s,scale .45s var(--mc-ressort)}
+html.mc #afaire button:hover{background:var(--mc-carte-fort)}
+html.mc #afaire button:active{scale:.95;transition:scale .1s}
+html.mc #afaire .ok{color:var(--mc-doux);font-size:15px}
+
+/* ---------- Liste des élèves (cartes) ---------- */
+html.mc .pe-l{gap:10px}
+html.mc .pe-r{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:22px;padding:14px 22px;min-height:68px;transition:background .2s,border-color .2s}
+html.mc .pe-r:hover{background:var(--mc-carte-fort);border-color:var(--mc-acc)}
+html.mc .pe-n b{font-size:17px}
+html.mc .pe-n small,html.mc .pe-c small{color:var(--mc-doux)}
+html.mc .pe-f span{background:var(--am-op2);color:var(--mc-doux);padding:4px 10px}
+html.mc .pe-eq{margin:22px 4px 8px;color:var(--mc-acc);font-size:12.5px;letter-spacing:.12em}
+html.mc .pe-eq span{color:var(--mc-doux)}
+html.mc .pe-eq:first-child{margin-top:4px}
+html.mc .pe-vide{background:var(--mc-carte);border:1px dashed var(--mc-bord);border-radius:22px;padding:20px 22px;color:var(--mc-doux)}
+html.mc .pe-pl{border-top-color:var(--mc-bord)}
+html.mc .pe-pl button{min-width:50px;min-height:50px;border-radius:16px;background:var(--am-op2);border-color:var(--mc-bord)}
+html.mc .pe-pl button.on{background:var(--mc-acc);border-color:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc #plBan{background:var(--mc-acc-doux)!important;border:1px solid var(--mc-acc)!important;color:var(--mc-txt)!important;border-radius:22px!important;padding:12px 14px 12px 22px!important}
+
+/* placer les équipes : colonnes et cartes glissées */
+html.mc .pb{gap:14px}
+html.mc .pb-col{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:22px;padding:12px}
+html.mc .pb-col.sur{border-color:var(--mc-acc);background:var(--mc-acc-doux)}
+html.mc .pb-t{color:var(--mc-acc);font-size:12.5px;letter-spacing:.12em;padding:2px 4px}
+html.mc .pb-t span{color:var(--mc-doux)}
+html.mc .pb-c{background:var(--am-op2);border:1px solid var(--mc-bord);border-radius:16px;min-height:50px;padding:10px 14px}
+html.mc .pb-c:hover{border-color:var(--mc-acc)}
+html.mc .pb-col select{min-height:44px;border-radius:22px;border:1px solid var(--mc-bord);background:var(--am-op2);color:var(--mc-txt);padding:0 12px}
+
+/* ---------- Fenêtres (fiche de l'élève, aide, locaux, enseignants; registre et coffres) ---------- */
+html.mc :is(#fiche,#gaAide,#locDlg,#partDlg,#lbDlg),html:is(.mc,.mcc) .bx{background:var(--am-dlg);color:var(--mc-txt);border:1px solid var(--mc-bord);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+html:is(.mc,.mcc).clair :is(#fiche,#gaAide,#locDlg,#partDlg,#lbDlg,.bx){box-shadow:0 30px 80px rgba(70,45,20,.22)}
+html.mc :is(#fiche,#gaAide,#locDlg,#partDlg)::backdrop{background:rgba(10,8,6,.55)}
+html:is(.mc,.mcc) .ov{background:rgba(10,8,6,.55)}
+html.mc .fi-t{border-bottom-color:var(--mc-bord);padding:20px 24px}
+html.mc .fi-av{background:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc .fi-t button{width:46px;height:46px;background:var(--mc-carte-fort)}
+html.mc .fi-b{padding:6px 24px 24px}
+html.mc .fi-b h4{color:var(--mc-acc)}
+html.mc .fi-eq button{min-width:50px;min-height:50px;border-radius:16px;background:var(--am-op2);border-color:var(--mc-bord)}
+html.mc .fi-eq button.on{background:var(--mc-acc);border-color:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc .fi-l div{background:var(--mc-carte);border-color:var(--mc-bord);border-radius:16px;padding:11px 14px}
+html.mc .pd-l label{background:var(--mc-carte);border-color:var(--mc-bord);border-radius:16px;min-height:52px}
+html.mc :is(#gaAide,#lbDlg)>button,html.mc #locDlg .pd-nv{min-height:50px;border-radius:25px;background:var(--mc-acc);color:var(--mc-acc-txt);border:0;padding:0 24px}
+html.mc #locDlg .pd-nv{background:none;border:1px dashed var(--mc-bord);color:var(--mc-txt)}
+html:is(.mc,.mcc) .bx :is(textarea,input[type=text]){border-color:var(--mc-bord);background:var(--am-op2);border-radius:16px}
+html.mc .ga-toast,html:is(.mc,.mcc) .toast{background:var(--mc-txt);color:var(--mc-fond);border-radius:22px;padding:14px 22px;box-shadow:var(--mc-ombre-p)}
+
+/* ---------- Registre de formation : tableau ---------- */
+html:is(.mc,.mcc) .tw{border:1px solid var(--mc-bord);border-radius:24px;background:var(--am-op);box-shadow:var(--mc-ombre-p)}
+html:is(.mc,.mcc) .g thead th{background:var(--am-op2);color:var(--mc-doux);font-size:13px;padding:14px 8px 12px}
+html:is(.mc,.mcc) .g thead th.nom{background:var(--am-op2)}
+html:is(.mc,.mcc) .g :is(th,td){border-bottom-color:var(--mc-bord)}
+html:is(.mc,.mcc) .g td.nom{background:var(--am-op);padding:0 18px}
+html:is(.mc,.mcc) .g td.nom button{font-size:16px;padding:16px 0}
+html:is(.mc,.mcc) .g td button.c{height:58px}
+html:is(.mc,.mcc) .g td button.c:hover{background:var(--mc-carte-fort)}
+html:is(.mc,.mcc) .g tbody tr:last-child>*{border-bottom:0}
+html:is(.mc,.mcc) .info{color:var(--mc-doux)}
+html:is(.mc,.mcc) .so,html:is(.mc,.mcc) .ce{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:22px}
+html:is(.mc,.mcc) .so-l,html:is(.mc,.mcc) .so-h{border-top-color:var(--mc-bord)}
+
+/* ---------- Coffres : cartes avec un liseré de couleur ---------- */
+html:is(.mc,.mcc) .cfs{gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+html:is(.mc,.mcc) .cf{--am-c:var(--mc-faible);background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:22px;padding:18px 20px 18px 26px;min-height:104px;
+  box-shadow:inset 6px 0 0 var(--am-c);transition:transform .35s var(--mc-sortie),background .2s}
+html:is(.mc,.mcc) .cf:hover{background:var(--mc-carte-fort);transform:translateY(-3px)}
+html:is(.mc,.mcc) .cf.v{--am-c:#2FA86C}html:is(.mc,.mcc) .cf.r{--am-c:#E0564F}html:is(.mc,.mcc) .cf.o{--am-c:#E08A1E}
+html:is(.mc,.mcc) .cf b{font-size:19px}
+html:is(.mc,.mcc) .cf small{color:var(--mc-doux)}
+html:is(.mc,.mcc) .cf .et2{letter-spacing:.12em;font-size:12px}
+html:is(.mc,.mcc) .lgd{color:var(--mc-faible);margin-top:18px!important}
+
+/* ---------- Version allégée (TNI) : rien qui soulève, pas d'ombre large ---------- */
+html.mc body.leger :is(.cf,.am-chif,.tw),html.mcc body.leger :is(.cf,.tw){box-shadow:none}
+html.mc body.leger .cf{box-shadow:inset 6px 0 0 var(--am-c)}
+html.mc body.leger .cf:hover{transform:none}
+html.mc body.leger .am-sp{transition:none}
+html.mc body.leger.am-page::before{display:none}
+
+/* ---------- Écran moyen et cellulaire ---------- */
+@media (max-width:1100px){html.mc .am-chif{min-width:0;padding:12px 16px}html.mc .am-chif b{font-size:30px}html.mc :is(.ga-hero,.hero) h1{font-size:38px}}
+@media (max-width:900px){html.mc .am-chifs{display:none}}
+@media (max-width:700px){
+  html.mc body.am-page main{padding:12px 12px 40px}
+  html.mc :is(.ga-hero .lb-ico,.hero .am-ico){width:52px;height:52px;border-radius:18px}
+  html.mc :is(.ga-hero,.hero) h1{font-size:28px}
+  html.mc :is(.ga-hero .am-txt p,.hero p.court){font-size:15px;margin-top:6px;color:var(--mc-doux)}
+  html.mc .hero p.long{display:none}
+  html.mc :is(.ga-hero,.hero){gap:16px;margin-bottom:18px;align-items:flex-start}
+  html.mc .am-seg{display:none!important}html.mc .ga-bar.am-avecSeg>#peG{display:block;flex:1}
+  html.mc .ga-ong{width:100%}html.mc .ga-ong>button{flex:1;padding:0 6px}
+  html.mc .pe-r{padding:12px 16px}
+}

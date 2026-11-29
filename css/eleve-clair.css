@@ -1,0 +1,159 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — eleve-clair.css (28 nov.)
+   Pages des élèves au cellulaire (magasin : élève, ?mode=prof, ?mode=magasin, ?mode=codes; Mon accès; facture; récupérer; partage)
+   dans le langage de la nouvelle coquille (css/coquille.css, version claire) SANS dépendre de html.mc :
+   fond crème, cartes blanches très arrondies, typographie DM Sans, boutons pastilles, accent orange #EB6A22, animations courtes.
+   Activé par la classe « ec » sur <html>; chargé APRÈS le style de la page (il le remplace).
+   Règles : seulement transform / opacity animés; jamais de zone qui défile dans une zone qui défile; tous les id et classes des pages sont gardés. */
+
+/* ---------- 1. Couleurs (reprises de html.mc.clair) ---------- */
+html.ec{
+  --ec-acc:#EB6A22; --ec-acc-txt:#1d0f06; --ec-acc-doux:rgba(235,106,34,.13); --ec-acc-fonce:#B2470F;
+  --ec-fond:#f1ece6; --ec-fond2:#f7f3ee; --ec-carte:#ffffff; --ec-bord:rgba(60,40,20,.10);
+  --ec-txt:#1d1814; --ec-doux:#5b5148; --ec-faible:#7a6f65;
+  --ec-ombre:0 18px 50px rgba(70,45,20,.10); --ec-ombre-p:0 10px 26px rgba(70,45,20,.12); --ec-ombre-l:0 1px 2px rgba(70,45,20,.05),0 8px 22px rgba(70,45,20,.07);
+  --ec-r:26px; --ec-ressort:cubic-bezier(.34,1.56,.64,1); --ec-sortie:cubic-bezier(.16,1,.3,1);
+  --ec-haut:calc(env(safe-area-inset-top,0px) + 10px);   /* place de l'encoche de l'iPhone */
+  --ec-police:"DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;
+  /* variables des pages (magasin, facture, récupérer) : même palette */
+  --fond:var(--ec-fond); --carte:#fff; --carte2:var(--ec-fond2); --txt:var(--ec-txt); --doux:var(--ec-doux); --ligne:rgba(60,40,20,.12);
+  --acc:var(--ec-acc); --ombre:var(--ec-ombre-l); --nuit:var(--ec-txt); --gris:var(--ec-faible); --bleu:var(--ec-acc-fonce);
+  color-scheme:light;background:var(--ec-fond)}
+html.ec body{background:radial-gradient(760px 520px at 88% -8%,rgba(235,106,34,.10),transparent 62%),radial-gradient(640px 640px at -10% 108%,rgba(200,170,140,.24),transparent 62%),var(--ec-fond) fixed;
+  color:var(--ec-txt);font-family:var(--ec-police);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh}
+html.ec h1{font-size:1.75rem;font-weight:700;letter-spacing:-.015em;line-height:1.15;color:var(--ec-txt)}
+html.ec .sous{color:var(--ec-doux)}
+html.ec a{color:var(--ec-acc-fonce)}
+html.ec .err{color:#C2382B}
+html.ec .ok{color:#1E8A55}
+
+/* ---------- 2. Barre du haut : verre clair arrondi (comme la barre de la bibliothèque) ---------- */
+html.ec .top{position:sticky;top:var(--ec-haut);z-index:20;display:flex;align-items:center;gap:10px;min-height:58px;margin:var(--ec-haut) 10px 0;padding:8px 8px 8px 9px;
+  background:rgba(250,247,243,.82);color:var(--ec-txt);border:1px solid var(--ec-bord);border-bottom:1px solid var(--ec-bord);border-radius:30px;box-shadow:var(--ec-ombre-p);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+html.ec .top img{width:40px;height:40px;border-radius:13px;flex:none;display:block}
+html.ec .top b{font-size:1.05rem;font-weight:700;color:var(--ec-txt);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.ec .top .qui,html.ec .top #qui{color:var(--ec-doux)!important;opacity:1!important;font-size:.9rem}
+html.ec .top :is(button,a){min-height:44px;height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--ec-bord);background:#fff;color:var(--ec-txt);font:600 15px var(--ec-police);
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;cursor:pointer;white-space:nowrap;flex:none;transition:scale .45s var(--ec-ressort),background .2s}
+html.ec .top :is(button,a):active{scale:.95;transition:scale .1s}
+html.ec .ov .top{margin-top:var(--ec-haut)}
+/* éléments collés sous la barre : recherche, code du comptoir, étapes de la facture, plan du comptoir */
+html.ec :is(.cherche,.mag-code){top:calc(var(--ec-haut) + 64px)}
+html.ec .cherche{background:linear-gradient(var(--ec-fond) 78%,rgba(241,236,230,0))}
+html.ec .mag-code{background:linear-gradient(var(--ec-fond) 82%,rgba(241,236,230,0))}
+html.ec .prep-plan{top:calc(var(--ec-haut) + 74px)}
+html.ec .fsteps{top:calc(var(--ec-haut) + 66px)}
+@media (max-width:520px){html.ec .top>.sp:has(+.qui:not(:empty)){display:none}html.ec .top .qui:not(:empty){flex:1;text-align:left;font-size:15px!important;font-weight:600;color:var(--ec-txt)!important}
+  html.ec .top b#tTitre{display:block}html.ec .top:has(#tQui:not(:empty)) b#tTitre{display:none}}
+
+/* ---------- 3. Cartes ---------- */
+html.ec :is(.carte,.cmd,.suivi,.art,.inst,.prep-plan,.prep-g,.constr,.ed-k>div,.fsteps,.hBo,.boite,.msg){
+  background:var(--ec-carte);border:1px solid var(--ec-bord);border-radius:var(--ec-r);box-shadow:var(--ec-ombre-l)}
+html.ec .carte{padding:18px 20px}
+html.ec #liste{background:none;border:0;box-shadow:none}
+html.ec .art{border-radius:22px;border:1px solid var(--ec-bord)!important;box-shadow:var(--ec-ombre-l)}
+html.ec .art .ph,html.ec :is(.cmd,.prep-i,.ac-p,.ac-c,.ac-l) .ph{border-radius:16px;border-color:var(--ec-bord)}
+html.ec .art .rang{background:var(--ec-fond);color:var(--ec-doux)}html.ec .pop .art:nth-child(-n+3) .rang{background:var(--ec-acc-doux);color:var(--ec-acc-fonce)}
+html.ec :is(.mesP>summary,details.arch>summary){border:1px solid var(--ec-bord);border-radius:22px;box-shadow:var(--ec-ombre-l);background:#fff}
+html.ec .cmd{border-radius:24px}
+html.ec .cmd.e-attente,html.ec .cmd.e-approuve{box-shadow:inset 6px 0 0 var(--k),var(--ec-ombre-l)}
+html.ec .cmd.fin{box-shadow:none;background:rgba(255,255,255,.6)}
+html.ec .av{background:var(--ec-fond);color:var(--ec-doux)}
+html.ec .cmd .qb,html.ec .ac-l .qb{background:var(--ec-txt)}
+html.ec .cmd .rgp{background:var(--ec-acc-doux);color:var(--ec-acc-fonce)}
+html.ec .prep-t{background:var(--ec-txt)}
+html.ec .lieux{border-radius:24px}
+html.ec .etag>div{border-radius:18px;border-color:var(--ec-bord)}
+html.ec .boiteE{border-radius:18px}
+html.ec .constr{border-radius:30px;box-shadow:var(--ec-ombre)}
+
+/* ---------- 4. Boutons pastilles (ressort au toucher) ---------- */
+html.ec .btn{min-height:52px;padding:0 24px;border-radius:26px;border:1px solid var(--ec-bord);background:#fff;color:var(--ec-txt);font-weight:700;letter-spacing:.005em;
+  box-shadow:0 1px 2px rgba(70,45,20,.05);transition:scale .45s var(--ec-ressort),background .2s,box-shadow .2s,border-color .2s,color .2s}
+html.ec .btn:active:not(:disabled){transform:none;scale:.95;transition:scale .1s}
+html.ec .btn.p,html.ec .qte .aj{background:var(--ec-acc);border-color:var(--ec-acc);color:var(--ec-acc-txt);box-shadow:0 8px 22px rgba(235,106,34,.26)}
+html.ec .btn.v{background:#1E8A55;border-color:#1E8A55;color:#fff;box-shadow:0 8px 20px rgba(30,138,85,.22)}
+html.ec .btn.r{background:#fff;color:#C2382B;border-color:rgba(194,56,43,.45)}
+html.ec .btn.b{background:var(--ec-txt);border-color:var(--ec-txt);color:#fff}
+html.ec .btn:disabled{box-shadow:none}
+html.ec .btn.petit{min-height:40px;padding:0 16px;border-radius:20px}
+/* tuiles (boîtes 1 à 4, étagères, quantité) : coins arrondis plutôt que pastille */
+html.ec :is(.lieux-b,.etag) .btn{border-radius:20px}
+html.ec .ac-q [data-dq]{border-radius:50%;width:56px;padding:0}
+html.ec .qte button{border-radius:50%;background:var(--ec-fond);border:0}
+html.ec .qte .aj{border-radius:25px;width:auto}
+html.ec .lien{color:var(--ec-acc-fonce)}
+html.ec .cloche{border-color:var(--ec-acc);color:var(--ec-acc)}
+html.ec .puce{border-color:var(--ec-bord)}html.ec .puce.on{background:var(--ec-txt);border-color:var(--ec-txt);color:#fff}
+html.ec .regl .btn.att{background:var(--ec-acc-doux);border-color:var(--ec-acc);color:var(--ec-acc-fonce)}
+html.ec .regl .btn{min-height:40px;border-radius:20px}
+
+/* ---------- 5. Champs ---------- */
+html.ec :is(input,textarea,select){border-color:var(--ec-bord)}
+html.ec :is(input,textarea,select):focus{outline:none;border-color:var(--ec-acc)!important;box-shadow:0 0 0 4px var(--ec-acc-doux)}
+html.ec .cherche input{border-radius:28px;border:1px solid var(--ec-bord);box-shadow:var(--ec-ombre-l);background-color:#fff}
+html.ec .filtres select{border-radius:24px;border:1px solid var(--ec-bord);box-shadow:none;background-color:#fff;color:var(--ec-txt)}
+/* case du code : grosse, centrée; 16 px minimum partout pour que l'iPhone ne zoome pas au toucher */
+html.ec input.code,html.ec .mag-code input{border-radius:24px;border:2px solid var(--ec-bord);background:#fff;color:var(--ec-txt)}
+html.ec .mag-code input{border-color:var(--ec-acc)}
+html.ec input.pre,html.ec textarea{border-radius:18px;border:1.5px solid var(--ec-bord);background:#fff;font-size:max(16px,1rem)}
+html.ec input.pre{font-size:1.15rem}
+
+/* ---------- 6. Titres de section : étiquette orange (comme « NOUVEAU · COMPÉTENCE ») ---------- */
+html.ec .sec{color:var(--ec-acc);font-size:12.5px;font-weight:700;letter-spacing:.12em;margin:26px 0 10px}
+html.ec .sec::before{width:8px;height:8px;border-radius:50%;background:var(--ec-acc)}
+html.ec .abS{color:var(--ec-acc);letter-spacing:.12em;font-size:12.5px}
+
+/* ---------- 7. Barre du panier (bas) : pastille flottante, au-dessus de la barre d'accueil de l'iPhone ---------- */
+html.ec .barre{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px 8px 8px 22px;min-height:68px;border-radius:34px;
+  background:rgba(255,255,255,.9);color:var(--ec-txt);border:1px solid var(--ec-bord);box-shadow:0 18px 44px rgba(70,45,20,.18);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2)}
+html.ec .barre .btn{min-height:52px;padding:0 22px;font-size:1rem;white-space:nowrap}
+html.ec .barre b{font-size:1rem;line-height:1.25}
+html.ec #pEnv,html.ec #pEdX{width:100%}
+html.ec .barre .btn:not(.p){background:#fff;color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec .toast{background:var(--ec-txt);color:#fff;border-radius:24px;padding:13px 20px;box-shadow:var(--ec-ombre-p);bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* ---------- 8. Absences, heures, codes ---------- */
+html.ec .abSeg button{background:var(--ec-fond);border-radius:20px;color:var(--ec-txt)}html.ec .abSeg button.on{background:var(--ec-txt);color:#fff}
+html.ec :is(.abM,.abP) button{border-radius:18px;border-color:var(--ec-bord)}
+html.ec .abP .av{background:var(--ec-txt);color:#fff}
+html.ec .abD input{border-radius:16px;border-color:var(--ec-bord)}
+html.ec :is(.abA,.fermeN,.corrige,.avisP){border-radius:16px}
+html.ec .hOv{background:rgba(29,24,20,.42)}
+html.ec .hBo{border-radius:28px;box-shadow:0 24px 60px rgba(40,25,10,.22)}
+html.ec .hG th.auj,html.ec .hG tr.hd td{background:var(--ec-txt)!important}html.ec .hG tr:first-child th:not(:first-child){background:var(--ec-fond)}
+html.ec .hL.f{background:var(--ec-fond)}
+html.ec .phz{background:rgba(29,24,20,.7)}html.ec .phz figure{border-radius:28px;color:var(--ec-txt)}
+html.ec .ov{background:radial-gradient(760px 520px at 88% -8%,rgba(235,106,34,.09),transparent 62%),var(--ec-fond)}
+html.ec .ed-k b{color:var(--ec-acc)}
+html.ec #mL .videAP{border-radius:26px;border-color:rgba(235,106,34,.35);color:var(--ec-faible)}
+html.ec .mgNip{border-radius:22px}
+
+/* ---------- 9. Bandeau du comptoir (nouvelle commande) : reste très visible ---------- */
+html.ec #mgBan{top:calc(var(--ec-haut) + 4px);border-radius:28px;box-shadow:0 22px 50px rgba(178,71,15,.38),0 0 0 4px rgba(255,255,255,.9)}
+html.ec #mgBan em{border-radius:22px}
+html.ec #mL .cmd.e-approuve .btn{border-radius:32px}
+
+/* ---------- 10. Facture ---------- */
+html.ec .carte h2{color:var(--ec-acc);font-size:12.5px;letter-spacing:.12em}
+html.ec .carte .fh2{color:var(--ec-txt);font-size:1.05rem;letter-spacing:0}
+html.ec .fsteps{padding:14px 12px 10px}
+html.ec .fst i{border-color:rgba(60,40,20,.18)}
+html.ec .fm{background:var(--ec-fond2);border-radius:20px}
+html.ec .fm-q button{background:var(--ec-fond);border-radius:50%}
+html.ec .x button{border-radius:50%;border-color:var(--ec-bord)}
+html.ec #sig{border-radius:20px;border-color:rgba(60,40,20,.22)}
+html.ec .pastille{background:var(--ec-fond);color:var(--ec-doux)}
+html.ec .tot .g{border-top-color:var(--ec-txt)}
+
+/* ---------- 11. Arrivée douce (pages sans animation propre) ---------- */
+html.ec body.ec-entre main>*{animation:ecEntre .5s var(--ec-sortie) backwards}
+html.ec body.ec-entre main>:nth-child(2){animation-delay:50ms}
+html.ec body.ec-entre main>:nth-child(3){animation-delay:100ms}
+html.ec body.ec-entre main>:nth-child(n+4){animation-delay:150ms}
+@keyframes ecEntre{from{opacity:0;transform:translateY(14px)}}
+html.ec .top{animation:ecBarre .45s var(--ec-sortie) backwards}
+@keyframes ecBarre{from{opacity:0;transform:translateY(-10px)}}
+
+@media print{html.ec body{background:#fff}html.ec .top,html.ec .barre{display:none!important}}

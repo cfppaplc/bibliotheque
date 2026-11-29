@@ -13,7 +13,7 @@
 <style>html:not(.pret)>body{visibility:hidden}</style>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). --><meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=279"></script><script src="signaler.js?v=279"></script><script src="plein-ecran.js?v=279"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="img/icone-32.png"><link rel="icon" type="image/png" sizes="192x192" href="img/icone-192.png"><link rel="apple-touch-icon" href="img/icone-180.png"><meta name="theme-color" content="#1E2A44">
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=280"></script><script src="signaler.js?v=280"></script><script src="plein-ecran.js?v=280"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml"><link rel="icon" type="image/png" sizes="32x32" href="img/icone-32.png"><link rel="icon" type="image/png" sizes="192x192" href="img/icone-192.png"><link rel="apple-touch-icon" href="img/icone-180.png"><meta name="theme-color" content="#1E2A44">
 <meta name="description" content="Métier+ : la plateforme des enseignants en formation professionnelle. Livres animés, plans, quiz et simulateurs pour la classe et l'atelier.">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_CA"><meta property="og:site_name" content="Métier+">
 <meta property="og:title" content="Métier+ — La plateforme des enseignants en formation professionnelle"><meta property="og:description" content="Livres animés, plans, quiz et simulateurs pour la classe et l'atelier. Conçu par Jeremy, enseignant en formation professionnelle.">
@@ -67,7 +67,7 @@
   addEventListener("load", function(){ setTimeout(mesurer, 3000); });
 })();
 </script>
-<script src="coffre.js?v=279"></script><script src="js/registre-auto.js?v=3"></script>
+<script src="coffre.js?v=280"></script><script src="js/registre-auto.js?v=3"></script>
 <style>
 #rbFold,#rbOpen{display:none}
 .reader.wbon #rbFold{display:inline-flex;align-items:center;justify-content:center;order:99;flex:none;width:38px;height:38px;padding:0!important;border-radius:10px;border:1px solid #333;background:transparent;color:#ddd;cursor:pointer}
@@ -298,6 +298,7 @@ mpScriptsOk("zout", "DPRI");</script>
 <!-- ===== Plans techniques (visionneuse pour tableau interactif) ===== -->
 <link rel="stylesheet" href="css/plans.css?v=2">
 <link rel="stylesheet" href="css/formatifs.css?v=1">
+<link rel="stylesheet" href="css/outils-mc.css?v=1">
 <div class="act-ov" id="actOv" hidden role="dialog" aria-label="Formatifs">
   <div class="act-top">
     <button class="act-back" id="actBack" type="button"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Bibliothèque</button><img class="top-logo lg-blc" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="top-logo lg-clr" src="img/metier-plus.svg" alt="">
@@ -316,7 +317,7 @@ mpScriptsOk("zout", "DPRI");</script>
     <div class="act-liste" id="actListe"></div>
   </div>
 </div>
-<script src="js/formatifs.js?v=2"></script>
+<script src="js/formatifs.js?v=3"></script>
 <div class="plan-ov" id="planOv" hidden role="dialog" aria-label="Plans techniques">
   <div class="pl-stage" id="plStage">
     <div class="pl-world" id="plWorld" hidden><canvas id="plCanvas"></canvas><svg id="plInk" xmlns="http://www.w3.org/2000/svg"></svg></div>
@@ -402,7 +403,7 @@ mpScriptsOk("zout", "DPRI");</script>
   </div>
   <input type="file" id="plFile" accept="application/pdf,image/*" hidden>
 </div>
-<script src="js/plans.js?v=3"></script>
+<script src="js/plans.js?v=4"></script>
 <script>
 /* Réduire / afficher les rangées « Continuer » et « Nouveautés » */
 document.addEventListener("click", e => {
@@ -589,15 +590,15 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   const k = /plan/i.test(b.id + (b.dataset.plus || "")) ? "plans" : /accueil/i.test(b.id + (b.dataset.plus || "")) ? "accueil" : /act/i.test(b.id) ? "activites" : /sim/i.test(b.id + (b.dataset.plus || "")) ? "labo" : "telecommande";
   COFFRE.stat("outil:" + k); }, true);
 </script>
-<script src="garde-nav.js?v=279"></script>
+<script src="garde-nav.js?v=280"></script>
 <script>
 /* 12 nov. (erreur reçue du TNI : « mpNavHTML is not defined ») : si garde-nav.js n'est pas arrivé (réseau lent), la page continue sans barre et le recharge une fois */
 if (typeof window.mpNavHTML !== "function"){ window.mpNavHTML = () => "";
   const s = document.createElement("script"); s.src = "garde-nav.js?r=" + Date.now(); document.head.appendChild(s); }
 </script>
 <script src="js/navigation.js?v=1"></script>
-<link rel="stylesheet" href="css/mesdocs.css?v=1">
-<link rel="stylesheet" href="css/connexion.css?v=3">
+<link rel="stylesheet" href="css/mesdocs.css?v=2">
+<link rel="stylesheet" href="css/connexion.css?v=4"><link rel="stylesheet" href="css/fenetres-mc.css?v=1">
 <style>
 /* ---- Accueil du visiteur (pas connecté), 8 nov. ---- */
 body.visiteur #filtres,body.visiteur header .search,body.visiteur .cadenas,body.visiteur nav a[data-view="fav"],body.visiteur #tabbar [data-tab="fav"]{display:none!important}
@@ -636,7 +637,7 @@ body.visiteur .mp-pied{margin-top:30px}
 <link rel="stylesheet" href="css/tableau-simple.css?v=2">
 <script src="js/tableau-simple.js?v=4"></script>
 <script id="mcPret">document.documentElement.classList.add("pret")</script>
-<script src="mesdocs.js?v=279"></script>
+<script src="mesdocs.js?v=280"></script>
 <script>
 /* 10 nov. (Jeremy) : glisser vers le bas sur une barre du bas = la cacher (tableau blanc : comme la flèche; livre : barres cachées, un toucher les ramène) */
 (() => { let D = null;

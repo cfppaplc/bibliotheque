@@ -1,0 +1,120 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — labo-mc.css (28 nov.)
+   Refonte du site, étape 4a : page Labo dans la nouvelle coquille (maquette /tmp/maquette-site, page Labo).
+   Tout est sous html.mc : sans la coquille (élève, mpCoquille = "0"), la page garde son ancienne présentation.
+   Seulement transform / opacity animés; version allégée (body.leger) : pas de flou, pas de cascade, pas de soulèvement. */
+
+/* éléments ajoutés pour la coquille : invisibles dans l'ancienne présentation */
+.lbm-chifs,.lb-ong .lbm-sp,.lb-ong em,.lb-t .lbm-n,.lb-t .lbm-mini{display:none}
+
+html.mc body{background:var(--mc-fond);color:var(--mc-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html.mc body::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;pointer-events:none;z-index:-1;
+  background:radial-gradient(700px 320px at 30% -80px,var(--mc-acc-doux),transparent 70%)}
+html.mc main{max-width:1500px;padding:26px 24px 60px 0;margin:0}
+/* bande du haut : rien ne passe au-dessus de la barre en défilant */
+html.mc main::before{content:"";position:fixed;top:0;left:var(--mc-g);right:0;height:16px;background:var(--mc-fond);z-index:54;pointer-events:none}
+
+/* ---------- En-tête : grande icône, titre, chiffres réels ---------- */
+html.mc .lb-hero{gap:22px;margin:6px 0 4px;align-items:center}
+html.mc .lb-ico{width:72px;height:72px;border-radius:24px;background:var(--mc-acc);box-shadow:0 10px 28px var(--mc-acc-doux)}
+html.mc .lb-ico svg{stroke:var(--mc-acc-txt);width:34px;height:34px}
+html.mc .lb-hero h1{font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+html.mc .lb-hero p{color:var(--mc-doux);font-size:17px;margin-top:10px;line-height:1.4}
+html.mc .lbm-chifs{display:flex;gap:14px;margin-left:auto;flex:none}
+html.mc .lbm-chif{min-width:132px;padding:16px 22px;border-radius:22px;background:var(--mc-carte);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p)}
+html.mc .lbm-chif b{display:block;font-size:40px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+html.mc .lbm-chif small{display:block;color:var(--mc-doux);font-size:13.5px;margin-top:8px}
+html.mc .lb-q{margin-left:0;width:48px;height:48px;align-self:flex-start;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-doux);transition:scale .45s var(--mc-ressort),background .2s}
+html.mc .lb-q:hover{background:var(--mc-carte-fort);color:var(--mc-txt)}
+html.mc .lb-q:active{scale:.92;transition:scale .1s}
+
+/* titres de section */
+html.mc main h2{font-size:22px;letter-spacing:-.01em;text-transform:none;color:var(--mc-txt);font-weight:700;margin:40px 0 16px}
+
+/* ---------- Reprendre ---------- */
+html.mc .lb-rc{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:24px;padding:14px;box-shadow:var(--mc-ombre-p);transition:transform .35s var(--mc-sortie),background .2s}
+html.mc .lb-rc:hover{transform:translateY(-3px);background:var(--mc-carte-fort)}
+html.mc .lb-rc img{border-radius:16px;background:var(--mc-carte-fort)}
+html.mc .lb-rc small{color:var(--mc-doux)}
+html.mc .lb-btn{border-radius:22px;padding:11px 18px;background:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc .lb-btn.m,html.mc:not(.clair) .lb-btn.m{background:var(--mc-carte-fort);color:var(--mc-txt);box-shadow:inset 0 0 0 1px var(--mc-bord)}
+
+/* ---------- Activités : cartes en verre ---------- */
+html.mc .lb-act{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+html.mc .lb-c{background:var(--mc-carte);color:var(--mc-txt);border:1px solid var(--mc-bord);border-radius:var(--mc-r);box-shadow:var(--mc-ombre);transition:transform .35s var(--mc-sortie),background .2s}
+html.mc .lb-c:hover{transform:translateY(-5px);background:var(--mc-carte-fort);box-shadow:var(--mc-ombre)}
+html.mc .lb-c:active{transform:scale(.98);transition:transform .1s}
+html.mc .lb-im{height:132px;background:radial-gradient(240px 140px at 50% 115%,var(--mc-acc-doux),transparent);color:var(--mc-txt)}
+html.mc .lb-im svg{width:132px}
+/* illustrations : mêmes dessins, couleurs de la coquille (bleus → texte pâle, orange gardé) */
+html.mc .lb-im [fill="#3E5C9A"]{fill:currentColor;fill-opacity:.3}
+html.mc .lb-im [fill="#0e1320"]{fill:transparent}
+html.mc .lb-im [fill="#1E2A44"]{fill:var(--mc-fond2)}
+html.mc .lb-im [fill="#F2A35E"]{fill:#EB6A22;fill-opacity:.6}
+html.mc .lb-im [fill="#ffffff1f"]{fill:currentColor;fill-opacity:.16}
+html.mc .lb-im [stroke="#fff"]{stroke:currentColor;stroke-opacity:.55}
+html.mc .lb-im text[fill="#fff"]{fill:currentColor}
+html.mc .lb-im rect[fill="#EB6A22"]+text,html.mc .lb-im g text{fill:#fff}
+html.mc.clair .lb-im g text{fill:#fff}
+html.mc .lb-plus{width:42px;height:42px;border-radius:50%;background:var(--mc-carte-fort);border:1px solid var(--mc-bord);color:var(--mc-acc);font-weight:500;font-size:26px;right:14px;top:14px}
+html.mc .lb-bd{padding:6px 24px 22px}
+html.mc .lb-bd b{font-size:20px;letter-spacing:-.01em}
+html.mc .lb-bd p{color:var(--mc-doux);font-size:15px}
+html.mc .lb-tags span{font-size:12.5px;padding:5px 11px;border-radius:12px;background:var(--mc-acc-doux);color:var(--mc-txt)}
+
+/* ---------- Onglets Défi+ / Présentations : sélecteur segmenté avec pastille ---------- */
+html.mc .lb-ong{position:relative;display:inline-flex;gap:0;margin:44px 0 0;padding:5px;border:1px solid var(--mc-bord)!important;border-radius:30px;background:var(--mc-carte)}
+html.mc .lb-ong .lbm-sp{display:block;position:absolute;top:5px;left:0;height:calc(100% - 10px);border-radius:25px;background:var(--mc-txt);
+  transition:transform .45s var(--mc-ressort),width .45s var(--mc-ressort);will-change:transform;pointer-events:none}
+html.mc .lb-ong button{position:relative;height:46px;min-height:0;padding:0 22px;border:0!important;border-radius:23px;font-size:15.5px;font-weight:600;opacity:1;color:var(--mc-doux);transition:color .25s;-webkit-tap-highlight-color:transparent}
+html.mc .lb-ong button:hover{color:var(--mc-txt)}
+html.mc .lb-ong button.on{color:var(--mc-fond)}
+html.mc .lb-ong button:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc .lb-ong em{display:inline;font-style:normal;font-weight:500;opacity:.7;margin-left:6px;font-variant-numeric:tabular-nums}
+html.mc [data-volet]>h2:first-child,html.mc [data-volet]>section:first-child h2{margin-top:26px}
+
+/* ---------- Défi+ et présentations : tuiles, nombre de questions en grand chiffre orange ---------- */
+html.mc .lb-qz{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:0 0 10px}
+html.mc .lb-t{position:relative;display:flex;flex-direction:column;min-height:140px;padding:18px 20px;border-radius:24px;background:var(--mc-carte);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p);
+  transition:transform .35s var(--mc-sortie),background .2s}
+html.mc .lb-t:hover{transform:translateY(-4px);background:var(--mc-carte-fort)}
+html.mc .lb-t:active{transform:scale(.97);transition:transform .1s}
+html.mc .lb-t .lb-cv{display:none}
+html.mc .lb-t .lbm-n{display:block;font-size:42px;font-weight:700;line-height:1;letter-spacing:-.03em;color:var(--mc-acc);font-variant-numeric:tabular-nums;margin-bottom:auto;padding-right:60px}
+html.mc .lb-t .lbm-n small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--mc-doux);margin-left:6px}
+html.mc .lb-t .lbm-mini{display:block;position:absolute;right:16px;top:16px;width:46px;height:46px;border-radius:14px;object-fit:cover;background:var(--mc-carte-fort);box-shadow:0 0 0 1px var(--mc-bord)}
+html.mc .lb-t b{font-size:15.5px;line-height:1.25;margin-top:14px}
+html.mc .lb-t>small{display:none}   /* le grand chiffre le dit déjà */
+html.mc .lb-nouv{height:auto;min-height:140px;border:2px dashed var(--mc-bord);border-radius:24px;color:var(--mc-doux);transition:background .2s,color .2s,scale .45s var(--mc-ressort)}
+html.mc .lb-nouv:hover{background:var(--mc-carte);color:var(--mc-acc)}
+html.mc .lb-nouv:active{scale:.97;transition:scale .1s}
+html.mc .lb-2e{color:var(--mc-faible);font-size:14px;margin:18px 2px 20px}
+html.mc .lb-2e a{color:var(--mc-acc)}
+
+/* ---------- « Comment ça marche » ---------- */
+html.mc #lbDlg{background:var(--mc-fond2);color:var(--mc-txt);border:1px solid var(--mc-bord);border-radius:var(--mc-r);padding:28px;box-shadow:var(--mc-ombre)}
+html.mc #lbDlg::backdrop{background:rgba(10,8,6,.55)}
+html.mc #lbDlg .etapes div{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:20px;color:var(--mc-doux)}
+html.mc #lbDlg .etapes b{color:var(--mc-txt)}
+html.mc #lbDlg>button{border-radius:25px;height:50px;padding:0 24px;color:var(--mc-acc-txt)}
+
+/* ---------- Entrée en cascade (une seule fois, au chargement) ---------- */
+html.mc:not(.garde-attente) .lb-act>.lb-c,html.mc:not(.garde-attente) .lbm-chif{animation:mcEntre .5s var(--mc-sortie) backwards;animation-delay:calc(90ms + var(--d,0) * 45ms)}
+html.mc:not(.garde-attente) .lb-qz>.lb-t:nth-child(-n+12){animation:mcEntre .5s var(--mc-sortie) backwards;animation-delay:calc(300ms + var(--d,0) * 30ms)}
+
+/* ---------- Version allégée (TNI) ---------- */
+html.mc body.leger::before{display:none}
+html.mc body.leger :is(.lb-c,.lb-t,.lb-rc,.lbm-chif){animation:none!important;transition:background .2s}
+html.mc body.leger :is(.lb-c,.lb-t,.lb-rc):hover{transform:none}
+@media (prefers-reduced-motion:reduce){html.mc :is(.lb-c,.lb-t,.lbm-chif){animation:none!important}html.mc .lb-ong .lbm-sp{transition-duration:.01s}}
+
+/* ---------- Écrans moyens et cellulaire ---------- */
+@media (max-width:1100px){html.mc .lb-hero{flex-wrap:wrap}html.mc .lbm-chifs{order:3;margin-left:0;width:100%}html.mc .lb-q{margin-left:auto}}
+@media (max-width:700px){
+  html.mc main{padding:16px 12px 40px}
+  html.mc .lb-hero h1{font-size:32px}html.mc .lb-hero p{font-size:15.5px}
+  html.mc .lb-ico{width:56px;height:56px;border-radius:18px}
+  html.mc .lbm-chif{min-width:0;flex:1;padding:12px 16px}html.mc .lbm-chif b{font-size:30px}
+  html.mc .lb-ong{display:flex;width:100%}html.mc .lb-ong button{flex:1;padding:0 6px;font-size:14.5px}
+  html.mc .lb-qz{grid-template-columns:1fr 1fr;gap:10px}
+  html.mc .lb-t{min-height:120px;padding:14px}html.mc .lb-t .lbm-n{font-size:32px;padding-right:44px}html.mc .lb-t .lbm-mini{width:36px;height:36px;right:12px;top:12px}
+}

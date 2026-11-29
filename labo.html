@@ -4,9 +4,9 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=279"></script><script src="signaler.js?v=279"></script><script src="plein-ecran.js?v=279"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=280"></script><script src="signaler.js?v=280"></script><script src="plein-ecran.js?v=280"></script>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
-<script src="garde.js?v=279"></script><script src="garde-nav.js?v=279"></script><link rel="stylesheet" href="css/coquille.css?v=1">
+<script src="garde.js?v=280"></script><script src="garde-nav.js?v=280"></script><link rel="stylesheet" href="css/coquille.css?v=1"><link rel="stylesheet" href="css/labo-mc.css?v=1">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Métier+ — Labo</title>
@@ -95,6 +95,7 @@ main{max-width:1500px}
 <main>
 <div class="lb-hero"><div class="lb-ico"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#EB6A22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg></div>
 <div><h1>Labo</h1><p>Défi+ et simulations : la classe participe avec ses cellulaires, tu animes au tableau.</p></div>
+<div class="lbm-chifs" id="lbChifs" aria-label="En chiffres"></div>
 <button class="lb-q" id="lbAide" type="button" title="Comment ça marche" aria-label="Comment ça marche">?</button></div>
 
 <section id="lbRep" hidden><h2>Reprendre</h2><div class="lb-rep" id="lbRepL"></div></section>
@@ -148,8 +149,10 @@ main{max-width:1500px}
   const TOUS = [EX].concat(LIVRES);
   const lien = id => "quiz.html?choisir=" + encodeURIComponent(id);   /* 15 nov. : options d'abord */
   function noter(r){ const L = lire("laboRecents", []).filter(x => x.href !== r.href); L.unshift(Object.assign({t: Date.now()}, r)); try { localStorage.setItem("laboRecents", JSON.stringify(L.slice(0, 6))); } catch(e){} }
+  /* 28 nov. (refonte, étape 4a) : grand chiffre des tuiles sous la coquille (questions, ou diapos d'une présentation) */
+  const nb = q => { const m = /(\d+) diapos/.exec(q.sujet || ""); return m ? m[1] + "<small>diapos</small>" : q.n ? q.n + "<small>question" + (q.n > 1 ? "s" : "") + "</small>" : "<small>Quiz</small>"; };
   function tuile(q){ const c = q.couv || "img/labo/quiz/culture-couv.svg";
-    return `<a class="lb-t" href="${lien(q.id)}" data-id="${esc(q.id)}" data-titre="${esc(q.titre)}" data-img="${esc(c)}"><div class="lb-cv" style="--u:url('${esc(c)}')"><img src="${esc(c)}" alt="" loading="lazy"></div><b>${esc(q.titre)}</b><small>${q.sujet && /^Présentation/.test(q.sujet) ? esc(q.sujet) : q.n ? q.n + " questions" : esc(q.sujet || "")}</small></a>`; }
+    return `<a class="lb-t" href="${lien(q.id)}" data-id="${esc(q.id)}" data-titre="${esc(q.titre)}" data-img="${esc(c)}"><span class="lbm-n">${nb(q)}</span><img class="lbm-mini" src="${esc(c)}" alt="" loading="lazy"><div class="lb-cv" style="--u:url('${esc(c)}')"><img src="${esc(c)}" alt="" loading="lazy"></div><b>${esc(q.titre)}</b><small>${q.sujet && /^Présentation/.test(q.sujet) ? esc(q.sujet) : q.n ? q.n + " questions" : esc(q.sujet || "")}</small></a>`; }
   $("lbQz").insertAdjacentHTML("beforeend", TOUS.map(tuile).join(""));
   $("lbPres").insertAdjacentHTML("beforeend", PRES.map(tuile).join(""));
   const miens = lire("quizMaison", []); if (Array.isArray(miens) && miens.length){
@@ -157,8 +160,21 @@ main{max-width:1500px}
     const mq = miens.filter(q => !pres(q)), mp = miens.filter(pres);
     if (mq.length){ $("lbMiens").hidden = false; $("lbMiensL").innerHTML = mq.map(T).join(""); }
     if (mp.length){ $("lbMesP").hidden = false; $("lbMesPL").innerHTML = mp.map(T).join(""); } }
-  { const ong = k => { document.querySelectorAll("[data-ong]").forEach(b => b.classList.toggle("on", b.dataset.ong === k)); document.querySelectorAll("[data-volet]").forEach(v => v.hidden = v.dataset.volet !== k); try { localStorage.setItem("laboOnglet", k); } catch(e){} };
-    document.querySelectorAll("[data-ong]").forEach(b => b.onclick = () => ong(b.dataset.ong)); ong(localStorage.getItem("laboOnglet") === "pres" ? "pres" : "quiz"); }
+  /* 28 nov. (refonte, étape 4a) : sous la coquille (html.mc), chiffres réels dans l'en-tête, nombres dans les onglets, pastille qui glisse, cascade des cartes */
+  const SIMS = document.querySelectorAll('.lb-act .lb-c:not([href^="quiz.html"])').length;
+  $("lbChifs").innerHTML = [[TOUS.length, "Défi+ prêts à jouer"], [SIMS, "simulations"], [PRES.length, "présentations"]].map(([n, t], i) => `<div class="lbm-chif" style="--d:${i}"><b>${n}</b><small>${t}</small></div>`).join("");
+  document.querySelectorAll(".lb-act>.lb-c").forEach((c, i) => c.style.setProperty("--d", i + 1));
+  document.querySelectorAll(".lb-qz").forEach(g => [...g.children].forEach((c, i) => c.style.setProperty("--d", i)));
+  { const og = document.querySelector(".lb-ong"); og.insertAdjacentHTML("afterbegin", '<i class="lbm-sp" aria-hidden="true"></i>');
+    const qn = TOUS.length + (Array.isArray(miens) ? miens.filter(q => !estP(q)).length : 0), pn = PRES.length + (Array.isArray(miens) ? miens.filter(estP).length : 0);
+    og.querySelector('[data-ong="quiz"]').insertAdjacentHTML("beforeend", `<em>${qn}</em>`); og.querySelector('[data-ong="pres"]').insertAdjacentHTML("beforeend", `<em>${pn}</em>`); }
+  const placeSp = saut => { const sp = document.querySelector(".lb-ong .lbm-sp"), b = document.querySelector(".lb-ong button.on"); if (!sp || !b || !b.offsetWidth) return;
+    if (saut) sp.style.transition = "none"; sp.style.width = b.offsetWidth + "px"; sp.style.transform = `translateX(${b.offsetLeft}px)`; if (saut){ sp.offsetWidth; sp.style.transition = ""; } };
+  addEventListener("resize", () => placeSp(true));
+  new MutationObserver(() => requestAnimationFrame(() => placeSp(true))).observe(document.documentElement, { attributes:true, attributeFilter:["class"] });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeSp(true));
+  { const ong = (k, saut) => { document.querySelectorAll("[data-ong]").forEach(b => b.classList.toggle("on", b.dataset.ong === k)); placeSp(saut); document.querySelectorAll("[data-volet]").forEach(v => v.hidden = v.dataset.volet !== k); try { localStorage.setItem("laboOnglet", k); } catch(e){} };
+    document.querySelectorAll("[data-ong]").forEach(b => b.onclick = () => ong(b.dataset.ong)); ong(localStorage.getItem("laboOnglet") === "pres" ? "pres" : "quiz", true); }
   document.addEventListener("click", e => { const t = e.target.closest(".lb-t"); if (t) noter({href: t.getAttribute("href"), titre: "Défi+ · " + t.dataset.titre, img: t.dataset.img});
     const c = e.target.closest(".lb-c[data-rec]"); if (c){ const [titre, img] = c.dataset.rec.split("|"); noter({href: c.getAttribute("href"), titre, img}); } });
   // Reprendre : activités lancées d'ici + dernier quiz joué

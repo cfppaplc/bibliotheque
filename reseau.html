@@ -4,25 +4,19 @@
 <meta name="referrer" content="strict-origin-when-cross-origin"><script src="garde-admin.js"></script><title>Métier+ — Test de connexion</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/metier-plus-icone.svg">
+<script>/* Thème (28 nov.) : même choix que la bibliothèque (localStorage.accueilClair), sinon l'ordinateur. Styles : css/pages-mc.css */
+(function(){var d=document.documentElement;d.className+=" pmc";function m(){var c=null;try{c=localStorage.getItem("accueilClair")}catch(e){}var l=c==="1"||(c===null&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: light)").matches);if(d.classList)d.classList.toggle("pm-clair",l)}m();addEventListener("storage",function(e){if(e.key==="accueilClair")m()})})();</script>
+<link rel="stylesheet" href="css/pages-mc.css?v=1">
 <style>
-body{margin:0;font-family:"Segoe UI",Roboto,sans-serif;background:#0e1320;color:#fff;display:flex;flex-direction:column;align-items:center;padding:30px 16px}
-img.logo{height:34px;margin-bottom:18px}h1{margin:0 0 6px;font-size:1.8rem}
-p.sous{margin:0 0 22px;color:#aab3c5;text-align:center;max-width:620px}
-.l{width:100%;max-width:760px;display:flex;flex-direction:column;gap:12px}
-.r{background:#161d2c;border:1px solid #232c40;border-radius:14px;padding:16px 20px;display:flex;gap:14px;align-items:center}
-.r b{display:block;font-size:1.1rem}.r span{color:#aab3c5;font-size:.95rem}
-.r .v{margin-left:auto;font-weight:700;font-size:1.15rem;text-align:right;white-space:nowrap}
-.pt{width:14px;height:14px;border-radius:50%;background:#556;flex:none}
-.ok .pt{background:#2ecc71}.moy .pt{background:#f1c40f}.mal .pt{background:#e74c3c}
-button{font:inherit;font-weight:700;background:#EB6A22;color:#fff;border:0;border-radius:12px;padding:14px 22px;min-height:48px;cursor:pointer;margin:4px}
-button.s{background:#232c40}
-.retour{margin-top:26px;color:#aab3c5}.retour a{color:#EB6A22}
+#go{align-self:flex-start}
 </style>
 
 <script src="lib/supabase/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
 <link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
-</head><body>
-<img class="logo" src="img/metier-plus-blanc.svg" alt="Métier+">
+</head><body class="pm-essai">
+<header class="pm-tete"><a class="pm-logo" href="./"><img src="img/metier-plus-icone.svg" alt="Métier+"></a><span class="pm-ariane"><a href="./">Métier+</a><i>›</i><a href="tests.html">Pages d'essai</a><i>›</i><b>Test de connexion</b></span></header>
+<main class="pm-corps">
+<span class="mc-etiq">Page d'essai</span>
 <h1>Test de connexion</h1>
 <p class="sous">Vérifie si Internet est assez bon ici pour ouvrir les livres et jouer aux quiz (les cellulaires des élèves aussi). Environ 30 secondes.</p>
 <button id="go">Lancer le test</button>
@@ -34,6 +28,7 @@ button.s{background:#232c40}
 </div>
 <p class="sous" id="bilan" style="margin-top:18px"></p>
 <p class="retour"><a href="tests.html">‹ Pages d'essai</a></p>
+</main>
 <script>
 const $=s=>document.querySelector(s);
 function mettre(id,c,t,s){const r=$("#"+id);r.className="r "+c;r.querySelector(".v").innerHTML=t;if(s)r.querySelector("span").textContent=s}

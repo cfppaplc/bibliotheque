@@ -74,24 +74,32 @@
   window.mpErreurLivre = erreur;   // pour les erreurs venant d'un livre (cadre)
 
   /* ---- Fenêtre « Signaler un problème » ---- */
-  var CSS = ".sg-ov{position:fixed;inset:0;z-index:2147483000;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;animation:sgF .2s}"
-    + "@keyframes sgF{from{opacity:0}}"
-    + ".sg-b{width:min(480px,100%);background:#17181d;color:#eee;border:1px solid #2c2d33;border-radius:16px;box-shadow:0 20px 60px #0008;font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}"
-    + ".sg-h{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid #2c2d33}.sg-h b{font-size:17px;flex:1}"
-    + ".sg-x{background:none;border:0;color:#aaa;font-size:22px;cursor:pointer;width:40px;height:40px;border-radius:8px}.sg-x:hover{background:#ffffff12;color:#fff}"
-    + ".sg-c{padding:16px 18px}.sg-c p{margin:0 0 10px;color:#b8b9c0;font-size:14px}"
-    + ".sg-t{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.sg-t button{border:1px solid #3a3b42;background:#ffffff08;color:#ddd;border-radius:999px;padding:8px 13px;font:inherit;font-size:13.5px;cursor:pointer;min-height:38px}.sg-t button.on{background:#EB6A22;border-color:#EB6A22;color:#fff}"
-    + ".sg-c textarea{width:100%;box-sizing:border-box;min-height:110px;border-radius:10px;border:1px solid #3a3b42;background:#0e0f12;color:#eee;padding:10px 12px;font:inherit;resize:vertical}"
-    + ".sg-c textarea:focus{outline:2px solid #EB6A22;outline-offset:1px;border-color:transparent}"
-    + ".sg-i{font-size:12.5px;color:#8a8b92;margin:8px 0 0}"
-    + ".sg-p{display:flex;justify-content:flex-end;gap:8px;padding:0 18px 18px}"
-    + ".sg-p button{border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:650;cursor:pointer;min-height:44px}"
-    + ".sg-a{background:#ffffff10;color:#ddd}.sg-e{background:#EB6A22;color:#fff}.sg-e:disabled{opacity:.5;cursor:default}"
-    + ".sg-ok{text-align:center;padding:30px 20px}.sg-ok i{display:inline-flex;width:54px;height:54px;border-radius:50%;background:#1f9d55;align-items:center;justify-content:center;margin-bottom:10px}"
-    + "body.clair .sg-b,html.clair .sg-b{background:#fff;color:#1b1c20;border-color:#e4e1dc}body.clair .sg-h,html.clair .sg-h{border-color:#ece9e4}"
-    + "body.clair .sg-c p,html.clair .sg-c p{color:#55565d}body.clair .sg-t button,html.clair .sg-t button{background:#f6f4f1;border-color:#e0ddd7;color:#2a2b30}"
-    + "body.clair .sg-c textarea,html.clair .sg-c textarea{background:#fbfaf8;border-color:#dcd8d1;color:#1b1c20}body.clair .sg-a,html.clair .sg-a{background:#efece7;color:#2a2b30}"
-    + "body.clair .sg-x:hover,html.clair .sg-x:hover{background:#0000000d;color:#000}";
+  /* 28 nov. (refonte, lot A) : même style que les fenêtres de la bibliothèque (css/fenetres-mc.css) : couleurs chaudes, coins de 28 px, boutons-pilules.
+     Autonome (toutes les pages, avec ou sans la coquille); pas de flou en version allégée (html.leger / body.leger). */
+  var CSS = ".sg-ov{position:fixed;inset:0;z-index:2147483000;background:rgba(12,9,7,.62);display:flex;align-items:center;justify-content:center;padding:16px;animation:sgF .2s}"
+    + "html:not(.leger) body:not(.leger) .sg-ov{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}"
+    + "@keyframes sgF{from{opacity:0}}@keyframes sgB{from{opacity:0;transform:translateY(10px) scale(.98)}}"
+    + ".sg-b{--a:#EB6A22;--at:#1d0f06;--ad:rgba(235,106,34,.16);--f:#1e1915;--c:rgba(255,244,232,.055);--cf:rgba(255,244,232,.10);--b:rgba(255,240,225,.10);--ch:rgba(0,0,0,.22);--t:#f5efe8;--d:#bdb2a6;--fa:#8f847a;"
+    + "width:min(500px,100%);box-sizing:border-box;background:radial-gradient(500px 300px at 90% -15%,rgba(235,106,34,.13),transparent 62%),var(--f);color:var(--t);border:1px solid var(--b);border-radius:28px;box-shadow:0 30px 80px rgba(0,0,0,.5);"
+    + "font:15px/1.5 'DM Sans','Segoe UI',Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;animation:sgB .3s cubic-bezier(.16,1,.3,1)}"
+    + ".sg-b *{box-sizing:border-box}"
+    + ".sg-h{display:flex;align-items:center;gap:10px;padding:22px 20px 6px 26px}.sg-h b{font-size:22px;font-weight:700;letter-spacing:-.02em;flex:1}"
+    + ".sg-x{background:var(--c);border:0;box-shadow:inset 0 0 0 1px var(--b);color:var(--d);font-size:22px;line-height:1;cursor:pointer;width:46px;height:46px;border-radius:50%;flex:none}.sg-x:hover{background:var(--cf);color:var(--t)}"
+    + ".sg-c{padding:8px 26px 18px}.sg-c p{margin:0 0 14px;color:var(--d);font-size:14.5px}"
+    + ".sg-t{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.sg-t button{border:0;box-shadow:inset 0 0 0 1px var(--b);background:var(--c);color:var(--t);border-radius:22px;padding:0 16px;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;min-height:44px;transition:scale .45s cubic-bezier(.34,1.56,.64,1),background .2s}"
+    + ".sg-t button:hover{background:var(--cf)}.sg-t button:active,.sg-p button:active{scale:.95;transition:scale .1s}.sg-t button.on{background:var(--a);color:var(--at);box-shadow:0 6px 16px var(--ad)}"
+    + ".sg-c textarea{width:100%;min-height:120px;border-radius:18px;border:1px solid var(--b);background:var(--ch);color:var(--t);padding:12px 16px;font:inherit;font-size:16px;resize:vertical}"
+    + ".sg-c textarea::placeholder{color:var(--fa)}.sg-c textarea:focus{outline:none;border-color:var(--a);box-shadow:0 0 0 4px var(--ad)}"
+    + ".sg-i{font-size:13px;color:var(--fa)!important;margin:10px 0 0!important}"
+    + ".sg-p{display:flex;justify-content:flex-end;gap:10px;padding:0 26px 24px}"
+    + ".sg-p button{border:0;border-radius:25px;padding:0 24px;font:inherit;font-size:16px;font-weight:700;cursor:pointer;min-height:50px;transition:scale .45s cubic-bezier(.34,1.56,.64,1),background .2s,opacity .2s}"
+    + ".sg-a{background:var(--c);box-shadow:inset 0 0 0 1px var(--b);color:var(--t)}.sg-a:hover{background:var(--cf)}"
+    + ".sg-e{background:var(--a);color:var(--at);box-shadow:0 8px 22px var(--ad)}.sg-e:disabled{opacity:.45;cursor:default;box-shadow:none}"
+    + ".sg-ok{text-align:center;padding:36px 24px}.sg-ok i{display:inline-flex;width:60px;height:60px;border-radius:50%;background:#1f9d58;align-items:center;justify-content:center;margin-bottom:12px}.sg-ok p{color:var(--d)!important}"
+    + ":is(body.clair,html.clair) .sg-b{--f:#fbf8f4;--c:#fff;--cf:#f3eee8;--b:rgba(60,40,20,.12);--ch:#fff;--t:#1d1814;--d:#5b5148;--fa:#7a6f65;--ad:rgba(235,106,34,.12);"
+    + "background:radial-gradient(500px 300px at 90% -15%,rgba(235,106,34,.09),transparent 62%),var(--f);box-shadow:0 30px 70px rgba(70,45,20,.22)}"
+    + ":is(body.clair,html.clair) .sg-ov{background:rgba(60,42,26,.36)}"
+    + ":is(html.leger,body.leger) .sg-b{animation:none;box-shadow:0 6px 18px rgba(0,0,0,.3)}:is(html.leger,body.leger) .sg-e{box-shadow:none}";
 
   window.mpSignaler = function(){
     if (document.querySelector(".sg-ov")) return;
@@ -123,7 +131,7 @@
       var tag = { Bogue: "bug", Lent: "turtle", Livre: "books", Idee: "bulb" }[type] || "speech_balloon";
       envoyer(ascii((type === "Idee" ? "Idee" : "Probleme") + (nom ? " de " + nom : "")), ta.value.trim() + "\n\n" + ctx, type === "Idee" ? "default" : "high", tag)
         .then(function(){
-          ov.querySelector(".sg-b").innerHTML = '<div class="sg-ok"><i><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i><div style="font-weight:700;font-size:17px">Merci, c\'est envoyé !</div><p style="color:#8a8b92;margin:6px 0 0">On s\'en occupe.</p></div>';
+          ov.querySelector(".sg-b").innerHTML = '<div class="sg-ok"><i><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></i><div style="font-weight:700;font-size:17px">Merci, c\'est envoyé !</div><p style="margin:6px 0 0">On s\'en occupe.</p></div>';
           setTimeout(fermer, 1800);
         })
         .catch(function(){ go.disabled = false; go.textContent = "Réessayer"; ov.querySelector(".sg-i").textContent = "L'envoi n'a pas marché. Vérifie ta connexion Internet et réessaie."; });

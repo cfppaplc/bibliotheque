@@ -1,0 +1,128 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — outils-mc.css (28 nov.)
+   Refonte du site, étape 4a : accueil des Plans et des Formatifs (index.html?ouvrir=plans / ?ouvrir=activites) dans la nouvelle coquille.
+   Tout est sous html.mc. La visionneuse de plan (plan ouvert, annotation au TNI) n'est PAS touchée : seulement l'écran d'accueil des plans
+   (#planOv quand #plEmpty est visible). Seulement transform / opacity animés; version allégée (body.leger) : pas de flou ni de cascade. */
+
+/* éléments ajoutés pour la coquille : invisibles dans l'ancienne présentation */
+.mcx-chifs{display:none}
+
+/* ---------- Fond et police ---------- */
+html.mc #actOv,html.mc #planOv:has(#plEmpty:not([hidden])){background:var(--mc-fond);color:var(--mc-txt)}
+html.mc :is(#actOv,#plEmpty){font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+html.mc #plEmpty{zoom:1;top:96px;padding:0 0 50px}   /* rien ne passe sous la barre du haut */
+
+/* ---------- Barre du haut (verre fumé, comme la coquille) ---------- */
+html.mc #actOv .act-top,html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{height:64px;box-sizing:border-box;margin:16px 24px 0 0;padding:0 8px 0 10px;gap:14px;
+  background:var(--mc-barre);border:1px solid var(--mc-bord);border-radius:32px;box-shadow:var(--mc-ombre);color:var(--mc-txt);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #actOv .act-top,html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{padding:0 8px 0 24px!important;min-height:0}
+html.mc #actOv .act-top{top:16px}
+/* titre façon fil d'Ariane de la coquille : « Métier+ › Formatifs » */
+html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) :is(.mp-alpha,.mp-sous2){display:none!important}
+html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-tit{border-left:0;padding-left:0;margin-left:0;align-items:center;flex:1 1 auto;max-width:none!important;width:auto!important}
+html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-tit::before{content:"Métier+";font-size:15px;color:var(--mc-faible)}
+html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-nom2::before{content:"›";margin-right:10px;color:var(--mc-faible);opacity:.6}
+html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-nom2{color:var(--mc-txt);font-size:15px}
+html.mc #actOv .act-top::before{content:"";position:absolute;left:-1px;right:-25px;bottom:100%;height:17px;background:var(--mc-fond)}
+html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{position:absolute;top:0;left:0;right:0}
+html.mc :is(#actOv,#planOv:has(#plEmpty:not([hidden]))) .top-logo{display:none!important}
+html.mc #actOv .act-back,html.mc #planOv:has(#plEmpty:not([hidden])) #plClose{height:46px;min-height:46px!important;padding:0 18px 0 14px!important;border-radius:23px!important;background:var(--mc-carte)!important;border:1px solid var(--mc-bord)!important;color:var(--mc-txt);font:600 15px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif!important;
+  transition:background .2s,scale .45s var(--mc-ressort)}
+html.mc #actOv .act-back:hover,html.mc #planOv:has(#plEmpty:not([hidden])) #plClose:hover{background:var(--mc-carte-fort)!important}
+html.mc #actOv .act-back:active,html.mc #planOv #plClose:active{scale:.95;transition:scale .1s}
+html.mc #actOv .act-top h2{font-size:15px;font-weight:600;color:var(--mc-txt)}
+html.mc #actOv .act-top h2 svg{display:none}
+
+/* ---------- En-tête : grande icône orange, titre, phrase, chiffres réels ---------- */
+html.mc :is(#actOv .act-hero,#plEmpty .pn-hero){position:relative;padding:30px 24px 8px 0;background:none}
+html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) h2{gap:22px;align-items:flex-start;font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0}
+html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) h2 svg{width:72px;height:72px;padding:19px;box-sizing:border-box;border-radius:24px;background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 10px 28px var(--mc-acc-doux);flex:none}
+html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) p{margin:-24px 0 24px 94px;max-width:500px;color:var(--mc-doux);font-size:17px;line-height:1.4}
+html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) .mcx-chifs{display:flex;gap:14px;position:absolute;top:30px;right:24px}
+html.mc .mcx-chif{min-width:132px;padding:16px 22px;border-radius:22px;background:var(--mc-carte);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p)}
+html.mc .mcx-chif b{display:block;font-size:40px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+html.mc .mcx-chif small{display:block;color:var(--mc-doux);font-size:13.5px;margin-top:8px}
+/* boutons et champs de l'en-tête */
+html.mc #plEmpty .pl-open{height:50px;padding:0 26px;border-radius:25px;background:var(--mc-acc);color:var(--mc-acc-txt);font:700 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;box-shadow:0 8px 22px var(--mc-acc-doux);transition:scale .45s var(--mc-ressort)}
+html.mc #plEmpty .pl-open:active{scale:.95;transition:scale .1s}
+html.mc #plEmpty .pn-btns .pl-drop{height:50px;display:inline-flex;align-items:center;padding:0 22px;border:1.5px dashed var(--mc-bord);color:var(--mc-faible);border-radius:25px}
+html.mc :is(#actOv,#plEmpty) .md-btn{height:50px;padding:0 22px;border-radius:25px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);font:600 15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc :is(#actOv,#plEmpty) .md-btn:hover{background:var(--mc-carte-fort)}
+html.mc #actOv .act-hero .act-outils{gap:12px;flex-wrap:wrap}
+html.mc #actOv :is(#actProg,.act-rech input){height:50px;border-radius:25px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);font:15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #actOv #actProg{padding:0 16px;max-width:240px}
+html.mc #actOv .act-rech input{padding:0 18px 0 42px}
+html.mc #actOv .act-rech svg{left:16px;color:var(--mc-faible)}
+html.mc #actOv .act-rech input:focus{border-color:var(--mc-acc);box-shadow:0 0 0 4px var(--mc-acc-doux)}
+
+/* ---------- Titres de section ---------- */
+html.mc #plEmpty .pn-row{padding:22px 24px 8px 0}
+html.mc #plEmpty .pn-t,html.mc #actOv .act-rh{border-left:0;padding-left:0}
+html.mc #plEmpty .pn-t,html.mc #actOv .act-rang h3{font:700 22px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.01em;color:var(--mc-txt)}
+html.mc #actOv .act-rang h3 b{font-size:14px;font-weight:600;background:var(--mc-acc-doux);color:var(--mc-txt);border-radius:12px;padding:3px 10px}
+html.mc #actOv .act-wrap{max-width:none;margin:0;padding:22px 24px 60px 0}
+html.mc #actOv .act-rang{margin:0 0 34px}
+html.mc #actOv .act-tout{display:none}   /* tout est visible : la rangée devient une grille */
+
+/* ---------- Cartes des dossiers de plans ---------- */
+html.mc #plEmpty .pn-cards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+html.mc #plEmpty .pn-card{padding:12px 12px 18px;border-radius:var(--mc-r);background:var(--mc-carte);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p);color:var(--mc-txt);
+  transition:transform .35s var(--mc-sortie),background .2s}
+html.mc #plEmpty .pn-card:hover{transform:translateY(-5px);background:var(--mc-carte-fort);border:1px solid var(--mc-bord)}
+html.mc #plEmpty .pn-card:active{transform:scale(.98);transition:transform .1s}
+html.mc #plEmpty .pn-card:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc #plEmpty .pn-img{border-radius:18px;box-shadow:none;border:0}
+html.mc #plEmpty .pn-img i{left:10px;top:10px;border-radius:10px;padding:4px 10px;font:700 12px "DM Sans","Segoe UI",system-ui,sans-serif;background:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc #plEmpty .pn-card b{margin:14px 8px 0;font:700 18px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.01em}
+html.mc #plEmpty .pn-card small{margin:4px 8px 0;color:var(--mc-doux);font-size:14px;line-height:1.4}
+html.mc #plEmpty .pn-exol a{border:1px solid var(--mc-bord);background:var(--mc-carte);border-radius:20px;padding:9px 18px;font-weight:600}
+html.mc #plEmpty .pn-exol a:hover{background:var(--mc-carte-fort)}
+html.mc #plEmpty .pn-exon{color:var(--mc-doux);opacity:1;font-size:14.5px}
+html.mc #plEmpty .pl-rec{border-radius:20px}
+
+/* ---------- Tuiles des formatifs ---------- */
+html.mc #actOv .act-ligne,html.mc #actOv .act-rang.ouvert .act-ligne{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;overflow:visible;padding:0}
+html.mc #actOv .act-tuile{width:auto;padding:10px 10px 16px;gap:4px;border-radius:24px;background:var(--mc-carte);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p);color:var(--mc-txt);
+  transition:transform .35s var(--mc-sortie),background .2s}
+html.mc #actOv .act-tuile:hover{transform:translateY(-5px);background:var(--mc-carte-fort)}
+html.mc #actOv .act-tuile:active{transform:scale(.98);transition:transform .1s}
+html.mc #actOv .act-tuile:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc #actOv .act-tuile:hover .act-vig{transform:none}
+html.mc #actOv .act-vig{border-radius:16px;border-top:0;box-shadow:inset 0 4px 0 var(--ac);margin-bottom:8px}
+html.mc #actOv .act-vig img{aspect-ratio:4/3}
+html.mc #actOv .act-nom{font-size:16px;padding:0 6px}
+html.mc #actOv .act-sous{font-size:13.5px;color:var(--mc-doux);padding:0 6px}
+html.mc #actOv .act-vide{color:var(--mc-doux)}
+
+/* ---------- Entrée en cascade (à chaque ouverture : #actOv est caché/affiché, #planOv reçoit .mcx-in) ---------- */
+@keyframes mcxIn{from{opacity:0;transform:translateY(14px)}}
+html.mc :is(#actOv:not([hidden]),#planOv.mcx-in) :is(.act-hero,.pn-hero,.mcx-chif,.act-rang,.pn-row,.act-tuile,.pn-card){animation:mcxIn .5s var(--mc-sortie) backwards}
+html.mc :is(#actOv,#planOv) .mcx-chif:nth-child(2){animation-delay:45ms}
+html.mc :is(#actOv,#planOv) .mcx-chif:nth-child(3){animation-delay:90ms}
+html.mc :is(#actOv,#planOv) :is(.act-rang,.pn-row){animation-delay:90ms}
+html.mc :is(#actOv,#planOv) :is(.act-tuile,.pn-card):nth-child(1){animation-delay:140ms}
+html.mc :is(#actOv,#planOv) :is(.act-tuile,.pn-card):nth-child(2){animation-delay:175ms}
+html.mc :is(#actOv,#planOv) :is(.act-tuile,.pn-card):nth-child(3){animation-delay:210ms}
+html.mc :is(#actOv,#planOv) :is(.act-tuile,.pn-card):nth-child(4){animation-delay:245ms}
+html.mc :is(#actOv,#planOv) :is(.act-tuile,.pn-card):nth-child(n+5){animation-delay:280ms}
+
+/* ---------- Version allégée (TNI) ---------- */
+html.mc body.leger :is(#actOv .act-top,#planOv .pl-top){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--mc-barre-pleine)}
+html.mc body.leger :is(#actOv,#planOv) *{animation:none!important}
+html.mc body.leger :is(#actOv .act-tuile,#plEmpty .pn-card):hover{transform:none}
+@media (prefers-reduced-motion:reduce){html.mc :is(#actOv,#planOv) :is(.act-hero,.pn-hero,.mcx-chif,.act-rang,.pn-row,.act-tuile,.pn-card){animation:none}}
+
+/* ---------- Écrans moyens et cellulaire ---------- */
+@media (max-width:1150px){html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) .mcx-chifs{position:static;margin:0 0 22px}}
+@media (max-width:700px){
+  html.mc #actOv .act-top,html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{margin:10px 10px 0;height:58px}
+  html.mc #actOv .act-top{top:10px}
+  html.mc #plEmpty{top:78px}
+  html.mc :is(#actOv .act-hero,#plEmpty .pn-hero){padding:20px 12px 4px}
+  html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) h2{font-size:32px;gap:14px}
+  html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) h2 svg{width:56px;height:56px;padding:14px;border-radius:18px}
+  html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) p{margin:12px 0 18px;font-size:15.5px}
+  html.mc .mcx-chif{min-width:0;flex:1;padding:12px 16px}html.mc .mcx-chif b{font-size:30px}
+  html.mc #plEmpty .pn-row,html.mc #actOv .act-wrap{padding-left:12px;padding-right:12px}
+  html.mc #actOv .act-ligne,html.mc #actOv .act-rang.ouvert .act-ligne{grid-template-columns:1fr 1fr;gap:10px}
+}
