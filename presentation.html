@@ -4,14 +4,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=280"></script><script src="signaler.js?v=280"></script><script src="plein-ecran.js?v=280"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=282"></script><script src="signaler.js?v=282"></script><script src="plein-ecran.js?v=282"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Métier+ — Enseigner un métier, simplement | Outils pour enseignants en formation professionnelle</title>
 <meta name="description" content="Métier+ réunit les livres de cours animés, les plans techniques, les formatifs, les quiz et les simulations des enseignants en formation professionnelle (DEP Plomberie et chauffage, Entretien général d'immeubles), pensés pour le tableau interactif.">
 <meta property="og:title" content="Métier+ — Enseigner un métier, simplement">
 <meta property="og:description" content="La plateforme pédagogique des enseignants en formation professionnelle.">
 <meta property="og:image" content="https://metierplus.app/img/apercu-metier.jpg">
-<meta name="theme-color" content="#14110e">
+<meta name="theme-color" content="#111827">
 <link rel="canonical" href="https://metierplus.app/presentation.html">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_CA">
@@ -170,40 +170,40 @@
 
   /* ---- 28 nov. : nouveau langage de Métier+ (css/pages-mc.css) : fond foncé chaud, cartes verre, accent #EB6A22.
      La vitrine reste foncée (html.pm-vitrine, jamais la version claire du site); ses sections claires passent au crème. ---- */
-  html.pm-vitrine{--marine:#2a211b;--noir:#14110e;--gris:#f1ece6;--txt:#1d1814;--doux:#8f847a;--f:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}
-  html.pm-vitrine body{background:#14110e;color:#f5efe8}
-  html.pm-vitrine .nav{background:rgba(20,17,14,.72);border-bottom-color:rgba(255,240,225,.08)}
+  html.pm-vitrine{--marine:#2a211b;--noir:#111827;--gris:#f2f4f8;--txt:#141b2b;--doux:#8492aa;--f:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif}
+  html.pm-vitrine body{background:#111827;color:#f1f4fa}
+  html.pm-vitrine .nav{background:rgba(20,17,14,.72);border-bottom-color:rgba(210,225,255,.08)}
   html.pm-vitrine .nav .ouvrir{font-size:13.5px;padding:9px 18px;color:#1d0f06;font-weight:700}
-  html.pm-vitrine .hero::before{background:radial-gradient(closest-side,rgba(235,106,34,.26),transparent 70%) 50% 40%/900px 620px no-repeat,radial-gradient(closest-side,rgba(120,80,50,.34),transparent 70%) 15% 70%/700px 520px no-repeat}
+  html.pm-vitrine .hero::before{background:radial-gradient(closest-side,rgba(235,106,34,.26),transparent 70%) 50% 40%/900px 620px no-repeat,radial-gradient(closest-side,rgba(30,42,68,.4),transparent 70%) 15% 70%/700px 520px no-repeat}
   html.pm-vitrine h1 .grad{background:linear-gradient(180deg,#fff 30%,#c9bcae);-webkit-background-clip:text;background-clip:text}
-  html.pm-vitrine .chapeau,html.pm-vitrine .lead,html.pm-vitrine .point p,html.pm-vitrine .chiffres span,html.pm-vitrine .liste li span{color:#bdb2a6}
-  html.pm-vitrine .chapeau b{color:#f5efe8}
+  html.pm-vitrine .chapeau,html.pm-vitrine .lead,html.pm-vitrine .point p,html.pm-vitrine .chiffres span,html.pm-vitrine .liste li span{color:#b0bccf}
+  html.pm-vitrine .chapeau b{color:#f1f4fa}
   html.pm-vitrine .btn{min-height:52px;padding:0 28px;transition:scale .45s var(--mc-ressort),background .2s,transform .2s}
   html.pm-vitrine .btn:active{scale:.95;transition:scale .1s}
   html.pm-vitrine .btn.plein{color:#1d0f06;font-weight:700;box-shadow:0 10px 28px rgba(235,106,34,.28)}
   html.pm-vitrine .btn.plein:hover{background:#f07a36}
   html.pm-vitrine .tni{background:linear-gradient(180deg,#2e2620,#16120f);border-radius:28px}
-  html.pm-vitrine .chiffres b{background:linear-gradient(180deg,#fff,#a89c90);-webkit-background-clip:text;background-clip:text}
-  html.pm-vitrine .chiffres .grille>*{padding:30px 16px 26px;border-radius:28px;background:rgba(255,244,232,.055);border:1px solid rgba(255,240,225,.09)}
-  html.pm-vitrine .clair{background:#f1ece6}
-  html.pm-vitrine .blanc{background:#f7f3ee}
-  html.pm-vitrine :is(.clair,.blanc) :is(.lead,.point p,.liste li span){color:#5b5148}
+  html.pm-vitrine .chiffres b{background:linear-gradient(180deg,#fff,#9aa8c2);-webkit-background-clip:text;background-clip:text}
+  html.pm-vitrine .chiffres .grille>*{padding:30px 16px 26px;border-radius:28px;background:rgba(220,232,255,.055);border:1px solid rgba(210,225,255,.09)}
+  html.pm-vitrine .clair{background:#f2f4f8}
+  html.pm-vitrine .blanc{background:#f8f9fc}
+  html.pm-vitrine :is(.clair,.blanc) :is(.lead,.point p,.liste li span){color:#46526a}
   /* points : cartes verre */
-  html.pm-vitrine .point{padding:28px 26px;border-radius:28px;background:rgba(255,244,232,.055);border:1px solid rgba(255,240,225,.09);box-shadow:0 20px 60px rgba(0,0,0,.25)}
-  html.pm-vitrine :is(.clair,.blanc) .point{background:rgba(255,255,255,.78);border-color:rgba(60,40,20,.10);box-shadow:0 18px 50px rgba(70,45,20,.10)}
+  html.pm-vitrine .point{padding:28px 26px;border-radius:28px;background:rgba(220,232,255,.055);border:1px solid rgba(210,225,255,.09);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  html.pm-vitrine :is(.clair,.blanc) .point{background:rgba(255,255,255,.78);border-color:rgba(30,42,68,.10);box-shadow:0 18px 50px rgba(30,42,68,.10)}
   html.pm-vitrine .point svg{width:50px;height:50px;padding:12px;box-sizing:border-box;border-radius:17px;background:rgba(235,106,34,.16)}
   html.pm-vitrine .points{gap:20px}
-  html.pm-vitrine .ecran{border-radius:28px;border-color:rgba(255,240,225,.09)}
+  html.pm-vitrine .ecran{border-radius:28px;border-color:rgba(210,225,255,.09)}
   html.pm-vitrine .photo{border-radius:28px}
-  html.pm-vitrine :is(.clair,.blanc) .ecran{box-shadow:0 30px 70px rgba(70,45,20,.18)}
-  html.pm-vitrine .eventail img{box-shadow:0 30px 60px rgba(70,45,20,.26)}
-  html.pm-vitrine .tel .pad{background:linear-gradient(160deg,#2a211b,#14110e)}
-  html.pm-vitrine .cadenas{border-radius:34px;background:linear-gradient(160deg,#2e2620,#14110e);box-shadow:0 20px 50px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,240,225,.09)}
+  html.pm-vitrine :is(.clair,.blanc) .ecran{box-shadow:0 30px 70px rgba(30,42,68,.18)}
+  html.pm-vitrine .eventail img{box-shadow:0 30px 60px rgba(30,42,68,.26)}
+  html.pm-vitrine .tel .pad{background:linear-gradient(160deg,#2a211b,#111827)}
+  html.pm-vitrine .cadenas{border-radius:34px;background:linear-gradient(160deg,#2e2620,#111827);box-shadow:0 20px 50px rgba(0,0,0,.3),inset 0 0 0 1px rgba(210,225,255,.09)}
   html.pm-vitrine .depot{border-radius:34px}
-  html.pm-vitrine .depot .choix span{background:rgba(255,244,232,.08);border-color:rgba(255,240,225,.16)}
+  html.pm-vitrine .depot .choix span{background:rgba(220,232,255,.08);border-color:rgba(210,225,255,.16)}
   html.pm-vitrine .depot .choix span.on{color:#1d0f06}
-  html.pm-vitrine .fin{background:radial-gradient(closest-side,rgba(235,106,34,.22),transparent 70%) 50% 60%/900px 500px no-repeat,#14110e}
-  html.pm-vitrine footer{border-top-color:rgba(255,240,225,.09);color:#8f847a}
+  html.pm-vitrine .fin{background:radial-gradient(closest-side,rgba(235,106,34,.22),transparent 70%) 50% 60%/900px 500px no-repeat,#111827}
+  html.pm-vitrine footer{border-top-color:rgba(210,225,255,.09);color:#8492aa}
   html.pm-vitrine footer img{border-radius:10px;padding:4px 8px}
 </style>
 <script>document.documentElement.classList.add("js");/* vieux navigateurs (téléviseurs Samsung…) : pas de « gap » en flex */(function(){try{var d=document.createElement("div");d.style.cssText="display:flex;flex-direction:column;row-gap:1px;position:absolute";d.appendChild(document.createElement("div"));d.appendChild(document.createElement("div"));document.documentElement.appendChild(d);if(d.scrollHeight!==1)document.documentElement.classList.add("sans-gap");d.remove()}catch(e){}})();try{localStorage.setItem("presentationVue","1")}catch(e){}</script>

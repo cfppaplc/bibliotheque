@@ -74,6 +74,8 @@ function texteRep(Q, c){ const t = typeDe(Q);
   if (t === "paires") return (c || []).map((k, j) => (j + 1) + SYMB[k]).join(" ");
   if (t === "nombre" || t === "estim") return String(c) + (Q.u ? " " + Q.u : "");
   return SYMB[c] + ". " + (Q.ch[c] || ""); }
+/* 28 nov. (règle 9 : pas d'émojis) : main levée dessinée */
+const MAIN_SVG = '<svg class="mainI" viewBox="0 0 24 24" width="1.1em" height="1.1em" aria-hidden="true" style="vertical-align:-.18em;margin-right:.35em"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-6.5a1.5 1.5 0 0 1 3 0V11m0-5a1.5 1.5 0 0 1 3 0v6m0-3a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-.6a6 6 0 0 1-4.7-2.3L4.4 15a1.5 1.5 0 0 1 2.3-1.9L8 14.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const FLAMME = '<svg class="flamme" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2-1.4 4.9-2.9 6.6C7.6 10.8 6.5 12.6 6.5 15a5.5 5.5 0 0 0 11 0c0-2.3-1-4.1-2.2-5.6-.3 1.2-.9 2.1-1.9 2.6.4-3.4-.4-6.8-1.4-9.5z" fill="currentColor"/><path d="M12 13.2c-1.3 1.3-2 2.3-2 3.6a2 2 0 0 0 4 0c0-1.2-.7-2.3-2-3.6z" fill="#FFE7A3"/></svg>';
 const COULEURS = ["#534AB7", "#B3261E", "#185FA5", "#0F6E56", "#854F0B", "#3A3936"];
 const REG_DEF = {mode: "ind", points: "vitesse", classement: "oui", melange: "non", son: "oui", musique: "oui", bonus: "oui", tricheur: "non", nb: "tout", temps: "normal", penalite: "non", cache: "non", lettres: "non", double: "non", indice: "non", coul: "#534AB7"};
@@ -350,7 +352,7 @@ function telecommande(bord){
       const L = compterMots(G.reps, G.masques);
       $("qInfo").innerHTML = (G.etat === "question" ? Object.keys(G.reps).length + " réponse(s) sur " + ids().length + " · " : "") + (L.length ? "Touche un mot pour le cacher du tableau : " + L.map(w => `<button class="btn2 petit" data-masq="${esc(w.k)}">${esc(w.t)} (${w.n}) ✕</button>`).join(" ") : "Aucun mot pour l'instant.");
       $("qInfo").querySelectorAll("[data-masq]").forEach(b => b.onclick = () => { (G.masques = G.masques || {})[b.dataset.masq] = 1; maj(); }); }
-    if (G.mains && G.mains.size && G.etat !== "fin") { $("qInfo").insertAdjacentHTML("beforeend", `<div class="mainsT">✋ ${G.mains.size} élève${G.mains.size > 1 ? "s ont" : " a"} une question <button class="btn2 petit" id="bMainsRaz">C'est répondu</button></div>`); $("bMainsRaz").onclick = () => { G.mains = new Set(); maj(); }; }
+    if (G.mains && G.mains.size && G.etat !== "fin") { $("qInfo").insertAdjacentHTML("beforeend", `<div class="mainsT">${MAIN_SVG}${G.mains.size} élève${G.mains.size > 1 ? "s ont" : " a"} une question <button class="btn2 petit" id="bMainsRaz">C'est répondu</button></div>`); $("bMainsRaz").onclick = () => { G.mains = new Set(); maj(); }; }
     table(); listeLob(); vue(); sauverPartie();
   }
   function envoyerCouv(){ if (G.quiz && G.quiz.couv && /^data:/.test(G.quiz.couv)) envoyer(topic, {m: "img", i: -1, data: G.quiz.couv}); }
@@ -1023,8 +1025,8 @@ function joueur(code){
       if (!entre || !pour(m)) return;
       if (m.coul) teinte(m.coul);
       if (m.m === "bienvenue") bx(`<div class="gros monte">Tu es dans la partie.</div><div>${esc(m.titre || "")}</div><div style="opacity:.7;margin-top:8px">Regarde le tableau : ça commence bientôt.</div>`);
-      else if (m.m === "diapo") { clearInterval(chrono); bx('<div class="gros monte">Regarde le tableau</div><div style="opacity:.75">Garde ton cellulaire près de toi.</div><button id="jMain" class="jMain">✋ J\'ai une question</button><div class="sous" style="opacity:.6;margin-top:8px">Anonyme : l\'enseignant voit seulement le nombre de mains levées.</div>');
-        $("jMain").onclick = () => { const b = $("jMain"); envoyer(topic, {m: "main", pid}); b.disabled = true; b.textContent = "✋ Main levée"; setTimeout(() => { if (b.isConnected) { b.disabled = false; b.textContent = "✋ J'ai une question"; } }, 30000); }; }
+      else if (m.m === "diapo") { clearInterval(chrono); bx('<div class="gros monte">Regarde le tableau</div><div style="opacity:.75">Garde ton cellulaire près de toi.</div><button id="jMain" class="jMain">' + MAIN_SVG + 'J\'ai une question</button><div class="sous" style="opacity:.6;margin-top:8px">Anonyme : l\'enseignant voit seulement le nombre de mains levées.</div>');
+        $("jMain").onclick = () => { const b = $("jMain"); envoyer(topic, {m: "main", pid}); b.disabled = true; b.textContent = "Main levée"; setTimeout(() => { if (b.isConnected) { b.disabled = false; b.innerHTML = MAIN_SVG + "J'ai une question"; } }, 30000); }; }
       else if (m.m === "attente") bx('<div class="gros">Pause</div><div>L\'enseignant prépare la suite.</div>');
       else if (m.m === "mise") {
         if (m.pts[pid] == null) return; clearInterval(chrono);
@@ -1527,7 +1529,7 @@ function ecran(code){
     }
     dernier = cle;
     let mn = $("eMains"); if (!mn) { mn = document.createElement("button"); mn.id = "eMains"; mn.title = "Toucher quand c'est répondu"; document.body.appendChild(mn); mn.onclick = () => envoyer(topic, {m: "mainsRaz"}); }
-    mn.classList.toggle("cache", !v.mains || v.etat === "fin"); if (v.mains) mn.innerHTML = `<span>✋</span>${v.mains} question${v.mains > 1 ? "s" : ""}`;
+    mn.classList.toggle("cache", !v.mains || v.etat === "fin"); if (v.mains) mn.innerHTML = `<span>${MAIN_SVG}</span>${v.mains} question${v.mains > 1 ? "s" : ""}`;
     const b = $("bSon"); if (b) b.onclick = () => { sonOK = !sonOK; sonManuel = !sonOK; if (sonOK) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); ton(660, .2, .08); } b.classList.toggle("actif", sonOK); b.innerHTML = bSon().replace(/^<button[^>]*>|<\/button>$/g, ""); };
   }
   ecouter(topic, m => {

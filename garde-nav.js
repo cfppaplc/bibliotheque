@@ -218,9 +218,12 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   const $ = s => document.querySelector(s), clic = id => { const x = document.getElementById(id); if (x){ x.click(); return true; } return false; };
   let ici = BIB && HREF[Q.get("ouvrir")] ? Q.get("ouvrir") : PAGE, verrou = 0, rail = null;
 
-  /* ----- la page est-elle « coquille »? Bibliothèque : seulement pour un enseignant connecté (comme l'ancienne barre d'outils) ----- */
-  const actif = () => !BIB || document.body.matches(":is(.connecte,.pre-co):not(.eleve):not(.classe)");
-  function appliquer(){ const a = actif(); if (a !== H.classList.contains("mc")){ H.classList.toggle("mc", a); if (a) requestAnimationFrame(() => placer(true)); } }
+  /* ----- la page est-elle « coquille »? Oui partout. Bibliothèque (28 nov., lot B) : aussi pour les élèves (comptes de groupe), les visiteurs et le mode classe,
+     mais SANS les outils d'enseignant : html.mc-el = pas de rail, barre du haut simple (logo, recherche, Quoi de neuf, thème, compte). Styles : css/biblio-mc.css. ----- */
+  const prof = () => !BIB || document.body.matches(":is(.connecte,.pre-co):not(.eleve):not(.classe)");
+  const actif = () => true;
+  function appliquer(){ const el = !prof(); if (el !== H.classList.contains("mc-el")) H.classList.toggle("mc-el", el);
+    const a = actif(); if (a !== H.classList.contains("mc")){ H.classList.toggle("mc", a); if (a) requestAnimationFrame(() => placer(true)); } }
 
   /* ----- rail ----- */
   function construire(){
@@ -286,7 +289,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function initiales(){ const id = lire("dernierId") || ""; const p = id.split(/[.\-_ @]/).filter(Boolean); return p.length > 1 ? (p[0][0] + p[1][0]).toUpperCase() : (id.slice(0, 2) || "").toUpperCase(); }
   function barre(){
     const ar = (parent, nom) => `<img class="mc-logoCell" src="img/metier-plus-icone.svg" alt=""><span class="mc-ariane"><a href="./">Métier+</a><i>›</i>${parent ? `<a href="${HREF[parent]}">${NOM[parent]}</a><i>›</i>` : ""}<b>${nom}</b></span>`;
-    const neuf = BIB ? `<button type="button" class="mc-bb mc-neuf"><span class="pt" hidden></span>Quoi de neuf</button>` : `<a class="mc-bb mc-neuf" href="./?ouvrir=neuf">Quoi de neuf</a>`;
+    const neuf = BIB ? `<button type="button" class="mc-bb mc-neuf" aria-label="Quoi de neuf"><span class="pt" hidden></span>${svg("neuf")}<span class="mc-lbl">Quoi de neuf</span></button>` : `<a class="mc-bb mc-neuf" href="./?ouvrir=neuf">Quoi de neuf</a>`;
     const t = $("#topbar");
     if (BIB && t && !t.querySelector(".mc-ariane")){
       t.insertAdjacentHTML("afterbegin", ar("", "Bibliothèque"));

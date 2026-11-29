@@ -10,9 +10,9 @@
 /* ---------- 1. Couleurs (sur les fenêtres elles-mêmes) ---------- */
 :is(#accesBox:not(.gestion),#accesMenu,#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){
   --f-acc:#EB6A22; --f-acc-txt:#1d0f06; --f-acc-doux:rgba(235,106,34,.16); --f-lien:#ffad75;
-  --f-fond:#1e1915; --f-lueur:rgba(235,106,34,.13);
-  --f-carte:rgba(255,244,232,.055); --f-fort:rgba(255,244,232,.10); --f-bord:rgba(255,240,225,.10); --f-champ:rgba(0,0,0,.22);
-  --f-txt:#f5efe8; --f-doux:#bdb2a6; --f-faible:#8f847a; --f-vert:#5fd38d; --f-rouge:#ff7a6b;
+  --f-fond:#1a2438; --f-lueur:rgba(235,106,34,.13);
+  --f-carte:rgba(220,232,255,.055); --f-fort:rgba(220,232,255,.10); --f-bord:rgba(210,225,255,.10); --f-champ:rgba(0,0,0,.22);
+  --f-txt:#f1f4fa; --f-doux:#b0bccf; --f-faible:#8492aa; --f-vert:#5fd38d; --f-rouge:#ff7a6b;
   --f-ombre:0 30px 80px rgba(0,0,0,.5); --f-ombre-p:0 10px 28px rgba(0,0,0,.35);
   --f-police:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif; --f-ressort:cubic-bezier(.34,1.56,.64,1);
   /* anciennes variables lues par certains contenus */
@@ -20,10 +20,10 @@
 }
 body.clair :is(#accesBox:not(.gestion),#accesMenu,#bvOv>.bv-box,#bienOv>.bien-box,#qnOv>.qn-box,#qrOv>.qr-box,#panel:has(>.md-top)){
   --f-acc-doux:rgba(235,106,34,.12); --f-lien:#b4500f;
-  --f-fond:#fbf8f4; --f-lueur:rgba(235,106,34,.09);
-  --f-carte:#ffffff; --f-fort:#f3eee8; --f-bord:rgba(60,40,20,.11); --f-champ:#ffffff;
-  --f-txt:#1d1814; --f-doux:#5b5148; --f-faible:#7a6f65; --f-vert:#1f9d58; --f-rouge:#c93b2c;
-  --f-ombre:0 30px 70px rgba(70,45,20,.22); --f-ombre-p:0 8px 22px rgba(70,45,20,.12);
+  --f-fond:#f8f9fc; --f-lueur:rgba(235,106,34,.09);
+  --f-carte:#ffffff; --f-fort:#f3eee8; --f-bord:rgba(30,42,68,.11); --f-champ:#ffffff;
+  --f-txt:#141b2b; --f-doux:#46526a; --f-faible:#6c7790; --f-vert:#1f9d58; --f-rouge:#c93b2c;
+  --f-ombre:0 30px 70px rgba(30,42,68,.22); --f-ombre-p:0 8px 22px rgba(30,42,68,.12);
 }
 
 /* ---------- 2. Voiles et boîtes ---------- */

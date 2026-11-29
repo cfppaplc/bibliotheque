@@ -7,7 +7,7 @@
   if (/compat\.html/.test(location.pathname)) { try { new Function("async()=>{let a=null;return a?.b??1}"); } catch(e) { return; } }
   html.className += " ga-attente";
   var st = document.createElement("style");
-  st.textContent = "html.ga-attente body{visibility:hidden}#gaOv{position:fixed;inset:0;z-index:99999;background:#14110e;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'DM Sans','Segoe UI',Roboto,sans-serif;visibility:visible}#gaOv .bx{max-width:440px;background:#1e1915;border:1px solid rgba(255,240,225,.12);border-radius:28px;padding:26px;text-align:center}#gaOv img{height:30px}#gaOv h1{font-size:1.4rem;margin:16px 0 8px}#gaOv p{color:#bdb2a6;line-height:1.45}#gaOv a{display:inline-block;margin-top:10px;background:#EB6A22;color:#fff;text-decoration:none;font-weight:700;border-radius:26px;padding:15px 26px}";
+  st.textContent = "html.ga-attente body{visibility:hidden}#gaOv{position:fixed;inset:0;z-index:99999;background:#111827;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;font-family:'DM Sans','Segoe UI',Roboto,sans-serif;visibility:visible}#gaOv .bx{max-width:440px;background:#1a2438;border:1px solid rgba(210,225,255,.12);border-radius:28px;padding:26px;text-align:center}#gaOv img{height:30px}#gaOv h1{font-size:1.4rem;margin:16px 0 8px}#gaOv p{color:#b0bccf;line-height:1.45}#gaOv a{display:inline-block;margin-top:10px;background:#EB6A22;color:#fff;text-decoration:none;font-weight:700;border-radius:26px;padding:15px 26px}";
   document.head.appendChild(st);
   var fini = false;
   function fin(ok){

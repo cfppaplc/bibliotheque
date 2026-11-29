@@ -9,8 +9,8 @@ html.mc :is(#hero.mch,#filtres.mc-filtres,#rows.mcg){font-family:"DM Sans","Sego
 /* lueurs du fond : dessinées une fois, en haut de la page (pas de couche fixe) */
 html.mc #hero.mch{position:relative;z-index:1;display:block;min-height:0!important;margin:0;padding:112px 24px 0 0!important;background:none!important}
 html.mc #hero.mch::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--mc-g));right:0;top:0;height:760px;pointer-events:none;
-  background:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.14),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(120,80,50,.16),transparent 60%)}
-html.mc body.clair #hero.mch::before{background:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.11),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(200,170,140,.24),transparent 60%)}
+  background:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.12),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(30,42,68,.35),transparent 60%)}
+html.mc body.clair #hero.mch::before{background:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.11),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(150,170,210,.22),transparent 60%)}
 
 /* ---------- En-tête : bonjour + Préparer demain ---------- */
 html.mc .mch-tete{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
@@ -36,7 +36,7 @@ html.mc .mch-ved.sans-chif{grid-template-columns:200px minmax(0,1fr)}
 html.mc .mch-ved[hidden]{display:none}
 html.mc .mch-ved::after{content:"";position:absolute;right:-120px;top:-160px;width:460px;height:460px;border-radius:50%;background:radial-gradient(closest-side,rgba(235,106,34,.18),transparent);pointer-events:none}
 html.mc .mcv-couv{width:200px;aspect-ratio:1020/1320;border-radius:16px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.4);transform:rotate(-2deg);background:var(--mc-carte-fort)}
-html.mc body.clair .mcv-couv{box-shadow:0 22px 44px rgba(70,45,20,.22)}
+html.mc body.clair .mcv-couv{box-shadow:0 22px 44px rgba(30,42,68,.22)}
 html.mc .mcv-couv img{width:100%;height:100%;object-fit:cover;display:block}
 html.mc .mcv-txt{min-width:0;position:relative;z-index:1}
 html.mc .mcv-txt h2{font-size:34px;line-height:1.08;margin:10px 0;letter-spacing:-.015em;font-weight:700;color:var(--mc-txt)}
@@ -161,3 +161,68 @@ html.mc :is(body.leger,html.leger body) .mcg-livre{transition:none}
   html.mc .mcg-prog h2{font-size:18px}html.mc .mcg-prog h2 span{display:none}
   html.mc .mcg-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
 }
+
+/* ===== 28 nov. (lot B) : élèves (comptes de groupe), visiteurs et mode classe — html.mc.mc-el (garde-nav.js) =====
+   Même langage que la bibliothèque enseignant, SANS les outils d'enseignant : pas de rail, pas de barre du bas;
+   une seule barre du haut : logo Métier+ (étiquette ALPHA réglable) | Bibliothèque, recherche, Quoi de neuf, thème, compte. */
+/* sans la coquille (mpCoquille = "0") : les pièces de la nouvelle barre ne paraissent pas (avant : en-tête en double) */
+html:not(.mc) #topbar :is(.mc-ariane,.mc-logoCell,.mc-outils){display:none!important}
+#topbar .mc-neuf>svg{display:none}
+html.mc.mc-el{--mc-g:24px}
+html.mc.mc-el :is(#mpRail,#mcFondRail,#mcPlus,#mcVoile){display:none!important}
+html.mc.mc-el #topbar :is(.mc-ariane,.mc-logoCell){display:none!important}
+html.mc.mc-el #topbar>.logo{display:flex!important;align-items:center;gap:14px;flex:none;margin:0;padding:0;order:0}
+html.mc.mc-el #topbar .logo-pav img{height:30px}
+html.mc.mc-el #topbar .logo-t{font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;color:var(--mc-doux);border-left:1px solid var(--mc-bord);padding-left:14px;min-width:0;letter-spacing:0}
+/* visiteur et mode classe : pas de recherche; Quoi de neuf, thème et compte vont à droite */
+html.mc.mc-el body:is(.visiteur,.classe) #topbar .search{display:none!important}
+html.mc.mc-el body:is(.visiteur,.classe) #topbar .mc-outils{margin-left:auto}
+/* compte : visiteur = bouton « Se connecter » orange; élève = rond avec ses initiales (comme l'enseignant) */
+html.mc.mc-el body.visiteur #topbar .hbtns>#compteBtn{width:auto;padding:0 20px!important;display:inline-flex;gap:8px;align-items:center;border-radius:23px!important;font:700 15px "DM Sans","Segoe UI",system-ui,sans-serif;color:var(--mc-acc-txt)!important;background:var(--mc-acc)!important;box-shadow:none}
+html.mc.mc-el body.visiteur #topbar #compteBtn .lbl{display:inline!important}
+html.mc.mc-el body.visiteur #topbar #compteBtn svg{width:18px;height:18px}
+/* en-tête de la page */
+html.mc.mc-el #hero.mch h1{font-size:46px;line-height:1.05;letter-spacing:-.02em;margin:0}
+html.mc.mc-el .mch-act{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:24px}
+html.mc.mc-el .mch-act .mc-btn svg{width:20px;height:20px}
+html.mc.mc-el .mch-act .mc-btn.or:hover{background:#f07a36}
+html.mc.mc-el .mch-act .mch-lien{background:none;box-shadow:none;color:var(--mc-acc)!important;text-decoration:none;padding:0 10px}
+html.mc.mc-el .mch-act .mch-lien:hover{text-decoration:underline}
+html.mc.mc-el .mch-vis .mch-salut p{max-width:680px;line-height:1.45}
+html.mc.mc-el body.visiteur .mcv-act [data-mcv="liste"]{display:none}
+html.mc .mcg-prog.essai h2::before{background:#43a06a}
+/* visiteur : ce qu'on trouve une fois connecté */
+html.mc .mcg-vis{margin-top:44px}
+html.mc .mcg-vis h2::before{display:none}
+html.mc .mcg-visc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+html.mc .mcg-visc>.mc-carte{padding:24px 24px 26px;box-shadow:var(--mc-ombre-p)}
+html.mc .mcg-visc .ic{width:50px;height:50px;border-radius:17px;display:grid;place-items:center;background:var(--mc-acc-doux);color:var(--mc-acc);margin-bottom:14px}
+html.mc .mcg-visc .ic svg{width:24px;height:24px}
+html.mc .mcg-visc b{display:block;font-size:17px;margin-bottom:6px;color:var(--mc-txt)}
+html.mc .mcg-visc p{margin:0;color:var(--mc-doux);font-size:15px;line-height:1.45}
+html.mc .mcg-visn{margin:22px 2px 0;color:var(--mc-doux);font-size:15px}
+html.mc .mcg-visn b{color:var(--mc-txt)}
+/* tablette et cellulaire */
+@media (max-width:1100px){html.mc.mc-el #topbar .logo-t{display:none}}
+@media (max-width:900px){html.mc .mcg-visc{grid-template-columns:1fr}}
+@media (max-width:700px){
+  html.mc.mc-el{--mc-g:0px}
+  html.mc.mc-el body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
+  html.mc.mc-el body:not(.visiteur):not(.classe) #topbar>.logo{display:none!important}   /* avec la recherche : le logo carré, comme l'enseignant */
+  html.mc.mc-el body:not(.visiteur):not(.classe) #topbar .mc-logoCell{display:block!important}
+  html.mc.mc-el #topbar .logo-pav img{height:24px}
+  html.mc.mc-el #topbar>.logo{padding-left:6px}
+  html.mc.mc-el #topbar .mc-outils .mc-neuf{display:inline-flex!important;width:42px;height:42px;padding:0;justify-content:center;position:relative}
+  html.mc.mc-el #topbar .mc-neuf>svg{display:block}
+  html.mc.mc-el #topbar .mc-neuf .mc-lbl{display:none}
+  html.mc.mc-el #topbar .mc-neuf .pt{position:absolute;top:8px;right:9px}
+  html.mc.mc-el #topbar .hbtns>#themeBtn{display:grid!important;width:42px}
+  html.mc.mc-el #topbar .hbtns{gap:8px}
+  html.mc.mc-el #topbar .mc-outils{gap:8px}
+  html.mc.mc-el body.visiteur #topbar .hbtns>#compteBtn{width:42px;padding:0!important;justify-content:center;border-radius:50%!important}
+  html.mc.mc-el body.visiteur #topbar #compteBtn .lbl{display:none!important}
+  html.mc.mc-el #hero.mch h1{font-size:32px}
+  html.mc.mc-el .mch-act .mc-btn{height:46px;padding:0 18px;font-size:15px;flex:1 1 auto;justify-content:center}
+}
+/* pied de page : élève, visiteur et mode classe ne voient pas les liens des outils d'enseignant (Plans, Formatifs, Labo, Gestion d'atelier, Accueil de classe, Tableau blanc) */
+html.mc.mc-el .mp-pied li:has(>a:is([data-pied="plans"],[data-pied="activites"],[data-pied="outils"],[data-pied="labo"],[data-pied="accueil"],[data-pied="tableau"])){display:none}

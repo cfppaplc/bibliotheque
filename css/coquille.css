@@ -8,20 +8,20 @@
 /* ---------- 1. Fondations : couleurs ---------- */
 html.mc{
   --mc-acc:#EB6A22; --mc-acc-txt:#1d0f06; --mc-acc-doux:rgba(235,106,34,.16);
-  --mc-fond:#14110e; --mc-fond2:#1e1915; --mc-rail:#0c0a08; --mc-rail-ico:#a89c90;
-  --mc-carte:rgba(255,244,232,.055); --mc-carte-fort:rgba(255,244,232,.085); --mc-bord:rgba(255,240,225,.09);
-  --mc-txt:#f5efe8; --mc-doux:#bdb2a6; --mc-faible:#8f847a;
+  --mc-fond:#111827; --mc-fond2:#1a2438; --mc-rail:#0b1120; --mc-rail-ico:#9aa8c2;
+  --mc-carte:rgba(220,232,255,.055); --mc-carte-fort:rgba(220,232,255,.085); --mc-bord:rgba(210,225,255,.09);
+  --mc-txt:#f1f4fa; --mc-doux:#b0bccf; --mc-faible:#8492aa;
   --mc-ombre:0 20px 60px rgba(0,0,0,.35); --mc-ombre-p:0 10px 28px rgba(0,0,0,.35);
-  --mc-barre:rgba(26,22,19,.72); --mc-barre-pleine:rgba(26,22,19,.97);
+  --mc-barre:rgba(20,29,46,.72); --mc-barre-pleine:rgba(20,29,46,.97);
   --mc-r:28px; --mc-ressort:cubic-bezier(.34,1.56,.64,1); --mc-sortie:cubic-bezier(.16,1,.3,1);
   --mc-g:134px;   /* place du rail : 16 + 102 + 16 */
 }
 html.mc.clair,html.mc body.clair{
-  --mc-fond:#f1ece6; --mc-fond2:#f7f3ee; --mc-rail:#ffffff; --mc-rail-ico:#6f655c;
-  --mc-carte:rgba(255,255,255,.78); --mc-carte-fort:#ffffff; --mc-bord:rgba(60,40,20,.10);
-  --mc-txt:#1d1814; --mc-doux:#5b5148; --mc-faible:#7a6f65;
-  --mc-ombre:0 18px 50px rgba(70,45,20,.10); --mc-ombre-p:0 10px 26px rgba(70,45,20,.14);
-  --mc-barre:rgba(250,247,243,.72); --mc-barre-pleine:rgba(250,247,243,.97); --mc-acc-doux:rgba(235,106,34,.13);
+  --mc-fond:#f2f4f8; --mc-fond2:#f8f9fc; --mc-rail:#ffffff; --mc-rail-ico:#4d5a73;
+  --mc-carte:rgba(255,255,255,.78); --mc-carte-fort:#ffffff; --mc-bord:rgba(30,42,68,.10);
+  --mc-txt:#141b2b; --mc-doux:#46526a; --mc-faible:#6c7790;
+  --mc-ombre:0 18px 50px rgba(30,42,68,.10); --mc-ombre-p:0 10px 26px rgba(30,42,68,.14);
+  --mc-barre:rgba(249,250,253,.72); --mc-barre-pleine:rgba(249,250,253,.97); --mc-acc-doux:rgba(235,106,34,.13);
 }
 
 /* ---------- 2. Composants communs (pour les étapes suivantes) : carte, bouton, étiquette ---------- */

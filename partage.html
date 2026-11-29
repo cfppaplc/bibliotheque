@@ -2,24 +2,24 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — tableaux blancs partagés aux élèves par code QR (20 nov.).
      Page publique : la clé est dans le lien (#...) et n'est jamais envoyée au serveur. Aucune donnée d'élève. -->
 <html lang="fr" class="ec"><head><meta charset="utf-8">
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f1ece6">
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f2f4f8">
 <title>Métier+ — Tableau blanc</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/eleve-clair.css?v=1">
+<link rel="stylesheet" href="css/eleve-clair.css?v=4">
 <style>
 html,body{margin:0;font:500 16px/1.45 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
 /* 28 nov. : même langage clair que la bibliothèque (css/eleve-clair.css) */
 header{position:sticky;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:5;margin:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;padding:8px 18px 8px 9px;display:flex;align-items:center;gap:12px;
-  background:rgba(250,247,243,.82);color:#1d1814;border:1px solid rgba(60,40,20,.10);border-radius:30px;box-shadow:0 10px 26px rgba(70,45,20,.12);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  background:rgba(249,250,253,.82);color:#141b2b;border:1px solid rgba(30,42,68,.10);border-radius:30px;box-shadow:0 10px 26px rgba(30,42,68,.12);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 header img{width:40px;height:40px;border-radius:13px;display:block}
 header h1{font-size:17px;margin:0;font-weight:700}
-header small{display:block;color:#7a6f65;font-weight:500;font-size:13px}
+header small{display:block;color:#6c7790;font-weight:500;font-size:13px}
 main{max-width:1100px;margin:0 auto;padding:16px}
 html.ec .carte{padding:0;overflow:hidden;margin:0 0 18px}
 .carte img{display:block;width:100%;height:auto}
 .pied{display:flex;justify-content:space-between;align-items:center;padding:10px 10px 10px 18px;gap:10px}
 html.ec .btn{display:inline-flex;align-items:center;justify-content:center;padding:0 20px;font:700 15px inherit;cursor:pointer;min-height:48px;text-decoration:none;color:#1d0f06;background:#EB6A22;border-color:#EB6A22;box-shadow:0 8px 22px rgba(235,106,34,.24)}
-html.ec .btn.sec{background:#fff;color:#1d1814;border-color:rgba(60,40,20,.12);box-shadow:none}
+html.ec .btn.sec{background:#fff;color:#141b2b;border-color:rgba(30,42,68,.12);box-shadow:none}
 .msg{padding:22px;text-align:center;margin-top:20px}
 .haut{display:flex;justify-content:flex-end;gap:10px;margin-bottom:14px}
 @media print{header,.pied,.haut{display:none}body{background:#fff}.carte{box-shadow:none;break-inside:avoid;margin:0 0 10px}}
@@ -27,7 +27,7 @@ html.ec .btn.sec{background:#fff;color:#1d1814;border-color:rgba(60,40,20,.12);b
 </head><body class="ec-entre">
 <header><img src="img/metier-plus-icone.svg" alt=""><div><h1 id="titre">Tableau blanc</h1><small id="sous">Chargement…</small></div></header>
 <main id="m"></main>
-<script src="coffre.js?v=280"></script>
+<script src="coffre.js?v=282"></script>
 <script>
 (async function(){
   const m = document.getElementById("m"), q = new URLSearchParams(location.search), id = q.get("i"), cle = location.hash.slice(1);

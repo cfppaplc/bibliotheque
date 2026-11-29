@@ -4,20 +4,20 @@
    Ordinateur seulement (js/acces.js → ordinateur()). Une seule zone qui défile : la scène. */
 .acces-box.gestion{
   --ad-acc:#EB6A22; --ad-acc-txt:#1d0f06; --ad-acc-doux:rgba(235,106,34,.16);
-  --ad-fond:#14110e; --ad-fond2:#1e1915; --ad-rail:#0c0a08; --ad-rail-ico:#a89c90;
-  --ad-carte:rgba(255,244,232,.055); --ad-bord:rgba(255,240,225,.09); --ad-fort:rgba(255,244,232,.09);
-  --ad-txt:#f5efe8; --ad-doux:#bdb2a6; --ad-faible:#8f847a; --ad-ombre:0 20px 60px rgba(0,0,0,.35);
+  --ad-fond:#111827; --ad-fond2:#1a2438; --ad-rail:#0b1120; --ad-rail-ico:#9aa8c2;
+  --ad-carte:rgba(220,232,255,.055); --ad-bord:rgba(210,225,255,.09); --ad-fort:rgba(220,232,255,.09);
+  --ad-txt:#f1f4fa; --ad-doux:#b0bccf; --ad-faible:#8492aa; --ad-ombre:0 20px 60px rgba(0,0,0,.35);
   --ad-vert:#5fd38d; --ad-rouge:#ff7a6b; --ad-r:28px; --ad-b:54px;
   padding:0!important;overflow:hidden!important;color:var(--ad-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;
-  background:radial-gradient(900px 600px at 78% -10%,rgba(235,106,34,.13),transparent 60%),radial-gradient(800px 700px at 10% 110%,rgba(120,80,50,.22),transparent 60%),var(--ad-fond)!important;
+  background:radial-gradient(900px 600px at 78% -10%,rgba(235,106,34,.13),transparent 60%),radial-gradient(800px 700px at 10% 110%,rgba(30,42,68,.4),transparent 60%),var(--ad-fond)!important;
 }
 body.clair .acces-box.gestion{
-  --ad-fond:#f1ece6; --ad-fond2:#f7f3ee; --ad-rail:#ffffff; --ad-rail-ico:#6f655c;
-  --ad-carte:rgba(255,255,255,.78); --ad-bord:rgba(60,40,20,.09); --ad-fort:#ffffff;
-  --ad-txt:#1d1814; --ad-doux:#5b5148; --ad-faible:#7a6f65; --ad-ombre:0 18px 50px rgba(70,45,20,.10);
+  --ad-fond:#f2f4f8; --ad-fond2:#f8f9fc; --ad-rail:#ffffff; --ad-rail-ico:#4d5a73;
+  --ad-carte:rgba(255,255,255,.78); --ad-bord:rgba(30,42,68,.09); --ad-fort:#ffffff;
+  --ad-txt:#141b2b; --ad-doux:#46526a; --ad-faible:#6c7790; --ad-ombre:0 18px 50px rgba(30,42,68,.10);
   --ad-vert:#1f9d58; --ad-rouge:#d64535; --ad-acc-doux:rgba(235,106,34,.13);
   color:var(--ad-txt);
-  background:radial-gradient(900px 600px at 78% -10%,rgba(235,106,34,.10),transparent 60%),radial-gradient(800px 700px at 10% 110%,rgba(200,170,140,.25),transparent 60%),var(--ad-fond)!important;
+  background:radial-gradient(900px 600px at 78% -10%,rgba(235,106,34,.10),transparent 60%),radial-gradient(800px 700px at 10% 110%,rgba(150,170,210,.22),transparent 60%),var(--ad-fond)!important;
 }
 .acces-box.gestion .ad-i{width:22px;height:22px}
 .acces-box.gestion .ad-gz>svg{width:100%;height:auto;flex:1;min-height:0;overflow:visible;display:block;stroke:none}
@@ -214,11 +214,11 @@ body.clair .ad-fermer{background:rgba(255,255,255,.7)!important}
 
 /* ---------- 28 nov. (étape 2) : outils ouverts DANS le panneau, magasin, images ---------- */
 /* Outil d'une autre page : cadre posé sur la scène; le rail et la barre du haut restent */
-.ap-plein.ap-ici{inset:auto;z-index:45;border-radius:26px;overflow:hidden;background:#1e1915;border:1px solid rgba(255,240,225,.12);box-shadow:0 20px 60px rgba(0,0,0,.35);animation:adCascade .35s cubic-bezier(.2,.8,.2,1) both}
-.ap-plein.ap-ici .ap-plein-t{background:#1e1915;color:#f5efe8;min-height:58px;padding:8px 14px;border-bottom:1px solid rgba(255,240,225,.09);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+.ap-plein.ap-ici{inset:auto;z-index:45;border-radius:26px;overflow:hidden;background:#1a2438;border:1px solid rgba(210,225,255,.12);box-shadow:0 20px 60px rgba(0,0,0,.35);animation:adCascade .35s cubic-bezier(.2,.8,.2,1) both}
+.ap-plein.ap-ici .ap-plein-t{background:#1a2438;color:#f1f4fa;min-height:58px;padding:8px 14px;border-bottom:1px solid rgba(210,225,255,.09);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
 .ap-plein.ap-ici .ap-plein-t .abtn{height:42px;padding:0 18px;border-radius:21px;background:#EB6A22;color:#1d0f06;border:0;font:700 15px "DM Sans","Segoe UI",system-ui,sans-serif;cursor:pointer}
 .ap-plein.ap-ici .ap-plein-t b{font-size:16px;font-weight:600}
-body.clair .ap-plein.ap-ici,body.clair .ap-plein.ap-ici .ap-plein-t{background:#f7f3ee;color:#1d1814;border-color:rgba(60,40,20,.09)}
+body.clair .ap-plein.ap-ici,body.clair .ap-plein.ap-ici .ap-plein-t{background:#f8f9fc;color:#141b2b;border-color:rgba(30,42,68,.09)}
 /* Tiroir large (pièces à commander, raccords sortis) */
 .ad-tiroir.large{width:min(760px,calc(100vw - 160px))}
 .ad-tiroir.large .ap-grs{grid-template-columns:1fr 1fr}

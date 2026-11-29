@@ -1,8 +1,8 @@
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-sec-suivi.css (28 nov.)
    Panneau d'administration : Statistiques et Fluidité (js/admin-sec-suivi.js). Même allure que la vue d'ensemble du Magasin.
    Suit body.clair. Accent #EB6A22. */
-.acces-box.gestion{ --su-tni:#EB6A22; --su-ord:#6aa6f8; --su-cel:#4cc98a; --su-tab:#b48cf2; --su-aut:#a89c90; --su-vio:#a07ce8; --su-tur:#2fb8b0; --su-ora:#e8a23a; --su-brun:#8a5a3c }
-body.clair .acces-box.gestion{ --su-ord:#2f74d0; --su-cel:#1f9d58; --su-tab:#7b57d1; --su-aut:#7a6f65; --su-vio:#7b57d1; --su-tur:#12928b; --su-ora:#c47a12; --su-brun:#d9b49a }
+.acces-box.gestion{ --su-tni:#EB6A22; --su-ord:#6aa6f8; --su-cel:#4cc98a; --su-tab:#b48cf2; --su-aut:#9aa8c2; --su-vio:#a07ce8; --su-tur:#2fb8b0; --su-ora:#e8a23a; --su-brun:#8a5a3c }
+body.clair .acces-box.gestion{ --su-ord:#2f74d0; --su-cel:#1f9d58; --su-tab:#7b57d1; --su-aut:#6c7790; --su-vio:#7b57d1; --su-tur:#12928b; --su-ora:#c47a12; --su-brun:#d9b49a }
 /* l'ancien choix de période (js/acces.js) est remplacé par celui de la carte */
 .acces-box.gestion .acces-pane[data-pane=stats]>.acces-per{display:none}
 .su-vue{display:flex;flex-direction:column;gap:20px}
@@ -30,11 +30,11 @@ body.clair .acces-box.gestion{ --su-ord:#2f74d0; --su-cel:#1f9d58; --su-tab:#7b5
 .su-anime .su-barres .su-b{animation:suMonte .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.15s + var(--i) * 60ms)}
 
 /* --- bulle --- */
-.su-bulle{position:absolute;z-index:5;pointer-events:none;min-width:150px;max-width:280px;padding:10px 13px;border-radius:14px;background:#1f1a16;color:#f5efe8;border:1px solid rgba(255,240,225,.14);box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13.5px;line-height:1.45;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
+.su-bulle{position:absolute;z-index:5;pointer-events:none;min-width:150px;max-width:280px;padding:10px 13px;border-radius:14px;background:#1f1a16;color:#f1f4fa;border:1px solid rgba(210,225,255,.14);box-shadow:0 12px 32px rgba(0,0,0,.35);font-size:13.5px;line-height:1.45;opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s}
 .su-bulle.on{opacity:1;transform:none}
 .su-bulle b{display:block;font-size:14px;margin-bottom:2px}
 .su-bulle em{font-style:normal;color:#EB6A22}
-body.clair .su-bulle{background:#fff;color:#1d1814;border-color:rgba(60,40,20,.12);box-shadow:0 12px 32px rgba(70,45,20,.16)}
+body.clair .su-bulle{background:#fff;color:#141b2b;border-color:rgba(30,42,68,.12);box-shadow:0 12px 32px rgba(30,42,68,.16)}
 .su-li{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .su-li i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c)}
 
@@ -62,7 +62,7 @@ body.clair .su-bulle{background:#fff;color:#1d1814;border-color:rgba(60,40,20,.1
 /* --- livre le plus ouvert --- */
 .su-top .su-livre{display:flex;gap:18px;align-items:center;margin:22px 0 auto}
 .su-livre img,.su-couv{width:108px;aspect-ratio:1020/1320;border-radius:12px;object-fit:cover;flex:none;box-shadow:0 14px 30px rgba(0,0,0,.35);background:var(--ad-fort)}
-body.clair .su-livre img{box-shadow:0 12px 26px rgba(70,45,20,.2)}
+body.clair .su-livre img{box-shadow:0 12px 26px rgba(30,42,68,.2)}
 .su-couv{display:grid;place-items:center;color:var(--ad-acc)}
 .su-livre .t{display:block;font-size:16px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .su-lvn{display:flex;align-items:baseline;gap:8px;margin-top:8px}
@@ -167,6 +167,6 @@ body.clair .su-livre img{box-shadow:0 12px 26px rgba(70,45,20,.2)}
 }
 @media (prefers-reduced-motion:reduce){ .su-anime *{animation:none!important} }
 /* version claire : les pistes blanches disparaissaient sur les cartes blanches */
-body.clair .su-barres .su-piste,body.clair .su-rang .b,body.clair .su-part,body.clair .su-jauge .su-jfond{fill:rgba(60,40,20,.06);background:rgba(60,40,20,.07);stroke:rgba(60,40,20,.08)}
+body.clair .su-barres .su-piste,body.clair .su-rang .b,body.clair .su-part,body.clair .su-jauge .su-jfond{fill:rgba(30,42,68,.06);background:rgba(30,42,68,.07);stroke:rgba(30,42,68,.08)}
 body.clair .su-jauge .su-jfond{fill:none}
 body.clair .su-barres .su-piste{stroke:none}

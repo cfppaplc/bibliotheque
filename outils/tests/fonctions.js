@@ -121,8 +121,8 @@ test("Bibliothèque (coquille) : vedette ouvre son livre, filtre segmenté, rech
   vrai(!v.errs.length, v.errs.join(" | "));
 });
 
-/* 28 nov. (refonte, étape 4a) : Labo, Plans et Formatifs sous la coquille; ancienne présentation du Labo intacte; visionneuse de plan inchangée */
-test("Labo, Plans et Formatifs (coquille) : chiffres réels, onglets segmentés, cartes, visionneuse de plan inchangée", async b => {
+/* 28 nov. (refonte, étape 4a) : Labo, Plans et Formatifs sous la coquille; ancienne présentation du Labo intacte; visionneuse de plan complète (barre refaite à l’étape 4b) */
+test("Labo, Plans et Formatifs (coquille) : chiffres réels, onglets segmentés, cartes, visionneuse de plan complète", async b => {
   const conn = async p => { await p.goto(BASE + "index.html"); await attendre(300);
     await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; })); };
   const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
@@ -141,7 +141,9 @@ test("Labo, Plans et Formatifs (coquille) : chiffres réels, onglets segmentés,
   const pl = await p.evaluate(() => ({ d: +document.querySelector("#plEmpty .mcx-chif b").textContent, n: document.querySelectorAll("#plEmpty .pl-ex").length, fond: getComputedStyle(document.querySelector("#plEmpty .pn-card")).backgroundColor, vis: getComputedStyle(document.querySelector("#plEmpty .mcx-chifs")).display }));
   vrai(pl.d === pl.n && pl.n >= 5 && pl.vis === "flex" && !/rgba\(0, 0, 0, 0\)/.test(pl.fond), "Plans (coquille) : " + JSON.stringify(pl));
   await p.click('#plEmpty .pl-ex[data-ex="1"]'); await p.waitForFunction(() => document.getElementById("plEmpty").hidden && !document.getElementById("plWorld").hidden, null, { timeout: 15000 }); await attendre(400);
-  vrai(await p.evaluate(() => [...document.querySelectorAll("#planOv .pl-top .top-logo")].some(x => getComputedStyle(x).display !== "none") && getComputedStyle(document.querySelector("#planOv .pl-top")).borderRadius === "0px"), "La visionneuse de plan a changé de barre");
+  /* étape 4b (28 nov.) : la visionneuse prend la barre en pilule de la coquille (voulu); on vérifie qu'elle garde tous ses boutons */
+  vrai(await p.evaluate(() => ["plClose", "plBar", "plUndo", "plZo", "plFit", "plZi", "plFull", "plMoreBtn"].every(i => { const r = document.getElementById(i).getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth; })
+    && document.querySelectorAll("#plBar [data-tool]").length === 5), "La visionneuse de plan a perdu des boutons");
   /* Formatifs : chiffres réels, tuiles en grille (pas de rangée qui défile de côté) */
   await p.goto(BASE + "index.html?ouvrir=activites"); await p.waitForFunction(() => document.querySelectorAll("#actOv .mcx-chif").length === 3 && document.querySelector("#actOv .act-tuile"), null, { timeout: 15000 }); await attendre(600);
   const f = await p.evaluate(() => ({ n: +document.querySelector("#actOv .mcx-chif b").textContent, tot: window.__activites.length, grille: getComputedStyle(document.querySelector("#actOv .act-ligne")).display }));
@@ -154,6 +156,39 @@ test("Labo, Plans et Formatifs (coquille) : chiffres réels, onglets segmentés,
   const a = await v.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), ch: getComputedStyle(document.getElementById("lbChifs")).display, cv: getComputedStyle(document.querySelector("#lbQz .lb-cv")).display, n: getComputedStyle(document.querySelector("#lbQz .lbm-n")).display }));
   vrai(!a.mc && a.ch === "none" && a.cv !== "none" && a.n === "none", "Ancienne présentation du Labo abîmée : " + JSON.stringify(a));
   vrai(!v.errs.length, v.errs.join(" | "));
+});
+
+/* 28 nov. (refonte, étape 4b) : visionneuses projetées au TNI (plan ouvert, fiche d'un formatif) au style de la coquille, sans flou, gros boutons;
+   l'annotation au doigt fonctionne toujours; message « navigateur trop ancien » aux nouvelles couleurs */
+test("Visionneuses (coquille) : plan et formatif au nouveau style, annotation, vieux navigateur", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 }, hasTouch: true }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; });
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.goto(BASE + "index.html?ouvrir=plans"); await p.waitForFunction(() => document.querySelector('#plEmpty .pl-ex[data-ex="1"]') && document.documentElement.classList.contains("mc"), null, { timeout: 15000 }); await attendre(500);
+  await p.click('#plEmpty .pl-ex[data-ex="1"]'); await p.waitForFunction(() => document.getElementById("plEmpty").hidden && !document.getElementById("plWorld").hidden, null, { timeout: 15000 }); await attendre(600);
+  const st = await p.evaluate(() => { const cs = s => getComputedStyle(document.querySelector(s));
+    return { haut: cs("#planOv .pl-top").borderRadius, flouH: cs("#planOv .pl-top").backdropFilter, bas: cs("#plBar").borderRadius, flouB: cs("#plBar").backdropFilter,
+      actif: cs('#plBar [data-tool="pan"]').backgroundColor, h: document.querySelector('#plBar [data-tool="pen"]').getBoundingClientRect().height }; });
+  vrai(st.haut === "32px" && st.bas === "36px" && st.flouH === "none" && st.flouB === "none" && st.actif === "rgb(235, 106, 34)" && st.h >= 52, "Visionneuse de plan (style) : " + JSON.stringify(st));
+  const n = () => p.evaluate(() => document.querySelectorAll("#plInk g").length), n0 = await n();
+  await p.click('#plBar [data-tool="pen"]'); await attendre(200);
+  const r = await p.locator("#plStage").boundingBox(), y = r.y + r.height * 0.45;
+  await p.mouse.move(r.x + r.width * 0.4, y); await p.mouse.down(); for (let k = 1; k <= 10; k++) await p.mouse.move(r.x + r.width * (0.4 + k * 0.02), y + k * 4); await p.mouse.up(); await attendre(300);
+  vrai(await n() === n0 + 1, "L'annotation du plan ne fonctionne plus (" + (await n() - n0) + " trait)");
+  vrai(await p.evaluate(() => getComputedStyle(document.querySelector('#plBar [data-tool="pen"]')).backgroundColor) === "rgb(235, 106, 34)", "Le crayon actif n'est pas en orange");
+  await p.goto(BASE + "index.html?ouvrir=activites"); await p.waitForFunction(() => document.querySelector("#actOv .act-tuile"), null, { timeout: 15000 }); await attendre(500);
+  await p.click("#actOv .act-tuile"); await p.waitForFunction(() => document.querySelector("#modal.open.sur-act #mRead"), null, { timeout: 10000 }); await attendre(500);
+  const f = await p.evaluate(() => ({ coin: getComputedStyle(document.querySelector("#modal .panel")).borderTopLeftRadius, proj: getComputedStyle(document.getElementById("mRead")).backgroundColor, h: document.getElementById("mRead").getBoundingClientRect().height }));
+  vrai(f.coin === "28px" && f.proj === "rgb(235, 106, 34)" && f.h >= 52, "Fiche d'un formatif (style) : " + JSON.stringify(f));
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* vieux navigateur : on fait échouer le test de syntaxe moderne comme sur une vieille télé */
+  const v = await page(b, { viewport: { width: 1280, height: 720 } });
+  await v.context().addInitScript(() => { const F = window.Function; window.Function = function(){ if (/async|\?\./.test(String(arguments[arguments.length - 1]))) throw new SyntaxError("vieux"); return F.apply(this, arguments); }; });
+  await v.goto(BASE + "index.html"); await v.waitForSelector("#vieuxMsg", { timeout: 10000 }); await attendre(300);
+  const m = await v.evaluate(() => { const d = document.getElementById("vieuxMsg"), r = d.getBoundingClientRect(), bt = d.querySelector(".vn-btn");
+    return { vis: r.width > 300 && r.height > 300, fond: getComputedStyle(document.body).backgroundColor, coin: getComputedStyle(d).borderTopLeftRadius, bt: bt && getComputedStyle(bt).backgroundColor, btc: bt && getComputedStyle(bt).borderTopLeftRadius }; });
+  vrai(m.vis && m.fond === "rgb(17, 24, 39)" && m.coin === "28px" && m.bt === "rgb(235, 106, 34)" && m.btc === "30px", "Message « navigateur trop ancien » : " + JSON.stringify(m));
 });
 
 test("Accueil de classe : l'horloge avance et la page ne se réécrit pas sans cesse", async b => {
@@ -189,9 +224,9 @@ test("Accueil de classe : bascule cours → ménage + bilan selon l'heure; frise
     return { n: segs.length, pb }; });
   vrai(fr.n >= 5, "Frise presque vide (" + fr.n + " cases)"); vrai(!fr.pb.length, fr.pb.join(" | "));
   vrai(!p.errs.length, p.errs.join(" | "));
-  p = await ouvrir(11, 20);
-  vrai(await p.evaluate(() => document.documentElement.classList.contains("mn-plein")), "11 h 20 : le ménage ne s'affiche pas");
-  vrai(await vu(p, "#mnListe li") && await vu(p, "#mnBilan") && !(await vu(p, "#vCours")) && !(await vu(p, ".frise")), "11 h 20 : ménage + bilan attendus à la place du cours");
+  p = await ouvrir(11, 45);
+  vrai(await p.evaluate(() => document.documentElement.classList.contains("mn-plein")), "11 h 45 : le ménage ne s'affiche pas");
+  vrai(await vu(p, "#mnListe li") && await vu(p, "#mnBilan") && !(await vu(p, "#vCours")) && !(await vu(p, ".frise")), "11 h 45 : ménage + bilan attendus à la place du cours");
   vrai((await p.$$("#biListe li")).length > 0 && (await p.textContent("#biProch")).trim().length > 1, "Bilan vide");
   await p.click("#mnListe li .mn-c"); await attendre(300);
   vrai(/"2026-11-30\|/.test(await p.evaluate(() => localStorage.menageFait || "")), "La case cochée n'est pas gardée (menageFait)");
@@ -632,7 +667,7 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   await p.fill("#cCode", "MP-12345-K7Q9X2"); await p.keyboard.press("Enter"); await attendre(1200);
   vrai(/Essai/.test(await p.textContent("#tQui")) && !/12345/.test(await p.textContent("#tQui")), "Carte scannée : élève pas reconnu, ou le numéro est affiché en haut au lieu du prénom");
   vrai(/Bonjour Essai/.test(await p.textContent("#tQui")), "Carte scannée : le prénom ne vient pas de la carte (" + await p.textContent("#tQui") + ")");
-  await attendre(500); vrai(/Activer les notifications/.test(await p.textContent("#notifE")) && !!(await p.$("#notifE .cloche")), "Élève : la cloche « Activer les notifications » est absente");
+  await attendre(500); vrai(!!(await p.$("#notifE .cloche[aria-label=\"Activer les notifications\"]")) && !!(await p.$("#notifE #neOui2")), "Élève : la cloche « Activer les notifications » est absente");
   await p.fill("#fQ", "coude 90 abs 2"); await attendre(300);
   const res = await p.$$eval(".art .tx b", L => L.map(x => x.textContent));
   vrai(res.length >= 1 && /^Coude 90° ABS 2 po/.test(res[0]), "Recherche : " + res.join(" | "));
@@ -1083,6 +1118,14 @@ test("Magasin : la clé d'approbation arrive toute seule (coffre du compte, sino
     vrai(/Connecte-toi à Métier\+ sur cet appareil/.test(await q.textContent("#app")) && !!(await q.$('#app a[href="./"]')) && !(await local(q)), "(c) message de connexion absent : " + (await q.textContent("#app")).slice(0, 160)); await ctx.close(); }
   vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
+test("Accueil de classe : le ménage est toujours à la fin de la période (une seule zone, dernière activité)", async b => {   /* 28 nov. */
+  const ctx = await b.newContext({ serviceWorkers: "block" }); await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); });
+  const p = await ctx.newPage(); await p.goto(BASE + "accueil.html"); await attendre(1500);
+  const z = await p.evaluate(() => { const m = window.menageReglages ? window.menageReglages() : { mot: "atelier" }; const w = (m && m.mot) || "atelier";
+    return window.zoneMenage([{ label: "Travail en " + w, start: 0, end: 60 }, { label: "Pause", start: 60, end: 70, pause: true }, { label: "Bilan", start: 70, end: 100 }]); });
+  vrai(z.length === 1 && z[0].i === 2 && z[0].end === 100, "Ménage pas à la fin : " + JSON.stringify(z));
+  await ctx.close();
+});
 test("Déconnexion (Loi 25) : le registre et les coffres sont retirés de l'appareil, sauf ce qui n'est pas encore envoyé", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ serviceWorkers: "block" }); const p = await ctx.newPage(); await p.goto(BASE + "confidentialite.html"); await attendre(400);
   if (!(await p.evaluate(() => !!window.COFFRE))) await p.addScriptTag({ url: "coffre.js?v=272" });
@@ -1448,10 +1491,10 @@ test("Fenêtres (lot A) : connexion, menu, aide, bienvenue, Quoi de neuf, préf�
     return { fond: c.getPropertyValue("--f-fond").trim() || (c.getPropertyValue("--f").trim()), rayon: parseFloat(c.borderTopLeftRadius) }; }, sel);
   const verifier = async (nom, sel, ouvrir) => { for (const c of [false, true]) { await fermer(); await theme(c); await p.evaluate(ouvrir); await attendre(400);
     const s = await style(sel); vrai(s, nom + " : fenêtre absente (" + (c ? "clair" : "foncé") + ")");
-    vrai(s.fond === (c ? "#fbf8f4" : "#1e1915"), nom + " : couleurs du nouveau style absentes en " + (c ? "clair" : "foncé") + " (" + s.fond + ")");
+    vrai(s.fond === (c ? "#f8f9fc" : "#1a2438"), nom + " : couleurs du nouveau style absentes en " + (c ? "clair" : "foncé") + " (" + s.fond + ")");
     vrai(s.rayon >= 24, nom + " : coins de " + s.rayon + " px"); } };
   await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 }).catch(() => {}); await attendre(800);
-  vrai(await p.evaluate(() => !document.documentElement.classList.contains("mc")), "Visiteur : la coquille ne devrait pas être active");
+  vrai(await p.evaluate(() => document.documentElement.classList.contains("mc-el") && !document.getElementById("mpRail").offsetWidth), "Visiteur : coquille sans outils d'enseignant attendue (28 nov., lot B)");
   await verifier("Connexion (sans coquille)", "#accesBox", () => ACCES.dlgConnexion());
   vrai(await p.evaluate(() => parseFloat(getComputedStyle(document.getElementById("acOui")).minHeight) >= 50), "Connexion : bouton trop petit pour le TNI");
   await verifier("Signaler (visiteur)", ".sg-b", () => mpSignaler());
@@ -1477,6 +1520,45 @@ test("Fenêtres (lot A) : connexion, menu, aide, bienvenue, Quoi de neuf, préf�
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
+/* 28 nov. (lot B) : bibliothèque côté élève (compte de groupe), visiteur et mode classe : nouveau style, UN seul en-tête (avant : « Métier+ › Bibliothèque » + l'ancien logo), aucun outil d'enseignant */
+test("Bibliothèque élève et visiteur (lot B) : un seul en-tête, nouveau style, filtres et cadenas, aucun outil d'enseignant", async b => {
+  const vu = sel => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden"; })()`;
+  const etat = p => p.evaluate(`({ mc: document.documentElement.classList.contains("mc"), el: document.documentElement.classList.contains("mc-el"),
+    logo: ${vu("#topbar>.logo")}, ariane: ${vu("#topbar .mc-ariane")}, carre: ${vu("#topbar .mc-logoCell")}, rail: ${vu("#mpRail")}, tabbar: ${vu("#tabbar")}, cherche: ${vu("#topbar .search")}, neuf: ${vu("#topbar .mc-neuf")},
+    h1: (document.querySelector("#hero.mch h1") || {}).textContent || "", seg: document.querySelectorAll("#filtres .mc-seg [data-seg]").length, cartes: document.querySelectorAll("#rows .mcg-livre").length,
+    vieux: !!document.querySelector("#rows .row, #hero .hero-stack, .fchip"),
+    outils: ["#planBtn", "#actBtn", "#simBtn", "#accueilBtn", "#wbBtn", ".mp-nav-tete", '[data-hp="preparer"]', '.mp-pied [data-pied="plans"]', '.mp-pied [data-pied="accueil"]'].filter(s => { const e = document.querySelector(s); return e && e.getClientRects().length > 0; }),
+    cadenas: [...document.querySelectorAll("#rows .mcg-cv")].every(c => !!c.querySelector(".cadenas") === ACCES.verrouille(c.dataset.f)) })`);
+  /* élève : compte de groupe, TNI puis cellulaire */
+  for (const [w, h] of [[1280, 720], [390, 844]]) {
+    const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500 }, "2608egi1");
+    await p.goto(BASE + "index.html"); await attendre(400);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "2608egi1", priv: null }, "session"); t.oncomplete = ok; }; }));
+    await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.eleve && document.querySelectorAll("#rows .mcg-livre").length > 5, null, { timeout: 15000 }); await attendre(1000);
+    const e = await etat(p), tel = w < 500;
+    vrai(e.mc && e.el && !e.rail && !e.tabbar && !e.ariane && (tel ? e.carre && !e.logo : e.logo && !e.carre) && e.cherche && e.neuf, "Élève " + w + " px : en-tête (un seul, sans rail ni barre du bas) " + JSON.stringify(e));
+    vrai(/^Bonjour, 2608egi1 !$/.test(e.h1) && e.seg >= 3 && e.cartes > 5 && !e.vieux && e.cadenas, "Élève " + w + " px : bonjour, filtres, cartes ou cadenas " + JSON.stringify(e));
+    vrai(!e.outils.length, "Élève " + w + " px : outils d'enseignant visibles : " + e.outils.join(", "));
+    if (!tel) { /* Ma liste depuis la vedette, puis filtre « Ma liste »; thème clair */
+      await p.click('#mcVed [data-mcv="liste"]'); await attendre(500);
+      vrai(!!(await p.$('#filtres [data-seg="fav"]')), "Élève : « Ma liste » absente des filtres après l'ajout");
+      const T = {}; for (let i = 0; i < 2; i++) { await p.click("#themeBtn"); await attendre(300);   /* couleurs lues, pas écrites ici (la teinte peut changer) */
+        const [c, f] = await p.evaluate(() => [document.body.classList.contains("clair"), getComputedStyle(document.body).getPropertyValue("--mc-fond").trim()]); T[c] = f; }
+      vrai(T.true && T.false && T.true !== T.false, "Élève : la version claire / foncée ne suit pas " + JSON.stringify(T)); }
+    vrai(!p.errs.length, p.errs.join(" | "));
+  }
+  /* visiteur (pas connecté) : présentation, essai gratuit en premier, pas de recherche ni de cadenas (décision du 8 nov.) */
+  const v = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
+  await v.goto(BASE + "index.html"); await v.waitForFunction(() => document.querySelectorAll("#rows .mcg-livre").length > 5, null, { timeout: 15000 }); await attendre(800);
+  const e = await etat(v);
+  vrai(e.mc && e.el && e.logo && !e.ariane && !e.rail && !e.cherche && /Enseigner/.test(e.h1) && !e.vieux && !e.outils.length, "Visiteur : " + JSON.stringify(e));
+  vrai(await v.evaluate(() => !!document.querySelector('#hero [data-hp="co"]') && !!document.querySelector(".mcg-prog.essai .mcg-livre") && !!document.querySelector(".mcg-vis")), "Visiteur : Se connecter, essai gratuit ou « Et aussi » absents");
+  /* mode classe d'un enseignant : même présentation sans outils */
+  await v.evaluate(() => document.body.classList.add("classe")); await attendre(300);
+  vrai(await v.evaluate(() => document.documentElement.classList.contains("mc-el")), "Mode classe : la présentation sans outils ne s'applique pas");
+  vrai(!v.errs.length, v.errs.join(" | "));
+});
+
 test("Pages élèves (version claire, 28 nov.) : Mon accès est clair; magasin élève, prof et comptoir, facture, récupérer et partage chargent eleve-clair.css", async b => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" }), errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\//, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
@@ -1486,7 +1568,7 @@ test("Pages élèves (version claire, 28 nov.) : Mon accès est clair; magasin �
     return { ec: document.documentElement.classList.contains("ec") && [...document.styleSheets].some(s => /eleve-clair\.css/.test(s.href || "")),
       fond: lum(getComputedStyle(document.body).backgroundColor), txt: lum(getComputedStyle(document.body).color), theme: (document.querySelector('meta[name="theme-color"]') || {}).content }; });
   await p.goto(BASE + "carte.html#c=MP-12345-K7Q9X2&g=2608PLCA1&p=Lucas"); await attendre(700);
-  let r = await clair(); vrai(r.ec && r.fond > 200 && r.txt < 80 && r.theme === "#f1ece6", "Mon accès n'est pas clair " + JSON.stringify(r));
+  let r = await clair(); vrai(r.ec && r.fond > 200 && r.txt < 80 && r.theme === "#f2f4f8", "Mon accès n'est pas clair " + JSON.stringify(r));
   vrai(await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#vue .carte")), b = getComputedStyle(document.querySelector("#bBoutons .btn"));
     return parseFloat(c.borderTopLeftRadius) >= 24 && parseFloat(b.borderTopLeftRadius) >= 20 && /235, 106, 34/.test(b.backgroundColor); }), "Mon accès : carte ou boutons pas dans le nouveau style (arrondis, pastille orange)");
   vrai(await p.evaluate(() => !!document.querySelector("#vQr svg") && !!document.querySelector("#bFac") && !!document.querySelector("#oublier") && !!document.querySelector("#aide #inst")), "Mon accès : une fonction a disparu (QR, facture, oublier, installer)");
@@ -1517,6 +1599,25 @@ test("Pages autonomes (28 nov.) : nouveau style pages-mc.css, s'ouvrent sans err
       vrai(!errs.length, u + " : " + errs.join(" | "));
     }
     await ctx.close();
+  }
+});
+
+/* 28 nov. (refonte, les jeux) : chaque écran des jeux charge le nouveau style (css/jeux-mc.css sous html.jx) sans erreur; joueur clair, écran projeté foncé */
+test("Jeux (refonte) : enseignant, projeté, joueur, simulateur élève et Loup-Garou chargent jeux-mc.css sans erreur", async b => {
+  const L = [["quiz.html", 1280, 720], ["quiz.html?ecran=123456", 1280, 720, "#ecr", "rgb(17, 24, 39)"], ["quiz.html?j=123456", 390, 844, "#joueur", "rgb(242, 244, 248)"],
+    ["simulateur.html?ecran=123456", 1280, 720, "#ecr", "rgb(17, 24, 39)"], ["simulateur.html?panneau=123456", 390, 844, "#pann", "rgb(242, 244, 248)"], ["simulateur.html", 390, 844],
+    ["loup-garou.html", 1280, 720], ["loup-garou.html?lg=123456", 390, 844]];
+  for (const [u, w, h, sel, fond] of L) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block" }), errs = [];
+    await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; });
+    await ctx.route(/supabase\.co\/rest/, r => r.fulfill({ status: 204, body: "" }));
+    const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
+    await p.goto(BASE + u, { waitUntil: "load" }); await attendre(1800);
+    const r = await p.evaluate(sel => ({ jx: document.documentElement.classList.contains("jx"), css: [...document.styleSheets].some(s => /jeux-mc\.css/.test(s.href || "") && s.cssRules.length > 100),
+      police: /DM Sans/.test(getComputedStyle(document.body).fontFamily), fond: sel && document.querySelector(sel) ? getComputedStyle(document.querySelector(sel)).backgroundImage + getComputedStyle(document.querySelector(sel)).backgroundColor : "" }), sel);
+    vrai(r.jx && r.css && r.police, u + " : nouveau style absent " + JSON.stringify(r));
+    if (fond) vrai(r.fond.includes(fond), u + " : fond attendu " + fond + ", obtenu " + r.fond);
+    vrai(!errs.length, u + " : " + errs.join(" | ")); await ctx.close();
   }
 });
 

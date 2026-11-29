@@ -8,14 +8,18 @@
   var h = document.documentElement;
   h.className += " vieux-nav";
   var st = document.createElement("style");
+  /* 28 nov. (refonte) : mêmes couleurs que la nouvelle coquille, écrites en dur (pas de variables CSS : vieux navigateurs) */
+  var POL = '"DM Sans","Segoe UI",Roboto,Arial,sans-serif';
   st.textContent = "html.vieux-nav body>*:not(#vieuxMsg){display:none!important}"
-    + "html.vieux-nav,html.vieux-nav body{visibility:visible!important;background:#141414!important;margin:0;height:100%}"
-    + "#vieuxMsg{font-family:Arial,sans-serif;color:#eee;max-width:900px;margin:0 auto;padding:9vh 40px;line-height:1.45}"
+    + "html.vieux-nav,html.vieux-nav body{visibility:visible!important;background:#111827!important;margin:0;height:100%}"
+    + "#vieuxMsg{font-family:" + POL + ";color:#f1f4fa;max-width:900px;margin:5vh auto;padding:40px 52px;line-height:1.45;background:#1a2438;border:1px solid #26324a;border-radius:28px;-webkit-box-sizing:border-box;box-sizing:border-box}"
     + "#vieuxMsg img{height:46px;display:block;margin-bottom:34px}"
-    + "#vieuxMsg h1{font-size:42px;margin:0 0 18px;color:#fff}"
-    + "#vieuxMsg p{font-size:24px;margin:0 0 16px;color:#c9c9cf}"
-    + "#vieuxMsg ul{font-size:24px;margin:10px 0 26px;padding-left:30px;color:#c9c9cf}#vieuxMsg li{margin-bottom:10px}"
-    + "#vieuxMsg b{color:#fff}#vieuxMsg small{display:block;font-size:16px;color:#7d7d85;margin-top:30px}";
+    + "#vieuxMsg h1{font-size:42px;margin:0 0 18px;color:#f1f4fa;letter-spacing:-.5px}"
+    + "#vieuxMsg p{font-size:24px;margin:0 0 16px;color:#b0bccf}"
+    + "#vieuxMsg ul{font-size:24px;margin:10px 0 26px;padding-left:30px;color:#b0bccf}#vieuxMsg li{margin-bottom:10px}"
+    + "#vieuxMsg b{color:#f1f4fa}#vieuxMsg small{display:block;font-size:16px;color:#8492aa;margin-top:30px}"
+    + "#vieuxMsg .vn-btn{display:inline-block;margin:8px 0 0;padding:0 34px;height:60px;line-height:60px;border:0;border-radius:30px;background:#EB6A22;color:#1d0f06;font-family:" + POL + ";font-size:22px;font-weight:bold;cursor:pointer}"
+    + "@media (max-width:700px){#vieuxMsg{margin:0;border-radius:0;border:0;padding:32px 24px}#vieuxMsg h1{font-size:30px}#vieuxMsg p,#vieuxMsg ul{font-size:19px}}";
   (document.head || h).appendChild(st);
   function montrer(){
     if (document.getElementById("vieuxMsg") || !document.body) return;
@@ -30,6 +34,7 @@
       + '<li>ouvre Métier+ dans <b>Chrome</b>, <b>Edge</b>, <b>Firefox</b> ou <b>Safari</b> à jour, ou</li>'
       + '<li>utilise une clé TV récente (par exemple Chromecast avec Google TV).</li></ul>'
       + '<p>Adresse : <b>metierplus.app</b></p>'
+      + '<button type="button" class="vn-btn" onclick="location.reload()">Réessayer</button>'
       + '<small>Navigateur détecté : ' + (m ? "Chrome " + m[1] : "inconnu") + '. Les téléviseurs et tableaux interactifs de plus de 5 ans ont souvent un navigateur intégré qui ne se met plus à jour.</small>';
     document.body.appendChild(d);
   }

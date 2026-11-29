@@ -13,10 +13,10 @@
 body{margin:0;padding:0 0 40px;font-size:20px;line-height:1.4}
 .pm-corps{max-width:1100px;margin:0 auto;padding:30px 24px 0}
 h1{font-size:36px;margin:6px 0 6px;letter-spacing:-.02em}
-p{color:#bdb2a6;color:var(--mc-doux);margin:0 0 20px}
-#ua{font-size:16px;color:#f0a070;color:var(--mc-acc);word-break:break-all;margin-bottom:18px;padding:14px 18px;border-radius:18px;background:rgba(255,244,232,.055);background:var(--mc-carte);border:1px solid rgba(255,240,225,.09);border:1px solid var(--mc-bord)}
-.tab{border-radius:24px;padding:6px 18px;background:rgba(255,244,232,.055);background:var(--mc-carte);border:1px solid rgba(255,240,225,.09);border:1px solid var(--mc-bord)}
-table{border-collapse:collapse;width:100%}td{padding:9px 6px;border-bottom:1px solid rgba(255,240,225,.09);border-bottom:1px solid var(--mc-bord)}
+p{color:#b0bccf;color:var(--mc-doux);margin:0 0 20px}
+#ua{font-size:16px;color:#f0a070;color:var(--mc-acc);word-break:break-all;margin-bottom:18px;padding:14px 18px;border-radius:18px;background:rgba(220,232,255,.055);background:var(--mc-carte);border:1px solid rgba(210,225,255,.09);border:1px solid var(--mc-bord)}
+.tab{border-radius:24px;padding:6px 18px;background:rgba(220,232,255,.055);background:var(--mc-carte);border:1px solid rgba(210,225,255,.09);border:1px solid var(--mc-bord)}
+table{border-collapse:collapse;width:100%}td{padding:9px 6px;border-bottom:1px solid rgba(210,225,255,.09);border-bottom:1px solid var(--mc-bord)}
 tr:last-child td{border-bottom:0}
 .ok{color:#5fd38d;color:var(--mc-ok);font-weight:bold}.non{color:#ff7a6b;color:var(--mc-mal);font-weight:bold}
 #res{font-size:28px;font-weight:700;margin:18px 0}
@@ -65,5 +65,5 @@ var n = 0; T.forEach(function(x){ if (!x[1]) n++; });
 document.getElementById("res").innerHTML = (m ? "Moteur : Chrome " + m[1] + " · " : "") + (n ? '<span class="non">' + n + " élément(s) manquant(s)</span>" : '<span class="ok">Tout est pris en charge</span>');
 document.getElementById("t").innerHTML = T.map(function(x){ return "<tr><td>" + x[0] + "</td><td class=\"" + (x[1] ? "ok\">Oui" : "non\">Non") + "</td></tr>"; }).join("");
 </script>
-<script src="plein-ecran.js?v=280"></script>
+<script src="plein-ecran.js?v=282"></script>
 </body></html>

@@ -7,7 +7,7 @@
 <title>Magasin · Métier+</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f1ece6">
+<meta name="theme-color" content="#f2f4f8">
 <script>/* 25 nov. : « Sur l'écran d'accueil » : bon écran, bonne icône et bon nom selon le mode. Un seul lien manifest, écrit ici
    (un manifest par défaut chargé avant faisait proposer « Métier+ » par l'iPhone). */
 { const m = new URLSearchParams(location.search), mo = m.get("mode"),
@@ -16,7 +16,7 @@
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
   document.title = v[2]; }</script>
-<script src="vieux-navigateur.js?v=280"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=280"></script>
+<script src="vieux-navigateur.js?v=282"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=282"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
 :root{--fond:#F4F1EC;--carte:#fff;--carte2:#F8F6F2;--txt:#1E2A44;--doux:#6b7280;--ligne:#E5DAC6;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
@@ -303,7 +303,7 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
 </style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=1">
+<link rel="stylesheet" href="css/eleve-clair.css?v=4">
 <link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
 </head>
 <body>
@@ -684,8 +684,8 @@ async function aboEleve(id){ const sub = await pushSub(); if (await rpc("panier_
   const E2 = LS.get("magEnvois", []); const x = E2.find(y => y.id === id); if (x) x.abo = 1; LS.set("magEnvois", E2); return true; }
 function notifEleve(){ const z = $("#notifE"); if (!z) return; if (!("PushManager" in window) || !("Notification" in window)) { z.innerHTML = ""; return; }   /* 26 nov. (Jeremy) : aussi sur les iPad (2 élèves par iPad, pas grave) */
   const on = LS.get("magNotifE", false) && Notification.permission === "granted";
-  z.innerHTML = on ? `<span class="cloche on" role="img" aria-label="Notifications activées">${CLOCHE}</span><button class="lien" id="neNon">Désactiver les notifications</button>`
-    : `<button class="cloche" id="neOui" aria-label="Activer les notifications">${CLOCHE}</button><button class="lien" id="neOui2">Activer les notifications</button>`;
+  z.innerHTML = on ? `<span class="cloche on" role="img" aria-label="Notifications activées">${CLOCHE}</span><span class="nt"><b>Notifications activées</b><small>Tu seras averti sur ce cellulaire.</small></span><button class="lien nt-off" id="neNon">Désactiver</button>`
+    : `<button class="cloche" id="neOui" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Sois averti quand ta commande est prête.</small></span><button class="lien nt-on" id="neOui2">Activer</button>`;
   const oui = async () => { try { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
       if (ios) { toast("Sur iPhone : ajoute d'abord « Mon accès » à ton écran d'accueil, puis ouvre le magasin à partir de là."); return; }
       if (await Notification.requestPermission() !== "granted") throw new Error("refus");   /* iPhone : au toucher, avant toute attente */
@@ -722,7 +722,10 @@ const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · vien
     PANIER = {}; x.items.forEach(i => { if (CAT.find(a => a.id === i.id)) PANIER[i.id] = (PANIER[i.id] || 0) + (+i.q || 1); }); sauverPanier(); LS.set("magEdit", ""); LS.set("magCorrige", { id:x.id, motif:(st && st.motif) || "" }); panier(); });
   z.querySelectorAll("[data-ann]").forEach(b => b.onclick = async () => { if (!confirm("Annuler ce panier ? Ton enseignant ne le verra plus.")) return; b.disabled = true;
     try { if (await rpc("panier_annuler", { p_id:b.dataset.ann, p_code:MOI.code, p_cle:MOI.cle || "" }) !== true) throw new Error("déjà traité par ton enseignant");
-      LS.set("magEnvois", LS.get("magEnvois", []).filter(y => y.id !== b.dataset.ann)); if (LS.get("magEdit", "") === b.dataset.ann) LS.set("magEdit", ""); toast("Panier annulé."); suivi(); }
+      LS.set("magEnvois", LS.get("magEnvois", []).filter(y => y.id !== b.dataset.ann)); if (LS.get("magEdit", "") === b.dataset.ann) LS.set("magEdit", "");
+      /* 28 nov. (Jeremy : « une animation quand on modifie, mais pas quand on annule ») : la carte se replie, puis le message avec le crochet */
+      const c = b.closest(".suivi"); if (c && c.animate) { const h = c.offsetHeight; await c.animate([{ opacity:1, transform:"none", height:h + "px" }, { opacity:0, transform:"scale(.96)", height:h + "px", offset:.45 }, { opacity:0, transform:"scale(.96)", height:"0px", marginTop:"0px", marginBottom:"0px", paddingTop:"0px", paddingBottom:"0px" }], { duration:420, easing:"cubic-bezier(.16,1,.3,1)", fill:"forwards" }).finished.catch(() => {}); }
+      toast("Panier annulé.", true); suivi(); }
     catch(e){ toast("Annulation impossible : " + e.message); b.disabled = false; } });
   /* changement d'état pendant que la page est ouverte : son + vibration + message */
   const avant = LS.get("magEtats", {}); S.forEach((st, k) => { if (!st) return; const id = E[k].id; if (avant[id] && avant[id] !== st.etat && (st.etat === "approuve" || st.etat === "refuse" || (st.etat === "remis" && st.lieu))) { bip(); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} toast(st.etat === "remis" ? (st.lieu === "comptoir" ? "Commande prête : va la chercher au comptoir." : "Commande prête : boîte " + st.lieu + " sur l'étagère.") : st.etat === "approuve" ? "Accepté : viens chercher ta commande au comptoir." : "Ton panier est refusé."); } avant[id] = st.etat; }); LS.set("magEtats", avant);
@@ -774,7 +777,7 @@ async function dessinerProf(force){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=280")).then(() => charge("js/registre-auto.js?v=3")); }
+    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=282")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
   L = L || []; await nommer(L);   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
   PRENOMS_CMD = Object.fromEntries(L.map(p => [p.id, p.prenom || ""]));
@@ -800,7 +803,7 @@ async function dessinerProf(force){
   const avis = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, perm = avis ? Notification.permission : "non";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Commandes")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
-    <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><button class="lien" id="avNon">Désactiver les notifications</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
+    <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
     <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a></div>
     <div id="absZ"></div>
@@ -925,7 +928,7 @@ async function prenomsComptoir0(L){
   let n = 0, rate = 0;
   for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; n++; if (!t) rate++; }
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
-async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=280"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
+async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=282"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
   for (const a of L) { if (!a.data) continue; try { const o = JSON.parse(await ouvrirEnv(a.data, S.priv)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p || "j", heure:o.h || "" }); } catch(e){ a.genre = ""; a.motif = 0; a.illisible = true; } } }
@@ -939,7 +942,7 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   if (PRD && Date.now() - PRD_T < 3e5 && (recent || C.every(c => PRD[c]))) return PRD;
   const N = {}, ajoute = (el, D) => { D = D || N; for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { D[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=280"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=282"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const r = await COFFRE.recevoir("passeport"), M = {}; ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el, M); PRD_CF = M; } catch(e){} }
   for (const c in PRD_CF) if (!N[c]) N[c] = PRD_CF[c];
   PRD = N; PRD_T = Date.now();
@@ -1031,7 +1034,7 @@ async function aCommander(){
 /* 26 nov. (Jeremy : « activer les notifications : crée une icône, une cloche, à la place ») */
 const CLOCHE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
 /* 26 nov. (Jeremy : « après les notifications activées, ça pourrait être écrit Désactiver les notifications ») */
-function comptoirActif(z){ z.innerHTML = `<span class="cloche on" title="Notifications activées" role="img" aria-label="Notifications activées">${CLOCHE}</span><button class="lien" id="acNon">Désactiver les notifications</button>`;
+function comptoirActif(z){ z.innerHTML = `<span class="cloche on" title="Notifications activées" role="img" aria-label="Notifications activées">${CLOCHE}</span><span class="nt"><b>Notifications activées</b><small>Nouvelles commandes sur cet iPad.</small></span><button class="lien nt-off" id="acNon">Désactiver</button>`;
   $("#acNon").onclick = async () => { try { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (sub) await rpcM("magasin_abonner", { p_abonnement:sub.toJSON(), p_oui:false }); } catch(e){}
     LS.set("magComptoirAbo", false); z.remove(); avisComptoir(); toast("Notifications désactivées sur cette tablette."); }; }
 /* avis du comptoir : notification de l'ordinateur ou de la tablette (page ouverte), son et titre qui clignote */

@@ -146,6 +146,7 @@ const VIS_OUTILS = [["Plans techniques", "Des dossiers de plans complets, à met
   ["Labo", "Quiz et simulations joués avec les cellulaires des élèves, sans compte élève.", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>']];
 function render(){
   let list = LIVRES.filter(l => !l.essai);   /* l'essai gratuit est pour les visiteurs seulement */
+  if (estVisiteur() && MC()) return renderMc(LIVRES.filter(l => l.fichier && !l.perso && l.fichier !== "tableau-blanc"));   /* 28 nov. (lot B) : visiteur sous la coquille */
   if (estVisiteur() && !query){
     const tous = LIVRES.filter(l => l.fichier && !l.perso && l.fichier !== "tableau-blanc").sort((a, b) => (b.essai ? 1 : 0) - (a.essai ? 1 : 0));
     $("#rows").innerHTML = rowHTML("Les livres de Métier+", tous)
@@ -278,6 +279,9 @@ function brancherAccueilPerso(h){
     if (k === "accueil" || k === "preparer") clic("accueilBtn");
     else if (k === "tableau") clic("wbBtn");
     else if (k === "labo") clic("simBtn");
+    else if (k === "aide") ouvrirBienvenue();
+    else if (k === "co"){ if (window.ACCES) ACCES.dlgConnexion(); }
+    else if (k === "dem"){ if (window.ACCES) ACCES.dlgDemande(false); }
     else if (k === "quiz") window.open("quiz.html?animer=1&quiz=" + encodeURIComponent(b.dataset.q), "_blank");
     else if (k === "livre"){ const l = LIVRES.find(x => x.fichier === b.dataset.f); if (l){ RD.allerA = (POS[l.fichier] || {}).n || 1; lire(l); } } }); }
 function renderHero(){
@@ -315,7 +319,7 @@ function mcPrevu(){
   if (window.__mcFait) return false;
   try { if (localStorage.getItem("mpCoquille") === "0") return false; } catch(e){}
   if (/[?&]coquille=0/.test(location.search) || (window !== window.top && window.name !== "mpCoquille")) return false;
-  return document.body.matches(":is(.connecte,.pre-co):not(.eleve):not(.classe)");
+  return true;   /* 28 nov. (lot B) : la coquille est aussi pour les élèves, les visiteurs et le mode classe (html.mc-el, sans outils d'enseignant) */
 }
 const MC = () => document.documentElement.classList.contains("mc") || mcPrevu();
 const MCS = { vi:0, nv:false, html:"", hero:"", cherche:false, entre:false, seg:null, ved:"" };
@@ -331,7 +335,7 @@ function mcEntree(){ if (MCS.entre) return; MCS.entre = true; const H = document
 
 /* ---- En-tête et vedette ---- */
 function heroMc(){
-  const P = accueilPerso(true); if (!P) return false;
+  const P = accueilPerso(true); if (!P) return heroMcEl();
   const h = $("#hero"); h.style.cssText = ""; h.classList.remove("hero", "hp"); h.classList.add("mch");
   const tuile = (cls, hp, ic, b, sm, extra) => `<button type="button" class="mch-t mc-carte ${cls}" data-hp="${hp}"${extra || ""}>${ic}<span><b>${esc(b)}</b><small>${esc(sm)}</small></span></button>`;
   const demain = P.cours ? tuile("or", "accueil", `<span class="ic">${SVG_MC(ICO_MC.horloge)}</span>`, "Ton cours " + P.cours.quand, P.cours.titre)
@@ -344,12 +348,40 @@ function heroMc(){
   vedetteMc(false);
   return true;
 }
+/* 28 nov. (lot B) : élève (compte de groupe), visiteur et mode classe : même en-tête, sans les tuiles d'enseignant.
+   Élève : « Bonjour, <code du groupe> ! » (jamais de nom d'élève : le nom du compte de groupe), Reprendre (dernier livre lu sur cet appareil), Aide.
+   Visiteur : présentation, Se connecter, Demander un accès, Découvrir Métier+. */
+function heroMcEl(){
+  const h = $("#hero"); h.style.cssText = ""; h.classList.remove("hero", "hp"); h.classList.add("mch");
+  const vis = estVisiteur(), cls = document.body.classList.contains("classe");
+  const tuile = (cls, hp, ic, b, sm, extra) => `<button type="button" class="mch-t mc-carte ${cls}" data-hp="${hp}"${extra || ""}>${ic}<span><b>${esc(b)}</b><small>${esc(sm)}</small></span></button>`;
+  let html;
+  if (vis){
+    html = `<div class="mch-tete mch-vis"><div class="mch-salut"><h1>Enseigner un métier, simplement.</h1>`
+      + `<p>Livres de cours animés, plans techniques, formatifs, quiz et simulations, réunis pour la formation professionnelle. Réservé aux élèves et enseignants du Pavillon de l'Avenir.</p>`
+      + `<div class="mch-act"><button type="button" class="mc-btn or" data-hp="co">Se connecter${SVG_MC(ICO_MC.fleche)}</button><button type="button" class="mc-btn" data-hp="dem">Demander un accès</button><a class="mc-btn mch-lien" href="presentation.html">Découvrir Métier+</a></div></div></div>`;
+  } else {
+    const dernier = cls ? null : Object.entries(POS).filter(([f, p]) => p && p.n > 1 && LIVRES.some(l => l.fichier === f)).sort((a, b) => b[1].t - a[1].t)[0];
+    let rep = "";
+    if (dernier){ const l = LIVRES.find(x => x.fichier === dernier[0]), c = couv(l);
+      rep = tuile("or", "livre", c ? `<img src="${esc(c)}" alt="">` : `<span class="ic">${SVG_MC(ICO_MC.fleche)}</span>`, "Reprendre", l.titre + " · p. " + (dernier[1].label || dernier[1].n), ` data-f="${esc(l.fichier)}"`); }
+    const aide = cls ? "" : tuile("", "aide", `<span class="ic">${SVG_MC('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6M12 17h.01"/>')}</span>`, "Aide", "Comment ça marche");
+    const titre = (window.titreAccueil && window.titreAccueil()) || (cls ? "Bibliothèque" : "Bonjour !");
+    html = `<div class="mch-tete"><div class="mch-salut"><h1>${esc(titre)}</h1><p>${cls ? "Les livres de cours du programme." : "Tes livres de cours, à lire en classe, à l'atelier ou à la maison."}</p></div><div class="mch-droite">${aide}${rep}</div></div>`;
+  }
+  html += `<div class="mch-ved mc-carte" id="mcVed"></div>`;
+  if (html !== MCS.hero){ h.innerHTML = html; MCS.hero = html; MCS.ved = ""; brancherAccueilPerso(h); mcEntree(); }
+  vedetteMc(false);
+  return true;
+}
 function vedetteMc(anim){
   const box = document.getElementById("mcVed"); if (!box) return;
-  const V = vedettesMc(); if (!V.length){ box.hidden = true; return; } box.hidden = false;
+  let V = vedettesMc();
+  if (document.body.classList.contains("visiteur")){ const e = LIVRES.filter(l => l.essai && couv(l)); if (e.length) V = [...e, ...V.filter(l => !e.includes(l))].slice(0, 3); }   /* visiteur : l'essai gratuit d'abord */
+  if (!V.length){ box.hidden = true; return; } box.hidden = false;
   if (MCS.vi >= V.length) MCS.vi = 0;
   const l = V[MCS.vi], b = badgeLivre(l), fav = isFav(l);
-  const etiq = [b === "construction" ? "En construction" : b === "nouveau" ? "Nouveau" : b === "maj" ? "Mis à jour" : "", l.competence ? "Compétence " + l.competence : nomProgramme(l.categorie)].filter(Boolean).join(" · ");
+  const etiq = [l.essai ? "Essai gratuit, sans connexion" : b === "construction" ? "En construction" : b === "nouveau" ? "Nouveau" : b === "maj" ? "Mis à jour" : "", l.competence ? "Compétence " + l.competence : nomProgramme(l.categorie)].filter(Boolean).join(" · ");
   const chif = [l.pages ? [l.pages, "pages"] : null, l.competence ? [l.competence, "compétence"] : null].filter(Boolean);
   const html = `<div class="mcv-couv${anim ? " mcv-anim" : ""}"><img src="${esc(couv(l))}" alt="" decoding="async"></div>`
     + `<div class="mcv-txt${anim ? " mcv-anim" : ""}"><div class="mc-etiq">${esc(etiq)}</div><h2>${esc(l.titre)}</h2>${l.description ? `<p>${esc(l.description)}</p>` : ""}`
@@ -438,8 +470,11 @@ function renderMc(base){
   if (!list.length && !(query.length >= 3)) html = `<div class="mcg-vide"><b>Aucun livre trouvé</b><p>${choix === "fav" && !query ? "Ajoute des livres à « Ma liste » pour les retrouver ici." : "Essaie un autre mot-clé."}</p></div>`;
   else if (query) html = section("Résultats pour « " + query + " »", list.slice().sort(parComp), "cherche");
   else if (choix === "fav") html = section("Ma liste", list.slice().sort(parComp));
-  else { html = section("Mes livres", list.filter(l => l.perso), "perso");
-    cats.forEach((c, i) => html += section(nomProgramme(c), list.filter(l => !l.perso && l.categorie === c).sort(parComp), "p" + (i % 4))); }
+  else { const vis = document.body.classList.contains("visiteur"), ess = vis ? list.filter(l => l.essai) : [];   /* visiteur (lot B) : l'essai gratuit en premier */
+    html = section("Essai gratuit, sans connexion", ess, "essai") + section("Mes livres", list.filter(l => l.perso), "perso");
+    cats.forEach((c, i) => html += section(nomProgramme(c), list.filter(l => !l.perso && !ess.includes(l) && l.categorie === c).sort(parComp), "p" + (i % 4)));
+    if (vis) html += `<section class="mcg-prog mcg-vis"><h2>Et aussi, une fois connecté</h2><div class="mcg-visc">${VIS_OUTILS.map(([t, d, i]) => `<div class="mc-carte"><span class="ic">${SVG_MC(i)}</span><b>${t}</b><p>${d}</p></div>`).join("")}</div>`
+      + `<p class="mcg-visn">Commence par l'<b>essai gratuit</b> : il s'ouvre sans connexion. Pour les autres livres, on te demandera de te connecter.</p></section>`; }
   if (html !== MCS.html || !rows.querySelector(".mcg-prog, .mcg-vide")){ rows.innerHTML = html; MCS.html = html; rows.classList.add("mcg"); mcEntree(); }
   else { const h = $("#hits"); if (h && !query) h.remove(); }
   if (query.length >= 3) chercherDansLivres(query);

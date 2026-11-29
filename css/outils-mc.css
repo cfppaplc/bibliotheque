@@ -12,23 +12,23 @@ html.mc :is(#actOv,#plEmpty){font-family:"DM Sans","Segoe UI",Roboto,system-ui,s
 html.mc #plEmpty{zoom:1;top:96px;padding:0 0 50px}   /* rien ne passe sous la barre du haut */
 
 /* ---------- Barre du haut (verre fumé, comme la coquille) ---------- */
-html.mc #actOv .act-top,html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{height:64px;box-sizing:border-box;margin:16px 24px 0 0;padding:0 8px 0 10px;gap:14px;
+html.mc #actOv .act-top,html.mc #planOv .pl-top{height:64px;box-sizing:border-box;margin:16px 24px 0 0;padding:0 8px 0 10px;gap:14px;
   background:var(--mc-barre);border:1px solid var(--mc-bord);border-radius:32px;box-shadow:var(--mc-ombre);color:var(--mc-txt);
   -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
-html.mc #actOv .act-top,html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{padding:0 8px 0 24px!important;min-height:0}
+html.mc #actOv .act-top,html.mc #planOv .pl-top{padding:0 8px 0 24px!important;min-height:0}
 html.mc #actOv .act-top{top:16px}
 /* titre façon fil d'Ariane de la coquille : « Métier+ › Formatifs » */
-html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) :is(.mp-alpha,.mp-sous2){display:none!important}
-html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-tit{border-left:0;padding-left:0;margin-left:0;align-items:center;flex:1 1 auto;max-width:none!important;width:auto!important}
-html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-tit::before{content:"Métier+";font-size:15px;color:var(--mc-faible)}
-html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-nom2::before{content:"›";margin-right:10px;color:var(--mc-faible);opacity:.6}
-html.mc :is(#actOv .act-top,#planOv:has(#plEmpty:not([hidden])) .pl-top) .mp-nom2{color:var(--mc-txt);font-size:15px}
+html.mc :is(#actOv .act-top,#planOv .pl-top) :is(.mp-alpha,.mp-sous2){display:none!important}
+html.mc :is(#actOv .act-top,#planOv .pl-top) .mp-tit{border-left:0;padding-left:0;margin-left:0;align-items:center;flex:1 1 auto;max-width:none!important;width:auto!important}
+html.mc :is(#actOv .act-top,#planOv .pl-top) .mp-tit::before{content:"Métier+";font-size:15px;color:var(--mc-faible)}
+html.mc :is(#actOv .act-top,#planOv .pl-top) .mp-nom2::before{content:"›";margin-right:10px;color:var(--mc-faible);opacity:.6}
+html.mc :is(#actOv .act-top,#planOv .pl-top) .mp-nom2{color:var(--mc-txt);font-size:15px}
 html.mc #actOv .act-top::before{content:"";position:absolute;left:-1px;right:-25px;bottom:100%;height:17px;background:var(--mc-fond)}
-html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{position:absolute;top:0;left:0;right:0}
-html.mc :is(#actOv,#planOv:has(#plEmpty:not([hidden]))) .top-logo{display:none!important}
-html.mc #actOv .act-back,html.mc #planOv:has(#plEmpty:not([hidden])) #plClose{height:46px;min-height:46px!important;padding:0 18px 0 14px!important;border-radius:23px!important;background:var(--mc-carte)!important;border:1px solid var(--mc-bord)!important;color:var(--mc-txt);font:600 15px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif!important;
+html.mc #planOv .pl-top{position:absolute;top:0;left:0;right:0}
+html.mc :is(#actOv,#planOv) .top-logo{display:none!important}
+html.mc #actOv .act-back,html.mc #planOv #plClose{height:46px;min-height:46px!important;padding:0 18px 0 14px!important;border-radius:23px!important;background:var(--mc-carte)!important;border:1px solid var(--mc-bord)!important;color:var(--mc-txt);font:600 15px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif!important;
   transition:background .2s,scale .45s var(--mc-ressort)}
-html.mc #actOv .act-back:hover,html.mc #planOv:has(#plEmpty:not([hidden])) #plClose:hover{background:var(--mc-carte-fort)!important}
+html.mc #actOv .act-back:hover,html.mc #planOv #plClose:hover{background:var(--mc-carte-fort)!important}
 html.mc #actOv .act-back:active,html.mc #planOv #plClose:active{scale:.95;transition:scale .1s}
 html.mc #actOv .act-top h2{font-size:15px;font-weight:600;color:var(--mc-txt)}
 html.mc #actOv .act-top h2 svg{display:none}
@@ -115,7 +115,7 @@ html.mc body.leger :is(#actOv .act-tuile,#plEmpty .pn-card):hover{transform:none
 /* ---------- Écrans moyens et cellulaire ---------- */
 @media (max-width:1150px){html.mc :is(#actOv .act-hero,#plEmpty .pn-hero) .mcx-chifs{position:static;margin:0 0 22px}}
 @media (max-width:700px){
-  html.mc #actOv .act-top,html.mc #planOv:has(#plEmpty:not([hidden])) .pl-top{margin:10px 10px 0;height:58px}
+  html.mc #actOv .act-top,html.mc #planOv .pl-top{margin:10px 10px 0;height:58px}
   html.mc #actOv .act-top{top:10px}
   html.mc #plEmpty{top:78px}
   html.mc :is(#actOv .act-hero,#plEmpty .pn-hero){padding:20px 12px 4px}
@@ -125,4 +125,110 @@ html.mc body.leger :is(#actOv .act-tuile,#plEmpty .pn-card):hover{transform:none
   html.mc .mcx-chif{min-width:0;flex:1;padding:12px 16px}html.mc .mcx-chif b{font-size:30px}
   html.mc #plEmpty .pn-row,html.mc #actOv .act-wrap{padding-left:12px;padding-right:12px}
   html.mc #actOv .act-ligne,html.mc #actOv .act-rang.ouvert .act-ligne{grid-template-columns:1fr 1fr;gap:10px}
+}
+
+/* =====================================================================================================
+   Étape 4b (28 nov.) : VISIONNEUSES projetées au TNI — plan ouvert (#planOv quand #plEmpty est caché) et fiche d'un formatif (#modal.sur-act).
+   Même langage que la coquille : fond foncé chaud, pilules, accent orange, versions claire et foncée (variables --mc-*).
+   Règles du TNI : AUCUN flou (backdrop-filter) sur la visionneuse (le plan redessiné sous le flou effaçait la barre, 7 nov.),
+   gros boutons (52 px), rien ne défile dans la visionneuse; l'annotation (#plStage, #plInk) n'est pas touchée.
+   La mise à l'échelle du plan (plans.js : ajuster, 80 px en haut / 110 px en bas) laisse déjà la place des deux barres flottantes.
+   ===================================================================================================== */
+html.mc #planOv:has(#plEmpty[hidden]){--pb:var(--mc-fond);--pp:var(--mc-fond2);--pl:var(--mc-bord);--pi:var(--mc-txt);--pm:var(--mc-doux);background:var(--mc-fond);color:var(--mc-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-stage{background:radial-gradient(circle at 50% 42%,var(--mc-fond2),var(--mc-fond) 72%)}
+html.mc #planOv .pl-world{box-shadow:0 24px 60px rgba(0,0,0,.45)}
+html.mc body.clair #planOv .pl-world{box-shadow:0 18px 48px rgba(30,42,68,.18)}
+
+/* barre du haut : même pilule que l'accueil des plans, mais pleine (sans flou) */
+html.mc #planOv:has(#plEmpty[hidden]) .pl-top{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--mc-barre-pleine)}
+html.mc #planOv:has(#plEmpty[hidden]) .pl-top .mp-tit{flex:none}
+html.mc #planOv .pl-title{flex:1 1 auto;min-width:0;color:var(--mc-txt);font:600 15px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-title:not(:empty)::before{content:"›";margin:0 10px 0 2px;color:var(--mc-faible);opacity:.6}
+
+/* ===== BARRE D'OUTILS DE LA VISIONNEUSE DE PLAN (bloc regroupé, à brancher plus tard sur la barre commune livres / tableau blanc / visionneuses) =====
+   Structure (index.html) : #plBar.pl-bar[role=toolbar] > .pl-pages#plPages(.pl-btn#plPrev, span.pg#plPageLbl, span.tot#plPageTot, .pl-btn#plNext) · span.sep ·
+   .pl-btn[data-tool=pan|pen|hl|meas|erase] (+ .on = outil actif, .open = bulle ouverte) · .pl-pop#plPop(.pl-sw[data-c]) · .pl-btn#plUndo · .pl-btn#plZo · .pl-btn.pl-zoom#plFit · .pl-btn#plZi · .pl-btn#plFull · .pl-btn#plMoreBtn
+   Menu « … » : .pl-menu#plMenu > button[role=menuitem] (+ small). Pilule 36 px, boutons ronds 52 px, actif = accent. */
+html.mc #planOv .pl-bar{left:50%;right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:calc(100% - 48px);box-sizing:border-box;
+  padding:8px;gap:6px;border:1px solid var(--mc-bord);border-radius:36px;background:var(--mc-barre-pleine);box-shadow:var(--mc-ombre);
+  -webkit-backdrop-filter:none;backdrop-filter:none;font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-bar .pl-btn{height:52px;min-width:52px;padding:0 10px;border-radius:26px;border:0;background:transparent;color:var(--mc-doux);font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;
+  transition:scale .45s var(--mc-ressort)}
+html.mc #planOv .pl-bar .pl-btn svg{width:23px;height:23px}
+html.mc #planOv .pl-bar .pl-btn:hover{background:var(--mc-carte-fort);color:var(--mc-txt)}
+html.mc #planOv .pl-bar .pl-btn:active{scale:.92;transition:scale .1s}
+html.mc #planOv .pl-bar .pl-btn.on{background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 6px 18px var(--mc-acc-doux)}
+html.mc #planOv .pl-bar .pl-btn.open{box-shadow:0 0 0 2px var(--mc-acc)}
+html.mc #planOv .pl-bar .pl-btn[disabled]{opacity:.3}
+html.mc #planOv .pl-bar .pl-btn:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc #planOv .pl-bar .pl-zoom{min-width:72px;font-variant-numeric:tabular-nums}
+html.mc #planOv .pl-bar .sep{width:1px;height:30px;margin:0 4px;background:var(--mc-bord)}
+html.mc #planOv .pl-pages{gap:4px}
+html.mc #planOv .pl-pages .pg{height:52px;min-width:60px;border-radius:26px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);font:700 17px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+html.mc #planOv .pl-pages .tot{color:var(--mc-faible);font-size:15px;margin:0 2px 0 4px}
+
+/* bulle des couleurs (appui long sur le crayon ou le surligneur) */
+html.mc #planOv .pl-pop{padding:10px;gap:10px;border-radius:32px;background:var(--mc-barre-pleine);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre)}
+html.mc #planOv .pl-pop .pl-sw{width:44px;height:44px;border:3px solid var(--mc-bord)}
+html.mc #planOv .pl-pop .pl-sw.on{border-color:var(--mc-txt);box-shadow:0 0 0 3px var(--mc-acc)}
+
+/* menu « … » : carte pleine (sans flou), grandes lignes faciles à toucher */
+html.mc #planOv .pl-menu{right:24px;bottom:calc(100px + env(safe-area-inset-bottom,0px));min-width:320px;padding:8px;gap:2px;border-radius:26px;background:var(--mc-barre-pleine);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
+  -webkit-backdrop-filter:none;backdrop-filter:none;font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-menu button{min-height:54px;padding:12px 18px;border:0;border-radius:18px;color:var(--mc-txt);font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-menu button:hover{background:var(--mc-carte-fort);border:0}
+html.mc #planOv .pl-menu small{color:var(--mc-doux);font-size:13.5px}
+
+/* boîtes (échelle, étalonnage), message et chargement */
+html.mc #planOv .pl-dlg{background:rgba(8,13,26,.6)}
+html.mc body.clair #planOv .pl-dlg{background:rgba(30,42,68,.25)}
+html.mc #planOv .pl-card{display:flex;flex-direction:column;max-width:520px;padding:26px;gap:16px;border-radius:var(--mc-r);background:var(--mc-fond2);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);color:var(--mc-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-card h3{font-size:22px;letter-spacing:-.01em}
+html.mc #planOv .pl-card p{color:var(--mc-doux)}
+html.mc #planOv .pl-card :is(input,select){height:52px;padding:0 16px;border-radius:16px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);font:600 18px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-card select option{color:#111;background:#fff}
+html.mc #planOv .pl-card :is(input,select):focus{outline:none;border-color:var(--mc-acc);box-shadow:0 0 0 4px var(--mc-acc-doux)}
+html.mc #planOv .pl-card .row{margin:0;gap:10px}
+html.mc #planOv .pl-card .acts{flex-wrap:wrap;align-items:center;margin-top:6px}
+html.mc #planOv .pl-card .acts button{height:50px;padding:0 18px;border-radius:25px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);font:700 15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;transition:scale .45s var(--mc-ressort)}
+html.mc #planOv .pl-card .acts button:hover{background:var(--mc-carte-fort);border-color:var(--mc-bord)}
+html.mc #planOv .pl-card .acts button:active{scale:.95;transition:scale .1s}
+html.mc #planOv .pl-card .acts button.ok{background:var(--mc-acc);border-color:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 8px 22px var(--mc-acc-doux)}
+html.mc #planOv .pl-hint{top:calc(96px + env(safe-area-inset-top,0px));padding:12px 22px;border-radius:24px;background:var(--mc-barre-pleine);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre-p);color:var(--mc-txt);
+  -webkit-backdrop-filter:none;backdrop-filter:none;font:600 15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #planOv .pl-load{background:var(--mc-fond);color:var(--mc-doux);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+
+/* ---------- Fiche d'un formatif (au-dessus de la liste des formatifs) ---------- */
+html.mc #modal.sur-act{background:rgba(8,13,26,.66)}
+html.mc body.clair #modal.sur-act{background:rgba(30,42,68,.28)}
+html.mc #modal.sur-act .panel{max-width:780px;border-radius:var(--mc-r);background:var(--mc-fond2);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);color:var(--mc-txt);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+html.mc #modal.sur-act .panel-top.with-cover{padding:32px 32px 18px;border-radius:var(--mc-r) var(--mc-r) 0 0}
+html.mc #modal.sur-act .panel-cover{border-radius:14px}
+html.mc #modal.sur-act .panel-top h2{font:700 30px/1.1 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:-.02em}
+html.mc #modal.sur-act .panel .close{width:48px;height:48px;border-radius:50%;background:rgba(17,24,39,.55);border:1px solid rgba(210,225,255,.18);color:#fff;font-size:18px}
+html.mc #modal.sur-act .panel-body{padding:18px 32px 30px}
+html.mc #modal.sur-act .meta{gap:8px;margin:0 0 16px}
+html.mc #modal.sur-act .meta span{padding:6px 14px;border-radius:16px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-doux);font-size:14px}
+html.mc #modal.sur-act .meta span:empty{display:none}
+html.mc #modal.sur-act .panel-body p{color:var(--mc-doux);line-height:1.5}
+html.mc #modal.sur-act .panel-body .btn{height:54px;padding:0 26px;margin:0 8px 8px 0;border-radius:27px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;
+  font:700 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;transition:scale .45s var(--mc-ressort)}
+html.mc #modal.sur-act .panel-body .btn:active{scale:.95;transition:scale .1s}
+html.mc #modal.sur-act .panel-body .btn-play{background:var(--mc-acc);color:var(--mc-acc-txt);border:0;box-shadow:0 8px 22px var(--mc-acc-doux)}
+html.mc #modal.sur-act .panel-body .btn-play:hover{background:#f07a36}
+html.mc #modal.sur-act .panel-body .btn-fav{background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt)}
+html.mc #modal.sur-act .panel-body .btn-fav:hover{background:var(--mc-carte-fort);border-color:var(--mc-bord)}
+html.mc #modal.sur-act .panel-body .btn:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+
+/* ---------- Visionneuses sur le cellulaire ---------- */
+@media (max-width:700px){
+  html.mc #planOv .pl-bar{left:8px;right:8px;bottom:8px;translate:none;width:auto;max-width:none;border-radius:30px;padding:6px}
+  html.mc #planOv .pl-bar .pl-btn,html.mc #planOv .pl-pages .pg{height:46px;min-width:46px}
+  html.mc #planOv:has(#plEmpty[hidden]) .pl-top .mp-tit{display:none}
+  html.mc #planOv .pl-title:not(:empty)::before{display:none}
+  html.mc #planOv .pl-menu{right:8px;bottom:70px;min-width:0;left:8px}
+  html.mc #modal.sur-act .panel{border-radius:var(--mc-r) var(--mc-r) 0 0}
+  html.mc #modal.sur-act .panel-top.with-cover{padding:24px 18px 12px}
+  html.mc #modal.sur-act .panel-top h2{font-size:22px}
+  html.mc #modal.sur-act .panel-body{padding:14px 18px 24px}
 }

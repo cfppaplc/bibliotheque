@@ -7,10 +7,10 @@
 <title>Mon accès Métier+</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f1ece6">
+<meta name="theme-color" content="#f2f4f8">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Mon accès">
 <link rel="manifest" href="carte.webmanifest"><link rel="apple-touch-icon" href="img/carte-180.png">
-<link rel="stylesheet" href="css/eleve-clair.css?v=1">
+<link rel="stylesheet" href="css/eleve-clair.css?v=4">
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — « Mon accès Métier+ » (25 nov.) : la carte de l'élève sur son cellulaire, même sans Internet.
    La carte arrive par le code QR de sa fiche (carte.html#c=MP-123-K7Q9X2&g=…&p=…) : le # n'est jamais envoyé au serveur; tout reste sur le cellulaire. */
@@ -18,31 +18,31 @@
 /* 28 nov. : passée en version CLAIRE, même langage que la bibliothèque (css/eleve-clair.css) : fond crème, carte blanche arrondie, boutons pastilles */
 html,body{margin:0;min-height:100%;font:16px/1.4 "DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif}
 main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
-.tete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;padding:8px 8px 8px 9px;background:rgba(250,247,243,.82);border:1px solid rgba(60,40,20,.10);border-radius:30px;box-shadow:0 10px 26px rgba(70,45,20,.12)}
+.tete{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;padding:8px 8px 8px 9px;background:rgba(249,250,253,.82);border:1px solid rgba(30,42,68,.10);border-radius:30px;box-shadow:0 10px 26px rgba(30,42,68,.12)}
 .tete img{width:40px;height:40px;border-radius:13px;display:block}.tete b{flex:1;font-size:1.05rem}
 .tete span{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#EB6A22;padding:0 10px}
-html.ec .carte{position:relative;overflow:hidden;background:#fff;color:#1d1814;border-radius:30px!important;padding:24px 20px 20px;box-shadow:0 22px 56px rgba(70,45,20,.16)!important;text-align:center;animation:caIn .55s cubic-bezier(.16,1,.3,1) both}
+html.ec .carte{position:relative;overflow:hidden;background:#fff;color:#141b2b;border-radius:30px!important;padding:24px 20px 20px;box-shadow:0 22px 56px rgba(30,42,68,.16)!important;text-align:center;animation:caIn .55s cubic-bezier(.16,1,.3,1) both}
 .carte::before{content:"";position:absolute;inset:0 0 auto;height:6px;background:linear-gradient(90deg,#EB6A22,#f39a5c)}
 @keyframes caIn{from{opacity:0;transform:translateY(16px) scale(.97)}}
 .carte .g{font-size:12.5px;font-weight:700;color:#EB6A22;text-transform:uppercase;letter-spacing:.12em}.carte .p{font-size:1.6rem;font-weight:700;letter-spacing:-.01em;margin:4px 0 6px}
 .carte .n{font:800 3.2rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;margin:6px 0 12px;color:#EB6A22}
 .carte img.cb{width:100%;height:110px;image-rendering:pixelated;display:block}
-.carte .qr{display:inline-block;margin-top:10px;padding:8px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgba(60,40,20,.10)}.carte small{display:block;color:#7a6f65;margin-top:10px;font-size:.8rem}
-.aide{margin-top:14px;background:#fff;border:1px solid rgba(60,40,20,.10);border-radius:24px;padding:16px 18px;font-size:.95rem;box-shadow:0 1px 2px rgba(70,45,20,.05),0 8px 22px rgba(70,45,20,.07);animation:caIn .55s .08s cubic-bezier(.16,1,.3,1) both}.aide b{color:#B2470F}
+.carte .qr{display:inline-block;margin-top:10px;padding:8px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px rgba(30,42,68,.10)}.carte small{display:block;color:#6c7790;margin-top:10px;font-size:.8rem}
+.aide{margin-top:14px;background:#fff;border:1px solid rgba(30,42,68,.10);border-radius:24px;padding:16px 18px;font-size:.95rem;box-shadow:0 1px 2px rgba(30,42,68,.05),0 8px 22px rgba(30,42,68,.07);animation:caIn .55s .08s cubic-bezier(.16,1,.3,1) both}.aide b{color:#B2470F}
 html.ec .btn{display:block;width:100%;min-height:54px;margin-top:12px;border-radius:27px;border:0;background:#EB6A22;color:#1d0f06;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;text-align:center;line-height:54px;box-shadow:0 8px 22px rgba(235,106,34,.26);transition:scale .45s cubic-bezier(.34,1.56,.64,1)}
 html.ec .btn:active{scale:.95;transition:scale .1s}
-html.ec .btn.s{background:#fff;color:#1d1814;border:1px solid rgba(60,40,20,.12);box-shadow:0 1px 2px rgba(70,45,20,.05)}
+html.ec .btn.s{background:#fff;color:#141b2b;border:1px solid rgba(30,42,68,.12);box-shadow:0 1px 2px rgba(30,42,68,.05)}
 #bBoutons{margin-top:12px;animation:caIn .55s .14s cubic-bezier(.16,1,.3,1) both}
 #bBoutons .btn{margin-top:0!important}
-html.ec #oublier{background:none;box-shadow:none;border:0;color:#7a6f65;font-weight:600;min-height:48px;line-height:48px}
-html.ec input{width:100%;min-height:52px;border-radius:18px;border:1.5px solid rgba(60,40,20,.14);padding:0 14px;font:700 1.2rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;background:#fff;color:#1d1814}
+html.ec #oublier{background:none;box-shadow:none;border:0;color:#6c7790;font-weight:600;min-height:48px;line-height:48px}
+html.ec input{width:100%;min-height:52px;border-radius:18px;border:1.5px solid rgba(30,42,68,.14);padding:0 14px;font:700 1.2rem ui-monospace,Menlo,Consolas,monospace;text-transform:uppercase;background:#fff;color:#141b2b}
 html.ec .err{color:#C2382B;min-height:1.3em}
 /* même entrée que le magasin de raccords */
 html.ec h1{font-size:1.6rem;font-weight:700;letter-spacing:-.015em;margin:8px 0 8px}
-html.ec .sous{color:#5b5148}html.ec .boite{background:#fff;color:#1d1814;border:1px solid rgba(60,40,20,.10);border-radius:24px;padding:16px 18px;margin-top:10px;box-shadow:0 8px 22px rgba(70,45,20,.07)}.boite label{display:block;font-weight:600;margin-top:6px}.boite .err{color:#C2382B}
+html.ec .sous{color:#46526a}html.ec .boite{background:#fff;color:#141b2b;border:1px solid rgba(30,42,68,.10);border-radius:24px;padding:16px 18px;margin-top:10px;box-shadow:0 8px 22px rgba(30,42,68,.07)}.boite label{display:block;font-weight:600;margin-top:6px}.boite .err{color:#C2382B}
 details summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;color:#B2470F;font-weight:600}details summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s}details[open] summary::before{transform:rotate(45deg)}details summary::-webkit-details-marker{display:none}
-html.ec input.code{display:block;font:800 2.2rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;padding:16px 8px;border-radius:24px;border:2px solid rgba(60,40,20,.14);margin:4px 0 10px;min-height:0}
-input.pre{border:2px solid rgba(60,40,20,.14);font:400 1.15rem "DM Sans",system-ui,-apple-system,sans-serif;text-transform:none;padding:0 16px}
+html.ec input.code{display:block;font:800 2.2rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;text-align:center;padding:16px 8px;border-radius:24px;border:2px solid rgba(30,42,68,.14);margin:4px 0 10px;min-height:0}
+input.pre{border:2px solid rgba(30,42,68,.14);font:400 1.15rem "DM Sans",system-ui,-apple-system,sans-serif;text-transform:none;padding:0 16px}
 .carte.cachee{cursor:pointer}.carte.cachee img.cb,.carte.cachee .qr{filter:blur(14px);opacity:.35}
 .carte.cachee small::before{content:"Touche la carte pour l'afficher 10 secondes. ";display:block;font-weight:700;color:#B2470F;margin-bottom:4px}
 /* 26 nov. (Jeremy : « on ne devrait pas voir les chiffres quand on les écrit, comme un mot de passe ») */

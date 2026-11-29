@@ -709,31 +709,31 @@ html.ui-clair #apercuOv .ap-moments button.on, html.ui-clair #apercuOv .ap-ferme
    Remplace css/accueil-metier.css et css/accueil-technique.css (plus chargés) et l'ancien affichage du ménage (css/accueil-menage.css).
    =================================================================================================== */
 :root, html.force-dark:root, html.force-dark.force-dark:root {
-  --bg:#14110e; --surface:#211c17; --line:#3a322b; --ink:#f8f2eb; --muted:#cfc4b8; --copper:#EB6A22; --water:#F28A3C; --done:#9d9186; --steel:#3a322b; --rivet:#3a322b;
+  --bg:#111827; --surface:#211c17; --line:#3a322b; --ink:#f8f2eb; --muted:#cfc4b8; --copper:#EB6A22; --water:#F28A3C; --done:#9d9186; --steel:#3a322b; --rivet:#3a322b;
   --display:"Segoe UI",Roboto,Arial,sans-serif; --body:"Segoe UI",Roboto,Arial,sans-serif; color-scheme:dark;
   --k:calc(var(--u) * 1.5);
   --police:"DM Sans","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
   --acc:#EB6A22; --acc-txt:#EB6A22; --acc-sur:#1d0f06; --acc-doux:rgba(235,106,34,.16);
-  --fond:#14110e; --carte:rgba(255,244,232,.06); --carte-fort:rgba(255,244,232,.1); --carte-plein:#221d18; --bord:rgba(255,240,225,.1);
+  --fond:#111827; --carte:rgba(220,232,255,.06); --carte-fort:rgba(220,232,255,.1); --carte-plein:#221d18; --bord:rgba(210,225,255,.1);
   --txt:#f8f2eb; --doux:#cfc4b8; --faible:#9d9186; --ombre:0 24px 60px rgba(0,0,0,.35);
-  --vert:#5fd38d; --vert-doux:rgba(95,211,141,.1); --vert-bord:rgba(95,211,141,.35); --piste:rgba(255,240,225,.1); --hachure:rgba(255,240,225,.13); --urgent:#E0604E;
-  --fondimg:radial-gradient(1000px 640px at 82% -12%,rgba(235,106,34,.17),transparent 62%),radial-gradient(900px 700px at 4% 112%,rgba(120,80,50,.26),transparent 60%);
+  --vert:#5fd38d; --vert-doux:rgba(95,211,141,.1); --vert-bord:rgba(95,211,141,.35); --piste:rgba(210,225,255,.1); --hachure:rgba(210,225,255,.13); --urgent:#E0604E;
+  --fondimg:radial-gradient(1000px 640px at 82% -12%,rgba(235,106,34,.17),transparent 62%),radial-gradient(900px 700px at 4% 112%,rgba(30,42,68,.4),transparent 60%);
 }
 @media (prefers-color-scheme: light){ html:not(.force-dark):root {
-  --bg:#f1ece6; --surface:#fffdf9; --line:#e3d9cc; --ink:#1b1612; --muted:#4f463e; --water:#D9621C; --done:#6d635a; color-scheme:light;
+  --bg:#f2f4f8; --surface:#fffdf9; --line:#e3d9cc; --ink:#1b1612; --muted:#4f463e; --water:#D9621C; --done:#6d635a; color-scheme:light;
   --acc-txt:#b8480c; --acc-doux:rgba(235,106,34,.13);
-  --fond:#f1ece6; --carte:rgba(255,255,255,.82); --carte-fort:#fff; --carte-plein:#fffdf9; --bord:rgba(60,40,20,.1);
-  --txt:#1b1612; --doux:#4f463e; --faible:#6d635a; --ombre:0 18px 46px rgba(70,45,20,.11);
-  --vert:#1c8f50; --vert-doux:rgba(28,143,80,.09); --vert-bord:rgba(28,143,80,.35); --piste:rgba(60,40,20,.1); --hachure:rgba(60,40,20,.12); --urgent:#C2412D;
-  --fondimg:radial-gradient(1000px 640px at 82% -12%,rgba(235,106,34,.13),transparent 62%),radial-gradient(900px 700px at 4% 112%,rgba(200,170,140,.3),transparent 60%);
+  --fond:#f2f4f8; --carte:rgba(255,255,255,.82); --carte-fort:#fff; --carte-plein:#fffdf9; --bord:rgba(30,42,68,.1);
+  --txt:#1b1612; --doux:#4f463e; --faible:#6d635a; --ombre:0 18px 46px rgba(30,42,68,.11);
+  --vert:#1c8f50; --vert-doux:rgba(28,143,80,.09); --vert-bord:rgba(28,143,80,.35); --piste:rgba(30,42,68,.1); --hachure:rgba(30,42,68,.12); --urgent:#C2412D;
+  --fondimg:radial-gradient(1000px 640px at 82% -12%,rgba(235,106,34,.13),transparent 62%),radial-gradient(900px 700px at 4% 112%,rgba(150,170,210,.22),transparent 60%);
 } }
 html.force-light.force-light:root {
-  --bg:#f1ece6; --surface:#fffdf9; --line:#e3d9cc; --ink:#1b1612; --muted:#4f463e; --water:#D9621C; --done:#6d635a; color-scheme:light;
+  --bg:#f2f4f8; --surface:#fffdf9; --line:#e3d9cc; --ink:#1b1612; --muted:#4f463e; --water:#D9621C; --done:#6d635a; color-scheme:light;
   --acc-txt:#b8480c; --acc-doux:rgba(235,106,34,.13);
-  --fond:#f1ece6; --carte:rgba(255,255,255,.82); --carte-fort:#fff; --carte-plein:#fffdf9; --bord:rgba(60,40,20,.1);
-  --txt:#1b1612; --doux:#4f463e; --faible:#6d635a; --ombre:0 18px 46px rgba(70,45,20,.11);
-  --vert:#1c8f50; --vert-doux:rgba(28,143,80,.09); --vert-bord:rgba(28,143,80,.35); --piste:rgba(60,40,20,.1); --hachure:rgba(60,40,20,.12); --urgent:#C2412D;
-  --fondimg:radial-gradient(1000px 640px at 82% -12%,rgba(235,106,34,.13),transparent 62%),radial-gradient(900px 700px at 4% 112%,rgba(200,170,140,.3),transparent 60%);
+  --fond:#f2f4f8; --carte:rgba(255,255,255,.82); --carte-fort:#fff; --carte-plein:#fffdf9; --bord:rgba(30,42,68,.1);
+  --txt:#1b1612; --doux:#4f463e; --faible:#6d635a; --ombre:0 18px 46px rgba(30,42,68,.11);
+  --vert:#1c8f50; --vert-doux:rgba(28,143,80,.09); --vert-bord:rgba(28,143,80,.35); --piste:rgba(30,42,68,.1); --hachure:rgba(30,42,68,.12); --urgent:#C2412D;
+  --fondimg:radial-gradient(1000px 640px at 82% -12%,rgba(235,106,34,.13),transparent 62%),radial-gradient(900px 700px at 4% 112%,rgba(150,170,210,.22),transparent 60%);
 }
 /* Fond fixe à halos (le fond animé « + » flottants est retiré) */
 html.style-pro body { background:var(--fondimg),var(--fond) !important; background-attachment:fixed; }

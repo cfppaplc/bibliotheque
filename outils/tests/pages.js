@@ -1,7 +1,7 @@
 /* Test automatique après chaque publication (25 nov.) : chaque page principale doit s'ouvrir sans erreur JavaScript.
    Lancé par .github/workflows/test-pages.yml (serveur local sur le port 8791). Les erreurs de sites externes (réseau) sont ignorées. */
 const { chromium } = require("playwright");
-const PAGES = ["index.html", "404.html", "accueil.html", "labo.html", "quiz.html", "quiz.html?animer=1", "simulateur.html", "telecommande.html",
+const PAGES = ["index.html", "404.html", "accueil.html", "labo.html", "quiz.html", "quiz.html?animer=1", "simulateur.html", "loup-garou.html", "loup-garou.html?lg=123456", "telecommande.html",
   "outils-atelier.html", "passeport.html", "coffres.html", "presentation.html", "confidentialite.html", "magasin.html", "magasin.html?mode=prof", "magasin.html?mode=magasin", "magasin.html?poste=1", "recuperer.html", "facture.html", "carte.html", "carte.html#c=MP-12345-K7Q9X2&g=Essai&p=Marc"];
 (async () => {
   const b = await chromium.launch(); let echecs = 0;

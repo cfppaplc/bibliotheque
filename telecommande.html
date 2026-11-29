@@ -4,13 +4,13 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=280"></script><script src="signaler.js?v=280"></script><script src="plein-ecran.js?v=280"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=282"></script><script src="signaler.js?v=282"></script><script src="plein-ecran.js?v=282"></script>
 <script>/* 9 nov. (« seuls les enseignants peuvent utiliser la remote ») : même garde que le Labo (session enseignant de Métier+ sur ce cellulaire; compte de groupe d'élèves refusé) */
 (function(){
   const q = new URLSearchParams(location.search);
     const html = document.documentElement; html.classList.add("garde-attente");
   const st = document.createElement("style");
-  st.textContent = "html.garde-attente body{visibility:hidden}#gardeOv{position:fixed;inset:0;z-index:99999;background:var(--mc-fond,#14110e);color:var(--mc-txt,#f5efe8);display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--mc-police,system-ui);visibility:visible}#gardeOv .bx{max-width:460px;background:var(--mc-plein,#1e1915);border:1px solid var(--mc-bord,#333);border-radius:28px;box-shadow:var(--mc-ombre);padding:26px;text-align:center}#gardeOv img{height:34px;margin-bottom:14px}#gardeOv h1{font-size:21px;margin:0 0 8px}#gardeOv p{color:var(--mc-doux,#A8A29A);line-height:1.5;margin:0 0 18px}#gardeOv a,#gardeOv button{display:block;width:100%;box-sizing:border-box;border:0;border-radius:26px;min-height:52px;padding:14px;font:700 16px var(--mc-police,system-ui);margin-top:10px;cursor:pointer;text-decoration:none}#gardeOv a{background:#EB6A22;color:#1d0f06}#gardeOv button{background:var(--mc-carte-fort,#2A2A2A);color:var(--mc-txt,#F2EFEA);box-shadow:inset 0 0 0 1px var(--mc-bord)}#gardeOv small{display:block;margin-top:16px;color:var(--mc-faible,#777);font-size:12px}";
+  st.textContent = "html.garde-attente body{visibility:hidden}#gardeOv{position:fixed;inset:0;z-index:99999;background:var(--mc-fond,#111827);color:var(--mc-txt,#f1f4fa);display:flex;align-items:center;justify-content:center;padding:20px;font-family:var(--mc-police,system-ui);visibility:visible}#gardeOv .bx{max-width:460px;background:var(--mc-plein,#1a2438);border:1px solid var(--mc-bord,#333);border-radius:28px;box-shadow:var(--mc-ombre);padding:26px;text-align:center}#gardeOv img{height:34px;margin-bottom:14px}#gardeOv h1{font-size:21px;margin:0 0 8px}#gardeOv p{color:var(--mc-doux,#A8A29A);line-height:1.5;margin:0 0 18px}#gardeOv a,#gardeOv button{display:block;width:100%;box-sizing:border-box;border:0;border-radius:26px;min-height:52px;padding:14px;font:700 16px var(--mc-police,system-ui);margin-top:10px;cursor:pointer;text-decoration:none}#gardeOv a{background:#EB6A22;color:#1d0f06}#gardeOv button{background:var(--mc-carte-fort,#2A2A2A);color:var(--mc-txt,#F2EFEA);box-shadow:inset 0 0 0 1px var(--mc-bord)}#gardeOv small{display:block;margin-top:16px;color:var(--mc-faible,#777);font-size:12px}";
   document.head.appendChild(st);
   const ouvrir = ok => {
     html.classList.remove("garde-attente");
@@ -37,7 +37,7 @@
 })();</script>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#14110e">
+<meta name="theme-color" content="#111827">
 <meta name="robots" content="noindex">
 <title>Métier+ — Télécommande</title>
 <script src="lib/supabase/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
@@ -46,8 +46,8 @@
 <link rel="stylesheet" href="css/pages-mc.css?v=1">
 <style>
 /* 28 nov. : nouveau style (css/pages-mc.css), versions claire et foncée; mêmes id et mêmes fonctions */
-:root{--fond:var(--mc-fond);--carte:var(--mc-carte-fort);--carte2:var(--mc-plein2);--txt:var(--mc-txt);--gris:var(--mc-doux);--rouge:var(--mc-acc);--vert:#2E9E5B;--pad:#0f0c0a;--pad-pt:rgba(255,240,225,.09)}
-html.pm-clair{--pad:#2a211b;--pad-pt:rgba(255,240,225,.10)}
+:root{--fond:var(--mc-fond);--carte:var(--mc-carte-fort);--carte2:var(--mc-plein2);--txt:var(--mc-txt);--gris:var(--mc-doux);--rouge:var(--mc-acc);--vert:#2E9E5B;--pad:#0f0c0a;--pad-pt:rgba(210,225,255,.09)}
+html.pm-clair{--pad:#2a211b;--pad-pt:rgba(210,225,255,.10)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--fond);color:var(--txt);font-family:var(--mc-police);overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 body{display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px)}
@@ -80,7 +80,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .cote{position:absolute;top:0;bottom:0;width:50%;display:flex;align-items:center;justify-content:center;font-size:62px;font-weight:300;color:#bbb;pointer-events:none;transition:background .15s}
 .cote.g{left:0}.cote.d{right:0;color:#fff;background:linear-gradient(90deg,transparent,rgba(235,106,34,.22))}
 .cote.flash{background:rgba(255,255,255,.12)!important}
-.aide{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12.5px;color:#a89c90;pointer-events:none;padding:0 12px}
+.aide{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:12.5px;color:#9aa8c2;pointer-events:none;padding:0 12px}
 .doigt{position:absolute;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(235,106,34,.3);border:2px solid var(--rouge);pointer-events:none;display:none}
 .pad.laser{background:#120606;background-image:none;border-color:#5a1414}
 .pad.laser .cote{display:none}

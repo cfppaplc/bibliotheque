@@ -1405,6 +1405,8 @@ function zoneMenage(rows){
   rows.forEach((r, i) => { if (r.pause || !m.mot || !ok(r.label, m.mot)) return;
     const nx = rows.slice(i + 1).find(x => !x.pause); if (nx && base(nx.label) === base(r.label)) return;
     Z.push({ i, start: Math.max(r.start, r.end - m.min), end: r.end }); });
+  /* 28 nov. (Jeremy : « le ménage, c'est toujours à la fin ») : s'il y a du ménage, une seule zone, dans les dernières minutes de la période */
+  if (Z.length) for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].pause){ const r = rows[i]; return [{ i, start: Math.max(r.start, r.end - m.min), end: r.end }]; }
   return Z;
 }
 window.zoneMenage = zoneMenage;
