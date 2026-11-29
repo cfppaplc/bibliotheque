@@ -61,11 +61,15 @@
     const R = rotation(m);
     const k = JSON.stringify([m.taches, F, cle, m.equipes, m.depart, isoJour(lundi(new Date()))]); if (k === rendu) return; rendu = k;
     const badge = s => { const e = R.equipe(s); return e ? `<span class="mn-eq">Équipe ${e}</span>` : ""; };
+    const OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';   /* 28 nov. : tuiles du nouvel accueil */
     const ouverts = [...ul.querySelectorAll("li.ouvert")].map(li => +li.dataset.i);
-    ul.innerHTML = m.taches.map((x, i) => `<li data-i="${i}" class="${F.includes(i) ? "fait" : ""} ${ouverts.includes(i) ? "ouvert" : ""}"><div class="mn-l"><button type="button" class="mn-c" aria-label="Fait">${F.includes(i) ? "✓" : ""}</button><div class="mn-tt">${badge(i)}<button type="button" class="mn-t"></button><span class="mn-aide">Fait ! Va aider les autres</span></div>${x.d ? '<span class="mn-i">détails ▾</span>' : ""}</div><div class="mn-d"></div></li>`).join("")
+    ul.innerHTML = m.taches.map((x, i) => `<li data-i="${i}" class="${F.includes(i) ? "fait" : ""} ${ouverts.includes(i) ? "ouvert" : ""}"><div class="mn-l"><button type="button" class="mn-c" aria-label="Fait">${OK}</button><div class="mn-tt">${badge(i)}<button type="button" class="mn-t"></button><span class="mn-aide">Fait ! Va aider les autres</span></div>${x.d ? '<span class="mn-i">détails ▾</span>' : ""}</div><div class="mn-d"></div></li>`).join("")
       + Array.from({length: R.slots - n}, (_, j) => R.equipe(n + j) ? `<li class="renfort"><div class="mn-l"><span class="mn-rf">+</span><div class="mn-tt">${badge(n + j)}<span class="mn-t">Renfort : aide les autres équipes</span></div></div></li>` : "").join("");
     ul.querySelectorAll("li[data-i]").forEach((li, i) => { li.querySelector(".mn-t").textContent = m.taches[i].t; li.querySelector(".mn-d").textContent = String(m.taches[i].d || "").split(/ · /).map((p, j) => j ? "• " + p : p).join("\n"); });
-    document.getElementById("mnCompte").textContent = n ? `· ${f}/${n}` : "";
+    document.getElementById("mnCompte").innerHTML = n ? `<b>${f} sur ${n}</b> ${n > 1 ? "postes faits" : "poste fait"}` : "";
+    const renf = Array.from({length: R.slots - n}, (_, j) => R.equipe(n + j)).filter(Boolean);
+    document.getElementById("mnRenf").textContent = renf.length ? (renf.length > 1 ? "Équipes " + renf.join(", ") : "Équipe " + renf[0]) + " : renfort" : "";
+    ul.style.setProperty("--cols", n <= 4 ? 2 : n <= 9 ? 3 : n <= 12 ? 4 : 5);
     document.getElementById("mnBarre").style.width = n ? (100 * f / n) + "%" : "0";
     el.classList.toggle("fini", n > 0 && f === n); if (f < n) el.classList.remove("revoir");
     document.getElementById("mnBon").textContent = new Date().getHours() < 14 ? "Bon dîner !" : "Bonne soirée !";
@@ -78,7 +82,7 @@
       const n = M().taches.length, f = (T[cle] || []).filter(x => x < n).length;
       if (T[cle].includes(i) && n > 0 && f === n) sonMenage(true);
       if (T[cle].includes(i) && f < n) { const t = document.getElementById("mnAideT"); t.classList.remove("on"); void t.offsetWidth; t.classList.add("on"); } }
-    else if (e.target.closest(".mn-t, .mn-i")) li.classList.toggle("ouvert");
+    else if (e.target.closest(".mn-t, .mn-i, .mn-d")) { ul.querySelectorAll("li.ouvert").forEach(x => { if (x !== li) x.classList.remove("ouvert"); }); li.classList.toggle("ouvert"); }
   });
   /* 18 nov. : alarme du début du ménage (ding-dong répété 3 fois, assez fort pour l'atelier) */
   /* 20 nov. (Jeremy : « des bruits comme Mario Bros ») : sons de jeu vidéo rétro (ondes carrées 8 bits), mélodies originales */
@@ -100,7 +104,10 @@
   let actifVu = false;
   document.getElementById("mnMini").onclick = e => { e.stopPropagation(); if (force && !actifVu) { force = false; montrer(false); if (APERCU) { APERCU = null; rendu = ""; ed.hidden = false; } return; } mini = true; el.classList.add("mini"); };
   el.addEventListener("click", () => { if (mini) { mini = false; el.classList.remove("mini"); } });
+  /* anneau du temps qui reste (28 nov.) : dessiné par anneauHTML() de js/accueil.js */
+  const ANN = document.getElementById("mnAnn"); if (ANN && typeof anneauHTML === "function") ANN.insertAdjacentHTML("afterbegin", anneauHTML());
   function montrer(on){
+    if (on && el.hidden && ANN && typeof anneauPose === "function") anneauPose(ANN, 0, true);   /* l'anneau se remplit à l'arrivée du ménage */
     document.documentElement.classList.toggle("mn-plein", !!on);
     if (on && el.hidden) { el.style.transition = "none"; el.hidden = false; el.classList.add("on"); void el.offsetHeight; el.style.transition = ""; }   /* ouverture nette, sans fondu (le fondu montrait l'accueil à travers, sur le tableau) */
     else if (!on && !el.hidden) { el.style.transition = "none"; el.classList.remove("on"); el.hidden = true; void el.offsetHeight; el.style.transition = ""; }   /* fermeture nette : le fondu laissait un fantôme du ménage sur le tableau (vidéo du 10 nov.) */
@@ -124,13 +131,14 @@
       const u = Math.max(0, Math.min(1, 1 - reste / m.min));
       el.style.setProperty("--u", u.toFixed(3)); el.style.setProperty("--vit", (2.6 - 2.2 * u).toFixed(2) + "s");
       el.classList.toggle("presse", reste <= Math.min(3, m.min / 2));
+      const dureeZ = Math.max(.5, actif ? Math.min(m.min, actif.end - actif.start) : m.min);
       const mn = Math.max(0, Math.ceil(reste));
       FIN_MN = Date.now() + reste * 60000; majReste();   /* 12 nov. : minutes et secondes qui descendent (mises à jour chaque seconde) */
-      dessiner(); montrer(true); } else montrer(false);
+      dessiner(); montrer(true); if (ANN && typeof anneauPose === "function") anneauPose(ANN, 1 - Math.max(0, reste) / dureeZ); } else montrer(false);
   }
   let FIN_MN = 0;
   function majReste(){ const e = document.getElementById("mnReste"); if (!e || el.hidden || !FIN_MN) return;
-    const t = Math.max(0, Math.ceil((FIN_MN - Date.now()) / 1000)); e.textContent = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+    const t = Math.max(0, Math.ceil((FIN_MN - Date.now()) / 1000)), v = Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); if (e.textContent !== v) e.textContent = v; }
   setInterval(majReste, 250);
   setInterval(verifier, 2000); setTimeout(verifier, 1500);
   // Modifier la liste (Plus → Ménage de l'atelier)
@@ -215,7 +223,7 @@
   if (/[?&]menage=1/.test(location.search)) setTimeout(() => document.getElementById("b-menage").click(), 800);
   document.getElementById("b-menageReg").onclick = () => { document.getElementById("b-cancel").click(); document.getElementById("b-menage").click(); };
   /* Fermeture secrète (9 nov., Jeremy) : garder le doigt 3 s sur le titre « Ménage de l'atelier » → fermé pour cette fois (onglet en cours) */
-  { const h = el.querySelector(".mn-tete h2"); let tm = null;
+  { const h = el.querySelector(".mn-tete"); let tm = null;
     const fin = () => { clearTimeout(tm); tm = null; };
     h.addEventListener("pointerdown", () => { fin(); tm = setTimeout(() => { tm = null;
       if (actifVu) sessionStorage.menageFerme = cle; force = false;

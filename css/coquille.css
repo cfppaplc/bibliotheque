@@ -1,0 +1,207 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — coquille.css (28 nov.)
+   Refonte du site, étapes 1 et 2 : fondations (couleurs, cartes, boutons, version allégée) + rail de navigation et barre du haut.
+   Couleurs reprises du panneau d'administration (css/admin-coquille.css). Le rail est construit par garde-nav.js (mpCoquille).
+   Tout est sous html.mc (page où la nouvelle coquille est active); sans cette classe, rien ne change.
+   Règles : jamais dans le lecteur de livres (#reader, #tb) ni dans l'accueil projeté; seulement transform / opacity animés;
+   pas de backdrop-filter en version allégée (body.leger, ou html.leger de la bibliothèque); une seule zone qui défile (la page). */
+
+/* ---------- 1. Fondations : couleurs ---------- */
+html.mc{
+  --mc-acc:#EB6A22; --mc-acc-txt:#1d0f06; --mc-acc-doux:rgba(235,106,34,.16);
+  --mc-fond:#14110e; --mc-fond2:#1e1915; --mc-rail:#0c0a08; --mc-rail-ico:#a89c90;
+  --mc-carte:rgba(255,244,232,.055); --mc-carte-fort:rgba(255,244,232,.085); --mc-bord:rgba(255,240,225,.09);
+  --mc-txt:#f5efe8; --mc-doux:#bdb2a6; --mc-faible:#8f847a;
+  --mc-ombre:0 20px 60px rgba(0,0,0,.35); --mc-ombre-p:0 10px 28px rgba(0,0,0,.35);
+  --mc-barre:rgba(26,22,19,.72); --mc-barre-pleine:rgba(26,22,19,.97);
+  --mc-r:28px; --mc-ressort:cubic-bezier(.34,1.56,.64,1); --mc-sortie:cubic-bezier(.16,1,.3,1);
+  --mc-g:134px;   /* place du rail : 16 + 102 + 16 */
+}
+html.mc.clair,html.mc body.clair{
+  --mc-fond:#f1ece6; --mc-fond2:#f7f3ee; --mc-rail:#ffffff; --mc-rail-ico:#6f655c;
+  --mc-carte:rgba(255,255,255,.78); --mc-carte-fort:#ffffff; --mc-bord:rgba(60,40,20,.10);
+  --mc-txt:#1d1814; --mc-doux:#5b5148; --mc-faible:#7a6f65;
+  --mc-ombre:0 18px 50px rgba(70,45,20,.10); --mc-ombre-p:0 10px 26px rgba(70,45,20,.14);
+  --mc-barre:rgba(250,247,243,.72); --mc-barre-pleine:rgba(250,247,243,.97); --mc-acc-doux:rgba(235,106,34,.13);
+}
+
+/* ---------- 2. Composants communs (pour les étapes suivantes) : carte, bouton, étiquette ---------- */
+html.mc .mc-carte{background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:var(--mc-r);box-shadow:var(--mc-ombre)}
+html.mc .mc-btn{height:50px;padding:0 24px;border-radius:25px;display:inline-flex;align-items:center;gap:10px;font:inherit;font-size:16px;font-weight:700;border:0;cursor:pointer;color:inherit;
+  background:var(--mc-carte);box-shadow:inset 0 0 0 1px var(--mc-bord);transition:scale .45s var(--mc-ressort),background .2s,box-shadow .2s}
+html.mc .mc-btn:hover{background:var(--mc-carte-fort)}
+html.mc .mc-btn:active{scale:.95;transition:scale .1s}
+html.mc .mc-btn.or{background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 8px 22px var(--mc-acc-doux)}
+html.mc .mc-etiq{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mc-acc)}
+
+/* ---------- 3. Rail (ordinateur, TNI, iPad) ---------- */
+#mpRail{display:none}
+html.mc #mpRail{display:flex;position:fixed;left:16px;top:16px;bottom:16px;width:102px;z-index:60;box-sizing:border-box;
+  flex-direction:column;align-items:center;padding:16px 0 14px;border-radius:48px;background:var(--mc-rail);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
+  font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;visibility:visible!important;view-transition-name:mc-rail}
+html.mc #mpRail *{box-sizing:border-box}
+html.mc #mpRail .mc-logo{position:relative;display:block;width:50px;height:50px;margin:0 0 12px;flex:none;background:none!important;padding:0!important;height:50px!important}
+html.mc #mpRail .mc-logo img{width:50px;height:50px;border-radius:16px;display:block}
+html.mc #mpRail .mc-logo::after{top:-6px;right:-14px}
+html.mc #mpRail .mc-nav{position:relative;display:flex;flex-direction:column;gap:2px;flex:1;margin:0;padding:0;font-size:inherit;min-height:0}
+html.mc #mpRail .mc-pill{position:absolute;left:0;top:0;width:88px;height:62px;border-radius:22px;background:var(--mc-acc);box-shadow:0 8px 24px var(--mc-acc-doux);
+  transition:transform .45s var(--mc-ressort),opacity .2s;will-change:transform;pointer-events:none;view-transition-name:mc-pill}
+html.mc #mpRail .mc-pill.cache{opacity:0}
+html.mc #mpRail .mc-nav>a,html.mc #mpRail .mc-nav>button{position:relative;width:88px;height:62px;flex:none;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  color:var(--mc-rail-ico)!important;opacity:1!important;font:600 12.5px/1.1 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.01em;text-align:center;text-decoration:none;white-space:normal;
+  background:none;border:0;padding:0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s}
+html.mc #mpRail .mc-nav>:is(a,button) span{max-width:86px}
+html.mc #mpRail .mc-nav>:is(a,button):hover{color:var(--mc-txt)!important}
+html.mc #mpRail .mc-nav>:is(a,button).sur{color:var(--mc-acc-txt)!important}
+html.mc #mpRail .mc-nav>:is(a,button):active{scale:.94;transition:scale .1s,color .25s}
+html.mc #mpRail :is(a,button):focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc #mpRail svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.mc #mpRail .mc-nav>.mc-seulCell{display:none}
+html.mc #mpRail .mc-bas{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+html.mc #mpRail .mc-rond{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--mc-rail-ico);border:1px solid var(--mc-bord);background:none;cursor:pointer;text-decoration:none;
+  transition:color .2s,background .2s,scale .45s var(--mc-ressort)}
+html.mc #mpRail .mc-rond:hover{color:var(--mc-txt);background:var(--mc-carte)}
+html.mc #mpRail .mc-rond:active{scale:.92;transition:scale .1s}
+/* rail bas sur un écran court (TNI 1280 × 720 : 7 outils + aide tiennent; en dessous, on serre) */
+@media (min-width:701px) and (max-height:640px){html.mc #mpRail .mc-nav>:is(a,button){height:54px;font-size:11.5px;gap:3px}html.mc #mpRail .mc-pill{height:54px}html.mc #mpRail .mc-logo{margin-bottom:6px}}
+
+/* place du rail : le contenu de la page est poussé à droite */
+html.mc body{padding-left:var(--mc-g)!important;box-sizing:border-box}
+
+/* ---------- 4. Barre du haut (verre fumé) ---------- */
+html.mc .mc-barre{position:fixed;top:16px;left:var(--mc-g);right:24px;z-index:55;height:64px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:0 8px 0 24px;
+  background:var(--mc-barre);border:1px solid var(--mc-bord);border-radius:32px;box-shadow:var(--mc-ombre);color:var(--mc-txt);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;view-transition-name:mc-barre}
+html.mc .mc-ariane{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--mc-faible);white-space:nowrap;min-width:0;flex:none}
+html.mc .mc-ariane a{color:inherit!important;text-decoration:none;opacity:1}
+html.mc .mc-ariane a:hover{color:var(--mc-txt)!important}
+html.mc .mc-ariane i{font-style:normal;opacity:.6}
+html.mc .mc-ariane b{color:var(--mc-txt);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+html.mc .mc-outils{display:flex;align-items:center;gap:10px;flex:none;margin-left:auto}
+html.mc .mc-bb{height:46px;padding:0 18px;border-radius:23px;display:inline-flex;align-items:center;gap:8px;font:600 15px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;
+  color:var(--mc-txt)!important;background:var(--mc-carte)!important;border:1px solid var(--mc-bord)!important;cursor:pointer;text-decoration:none;white-space:nowrap;flex:none;
+  transition:background .2s,scale .45s var(--mc-ressort)}
+html.mc .mc-bb:hover{background:var(--mc-carte-fort)!important}
+html.mc .mc-bb:active{scale:.95;transition:scale .1s}
+html.mc .mc-bb .pt{width:8px;height:8px;border-radius:50%;background:var(--mc-acc)}
+html.mc .mc-bb .pt[hidden]{display:none}
+html.mc .mc-bb.ico{width:46px;padding:0;justify-content:center}
+html.mc .mc-bb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.mc .mc-av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 15px "DM Sans","Segoe UI",system-ui,sans-serif;color:#fff!important;text-decoration:none;flex:none;
+  background:linear-gradient(135deg,#EB6A22,#a8431a);box-shadow:0 0 0 3px var(--mc-fond2),0 0 0 4px var(--mc-bord)}
+html.mc .mc-logoCell{display:none!important;width:40px;height:40px;border-radius:13px;flex:none}
+/* les liens de l'ancien en-tête (garde.js : .mp-tete a) ne doivent pas habiller le fil d'Ariane, les boutons ni le compte */
+html.mc .mp-tete .mc-ariane a{display:inline!important;min-height:0!important;padding:0!important;border:0!important;background:none!important;font-size:15px!important;font-weight:400!important}
+html.mc .mp-tete a.mc-bb{padding:0 18px!important;min-height:0!important;font-size:15px!important;font-weight:600!important}
+html.mc .mp-tete a.mc-av{display:inline-flex!important;align-items:center;justify-content:center;padding:0!important;min-height:0!important;border:0!important;border-radius:50%;
+  background:linear-gradient(135deg,#EB6A22,#a8431a)!important;color:#fff!important;font-size:15px!important;font-weight:700!important}
+html.mc .mc-av svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}
+html.mc #topbar .hbtns>#compteBtn{width:46px;padding:0!important;display:grid;place-items:center;background:linear-gradient(135deg,#EB6A22,#a8431a)!important;border:0!important;color:#fff!important;box-shadow:0 0 0 3px var(--mc-fond2),0 0 0 4px var(--mc-bord)}
+html.mc #topbar #compteBtn .ini{background:none!important;color:#fff!important;font:700 15px "DM Sans","Segoe UI",system-ui,sans-serif;width:auto;height:auto;box-shadow:none!important}
+html.mc #topbar .hbtns{flex-direction:row-reverse}
+
+/* 4a. Pages du Labo et de la Gestion d'atelier : l'en-tête .mp-tete devient la barre */
+html.mc .mp-tete{position:fixed!important;top:16px;left:var(--mc-g);right:24px;z-index:55;width:auto!important;height:64px!important;margin:0!important;padding:0 8px 0 24px!important;gap:12px!important;
+  background:var(--mc-barre)!important;border:1px solid var(--mc-bord)!important;border-radius:32px;box-shadow:var(--mc-ombre);color:var(--mc-txt);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;view-transition-name:mc-barre}
+html.mc .mp-tete>img:not(.mc-logoCell),html.mc .mp-tete>.mp-retour,html.mc .mp-tete>.mp-nom,html.mc .mp-tete>.mp-sous,html.mc .mp-tete>.mp-nav,html.mc .mp-tete>.mp-alpha{display:none!important}
+html.mc .mp-tete>a:not(.mc-bb):not(.mc-av),html.mc .mp-tete>button:not(.mc-bb){min-height:46px!important;height:46px;border-radius:23px!important;padding:0 18px!important;background:var(--mc-carte)!important;border:1px solid var(--mc-bord)!important;font-size:15px!important}
+html.mc body.mc-pageTete{padding-top:96px!important}
+html.mc.garde-attente .mp-tete{visibility:visible}
+/* la marge que ces pages gardaient pour l'ancien en-tête */
+html.mc .mp-tete+main{margin-top:0!important}
+
+/* 4b. Bibliothèque : l'en-tête #topbar devient la barre (même contenu : recherche, compte, thème) */
+html.mc #topbar{zoom:1!important;top:16px!important;left:var(--mc-g)!important;right:24px!important;height:64px;padding:0 8px 0 24px!important;gap:12px!important;
+  background:var(--mc-barre)!important;border:1px solid var(--mc-bord);border-radius:32px;box-shadow:var(--mc-ombre);color:var(--mc-txt);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;transition:none;view-transition-name:mc-barre}
+html.mc #topbar>.logo,html.mc #topbar>.mp-nav,html.mc #topbar>nav,html.mc #topbar #hdefil,html.mc #topbar #hflG,html.mc #topbar #hflD{display:none!important}
+html.mc #topbar .mc-ariane{order:0}
+html.mc #topbar .search{display:flex!important;align-items:center;order:1;flex:1;max-width:440px;margin-left:auto!important;position:relative}
+html.mc #topbar .search input,html.mc #topbar .search input:focus{width:100%!important;height:46px;border-radius:23px;border:1px solid var(--mc-bord)!important;background:var(--mc-carte)!important;color:var(--mc-txt);
+  font:15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;padding:0 18px 0 46px!important;outline:none;box-shadow:none}
+html.mc #topbar .search input:focus{border-color:var(--mc-acc)!important;box-shadow:0 0 0 4px var(--mc-acc-doux)!important}
+html.mc #topbar .search input::placeholder{color:var(--mc-faible)}
+html.mc #topbar .search .search-ico{left:16px!important;color:var(--mc-faible)}
+html.mc #topbar .search-kbd{display:none!important}
+html.mc #topbar .mc-outils{order:2;margin-left:0}
+html.mc #topbar .hbtns{display:flex!important;order:3;gap:10px;align-items:center}
+html.mc #topbar .hbtns>.hbtn{height:46px!important;min-width:46px;border-radius:23px!important;background:var(--mc-carte)!important;border:1px solid var(--mc-bord)!important;color:var(--mc-txt)!important}
+html.mc #topbar .hbtns>#themeBtn{width:46px;padding:0!important;display:grid;place-items:center}
+/* Plans et Formatifs : la page s'ouvre à droite du rail; le rail remplace la barre d'outils de leur en-tête */
+html.mc #planOv,html.mc #actOv{left:var(--mc-g)!important}
+html.mc :is(.pl-top,.act-top) .mp-nav{display:none!important}
+html.mc:has(#planOv:not([hidden])) #mpRail,html.mc:has(#actOv:not([hidden])) #mpRail{z-index:425}
+#mcFondRail{display:none}
+html.mc:has(#planOv:not([hidden])) #mcFondRail,html.mc:has(#actOv:not([hidden])) #mcFondRail{display:block;position:fixed;left:0;top:0;bottom:0;width:var(--mc-g);z-index:415;background:var(--mc-fond)}
+html.mc #tabbar,html.mc #plusOv{display:none!important}
+html.mc #hero{padding-top:118px!important}
+/* ouverture d'un outil demandé par une autre page (index.html?ouvrir=…) : le rail reste visible */
+html.mc.ouvre body>#mpRail{visibility:visible!important}
+
+/* ---------- 5. Jamais par-dessus le lecteur de livres, le tableau blanc ni l'accueil de classe projeté ---------- */
+html.mc:has(#reader.open) #mpRail,html.mc:has(#accueilOv:not([hidden])) #mpRail{display:none!important}
+
+/* ---------- 6. Menu « Plus » du cellulaire ---------- */
+#mcPlus{display:none}
+html.mc #mcPlus{display:block;position:fixed;left:10px;right:10px;bottom:92px;z-index:96;padding:8px;border-radius:26px;background:var(--mc-fond2);color:var(--mc-txt);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
+  font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;transform-origin:85% 100%;animation:mcPlusIn .28s var(--mc-sortie) both}
+html.mc #mcPlus[hidden]{display:none}
+html.mc #mcPlus :is(a,button){display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 16px;border:0;border-radius:18px;background:none;color:inherit;font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer}
+html.mc #mcPlus :is(a,button):active{background:var(--mc-carte-fort)}
+html.mc #mcPlus :is(a,button).sur{color:var(--mc-acc)}
+html.mc #mcPlus svg{width:22px;height:22px;fill:none;stroke:var(--mc-acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.mc #mcPlus hr{border:0;border-top:1px solid var(--mc-bord);margin:6px 10px}
+#mcVoile{display:none}
+html.mc #mcVoile{display:block;position:fixed;inset:0;z-index:95;background:rgba(10,8,6,.45);animation:mcFondu .2s both}
+html.mc #mcVoile[hidden]{display:none}
+@keyframes mcPlusIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes mcFondu{from{opacity:0}to{opacity:1}}
+
+/* ---------- 7. Cellulaire : barre du bas avec pastille ---------- */
+@media (max-width:700px){
+  html.mc{--mc-g:0px}
+  html.mc #mpRail{top:auto;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;height:72px;flex-direction:row;padding:0 6px;border-radius:36px;z-index:94}
+  html.mc #mpRail .mc-logo,html.mc #mpRail .mc-bas,html.mc #mpRail .mc-cacheCell{display:none!important}
+  html.mc #mpRail .mc-nav>.mc-seulCell{display:flex}
+  html.mc #mpRail .mc-nav{flex-direction:row;justify-content:space-between;gap:0;height:100%;align-items:center;width:100%}
+  html.mc #mpRail .mc-nav>:is(a,button){width:auto;flex:1;height:60px;font-size:11px}
+  html.mc #mpRail .mc-pill{top:6px;height:60px;width:var(--mc-pw,70px)}
+  html.mc body{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))!important}
+  html.mc .mc-barre,html.mc .mp-tete,html.mc #topbar{top:10px!important;left:10px!important;right:10px!important;height:58px!important;padding:0 6px 0 8px!important;gap:8px!important}
+  html.mc .mc-logoCell{display:block!important;height:40px!important;margin:0!important}
+  html.mc .mc-ariane>:not(b),html.mc .mc-outils .mc-neuf,html.mc .mc-outils .mc-theme,html.mc #topbar .mc-ariane{display:none!important}
+  html.mc .mp-tete .mc-ariane>:not(b){display:none!important}
+  html.mc .mc-ariane b{font-size:16px}
+  html.mc #topbar .search input{height:42px;font-size:15px}
+  html.mc #topbar .hbtns>#themeBtn{display:none!important}
+  html.mc .mc-av,html.mc #topbar .hbtns>.hbtn{width:42px;height:42px!important;min-width:42px}
+  html.mc .mp-tete>a:not(.mc-bb):not(.mc-av),html.mc .mp-tete>button:not(.mc-bb){height:42px;min-height:42px!important;padding:0 12px!important;font-size:14px!important}
+  html.mc body.mc-pageTete{padding-top:80px!important}
+  html.mc #planOv,html.mc #actOv{left:0!important;bottom:92px}
+}
+
+/* ---------- 8. Changement de page : fondu court; le rail et sa pastille restent en place (Chrome, Safari récent) ---------- */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:mcVtSort .14s ease-in both}
+::view-transition-new(root){animation:mcVtEntre .32s var(--mc-sortie,ease-out) .05s both}
+::view-transition-group(mc-pill){animation-duration:.45s;animation-timing-function:cubic-bezier(.34,1.56,.64,1)}
+::view-transition-group(mc-rail),::view-transition-group(mc-barre){animation-duration:.2s}
+@keyframes mcVtSort{to{opacity:0}}
+@keyframes mcVtEntre{from{opacity:0;transform:translateY(10px)}}
+/* sans ces transitions (vieux navigateur) : la page s'efface avant de partir */
+html.mc.mc-part body>*:not(#mpRail){opacity:0;transition:opacity .14s ease-in}
+/* cascade légère à l'arrivée (pages d'outils) : opacité et petit glissement, seulement au début (rien n'est gardé après) */
+html.mc:not(.garde-attente) body.mc-pageTete>main>*{animation:mcEntre .5s var(--mc-sortie) backwards}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(2){animation-delay:45ms}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(3){animation-delay:90ms}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(4){animation-delay:135ms}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(n+5){animation-delay:180ms}
+@keyframes mcEntre{from{opacity:0;transform:translateY(14px)}}
+
+/* ---------- 9. Version allégée (TNI, appareil lent) : pas de flou, pas d'ombre large, pas de cascade ---------- */
+html.mc :is(body.leger,html.leger body){--mc-ombre:none;--mc-ombre-p:0 2px 6px rgba(0,0,0,.25);--mc-barre:var(--mc-barre-pleine)}
+html.mc :is(body.leger,html.leger body) :is(.mc-barre,.mp-tete,#topbar){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.mc :is(body.leger,html.leger body).mc-pageTete>main>*{animation:none}
+html.mc :is(body.leger,html.leger body) #mpRail .mc-pill{box-shadow:none}
+html.mc :is(body.leger,html.leger body) #mcPlus{animation:mcFondu .15s both}
+html.mc #agL{top:96px!important}

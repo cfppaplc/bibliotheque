@@ -1030,14 +1030,18 @@
   ]
  },
  {
-  "date": "2026-11-08",
+  "date": "2026-11-28",
   "type": "outil",
   "titre": "Accueil de classe",
-  "texte": "Tableau d'accueil animé pour le début de période : date, déroulement, temps avant la pause, la matière en cours avec un petit rappel, un contenu à ouvrir pour chaque activité, et un fond vivant qui suit la période.",
+  "texte": "Tableau d'accueil pour la classe, lisible du fond de l'atelier : grande heure, ce qu'on fait maintenant avec les minutes qui restent dans un anneau, ce qui vient ensuite, et la frise de la période. À l'heure du ménage, l'écran passe tout seul au ménage de l'atelier, avec le bilan de la période à côté.",
   "formation": [
    {
-    "t": "Bouton « Accueil de classe » en haut de la bibliothèque.",
-    "img": "nouveautes/accueil.jpg"
+    "t": "Bouton « Accueil de classe » en haut de la bibliothèque. La carte « Maintenant » montre l'activité en cours (la partie après « : » en dessous), l'anneau des minutes qui restent, puis « Ensuite » et la prochaine pause ou la fin de la période. En bas, la frise de toute la période.",
+    "img": "nouveautes/accueil-classe.jpg"
+   },
+   {
+    "t": "À l'heure du ménage, l'accueil change tout seul : chaque équipe coche sa tâche sur sa tuile (touche le nom pour voir les étapes), l'anneau vert montre le temps qui reste, et le bilan de la période est à côté (les objectifs du jour s'ils sont affichés, sinon les activités faites) avec le prochain cours.",
+    "img": "nouveautes/accueil-classe-menage.jpg"
    },
    {
     "t": "« Préparer le cours » s'ouvre en grand : la semaine à gauche (cette semaine et la prochaine), le déroulement à droite. Chaque activité est une rangée : sa durée (− / +, ou touche le nombre pour l'écrire à la minute près) et « ＋ Livre, quiz, fichier… » pour ce qu'on ouvre pendant l'activité.",
@@ -1062,6 +1066,10 @@
    "Jour d'examen : dans « Options du cours », coche « Examen » (pas de pauses pour cette période)."
   ],
   "versions": [
+   {
+    "date": "2026-11-28",
+    "texte": "Nouvel accueil : barre du haut en pilule, heure géante, carte « Maintenant » avec anneau des minutes, frise de la période (noms courts, « suite » après une pause), ménage + bilan en fin de période, versions foncée et claire. Le fond animé est retiré (plus léger pour le TNI)."
+   },
    {
     "date": "2026-11-08",
     "texte": "Préparer le cours refait : grande fenêtre, vue de la semaine, déroulement en rangées, durées à la minute près."

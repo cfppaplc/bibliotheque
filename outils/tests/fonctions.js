@@ -36,12 +36,89 @@ test("Tableau blanc : dessiner, annuler, garder après rechargement", async b =>
 
 test("Barre de navigation : liens de trop dans « … », repliée et dépliée au redimensionnement", async b => {
   const p = await page(b, { viewport: { width: 1000, height: 720 } });
+  await p.context().addInitScript(() => { localStorage.mpCoquille = "0"; });   /* 28 nov. : l'ancienne barre (sans la coquille) reste offerte */
   await p.goto(BASE + "labo.html"); await attendre(2000);
   const etat = () => p.evaluate(() => { const n = document.querySelector(".mp-nav"); return { plus: !!n.querySelector(".mp-plus"), deborde: n.getBoundingClientRect().right > innerWidth + 1, vis: [...n.querySelectorAll(":scope>a")].filter(a => a.style.display !== "none").length, tot: n.querySelectorAll(":scope>a").length }; });
   let e = await etat(); vrai(!e.deborde, "La barre dépasse à 1000 px"); vrai(e.plus && e.vis < e.tot, "Pas de menu « … » à 1000 px");
   await p.setViewportSize({ width: 1440, height: 900 }); await attendre(500);
   e = await etat(); vrai(!e.plus && e.vis === e.tot, "Les liens ne reviennent pas à 1440 px");
   vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (refonte, étapes 1 et 2) : rail de navigation (coquille) */
+test("Coquille : pastille du rail sur la bonne page, absente du lecteur et du magasin, menu Plus du cellulaire", async b => {
+  const conn = async p => { await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; })); };
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; localStorage.gaVisible = JSON.stringify({ id: "jeremy.raymond", v: true, t: Date.now() }); });
+  await conn(p);
+  const pastille = () => p.evaluate(() => { const r = document.getElementById("mpRail"); if (!r || !r.offsetParent && getComputedStyle(r).position !== "fixed") return "absent";
+    if (getComputedStyle(r).display === "none") return "cache"; const s = r.querySelector(".mc-nav>.sur"), pill = r.querySelector(".mc-pill");
+    if (!s) return "aucune"; const a = s.getBoundingClientRect(), b = pill.getBoundingClientRect(); return Math.abs(a.top - b.top) < 3 && !pill.classList.contains("cache") ? s.dataset.mc : "decalee:" + s.dataset.mc; });
+  for (const [u, k] of [["index.html", "biblio"], ["labo.html", "labo"], ["outils-atelier.html", "outils"], ["passeport.html", "outils"]]) {
+    await p.goto(BASE + u); await attendre(2500); const v = await pastille(); vrai(v === k, u + " : pastille attendue sur « " + k + " », obtenu « " + v + " »"); }
+  /* bibliothèque : Plans ouvert par le rail, la pastille suit; le lecteur (tableau blanc) cache le rail */
+  await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.session && window.mpAller, null, { timeout: 15000 }); await attendre(1200);
+  await p.click('#mpRail [data-mc="plans"]'); await attendre(1500);
+  vrai(await p.evaluate(() => !document.getElementById("planOv").hidden), "Plans ne s'ouvre pas depuis le rail");
+  vrai(await pastille() === "plans", "Pastille pas sur Plans : " + await pastille());
+  await p.click('#mpRail [data-mc="biblio"]'); await attendre(1200);
+  vrai(await p.evaluate(() => document.getElementById("planOv").hidden) && await pastille() === "biblio", "Retour à la bibliothèque : Plans pas fermé ou pastille mal placée");
+  await p.evaluate(() => ouvrirTableauBlanc()); await p.waitForFunction(() => document.getElementById("reader")?.classList.contains("open"), null, { timeout: 15000 }); await attendre(500);
+  vrai(await p.evaluate(() => getComputedStyle(document.getElementById("mpRail")).display === "none"), "Le rail paraît dans le lecteur (tableau blanc)");
+  /* magasin des élèves : jamais de rail */
+  await p.goto(BASE + "magasin.html"); await attendre(2000);
+  vrai(await p.evaluate(() => !document.getElementById("mpRail") && !document.documentElement.classList.contains("mc")), "Le rail paraît dans le magasin");
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* cellulaire : barre du bas, menu « Plus » */
+  const c = await page(b, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "jeremy.raymond");
+  await c.context().addInitScript(() => { localStorage.etaitConnecte = "1"; });
+  await conn(c); await c.goto(BASE + "labo.html"); await attendre(2500);
+  vrai(await c.evaluate(() => { const r = document.getElementById("mpRail").getBoundingClientRect(); return r.bottom > innerHeight - 40 && r.width > 300; }), "Pas de barre du bas au cellulaire");
+  await c.click('#mpRail [data-mc="plus"]'); await attendre(500);
+  vrai(await c.evaluate(() => { const m = document.getElementById("mcPlus"); return !!m && getComputedStyle(m).display !== "none" && m.getBoundingClientRect().height > 100 && !!m.querySelector('[data-plus="accueil"]') && !!m.querySelector('[data-plus="theme"]'); }), "Le menu Plus ne s'ouvre pas (ou incomplet)");
+  await c.keyboard.press("Escape"); await attendre(200);
+  vrai(await c.evaluate(() => !document.getElementById("mcPlus")), "Le menu Plus ne se ferme pas");
+  vrai(!c.errs.length, c.errs.join(" | "));
+});
+
+/* 28 nov. (refonte, étape 3) : bibliothèque sous la coquille : vedette, filtre segmenté, recherche du haut; l'ancienne présentation reste avec mpCoquille = "0" */
+test("Bibliothèque (coquille) : vedette ouvre son livre, filtre segmenté, recherche du haut, ancienne présentation intacte", async b => {
+  const conn = async p => { await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; })); };
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; localStorage.removeItem("filtreProg"); });
+  await conn(p); await p.goto(BASE + "index.html"); await p.waitForFunction(() => document.querySelector("#mcVed [data-mcv]") && document.querySelectorAll("#rows .mcg-livre").length > 5, null, { timeout: 15000 }); await attendre(800);
+  const e = await p.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), h1: document.querySelector("#hero h1")?.textContent || "", dem: !!document.querySelector('#hero [data-hp="preparer"], #hero [data-hp="accueil"]'),
+    vieux: !!document.querySelector("#rows .row, #hero .hero-stack, .fchip"), seg: document.querySelectorAll("#filtres .mc-seg [data-seg]").length }));
+  vrai(e.mc && /^Bonjour/.test(e.h1) && e.dem && !e.vieux && e.seg >= 3, "Coquille : en-tête, Préparer demain ou filtres absents (" + JSON.stringify(e) + ")");
+  /* vedette : le 2e point change de livre; « Ouvrir le livre » ouvre ce livre-là */
+  if (await p.$('#mcVed [data-mcp="1"]')) { await p.click('#mcVed [data-mcp="1"]'); await attendre(500); }
+  const f = await p.evaluate(() => document.getElementById("mcVed").dataset.f);
+  await p.evaluate(() => { window.__ouvert = null; lire = l => { window.__ouvert = l.fichier; }; });
+  await p.click('#mcVed [data-mcv="lire"]'); await attendre(200);
+  vrai(f && await p.evaluate(() => window.__ouvert) === f, "La vedette n'ouvre pas son livre (" + f + ")");
+  /* filtre segmenté : seulement les livres du programme; la pastille va sous le bouton choisi */
+  const cat = await p.evaluate(() => document.querySelectorAll("#filtres [data-seg]")[2].dataset.seg);
+  await p.click('#filtres [data-seg="' + cat + '"]'); await attendre(800);
+  const g = await p.evaluate(c => { const cats = [...document.querySelectorAll("#rows .book")].map(x => LIVRES.find(l => l.fichier === x.dataset.f).categorie);
+    const sp = document.querySelector("#filtres .mc-sp").getBoundingClientRect(), bt = document.querySelector("#filtres [data-seg].sur").getBoundingClientRect();
+    return { n: cats.length, ok: cats.every(x => x === c), pastille: Math.abs(sp.left - bt.left) < 3 && Math.abs(sp.width - bt.width) < 3 }; }, cat);
+  vrai(g.n > 0 && g.ok && g.pastille, "Filtre segmenté : " + JSON.stringify(g));
+  await p.click('#filtres [data-seg=""]'); await attendre(400);
+  /* recherche de la barre du haut */
+  const titre = await p.evaluate(() => LIVRES.find(l => !l.essai && l.fichier && l.fichier !== "tableau-blanc").titre);
+  await p.fill("#search", titre.split(" ")[0]); await attendre(900);
+  vrai(await p.evaluate(t => [...document.querySelectorAll("#rows .mcg-livre b")].some(x => x.textContent.includes(t)) && getComputedStyle(document.getElementById("hero")).display === "none", titre), "La recherche du haut ne trouve pas « " + titre + " »");
+  await p.fill("#search", ""); await attendre(500);
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* ancienne présentation (mpCoquille = "0") : rangées, chips, pas de vedette */
+  const v = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await v.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; localStorage.mpCoquille = "0"; });
+  await conn(v); await v.goto(BASE + "index.html"); await attendre(2500);
+  const o = await v.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), rangees: document.querySelectorAll("#rows .row .scroller .book").length, chips: document.querySelectorAll("#filtres .fchip").length, ved: !!document.getElementById("mcVed"), grille: !!document.querySelector(".mcg-livre") }));
+  vrai(!o.mc && o.rangees > 5 && o.chips >= 2 && !o.ved && !o.grille, "Ancienne présentation abîmée : " + JSON.stringify(o));
+  vrai(!v.errs.length, v.errs.join(" | "));
 });
 
 test("Accueil de classe : l'horloge avance et la page ne se réécrit pas sans cesse", async b => {
@@ -53,6 +130,36 @@ test("Accueil de classe : l'horloge avance et la page ne se réécrit pas sans c
     const s0 = document.getElementById("v-s").textContent; setTimeout(() => { mo.disconnect(); res({ n, s0, s1: document.getElementById("v-s").textContent }); }, 4000); }));
   vrai(r.s0 !== r.s1, "L'horloge n'avance pas");
   vrai(r.n === 0, "Date, salutation ou période réécrites " + r.n + " fois en 4 s");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+test("Accueil de classe : bascule cours → ménage + bilan selon l'heure; frise sans case sans nom", async b => {   /* 28 nov. : nouvel accueil */
+  const ouvrir = async (h, m) => {
+    const p = await page(b, { viewport: { width: 1280, height: 720 } });
+    await p.addInitScript(([h, m]) => { const D = Date, decal = new D(2026, 10, 30, h, m, 0).getTime() - D.now();
+      function F(...a){ if (!new.target) return new D(D.now() + decal).toString(); return a.length ? new D(...a) : new D(D.now() + decal); }
+      F.prototype = D.prototype; F.now = () => D.now() + decal; F.parse = D.parse; F.UTC = D.UTC; window.Date = F;
+      localStorage.setItem("accueil-atelier-v4", JSON.stringify({ themeV2: 1, themeV3: 1, compV: 1, simpleV: 1, simpleV2: 1, simpleV3: 1 })); }, [h, m]);
+    await p.goto(BASE + "accueil.html"); await attendre(4000); return p; };
+  const vu = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); return !!e && e.getClientRects().length > 0; }, sel);
+  let p = await ouvrir(9, 20);
+  vrai(await vu(p, "#vCours") && !(await vu(p, "#menage")), "9 h 20 : le cours devrait être affiché, pas le ménage");
+  vrai(/^\d+$/.test(await p.textContent("#v-annb")), "9 h 20 : l'anneau des minutes est vide");
+  const fr = await p.evaluate(() => { const segs = [...document.querySelectorAll("#v-tl .sg:not(.p)")], pb = [];
+    let avant = ""; segs.forEach(s => { const n = s.querySelector(".n"), t = n ? n.textContent.trim() : "";
+      if (!t) pb.push("case sans nom à " + s.querySelector(".h").textContent);
+      else if (n.scrollWidth > n.clientWidth + 1) pb.push("nom coupé : " + t);
+      if (t && t === avant && !s.classList.contains("suite") && !s.classList.contains("mn")) pb.push("deux « " + t + " » côte à côte");
+      avant = t; });
+    return { n: segs.length, pb }; });
+  vrai(fr.n >= 5, "Frise presque vide (" + fr.n + " cases)"); vrai(!fr.pb.length, fr.pb.join(" | "));
+  vrai(!p.errs.length, p.errs.join(" | "));
+  p = await ouvrir(11, 20);
+  vrai(await p.evaluate(() => document.documentElement.classList.contains("mn-plein")), "11 h 20 : le ménage ne s'affiche pas");
+  vrai(await vu(p, "#mnListe li") && await vu(p, "#mnBilan") && !(await vu(p, "#vCours")) && !(await vu(p, ".frise")), "11 h 20 : ménage + bilan attendus à la place du cours");
+  vrai((await p.$$("#biListe li")).length > 0 && (await p.textContent("#biProch")).trim().length > 1, "Bilan vide");
+  await p.click("#mnListe li .mn-c"); await attendre(300);
+  vrai(/"2026-11-30\|/.test(await p.evaluate(() => localStorage.menageFait || "")), "La case cochée n'est pas gardée (menageFait)");
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 

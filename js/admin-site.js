@@ -60,6 +60,8 @@ window.ADMIN_SITE = (function(){
       + '<button class="abtn" id="asRe">Vérifier encore</button></div>'
       + '<div class="as-carte"><h3>Réglages du site</h3>'
       + '<div class="as-reg"><span>Étiquette du logo</span><div class="as-seg">' + seg("ALPHA", "ALPHA") + seg("BÊTA", "BÊTA") + seg("", "Aucune") + '</div></div>'
+      /* 28 nov. (refonte) : version allégée de la coquille pour tous (reglages.allege, lu par garde-nav.js); « Automatique » = l'appareil décide (TNI, appareil lent) */
+      + '<div class="as-reg"><span>Version allégée (TNI, appareil lent)</span><div class="as-seg">' + [["", "Automatique"], ["oui", "Toujours"], ["non", "Jamais"]].map(([v, l]) => '<button class="abtn' + ((REGL.allege || "") === v ? ' prim' : '') + '" data-alg="' + v + '">' + l + '</button>').join("") + '</div></div>'
       + '<div class="as-reg"><span>Facture des élèves (sessions du DEP)</span><div class="as-seg">' + [1, 2, 3, 4].map(n => '<button class="abtn' + ((REGL.facture || [2]).includes(n) ? ' prim' : '') + '" data-fac="' + n + '">DEP ' + n + '</button>').join("") + '</div></div>'
       /* 26 nov. (Jeremy : « l'horaire pourrait rendre notre système dynamique ») : heures du magasin; hors des heures, les paniers ne partent pas */
       + (() => { const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
@@ -89,6 +91,7 @@ window.ADMIN_SITE = (function(){
     z.querySelector("#asTous").onchange = e => { VOIR_REGLES = e.target.checked; dessiner(z, REGL, redessiner); };
     z.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { const o2 = lire(), x = o2.L.find(y => y.id === b.dataset.ok); if (x){ x.ok = !x.ok; ecrire(o2); } dessiner(z, REGL, redessiner); });
     z.querySelectorAll("[data-etq]").forEach(b => b.onclick = () => { REGL.etiquette = b.dataset.etq; redessiner(); });
+    z.querySelectorAll("[data-alg]").forEach(b => b.onclick = () => { if (b.dataset.alg) REGL.allege = b.dataset.alg; else delete REGL.allege; redessiner(); });
     /* 26 nov. (Jeremy : « les factures pour le moment seulement en DEP 2 ») : session calculée du code du groupe (2608 = août 2026) */
     { const H = () => (REGL.magasinHeures = REGL.magasinHeures || JSON.parse(JSON.stringify(HEURES_MAG_DEF)));
       z.querySelectorAll("[data-hj]").forEach(b => b.onclick = () => { const h = H(), k = +b.dataset.hj; h.jours = h.jours.includes(k) ? h.jours.filter(x => x !== k) : h.jours.concat(k).sort(); redessiner(); });

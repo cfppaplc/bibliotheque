@@ -1,0 +1,163 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — biblio-mc.css (28 nov.)
+   Refonte du site, étape 3 : la bibliothèque sous la coquille (html.mc). En-tête, vedette, filtres segmentés, grille de couvertures.
+   Construit par js/biblio.js (heroMc, segMc, renderMc). Sans html.mc, rien ne change (ancienne présentation).
+   Version allégée (body.leger ou html.leger) : pas de cascade, pas de soulèvement, pas d'ombre large ni de lueur. Jamais dans le lecteur de livres. */
+
+html.mc body{background:var(--mc-fond);color:var(--mc-txt)}
+html.mc :is(#hero.mch,#filtres.mc-filtres,main#rows.mcg,footer){zoom:1}
+html.mc :is(#hero.mch,#filtres.mc-filtres,#rows.mcg){font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+/* lueurs du fond : dessinées une fois, en haut de la page (pas de couche fixe) */
+html.mc #hero.mch{position:relative;z-index:1;display:block;min-height:0!important;margin:0;padding:112px 24px 0 0!important;background:none!important}
+html.mc #hero.mch::before{content:"";position:absolute;z-index:-1;left:calc(-1 * var(--mc-g));right:0;top:0;height:760px;pointer-events:none;
+  background:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.14),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(120,80,50,.16),transparent 60%)}
+html.mc body.clair #hero.mch::before{background:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.11),transparent 60%),radial-gradient(700px 500px at 0% 90%,rgba(200,170,140,.24),transparent 60%)}
+
+/* ---------- En-tête : bonjour + Préparer demain ---------- */
+html.mc .mch-tete{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
+html.mc .mch-salut{min-width:0}
+html.mc .mch-salut h1{font-size:46px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em;color:var(--mc-txt)}
+html.mc .mch-salut p{color:var(--mc-doux);font-size:17px;margin:10px 0 0;line-height:1.3}
+html.mc .mch-droite{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+html.mc .mch-t{display:flex;align-items:center;gap:14px;padding:12px 20px 12px 12px;border-radius:24px;text-align:left;font:inherit;color:var(--mc-txt);cursor:pointer;max-width:290px;min-width:0;
+  box-shadow:var(--mc-ombre-p);transition:transform .3s var(--mc-sortie),background .2s}
+html.mc .mch-t:hover{transform:translateY(-2px);background:var(--mc-carte-fort)}
+html.mc .mch-t:active{transform:scale(.97);transition:transform .1s}
+html.mc .mch-t>span:last-child{min-width:0;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mc .mch-t b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mc .mch-t small{display:block;font-weight:500;color:var(--mc-doux);font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mc .mch-t .ic{width:50px;height:50px;border-radius:17px;display:grid;place-items:center;flex:none;background:var(--mc-carte-fort);color:var(--mc-acc);box-shadow:inset 0 0 0 1px var(--mc-bord)}
+html.mc .mch-t .ic svg{width:22px;height:22px;stroke:currentColor}
+html.mc .mch-t.or .ic{background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:none}
+html.mc .mch-t img{width:38px;height:50px;object-fit:cover;border-radius:7px;flex:none}
+
+/* ---------- Vedette ---------- */
+html.mc .mch-ved{margin-top:26px;display:grid;grid-template-columns:200px minmax(0,1fr) 220px;gap:34px;padding:28px 32px 34px;align-items:center;position:relative;overflow:hidden;color:var(--mc-txt)}
+html.mc .mch-ved.sans-chif{grid-template-columns:200px minmax(0,1fr)}
+html.mc .mch-ved[hidden]{display:none}
+html.mc .mch-ved::after{content:"";position:absolute;right:-120px;top:-160px;width:460px;height:460px;border-radius:50%;background:radial-gradient(closest-side,rgba(235,106,34,.18),transparent);pointer-events:none}
+html.mc .mcv-couv{width:200px;aspect-ratio:1020/1320;border-radius:16px;overflow:hidden;box-shadow:0 24px 50px rgba(0,0,0,.4);transform:rotate(-2deg);background:var(--mc-carte-fort)}
+html.mc body.clair .mcv-couv{box-shadow:0 22px 44px rgba(70,45,20,.22)}
+html.mc .mcv-couv img{width:100%;height:100%;object-fit:cover;display:block}
+html.mc .mcv-txt{min-width:0;position:relative;z-index:1}
+html.mc .mcv-txt h2{font-size:34px;line-height:1.08;margin:10px 0;letter-spacing:-.015em;font-weight:700;color:var(--mc-txt)}
+html.mc .mcv-txt p{color:var(--mc-doux);font-size:16px;line-height:1.5;margin:0 0 22px;max-width:560px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.mc .mcv-act{display:flex;gap:12px;flex-wrap:wrap}
+html.mc .mcv-act .mc-btn svg{width:20px;height:20px}
+html.mc .mcv-act .mc-btn.or:hover{background:#f07a36}
+html.mc .mcv-act .mc-btn.on{color:var(--mc-acc)}
+html.mc .mcv-chif{display:flex;flex-direction:column;gap:18px;border-left:1px solid var(--mc-bord);padding-left:28px;position:relative;z-index:1}
+html.mc .mcv-gros{font-size:56px;font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+html.mc .mcv-gros small{font-size:17px;font-weight:600;color:var(--mc-doux);letter-spacing:0;margin-left:6px}
+html.mc .mcv-pts{position:absolute;left:266px;bottom:6px;display:flex;gap:4px;z-index:1}
+html.mc .mcv-pts button{width:32px;height:32px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
+html.mc .mcv-pts button i{display:block;width:8px;height:8px;border-radius:4px;background:var(--mc-faible);opacity:.5;transition:transform .3s var(--mc-sortie),opacity .2s,background .2s}
+html.mc .mcv-pts button.sur i{background:var(--mc-acc);opacity:1;transform:scaleX(2.6)}
+html.mc .mcv-anim{animation:mcvIn .45s var(--mc-sortie) both}
+html.mc .mcv-couv.mcv-anim{animation-name:mcvInC}
+@keyframes mcvIn{from{opacity:0;transform:translateX(16px)}}
+@keyframes mcvInC{from{opacity:0;transform:translateX(16px) rotate(-2deg)}to{transform:rotate(-2deg)}}
+
+/* ---------- Filtres : sélecteur segmenté avec pastille ---------- */
+html.mc #filtres.mc-filtres{display:flex;align-items:center;gap:14px;margin:34px 24px 0 0;padding:0;flex-wrap:wrap;overflow:visible}
+html.mc #filtres.mc-filtres[hidden]{display:none}
+html.mc .mc-seg{position:relative;display:inline-flex;padding:5px;border-radius:30px;background:var(--mc-carte);border:1px solid var(--mc-bord);max-width:100%}
+html.mc .mc-sp{position:absolute;top:5px;left:0;height:calc(100% - 10px);border-radius:25px;background:var(--mc-txt);transition:transform .45s var(--mc-ressort),width .45s var(--mc-ressort);will-change:transform;pointer-events:none}
+html.mc .mc-seg button{position:relative;height:46px;padding:0 20px;border-radius:23px;border:0;background:none;font:600 15.5px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;color:var(--mc-doux);white-space:nowrap;cursor:pointer;transition:color .25s;-webkit-tap-highlight-color:transparent}
+html.mc .mc-seg button:hover{color:var(--mc-txt)}
+html.mc .mc-seg button.sur{color:var(--mc-fond)}
+html.mc .mc-seg button:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
+html.mc .mc-seg button em{font-style:normal;font-weight:500;opacity:.7;margin-left:6px;font-variant-numeric:tabular-nums}
+html.mc .mc-compte{margin-left:auto;color:var(--mc-faible);font-size:14.5px}
+
+/* ---------- Grille de couvertures, par programme ---------- */
+html.mc #rows.mcg{padding:0 24px 60px 0;margin:0}
+/* bande du haut : rien ne passe au-dessus de la barre en défilant */
+html.mc #rows.mcg::before{content:"";position:fixed;top:0;left:var(--mc-g);right:0;height:16px;background:var(--mc-fond);z-index:54;pointer-events:none}
+html.mc .mcg-prog{margin-top:30px}
+html.mc .mcg-prog h2{display:flex;align-items:baseline;gap:12px;font-size:22px;font-weight:700;margin:0 0 16px;letter-spacing:-.01em;color:var(--mc-txt);border:0;padding:0}
+html.mc .mcg-prog h2 span{font-size:14px;color:var(--mc-faible);font-weight:500}
+html.mc .mcg-prog h2::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mc-acc);align-self:center;flex:none}
+html.mc .mcg-prog.p1 h2::before{background:#e0475b}
+html.mc .mcg-prog.p2 h2::before{background:#3d8bd9}
+html.mc .mcg-prog.p3 h2::before{background:#43a06a}
+html.mc .mcg-prog.perso h2::before{background:var(--mc-faible)}
+html.mc .mcg-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:26px 20px}
+html.mc .mcg-livre{min-width:0;cursor:pointer;transition:transform .35s var(--mc-sortie)}
+html.mc .mcg-livre:hover{transform:translateY(-6px)}
+html.mc .mcg-livre:active{transform:scale(.97);transition:transform .1s}
+/* la couverture garde la classe .book (ouverture, cadenas) : on retire l'ancien habillage (agrandissement, reflet, survol) */
+html.mc #rows .book.mcg-cv{width:100%;aspect-ratio:1020/1320;border-radius:16px;overflow:hidden;position:relative;background:var(--mc-carte);box-shadow:var(--mc-ombre-p);transform:none;transition:box-shadow .3s;z-index:auto}
+html.mc #rows .book.mcg-cv::after{display:none}
+html.mc #rows .mcg-livre:hover .book.mcg-cv{box-shadow:0 0 0 2px var(--mc-acc),var(--mc-ombre-p);transform:none}
+html.mc #rows .book.mcg-cv:focus-visible{outline:3px solid var(--mc-acc);outline-offset:3px}
+html.mc .mcg-cv img{width:100%;height:100%;object-fit:cover;display:block}
+html.mc .mcg-cv.gen{display:grid;place-items:center;padding:16px;text-align:center}
+html.mc .mcg-gt{font-weight:800;font-size:17px;line-height:1.15;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.5);overflow-wrap:anywhere}
+html.mc .mcg-bd{position:absolute;left:8px;top:8px;z-index:2;height:24px;padding:0 10px;border-radius:12px;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:rgba(18,14,11,.82);color:#fff}
+html.mc .mcg-bd i{width:7px;height:7px;border-radius:50%;background:var(--mc-acc);flex:none}
+html.mc .mcg-bd.bleu i{background:#4aa3ff}
+html.mc .mcg-bd.jaune{color:#F5C518;top:auto;bottom:8px}   /* en bas : en haut, il cachait le numéro de la compétence */
+html.mc .mcg-bd svg{width:12px;height:12px}
+html.mc .mcg-cv .cadenas{right:8px;bottom:8px}
+html.mc .mcg-cv .mp-coll{left:8px;bottom:8px}
+html.mc .mcg-cv .prog{height:5px;background:rgba(0,0,0,.35)}
+html.mc .mcg-cv .prog i{background:var(--mc-acc)}
+html.mc .mcg-livre>b{display:block;font-size:15.5px;line-height:1.25;margin:12px 2px 4px;font-weight:650;color:var(--mc-txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.mc .mcg-livre>small{display:block;font-size:13.5px;color:var(--mc-faible);margin:0 2px}
+html.mc .mcg-fav{display:inline-block;vertical-align:-3px;margin-right:5px;color:var(--mc-acc)}
+html.mc .mcg-fav svg{width:16px;height:16px;fill:currentColor}
+html.mc .mcg-vide{padding:60px 0;text-align:center;color:var(--mc-doux);font-size:17px}
+html.mc .mcg-vide b{display:block;font-size:22px;color:var(--mc-txt);margin-bottom:6px}
+/* recherche (barre du haut) : les résultats montent en haut de la page */
+html.mc.mc-cherche #hero.mch{display:none}
+html.mc.mc-cherche #rows.mcg{padding-top:112px}
+html.mc.mc-cherche .mcg-prog.cherche{margin-top:0}
+html.mc #rows.mcg .hits{margin:0 0 10px;padding:0}
+html.mc #rows.mcg .hits h2{font-size:22px;color:var(--mc-txt);margin:0 0 14px;border:0;padding:0}
+html.mc #rows.mcg .hit{border-radius:18px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt)}
+html.mc footer{background:none;color:var(--mc-faible);border-color:var(--mc-bord)}
+
+/* ---------- Entrée en cascade (une fois par chargement; seulement les premières cartes, les autres sont sous l'écran) ---------- */
+html.mc.mc-entre .mch-salut,html.mc.mc-entre .mch-t,html.mc.mc-entre .mch-ved,html.mc.mc-entre #filtres.mc-filtres,html.mc.mc-entre .mcg-prog h2,html.mc.mc-entre .mcg-livre.c{animation:mcgIn .5s var(--mc-sortie) backwards}
+html.mc.mc-entre .mch-t{animation-delay:45ms}
+html.mc.mc-entre .mch-ved{animation-delay:90ms}
+html.mc.mc-entre #filtres.mc-filtres{animation-delay:135ms}
+html.mc.mc-entre .mcg-prog h2,html.mc.mc-entre .mcg-livre.c{animation-delay:calc(160ms + var(--d,0) * 35ms)}
+@keyframes mcgIn{from{opacity:0;transform:translateY(18px)}}
+
+/* ---------- Version allégée (TNI, appareil lent) ---------- */
+html.mc :is(body.leger,html.leger body) :is(.mch-salut,.mch-t,.mch-ved,#filtres,.mcg-prog h2,.mcg-livre,.mcv-anim){animation:none!important}
+html.mc :is(body.leger,html.leger body) :is(.mcg-livre,.mch-t):hover{transform:none}
+html.mc :is(body.leger,html.leger body) .mch-ved::after,html.mc :is(body.leger,html.leger body) #hero.mch::before{display:none}
+html.mc :is(body.leger,html.leger body) .mcv-couv{box-shadow:0 6px 14px rgba(0,0,0,.3)}
+html.mc :is(body.leger,html.leger body) .mcg-livre{transition:none}
+@media (prefers-reduced-motion:reduce){html.mc :is(.mch-salut,.mch-t,.mch-ved,#filtres,.mcg-prog h2,.mcg-livre,.mcv-anim){animation:none!important}html.mc .mc-sp{transition-duration:.01s}}
+
+/* ---------- Tablette étroite ---------- */
+@media (max-width:1100px){
+  html.mc .mch-ved{grid-template-columns:170px minmax(0,1fr)!important}html.mc .mcv-couv{width:170px}html.mc .mcv-chif{display:none}
+  html.mc .mcv-pts{left:226px}
+  html.mc .mch-tete{flex-wrap:wrap}
+}
+/* ---------- Cellulaire ---------- */
+@media (max-width:700px){
+  html.mc #hero.mch{padding:86px 12px 0!important}
+  html.mc #hero.mch::before{left:0}
+  html.mc #filtres.mc-filtres{margin:24px 12px 0}
+  html.mc #rows.mcg{padding:0 12px 30px}
+  html.mc #rows.mcg::before{left:0;height:10px}
+  html.mc.mc-cherche #rows.mcg{padding-top:86px}
+  html.mc .mch-tete{flex-direction:column;align-items:stretch;gap:16px}
+  html.mc .mch-salut h1{font-size:32px}html.mc .mch-salut p{font-size:15.5px}
+  html.mc .mch-droite{flex-direction:column;align-items:stretch}
+  html.mc .mch-t{max-width:none;padding:14px 22px 14px 14px}
+  html.mc .mch-ved{grid-template-columns:96px minmax(0,1fr)!important;gap:16px;padding:18px 18px 46px;margin-top:16px}
+  html.mc .mcv-couv{width:96px;border-radius:10px}
+  html.mc .mcv-txt h2{font-size:21px;margin:6px 0}html.mc .mcv-txt p{display:none}
+  html.mc .mcv-act .mc-btn{height:44px;padding:0 16px;font-size:14.5px}html.mc .mcv-act .mc-btn[data-mcv="liste"]{display:none}
+  html.mc .mcv-pts{left:12px;bottom:6px}
+  html.mc .mc-seg{width:100%}html.mc .mc-seg button{flex:1;padding:0 4px;font-size:14px}html.mc .mc-seg button em,html.mc .mc-seg .lg{display:none}
+  html.mc .mc-compte{display:none}
+  html.mc .mcg-prog h2{font-size:18px}html.mc .mcg-prog h2 span{display:none}
+  html.mc .mcg-grille{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}
+}

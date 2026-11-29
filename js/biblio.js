@@ -128,6 +128,7 @@ let filtreProg = lireLS("filtreProg", "");
 function dessinerFiltres(){
   let bar = $("#filtres");
   if (!bar){ bar = document.createElement("div"); bar.id = "filtres"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Filtrer par programme"); $("#rows").before(bar); }
+  if (bar.dataset.cle){ bar.className = ""; delete bar.dataset.cle; }   /* on revient de la présentation « coquille » */
   const cats = [...new Set(LIVRES.map(l => l.categorie))].sort((a, b) => nomProgramme(a).localeCompare(nomProgramme(b), "fr"));
   if (cats.length < 2 || query || view !== "all"){ bar.hidden = true; return; }
   bar.hidden = false;
@@ -153,6 +154,8 @@ function render(){
     return; }
   const lienFav = document.querySelector('nav a[data-view="fav"]'); if (lienFav) lienFav.hidden = !favs.length;
   if (view === "fav" && !favs.length){ view = "all"; document.querySelectorAll("nav a[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === "all")); }
+  if (MC()) return renderMc(list);   /* 28 nov. (refonte, étape 3) : nouvelle présentation sous la coquille */
+  MCS.html = "";
   if (view === "fav") list = list.filter(isFav);
   if (filtreProg && LIVRES.some(l => l.categorie === filtreProg)) list = list.filter(l => l.categorie === filtreProg);
   if (query){
@@ -211,7 +214,7 @@ async function chercherDansLivres(q){
       <div class="hits-list">${hits.slice(0, max).map((h, j) => `<button type="button" class="hit" data-j="${j}"><span class="hit-t">${esc(h.l.titre)} <b>· page ${h.page}</b></span><span class="hit-x">${extrait(h)}</span></button>`).join("")}</div>`;
     sec.querySelectorAll(".hit").forEach(b => b.onclick = () => { const h = hits[+b.dataset.j]; RD.allerA = h.page; lire(h.l); });
   }
-  $("#rows").prepend(sec);
+  if (MC() && $("#rows .mcg-prog")) $("#rows").append(sec); else $("#rows").prepend(sec);   /* coquille : les livres trouvés d'abord, les pages ensuite */
 }
 
 /* ---- Bannière ---- */
@@ -225,9 +228,18 @@ function vedettes(){
   const t = [...new Set([...feat, ...recents, ...avec.filter(l => !l.user)])].slice(0, 3);
   return t.length === 3 ? [t[1], t[0], t[2]] : t;
 }
+/* Vedette de la coquille (28 nov.) : même choix (vedette de l'administration, puis livres ajoutés), complété par les livres nouveaux ou mis à jour
+   au lieu des premiers de la liste. Dans l'ordre (le 1er est montré d'abord). */
+function vedettesMc(){
+  const avec = LIVRES.filter(l => couv(l) && !l.essai && !l.perso && l.fichier !== "tableau-blanc");
+  const feat = (REGLAGES.vedette.length ? REGLAGES.vedette : ADM.feat).map(f => avec.find(l => l.fichier === f)).filter(Boolean);
+  const recents = avec.filter(l => l.user).sort((x, y) => (y.added || 0) - (x.added || 0));
+  const neufs = avec.filter(l => !l.user && !l.enConstruction && (estNouveau(l) || majRecente(l)));
+  return [...new Set([...feat, ...recents, ...neufs, ...avec.filter(l => !l.user && !l.enConstruction), ...avec])].slice(0, 3);
+}
 /* Accueil dynamique (8 nov., A + B + C choisis par Jeremy) : enseignant connecté = « Bonjour Prénom ! », carte du prochain cours préparé,
    et 4 tuiles qui suivent ses dernières actions (livre en cours, dernier quiz, tableau blanc, Labo, accueil de classe). Visiteur : texte de présentation. */
-function accueilPerso(){
+function accueilPerso(mc){
   let S = window.ACCES && ACCES.session; const pre = document.body.classList.contains("pre-co");
   if (!S && pre){ let n = ""; try { n = localStorage.getItem("etaitConnecte") || ""; } catch(e){} S = { nom: n === "1" ? "" : n }; }
   if (!S || S.eleve || !(document.body.classList.contains("connecte") || pre)) return "";
@@ -243,6 +255,7 @@ function accueilPerso(){
     const quand = d === auj ? (am ? "ce matin" : "cet après-midi") : d === dem ? (am ? "demain matin" : "demain après-midi") : new Date(d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }) + (am ? ", matin" : ", après-midi");
     const etapes = String(cours.p.steps || "").split("\n").map(s => s.trim()).filter(Boolean), nl = Object.values(cours.p.liens || {}).flat().filter(Boolean).length;
     const titre = cours.p.module || etapes[0] || "Cours préparé";
+    cours.quand = quand; cours.titre = titre;
     carte = `<div class="hp-cours"><div class="hp-c-t"><div class="q">Ton cours ${esc(quand)}</div><b>${esc(titre)}</b><span>${etapes.length} étape${etapes.length > 1 ? "s" : ""}${nl ? " · " + nl + " contenu" + (nl > 1 ? "s" : "") + " lié" + (nl > 1 ? "s" : "") : ""}</span></div><button type="button" data-hp="accueil">Ouvrir l'accueil de classe</button></div>`; }
   /* tuiles, de la plus utile à la moins utile */
   const T = [], ic = (c, d) => `<span class="ic ${c}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
@@ -256,6 +269,7 @@ function accueilPerso(){
   if (tb && maintenant - tb < 7 * 864e5) T.push(`<button class="hp-t" data-hp="tableau">${ic("b", '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>')}<span>Continuer ton tableau<small>Tableau blanc</small></span></button>`);
   /* seulement ce qui est personnel (les outils fixes sont dans la barre du haut) */
   const prenom = (S.nom || "").split(/\s+/)[0];
+  if (mc) return { titre: (window.titreAccueil && window.titreAccueil()) || (prenom ? "Bonjour " + prenom : "Bonjour"), cours, T: T.filter(t => !/data-hp="preparer"/.test(t)) };
   return `<h1>${esc(window.titreAccueil && window.titreAccueil() || (prenom ? "Bonjour " + prenom + " !" : "Bonjour !"))}</h1><p class="hp-sous">Que veux-tu enseigner aujourd'hui ?</p>${carte}${T.length ? `<div class="hp-tuiles">${T.slice(0, 4).join("")}</div>` : ""}`;
 }
 function brancherAccueilPerso(h){
@@ -267,7 +281,8 @@ function brancherAccueilPerso(h){
     else if (k === "quiz") window.open("quiz.html?animer=1&quiz=" + encodeURIComponent(b.dataset.q), "_blank");
     else if (k === "livre"){ const l = LIVRES.find(x => x.fichier === b.dataset.f); if (l){ RD.allerA = (POS[l.fichier] || {}).n || 1; lire(l); } } }); }
 function renderHero(){
-  const h = $("#hero"), perso = accueilPerso();
+  if (MC() && heroMc()) return;   /* 28 nov. (refonte, étape 3) */
+  const h = $("#hero"), perso = accueilPerso(); MCS.hero = ""; h.classList.add("hero"); h.classList.remove("mch");
   if (perso){ h.style.cssText = "background:linear-gradient(120deg,#1b2540 0%,#141414 68%)"; h.classList.add("hp");
     h.innerHTML = `<div class="hero-content">${perso}</div>`;
     brancherAccueilPerso(h); return; }
@@ -289,6 +304,163 @@ function renderHero(){
   <div class="hero-stack">${vedettes().map(l => `<img src="${esc(couv(l))}" alt="">`).join("")}</div>`;
   $("#heroAide").onclick = () => ouvrirBienvenue();
 }
+
+/* ===== Refonte du site, étape 3 (28 nov.) : la bibliothèque sous la coquille (html.mc, enseignant connecté; voir garde-nav.js et css/coquille.css).
+   En-tête « Bonjour », Préparer demain, vedette en grand (3 points pour changer, rien ne tourne seul), filtres en sélecteur segmenté,
+   grille de couvertures par programme. Styles : css/biblio-mc.css. Sans html.mc (élèves, visiteurs, mpCoquille = "0") : l'ancienne présentation, inchangée.
+   Les cartes gardent la classe .book (data-f) : ouverture, cadenas et « voir comme » marchent comme avant. */
+/* MC() : la coquille est active. Avant que garde-nav.js ait décidé (il est chargé plus bas dans la page, qui reste cachée jusque-là),
+   on prévoit avec les mêmes règles : ainsi la bibliothèque n'est pas dessinée deux fois (et les grandes couvertures ne sont pas téléchargées pour rien). */
+function mcPrevu(){
+  if (window.__mcFait) return false;
+  try { if (localStorage.getItem("mpCoquille") === "0") return false; } catch(e){}
+  if (/[?&]coquille=0/.test(location.search) || (window !== window.top && window.name !== "mpCoquille")) return false;
+  return document.body.matches(":is(.connecte,.pre-co):not(.eleve):not(.classe)");
+}
+const MC = () => document.documentElement.classList.contains("mc") || mcPrevu();
+const MCS = { vi:0, nv:false, html:"", hero:"", cherche:false, entre:false, seg:null, ved:"" };
+const SEG_NOMS = { "Entretien général d'immeubles":["DEP 5211 · ", "EGI"], "Plomberie et chauffage":["DEP 5333 · ", "Plomberie"] };
+const SVG_MC = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICO_MC = { fleche:'<path d="M5 12h14M13 6l6 6-6 6"/>', signet:'<path d="M6 3h12v18l-6-4-6 4z"/>', coche:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cahier:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>', horloge:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' };
+/* vignettes légères pour la grille (img/couvertures/petites/, 400 px de large); la grande reste pour la vedette et la fiche du livre */
+const petite = src => /^img\/couvertures\/[^/]+\.jpg/.test(src) ? src.replace("img/couvertures/", "img/couvertures/petites/") : src;
+const nbLivres = n => n + " livre" + (n > 1 ? "s" : "");
+/* entrée en cascade : une seule fois par chargement de page (jamais en version allégée : voir le CSS) */
+function mcEntree(){ if (MCS.entre) return; MCS.entre = true; const H = document.documentElement; H.classList.add("mc-entre"); setTimeout(() => H.classList.remove("mc-entre"), 1600); }
+
+/* ---- En-tête et vedette ---- */
+function heroMc(){
+  const P = accueilPerso(true); if (!P) return false;
+  const h = $("#hero"); h.style.cssText = ""; h.classList.remove("hero", "hp"); h.classList.add("mch");
+  const tuile = (cls, hp, ic, b, sm, extra) => `<button type="button" class="mch-t mc-carte ${cls}" data-hp="${hp}"${extra || ""}>${ic}<span><b>${esc(b)}</b><small>${esc(sm)}</small></span></button>`;
+  const demain = P.cours ? tuile("or", "accueil", `<span class="ic">${SVG_MC(ICO_MC.horloge)}</span>`, "Ton cours " + P.cours.quand, P.cours.titre)
+    : tuile("or", "preparer", `<span class="ic">${SVG_MC(ICO_MC.cahier)}</span>`, "Préparer demain", "Accueil de classe");
+  /* tuiles personnelles déjà calculées par accueilPerso (Reprendre, Rejouer, tableau) : reprises en petit, 2 au plus */
+  const reprises = P.T.slice(0, 2).map(t => t.replace('class="hp-t"', 'class="mch-t mc-carte"')).join("");
+  const html = `<div class="mch-tete"><div class="mch-salut"><h1>${esc(P.titre)}</h1><p>Que veux-tu enseigner aujourd'hui ?</p></div><div class="mch-droite">${reprises}${demain}</div></div>`
+    + `<div class="mch-ved mc-carte" id="mcVed"></div>`;
+  if (html !== MCS.hero){ h.innerHTML = html; MCS.hero = html; MCS.ved = ""; brancherAccueilPerso(h); mcEntree(); }
+  vedetteMc(false);
+  return true;
+}
+function vedetteMc(anim){
+  const box = document.getElementById("mcVed"); if (!box) return;
+  const V = vedettesMc(); if (!V.length){ box.hidden = true; return; } box.hidden = false;
+  if (MCS.vi >= V.length) MCS.vi = 0;
+  const l = V[MCS.vi], b = badgeLivre(l), fav = isFav(l);
+  const etiq = [b === "construction" ? "En construction" : b === "nouveau" ? "Nouveau" : b === "maj" ? "Mis à jour" : "", l.competence ? "Compétence " + l.competence : nomProgramme(l.categorie)].filter(Boolean).join(" · ");
+  const chif = [l.pages ? [l.pages, "pages"] : null, l.competence ? [l.competence, "compétence"] : null].filter(Boolean);
+  const html = `<div class="mcv-couv${anim ? " mcv-anim" : ""}"><img src="${esc(couv(l))}" alt="" decoding="async"></div>`
+    + `<div class="mcv-txt${anim ? " mcv-anim" : ""}"><div class="mc-etiq">${esc(etiq)}</div><h2>${esc(l.titre)}</h2>${l.description ? `<p>${esc(l.description)}</p>` : ""}`
+    + `<div class="mcv-act"><button type="button" class="mc-btn or" data-mcv="lire">Ouvrir le livre${SVG_MC(ICO_MC.fleche)}</button>`
+    + `<button type="button" class="mc-btn${fav ? " on" : ""}" data-mcv="liste" aria-pressed="${fav}">${SVG_MC(fav ? ICO_MC.coche : ICO_MC.signet)}${fav ? "Dans ma liste" : "Ma liste"}</button></div></div>`
+    + (chif.length ? `<div class="mcv-chif">${chif.map(([n, t]) => `<div class="mcv-gros">${esc(n)}<small>${t}</small></div>`).join("")}</div>` : "")
+    + (V.length > 1 ? `<div class="mcv-pts">${V.map((x, i) => `<button type="button" data-mcp="${i}" class="${i === MCS.vi ? "sur" : ""}" aria-label="${esc(x.titre)}" title="${esc(x.titre)}"><i></i></button>`).join("")}</div>` : "");
+  if (!anim && html === MCS.ved) return;
+  box.innerHTML = html; MCS.ved = html; box.dataset.f = l.fichier; box.classList.toggle("sans-chif", !chif.length);
+  box.onclick = e => { const p = e.target.closest("[data-mcp]"), a = e.target.closest("[data-mcv]");
+    if (p){ const i = +p.dataset.mcp; if (i !== MCS.vi){ MCS.vi = i; vedetteMc(true); } return; }
+    if (!a) return;
+    if (a.dataset.mcv === "lire") return lire(l);
+    favs = isFav(l) ? favs.filter(f => f !== l.fichier) : [...favs, l.fichier]; saveFavs(); vedetteMc(false); render(); };
+}
+
+/* ---- Filtres : sélecteur segmenté, la pastille glisse d'un choix à l'autre ---- */
+function segMc(base, cats, choix, nAff){
+  let bar = $("#filtres");
+  if (!bar){ bar = document.createElement("div"); bar.id = "filtres"; $("#rows").before(bar); }
+  bar.className = "mc-filtres"; bar.removeAttribute("role");
+  if (query){ bar.hidden = true; return; } bar.hidden = false;
+  const nv = base.filter(l => !l.perso && (estNouveau(l) || majRecente(l))).length, nf = base.filter(isFav).length;
+  const items = [["", "", "Tous", base.filter(l => !l.perso).length], ...cats.map(c => [c, (SEG_NOMS[c] || ["", c])[0], (SEG_NOMS[c] || ["", c])[1], base.filter(l => l.categorie === c).length])];
+  if (nv) items.push(["nv", "", "Nouveautés", nv]);
+  if (nf) items.push(["fav", "", "Ma liste", nf]);
+  const cle = items.map(i => i[0] + "=" + i[3]).join("|");
+  let saut = false;
+  if (bar.dataset.cle !== cle){
+    saut = !bar.querySelector(".mc-seg");
+    bar.innerHTML = `<div class="mc-seg" role="toolbar" aria-label="Filtrer les livres"><i class="mc-sp" aria-hidden="true"></i>${items.map(([v, lg, t, n]) =>
+      `<button type="button" data-seg="${esc(v)}">${lg ? `<span class="lg">${esc(lg)}</span>` : ""}${esc(t)}<em>${n}</em></button>`).join("")}</div><span class="mc-compte"></span>`;
+    bar.dataset.cle = cle;
+    bar.querySelectorAll("[data-seg]").forEach(b => b.onclick = () => choisirSeg(b.dataset.seg));
+  }
+  bar.querySelectorAll("[data-seg]").forEach(b => { const on = b.dataset.seg === choix; b.classList.toggle("sur", on); b.setAttribute("aria-pressed", on); });
+  bar.querySelector(".mc-compte").textContent = nbLivres(nAff);
+  placerSeg(saut || MCS.seg === null);
+  MCS.seg = choix;
+}
+function placerSeg(saut){
+  const s = document.querySelector("#filtres .mc-sp"), b = document.querySelector("#filtres [data-seg].sur");
+  if (!s) return; if (!b || !b.offsetWidth){ s.style.opacity = "0"; return; }
+  if (saut || s.style.opacity === "0") s.style.transition = "none";
+  s.style.opacity = ""; s.style.width = b.offsetWidth + "px"; s.style.transform = `translateX(${b.offsetLeft}px)`;
+  if (s.style.transition){ s.offsetWidth; s.style.transition = ""; }
+}
+function choisirSeg(v){
+  const nav = w => document.querySelectorAll("nav a[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === w));
+  if (v === "fav"){ view = "fav"; nav("fav"); render(); return; }
+  if (view === "fav"){ view = "all"; nav("all"); }
+  MCS.nv = v === "nv"; if (v !== "nv"){ filtreProg = v; ecrireLS("filtreProg", v); }
+  render();
+}
+addEventListener("resize", () => { if (MC()) placerSeg(true); });
+
+/* ---- Grille de couvertures ---- */
+function carteMc(l, d){
+  const c = couv(l), b = l.essai ? "essai" : badgeLivre(l), fav = isFav(l);
+  const bd = b === "construction" ? `<span class="mcg-bd jaune" title="Livre en construction : pas encore la version finale">${ICO_CONSTR}En construction</span>`
+    : b === "nouveau" ? '<span class="mcg-bd"><i></i>Nouveau</span>' : b === "maj" ? '<span class="mcg-bd bleu"><i></i>Mis à jour</span>' : b === "essai" ? '<span class="mcg-bd"><i></i>Essai gratuit</span>' : "";
+  const sous = ((l.niveau || "").replace(/^DEP\s*\d+\s*·\s*/, "")) || (l.competence ? "Compétence " + l.competence : "");
+  return `<div class="mcg-livre${d <= 14 ? " c" : ""}" style="--d:${Math.min(d, 14)}"><div class="book mcg-cv${c ? "" : " gen"}" data-f="${esc(l.fichier)}" role="button" tabindex="0" aria-label="${esc(l.titre)}"${c ? "" : ` style="background:${fond(l)}"`}>`
+    + (c ? `<img src="${esc(petite(c))}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(c)}'">` : `<div class="mcg-gt">${esc(l.titre)}</div>`)
+    + bd + (window.ACCES && ACCES.verrouille(l.fichier) ? '<span class="cadenas" title="Livre protégé : connecte-toi pour l\'ouvrir">' + window.ICO_CADENAS + '</span>' : "")
+    + (l.user || l.perso || l.ens ? '<span class="mp-coll autre" title="Livre ajouté par un enseignant (hors collection Métier+)">' + SVG_MC('<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>') + '</span>' : "")
+    + progression(l) + `</div><b>${fav ? `<i class="mcg-fav" title="Dans ma liste">${SVG_MC(ICO_MC.signet)}</i>` : ""}${esc(l.titre)}</b>${sous ? `<small>${esc(sous)}</small>` : ""}</div>`;
+}
+function renderMc(base){
+  const rows = $("#rows");
+  const cats = [...new Set(base.filter(l => !l.perso).map(l => l.categorie))].sort((a, b) => nomProgramme(a).localeCompare(nomProgramme(b), "fr"));
+  if (filtreProg && !cats.includes(filtreProg)) filtreProg = "";
+  const choix = view === "fav" ? "fav" : MCS.nv ? "nv" : filtreProg;
+  let list = base;
+  if (query){ const q = query.toLowerCase(); list = base.filter(l => [l.titre, l.auteur, l.categorie, l.niveau, l.competence ? "compétence " + l.competence : ""].join(" ").toLowerCase().includes(q)); }
+  else if (choix === "fav") list = base.filter(isFav);
+  else if (choix === "nv") list = base.filter(l => estNouveau(l) || majRecente(l));
+  else if (choix) list = base.filter(l => l.categorie === choix || l.perso);
+  document.documentElement.classList.toggle("mc-cherche", !!query);
+  if (query && !MCS.cherche) scrollTo({ top:0 }); MCS.cherche = !!query;
+  segMc(base, cats, choix, list.filter(l => !l.perso).length);
+  const parComp = (a, b) => (parseFloat(a.competence) || 999) - (parseFloat(b.competence) || 999) || a.titre.localeCompare(b.titre, "fr");
+  let d = 0;
+  const section = (titre, ls, cls) => ls.length ? `<section class="mcg-prog${cls ? " " + cls : ""}"><h2 style="--d:${Math.min(d++, 16)}">${esc(titre)}<span>${nbLivres(ls.length)}</span></h2><div class="mcg-grille">${ls.map(l => carteMc(l, d++)).join("")}</div></section>` : "";
+  let html = "";
+  if (!list.length && !(query.length >= 3)) html = `<div class="mcg-vide"><b>Aucun livre trouvé</b><p>${choix === "fav" && !query ? "Ajoute des livres à « Ma liste » pour les retrouver ici." : "Essaie un autre mot-clé."}</p></div>`;
+  else if (query) html = section("Résultats pour « " + query + " »", list.slice().sort(parComp), "cherche");
+  else if (choix === "fav") html = section("Ma liste", list.slice().sort(parComp));
+  else { html = section("Mes livres", list.filter(l => l.perso), "perso");
+    cats.forEach((c, i) => html += section(nomProgramme(c), list.filter(l => !l.perso && l.categorie === c).sort(parComp), "p" + (i % 4))); }
+  if (html !== MCS.html || !rows.querySelector(".mcg-prog, .mcg-vide")){ rows.innerHTML = html; MCS.html = html; rows.classList.add("mcg"); mcEntree(); }
+  else { const h = $("#hits"); if (h && !query) h.remove(); }
+  if (query.length >= 3) chercherDansLivres(query);
+}
+/* titre et sous-titre sous une couverture : ouvrent aussi la fiche; Entrée au clavier sur une couverture */
+$("#rows").addEventListener("click", e => { const c = e.target.closest(".mcg-livre"); if (!c || e.target.closest(".book")) return; const b = c.querySelector(".book"); if (b) b.click(); });
+$("#rows").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("mcg-cv")){ e.preventDefault(); e.target.click(); } });
+/* la coquille arrive ou part (connexion, mode classe, élève) : on redessine dans la bonne présentation */
+(function(){
+  let avant = MC();
+  const maj = () => { const m = MC(); if (m === avant) return; avant = m; MCS.html = MCS.hero = ""; MCS.seg = null;
+    const f = $("#filtres"); if (f){ f.innerHTML = ""; delete f.dataset.cle; }
+    if (!m){ document.documentElement.classList.remove("mc-cherche"); $("#rows").classList.remove("mcg"); }
+    const s = $("#search"); if (s) s.placeholder = m ? (innerWidth <= 700 ? "Chercher…" : "Chercher un livre, une notion…") : "Chercher dans les livres…";
+    try { render(); renderHero(); } catch(e){} };
+  new MutationObserver(maj).observe(document.documentElement, { attributes:true, attributeFilter:["class"] });
+  /* prévision démentie (garde-nav.js n'a pas mis la coquille) : on redessine */
+  const verif = () => { const m = document.documentElement.classList.contains("mc"); if (!m && ($("#rows").classList.contains("mcg") || $("#hero").classList.contains("mch"))){ avant = true; maj(); } else avant = m; };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verif); else setTimeout(verif);
+  if (avant){ const s = $("#search"); if (s) s.placeholder = innerWidth <= 700 ? "Chercher…" : "Chercher un livre, une notion…"; }
+})();
 
 /* ---- Ouverture d'un livre : une carte au centre de l'écran (plus de message par-dessus la barre d'outils) ---- */
 let chargeT = 0;

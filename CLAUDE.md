@@ -6,7 +6,7 @@
 - Site https://metierplus.app (GitHub Pages, branche `main`, racine, `.nojekyll`). Le dépôt *est* le site : pas de build. HTML + `js/` + `css/` (scripts classiques, variables globales partagées, chargés dans l'ordre de la page; monter `?v=N` après chaque changement).
 - Auteur : Jeremy (Jérémy Raymond), enseignant au Pavillon de l'Avenir. DEP 5211 EGI et DEP 5333 Plomberie et chauffage. Public : enseignants (élèves plus tard, comptes de groupe).
 - Usage : TNI SMART GX Plus V4 (Android, Chrome 157, 1280×720 ×3), ordinateur, cellulaire, iPad des élèves. Au TNI, fluide quand le portable est branché; le navigateur Android du TNI est lent.
-- Scripts communs versionnés `?v=278` dans toutes les pages (garde, garde-nav, plein-ecran, coffre, mesdocs, vieux-navigateur, signaler) : monter le numéro partout quand on en change un. Livres : cache à part `biblio-livres` dans sw.js (ne pas l'effacer).
+- Scripts communs versionnés `?v=279` dans toutes les pages (garde, garde-nav, plein-ecran, coffre, mesdocs, vieux-navigateur, signaler) : monter le numéro partout quand on en change un. Livres : cache à part `biblio-livres` dans sw.js (ne pas l'effacer).
 - Tout en français du Québec (interface, commentaires, commits). Tutoiement. Ton professionnel, pas de familiarités.
 
 ## Règles permanentes de Jeremy
@@ -34,7 +34,7 @@
 ## Fichiers clés
 - `index.html` + `js/` (`livres.js`, `biblio.js`, `lecteur*.js`, `tableau-blanc.js`, `acces.js`, `quoi-de-neuf.js`, `aide.js`…) + `css/`.
 - `accueil.html` (accueil de classe, ménage `js/accueil-menage.js`), `labo.html`, `quiz.html` (`js/quiz.js`, `quiz-livres.js`), `simulateur.html`, `telecommande.html`, `outils-atelier.html` (Gestion d'atelier) + `passeport.html` (registre) + `coffres.html`, `presentation.html`, `confidentialite.html`, `tests.html` (pages d'essai, admin seulement).
-- `garde.js` / `garde-nav.js` (en-tête, barre de navigation, pied de page, garde enseignant), `coffre.js` (données chiffrées dans Supabase), `signaler.js` (signalements dans la « boîte » Supabase `metierplus-signal-f3ce60fd2f6c0f46`, `window.mpBoite`, `outils/boite.sql`; ntfy.sh retiré le 27 nov.), `plein-ecran.js` (bouton + numéro de version pour Jeremy), `vieux-navigateur.js`, `sw.js` (cache hors ligne : changer le numéro pour forcer).
+- `garde.js` / `garde-nav.js` (en-tête, barre de navigation, pied de page, garde enseignant; **coquille** du 28 nov. : rail à gauche + barre du haut + barre du bas au cellulaire, styles `css/coquille.css` sous `html.mc`, pages : bibliothèque (enseignant), Labo, Gestion d'atelier, Registre, Coffres; jamais dans le lecteur, l'accueil projeté, le magasin, les quiz/simulateurs; `localStorage.mpCoquille="0"` = ancienne barre), `coffre.js` (données chiffrées dans Supabase), `signaler.js` (signalements dans la « boîte » Supabase `metierplus-signal-f3ce60fd2f6c0f46`, `window.mpBoite`, `outils/boite.sql`; ntfy.sh retiré le 27 nov.), `plein-ecran.js` (bouton + numéro de version pour Jeremy), `vieux-navigateur.js`, `sw.js` (cache hors ligne : changer le numéro pour forcer).
 - Données publiques : `comptes.json` (comptes, clés des livres), `reglages.json`, `locaux.json`, `protocoles.json`, `recherche.json` (généré).
 - `outils/` : publication, chiffrement, PDF, plans (`outils/plans/generer.py`), conversions. Ne jamais commiter `outils/plans/sortie/`.
 

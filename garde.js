@@ -98,7 +98,10 @@ body.inclus .mp-nav{display:none!important}
 /* barre de navigation commune : définie dans garde-nav.js (aussi chargé par la bibliothèque) */
 (function(){ const ici = /passeport|coffres|outils-atelier/.test(location.pathname) ? "outils" : "labo";
   const poser = () => window.mpNavHTML && document.querySelectorAll(".mp-tete").forEach(h => { if (h.querySelector(".mp-nav")) return; const e = h.querySelector(".mp-esp"); if (e) e.insertAdjacentHTML("beforebegin", mpNavHTML(ici)); });
-  const s = document.createElement("script"); s.src = "garde-nav.js"; s.onload = () => { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poser); else poser(); };
+  const quand = () => { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poser); else poser(); };
+  /* 28 nov. (refonte) : les pages de la coquille (Labo, Gestion d'atelier, Registre, Coffres) chargent garde-nav.js tout de suite dans leur en-tête */
+  if (window.mpNavHTML) { quand(); return; }
+  const s = document.createElement("script"); s.src = "garde-nav.js?v=279"; s.onload = quand;
   (document.head || document.documentElement).appendChild(s); })();
 
 /* Code QR avec le logo Métier+ au centre (14 nov.) : appeler après new QRCode(el, {…, correctLevel: QRCode.CorrectLevel.H}).

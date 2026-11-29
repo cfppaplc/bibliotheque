@@ -45,6 +45,8 @@ window.mpPiedHTML = () => {
   const poserEt = v => { document.documentElement.style.setProperty("--mp-et", JSON.stringify(v)); document.documentElement.classList.toggle("sansEt", !v); ET = v; document.querySelectorAll(".mp-alpha i").forEach(i => i.textContent = v); };
   poserEt(ET);
   fetch("reglages.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(R => { if (!R) return; try { mpForcer(R.forcer); mpAnnonce(R.annonce); } catch(e){}
+    /* 28 nov. : version allégée de la coquille forcée pour tous (reglages.allege = "oui" | "non"; absent = automatique) */
+    try { if (R.allege === "oui" || R.allege === "non") localStorage.setItem("mpAllege", R.allege); else localStorage.removeItem("mpAllege"); } catch(e){}
     if (R.etiquette === undefined) return; try { localStorage.setItem("mpEtiquette", R.etiquette); } catch(e){} poserEt(R.etiquette); }).catch(() => {});
   /* 25 nov. (Administration → Message et mise à jour) : « Forcer la mise à jour » = reglages.forcer (date). Un appareil qui voit une nouvelle date
      vide sa copie hors ligne et recharge une seule fois; un appareil qui n'avait encore rien noté garde simplement la date. */
@@ -169,4 +171,188 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
       for (const g in (d.part || {})) if ((d.part[g] || []).includes(moi)) v = true; }));
     localStorage.setItem("gaVisible", JSON.stringify({id: moi, v, t: Date.now()})); vis(v);
   } catch(e) {} })(); })();
+})();
+
+/* ===== Refonte du site (28 nov., étapes 1 et 2) : la coquille — rail de navigation à gauche (barre du bas au cellulaire) et barre du haut.
+   Styles : css/coquille.css (tout sous html.mc). Pages : bibliothèque (enseignant connecté), Labo, Gestion d'atelier, Registre, Coffres.
+   Jamais dans un cadre (sauf la coquille plein écran « mpCoquille »), ni côté élève (passeport ?o=, coffres ?c=), ni dans le lecteur de livres.
+   Pour revenir à l'ancienne barre sur un appareil : localStorage.mpCoquille = "0" (ou ?coquille=0). */
+(function(){
+  if (window.__mcFait) return; window.__mcFait = 1;   /* garde-nav.js peut arriver deux fois (rechargement de secours de la bibliothèque) */
+  const H = document.documentElement, P = location.pathname, Q = new URLSearchParams(location.search);
+  const lire = k => { try { return localStorage.getItem(k); } catch(e){ return null; } };
+  const BIB = /\/(index\.html)?$/.test(P), PROPRE = /\/labo(\.html)?$/.test(P) ? "labo" : /outils-atelier/.test(P) ? "outils" : "";
+  const PAGE = BIB ? "biblio" : PROPRE || (/passeport|coffres/.test(P) ? "outils" : "");
+  if (!PAGE || (window !== window.top && window.name !== "mpCoquille") || lire("mpCoquille") === "0" || Q.get("coquille") === "0") return;
+  if ((/passeport/.test(P) && Q.get("o")) || (/coffres/.test(P) && Q.get("c"))) return;
+
+  /* version allégée : réglage de l'administrateur, choix de l'appareil (mpLeger), sinon automatique (TNI Android, ou images lentes mesurées) */
+  const leger = () => { const u = Q.get("leger"); if (u !== null) return u !== "0";
+    const a = lire("mpAllege"), m = lire("mpLeger"); if (a === "oui" || m === "1") return true; if (a === "non" || m === "0") return false;
+    if (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent)) return true;
+    if (H.classList.contains("leger") || H.classList.contains("sobre")) return true;
+    try { return !!JSON.parse(lire("mpLegerMesure") || "{}").l; } catch(e){ return false; } };
+  /* changement de page : pas de fondu en version allégée */
+  addEventListener("pageswap", e => { if (e.viewTransition && leger()) e.viewTransition.skipTransition(); });
+  addEventListener("pagereveal", e => { if (e.viewTransition && (leger() || !H.classList.contains("mc"))) e.viewTransition.skipTransition(); });
+
+  const I = {
+    biblio:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19"/>',
+    plans:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>',
+    activites:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
+    outils:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    labo:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 14h9"/>',
+    accueil:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    tableau:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    aide:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6M12 17h.01"/>',
+    plus:'<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+    neuf:'<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    soleil:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    lune:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    liste:'<path d="M6 3h12v18l-6-4-6 4z"/>', gros:'<path d="M4 18L9 6l5 12M5.8 14h6.4M15 18l3-7 3 7M16 16h4"/>', compte:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>' };
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+  const HREF = { biblio:"./", plans:"./?ouvrir=plans", activites:"./?ouvrir=activites", outils:"outils-atelier.html", labo:"labo.html", accueil:"./?ouvrir=accueil", tableau:"./?ouvrir=tableau" };
+  const NOM = { biblio:"Bibliothèque", plans:"Plans", activites:"Formatifs", outils:"Gestion d'atelier", labo:"Labo", accueil:"Accueil de classe", tableau:"Tableau blanc" };
+  const CELL_PLUS = ["outils", "accueil", "tableau"];
+  const cell = () => innerWidth <= 700;
+  const $ = s => document.querySelector(s), clic = id => { const x = document.getElementById(id); if (x){ x.click(); return true; } return false; };
+  let ici = BIB && HREF[Q.get("ouvrir")] ? Q.get("ouvrir") : PAGE, verrou = 0, rail = null;
+
+  /* ----- la page est-elle « coquille »? Bibliothèque : seulement pour un enseignant connecté (comme l'ancienne barre d'outils) ----- */
+  const actif = () => !BIB || document.body.matches(":is(.connecte,.pre-co):not(.eleve):not(.classe)");
+  function appliquer(){ const a = actif(); if (a !== H.classList.contains("mc")){ H.classList.toggle("mc", a); if (a) requestAnimationFrame(() => placer(true)); } }
+
+  /* ----- rail ----- */
+  function construire(){
+    if (document.getElementById("mpRail")) return;
+    rail = document.createElement("aside"); rail.id = "mpRail"; rail.setAttribute("aria-label", "Navigation");
+    rail.innerHTML = `<a class="mc-logo logo-pav" href="./" data-mc="logo" aria-label="Métier+ : bibliothèque"><img src="img/metier-plus-icone.svg" alt=""></a>`
+      + `<nav class="mc-nav" aria-label="Outils"><i class="mc-pill cache" aria-hidden="true"></i>`
+      + Object.keys(NOM).map(k => `<a href="${HREF[k]}" data-mc="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${CELL_PLUS.includes(k) ? ' class="mc-cacheCell"' : ""}>${svg(k)}<span>${NOM[k]}</span></a>`).join("")
+      + `<button type="button" class="mc-seulCell" data-mc="plus" aria-haspopup="menu" aria-expanded="false">${svg("plus")}<span>Plus</span></button></nav>`
+      + `<div class="mc-bas"><a class="mc-rond" href="./?ouvrir=aide" data-mc="aide" title="Aide" aria-label="Aide">${svg("aide")}</a></div>`;
+    document.body.prepend(rail);
+    const fond = document.createElement("div"); fond.id = "mcFondRail"; document.body.prepend(fond);
+    rail.addEventListener("click", surClic);
+    document.body.classList.toggle("leger", leger());
+  }
+  function placer(saut){
+    if (!rail || !H.classList.contains("mc")) return;
+    const pill = rail.querySelector(".mc-pill"); let b = rail.querySelector(`.mc-nav>[data-mc="${ici}"]`);
+    if (b && !b.offsetParent) b = cell() && CELL_PLUS.includes(ici) ? rail.querySelector('[data-mc="plus"]') : null;
+    rail.querySelectorAll(".mc-nav>[data-mc]").forEach(x => { x.classList.toggle("sur", x === b); if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    if (!b || !b.offsetParent){ pill.classList.add("cache"); return; }
+    if (saut || pill.classList.contains("cache")) pill.style.transition = "none";
+    pill.classList.remove("cache");
+    if (cell()){ pill.style.setProperty("--mc-pw", b.offsetWidth + "px"); pill.style.transform = `translateX(${b.offsetLeft}px)`; }
+    else { pill.style.removeProperty("--mc-pw"); pill.style.transform = `translateY(${b.offsetTop}px)`; }
+    if (pill.style.transition){ pill.offsetWidth; pill.style.transition = ""; }
+  }
+  function aller(k, e, href){
+    href = href || HREF[k];
+    if (BIB && window.mpAller && k !== "labo" && k !== "outils"){
+      if (e) e.preventDefault();
+      if (k === "biblio" && ici === "biblio"){ const v = $('#topbar nav a[data-view="all"]'); if (v) v.click(); scrollTo({ top:0, behavior:"smooth" }); return; }
+      ici = k; verrou = Date.now(); placer(); window.mpAller(k); return; }
+    if (k === PROPRE && !location.search){ if (e) e.preventDefault(); scrollTo({ top:0, behavior:"smooth" }); return; }
+    ici = k; placer();
+    /* navigateur sans transition entre les pages : la page s'efface (140 ms) avant de partir */
+    if (!("onpagereveal" in window) && !leger() && e){ e.preventDefault(); H.classList.add("mc-part"); setTimeout(() => { location.href = href; }, 140); }
+  }
+  function surClic(e){
+    const a = e.target.closest("[data-mc]"); if (!a) return; const k = a.dataset.mc;
+    if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (k === "plus"){ e.preventDefault(); plus(); return; }
+    if (k === "aide"){ if (BIB && clic("lienAide")) e.preventDefault(); return; }
+    aller(k === "logo" ? "biblio" : k, e, a.getAttribute("href"));
+  }
+  /* bibliothèque : la pastille suit l'outil ouvert (Plans, Formatifs, accueil, tableau blanc), aussi quand il est fermé par son propre bouton */
+  function suivreBiblio(){
+    const vis = s => { const x = $(s); return !!x && !x.hidden; };
+    const etat = () => $("#reader.open.wbon") ? "tableau" : vis("#accueilOv") ? "accueil" : vis("#actOv") ? "activites" : vis("#planOv") ? "plans" : "biblio";
+    let t = 0; const maj = () => { clearTimeout(t); t = setTimeout(() => { if (Date.now() - verrou < 700) return maj(); const k = etat(); if (k !== ici){ ici = k; placer(); } }, 60); };
+    const mo = new MutationObserver(maj);
+    ["planOv", "actOv", "accueilOv", "reader"].forEach(id => { const x = document.getElementById(id); if (x) mo.observe(x, { attributes:true, attributeFilter:["hidden", "class"] }); });
+    new MutationObserver(appliquer).observe(document.body, { attributes:true, attributeFilter:["class"] });
+  }
+
+  /* ----- barre du haut ----- */
+  const theme = () => H.classList.contains("clair") || document.body.classList.contains("clair");
+  function basculerTheme(){
+    if (BIB && clic("themeBtn")) return majTheme();
+    const c = !theme(); try { localStorage.setItem("accueilClair", c ? "1" : "0"); } catch(e){}
+    H.classList.toggle("clair", c); majTheme(); }
+  const majTheme = () => document.querySelectorAll(".mc-theme").forEach(b => { b.innerHTML = svg(theme() ? "lune" : "soleil"); b.title = theme() ? "Thème foncé" : "Thème clair"; });
+  function initiales(){ const id = lire("dernierId") || ""; const p = id.split(/[.\-_ @]/).filter(Boolean); return p.length > 1 ? (p[0][0] + p[1][0]).toUpperCase() : (id.slice(0, 2) || "").toUpperCase(); }
+  function barre(){
+    const ar = (parent, nom) => `<img class="mc-logoCell" src="img/metier-plus-icone.svg" alt=""><span class="mc-ariane"><a href="./">Métier+</a><i>›</i>${parent ? `<a href="${HREF[parent]}">${NOM[parent]}</a><i>›</i>` : ""}<b>${nom}</b></span>`;
+    const neuf = BIB ? `<button type="button" class="mc-bb mc-neuf"><span class="pt" hidden></span>Quoi de neuf</button>` : `<a class="mc-bb mc-neuf" href="./?ouvrir=neuf">Quoi de neuf</a>`;
+    const t = $("#topbar");
+    if (BIB && t && !t.querySelector(".mc-ariane")){
+      t.insertAdjacentHTML("afterbegin", ar("", "Bibliothèque"));
+      const hb = t.querySelector(".hbtns"); (hb || t.lastElementChild).insertAdjacentHTML("beforebegin", `<span class="mc-outils">${neuf}</span>`);
+      t.querySelector(".mc-neuf").onclick = () => clic("quoiNeuf");
+      const qp = document.getElementById("qnPoint"), pt = t.querySelector(".mc-neuf .pt");
+      if (qp){ const s = () => { pt.hidden = qp.hidden; }; s(); new MutationObserver(s).observe(qp, { attributes:true, attributeFilter:["hidden"] }); }
+      return; }
+    const tete = $(".mp-tete"); if (!tete || tete.querySelector(".mc-ariane")) return;
+    document.body.classList.add("mc-pageTete");
+    const nomP = (tete.querySelector(".mp-nom") || {}).textContent || NOM[PAGE];
+    tete.insertAdjacentHTML("afterbegin", PROPRE ? ar("", NOM[PROPRE]) : ar("outils", nomP));
+    const ini = initiales();
+    tete.insertAdjacentHTML("beforeend", `<span class="mc-outils">${neuf}<button type="button" class="mc-bb ico mc-theme"></button>`
+      + `<a class="mc-av" href="./?ouvrir=compte" title="Mon compte" aria-label="Mon compte">${ini || svg("compte")}</a></span>`);
+    tete.querySelector(".mc-theme").onclick = basculerTheme; majTheme();
+  }
+
+  /* ----- menu « Plus » du cellulaire ----- */
+  let menu = null, voile = null;
+  function fermerPlus(){ if (menu){ menu.remove(); voile.remove(); menu = voile = null; const b = rail && rail.querySelector('[data-mc="plus"]'); if (b) b.setAttribute("aria-expanded", "false"); } }
+  function plus(){
+    if (menu) return fermerPlus();
+    const L = [];
+    CELL_PLUS.forEach(k => L.push([k, NOM[k], k]));
+    L.push(["-"]); L.push(["neuf", "Quoi de neuf", "neuf"]);
+    if (BIB){ const f = $('#topbar nav a[data-view="fav"]'); if (f && !f.hidden) L.push(["liste", "Ma liste", "liste"]); L.push(["aide", "Aide", "aide"]); if (document.getElementById("grosBtn")) L.push(["gros", "Texte plus gros", "gros"]); }
+    L.push(["theme", theme() ? "Thème foncé" : "Thème clair", theme() ? "lune" : "soleil"]);
+    if (BIB) L.push(["compte", "Mon compte", "compte"]);
+    voile = document.createElement("div"); voile.id = "mcVoile"; voile.onclick = fermerPlus;
+    menu = document.createElement("div"); menu.id = "mcPlus"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Plus");
+    menu.innerHTML = L.map(([k, t, ic]) => k === "-" ? "<hr>" : `<a role="menuitem" href="${HREF[k] || (k === "neuf" || k === "aide" ? "./?ouvrir=" + k : "#")}" data-plus="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${k === ici ? ' class="sur"' : ""}>${svg(ic)}${t}</a>`).join("");
+    menu.addEventListener("click", e => { const a = e.target.closest("[data-plus]"); if (!a) return; const k = a.dataset.plus; fermerPlus();
+      if (NOM[k]) return aller(k, e, a.getAttribute("href"));
+      if (k === "theme"){ e.preventDefault(); basculerTheme(); return; }
+      if (BIB){ const id = { neuf:"quoiNeuf", aide:"lienAide", gros:"grosBtn", compte:"compteBtn" }[k];
+        if (k === "liste"){ e.preventDefault(); const f = $('#topbar nav a[data-view="fav"]'); if (f) f.click(); scrollTo({ top:0 }); return; }
+        if (id && clic(id)) e.preventDefault(); } });
+    document.body.append(voile, menu);
+    rail.querySelector('[data-mc="plus"]').setAttribute("aria-expanded", "true");
+  }
+  addEventListener("keydown", e => { if (e.key === "Escape") fermerPlus(); });
+
+  /* ----- mesure de fluidité (pages autres que la bibliothèque, qui a la sienne) : une fois par semaine, après le chargement ----- */
+  function mesurer(){
+    if (BIB || !window.requestAnimationFrame || lire("mpLeger") || lire("mpAllege")) return;
+    try { const m = JSON.parse(lire("mpLegerMesure") || "null"); if (m && Date.now() - m.t < 7 * 864e5) return; } catch(e){}
+    const d = []; let prec = 0;
+    const f = ts => { if (document.hidden) return; if (prec) d.push(ts - prec); prec = ts; if (d.length < 40) return requestAnimationFrame(f);
+      const s = d.slice(5).sort((a, b) => a - b), med = s[s.length >> 1], l = med > 28;
+      try { localStorage.setItem("mpLegerMesure", JSON.stringify({ l, med: Math.round(med), t: Date.now() })); } catch(e){}
+      if (l) document.body.classList.add("leger"); };
+    requestAnimationFrame(f);
+  }
+
+  const go = () => {
+    construire(); appliquer();
+    if (BIB) suivreBiblio();
+    const fin = () => { barre(); placer(true); };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fin); else fin();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placer(true));
+    let rt = 0; addEventListener("resize", () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { fermerPlus(); placer(true); }); });
+    let ga = H.classList.contains("sansGA");   /* Gestion d'atelier montrée ou cachée (html.sansGA) : la pastille se replace */
+    new MutationObserver(() => { const v = H.classList.contains("sansGA"); if (v !== ga){ ga = v; placer(true); } }).observe(H, { attributes:true, attributeFilter:["class"] });
+    addEventListener("pageshow", e => { if (e.persisted){ H.classList.remove("mc-part"); ici = BIB ? "biblio" : PAGE; placer(true); } });
+    addEventListener("load", () => setTimeout(mesurer, 2500), { once:true });
+  };
+  if (document.body) go(); else new MutationObserver((l, o) => { if (document.body){ o.disconnect(); go(); } }).observe(H, { childList:true });
 })();

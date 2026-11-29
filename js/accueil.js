@@ -296,14 +296,130 @@ let lastStepsKey = "";
 /* 25 nov. (journaux du TNI : ≈ 1 accrochage par seconde sur l'accueil de classe) : on n'écrit que ce qui a changé (avant : date, salutation, période… réécrites chaque seconde = page redessinée) */
 function tx(id, v){ const e = $(id); if (e && e.textContent !== String(v)) e.textContent = v; }
 function larg(id, v){ const e = $(id); if (e && e.style.width !== v) e.style.width = v; }
+/* Nouvel accueil (28 nov., maquette approuvée par Jeremy) : carte « Maintenant » avec anneau des minutes, heure sans secondes, frise de la période,
+   ménage + bilan en fin de période. Rien n'est réécrit si le texte n'a pas changé (accrochages au TNI, 25 nov.). */
+function htm(id, v){ const e = $(id); if (e && e.dataset.h !== v){ e.dataset.h = v; e.innerHTML = v; } }
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+/* Anneau des minutes (SVG) : l'arc se remplit à l'entrée (une fois), puis avance sans transition */
+const ANN_L = 2 * Math.PI * 92;
+function anneauHTML(){ return '<div class="lueur"></div><svg viewBox="0 0 210 210" aria-hidden="true"><circle class="pis" cx="105" cy="105" r="92" fill="none" stroke-width="14"/>'
+  + '<circle class="arc" cx="105" cy="105" r="92" fill="none" stroke-width="14" stroke-dasharray="' + ANN_L.toFixed(1) + '" stroke-dashoffset="' + ANN_L.toFixed(1) + '"/></svg>'; }
+function anneauPose(el, u, rejouer){
+  const a = el && el.querySelector(".arc"); if (!a) return;
+  const v = (ANN_L * (1 - Math.max(.004, Math.min(1, u)))).toFixed(0);
+  if (rejouer){ a.dataset.v = ""; el.classList.remove("pose"); a.style.strokeDashoffset = ANN_L.toFixed(1); }
+  if (a.dataset.v === v) return;
+  const premier = !a.dataset.v; a.dataset.v = v;
+  if (premier){ requestAnimationFrame(() => requestAnimationFrame(() => { a.style.strokeDashoffset = v; setTimeout(() => el.classList.add("pose"), 1900); })); }
+  else a.style.strokeDashoffset = v;
+}
+/* Noms de la frise : la partie avant « : »; trop long pour la case → nom abrégé (Démonstration → Démo) */
+const ABREV = [[/^d[ée]monstration/i, "Démo"], [/^travail pratique|^pratique/i, "Pratique"], [/^accueil/i, "Accueil"], [/^rangement/i, "Ranger"], [/^bilan/i, "Bilan"],
+  [/^th[ée]orie/i, "Théorie"], [/^exercices?/i, "Exercices"], [/^[ée]valuation/i, "Évaluation"], [/^examen/i, "Examen"], [/^vid[ée]o/i, "Vidéo"], [/^lecture/i, "Lecture"], [/^m[ée]nage/i, "Ménage"]];
+const coupeNom = l => { const m = String(l).replace(/ \(suite\)$/, "").match(/^(.+?)\s+[:—–-]\s+(.+)$/); return m ? [m[1].trim(), m[2].trim()] : [String(l).replace(/ \(suite\)$/, "").trim(), ""]; };
+const nomAbrege = n => { for (const [re, c] of ABREV) if (re.test(n)) return c; return n.split(" ")[0]; };
+let friseCle = "", friseSegs = [], friseGeo = null;
+addEventListener("resize", () => { friseGeo = null; });
+function construireFrise(rows, ZM){
+  const tl = $("v-tl"), segs = [];
+  rows.forEach((r, i) => {
+    const zm = ZM.find(z => z.i === i), cut = zm && zm.start > r.start + .5 ? zm.start : null;
+    segs.push({ r, s: r.start, e: cut || r.end, mn: !!(zm && !cut) });
+    if (cut) segs.push({ r, s: cut, e: r.end, mn: true });
+  });
+  let avant = "";
+  segs.forEach(sg => {
+    const r = sg.r, d = document.createElement("div"), len = sg.e - sg.s;
+    const nom = sg.mn ? "Ménage" : r.pause ? "" : coupeNom(r.label)[0];
+    const suite = !r.pause && !sg.mn && (/ \(suite\)$/.test(r.label) || nom === avant);
+    if (!r.pause) avant = sg.mn ? "" : nom;
+    d.className = "sg" + (r.pause ? " p" : "") + (sg.mn ? " mn" : "") + (suite ? " suite" : "");
+    d.style.flex = r.pause ? "" : (len + 16) + " 1 0px";
+    if (!r.pause){
+      d.innerHTML = '<i class="rem"></i><span class="n"></span><span class="h"></span>';
+      d.children[1].textContent = nom; d.children[1].dataset.n = nom;
+      d.children[2].textContent = fmt(sg.s) + (suite ? " · suite" : "");
+    }
+    d.title = fmt(sg.s) + " · " + (sg.mn ? "Ménage de l'atelier" : r.label);
+    const lks = r.pause || sg.mn ? [] : liensDe(r.label);
+    if (lks.length){ const ic = document.createElement("span"); ic.className = "lk"; ic.innerHTML = lks.map(c => ico(c.type)).join(""); d.append(ic); d.classList.add("a-lien");
+      d.title += " · clique pour ouvrir : " + lks.map(nomLien).join(" ou "); d.onclick = e => clicSimple(() => ouvrirLiens(lks, e)); }
+    if (!r.pause && !sg.mn){ d.title += " · double-clic : lier une action"; d.ondblclick = e => { e.preventDefault(); lierActivite(r.label); }; }
+    sg.el = d;
+  });
+  tl.replaceChildren(...segs.map(s => s.el));
+  friseSegs = segs; friseGeo = null;
+  abregerFrise();
+}
+function abregerFrise(){
+  friseGeo = null;
+  const ns = [...document.querySelectorAll("#v-tl .n")]; ns.forEach(n => { if (n.textContent !== n.dataset.n) n.textContent = n.dataset.n; });
+  const trop = ns.filter(n => n.scrollWidth > n.clientWidth + 1);   /* une seule mesure pour toute la frise */
+  const abr = new Set(trop.map(n => n.dataset.n));   /* même nom abrégé partout (« Démo » … « Démo · suite ») */
+  ns.forEach(n => { if (abr.has(n.dataset.n)) n.textContent = nomAbrege(n.dataset.n); });
+  /* suite d'une activité coupée par une pause : « 9 h 35 · suite », ou seulement « suite » si la case est étroite */
+  const hs = [...document.querySelectorAll("#v-tl .sg.suite .h")]; hs.forEach(h => { if (h.dataset.t) h.textContent = h.dataset.t; else h.dataset.t = h.textContent; });
+  hs.filter(h => h.scrollWidth > h.clientWidth + 1).forEach(h => { h.textContent = "suite"; });
+}
+function majFrise(nowMin, cur, allDone){
+  let ici = -1;
+  friseSegs.forEach((sg, k) => {
+    const done = !!(allDone || (cur && nowMin >= sg.e)), now = !!(cur && nowMin >= sg.s && nowMin < sg.e);
+    if (sg.done !== done){ sg.done = done; sg.el.classList.toggle("done", done); }
+    if (sg.now !== now){ sg.now = now; sg.el.classList.toggle("now", now); }
+    if (now) ici = k;
+    const rm = sg.el.firstChild;
+    if (rm && rm.className === "rem"){ const u = (done ? 1 : now ? Math.min(1, Math.max(0, (nowMin - sg.s) / (sg.e - sg.s))) : 0).toFixed(3);
+      if (sg.u !== u){ sg.u = u; rm.style.transform = "scaleX(" + u + ")"; } }
+  });
+  const mk = $("v-tlmark"); if (!mk) return;
+  if (mk.hidden !== (ici < 0)) mk.hidden = ici < 0;
+  if (ici >= 0){
+    if (!friseGeo || !friseGeo[ici] || !friseGeo[ici][1]) friseGeo = friseSegs.map(s => [s.el.offsetLeft, s.el.offsetWidth]);
+    const sg = friseSegs[ici], g = friseGeo[ici], f = Math.min(1, Math.max(0, (nowMin - sg.s) / (sg.e - sg.s)));
+    const x = (g[0] + g[1] * f).toFixed(1);
+    if (mk.dataset.x !== x){ mk.dataset.x = x; mk.style.transform = "translateX(" + x + "px)"; }
+  }
+}
+/* Bilan de la période (à côté du ménage) : objectifs du jour s'ils sont affichés, sinon les activités faites */
+let bilanCle = "";
+function prochainCours(cur){
+  const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), auj = isoJour(d);
+  const pers = [["am", cfg.amStart], ["pm", cfg.pmStart]].filter(p => /\d/.test(p[1] || ""));
+  const ici = auj + "|" + (cur ? cur.key : (m < 12 * 60 ? "am" : "pm"));
+  const k = Object.keys(cfg.plans || {}).filter(x => /\|/.test(x) && x > ici).sort()[0];
+  let jour, per, P = null;
+  if (k){ [jour, per] = k.split("|"); P = cfg.plans[k]; }
+  else { per = cur ? cur.key : (pers[0] || ["am"])[0]; const dd = new Date(d); do { dd.setDate(dd.getDate() + 1); } while (dd.getDay() === 0 || dd.getDay() === 6); jour = isoJour(dd); }
+  const p = pers.find(x => x[0] === per), deb = (P && P.debut) || (p ? p[1] : "");
+  const ecart = Math.round((dateIso(jour) - dateIso(auj)) / 864e5);
+  const quand = ecart === 0 ? (per === "pm" ? "Cet après-midi" : "Aujourd'hui") : ecart === 1 ? "Demain" + (per === "pm" ? " après-midi" : "") : nomJour(jour).split(" ")[0] + (per === "pm" ? " après-midi" : "");
+  return quand + (deb ? " · " + fmt(toMin(deb)) : "") + (P ? " · " + titreCours(P) : "");
+}
+function majBilan(rows, cur, nowMin){
+  if (!document.documentElement.classList.contains("mn-plein") || !$("biListe")) return;
+  let items = [];
+  if (!(cfg.hidden || []).includes("objectifs")) items = String(cfg.goals || "").split("\n").map(s => s.trim()).filter(Boolean);
+  if (!items.length){ const vus = new Set();
+    rows.forEach(r => { if (r.pause || r.start > nowMin) return; const n = r.label.replace(/ \(suite\)$/, "");
+      if (/^(accueil|rangement|bilan|m[ée]nage|nettoyage)/i.test(n) || vus.has(n)) return; vus.add(n); items.push(n); }); }
+  items = items.slice(0, 4);
+  const finT = cur ? fmt(cur.end) + " · dans " + dureeTexte(Math.max(1, Math.ceil(cur.end - nowMin))) : "—";
+  const cle = JSON.stringify([items, finT, Math.floor(nowMin / 5)]); if (cle === bilanCle) return; bilanCle = cle;
+  $("biListe").innerHTML = items.map(t => "<li><i></i><span>" + escH(t) + "</span></li>").join("");
+  $("biListe").hidden = !items.length;
+  tx("biFinK", cur && cur.end - cur.start < SPAN ? "Fin du cours" : "Fin de la période"); tx("biFin", finT);
+  let pc = ""; try { pc = prochainCours(cur); } catch(e){} tx("biProch", pc || "—");
+}
 function tick() {
   if (jourCouleurs && jourCouleurs !== jourAuj()) couleursDuJour();
   const now = new Date();
   const h = now.getHours();
-  tx("v-h", pad(h)); tx("v-m", pad(now.getMinutes())); tx("v-s", pad(now.getSeconds()));
+  tx("v-h", String(h)); tx("v-m", pad(now.getMinutes())); tx("v-s", pad(now.getSeconds()));
+  htm("v-hmini", h + '<span class="hh">h</span>' + pad(now.getMinutes()));
   updateClock(now);
   tx("v-greet", h < 12 ? "Bonjour à tous!" : h < 18 ? "Bon après-midi!" : "Bonsoir!");
-  const d = now.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const d = now.toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" });
   tx("v-date", d.charAt(0).toUpperCase() + d.slice(1));
 
   updateQuote(now);
@@ -312,27 +428,29 @@ function tick() {
   const cur = ps.find(p => nowMin >= p.start && nowMin < p.end);
   const next = ps.find(p => p.start > nowMin);
   const ref = cur || next || ps[ps.length - 1];
+  const court = p => p.end - p.start < SPAN, exam = !!(ref && ctxDe(ref.start).exam);
 
   if (!ref) {
     tx("v-pname", "Aucune période"); tx("v-phours", "");
-    tx("v-status", "Ajoute ton horaire dans les réglages."); larg("v-water", "0%");
+    tx("v-status", "Ajoute ton horaire dans les réglages."); larg("v-water", "0%"); htm("v-per", "");
   } else {
-    tx("v-pname", ref.name); $("v-exam").hidden = !ctxDe(ref.start).exam;
+    tx("v-pname", ref.name); $("v-exam").hidden = !exam;
     tx("v-phours", fmt(ref.start) + " à " + fmt(ref.end));
     if (cur) {
       const pct = (nowMin - cur.start) / (cur.end - cur.start) * 100;
       larg("v-water", pct.toFixed(2) + "%");
-      tx("v-status", (ctxDe(cur.start).exam ? "Examen en cours · fin dans " : (cur.end - cur.start < SPAN ? "Fin du cours dans " : "Fin de la période dans ")) + dur((cur.end - nowMin) * 60));
+      htm("v-per", escH(cur.name) + " · <b>" + Math.floor(pct) + " %</b> " + (court(cur) ? "du cours" : "de la période"));
+      tx("v-status", (exam ? "Examen en cours · fin dans " : (court(cur) ? "Fin du cours dans " : "Fin de la période dans ")) + dur((cur.end - nowMin) * 60));
     } else if (next) {
-      larg("v-water", "0%");
+      larg("v-water", "0%"); htm("v-per", escH(next.name) + " · début à <b>" + fmt(next.start) + "</b>");
       tx("v-status", "Le cours commence dans " + dur((next.start - nowMin) * 60));
     } else {
-      larg("v-water", "100%");
+      larg("v-water", "100%"); htm("v-per", "Les périodes sont terminées");
       tx("v-status", "Les périodes sont terminées. Bonne fin de journée!");
     }
   }
 
-  // Déroulement
+  // Déroulement (frise + liste facultative)
   const list = $("v-steps");
   const rows = ref ? timeline(ref.start, cfg.steps) : [];
   let nowIdx = -1;
@@ -340,12 +458,13 @@ function tick() {
   const allDone = ref && !cur && !next;
   const key = rows.map(r => r.start + r.label).join() + "|" + JSON.stringify(cfg.local || "") + JSON.stringify(window.menageReglages ? (m => [m.mot, m.min])(window.menageReglages()) : 0) + "|" + nowIdx + "|" + allDone + "|" + (cur ? 1 : 0);
   const ZM = zoneMenage(rows), zmK = ZM.map(z => z.i + ":" + z.start).join();
-  const struct = rows.map(r => r.start + r.label).join() + "|" + (cur ? 1 : 0) + "|" + zmK, tlE = $("v-tl");
-  if (lastStepsKey && key !== lastStepsKey && struct === window.__tlStruct && tlE.children.length === rows.length && list.children.length === rows.length) {
-    /* 10 nov. (« léger reloading » au changement de bloc) : même déroulement, seul le bloc en cours change → classes mises à jour sur place, sans tout redessiner */
+  const struct = rows.map(r => r.start + r.label).join() + "|" + (cur ? 1 : 0) + "|" + zmK;
+  if (struct !== friseCle || !lastStepsKey) { friseCle = struct; construireFrise(rows, ZM); }
+  majFrise(nowMin, cur, allDone);
+  if (lastStepsKey && key !== lastStepsKey && struct === window.__tlStruct && list.children.length === rows.length) {
+    /* 10 nov. : même déroulement, seul le bloc en cours change → classes mises à jour sur place */
     lastStepsKey = key;
-    rows.forEach((r, i) => { const done = !!(allDone || (cur && nowMin >= r.end)), sg = tlE.children[i], li = list.children[i];
-      sg.classList.toggle("done", done); sg.classList.toggle("now", i === nowIdx);
+    rows.forEach((r, i) => { const done = !!(allDone || (cur && nowMin >= r.end)), li = list.children[i];
       li.classList.toggle("done", done); li.classList.toggle("now", i === nowIdx); li.dataset.done = done ? 1 : 0; });
     let sp = $("v-left"); if (!sp) { sp = document.createElement("span"); sp.className = "left"; sp.id = "v-left"; }
     const liN = list.children[nowIdx]; if (liN) liN.querySelector(".txt").append(sp); else sp.remove();
@@ -353,22 +472,6 @@ function tick() {
   if (key !== lastStepsKey) {
     lastStepsKey = key; window.__tlStruct = struct;
     list.innerHTML = "";
-    const tl = $("v-tl"); tl.innerHTML = "";
-    rows.forEach((r, i) => {
-      const d = document.createElement("div"), len = r.end - r.start, done = allDone || (cur && nowMin >= r.end);
-      d.className = "seg" + (r.pause ? " p" : "") + (done ? " done" : "") + (i === nowIdx ? " now" : "");
-      d.style.flex = len + " 1 0px";
-      d.innerHTML = '<span class="seg-l"></span><span class="seg-t"></span>';
-      d.firstChild.textContent = r.pause ? "" : cesure(r.label.replace(/ \(suite\)$/, "").split(/\s[:—–-]\s/)[0]);
-      d.lastChild.textContent = r.pause ? "" : fmt(r.start);
-      d.title = fmt(r.start) + " · " + r.label;
-      const lks2 = r.pause ? [] : liensDe(r.label);
-      if (lks2.length){ const ic = document.createElement("span"); ic.className = "seg-lk"; ic.innerHTML = lks2.map(c => ico(c.type)).join(""); d.append(ic); d.classList.add("a-lien"); d.title += " · clique pour ouvrir : " + lks2.map(nomLien).join(" ou "); d.onclick = e => clicSimple(() => ouvrirLiens(lks2, e)); }
-      if (!r.pause){ d.title += " · double-clic : lier une action"; d.ondblclick = e => { e.preventDefault(); lierActivite(r.label); }; }
-      const zm = ZM.find(z => z.i === i);
-      if (zm){ const b = document.createElement("span"); b.className = "seg-mn"; b.style.left = (100 * (zm.start - r.start) / len).toFixed(1) + "%"; b.textContent = "Ménage"; d.append(b); d.title += " · ménage à " + fmt(zm.start); }
-      tl.append(d);
-    });
     rows.forEach((r, i) => {
       const li = document.createElement("li"); li.className = "step";
       const done = allDone || (cur && nowMin >= r.end);
@@ -394,64 +497,53 @@ function tick() {
       tx("v-status", "C'est la pause! Retour en classe dans " + dur((inStep.end - nowMin) * 60));
     } else {
       const np = rows.find(r => r.start > nowMin && r.pause);
-      tx("v-status", np ? "Prochaine pause dans " + dur((np.start - nowMin) * 60) : (cur.end - cur.start < SPAN ? "Fin du cours dans " : "Fin de la période dans ") + dur((cur.end - nowMin) * 60));
+      tx("v-status", np ? "Prochaine pause dans " + dur((np.start - nowMin) * 60) : (exam ? "Examen en cours · fin dans " : court(cur) ? "Fin du cours dans " : "Fin de la période dans ") + dur((cur.end - nowMin) * 60));
     }
   }
   {
-    let nowT = "", nowSub = "", nextT = "", nextSub = "";
+    /* Carte « Maintenant » : titre (avant « : »), précision (après « : »), anneau des minutes, puis « Ensuite » et la prochaine pause ou la fin */
+    let nowT = "", nowS = "", nowSub = "", nextT = "", nextSub = "", annU = -1, annB = "", annS = "", t2k = "", t2 = "";
     if (cur && rows[nowIdx]) {
-      const a = rows[nowIdx], b = rows[nowIdx + 1];
-      nowT = a.pause ? "Pause" : a.label.replace(/ \(suite\)$/, "");
-      nowSub = "jusqu'à " + fmt(a.end);
-      if (b) { nextT = b.pause ? "Pause" : b.label.replace(/ \(suite\)$/, ""); nextSub = "à " + fmt(b.start); }
-      else { nextT = cur.end - cur.start < SPAN ? "Fin du cours" : "Fin de la période"; nextSub = "à " + fmt(cur.end); }
+      const a = rows[nowIdx], b = rows[nowIdx + 1], reste = a.end - nowMin;
+      [nowT, nowS] = a.pause ? ["Pause", ""] : coupeNom(a.label);
+      nowSub = "jusqu'à <b>" + fmt(a.end) + "</b>";
+      annU = 1 - reste / (a.end - a.start); annB = String(Math.max(1, Math.ceil(reste))); annS = reste <= 1 ? "minute" : "minutes";
+      if (b) { nextT = b.pause ? "Pause" : coupeNom(b.label)[0]; nextSub = fmt(b.start); }
+      else { nextT = court(cur) ? "Fin du cours" : "Fin de la période"; nextSub = fmt(cur.end); }
+      const np = rows.find(r => r.start > nowMin && r.pause);
+      if (np && np !== b) { t2k = "Prochaine pause"; t2 = "dans <em>" + Math.ceil(np.start - nowMin) + " min</em>"; }
+      else { t2k = exam ? "Fin de l'examen" : court(cur) ? "Fin du cours" : "Fin de la période"; t2 = fmt(cur.end); }
     } else if (next && rows.length) {
-      nowT = "Le cours commence bientôt"; nowSub = "à " + fmt(next.start) + " · dans " + dur((next.start - nowMin) * 60);
+      nowT = "Le cours commence bientôt"; nowSub = "à <b>" + fmt(next.start) + "</b> · dans " + escH(dur((next.start - nowMin) * 60));
       const firstReal = rows.find(r => !/^Accueil/.test(r.label) && !r.pause) || rows[0];
-      nextT = firstReal.label; nextSub = "à " + fmt(firstReal.start);
+      nextT = coupeNom(firstReal.label)[0]; nextSub = fmt(firstReal.start);
+      t2k = next.end - next.start < SPAN ? "Fin du cours" : "Fin de la période"; t2 = fmt(next.end);
     } else { nowT = "Bonne fin de journée!";
       /* 9 nov. : après les cours, « Ensuite » montre le prochain cours préparé (ou invite à le préparer) */
-      try { const d = new Date(), j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      try { const d = new Date(), j = isoJour(d);
         const ici = j + "|" + (d.getHours() < 12 ? "am" : "pm"), k = Object.keys(cfg.plans || {}).filter(x => /\|/.test(x) && x > ici).sort()[0];
         if (k && typeof titreCours === "function") { const [jj, per] = k.split("|"), dd = new Date(jj + "T12:00:00"), ecart = Math.round((dd - new Date(j + "T12:00:00")) / 864e5);
           nextT = titreCours(cfg.plans[k]) || "Cours préparé";
           nextSub = (ecart === 0 ? "cet" : ecart === 1 ? "demain" : dd.toLocaleDateString("fr-CA", {weekday: "long"})) + (per === "am" ? (ecart === 0 ? " avant-midi" : " matin") : " après-midi");
           if (ecart === 0) nextSub = "cet après-midi"; }
-        else { nextT = "Prochain cours pas encore préparé"; nextSub = "Touche « Préparer le cours » en haut"; } } catch(x) {} }
+        else { nextT = "Prochain cours pas encore préparé"; nextSub = "Préparer le cours, en haut"; } } catch(x) {} }
     if ($("v-now").textContent !== nowT || $("v-next").textContent !== nextT) {
-      tx("v-now", nowT); tx("v-next", nextT); $("v-nextblk").hidden = !nextT;
+      tx("v-now", nowT); const vn = $("v-now"); vn.classList.toggle("long", nowT.length > 18 && nowT.length <= 32); vn.classList.toggle("tres-long", nowT.length > 32); tx("v-next", nextT); $("v-nextblk").hidden = !nextT;
       if (typeof fitSoon === "function") fitSoon();
     }
-    tx("v-nowt", nowSub); tx("v-nextt", nextSub);
+    if ($("v-nowsous").textContent !== nowS){ tx("v-nowsous", nowS); $("v-nowsous").hidden = !nowS; if (typeof fitSoon === "function") fitSoon(); }
+    htm("v-nowt", nowSub); tx("v-nextt", nextSub ? " · " + nextSub : "");
+    tx("v-t2k", t2k); htm("v-t2", t2); $("v-tuile2").hidden = !t2k;
+    const an = $("v-ann");
+    if (an) { if (!an.firstChild) an.innerHTML = anneauHTML() + '<div class="val"><b id="v-annb"></b><span id="v-anns"></span></div>';
+      if (an.hidden !== (annU < 0)) an.hidden = annU < 0;
+      if (annU >= 0) { anneauPose(an, annU); tx("v-annb", annB); tx("v-anns", annS); } }
     /* bouton « Ouvrir » : contenu lié à l'activité en cours (et à la suivante) */
     const rA = cur && rows[nowIdx] && !rows[nowIdx].pause ? rows[nowIdx] : null;
     const rB = cur ? rows[nowIdx + 1] : (next && rows.length ? (rows.find(r => !/^Accueil/.test(r.label) && !r.pause) || rows[0]) : null);
     majGo($("v-go"), rA ? liensDe(rA.label) : []); majGo($("v-go2"), rB && !rB.pause ? liensDe(rB.label) : []);
   }
-  {
-    const mk = $("v-tlmark");
-    if (ref) {
-      // Les cases n'ont pas une largeur strictement proportionnelle au temps (largeur minimale, espaces entre les cases) :
-      // on place donc le curseur dans la case de l'étape en cours, à la fraction de temps écoulée.
-      const seg = cur && nowIdx >= 0 ? $("v-tl").children[nowIdx] : null;
-      if (seg && seg.offsetWidth) {
-        const r = rows[nowIdx], f = Math.min(1, Math.max(0, (nowMin - r.start) / (r.end - r.start)));
-        mk.style.left = (seg.offsetLeft + f * seg.offsetWidth).toFixed(1) + "px";
-        seg.style.setProperty("--pg", (f * 100).toFixed(1) + "%"); mk.dataset.h = fmt(nowMin);
-      } else {
-        const p = cur ? (nowMin - ref.start) / (ref.end - ref.start) : (next ? 0 : 1); mk.style.left = (p * 100).toFixed(3) + "%";
-      }
-      mk.hidden = !cur;
-    }
-  }
-  {
-    let L = $("lueur");
-    if (!L) { L = document.createElement("div"); L.id = "lueur"; L.innerHTML = '<i class="lb"></i><i class="lc"></i>'; document.body.append(L); }
-    const p = cur && ref ? Math.min(1, Math.max(0, (nowMin - ref.start) / (ref.end - ref.start))) : 0;
-    L.style.height = (14 + p * 38).toFixed(1) + "%";
-    const r = cur && nowIdx >= 0 ? rows[nowIdx] : null;
-    L.classList.toggle("fin", !!r && (r.pause || r.end - nowMin <= 5));
-  }
+  majBilan(rows, cur, nowMin);
   if (nowIdx >= 0 && $("v-left")) tx("v-left", "encore " + dur((rows[nowIdx].end - nowMin) * 60));
 }
 
@@ -527,6 +619,8 @@ function applyWidgets() {
   app.classList.toggle("no-course", !any(["periode"]));
   app.classList.toggle("no-side", !any(["maintenant", "deroulement", "epi", "mot", "question"]));
   app.classList.add("no-cards");
+  app.classList.toggle("avec-xtra", any(["deroulement", "objectifs", "epi", "mot", "question"]));   /* 28 nov. : blocs facultatifs dans une 3e colonne */
+  const rot = $("rot"); if (rot) rot.hidden = !any(["epi", "mot", "question"]);
   showRot(rotIdx);
   const list = $("dock-list"); list.innerHTML = "";
   Object.keys(WIDGETS).filter(w => off.has(w)).forEach(w => {
@@ -557,19 +651,10 @@ function compactSteps(level) {
   });
   if (hidAfter) { const m = document.createElement("li"); m.className = "more"; m.textContent = "+ " + hidAfter + " autre" + (hidAfter > 1 ? "s" : "") + " étape" + (hidAfter > 1 ? "s" : ""); $("v-steps").append(m); }
 }
-function fitSegLabels() {
-  let pire = 1;
-  document.querySelectorAll("#v-tl .seg-l").forEach(el => {
-    el.style.removeProperty("--shrink");
-    for (let k = 1; k <= 8 && (el.scrollWidth > el.clientWidth + 2 || el.scrollHeight > el.clientHeight + 4); k++) el.style.setProperty("--shrink", (1 - k * 0.05).toFixed(2));
-    pire = Math.min(pire, parseFloat(el.style.getPropertyValue("--shrink")) || 1);
-  });
-  /* même taille de texte pour toutes les cases (plus lisible de loin) */
-  if (pire < 1 && !document.querySelector("#v-tl .seg.p")?.closest(".tl")?.dataset.libre) document.querySelectorAll("#v-tl .seg-l").forEach(el => el.style.setProperty("--shrink", pire.toFixed(2)));
-}
+function fitSegLabels() { if (typeof abregerFrise === "function") abregerFrise(); }   /* 28 nov. : noms de la frise abrégés au besoin (avant : texte rapetissé) */
 // Remplit l'écran : agrandit au maximum sans qu'aucune zone déborde
 function overflows() {
-  const els = [app, ...app.querySelectorAll(".hero, .side, .side > .panel, .rot > .panel, .course, header, .tl-wrap")];   /* .tl-wrap : la frise défile (30 oct.), sa largeur doit quand même compter */
+  const els = [app, ...app.querySelectorAll(".barre, .haut, .carte, .maint .mt-g, .rot > [data-w], .piste-w")];   /* 28 nov. : cartes du nouvel accueil */
   return els.some(el => el.offsetParent !== null && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1));
 }
 function fit() {
@@ -582,9 +667,9 @@ function fit() {
   /* 17 nov. (journal du TNI : fit = 2 s en 1 min) : on réessaie d'abord le dernier résultat (2 mesures) au lieu de tout recalculer (≈ 40 mesures) */
   /* 20 nov. (journal : fit = 1,8 s à l'ouverture) : le dernier résultat est gardé d'une ouverture à l'autre (même écran, même contenu) */
   const sig = document.querySelectorAll("#v-steps .step").length + "|" + ((document.getElementById("v-title") || {}).textContent || "").length + "|" + (cfg.comp || "");
-  if (!fit.der){ try { fit.der = JSON.parse(localStorage.getItem("accFit") || "null"); } catch(e){} }
+  if (!fit.der){ try { fit.der = JSON.parse(localStorage.getItem("accFit2") || "null"); } catch(e){} }
   const DER = fit.der, cle = innerWidth + "x" + innerHeight + "|" + sig;
-  if (!manual && DER && DER.cle === cle) { compactSteps(DER.level); if (fits(DER.f) && (DER.f >= 1.78 || !fits(Math.min(1.8, DER.f * 1.04)))) { level = DER.level; f = DER.f; } }
+  if (!manual && DER && DER.cle === cle) { compactSteps(DER.level); if (fits(DER.f) && (DER.f >= 1.28 || !fits(Math.min(1.3, DER.f * 1.04)))) { level = DER.level; f = DER.f; } }
   if (f) {}
   else if (manual) {
     f = +cfg.scale;
@@ -592,14 +677,14 @@ function fit() {
     level = Math.min(level, 3);
   } else {
     const FLOOR = 0.85, res = [];
-    for (let l = 0; l <= 3; l++) { compactSteps(l); const v = best(0.6, 1.8) || 0; res.push(v); if (v >= FLOOR + 0.01) break; }   /* 20 nov. : on arrête au premier niveau qui entre bien (avant : les 4 niveaux, ≈ 32 mesures) */
+    for (let l = 0; l <= 3; l++) { compactSteps(l); const v = best(0.6, 1.3) || 0; res.push(v); if (v >= FLOOR + 0.01) break; }   /* 20 nov. : on arrête au premier niveau qui entre bien (avant : les 4 niveaux, ≈ 32 mesures) */
     // Si rien ne semble entrer (mesure impossible), on garde une taille lisible plutôt que minuscule
     if (Math.max(...res) === 0) { compactSteps(3); r.style.setProperty("--fit", FLOOR); return; }
     const target = Math.min(FLOOR, Math.max(...res) - 0.01);
     level = res.findIndex(x => x >= target); f = res[level] * 0.985;
   }
   compactSteps(level); r.style.setProperty("--fit", f.toFixed(4)); fitSegLabels();
-  if (!manual){ fit.der = { cle, level, f }; try { localStorage.setItem("accFit", JSON.stringify(fit.der)); } catch(e){} }
+  if (!manual){ fit.der = { cle, level, f }; try { localStorage.setItem("accFit2", JSON.stringify(fit.der)); } catch(e){} }
   // Réafficher les étapes cachées une à une tant qu'il reste de la place (les plus proches d'abord)
   if (level > 0) {
     const lis = [...document.querySelectorAll("#v-steps .step")];
@@ -1500,9 +1585,45 @@ function heuresDebut(v){ const L = []; for (let m = 7 * 60; m <= 21 * 60; m += 5
 appliquerPlans();
 renderStatic(); tick(); setInterval(tick, 1000);
 /* Téléphone : la frise défile toute seule jusqu'à l'activité en cours (si on ne vient pas de la faire défiler soi-même) */
-(function(){ let dernier = null, touche = 0; const w = () => document.querySelector(".tl-wrap");
-  document.addEventListener("scroll", e => { if (e.target && e.target.classList && e.target.classList.contains("tl-wrap")) touche = Date.now(); }, true);
-  setInterval(() => { const wrap = w(); if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 4 || Date.now() - touche < 15000) return; const now = wrap.querySelector(".seg.now");
+(function(){ let dernier = null, touche = 0; const w = () => document.querySelector(".piste-w");
+  document.addEventListener("scroll", e => { if (e.target && e.target.classList && e.target.classList.contains("piste-w")) touche = Date.now(); }, true);
+  setInterval(() => { if (innerWidth > 900) return; const wrap = w(); if (!wrap || wrap.scrollWidth <= wrap.clientWidth + 4 || Date.now() - touche < 15000) return; const now = wrap.querySelector(".sg.now");
     if (now && now !== dernier){ dernier = now; wrap.scrollTo({ left: Math.max(0, now.offsetLeft - 24), behavior: "smooth" }); } }, 2000);
 })();
 setInterval(() => { const s = slotActif() || isoJour(new Date()); if (s !== jourPlans){ jourPlans = s; appliquerPlans(); } }, 30000);
+
+/* Carte « Bienvenue » pendant les 5 minutes avant le cours (reprise de js/accueil-fond.js le 28 nov. : le fond animé n'est plus chargé).
+   window.ambApercuBienvenue(code, jour, debut) : aperçu de la carte à n'importe quelle heure; toucher = fermer. */
+(function(){
+  const carte = document.createElement("div"); carte.id = "accAccueil"; carte.hidden = true; carte.setAttribute("role", "status");
+  carte.innerHTML = '<div class="aa-hey">Bienvenue<span>!</span></div><div class="aa-code"></div><div class="aa-comp"></div><div class="aa-dans"><i></i><span></span></div><div class="aa-x">Touche pour fermer</div>';
+  document.body.append(carte);
+  let carteFermee = "", apercu = false;
+  const jourCle = () => new Date().toDateString() + "|" + (periods().find(p => p.start > new Date().getHours() * 60 + new Date().getMinutes()) || {}).start;
+  const partir = () => { if (carte.hidden) return; carte.classList.remove("vu"); carte.classList.add("part"); setTimeout(() => { carte.hidden = true; carte.classList.remove("part", "apercu"); carte.querySelector(".aa-x").textContent = "Touche pour fermer"; }, 850); };
+  carte.onclick = () => { if (apercu){ apercu = false; partir(); return; } carteFermee = jourCle(); partir(); };
+  function remplirCarte(texteDans, code){
+    const c = compInfo(code || cfg.comp);
+    carte.querySelector(".aa-code").textContent = c ? c[0] + (cfg.group ? " · " + cfg.group : "") : (cfg.group || "");
+    carte.querySelector(".aa-comp").textContent = c ? titreComp(c[0]) : (cfg.module || cfg.title || "");
+    carte.querySelector(".aa-dans span").textContent = texteDans;
+  }
+  function montrerCarte(){ if (carte.hidden){ carte.hidden = false; carte.classList.remove("part"); requestAnimationFrame(() => requestAnimationFrame(() => carte.classList.add("vu"))); } }
+  window.ambApercuBienvenue = (code, jour, debut) => {
+    const ps = periods(), d = new Date(), m = d.getHours() * 60 + d.getMinutes(), p = ps.find(x => x.start > m) || ps[0];
+    apercu = true; carte.classList.add("apercu");
+    remplirCarte(jour && debut != null ? jour + " : le cours commence à " + fmt(debut) : p ? (p.name === "Matin" && p.start <= m ? "Demain : " : "") + "Le cours commence à " + fmt(p.start) : "Le cours commence bientôt", code);
+    carte.querySelector(".aa-x").textContent = "Aperçu · touche pour fermer";
+    montrerCarte();
+  };
+  function verifierCarte(){
+    if (apercu) return;
+    const d = new Date(), m = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, ps = periods();
+    const cur = ps.find(p => m >= p.start && m < p.end), next = ps.find(p => p.start > m);
+    if (!cur && next && next.start - m <= 5 && carteFermee !== jourCle()){
+      const sec = Math.max(0, Math.round((next.start - m) * 60));
+      remplirCarte(sec > 0 ? "Le cours commence dans " + dur(sec) : "On commence !"); montrerCarte();
+    } else if (!carte.hidden) partir();
+  }
+  setInterval(verifierCarte, 1000); verifierCarte();
+})();
