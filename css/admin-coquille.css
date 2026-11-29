@@ -31,7 +31,8 @@ body.clair .acces-box.gestion{
 .ad-rail{width:84px;flex:none;background:var(--ad-rail);border-radius:42px;display:flex;flex-direction:column;align-items:center;padding:18px 0;box-shadow:var(--ad-ombre);border:1px solid var(--ad-bord)}
 .ad-rlogo{width:48px;height:48px;border-radius:16px;display:block;margin-bottom:22px}
 .ad-nav{position:relative;display:flex;flex-direction:column;gap:8px;flex:1}
-.ad-pill{position:absolute;left:50%;width:var(--ad-b);margin-left:calc(var(--ad-b) / -2);background:var(--ad-acc);border-radius:calc(var(--ad-b) / 2);top:0;height:var(--ad-b);pointer-events:none;box-shadow:0 6px 22px var(--ad-acc-doux)}
+.ad-nav:not(:has(.ad-pill[style])) .ad-pill{opacity:0}   /* 29 nov. : cachée tant qu'elle n'est pas placée (pas d'éclair en haut du rail) */
+.ad-pill{position:absolute;left:50%;width:var(--ad-b);margin-left:calc(var(--ad-b) / -2);background:var(--ad-acc);border-radius:calc(var(--ad-b) / 2);top:0;height:var(--ad-b);transform-origin:50% 0;will-change:transform;pointer-events:none;box-shadow:0 6px 22px var(--ad-acc-doux)}
 .ad-nav button{position:relative;width:var(--ad-b);height:var(--ad-b);border-radius:calc(var(--ad-b) / 2);display:grid;place-items:center;color:var(--ad-rail-ico);transition:color .25s}
 .ad-nav button svg{width:24px!important;height:24px!important;stroke-width:1.8}
 .ad-nav button:hover{color:var(--ad-txt)}

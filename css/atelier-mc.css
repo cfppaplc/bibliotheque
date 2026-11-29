@@ -161,7 +161,7 @@ html:is(.mc,.mcc) .lgd{color:var(--mc-faible);margin-top:18px!important}
 html.mc body.leger :is(.cf,.am-chif,.tw),html.mcc body.leger :is(.cf,.tw){box-shadow:none}
 html.mc body.leger .cf{box-shadow:inset 6px 0 0 var(--am-c)}
 html.mc body.leger .cf:hover{transform:none}
-html.mc body.leger .am-sp{transition:none}
+html.mc body.leger .am-sp:not(.mp-pl){transition:none}
 html.mc body.leger.am-page::before{display:none}
 
 /* ---------- Écran moyen et cellulaire ---------- */

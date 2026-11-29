@@ -298,3 +298,10 @@ body.clair #panel>.md-top{background:radial-gradient(120% 160% at 0% 0%,rgba(235
 #panel:has(>.md-top) .md-prop small{color:var(--f-doux);opacity:1}
 #panel:has(>.md-top) .md-err{color:var(--f-rouge)}
 #panel:has(>.md-top)>.panel-body>.btn{width:100%;margin:0}
+
+/* 29 nov. (cellulaire saccadé) : pas de flou plein écran derrière les fenêtres sous 760 px (coûteux au cellulaire); voile un peu plus foncé à la place */
+@media (max-width:760px){
+  :is(#accesOv,#bvOv,#bienOv,#qnOv,#qrOv){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  :is(#accesOv,#bvOv,#bienOv,#qnOv,#qrOv):not(:has(.gestion)){background:rgba(12,9,7,.7)}
+  body.clair :is(#accesOv,#bvOv,#bienOv,#qnOv,#qrOv):not(:has(.gestion)){background:rgba(60,42,26,.44)}
+}

@@ -395,7 +395,9 @@ function vedetteMc(anim){
     if (p){ const i = +p.dataset.mcp; if (i !== MCS.vi){ MCS.vi = i; vedetteMc(true); } return; }
     if (!a) return;
     if (a.dataset.mcv === "lire") return lire(l);
-    favs = isFav(l) ? favs.filter(f => f !== l.fichier) : [...favs, l.fichier]; saveFavs(); vedetteMc(false); render(); };
+    favs = isFav(l) ? favs.filter(f => f !== l.fichier) : [...favs, l.fichier]; saveFavs(); vedetteMc(false); rendreAnime();
+    /* 29 nov. : ajouter / retirer de Ma liste animés (icône qui bascule, onglet « Ma liste » qui arrive ou part, nombre qui roule) */
+    if (window.mpPremium) mpPremium.bascule(box.querySelector('[data-mcv="liste"]'), isFav(l)); };
 }
 
 /* ---- Filtres : sélecteur segmenté, la pastille glisse d'un choix à l'autre ---- */
@@ -425,16 +427,26 @@ function segMc(base, cats, choix, nAff){
 function placerSeg(saut){
   const s = document.querySelector("#filtres .mc-sp"), b = document.querySelector("#filtres [data-seg].sur");
   if (!s) return; if (!b || !b.offsetWidth){ s.style.opacity = "0"; return; }
+  if (window.mpPremium && mpPremium.pilule){ const sa = saut || s.style.opacity === "0"; s.style.opacity = ""; mpPremium.pilule(s, b.offsetLeft, b.offsetWidth, sa); return; }   /* 29 nov. : transform seulement */
   if (saut || s.style.opacity === "0") s.style.transition = "none";
   s.style.opacity = ""; s.style.width = b.offsetWidth + "px"; s.style.transform = `translateX(${b.offsetLeft}px)`;
   if (s.style.transition){ s.offsetWidth; s.style.transition = ""; }
 }
+/* 29 nov. : redessin animé (filtres et grille) : ce qui reste glisse, ce qui arrive entre en ressort, ce qui part s'efface */
+const cleLivre = el => { const b = el.querySelector("[data-f]"); return b && b.dataset.f; };
+function rendreAnime(){
+  if (!window.mpPremium || !MC()) return render();
+  mpPremium.flip($("#filtres"), "[data-seg]", el => "s:" + el.dataset.seg, () => mpPremium.flip($("#rows"), ".mcg-livre", cleLivre, () => render()));
+}
+/* fiche du livre (lecteur.js) : le bouton Ma liste est redessiné; on anime le nouveau */
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("#mFav") || !window.mpPremium) return;
+  setTimeout(() => { const b = document.getElementById("mFav"); if (b) mpPremium.bascule(b, b.classList.contains("on")); }, 0); });
 function choisirSeg(v){
   const nav = w => document.querySelectorAll("nav a[data-view]").forEach(a => a.classList.toggle("active", a.dataset.view === w));
-  if (v === "fav"){ view = "fav"; nav("fav"); render(); return; }
+  if (v === "fav"){ view = "fav"; nav("fav"); rendreAnime(); return; }
   if (view === "fav"){ view = "all"; nav("all"); }
   MCS.nv = v === "nv"; if (v !== "nv"){ filtreProg = v; ecrireLS("filtreProg", v); }
-  render();
+  rendreAnime();
 }
 addEventListener("resize", () => { if (MC()) placerSeg(true); });
 
@@ -475,7 +487,9 @@ function renderMc(base){
     cats.forEach((c, i) => html += section(nomProgramme(c), list.filter(l => !l.perso && !ess.includes(l) && l.categorie === c).sort(parComp), "p" + (i % 4)));
     if (vis) html += `<section class="mcg-prog mcg-vis"><h2>Et aussi, une fois connecté</h2><div class="mcg-visc">${VIS_OUTILS.map(([t, d, i]) => `<div class="mc-carte"><span class="ic">${SVG_MC(i)}</span><b>${t}</b><p>${d}</p></div>`).join("")}</div>`
       + `<p class="mcg-visn">Commence par l'<b>essai gratuit</b> : il s'ouvre sans connexion. Pour les autres livres, on te demandera de te connecter.</p></section>`; }
-  if (html !== MCS.html || !rows.querySelector(".mcg-prog, .mcg-vide")){ rows.innerHTML = html; MCS.html = html; rows.classList.add("mcg"); mcEntree(); }
+  if (html !== MCS.html || !rows.querySelector(".mcg-prog, .mcg-vide")){ const deja = MCS.entre && !!MCS.html; rows.innerHTML = html; MCS.html = html; rows.classList.add("mcg"); mcEntree();
+    /* 29 nov. (Jeremy : « ça change d'un coup ») : filtre, recherche, Ma liste : les titres et l'état vide arrivent en fondu (les couvertures : mpPremium.flip) */
+    if (deja && rows.animate) rows.querySelectorAll(":scope>.mcg-prog:not(.cherche)>h2, :scope>.mcg-vide, :scope>.mcg-prog.cherche").forEach((el, i) => { try { el.animate([{ opacity:0, transform:"translateY(8px)" }, { opacity:1, transform:"none" }], { duration:280, delay:i * 30, easing:"cubic-bezier(.16,1,.3,1)", fill:"backwards" }); } catch(e){} }); }
   else { const h = $("#hits"); if (h && !query) h.remove(); }
   if (query.length >= 3) chercherDansLivres(query);
 }

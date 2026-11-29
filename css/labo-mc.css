@@ -105,7 +105,7 @@ html.mc:not(.garde-attente) .lb-qz>.lb-t:nth-child(-n+12){animation:mcEntre .5s 
 html.mc body.leger::before{display:none}
 html.mc body.leger :is(.lb-c,.lb-t,.lb-rc,.lbm-chif){animation:none!important;transition:background .2s}
 html.mc body.leger :is(.lb-c,.lb-t,.lb-rc):hover{transform:none}
-@media (prefers-reduced-motion:reduce){html.mc :is(.lb-c,.lb-t,.lbm-chif){animation:none!important}html.mc .lb-ong .lbm-sp{transition-duration:.01s}}
+/* 29 nov. : plus de coupure par prefers-reduced-motion (décision de Jeremy) */
 
 /* ---------- Écrans moyens et cellulaire ---------- */
 @media (max-width:1100px){html.mc .lb-hero{flex-wrap:wrap}html.mc .lbm-chifs{order:3;margin-left:0;width:100%}html.mc .lb-q{margin-left:auto}}

@@ -191,10 +191,20 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     const a = lire("mpAllege"), m = lire("mpLeger"); if (a === "oui" || m === "1") return true; if (a === "non" || m === "0") return false;
     if (/Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent)) return true;
     if (H.classList.contains("leger") || H.classList.contains("sobre")) return true;
+    if (cellu()) return false;   /* 29 nov. : au cellulaire, animations gardées (sinon tout change d'un coup); le flou est retiré par le CSS */
     try { return !!JSON.parse(lire("mpLegerMesure") || "{}").l; } catch(e){ return false; } };
-  /* changement de page : pas de fondu en version allégée */
-  addEventListener("pageswap", e => { if (e.viewTransition && leger()) e.viewTransition.skipTransition(); });
-  addEventListener("pagereveal", e => { if (e.viewTransition && (leger() || !H.classList.contains("mc"))) e.viewTransition.skipTransition(); });
+  function cellu(){ try { return matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) <= 600; } catch(e){ return false; } }
+  /* changement de page (29 nov.) : View Transitions (css/coquille.css, section 8); version allégée = fondu court (html.mc-vtc), plus sautée.
+     La pastille est placée avant la 1re image de la nouvelle page (pagereveal), pour qu'elle glisse de l'ancienne place à la nouvelle sans clignoter. */
+  const vtc = () => { H.classList.toggle("mc-vtc", leger());
+    try { const f = document.body && getComputedStyle(document.body).getPropertyValue("--mc-fond").trim(); if (f) H.style.setProperty("--mc-vt-fond", f); } catch(e){} };
+  vtc(); if (!("onpagereveal" in window)) H.classList.add("mc-sansvt");
+  addEventListener("pagereveal", e => { if (!e.viewTransition) return; if (!H.classList.contains("mc")) return e.viewTransition.skipTransition(); vtc();
+    H.classList.add("mc-vt"); const f = () => H.classList.remove("mc-vt"); e.viewTransition.finished.then(f, f);
+    /* page gardée (garde.js : corps caché le temps de vérifier le compte) : la transition attend que la page soit prête (au plus 700 ms), sinon on verrait une page vide */
+    e.viewTransition.ready.then(() => { if (!H.classList.contains("garde-attente") || !window.gardeOk) return;
+      const an = document.getAnimations().filter(a => a.effect && /view-transition/.test(a.effect.pseudoElement || "")); an.forEach(a => a.pause());
+      Promise.race([window.gardeOk, new Promise(r => setTimeout(r, 700))]).then(() => requestAnimationFrame(() => an.forEach(a => { try { a.play(); } catch(er){} }))); }).catch(() => {}); });
 
   const I = {
     biblio:'<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19"/>',
@@ -217,6 +227,9 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   const cell = () => innerWidth <= 700;
   const $ = s => document.querySelector(s), clic = id => { const x = document.getElementById(id); if (x){ x.click(); return true; } return false; };
   let ici = BIB && HREF[Q.get("ouvrir")] ? Q.get("ouvrir") : PAGE, verrou = 0, rail = null;
+  /* bibliothèque : outil ouvert par-dessus (Plans, Formatifs, accueil de classe, tableau blanc) */
+  const vis = s => { const x = $(s); return !!x && !x.hidden; };
+  const etat = () => $("#reader.open.wbon") ? "tableau" : vis("#accueilOv") ? "accueil" : vis("#actOv") ? "activites" : vis("#planOv") ? "plans" : "biblio";
 
   /* ----- la page est-elle « coquille »? Oui partout. Bibliothèque (28 nov., lot B) : aussi pour les élèves (comptes de groupe), les visiteurs et le mode classe,
      mais SANS les outils d'enseignant : html.mc-el = pas de rail, barre du haut simple (logo, recherche, Quoi de neuf, thème, compte). Styles : css/biblio-mc.css. ----- */
@@ -251,13 +264,38 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     else { pill.style.removeProperty("--mc-pw"); pill.style.transform = `translateY(${b.offsetTop}px)`; }
     if (pill.style.transition){ pill.offsetWidth; pill.style.transition = ""; }
   }
+  /* 29 nov. : même mouvement dans la bibliothèque qu'entre deux pages (View Transition du document) pour Plans, Formatifs et l'accueil de classe.
+     maj(fin) fait le changement puis appelle fin() quand l'écran final est prêt (au plus 700 ms). Jamais pour le lecteur ni le tableau blanc. */
+  let enVT = false, enAttente = null;
+  const vtOk = () => { try { return !!document.startViewTransition && !leger() && !matchMedia("(prefers-reduced-motion:reduce)").matches && !$("#reader.open"); } catch(e){ return false; } };
+  function vt(maj){
+    if (enVT || !vtOk()){ maj(() => {}); return; }
+    enVT = true; let t; const libre = () => { enVT = false; H.classList.remove("mc-vt");
+      if (enAttente){ const k = enAttente; enAttente = null; setTimeout(() => aller(k), 0); } };   /* clic pendant la transition : fait juste après */
+    try { vtc(); H.classList.add("mc-vt"); t = document.startViewTransition(() => new Promise(fin => { let fait = false; const f = () => { if (!fait){ fait = true; fin(); } }; setTimeout(f, 700); try { maj(f); } catch(er){ f(); } })); }
+    catch(er){ libre(); maj(() => {}); return; }
+    t.finished.then(libre, libre); t.ready.catch(() => {}); t.updateCallbackDone.catch(() => {});
+  }
+  /* l'outil demandé est affiché seul (navigation.js ouvre le nouveau puis ferme l'ancien 260 ms plus tard) */
+  const rendu = k => etat() === k && ["#planOv", "#actOv", "#accueilOv"].filter(vis).length <= (k === "biblio" ? 0 : 1);
+  function attendreRendu(k, fin){ const t0 = Date.now(); const v = () => { if (rendu(k) || Date.now() - t0 > 650) return setTimeout(fin, 40); setTimeout(v, 30); }; setTimeout(v, 30); }
   function aller(k, e, href){
     href = href || HREF[k];
     if (BIB && window.mpAller && k !== "labo" && k !== "outils"){
       if (e) e.preventDefault();
-      if (k === "biblio" && ici === "biblio"){ const v = $('#topbar nav a[data-view="all"]'); if (v) v.click(); scrollTo({ top:0, behavior:"smooth" }); return; }
-      ici = k; verrou = Date.now(); placer(); window.mpAller(k); return; }
+      if (enVT){ enAttente = k; verrou = Date.now(); return; }
+      if ($("#modal.open") && window.closeModal) try { closeModal(); } catch(er){}   /* fiche d'un livre ouverte : on la ferme et on continue (avant : 1er clic perdu) */
+      const avant = etat();
+      if (k === "biblio" && avant === "biblio"){ ici = k; placer(); const v = $('#topbar nav a[data-view="all"]'); if (v) v.click(); scrollTo({ top:0, behavior:"smooth" }); return; }
+      if (k === avant){ ici = k; placer(); return; }   /* outil déjà ouvert : rien (avant : un 2e clic le refermait et la pastille revenait sur Bibliothèque) */
+      ici = k; verrou = Date.now();
+      const fr = $("#accueilFrame");
+      if (k !== "tableau" && (k !== "accueil" || (fr && fr.getAttribute("src"))) && vtOk() && !enVT){
+        placer(); vt(fin => { window.mpAller(k); attendreRendu(k, fin); }); return; }
+      /* sans transition : la pastille part tout de suite; l'outil s'ouvre 2 images plus tard (sinon son ouverture, lourde, fige le glissement) */
+      placer(); requestAnimationFrame(() => requestAnimationFrame(() => window.mpAller(k))); return; }
     if (k === PROPRE && !location.search){ if (e) e.preventDefault(); scrollTo({ top:0, behavior:"smooth" }); return; }
+    try { sessionStorage.setItem("mcDe", ici); } catch(er){}   /* la page suivante fait glisser sa pastille depuis cette place */
     ici = k; placer();
     /* navigateur sans transition entre les pages : la page s'efface (140 ms) avant de partir */
     if (!("onpagereveal" in window) && !leger() && e){ e.preventDefault(); H.classList.add("mc-part"); setTimeout(() => { location.href = href; }, 140); }
@@ -271,8 +309,11 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   }
   /* bibliothèque : la pastille suit l'outil ouvert (Plans, Formatifs, accueil, tableau blanc), aussi quand il est fermé par son propre bouton */
   function suivreBiblio(){
-    const vis = s => { const x = $(s); return !!x && !x.hidden; };
-    const etat = () => $("#reader.open.wbon") ? "tableau" : vis("#accueilOv") ? "accueil" : vis("#actOv") ? "activites" : vis("#planOv") ? "plans" : "biblio";
+    /* 29 nov. : fermeture de Plans / Formatifs / accueil par leur propre bouton = même transition que l'ouverture */
+    document.addEventListener("click", e => {
+      if (enVT || !e.isTrusted || e.button) return; const b = e.target.closest && e.target.closest("#plClose,#actBack,#accueilClose"); if (!b || !vtOk()) return;
+      e.stopImmediatePropagation(); e.preventDefault(); verrou = Date.now();
+      vt(fin => { b.click(); setTimeout(() => { const k = etat(); if (k !== ici){ ici = k; placer(); } fin(); }, 40); }); }, true);
     let t = 0; const maj = () => { clearTimeout(t); t = setTimeout(() => { if (Date.now() - verrou < 700) return maj(); const k = etat(); if (k !== ici){ ici = k; placer(); } }, 60); };
     const mo = new MutationObserver(maj);
     ["planOv", "actOv", "accueilOv", "reader"].forEach(id => { const x = document.getElementById(id); if (x) mo.observe(x, { attributes:true, attributeFilter:["hidden", "class"] }); });
@@ -310,7 +351,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
 
   /* ----- menu « Plus » du cellulaire ----- */
   let menu = null, voile = null;
-  function fermerPlus(){ if (menu){ menu.remove(); voile.remove(); menu = voile = null; const b = rail && rail.querySelector('[data-mc="plus"]'); if (b) b.setAttribute("aria-expanded", "false"); } }
+  function fermerPlus(){ if (menu){ const m = menu, v = voile; m.classList.add("sort"); v.classList.add("sort"); setTimeout(() => { m.remove(); v.remove(); }, 200); menu = voile = null;   /* 29 nov. : sortie animée */ const b = rail && rail.querySelector('[data-mc="plus"]'); if (b) b.setAttribute("aria-expanded", "false"); } }
   function plus(){
     if (menu) return fermerPlus();
     const L = [];
@@ -335,7 +376,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
 
   /* ----- mesure de fluidité (pages autres que la bibliothèque, qui a la sienne) : une fois par semaine, après le chargement ----- */
   function mesurer(){
-    if (BIB || !window.requestAnimationFrame || lire("mpLeger") || lire("mpAllege")) return;
+    if (BIB || cellu() || !window.requestAnimationFrame || lire("mpLeger") || lire("mpAllege")) return;
     try { const m = JSON.parse(lire("mpLegerMesure") || "null"); if (m && Date.now() - m.t < 7 * 864e5) return; } catch(e){}
     const d = []; let prec = 0;
     const f = ts => { if (document.hidden) return; if (prec) d.push(ts - prec); prec = ts; if (d.length < 40) return requestAnimationFrame(f);
@@ -347,10 +388,14 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
 
   const go = () => {
     construire(); appliquer();
+    /* 29 nov. : pastille en place dès la 1re image (avant : au DOMContentLoaded, elle apparaissait d'un coup); arrivée par le rail = elle part de l'ancienne place et glisse */
+    let de = null; try { de = sessionStorage.getItem("mcDe"); sessionStorage.removeItem("mcDe"); } catch(er){}
+    const debut = () => { if (de && de !== ici && NOM[de]){ const k = ici; ici = de; placer(true); ici = k; } else placer(true); };
+    debut(); requestAnimationFrame(() => { debut(); requestAnimationFrame(() => { de = null; placer(); }); });
     if (BIB) suivreBiblio();
-    const fin = () => { barre(); placer(true); };
+    const fin = () => { barre(); placer(); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fin); else fin();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placer(true));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!enVT) placer(); });   /* sans « saut » : ne coupe pas un glissement en cours */
     let rt = 0; addEventListener("resize", () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { fermerPlus(); placer(true); }); });
     let ga = H.classList.contains("sansGA");   /* Gestion d'atelier montrée ou cachée (html.sansGA) : la pastille se replace */
     new MutationObserver(() => { const v = H.classList.contains("sansGA"); if (v !== ga){ ga = v; placer(true); } }).observe(H, { attributes:true, attributeFilter:["class"] });

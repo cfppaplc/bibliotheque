@@ -14,7 +14,7 @@ html.mc{
   --mc-ombre:0 20px 60px rgba(0,0,0,.35); --mc-ombre-p:0 10px 28px rgba(0,0,0,.35);
   --mc-barre:rgba(20,29,46,.72); --mc-barre-pleine:rgba(20,29,46,.97);
   --mc-r:28px; --mc-ressort:cubic-bezier(.34,1.56,.64,1); --mc-sortie:cubic-bezier(.16,1,.3,1);
-  --mc-g:134px;   /* place du rail : 16 + 102 + 16 */
+  --mc-g:112px;   /* place du rail : 16 + 84 + 12 (29 nov. : rail plus petit, avant 134) */
 }
 html.mc.clair,html.mc body.clair{
   --mc-fond:#f2f4f8; --mc-fond2:#f8f9fc; --mc-rail:#ffffff; --mc-rail-ico:#4d5a73;
@@ -35,34 +35,34 @@ html.mc .mc-etiq{font-size:12.5px;font-weight:700;letter-spacing:.12em;text-tran
 
 /* ---------- 3. Rail (ordinateur, TNI, iPad) ---------- */
 #mpRail{display:none}
-html.mc #mpRail{display:flex;position:fixed;left:16px;top:16px;bottom:16px;width:102px;z-index:60;box-sizing:border-box;
-  flex-direction:column;align-items:center;padding:16px 0 14px;border-radius:48px;background:var(--mc-rail);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
+html.mc #mpRail{display:flex;position:fixed;left:16px;top:16px;bottom:16px;width:84px;z-index:60;box-sizing:border-box;
+  flex-direction:column;align-items:center;padding:14px 0 12px;border-radius:40px;background:var(--mc-rail);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
   font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;-webkit-font-smoothing:antialiased;visibility:visible!important;view-transition-name:mc-rail}
 html.mc #mpRail *{box-sizing:border-box}
-html.mc #mpRail .mc-logo{position:relative;display:block;width:50px;height:50px;margin:0 0 12px;flex:none;background:none!important;padding:0!important;height:50px!important}
-html.mc #mpRail .mc-logo img{width:50px;height:50px;border-radius:16px;display:block}
+html.mc #mpRail .mc-logo{position:relative;display:block;width:42px;height:42px;margin:0 0 10px;flex:none;background:none!important;padding:0!important;height:42px!important}
+html.mc #mpRail .mc-logo img{width:42px;height:42px;border-radius:14px;display:block}
 html.mc #mpRail .mc-logo::after{top:-6px;right:-14px}
 html.mc #mpRail .mc-nav{position:relative;display:flex;flex-direction:column;gap:2px;flex:1;margin:0;padding:0;font-size:inherit;min-height:0}
-html.mc #mpRail .mc-pill{position:absolute;left:0;top:0;width:88px;height:62px;border-radius:22px;background:var(--mc-acc);box-shadow:0 8px 24px var(--mc-acc-doux);
-  transition:transform .45s var(--mc-ressort),opacity .2s;will-change:transform;pointer-events:none;view-transition-name:mc-pill}
+html.mc #mpRail .mc-pill{position:absolute;left:0;top:0;width:72px;height:54px;border-radius:18px;background:var(--mc-acc);box-shadow:0 8px 24px var(--mc-acc-doux);
+  transition:transform .45s var(--mc-ressort),opacity .2s;will-change:transform;pointer-events:none}
 html.mc #mpRail .mc-pill.cache{opacity:0}
-html.mc #mpRail .mc-nav>a,html.mc #mpRail .mc-nav>button{position:relative;width:88px;height:62px;flex:none;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
-  color:var(--mc-rail-ico)!important;opacity:1!important;font:600 12.5px/1.1 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.01em;text-align:center;text-decoration:none;white-space:normal;
+html.mc #mpRail .mc-nav>a,html.mc #mpRail .mc-nav>button{position:relative;width:72px;height:54px;flex:none;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:var(--mc-rail-ico)!important;opacity:1!important;font:600 11px/1.1 "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;letter-spacing:.01em;text-align:center;text-decoration:none;white-space:normal;
   background:none;border:0;padding:0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s}
-html.mc #mpRail .mc-nav>:is(a,button) span{max-width:86px}
+html.mc #mpRail .mc-nav>:is(a,button) span{max-width:70px}
 html.mc #mpRail .mc-nav>:is(a,button):hover{color:var(--mc-txt)!important}
 html.mc #mpRail .mc-nav>:is(a,button).sur{color:var(--mc-acc-txt)!important}
 html.mc #mpRail .mc-nav>:is(a,button):active{scale:.94;transition:scale .1s,color .25s}
 html.mc #mpRail :is(a,button):focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
-html.mc #mpRail svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.mc #mpRail svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 html.mc #mpRail .mc-nav>.mc-seulCell{display:none}
 html.mc #mpRail .mc-bas{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
-html.mc #mpRail .mc-rond{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--mc-rail-ico);border:1px solid var(--mc-bord);background:none;cursor:pointer;text-decoration:none;
+html.mc #mpRail .mc-rond{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--mc-rail-ico);border:1px solid var(--mc-bord);background:none;cursor:pointer;text-decoration:none;
   transition:color .2s,background .2s,scale .45s var(--mc-ressort)}
 html.mc #mpRail .mc-rond:hover{color:var(--mc-txt);background:var(--mc-carte)}
 html.mc #mpRail .mc-rond:active{scale:.92;transition:scale .1s}
 /* rail bas sur un écran court (TNI 1280 × 720 : 7 outils + aide tiennent; en dessous, on serre) */
-@media (min-width:701px) and (max-height:640px){html.mc #mpRail .mc-nav>:is(a,button){height:54px;font-size:11.5px;gap:3px}html.mc #mpRail .mc-pill{height:54px}html.mc #mpRail .mc-logo{margin-bottom:6px}}
+@media (min-width:701px) and (max-height:640px){html.mc #mpRail .mc-nav>:is(a,button){height:48px;font-size:10.5px;gap:2px}html.mc #mpRail .mc-pill{height:48px}html.mc #mpRail .mc-logo{margin-bottom:6px}}
 
 /* place du rail : le contenu de la page est poussé à droite */
 html.mc body{padding-left:var(--mc-g)!important;box-sizing:border-box}
@@ -179,24 +179,64 @@ html.mc #mcVoile[hidden]{display:none}
   html.mc body.mc-pageTete{padding-top:80px!important}
   html.mc #planOv,html.mc #actOv{left:0!important;bottom:92px}
 }
+/* 29 nov. (cellulaire saccadé) : sans flou sous 760 px (le flou d'une barre fixe se recalcule à chaque image du défilement);
+   barres presque opaques = même rendu; ombres plus courtes. Les animations restent. */
+@media (max-width:760px){
+  html.mc{--mc-barre:var(--mc-barre-pleine);--mc-ombre:0 12px 32px rgba(0,0,0,.30)}
+  html.mc.clair,html.mc body.clair{--mc-ombre:0 10px 28px rgba(30,42,68,.10)}
+  html.mc :is(.mc-barre,.mp-tete,#topbar){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+/* menu Plus : il redescend en fondu à la fermeture (avant : disparaissait d'un coup) */
+html.mc #mcPlus.sort{animation:mcPlusOut .2s ease-in both;pointer-events:none}
+html.mc #mcVoile.sort{animation:mcFonduOut .2s ease-in both;pointer-events:none}
+@keyframes mcPlusOut{to{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes mcFonduOut{to{opacity:0}}
 
-/* ---------- 8. Changement de page : fondu court; le rail et sa pastille restent en place (Chrome, Safari récent) ---------- */
+/* ---------- 8. Changement de page (29 nov., Jeremy : « la transition entre les pages n'est pas wow ») ----------
+   View Transitions (entre deux pages, et dans la bibliothèque à l'ouverture de Plans, Formatifs, Accueil de classe : garde-nav.js).
+   Le rail et la barre du haut restent FIXES (noms mc-rail, mc-barre); la pastille glisse dans le rail (d'une page à l'autre : elle part de l'ancienne place, sessionStorage.mcDe); seul le contenu change :
+   sortie = fondu + léger recul (scale .98, 6 px vers le bas), entrée = fondu + montée douce; les cartes de la page arrivent en cascade (leurs propres animations).
+   Seulement transform / opacity, jamais de flou. Version allégée (html.mc-vtc : TNI, appareil lent) = fondu court seulement. */
 @view-transition{navigation:auto}
-::view-transition-old(root){animation:mcVtSort .14s ease-in both}
-::view-transition-new(root){animation:mcVtEntre .32s var(--mc-sortie,ease-out) .05s both}
-::view-transition-group(mc-pill){animation-duration:.45s;animation-timing-function:cubic-bezier(.34,1.56,.64,1)}
-::view-transition-group(mc-rail),::view-transition-group(mc-barre){animation-duration:.2s}
-@keyframes mcVtSort{to{opacity:0}}
-@keyframes mcVtEntre{from{opacity:0;transform:translateY(10px)}}
+html.mc::view-transition{background:var(--mc-vt-fond,transparent)}   /* couleur de fond du thème (posée par garde-nav.js : le thème clair est sur body.clair) */
+html.mc::view-transition-old(root){animation:mcVtSort .2s cubic-bezier(.4,0,1,1) both;transform-origin:50% 40%}
+html.mc::view-transition-new(root){animation:mcVtEntre .38s cubic-bezier(.16,1,.3,1) .06s both}
+/* le rail est montré « en direct » (sans fondu croisé) : sa pastille glisse avec sa propre transition, sous les libellés, et ne double jamais */
+html.mc::view-transition-old(mc-rail){animation:none;opacity:0}
+html.mc::view-transition-new(mc-rail){animation:none}
+html.mc::view-transition-group(mc-rail),html.mc::view-transition-group(mc-barre){animation-duration:.26s;animation-timing-function:cubic-bezier(.16,1,.3,1)}
+html.mc::view-transition-old(mc-barre){animation:mcVtFonduOut .16s ease-in both}
+html.mc::view-transition-new(mc-barre){animation:mcVtFonduIn .26s ease-out .04s both}
+html.mc.mc-vtc::view-transition-old(root){animation:mcVtFonduOut .1s linear both}
+html.mc.mc-vtc::view-transition-new(root){animation:mcVtFonduIn .16s linear both}
+html.mc.mc-vtc::view-transition-group(*){animation-duration:.18s}
+@keyframes mcVtSort{to{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes mcVtEntre{from{opacity:0;transform:translateY(14px)}}
+@keyframes mcVtFonduOut{to{opacity:0}}
+@keyframes mcVtFonduIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){html.mc::view-transition-group(*),html.mc::view-transition-old(*),html.mc::view-transition-new(*){animation-duration:.01s!important;animation-delay:0s!important}}
+/* une seule barre nommée à la fois (deux noms pareils annulent la transition) : celle de l'outil ouvert par-dessus la bibliothèque, sinon #topbar */
+html.mc:has(#planOv:not([hidden]),#actOv:not([hidden]),#accueilOv:not([hidden]),#reader.open) #topbar{view-transition-name:none}
+html.mc:has(#actOv:not([hidden])):not(:has(#accueilOv:not([hidden]),#reader.open)) #actOv .act-top{view-transition-name:mc-barre}
+html.mc:has(#planOv:not([hidden])):not(:has(#actOv:not([hidden]),#accueilOv:not([hidden]),#reader.open)) #planOv .pl-top{view-transition-name:mc-barre}
+/* rail caché (accueil de classe, lecteur) : il ne garde pas son nom */
+html.mc:has(#reader.open,#accueilOv:not([hidden])) #mpRail{view-transition-name:none}
+/* fiche d'un livre ouverte : le rail reste au-dessus du voile et utilisable (un clic ferme la fiche puis ouvre la destination) */
+html.mc:has(#modal.open:not(.sur-act)) #mpRail{z-index:101}
+/* cellulaire : icônes de la barre du bas gardées à 22 px (le rail de l'ordinateur est passé à 18 px) */
+@media (max-width:700px){html.mc #mpRail svg{width:22px;height:22px}}
 /* sans ces transitions (vieux navigateur) : la page s'efface avant de partir */
-html.mc.mc-part body>*:not(#mpRail){opacity:0;transition:opacity .14s ease-in}
+html.mc.mc-part body>*:not(#mpRail):not(#mcFondRail){opacity:0;transform:translateY(6px) scale(.98);transition:opacity .14s ease-in,transform .14s ease-in}
 /* cascade légère à l'arrivée (pages d'outils) : opacité et petit glissement, seulement au début (rien n'est gardé après) */
-html.mc:not(.garde-attente) body.mc-pageTete>main>*{animation:mcEntre .5s var(--mc-sortie) backwards}
-html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(2){animation-delay:45ms}
-html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(3){animation-delay:90ms}
-html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(4){animation-delay:135ms}
-html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(n+5){animation-delay:180ms}
-@keyframes mcEntre{from{opacity:0;transform:translateY(14px)}}
+html.mc:not(.garde-attente) body.mc-pageTete>main>*{animation:mcEntre .38s cubic-bezier(.16,1,.3,1) 60ms backwards}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(2){animation-delay:100ms}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(3){animation-delay:140ms}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(4){animation-delay:180ms}
+html.mc:not(.garde-attente) body.mc-pageTete>main>:nth-child(n+5){animation-delay:220ms}
+@keyframes mcEntre{from{opacity:0;transform:translateY(12px)}}
+/* navigateur sans View Transitions (html.mc-sansvt) : la page arrive en fondu + montée (le fondu de sortie de 140 ms est dans aller()) */
+html.mc.mc-sansvt body>:not(#mpRail):not(#mcFondRail):not(script){animation:mcVtEntre .34s cubic-bezier(.16,1,.3,1) backwards}
+html.mc.mc-sansvt :is(body.leger,html.leger body)>*{animation:mcVtFonduIn .16s linear backwards!important}
 
 /* ---------- 9. Version allégée (TNI, appareil lent) : pas de flou, pas d'ombre large, pas de cascade ---------- */
 html.mc :is(body.leger,html.leger body){--mc-ombre:none;--mc-ombre-p:0 2px 6px rgba(0,0,0,.25);--mc-barre:var(--mc-barre-pleine)}
@@ -205,3 +245,5 @@ html.mc :is(body.leger,html.leger body).mc-pageTete>main>*{animation:none}
 html.mc :is(body.leger,html.leger body) #mpRail .mc-pill{box-shadow:none}
 html.mc :is(body.leger,html.leger body) #mcPlus{animation:mcFondu .15s both}
 html.mc #agL{top:96px!important}
+/* 29 nov. : pendant une View Transition de la bibliothèque (html.mc-vt), l'outil n'a pas son propre fondu (la transition s'en charge) */
+html.mc.mc-vt :is(#planOv,#actOv,#accueilOv){animation:none!important}

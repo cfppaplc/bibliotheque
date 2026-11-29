@@ -50,8 +50,15 @@ html.mc .mcv-gros{font-size:56px;font-weight:700;line-height:1;letter-spacing:-.
 html.mc .mcv-gros small{font-size:17px;font-weight:600;color:var(--mc-doux);letter-spacing:0;margin-left:6px}
 html.mc .mcv-pts{position:absolute;left:266px;bottom:6px;display:flex;gap:4px;z-index:1}
 html.mc .mcv-pts button{width:32px;height:32px;display:grid;place-items:center;background:none;border:0;padding:0;cursor:pointer}
-html.mc .mcv-pts button i{display:block;width:8px;height:8px;border-radius:4px;background:var(--mc-faible);opacity:.5;transition:transform .3s var(--mc-sortie),opacity .2s,background .2s}
-html.mc .mcv-pts button.sur i{background:var(--mc-acc);opacity:1;transform:scaleX(2.6)}
+/* 29 nov. (vidéo iOS) : le point actif s'étire en vraie pilule (deux bouts ronds qui s'écartent + barre étirée), les autres se resserrent; transform seulement */
+html.mc .mcv-pts button{position:relative}
+html.mc .mcv-pts button::before,html.mc .mcv-pts button::after{content:"";position:absolute;top:12px;left:12px;width:8px;height:8px;border-radius:4px;background:var(--mc-faible);opacity:.5;transition:transform .42s var(--mc-ressort),opacity .2s,background .2s}
+html.mc .mcv-pts button::after{opacity:0}
+html.mc .mcv-pts button i{position:absolute;top:12px;left:15.5px;display:block;width:1px;height:8px;background:var(--mc-acc);transform:scaleX(0);transition:transform .42s var(--mc-ressort)}
+html.mc .mcv-pts button.sur::before,html.mc .mcv-pts button.sur::after{background:var(--mc-acc);opacity:1}
+html.mc .mcv-pts button.sur::before{transform:translateX(-7px)}
+html.mc .mcv-pts button.sur::after{transform:translateX(7px)}
+html.mc .mcv-pts button.sur i{transform:scaleX(15)}
 html.mc .mcv-anim{animation:mcvIn .45s var(--mc-sortie) both}
 html.mc .mcv-couv.mcv-anim{animation-name:mcvInC}
 @keyframes mcvIn{from{opacity:0;transform:translateX(16px)}}
@@ -131,7 +138,7 @@ html.mc :is(body.leger,html.leger body) :is(.mcg-livre,.mch-t):hover{transform:n
 html.mc :is(body.leger,html.leger body) .mch-ved::after,html.mc :is(body.leger,html.leger body) #hero.mch::before{display:none}
 html.mc :is(body.leger,html.leger body) .mcv-couv{box-shadow:0 6px 14px rgba(0,0,0,.3)}
 html.mc :is(body.leger,html.leger body) .mcg-livre{transition:none}
-@media (prefers-reduced-motion:reduce){html.mc :is(.mch-salut,.mch-t,.mch-ved,#filtres,.mcg-prog h2,.mcg-livre,.mcv-anim){animation:none!important}html.mc .mc-sp{transition-duration:.01s}}
+/* 29 nov. : plus de coupure par prefers-reduced-motion (décision de Jeremy : les PC de l'école ont « effets d'animation » coupés et il ne voyait rien) */
 
 /* ---------- Tablette étroite ---------- */
 @media (max-width:1100px){
@@ -226,3 +233,11 @@ html.mc .mcg-visn b{color:var(--mc-txt)}
 }
 /* pied de page : élève, visiteur et mode classe ne voient pas les liens des outils d'enseignant (Plans, Formatifs, Labo, Gestion d'atelier, Accueil de classe, Tableau blanc) */
 html.mc.mc-el .mp-pied li:has(>a:is([data-pied="plans"],[data-pied="activites"],[data-pied="outils"],[data-pied="labo"],[data-pied="accueil"],[data-pied="tableau"])){display:none}
+/* 29 nov. (cellulaire saccadé) : le cellulaire n'est plus en mode léger d'office (les transitions étaient toutes coupées = changements d'un coup).
+   À la place, sous 760 px : pas de flou sur les éléments fixes de la bibliothèque (bandeau Reprendre, message, chargement); fonds presque opaques.
+   Le lecteur de livres n'est pas touché. */
+@media (max-width:760px){
+  :is(.resume,.toast,.charge,.tabbar){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .resume{background:rgba(22,22,24,.96)}
+  .toast{background:rgba(22,22,24,.98)}
+}

@@ -183,3 +183,28 @@ html.ec :is(.cherche,.mag-code){background:var(--ec-fond);box-shadow:0 -40px 0 0
 html.ec :is(.cherche,.mag-code){box-shadow:0 -40px 0 0 var(--ec-fond)}
 html.ec :is(.cherche,.mag-code)::after{content:"";position:absolute;left:-12px;right:-12px;top:100%;height:34px;pointer-events:none;
   background:linear-gradient(var(--ec-fond),rgba(241,236,230,.85) 35%,rgba(241,236,230,0))}
+
+/* 29 nov. (Jeremy : « le mobile, c'est saccadé ») */
+/* (a) pulsations en boucle : anneau en transform/opacity au lieu d'une ombre animée (l'ombre redessinait la zone à chaque image) */
+html.ec .etapes .et.cours i,html.ec .mgEtat.on i{animation:none;box-shadow:none}
+html.ec .mgEtat.on i{position:relative}
+html.ec .etapes .et.cours i::before,html.ec .mgEtat.on i::before{content:"";position:absolute;inset:-3px;border-radius:50%;border:3px solid rgba(235,106,34,.45);animation:ecAnneau 1.3s ease-out infinite;pointer-events:none}
+html.ec .mgEtat.on i::before{inset:0;border:0;background:rgba(30,138,85,.4);animation-duration:1.6s}
+@keyframes ecAnneau{from{opacity:1;transform:scale(1)}to{opacity:0;transform:scale(1.6)}}
+/* (b) photo agrandie et fenêtre des heures : entrée douce, sortie inverse (classe .sort posée par la page avant de retirer) */
+html.ec .phz{animation:ecFondu .22s ease-out both}
+html.ec .phz figure{animation:ecPop .34s var(--ec-sortie) both}
+html.ec .hOv{animation:ecFondu .22s ease-out both}
+html.ec .hOv:not(.vu) .hBo{animation:ecPop .34s var(--ec-sortie) both}
+html.ec :is(.phz,.hOv).sort{animation:ecFonduOut .2s ease-in both;pointer-events:none}
+html.ec :is(.phz,.hOv).sort :is(figure,.hBo){animation:ecPopOut .2s ease-in both}
+@keyframes ecFondu{from{opacity:0}}
+@keyframes ecFonduOut{to{opacity:0}}
+@keyframes ecPop{from{opacity:0;transform:translateY(28px) scale(.96)}}
+@keyframes ecPopOut{to{opacity:0;transform:translateY(28px) scale(.96)}}
+/* (c) cellulaire : pas de flou (barres déjà presque opaques), fond qui défile avec la page (un fond « fixed » est redessiné à chaque image) */
+@media (max-width:760px){
+  html.ec body{background-attachment:scroll}
+  html.ec :is(.top,.barre){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.ec .barre{background:rgba(255,255,255,.97)}
+}

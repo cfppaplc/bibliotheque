@@ -20,7 +20,7 @@ table{border-collapse:collapse;width:100%}td{padding:9px 6px;border-bottom:1px s
 tr:last-child td{border-bottom:0}
 .ok{color:#5fd38d;color:var(--mc-ok);font-weight:bold}.non{color:#ff7a6b;color:var(--mc-mal);font-weight:bold}
 #res{font-size:28px;font-weight:700;margin:18px 0}
-</style><link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
+</style><link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=6" defer></script>
 </head><body class="pm-essai">
 <header class="pm-tete"><a class="pm-logo" href="./"><img src="img/metier-plus-icone.svg" alt="Métier+"></a><span class="pm-ariane"><a href="./">Métier+</a><i>›</i><a href="tests.html">Pages d'essai</a><i>›</i><b>Test du navigateur</b></span></header>
 <main class="pm-corps">
@@ -65,5 +65,5 @@ var n = 0; T.forEach(function(x){ if (!x[1]) n++; });
 document.getElementById("res").innerHTML = (m ? "Moteur : Chrome " + m[1] + " · " : "") + (n ? '<span class="non">' + n + " élément(s) manquant(s)</span>" : '<span class="ok">Tout est pris en charge</span>');
 document.getElementById("t").innerHTML = T.map(function(x){ return "<tr><td>" + x[0] + "</td><td class=\"" + (x[1] ? "ok\">Oui" : "non\">Non") + "</td></tr>"; }).join("");
 </script>
-<script src="plein-ecran.js?v=282"></script>
+<script src="plein-ecran.js?v=284"></script>
 </body></html>

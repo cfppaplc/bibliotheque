@@ -8,7 +8,7 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=282"></script><script src="signaler.js?v=282"></script><script src="plein-ecran.js?v=282"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=284"></script><script src="signaler.js?v=284"></script><script src="plein-ecran.js?v=284"></script>
 <script>
 /* Aperçu d'un cours (30 oct., « quand on prépare un cours on devrait pouvoir voir un preview ») : accueil.html?apercu=1&t=<ms>
    ouvert dans un cadre par « Préparer le cours ». L'horloge est déplacée au moment choisi et les réglages viennent de sessionStorage["apercu-cfg"];
@@ -94,7 +94,7 @@
   addEventListener("load", function(){ setTimeout(mesurer, 3000); });
 })();
 </script>
-<script src="coffre.js?v=282"></script><script src="js/registre-auto.js?v=3"></script>
+<script src="coffre.js?v=284"></script><script src="js/registre-auto.js?v=3"></script>
 <script>
 /* Pas d'ancienne interface au chargement (10 nov.) : le style Métier+ est posé par du code et des feuilles de style placés plus bas dans la page;
    en attendant, on voyait l'ancien écran une seconde. La page reste cachée (fond de la bonne couleur) jusqu'à la fin du chargement (au plus 3 s). */
@@ -108,7 +108,7 @@
   window.__pretAccueil = function(){ h.classList.add("pret"); }; setTimeout(window.__pretAccueil, 3000); })();
 </script>
 <style>html:not(.pret)>body{visibility:hidden}html.pret>body{animation:none}@keyframes accPret{from{opacity:0}to{opacity:1}}</style>
-<link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
+<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=6" defer></script><script src="js/tirer.js?v=1" data-tirer="non" defer></script>
 </head>
 <body>
 <meta name="robots" content="noindex">

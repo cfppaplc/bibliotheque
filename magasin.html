@@ -16,7 +16,7 @@
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
   document.title = v[2]; }</script>
-<script src="vieux-navigateur.js?v=282"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=282"></script>
+<script src="vieux-navigateur.js?v=284"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=284"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
 :root{--fond:#F4F1EC;--carte:#fff;--carte2:#F8F6F2;--txt:#1E2A44;--doux:#6b7280;--ligne:#E5DAC6;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
@@ -303,8 +303,8 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
 </style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=4">
-<link rel="stylesheet" href="css/premium.css?v=4"><script src="js/premium.js?v=4" defer></script>
+<link rel="stylesheet" href="css/eleve-clair.css?v=5">
+<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=6" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 </head>
 <body>
 <div class="top"><img src="img/metier-plus-icone.svg" alt="Métier+"><b id="tTitre">Magasin</b><span class="sp"></span><span class="qui" id="tQui"></span><button id="tSortir" hidden>Changer<span class="gp"> d'élève</span></button></div>
@@ -331,7 +331,8 @@ const empreinteNIP = async nip => [...new Uint8Array(await crypto.subtle.digest(
 async function rpcM(f, a){ const k = LS.get("magCle", ""); try { return await rpc(f + "_c", Object.assign({ p_cle:k }, a)); } catch(e){ if (/ 404$/.test(e.message)) return rpc(f, a); throw e; } }
 async function rpc(f, a, get){ const r = await fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a || {}), cache:"no-store" }); if (!r.ok) throw new Error("Supabase " + r.status); const t = await r.text(); return t ? JSON.parse(t) : null; }
 const heure = t => { const d = new Date(t); return d.toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) + " " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
-function toast(m, ok, ms){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; if (ok && window.mpPremium) mpPremium.succes(d); document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2600); }   /* 28 nov. : ok = succès (crochet dessiné, js/premium.js) */
+function toast(m, ok, ms){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; if (ok && window.mpPremium) mpPremium.succes(d); document.body.appendChild(d); setTimeout(() => { if (d.animate) d.animate([{ opacity:1, transform:"translateX(-50%)" }, { opacity:0, transform:"translate(-50%,10px) scale(.96)" }], { duration:220, easing:"ease-in", fill:"forwards" }).onfinish = () => d.remove(); else d.remove(); setTimeout(() => d.remove(), 400); }, ms || 2600); }   /* 29 nov. : le message repart en fondu (inverse de son entrée) */   /* 28 nov. : ok = succès (crochet dessiné, js/premium.js) */
+const sortir = el => { if (!el || el.classList.contains("sort")) return; el.classList.add("sort"); setTimeout(() => el.remove(), 200); };   /* 29 nov. : la fenêtre repart en douceur (avant : disparaissait d'un coup) */
 const bravo = () => { if (window.mpPremium) mpPremium.succes({}); };   /* 28 nov. : grand crochet au centre (envoi, approbation, boîte) */
 function bip(){ try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); setTimeout(() => { o.frequency.value = 1320; }, 140); setTimeout(() => { o.stop(); a.close(); }, 300); } catch(e){} }
 /* carte de l'élève : le lecteur de codes-barres tape « MP-123-K7Q9X2 » puis Entrée; à la main, l'élève tape 123 */
@@ -477,7 +478,7 @@ function voirHoraire(dec){ if (typeof dec === "number") HSEM += dec; else HSEM =
     const n = base[i + 1]; if (n && hm(p[1]) <= 720 && hm(n[0]) >= 780) rows += `<tr class="hd"><th></th><td colspan="5">Dîner · fermé</td></tr>`; });
   const fermesSem = jours.filter(d => (H.jours || []).includes(d.getDay()) && (H.fermes || []).includes(jourCle(d)));
   const titre = HSEM === 0 && !(auj.getDay() === 6 || auj.getDay() === 0) ? "Cette semaine" : "Semaine du " + lun.getDate() + " " + lun.toLocaleDateString("fr-CA", { month:"long" });
-  let ov = document.querySelector(".hOv"); if (!ov) { ov = document.createElement("div"); ov.className = "hOv"; ov.onclick = e => { if (e.target === ov || e.target.closest("[data-hf]")) ov.remove(); }; document.body.appendChild(ov); }
+  let ov = document.querySelector(".hOv:not(.sort)"); if (!ov) { ov = document.createElement("div"); ov.className = "hOv"; ov.onclick = e => { if (e.target === ov || e.target.closest("[data-hf]")) sortir(ov); }; document.body.appendChild(ov); setTimeout(() => ov.classList.add("vu"), 400); }
   ov.innerHTML = `<div class="hBo hSem" role="dialog" aria-label="Horaire du magasin"><div class="hT"><b>Horaire du magasin</b><button class="lien" data-hf>Fermer</button></div>
     <div class="hNav"><button class="btn" onclick="voirHoraire(-1)" aria-label="Semaine précédente">‹</button><span>${esc(titre)}</span><button class="btn" onclick="voirHoraire(1)" aria-label="Semaine suivante">›</button></div>
     ${fermesSem.length ? `<p class="hAv">Fermé toute la journée : ${fermesSem.map(d => esc(d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }))).join(", ")}</p>` : ""}
@@ -593,7 +594,7 @@ const vignette = a => { const u = photoDe(a); return u ? `<button class="ph" dat
 const SANS_PHOTO = `<span class="ph vide" title="Photo à venir"><img src="img/metier-plus-icone.svg" alt=""></span>`;
 document.addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (!b) return; e.preventDefault();
   const d = document.createElement("div"); d.className = "phz"; d.innerHTML = `<figure><img src="${esc(b.dataset.ph)}" alt="" referrerpolicy="no-referrer"><figcaption>${esc(b.dataset.t)}<small>Photo d'exemple : la couleur ou la marque peut varier.</small></figcaption></figure>`;
-  d.onclick = () => d.remove(); document.body.appendChild(d); });
+  d.onclick = () => sortir(d); document.body.appendChild(d); });
 const ligneArt = (a, rang) => { const q = PANIER[a.id] || 0;   /* rang : pastille de « Les plus commandés » (28 nov.) */
   return `<div class="art" data-id="${esc(a.id)}">${rang ? `<span class="rang" aria-label="Rang ${rang}">${rang}</span>` : ""}${vignette(a)}<div class="tx"><b>${esc(a.nom)}</b></div><div class="qte">${q ? `<button data-m="-1" aria-label="Enlever un">−</button><span>${q}</span><button data-m="1" aria-label="Ajouter un">+</button>` : `<button class="aj" data-m="1">Ajouter</button>`}</div></div>`; };
 function brancherQte(z, apres){ z.querySelectorAll(".art [data-m]").forEach(b => b.onclick = () => { const id = b.closest(".art").dataset.id; PANIER[id] = Math.max(0, Math.min(99, (PANIER[id] || 0) + +b.dataset.m)); if (!PANIER[id]) delete PANIER[id]; sauverPanier();
@@ -777,7 +778,7 @@ async function dessinerProf(force){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=282")).then(() => charge("js/registre-auto.js?v=3")); }
+    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=284")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
   L = L || []; await nommer(L);   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
   PRENOMS_CMD = Object.fromEntries(L.map(p => [p.id, p.prenom || ""]));
@@ -802,6 +803,7 @@ async function dessinerProf(force){
   const neufs = att.filter(p => !VUS.has(p.id)); if (neufs.length && VUS.size) bip(); att.forEach(p => VUS.add(p.id)); LS.set("magVus", [...VUS].slice(-300));
   const avis = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, perm = avis ? Notification.permission : "non";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
+  const flA = window.mpPremium && mpPremium.avant ? mpPremium.avant($("#app"), ".cmd[data-cid]", el => el.dataset.cid) : () => {};   /* 29 nov. : approuver / refuser / nouveau panier animés (la carte glisse, arrive ou part) */
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Commandes")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
@@ -812,6 +814,7 @@ async function dessinerProf(force){
     <details class="arch"><summary>Archives de l'année</summary><div class="carte" style="margin-top:10px"><label for="arM">Mois</label> <select id="arM">${(() => { const o = []; for (let i = 0; i < 12; i++){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); o.push(`<option value="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}">${d.toLocaleDateString("fr-CA", { month:"long", year:"numeric" })}</option>`); } return o.join(""); })()}</select> <button class="btn" id="arVoir" style="min-height:40px">Voir</button><div id="arL"></div></div></details>`;
   if (arO) { document.querySelector("#app details.arch").open = true; $("#arM").value = arMv; $("#arL").innerHTML = arH; }
   if (sy) window.scrollTo(0, sy);
+  flA();
   { const z = $("#absZ"), auj = jourCle(new Date()), nv = ABS.filter(a => !a.vu), V = [];   /* 28 nov. (Jeremy) : une absence vue est archivée dans le dossier de l'élève (Gestion d'atelier) */
     if (z && (nv.length || V.length)) { const l = a => `<div class="abR${a.vu ? "" : " nv"}"><div><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small><br>${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}<br><small class="sous">${a.illisible ? "Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire" : esc(MOTIFS_C[a.motif] || "")}</small></div>${a.vu ? "" : `<button class="btn" data-av="${esc(a.id)}">Vu</button>`}</div>`;
       z.innerHTML = `<div class="sec">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}</div><div class="carte" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Une fois vue, l'absence est classée dans le dossier de l'élève (Gestion d'atelier).</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
@@ -928,7 +931,7 @@ async function prenomsComptoir0(L){
   let n = 0, rate = 0;
   for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; n++; if (!t) rate++; }
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
-async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=282"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
+async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=284"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
   for (const a of L) { if (!a.data) continue; try { const o = JSON.parse(await ouvrirEnv(a.data, S.priv)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p || "j", heure:o.h || "" }); } catch(e){ a.genre = ""; a.motif = 0; a.illisible = true; } } }
@@ -942,7 +945,7 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   if (PRD && Date.now() - PRD_T < 3e5 && (recent || C.every(c => PRD[c]))) return PRD;
   const N = {}, ajoute = (el, D) => { D = D || N; for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { D[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=282"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=284"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const r = await COFFRE.recevoir("passeport"), M = {}; ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el, M); PRD_CF = M; } catch(e){} }
   for (const c in PRD_CF) if (!N[c]) N[c] = PRD_CF[c];
   PRD = N; PRD_T = Date.now();
@@ -1074,7 +1077,10 @@ function bandeauMag(L){ let b = $("#mgBan"); if (!b) { b = document.createElemen
 const OUV = new Set();   /* commandes terminées que l'utilisateur a rouvertes */
 const MODE_PROF = /[?&]mode=prof/.test(location.search);
 document.addEventListener("click", e => { const h = e.target.closest(".cmd.fin > .h"); if (!h || (e.target.closest("button,a,select,input") && !e.target.closest(".fl"))) return;
-  const c = h.parentNode, id = c.dataset.cid; c.classList.toggle("repli"); c.classList.contains("repli") ? OUV.delete(id) : (OUV.add(id), window.mpPremium && mpPremium.ouvrir(c)); });
+  const c = h.parentNode, id = c.dataset.cid;
+  /* 29 nov. : se replier est animé aussi (inverse de l'ouverture) */
+  if (!c.classList.contains("repli")) { OUV.delete(id); if (window.mpPremium && mpPremium.fermer) mpPremium.fermer(c, () => c.classList.add("repli")); else c.classList.add("repli"); return; }
+  c.classList.remove("repli"); OUV.add(id); if (window.mpPremium) mpPremium.ouvrir(c); });
 const REG_ATT = new Map();   /* règles cochées, pas encore envoyées (id du panier → numéros) */
 async function envoyerRegles(id, L){ let n = 0; for (const r of L) { try { const o = await rpcM("panier_signaler", { p_id:id, p_regle:r }); if (o && o.ok) { n++; if (!SIG.has(id)) SIG.set(id, new Set()); SIG.get(id).add(r); } } catch(e){} }
   if (n) toast("Enseignant averti : " + L.map(r => REGLES_L[r]).join(", ") + "."); return n; }
@@ -1100,11 +1106,13 @@ function dessinerMag(){
   /* 25 nov. (Jeremy : « pas de bouton : si c'est accepté, elles se rassemblent toutes seules ») : une seule carte par élève */
   const AP = regrouper(app); MULTI = new Map(AP.filter(p => p.ids).map(p => [p.id, p]));
   const banNip = NOM_C.sansCle && MAG.some(p => !p.prenom) ? `<div class="mgNip" id="mgNip"><span><b>Les prénoms ne s'affichent pas : entre le NIP du comptoir</b>En attendant, vérifie le code de l'élève sur sa carte. Si le message reste après le NIP, ton enseignant doit redéfinir le NIP (8 caractères) dans Administration → Magasin.</span><button class="btn p" id="nipRe">Entrer le NIP</button></div>` : "";   /* 28 nov. */
+  const flM = window.mpPremium && mpPremium.avant ? mpPremium.avant(z, ".cmd[data-cid]", el => el.dataset.cid) : () => {};   /* 29 nov. : remis / nouvelle commande animés */
   z.innerHTML = banNip + (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
 
     + (FILTRE_CODE ? "" : etagere())
     + `<div class="sec">À préparer (${AP.length})</div>` + (AP.length ? AP.map(carte).join("") : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`)
     + (rem.length ? `<div class="sec">Remis aujourd'hui (${rem.length})</div>` + rem.map(carte).join("") : "");
+  flM();
   const nb = $("#nipRe"); if (nb) nb.onclick = async () => { clearTimeout(magT); LS.set("magCle", ""); if (await nipComptoir()) location.reload(); };
   const trouve = id => MULTI.get(id) || MAG.find(p => p.id === id);
   z.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => preparer(trouve(b.dataset.prep)));

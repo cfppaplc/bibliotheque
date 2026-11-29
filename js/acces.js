@@ -450,20 +450,21 @@ window.ACCES = (function(){
     return Math.max(1, n); }
   /* Pastille du rail : deux bords animés séparément (avant : 360 ms, arrière : 550 ms), comme la maquette.
      L'animation lit le rail courant à chaque image : un redessin pendant le glissement ne la fait pas sauter. */
-  const PIL = { anim:null, sec:null };
+  const PIL = { anim:null, sec:null, cur:null };
   const out3 = t => 1 - Math.pow(1 - t, 3), inOut3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const railNav = () => { const n = document.querySelector("#accesBox .ad-nav"); return n && n.isConnected ? n : null; };
   const pillPos = k => { const n = railNav(), b = n && n.querySelector('[data-sec="' + k + '"]'); return b ? { top:b.offsetTop, bot:b.offsetTop + b.offsetHeight, w:b.offsetWidth } : null; };
   function pillPoser(top, bot){ const n = railNav(); if (!n) return; const p = n.querySelector(".ad-pill"), b0 = n.querySelector("[data-sec]"), base = b0 ? b0.offsetWidth : 54;
-    const h = bot - top, w = base - Math.min(10, Math.max(0, h - base) * .05);
-    p.style.top = top + "px"; p.style.height = h + "px"; p.style.width = w + "px"; p.style.marginLeft = (-w / 2) + "px";
+    const h = bot - top, w = base - Math.min(10, Math.max(0, h - base) * .05), b1 = p.offsetHeight || base;
+    /* 29 nov. : transform seulement (avant : top / height / width animés à chaque image = mise en page recalculée, saccades au TNI) */
+    PIL.cur = { top, bot }; p.style.transform = "translateY(" + top + "px) scale(" + (w / b1).toFixed(4) + "," + (h / b1).toFixed(4) + ")";
     n.querySelectorAll("[data-sec]").forEach(b => { const m = b.offsetTop + b.offsetHeight / 2; b.classList.toggle("sur", m > top + 8 && m < bot - 8); }); }
   function pastillePlacer(){ const k = secDe(ONGLET).k;
     if (PIL.anim) return;   /* un glissement est en cours : il continue sur le nouveau rail */
     if (PIL.sec && PIL.sec !== k){ pastilleGlisser(PIL.sec, k); return; }   /* vraie nouvelle section (ex. « Revenir » d'un historique) */
     PIL.sec = k; const p = pillPos(k); if (p) pillPoser(p.top, p.bot); }
   function pastilleGlisser(de, a){
-    const n = railNav(), p = n && n.querySelector(".ad-pill"), cur = p && p.style.height ? { top:parseFloat(p.style.top), bot:parseFloat(p.style.top) + parseFloat(p.style.height) } : pillPos(de);
+    const n = railNav(), p = n && n.querySelector(".ad-pill"), cur = p && PIL.cur ? PIL.cur : pillPos(de);
     PIL.sec = a; if (!cur || !pillPos(a)) return;
     PIL.anim = { from:cur, a, t0:performance.now() };
     const pas = now => { const A = PIL.anim; if (!A) return; const to = pillPos(A.a); if (!to){ PIL.anim = null; return; }

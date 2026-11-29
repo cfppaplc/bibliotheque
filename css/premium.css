@@ -26,7 +26,8 @@
 .mp-roule{display:inline-block;white-space:nowrap}
 .mp-rc{position:relative;display:inline-block;clip-path:inset(0 -2px);font-variant-numeric:tabular-nums}
 .mp-rc>i{font-style:normal;display:inline-block}
-.mp-rc>.mp-rv{position:absolute;left:0;top:0}
+.mp-rc>.mp-rv{position:absolute;left:0;top:0;opacity:0}   /* 29 nov. : caché par défaut (ex. animations coupées par une page) : jamais deux chiffres superposés */
+.mp-rc>.mp-rv::before{content:attr(data-c)}   /* 29 nov. : l'ancien chiffre hors du texte (textContent = la nouvelle valeur seulement) */
 .mp-roule.go .mp-rc>.mp-rn{animation:mpRIn .38s var(--mp-sortie) both}
 .mp-roule.go .mp-rc>.mp-rv{animation:mpROut .38s var(--mp-sortie) both}
 .mp-roule.bas.go .mp-rc>.mp-rn{animation-name:mpRInB}
@@ -66,3 +67,91 @@
 
 /* 28 nov. : photo qui vole jusqu'au panier (mpPremium.voler) */
 .mp-vole{position:fixed;z-index:9998;border-radius:14px;background:#fff center/cover no-repeat;box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 0 3px var(--acc,#EB6A22);pointer-events:none;will-change:transform,opacity}
+
+/* ===== 29 nov. (vidéo iOS, « toute action et son inverse animées ») — avec js/premium.js ===== */
+/* 7. Pastille d'un sélecteur segmenté en transform seulement (mpPremium.pilule) : bout gauche + bout droit + barre étirée */
+.mp-pl{--pl-c:var(--mc-txt,currentColor);width:var(--pl-h,36px)!important;background:none!important;transform:translateX(var(--pl-x,0px))!important;transition:transform .45s var(--mp-ressort)!important;will-change:transform}
+.mp-pl::before,.mp-pl::after,.mp-pl>b{content:"";position:absolute;top:0;left:0;height:100%;background:var(--pl-c,currentColor);border-radius:999px;transition:transform .45s var(--mp-ressort)}
+.mp-pl::before,.mp-pl::after{width:var(--pl-h,36px)}
+.mp-pl::after{transform:translateX(var(--pl-d,0px))}
+.mp-pl>b{left:calc(var(--pl-h,36px) / 2);width:1px;border-radius:0;transform-origin:0 0;transform:scaleX(var(--pl-n,0))}
+.mp-pl.mp-pl-saut,.mp-pl.mp-pl-saut::after,.mp-pl.mp-pl-saut>b{transition:none!important}
+:is(body.leger,html.leger) .mp-pl,:is(body.leger,html.leger) .mp-pl::after,:is(body.leger,html.leger) .mp-pl>b{transition-duration:.25s!important;transition-timing-function:ease-out!important}
+
+/* 8. Grand titre qui rétrécit au défilement; le nom de la page n'apparaît dans la barre qu'une fois le grand titre parti */
+.mp-gt{transform-origin:0 70%}
+html .mc-ariane.mp-gt-bar>i:last-of-type,html .mc-ariane.mp-gt-bar>b{opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .3s var(--mp-sortie)}
+html .mc-ariane.mp-gt-bar.mp-gt-vu>i:last-of-type{opacity:.6;transform:none}
+html .mc-ariane.mp-gt-bar.mp-gt-vu>b{opacity:1;transform:none}
+html .mc-ariane.mp-gt-bar>:is(b,i){display:inline-block}
+
+/* 9. Fantôme d'un élément parti d'une liste redessinée (mpPremium.flip) */
+.mp-fantome{transition:none!important}
+
+/* 10. Fenêtres et volets fermés par l'attribut « hidden » : ils repartent en fondu (inverse de leur entrée) au lieu de disparaître d'un coup.
+   display + allow-discrete : l'élément reste affiché le temps du fondu (Chrome 117+, Safari 17.4+; ailleurs : fermeture immédiate comme avant).
+   Aide (#bvOv), Quoi de neuf (#qnOv), Bienvenue (#bienOv), code QR (#qrOv), menu du compte (#accesMenu), volets de l'accueil (.sheet),
+   volets du magasin, du Registre et des Coffres (.ov). */
+:is(#bvOv,#qnOv,#bienOv,#qrOv,#accesMenu,.sheet,.ov){transition:opacity .25s var(--mp-sortie),display .25s allow-discrete,overlay .25s allow-discrete}
+:is(#bvOv,#qnOv,#bienOv,#qrOv,#accesMenu,.sheet,.ov)[hidden]{opacity:0;transition:opacity .2s ease-in,display .2s allow-discrete,overlay .2s allow-discrete}
+:is(#bvOv>.bv-box,#qnOv>.qn-box,#bienOv>.bien-box,#qrOv>.qr-box,.sheet>.sheet-in,.ov>.bx,.ov>main){transition:transform .4s var(--mp-sortie)}
+:is(#bvOv>.bv-box,#qnOv>.qn-box,#bienOv>.bien-box,#qrOv>.qr-box,.sheet>.sheet-in,.ov>.bx,.ov>main):is([hidden]>*){transform:translateY(10px) scale(.97);transition:transform .2s ease-in}
+#accesMenu{transition:opacity .25s var(--mp-sortie),transform .25s var(--mp-sortie),display .25s allow-discrete}
+#accesMenu[hidden]{transform:translateY(-6px) scale(.97);transition:opacity .16s ease-in,transform .16s ease-in,display .16s allow-discrete}
+/* entrée des fenêtres qui n'en avaient pas (Aide, Quoi de neuf, Bienvenue, code QR) */
+@starting-style{
+  :is(#bvOv,#qnOv,#bienOv,#qrOv):not([hidden]){opacity:0}
+  :is(#bvOv,#qnOv,#bienOv,#qrOv):not([hidden])>:is(.bv-box,.qn-box,.bien-box,.qr-box){transform:translateY(14px) scale(.97)}
+}
+
+/* 11. Pastille ajoutée aux onglets qui n'en avaient pas (panneau d'administration : sous-onglets de la barre du haut) */
+.mp-seg-auto{position:relative!important}
+.mp-seg-auto>button{position:relative;z-index:1}
+.mp-seg-auto>.mp-seg-sp{position:absolute;left:0;top:0;z-index:0;pointer-events:none;transition:opacity .2s}
+.ad-onglets.mp-seg-auto>.mp-seg-sp{--pl-c:var(--ad-fort,rgba(127,127,127,.18))}
+.acces-box.gestion .ad-onglets.mp-seg-auto>button.on{background:transparent!important;box-shadow:none!important}
+
+/* 12. Petits menus de l'accueil de classe (menu « … », choix des blocs, fonds) : entrée et sortie */
+:is(#menu,#comppick,.bgpick){transition:opacity .22s var(--mp-sortie),transform .26s var(--mp-sortie),display .26s allow-discrete}
+:is(#menu,#comppick,.bgpick)[hidden]{opacity:0;transform:translateY(-6px) scale(.97);transition:opacity .15s ease-in,transform .15s ease-in,display .15s allow-discrete}
+@starting-style{:is(#menu,#comppick,.bgpick):not([hidden]){opacity:0;transform:translateY(-6px) scale(.97)}}
+
+/* 13. CELLULAIRE (29 nov., Jeremy : « le mobile, c'est saccadé » = changements d'un coup). Ajout de l'agent cellulaire, sous 760 px seulement :
+   changement de page en fondu + petit glissement (View Transitions; navigateur sans support = aucun effet), fenêtres qui montent du bas
+   et redescendent à la fermeture. Jamais dans les livres (leurs cadres n'ont pas cette feuille). Seulement transform / opacity. */
+@media (max-width:760px){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root){animation:celVtSort .16s ease-in both}
+  ::view-transition-new(root){animation:celVtEntre .32s var(--mp-sortie) .04s both}
+  /* fenêtres fermées par « hidden » : elles redescendent (inverse de leur entrée par le bas) */
+  :is(#bvOv>.bv-box,#qnOv>.qn-box,#bienOv>.bien-box,#qrOv>.qr-box,.sheet>.sheet-in,.ov>.bx,.ov>main):is([hidden]>*){transform:translateY(56px);transition:transform .22s ease-in}
+  .ov:not([hidden])>main{animation:celMonte .38s var(--mp-sortie) both}
+  #accesOv{transition:opacity .25s var(--mp-sortie),display .25s allow-discrete,overlay .25s allow-discrete}
+  #accesOv[hidden]{opacity:0;transition:opacity .2s ease-in,display .2s allow-discrete,overlay .2s allow-discrete}
+  #accesOv>.acces-box{transition:transform .38s var(--mp-sortie)}
+  #accesOv[hidden]>.acces-box{transform:translateY(56px);transition:transform .2s ease-in}
+  #accesOv:not([hidden])>.acces-box{animation:celMonte .38s var(--mp-sortie) both!important}
+  /* fiche d'un livre (feuille du bas) : monte de tout en bas, redescend à la fermeture */
+  .modal .panel{transition:translate .36s var(--mp-sortie),scale .36s var(--mp-sortie)}
+  .modal:not(.open) .panel{scale:1;translate:0 100%;transition:translate .24s ease-in}
+  .modal.open .panel{animation-name:celFeuille!important;animation-duration:.4s!important}
+}
+@media (max-width:760px){@starting-style{
+  :is(#bvOv,#qnOv,#bienOv,#qrOv):not([hidden])>:is(.bv-box,.qn-box,.bien-box,.qr-box){transform:translateY(56px)}
+}}
+@keyframes celVtSort{to{opacity:0}}
+@keyframes celVtEntre{from{opacity:0;transform:translateY(12px)}}
+@keyframes celMonte{from{opacity:0;transform:translateY(56px)}}
+@keyframes celFeuille{from{translate:0 100%}}
+
+/* 13. Contenus qui apparaissaient d'un coup (29 nov.) : résultats dans les livres (#hits), (onglets de la Gestion d'atelier : js/atelier-mc.js) */
+@keyframes mpEntre{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+html.mc #hits{animation:mpEntre .3s var(--mp-sortie) both}
+
+/* 14. Fenêtres à fond flouté (Aide, Quoi de neuf, Bienvenue, code QR, ordinateur seulement) : pas de flou pendant l'entrée et la sortie.
+   Mesure (CPU ×6) : le fondu d'un backdrop-filter redessinait tout l'écran à chaque image (Aide : 12 images/s au lieu de 29).
+   Le flou arrive à la fin de l'entrée et part au début de la sortie. */
+@keyframes mpSansFlou{from,to{-webkit-backdrop-filter:none;backdrop-filter:none}}
+html :is(#bvOv,#qrOv):not([hidden]){animation:mpSansFlou .25s}
+html :is(#qnOv,#bienOv):not([hidden]){animation:mpSansFlou .25s,ouvrirOv .2s ease-out}   /* ouvrirOv : biblio.css */
+:is(#bvOv,#qnOv,#bienOv,#qrOv)[hidden]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

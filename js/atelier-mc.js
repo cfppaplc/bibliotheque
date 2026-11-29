@@ -30,6 +30,7 @@
     const sp = document.createElement("i"); sp.className = "am-sp"; sp.setAttribute("aria-hidden", "true"); cont.prepend(sp);
     let premier = true;
     const placer = () => { const b = cont.querySelector(choisi); if (!b || !b.offsetParent){ sp.style.opacity = "0"; return; }
+      if (window.mpPremium && mpPremium.pilule){ sp.style.opacity = ""; mpPremium.pilule(sp, b.offsetLeft, b.offsetWidth, premier); premier = false; return; }   /* 29 nov. : transform seulement */
       if (premier || leger()) sp.style.transition = "none";
       sp.style.opacity = ""; sp.style.width = b.offsetWidth + "px"; sp.style.transform = `translateX(${b.offsetLeft}px)`;
       if (sp.style.transition){ sp.offsetWidth; sp.style.transition = ""; } premier = false; };
@@ -63,6 +64,9 @@
         const h1 = $("h1", hero), t = document.createElement("div"); t.className = "am-txt";
         hero.insertBefore(t, h1); t.append(h1); t.insertAdjacentHTML("beforeend", `<p>Tes groupes, leurs formations et leurs coffres d'outils.</p>`); }
       const ong = $(".ga-ong"); if (ong) pilule(ong, "button.on");
+      /* 29 nov. : le panneau de l'onglet choisi arrive en fondu (les onglets cachés restent dessinés hors de l'écran : pas d'animation CSS possible) */
+      document.querySelectorAll(".ga-t").forEach(t => new MutationObserver(() => { if (!t.hidden && t.animate) t.animate([{ opacity:0, transform:"translateY(8px)" }, { opacity:1, transform:"none" }], { duration:leger() ? 180 : 300, easing:"cubic-bezier(.16,1,.3,1)" }); })
+        .observe(t, { attributes:true, attributeFilter:["hidden"] }));
       const sel = $("#peG"); if (sel){
         const seg = document.createElement("div"); seg.className = "am-seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Groupe"); seg.hidden = true;
         sel.after(seg);

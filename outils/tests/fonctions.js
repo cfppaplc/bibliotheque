@@ -82,6 +82,51 @@ test("Coquille : pastille du rail sur la bonne page, absente du lecteur et du ma
   vrai(!c.errs.length, c.errs.join(" | "));
 });
 
+/* 29 nov. (Jeremy : « le rail ne marche pas très bien » : boutons sans effet, pastille qui saute) : un 2e clic sur l'outil ouvert le refermait,
+   la fiche d'un livre avalait le 1er clic, la pastille était placée après la 1re image (elle apparaissait d'un coup) */
+test("Rail : chaque bouton fonctionne depuis chaque outil ouvert, pastille sans saut", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; });
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  const bib = async () => { await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.session && window.mpAller && document.querySelector("#mpRail .mc-nav>.sur"), null, { timeout: 20000 }); await attendre(1000); };
+  const etat = () => p.evaluate(() => { const v = s => { const x = document.querySelector(s); return !!x && !x.hidden; };
+    return v("#accueilOv") ? "accueil" : v("#actOv") ? "activites" : v("#planOv") ? "plans" : "biblio"; });
+  const sur = () => p.evaluate(() => (document.querySelector("#mpRail .mc-nav>.sur") || { dataset: {} }).dataset.mc);
+  const clic = async k => { const q = await p.evaluate(k => { const a = document.querySelector(`#mpRail [data-mc="${k}"]`), r = a.getBoundingClientRect();
+      if (!r.width) return "caché"; const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return a.contains(e) ? "" : "recouvert par " + (e && (e.id || e.className)); }, k);
+    vrai(!q, "Rail visible mais inutilisable (" + k + " : " + q + ")");
+    const bb = await p.locator(`#mpRail [data-mc="${k}"]`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await attendre(1500); };
+  const K = ["biblio", "plans", "activites"];
+  for (const de of K) for (const vers of K) { if (de === vers) continue;
+    await bib(); if (de !== "biblio") await clic(de);
+    await clic(vers); const e = await etat(), s = await sur();
+    vrai(e === vers && s === vers, `${de} → ${vers} : ouvert « ${e} », pastille « ${s} »`); }
+  /* 2e clic sur l'outil déjà ouvert : il reste ouvert */
+  await bib(); await clic("plans"); await clic("plans");
+  vrai(await etat() === "plans" && await sur() === "plans", "Un 2e clic sur Plans le referme");
+  /* fiche d'un livre ouverte : un seul clic suffit */
+  await bib(); await p.evaluate(() => document.querySelector("#rows .book[data-f]").click()); await attendre(700);
+  await clic("activites"); vrai(await etat() === "activites" && await p.evaluate(() => !document.querySelector("#modal.open")), "Fiche ouverte : le clic sur le rail ne mène pas aux Formatifs");
+  /* accueil de classe : le rail est caché (jamais visible mais inerte), et revient à la fermeture */
+  await bib(); await clic("accueil"); await attendre(800);
+  vrai(await p.evaluate(() => getComputedStyle(document.getElementById("mpRail")).display === "none"), "Accueil de classe : le rail reste visible par-dessus");
+  await p.evaluate(() => document.getElementById("accueilClose").click()); await attendre(1200);
+  vrai(await etat() === "biblio" && await sur() === "biblio", "Accueil fermé : rail ou pastille pas revenus");
+  /* la pastille glisse (valeurs intermédiaires) au lieu de sauter */
+  await bib();
+  await p.evaluate(() => { window.__pil = []; const pill = document.querySelector("#mpRail .mc-pill"); const t0 = performance.now();
+    const f = () => { window.__pil.push(new DOMMatrix(getComputedStyle(pill).transform).m42); if (performance.now() - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  await clic("activites");
+  const L = await p.evaluate(() => window.__pil), a = L[0], z = L[L.length - 1];
+  vrai(z > a + 20 && L.some(v => v > a + 4 && v < z - 4), "Pastille : pas de glissement (" + [...new Set(L.map(Math.round))].join(",") + ")");
+  /* autre page : la pastille est sur la bonne destination dès la 1re image (pas de saut au chargement) */
+  await bib(); await clic("labo"); await p.waitForURL(/labo/, { timeout: 20000 }); await attendre(1500);
+  vrai(await sur() === "labo" && await p.evaluate(() => !document.querySelector("#mpRail .mc-pill").classList.contains("cache")), "Labo : pastille absente ou mal placée");
+  vrai(await p.evaluate(() => document.getElementById("mpRail").getBoundingClientRect().width <= 90), "Rail : plus large que 90 px");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
 /* 28 nov. (refonte, étape 3) : bibliothèque sous la coquille : vedette, filtre segmenté, recherche du haut; l'ancienne présentation reste avec mpCoquille = "0" */
 test("Bibliothèque (coquille) : vedette ouvre son livre, filtre segmenté, recherche du haut, ancienne présentation intacte", async b => {
   const conn = async p => { await p.goto(BASE + "index.html"); await attendre(300);
@@ -102,7 +147,9 @@ test("Bibliothèque (coquille) : vedette ouvre son livre, filtre segmenté, rech
   const cat = await p.evaluate(() => document.querySelectorAll("#filtres [data-seg]")[2].dataset.seg);
   await p.click('#filtres [data-seg="' + cat + '"]'); await attendre(800);
   const g = await p.evaluate(c => { const cats = [...document.querySelectorAll("#rows .book")].map(x => LIVRES.find(l => l.fichier === x.dataset.f).categorie);
-    const sp = document.querySelector("#filtres .mc-sp").getBoundingClientRect(), bt = document.querySelector("#filtres [data-seg].sur").getBoundingClientRect();
+    const e = document.querySelector("#filtres .mc-sp"), r = e.getBoundingClientRect(), bt = document.querySelector("#filtres [data-seg].sur").getBoundingClientRect();
+    /* 29 nov. : pastille en transform seulement (premium.js pilule : bouts + barre, largeur = --pl-d + --pl-h) */
+    const sp = e.classList.contains("mp-pl") ? { left: r.left, width: parseFloat(e.style.getPropertyValue("--pl-d")) + parseFloat(e.style.getPropertyValue("--pl-h")) } : r;
     return { n: cats.length, ok: cats.every(x => x === c), pastille: Math.abs(sp.left - bt.left) < 3 && Math.abs(sp.width - bt.width) < 3 }; }, cat);
   vrai(g.n > 0 && g.ok && g.pastille, "Filtre segmenté : " + JSON.stringify(g));
   await p.click('#filtres [data-seg=""]'); await attendre(400);
@@ -133,7 +180,9 @@ test("Labo, Plans et Formatifs (coquille) : chiffres réels, onglets segmentés,
   vrai(l.ch[0] === l.tuiles && l.ch[1] >= 3 && l.ch[2] >= 1 && l.n !== "none" && l.cv === "none" && l.chif > 0, "Labo (coquille) : " + JSON.stringify(l));
   await p.click('.lb-ong [data-ong="pres"]'); await attendre(700);
   const o = await p.evaluate(() => { const sp = document.querySelector(".lb-ong .lbm-sp"), bt = document.querySelector('.lb-ong [data-ong="pres"]');   /* position visée (pas la position animée : lente sous charge) */
-    return { pastille: Math.abs(parseFloat(sp.style.width) - bt.offsetWidth) < 2 && sp.style.transform === "translateX(" + bt.offsetLeft + "px)", pres: !document.querySelector('[data-volet="pres"]').hidden, quiz: document.querySelector('[data-volet="quiz"]').hidden }; });
+    const pl = sp.classList.contains("mp-pl");   /* 29 nov. : pastille en transform seulement (premium.js pilule) */
+    return { pastille: pl ? Math.abs(parseFloat(sp.style.getPropertyValue("--pl-d")) + parseFloat(sp.style.getPropertyValue("--pl-h")) - bt.offsetWidth) < 2 && parseFloat(sp.style.getPropertyValue("--pl-x")) === bt.offsetLeft
+      : Math.abs(parseFloat(sp.style.width) - bt.offsetWidth) < 2 && sp.style.transform === "translateX(" + bt.offsetLeft + "px)", pres: !document.querySelector('[data-volet="pres"]').hidden, quiz: document.querySelector('[data-volet="quiz"]').hidden }; });
   vrai(o.pastille && o.pres && o.quiz, "Onglets segmentés du Labo : " + JSON.stringify(o));
   vrai(!p.errs.length, p.errs.join(" | "));
   /* Plans : chiffres, cartes en verre; un dossier ouvre la visionneuse, qui garde son ancienne barre (logo) */
@@ -169,14 +218,15 @@ test("Visionneuses (coquille) : plan et formatif au nouveau style, annotation, v
   await p.click('#plEmpty .pl-ex[data-ex="1"]'); await p.waitForFunction(() => document.getElementById("plEmpty").hidden && !document.getElementById("plWorld").hidden, null, { timeout: 15000 }); await attendre(600);
   const st = await p.evaluate(() => { const cs = s => getComputedStyle(document.querySelector(s));
     return { haut: cs("#planOv .pl-top").borderRadius, flouH: cs("#planOv .pl-top").backdropFilter, bas: cs("#plBar").borderRadius, flouB: cs("#plBar").backdropFilter,
-      actif: cs('#plBar [data-tool="pan"]').backgroundColor, h: document.querySelector('#plBar [data-tool="pen"]').getBoundingClientRect().height }; });
+      actif: cs("#plBar .bm-ind").backgroundColor, h: document.querySelector('#plBar [data-tool="pen"]').getBoundingClientRect().height }; });   /* 29 nov. : outil actif = pastille partagée qui glisse (barre-mc.js) */
   vrai(st.haut === "32px" && st.bas === "36px" && st.flouH === "none" && st.flouB === "none" && st.actif === "rgb(235, 106, 34)" && st.h >= 52, "Visionneuse de plan (style) : " + JSON.stringify(st));
   const n = () => p.evaluate(() => document.querySelectorAll("#plInk g").length), n0 = await n();
   await p.click('#plBar [data-tool="pen"]'); await attendre(200);
   const r = await p.locator("#plStage").boundingBox(), y = r.y + r.height * 0.45;
   await p.mouse.move(r.x + r.width * 0.4, y); await p.mouse.down(); for (let k = 1; k <= 10; k++) await p.mouse.move(r.x + r.width * (0.4 + k * 0.02), y + k * 4); await p.mouse.up(); await attendre(300);
   vrai(await n() === n0 + 1, "L'annotation du plan ne fonctionne plus (" + (await n() - n0) + " trait)");
-  vrai(await p.evaluate(() => getComputedStyle(document.querySelector('#plBar [data-tool="pen"]')).backgroundColor) === "rgb(235, 106, 34)", "Le crayon actif n'est pas en orange");
+  vrai(await p.evaluate(() => { const i = document.querySelector("#plBar .bm-ind"), b = document.querySelector('#plBar [data-tool="pen"]');
+    return getComputedStyle(i).backgroundColor === "rgb(235, 106, 34)" && i.style.transform.replace(/\s/g, "") === "translate(" + b.offsetLeft + "px," + b.offsetTop + "px)"; }), "Le crayon actif n'est pas en orange");
   await p.goto(BASE + "index.html?ouvrir=activites"); await p.waitForFunction(() => document.querySelector("#actOv .act-tuile"), null, { timeout: 15000 }); await attendre(500);
   await p.click("#actOv .act-tuile"); await p.waitForFunction(() => document.querySelector("#modal.open.sur-act #mRead"), null, { timeout: 10000 }); await attendre(500);
   const f = await p.evaluate(() => ({ coin: getComputedStyle(document.querySelector("#modal .panel")).borderTopLeftRadius, proj: getComputedStyle(document.getElementById("mRead")).backgroundColor, h: document.getElementById("mRead").getBoundingClientRect().height }));
@@ -481,10 +531,12 @@ test("Administration : vues Classe et atelier, Signalements et état, Automatisa
 /* 28 nov. (nouveau panneau, étape 1) : la pastille du rail glisse seulement lors d'un vrai changement de section; la barre « à publier » n'apparaît qu'avec des changements */
 test("Administration : pastille du rail et barre « à publier »", async b => {
   const p = await pageAdmin(b);
-  const pos = () => p.evaluate(() => { const pl = document.querySelector(".ad-pill"), bt = document.querySelector('.ad-nav [data-sec="livres"]'); return { top: parseFloat(pl.style.top), h: parseFloat(pl.style.height), cible: bt.offsetTop, bh: bt.offsetHeight }; });
+  /* 29 nov. : la pastille bouge par transform seulement (translateY + scale) : position et hauteur lues dans la matrice */
+  const pos = () => p.evaluate(() => { const pl = document.querySelector(".ad-pill"), bt = document.querySelector('.ad-nav [data-sec="livres"]'), m = new DOMMatrix(getComputedStyle(pl).transform);
+    return { top: m.m42, h: pl.offsetHeight * m.d, cible: bt.offsetTop, bh: bt.offsetHeight, mise: !!(pl.style.top || pl.style.height || pl.style.width) }; });
   vrai(await p.evaluate(() => document.querySelector("#adPubBar").classList.contains("parti")), "Barre « à publier » visible sans changement");
   await p.evaluate(() => ACCES_ADMIN.aller("livres")); await attendre(140);
-  const mi = await pos(); vrai(mi.h > mi.bh + 4, "La pastille ne s'étire pas en glissant (" + mi.h + " px)");
+  const mi = await pos(); vrai(!mi.mise, "Pastille de l'administration : top / height / width encore animés (saccades)"); vrai(mi.h > mi.bh + 4, "La pastille ne s'étire pas en glissant (" + mi.h + " px)");
   await attendre(700); const fin = await pos(); vrai(Math.abs(fin.top - fin.cible) < 1 && Math.abs(fin.h - fin.bh) < 1, "La pastille n'arrive pas sur « Livres »");
   vrai(await p.evaluate(() => document.getElementById("adSec").textContent === "Livres" && !document.querySelector('.ad-onglets [data-ong="ajliv"]').classList.contains("ailleurs") && document.querySelector('.ad-onglets [data-ong="profs"]').classList.contains("ailleurs")), "Barre du haut : sous-onglets de Livres pas affichés");
   await p.evaluate(() => { window.__anc = JSON.stringify(ACCES_ADMIN.regl().annonce); ACCES_ADMIN.regl().annonce = { id: "t", texte: "Essai", jusqu: "2099-01-01" }; ACCES_ADMIN.redessiner(); }); await attendre(60);
@@ -1619,6 +1671,179 @@ test("Jeux (refonte) : enseignant, projeté, joueur, simulateur élève et Loup-
     if (fond) vrai(r.fond.includes(fond), u + " : fond attendu " + fond + ", obtenu " + r.fond);
     vrai(!errs.length, u + " : " + errs.join(" | ")); await ctx.close();
   }
+});
+
+/* 29 nov. (Jeremy : « toute action et son inverse doivent être animées », vidéo iOS) : js/premium.js + css/premium.css */
+test("Animations premium (aller et retour)", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; localStorage.mpLeger = "0"; localStorage.gaVisible = JSON.stringify({ id: "jeremy.raymond", v: true, t: Date.now() }); });
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session && window.mpPremium && mpPremium.pilule && document.querySelector('#mcVed [data-mcv="liste"]'), null, { timeout: 15000 }); await attendre(1500);
+  const anims = sel => p.evaluate(sel => document.getAnimations().filter(a => a.playState === "running" && a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(sel)).length, sel);
+  /* Ma liste : ajouter puis retirer, l'icône bascule dans les deux sens */
+  for (const sens of ["ajouter", "retirer"]) { await p.click('#mcVed [data-mcv="liste"]'); await attendre(60);
+    vrai(await anims('#mcVed [data-mcv="liste"]') > 0, "Ma liste (" + sens + ") : pas d'animation"); await attendre(600); }
+  /* filtres : la pastille (transform seulement) glisse à l'aller et au retour */
+  for (const sel of ['#filtres [data-seg]:nth-of-type(2)', '#filtres [data-seg=""]']) { await p.click(sel); await attendre(60);
+    const r = await p.evaluate(() => { const s = document.querySelector("#filtres .mc-sp"); return { pl: s.classList.contains("mp-pl"), an: s.getAnimations().map(a => a.transitionProperty) }; });
+    vrai(r.pl && r.an.includes("transform") && !r.an.includes("width"), "Pastille des filtres : " + JSON.stringify(r)); await attendre(600); }
+  /* points de la vedette : le point actif s'étire en pilule */
+  if (await p.$('#mcVed [data-mcp="1"]')) { await p.click('#mcVed [data-mcp="1"]'); await attendre(600);
+    vrai(await p.evaluate(() => getComputedStyle(document.querySelector('#mcVed [data-mcp="1"]'), "::after").transform !== "none"), "Point actif de la vedette : pas étiré"); }
+  /* Aide : entre et repart en fondu (reste affichée pendant le fondu) */
+  await p.evaluate(() => window.ouvrirBienvenue()); await attendre(60); vrai(await anims("#bvOv") > 0, "Aide : ouverture sans animation"); await attendre(500);
+  await p.evaluate(() => { document.getElementById("bvOv").hidden = true; }); await attendre(60);
+  vrai(await p.evaluate(() => getComputedStyle(document.getElementById("bvOv")).display !== "none"), "Aide : fermeture sans fondu"); await attendre(400);
+  vrai(await p.evaluate(() => getComputedStyle(document.getElementById("bvOv")).display === "none"), "Aide : pas fermée après le fondu");
+  /* appui long : la couverture reste enfoncée, puis remonte au relâchement */
+  await p.evaluate(() => document.querySelector("#rows .mcg-cv").scrollIntoView({ block:"center" })); await attendre(300);
+  const c = await p.locator("#rows .mcg-cv").first().boundingBox(); await p.mouse.move(c.x + 20, c.y + 20); await p.mouse.down(); await attendre(400);
+  vrai(+(await p.evaluate(() => getComputedStyle(document.querySelector("#rows .mcg-cv")).scale)) < .99, "Appui long : la carte ne reste pas enfoncée");
+  await p.mouse.move(c.x + 600, c.y - 300); await p.mouse.up(); await attendre(700);
+  vrai(await p.evaluate(() => { const s = getComputedStyle(document.querySelector("#rows .mcg-cv")).scale; return s === "none" || +s === 1; }), "Appui long : la carte ne remonte pas");
+  /* Labo : grand titre qui rétrécit, nom de la page dans la barre seulement après le défilement */
+  await p.goto(BASE + "labo.html"); await attendre(2500);
+  const bar = () => p.evaluate(() => { const a = document.querySelector(".mc-ariane"); return { gt: a.classList.contains("mp-gt-bar"), vu: a.classList.contains("mp-gt-vu"), op: +getComputedStyle(a.querySelector("b")).opacity }; });
+  let e = await bar(); vrai(e.gt && !e.vu && e.op < .1, "Labo, en haut : le nom paraît déjà dans la barre " + JSON.stringify(e));
+  await p.evaluate(() => scrollTo(0, 400)); await attendre(500); e = await bar(); vrai(e.vu && e.op > .9, "Labo, après défilement : nom absent de la barre " + JSON.stringify(e));
+  vrai(await p.evaluate(() => /scale/.test(document.querySelector(".mp-gt").style.transform)), "Labo : le grand titre ne rétrécit pas");
+  /* <details> : se referme en douceur (encore ouvert juste après le toucher, fermé ensuite); message du magasin qui repart en fondu */
+  await p.goto(BASE + "magasin.html"); await attendre(1500);
+  await p.evaluate(() => { const d = document.createElement("details"); d.id = "essaiD"; d.open = true; d.innerHTML = "<summary>Essai</summary><p>Contenu</p>"; document.body.prepend(d); });
+  await p.click("#essaiD summary"); await attendre(50); vrai(await p.evaluate(() => document.getElementById("essaiD").open), "details : fermé sans animation");
+  await attendre(450); vrai(await p.evaluate(() => !document.getElementById("essaiD").open), "details : ne se ferme pas");
+  await p.evaluate(() => toast("Essai", true, 300)); await attendre(380);
+  vrai(await p.evaluate(() => { const t = document.querySelector(".toast"); return !!t && t.getAnimations().length > 0; }), "Message du magasin : disparaît sans fondu");
+  await attendre(500); vrai(await p.evaluate(() => !document.querySelector(".toast")), "Message du magasin : reste affiché");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 29 nov. (Jeremy : « toutes les barres d'outils uniformisées en une seule ») : lecteur, tableau blanc et plans = même pilule (css/barre-mc.css),
+   outil actif orange (pastille qui glisse), menus qui se déploient et se replient (js/barre-mc.js), aucun flou, aucun bouton hors de l'écran */
+test("Barre d'outils unique (lecteur, tableau blanc, plans)", async b => {
+  const connecter = async p => { await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; })); };
+  const horsEcran = (p, sel) => p.evaluate(s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      return r.width > 0 && cs.visibility !== "hidden" && !e.closest(".bm-fantome") && (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1); }).map(e => e.id || e.className || e.tagName), sel);
+  for (const [w, h] of [[1280, 720], [390, 844]]) {
+    const p = await page(b, { viewport: { width: w, height: h }, hasTouch: w < 500 }, "jeremy.raymond");
+    await p.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; localStorage.removeItem("tbLayout3"); localStorage.removeItem("tbLayoutTel"); });
+    await connecter(p); await p.goto(BASE + "index.html"); await p.waitForFunction(() => typeof lire === "function" && typeof LIVRES !== "undefined" && window.mpBarre, null, { timeout: 15000 }); await attendre(600);
+    await p.evaluate(() => lire(LIVRES.find(x => x.fichier === "essai-micro-ordinateur"))); await attendre(4000); await p.evaluate(() => afficherBarres()); await attendre(600);
+    /* lecteur : pilule commune, sans flou, tout à l'écran */
+    const l = await p.evaluate(() => { const cs = s => getComputedStyle(document.querySelector(s));
+      return { mc: document.documentElement.classList.contains("mc"), coin: cs("#tb").borderTopLeftRadius, flou: cs("#tb").backdropFilter, flouH: cs("#reader .reader-bar").backdropFilter, h: document.getElementById("tbNext").getBoundingClientRect().height }; });
+    vrai(l.mc && l.coin === "36px" && l.flou === "none" && l.flouH === "none" && l.h >= 44, w + " px, lecteur : " + JSON.stringify(l));
+    let hors = await horsEcran(p, "#tb>button, #tb>input, #reader .reader-bar>button"); vrai(!hors.length, w + " px, lecteur : boutons hors de l'écran " + hors.join(", "));
+    /* menu « Plus d'outils » : s'ouvre en se déployant, se replie (copie inerte retirée ensuite) */
+    await p.click("#tbMore"); await attendre(60);
+    const o = await p.evaluate(() => { const m = document.getElementById("tbPop"); return { ouvert: m.classList.contains("open"), anim: m.getAnimations().length > 0, flou: getComputedStyle(m).backdropFilter }; });
+    vrai(o.ouvert && o.anim && o.flou === "none", w + " px, menu Plus (ouverture) : " + JSON.stringify(o));
+    await attendre(500); hors = await horsEcran(p, "#tbPop button"); vrai(!hors.length, w + " px, menu Plus : boutons hors de l'écran " + hors.join(", "));
+    await p.click("#tbMore"); await attendre(60);
+    const f = await p.evaluate(() => ({ ferme: !document.getElementById("tbPop").classList.contains("open"), fantome: !!document.querySelector("#tb .bm-fantome") }));
+    vrai(f.ferme && f.fantome, w + " px, menu Plus (fermeture animée) : " + JSON.stringify(f));
+    await attendre(900); vrai(await p.evaluate(() => !document.querySelector(".bm-fantome") && document.querySelectorAll("#tbPop").length === 1), w + " px : la copie du menu n'est pas retirée");
+    /* tableau blanc : même pilule, outil actif = pastille orange qui suit l'outil choisi */
+    await p.evaluate(() => document.getElementById("tbWb").click()); await p.waitForFunction(() => document.getElementById("reader").classList.contains("wbon"), null, { timeout: 15000 }); await attendre(1200);
+    await p.evaluate(() => document.getElementById("penSel").click()); await attendre(600);
+    const t = await p.evaluate(() => { const bar = document.getElementById("penBar"), i = bar.querySelector(".bm-ind"), s = document.getElementById("penSel"), cs = getComputedStyle(bar);
+      return { coin: cs.borderTopLeftRadius, flou: cs.backdropFilter, ind: i && getComputedStyle(i).backgroundColor, vu: i && i.classList.contains("vu"), place: i && i.style.transform.replace(/\s/g, "") === "translate(" + s.offsetLeft + "px," + s.offsetTop + "px)" }; });
+    vrai(t.coin === (w < 641 ? "28px" : "36px") && t.flou === "none" && t.ind === "rgb(235, 106, 34)" && t.vu && t.place, w + " px, tableau blanc : " + JSON.stringify(t));
+    await p.evaluate(() => document.getElementById("penE").click()); await attendre(600);
+    vrai(await p.evaluate(() => { const i = document.querySelector("#penBar .bm-ind"), e = document.getElementById("penE"); return i.style.transform.replace(/\s/g, "") === "translate(" + e.offsetLeft + "px," + e.offsetTop + "px)"; }), w + " px : la pastille ne suit pas la gomme");
+    await p.evaluate(() => document.getElementById("penSel").click()); await attendre(400);
+    hors = await horsEcran(p, "#penBar>button, #penBar>.wbq>button, #reader .reader-bar>button"); vrai(!hors.length, w + " px, tableau blanc : boutons hors de l'écran " + hors.join(", "));
+    /* couleurs du crayon en éventail (appui long), repli animé */
+    if (w > 900) {
+      const c = await p.locator("#penCol").boundingBox(); await p.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await p.mouse.down(); await attendre(600); await p.mouse.up(); await attendre(80);
+      const e = await p.evaluate(() => { const pc = document.getElementById("popCol"); return { ouvert: !pc.hidden, eventail: [...pc.querySelectorAll(".sw")].some(x => x.getAnimations().length) }; });
+      vrai(e.ouvert && e.eventail, "Couleurs du crayon (éventail) : " + JSON.stringify(e));
+      await p.keyboard.press("Escape"); await attendre(60);
+      vrai(await p.evaluate(() => document.getElementById("popCol").hidden && !!document.querySelector("#penBar .bm-fantome")), "Couleurs du crayon : repli non animé");
+      await attendre(900);
+    }
+    /* plans : même pilule, outils sur l'écran */
+    await p.goto(BASE + "index.html?ouvrir=plans"); await p.waitForSelector('#plEmpty .pl-ex[data-ex="1"]', { timeout: 15000 }); await attendre(500);
+    await p.click('#plEmpty .pl-ex[data-ex="1"]'); await p.waitForFunction(() => document.getElementById("plEmpty").hidden && !document.getElementById("plWorld").hidden, null, { timeout: 15000 }); await attendre(800);
+    const pl = await p.evaluate(() => { const cs = getComputedStyle(document.getElementById("plBar")), i = document.querySelector("#plBar .bm-ind"); return { coin: cs.borderTopLeftRadius, flou: cs.backdropFilter, ind: i && getComputedStyle(i).backgroundColor }; });
+    vrai(pl.coin === (w < 700 ? "30px" : "36px") && pl.flou === "none" && pl.ind === "rgb(235, 106, 34)", w + " px, plans : " + JSON.stringify(pl));
+    hors = await horsEcran(p, "#plBar .pl-btn, #planOv .pl-top button"); vrai(!hors.length, w + " px, plans : boutons hors de l'écran " + hors.join(", "));
+    await p.click("#plMoreBtn"); await attendre(500); hors = await horsEcran(p, "#plMenu button"); vrai(!hors.length, w + " px, menu « … » du plan : hors de l'écran " + hors.join(", "));
+    await p.click("#plMoreBtn"); await attendre(60); vrai(await p.evaluate(() => document.getElementById("plMenu").hidden && !!document.querySelector("#planOv .bm-fantome")), w + " px, menu « … » du plan : repli non animé");
+    vrai(!p.errs.length, p.errs.join(" | "));
+    await p.context().close();
+  }
+});
+
+test("Tirer pour actualiser : geste animé au cellulaire, sans rechargement natif; bloqué au quiz, à l'accueil projeté et dans le lecteur", async b => {   /* 29 nov. : js/tirer.js */
+  const ouvrir = async f => { const p = await page(b, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); p.cdp = await p.context().newCDPSession(p);
+    await p.goto(BASE + f); await attendre(2200); await p.evaluate(() => { window.__mark = 1; window.scrollTo(0, 0); }); return p; };
+  const tirer = async (p, y, d, lacher) => { await p.cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 195, y }] });
+    for (let k = 1; k <= 10; k++) { await p.cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: 195, y: y + d * k / 10 }] }); await attendre(16); }
+    if (lacher) await p.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); };
+  const ind = p => p.evaluate(() => { const i = document.querySelector(".mp-tirer"); return i ? i.className : ""; });
+  let p = await ouvrir("index.html");
+  const y = await p.evaluate(() => { for (let y = 200; y < 760; y += 20) { const t = document.elementFromPoint(195, y); if (t && !t.closest("input,textarea,button,a,select")) return y; } return 300; });
+  vrai(await p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY) === "contain", "Bibliothèque : rechargement natif pas coupé");
+  await tirer(p, y, 60, true); await attendre(500); vrai(!/pret|tourne/.test(await ind(p)), "Sous le seuil : l'indicateur devait revenir");
+  await tirer(p, y, 240, false); await attendre(300); vrai(/pret/.test(await ind(p)), "Au seuil : indicateur pas prêt (" + await ind(p) + ")");
+  await p.cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await attendre(200); vrai(/tourne/.test(await ind(p)), "Relâché : l'indicateur devait tourner");
+  await attendre(1800); vrai(await p.evaluate(() => window.__mark === 1 && !document.querySelector(".mp-tirer.tourne")), "Bibliothèque : actualisée sans rechargement");
+  await p.evaluate(() => { window.scrollTo(0, 0); document.getElementById("reader").classList.add("open"); }); await tirer(p, y, 240, true); await attendre(200);
+  vrai(!/pret|tourne/.test(await ind(p)), "Lecteur ouvert : le geste ne doit pas agir");
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+  for (const f of ["quiz.html", "accueil.html"]) { p = await ouvrir(f);
+    vrai(await p.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY) === "none", f + " : rechargement natif pas bloqué");
+    await tirer(p, 300, 260, true); await attendre(600); vrai(await p.evaluate(() => window.__mark === 1 && !document.querySelector(".mp-tirer")), f + " : geste actif ou page rechargée");
+    await p.context().close(); }
+});
+
+/* 29 nov. (Jeremy : « le mobile, c'est saccadé » : changements d'un coup) : au cellulaire, pas de mode léger d'office (il coupait toutes les transitions),
+   pas de flou, transitions entre pages, fiche du livre qui monte et redescend, menu Plus qui repart en douceur, fond du magasin non « fixed » */
+test("Nombre qui roule : jamais deux chiffres superposés quand une page coupe les animations (admin, 29 nov.)", async b => {
+  for (const rm of ["no-preference", "reduce"]) {
+    const c = await b.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block", reducedMotion: rm }); const p = await c.newPage();
+    await p.goto(BASE + "index.html", { waitUntil: "domcontentloaded" }); await p.waitForFunction(() => window.mpPremium);
+    const op = await p.evaluate(async () => { document.body.insertAdjacentHTML("beforeend", '<style>.zz-coupe *{animation:none!important}</style><div class="zz-coupe" style="font-size:80px"><b id="zzR">740</b></div>');
+      const el = document.getElementById("zzR"); mpPremium.rouler(el, 746); await new Promise(r => setTimeout(r, 60)); const rv = el.querySelector(".mp-rv"); return rv ? getComputedStyle(rv).opacity : "0"; });
+    vrai(op === "0", `${rm} : l'ancien chiffre reste visible par-dessus le nouveau (opacité ${op})`); await c.close(); }
+});
+
+test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu Plus animés", async b => {
+  const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" }); const errs = [];
+  await c.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.mpCarte = JSON.stringify({ c: "MP-48213-K7Q9X2", g: "2602PLCA1", p: "Marc", t: 1 }); localStorage.modeLegerMesure = "lent"; localStorage.mpLegerMesure = JSON.stringify({ l: true, t: Date.now() }); });
+  await c.route(/supabase\.co\/rest\/v1\/rpc\//, r => r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message));
+  const flous = () => p.evaluate(() => [...document.querySelectorAll("body *")].filter(e => !e.closest("#reader") && e.checkVisibility() && (getComputedStyle(e).backdropFilter || "none") !== "none").map(e => e.id || e.className));
+  const vt = () => p.evaluate(() => [...document.styleSheets].some(s => { try { const v = r => r.cssText.startsWith("@view-transition") || (r.cssRules && [...r.cssRules].some(v)); return [...s.cssRules].some(v); } catch (e) { return false; } }));
+  await p.goto(BASE + "index.html"); await attendre(3000);
+  vrai(await p.evaluate(() => !document.documentElement.classList.contains("leger") && document.documentElement.classList.contains("cellu") && !document.body.classList.contains("leger")), "Bibliothèque : le cellulaire est encore en mode léger (transitions coupées)");
+  let f = await flous(); vrai(!f.length, "Bibliothèque : flou au cellulaire : " + f.join(", "));
+  vrai(await vt(), "Bibliothèque : pas de transition entre les pages au cellulaire");
+  const livre = p.locator(".mcg-livre .book").first(); await livre.tap(); await attendre(70);
+  const h1 = await p.evaluate(() => document.querySelector(".modal.open .panel").getBoundingClientRect().top); await attendre(700);
+  const h2 = await p.evaluate(() => document.querySelector(".modal.open .panel").getBoundingClientRect().top);
+  vrai(h1 > h2 + 20, "Fiche du livre : elle ne monte pas du bas (" + Math.round(h1) + " → " + Math.round(h2) + ")");
+  await p.keyboard.press("Escape"); await attendre(70);
+  vrai(await p.evaluate(h => { const pn = document.querySelector(".modal .panel"); return getComputedStyle(pn.closest(".modal")).display !== "none" && pn.getBoundingClientRect().top > h + 10; }, h2), "Fiche du livre : elle disparaît d'un coup au lieu de redescendre");
+  /* enseignant : menu Plus de la barre du bas */
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.evaluate(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.etaitConnecte = "1"; }); await p.reload(); await attendre(3500);
+  await p.tap('#mpRail [data-mc="plus"]'); await attendre(350); await p.tap("#mcVoile", { position: { x: 30, y: 60 } }); await attendre(50);
+  vrai(await p.evaluate(() => !!document.querySelector("#mcPlus.sort")), "Menu Plus : il disparaît d'un coup"); await attendre(300);
+  vrai(await p.evaluate(() => !document.querySelector("#mcPlus")), "Menu Plus : pas retiré après sa sortie");
+  /* Labo (coquille) : pas léger malgré une ancienne mesure « lente » */
+  await p.goto(BASE + "labo.html"); await attendre(2500);
+  vrai(await p.evaluate(() => !document.body.classList.contains("leger")), "Labo : version allégée au cellulaire (animations coupées)");
+  f = await flous(); vrai(!f.length, "Labo : flou au cellulaire : " + f.join(", "));
+  /* magasin de l'élève */
+  await p.goto(BASE + "magasin.html"); await attendre(2000);
+  f = await flous(); vrai(!f.length, "Magasin : flou au cellulaire : " + f.join(", "));
+  vrai(await vt(), "Magasin : pas de transition entre les pages au cellulaire");
+  vrai(!/fixed/.test(await p.evaluate(() => getComputedStyle(document.body).backgroundAttachment)), "Magasin : fond « fixed » (redessiné à chaque image du défilement)");
+  vrai(!errs.length, errs.join(" | ")); await c.close();
 });
 
 (async () => {

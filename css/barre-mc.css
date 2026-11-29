@@ -1,0 +1,250 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — barre-mc.css (29 nov.)
+   BARRE D'OUTILS UNIQUE des visionneuses (Jeremy : « toutes les barres d'outils uniformisées en une seule ») :
+   lecteur de livres (#tb + barre du haut .reader-bar + menu #tbPop), tableau blanc et crayon (#penBar + bulles .ppop),
+   visionneuse de plan (#plBar, #plPop, #plMenu; bloc déplacé d'outils-mc.css). Une seule source, avec js/barre-mc.js (animations).
+   Langage de la coquille (variables --mc-* de coquille.css, teinte Marine Métier+, accent orange), sous html.mc seulement
+   (sans la coquille : ancienne présentation intacte).
+   Règles : barre du bas = pilule flottante centrée, PLEINE (aucun backdrop-filter : le TNI Android est lent et le flou effaçait la barre);
+   boutons ronds ou pilules d'au moins 52 px (icône + petit libellé dès 900 px); outil actif = pastille orange (glisse d'un outil à l'autre : barre-mc.js);
+   seulement transform / opacity / scale / translate animés; jamais rien dans les livres (iframe, HOSTCSS, format/livre-mp.css). */
+
+html.mc{
+  --bm-courbe:cubic-bezier(.16,1,.3,1); --bm-ressort:cubic-bezier(.34,1.56,.64,1);
+  --bm-police:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif;
+  --bm-piste:rgba(210,225,255,.2); --bm-survol:rgba(220,232,255,.09);
+}
+html.mc.clair,html.mc body.clair{--bm-piste:rgba(30,42,68,.16); --bm-survol:rgba(30,42,68,.07)}
+
+/* ================= 1. Pilule commune (barres du bas) ================= */
+html.mc :is(#reader #tb,#reader #penBar,#planOv .pl-bar){
+  box-sizing:border-box;padding:8px!important;gap:4px!important;border:1px solid var(--mc-bord)!important;border-radius:36px!important;
+  background:var(--mc-barre-pleine)!important;box-shadow:var(--mc-ombre)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  font-family:var(--bm-police);color:var(--mc-txt)}
+
+/* boutons de la pilule : ronds (52 px), transparents, gris doux; survol = voile; actif = orange */
+html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn){
+  position:relative;z-index:1;box-sizing:border-box;height:52px;min-width:52px;padding:0 10px;border:0!important;border-radius:26px!important;
+  background:transparent!important;color:var(--mc-doux)!important;box-shadow:none;font:600 15px var(--bm-police);
+  align-items:center;justify-content:center;gap:6px;cursor:pointer;transform:none;-webkit-tap-highlight-color:transparent}
+html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn)[hidden]{display:none!important}
+html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn) svg{width:23px;height:23px;flex:none}
+@media (hover:hover){
+  html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn):not(:disabled):hover{background:var(--bm-survol)!important;color:var(--mc-txt)!important}
+}
+html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn):active{transform:none;background:var(--bm-survol)!important}
+html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn).on{background:var(--mc-acc)!important;color:var(--mc-acc-txt)!important;box-shadow:0 6px 18px var(--mc-acc-doux)}
+html.mc :is(#reader #tb>button,#reader #penBar>button,#planOv .pl-bar .pl-btn).open{box-shadow:inset 0 0 0 2px var(--mc-acc)}
+html.mc :is(#reader #tb>button,#reader #penBar>button,#reader #penBar>.wbq>button,#planOv .pl-bar .pl-btn):disabled{opacity:.3;cursor:default}
+html.mc :is(#reader #tb button,#reader #penBar button,#planOv .pl-bar .pl-btn,#planOv .pl-menu button,#reader .reader-bar button):focus-visible{outline:2px solid var(--mc-acc)!important;outline-offset:2px}
+
+/* libellés sous les icônes (ordinateur et TNI) */
+@media (min-width:900px){
+  html.mc :is(#reader #tb>button[data-mot],#reader #penBar>button[data-mot],#planOv .pl-bar .pl-btn:has(>.pl-lbl)){
+    flex-direction:column;gap:3px;height:58px;min-width:64px;padding:5px 8px;border-radius:22px!important}
+  html.mc :is(#reader #tb>button[data-mot],#reader #penBar>button[data-mot])::after{content:attr(data-mot);font:600 11.5px/1 var(--bm-police);white-space:nowrap;letter-spacing:.01em}
+  html.mc #planOv .pl-bar .pl-btn>.pl-lbl{display:block;font:600 11.5px/1 var(--bm-police);white-space:nowrap}
+  html.mc :is(#reader #tb>button,#reader #penBar>button,#planOv .pl-bar .pl-btn):not([data-mot]):not(:has(>.pl-lbl)){height:58px;min-width:58px;border-radius:29px!important}
+  html.mc :is(#reader #tb>button[data-mot],#reader #penBar>button[data-mot],#planOv .pl-bar .pl-btn:has(>.pl-lbl)) svg{width:22px;height:22px}
+}
+
+/* séparateurs fins entre les groupes */
+html.mc :is(#reader #tb,#reader #penBar,#planOv .pl-bar) .sep{width:1px;height:30px;margin:0 4px;background:var(--mc-bord);flex:none}
+@media (min-width:900px){
+  html.mc #reader.wbon #penBar>:is(#penO,.wbq.nav,#penPlus){margin-left:12px!important}
+  html.mc #reader.wbon #penBar>:is(#penO,.wbq.nav,#penPlus)::before{content:"";position:absolute;left:-9px;top:50%;width:1px;height:30px;margin-top:-15px;background:var(--mc-bord);pointer-events:none}
+}
+
+/* pastille de l'outil actif : un seul indicateur qui glisse (barre-mc.js); le bouton actif devient transparent par-dessus */
+html.mc .bm-ind{position:absolute;left:0;top:0;z-index:0;border-radius:26px;background:var(--mc-acc);box-shadow:0 6px 18px var(--mc-acc-doux);pointer-events:none;
+  opacity:0;transition:transform .42s var(--bm-ressort),opacity .2s var(--bm-courbe)}
+html.mc .bm-ind.vu{opacity:1}
+html.mc .bm-ind.sec{transition:none}
+html.mc .bm-a-ind .bm-outil.on{background:transparent!important;box-shadow:none!important;color:var(--mc-acc-txt)!important}
+html.mc .bm-a-ind .bm-outil.on.open{box-shadow:none!important}
+/* appui long : le bouton se soulève (barre-mc.js) */
+html.mc .bm-souleve{box-shadow:0 10px 24px rgba(0,0,0,.28)!important}
+
+/* ================= 2. Menus et bulles (même carte pleine) ================= */
+html.mc :is(#reader #tbPop,#reader #penBar .ppop,#planOv .pl-pop,#planOv .pl-menu){
+  box-sizing:border-box;border:1px solid var(--mc-bord)!important;border-radius:26px!important;background:var(--mc-barre-pleine)!important;
+  box-shadow:var(--mc-ombre)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--mc-txt);font-family:var(--bm-police)}
+html.mc .bm-fantome{pointer-events:none!important}
+html.mc .bm-fantome *{pointer-events:none!important}
+
+/* ================= 3. Lecteur de livres : barre du bas #tb ================= */
+html.mc #reader #tb{position:absolute;left:50%;right:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:calc(100% - 24px);
+  min-height:0;flex-wrap:nowrap;justify-content:center;z-index:40;animation:bmMonte .42s var(--bm-courbe) both;
+  transition:translate .42s var(--bm-courbe),opacity .3s var(--bm-courbe)}
+html.mc #reader:not(.auto) #tb{position:relative;left:auto;bottom:auto;translate:none;align-self:center;margin:8px auto calc(12px + env(safe-area-inset-bottom,0px))}
+html.mc #reader.auto.calme #tb{translate:-50% calc(100% + 40px);opacity:0;pointer-events:none}
+html.mc #reader #tb>*{flex:none}
+html.mc #reader #tb>:is(#tbAns,#tbPen,#tbZv,#tbTele){margin-left:0}
+html.mc #reader #tb>#tbNext{margin-right:10px}
+html.mc #reader #tb>#tbMore{margin-left:10px}
+html.mc #reader #tb>#tbNext::after{content:"";position:absolute;right:-8px;top:50%;width:1px;height:30px;margin-top:-15px;background:var(--mc-bord);pointer-events:none}
+html.mc #reader #tb>#tbMore::before{content:"";position:absolute;left:-8px;top:50%;width:1px;height:30px;margin-top:-15px;background:var(--mc-bord);pointer-events:none}
+html.mc #reader #tb>#tbPrev,html.mc #reader #tb>#tbNext{color:var(--mc-txt)!important}
+html.mc #reader #tb #tbPg{box-sizing:border-box;height:52px;width:64px;border-radius:26px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);
+  font:700 17px var(--bm-police);font-variant-numeric:tabular-nums;text-align:center;padding:0}
+html.mc #reader #tb #tbPg:focus{outline:none;border-color:var(--mc-acc);box-shadow:0 0 0 4px var(--mc-acc-doux)}
+html.mc #reader #tb .tb-tot{color:var(--mc-faible);font:500 15px var(--bm-police);min-width:0;margin:0 2px 0 4px;font-variant-numeric:tabular-nums}
+html.mc #reader #tb>#tbMark.on{background:#e6b800!important;color:#1d1606!important}
+@keyframes bmMonte{from{opacity:0;transform:translateY(26px)}}
+
+/* menu « Plus d'outils » : ancré au-dessus du bouton Plus, se déploie depuis lui (barre-mc.js) */
+html.mc #reader #tbPop{left:auto;right:0;bottom:calc(100% + 12px);transform:none;width:min(520px,calc(100vw - 24px));padding:12px;transform-origin:calc(100% - 40px) 100%}
+html.mc #reader #tbPop .tbph{color:var(--mc-faible);margin:2px 4px 10px;font:700 12.5px var(--bm-police);letter-spacing:.1em;text-transform:uppercase}
+html.mc #reader #tbPop .tbph b{font-weight:700}
+html.mc #reader #tbPop .tbph button{height:38px;min-width:0;padding:0 14px;border-radius:19px;border:1px solid var(--mc-bord);background:var(--mc-carte);color:var(--mc-txt);
+  font:600 13.5px var(--bm-police);letter-spacing:0;text-transform:none;cursor:pointer}
+html.mc #reader #tbPop .grid{gap:4px}
+html.mc #reader #tbPop .grid button{position:relative;height:54px;min-width:0;width:100%;display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:0 16px;border:0;border-radius:18px;
+  background:transparent;color:var(--mc-txt);font:600 15px var(--bm-police);cursor:pointer;transform:none}
+html.mc #reader #tbPop .grid button svg{width:22px;height:22px;color:var(--mc-doux)}
+@media (hover:hover){html.mc #reader #tbPop .grid button:hover,html.mc #reader #tbPop .tbph button:hover{background:var(--bm-survol)}}
+html.mc #reader #tbPop .grid button.on{background:var(--mc-acc-doux);color:var(--mc-txt)}
+html.mc #reader #tbPop .grid button.on svg{color:var(--mc-acc)}
+html.mc #reader #tbPop .tbl{font:600 15px var(--bm-police)}
+html.mc #reader #tbPop .tbhint{color:var(--mc-faible);font-size:13px}
+html.mc #reader #tb.edit .mov{outline:2px dashed var(--mc-acc);outline-offset:-2px}
+html.mc #reader #tb.edit #tbOrg{background:var(--mc-acc);border-color:var(--mc-acc);color:var(--mc-acc-txt)}
+
+/* poignée et « Tableau de bord » quand les barres sont cachées : apparaissent en glissant */
+html.mc #reader.auto .barres-handle{display:flex;width:76px;height:28px;border-radius:14px;border:1px solid var(--mc-bord);background:var(--mc-barre-pleine);color:var(--mc-doux);
+  box-shadow:var(--mc-ombre-p);bottom:calc(10px + env(safe-area-inset-bottom,0px));opacity:0;translate:-50% 14px;pointer-events:none;
+  transition:opacity .3s var(--bm-courbe),translate .42s var(--bm-courbe)}
+html.mc #reader.auto.calme .barres-handle{opacity:.8;translate:-50% 0;pointer-events:auto;transition-delay:.12s}
+@media (min-width:641px){
+  html.mc #reader.auto .tdb-pill{display:inline-flex;height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--mc-bord);background:var(--mc-barre-pleine);color:var(--mc-txt);
+    font:600 15px var(--bm-police);box-shadow:var(--mc-ombre-p);-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:max(16px,env(safe-area-inset-left,0px));
+    opacity:0;translate:0 14px;pointer-events:none;transition:opacity .3s var(--bm-courbe),translate .42s var(--bm-courbe)}
+  html.mc #reader.auto.calme .tdb-pill{opacity:.85;translate:0 0;pointer-events:auto;transition-delay:.12s}
+  html.mc body.eleve #reader .tdb-pill{display:none!important}
+}
+
+/* ================= 4. Lecteur et tableau blanc : barre du haut (même pilule) ================= */
+html.mc #reader .reader-bar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;z-index:40;box-sizing:border-box;height:60px;min-height:0!important;
+  padding:0 8px 0 20px!important;gap:10px;border:1px solid var(--mc-bord)!important;border-radius:30px;background:var(--mc-barre-pleine)!important;box-shadow:var(--mc-ombre-p);
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:var(--bm-police);
+  transition:translate .42s var(--bm-courbe),opacity .3s var(--bm-courbe),transform .3s var(--bm-courbe)}
+html.mc #reader:not(.auto) .reader-bar{position:relative;top:auto;left:auto;right:auto;margin:calc(12px + env(safe-area-inset-top,0px)) 16px 0}
+html.mc #reader.auto.calme .reader-bar{translate:0 calc(-100% - 30px);opacity:0;pointer-events:none}
+html.mc #reader .reader-bar .rb-logo{height:24px;width:auto;flex:none}
+html.mc body.clair #reader .reader-bar .rb-logo{content:url("../img/metier-plus.svg")}
+html.mc #reader .reader-bar button{box-sizing:border-box;height:44px!important;min-height:44px!important;padding:0 16px!important;border-radius:22px!important;border:1px solid var(--mc-bord)!important;
+  background:var(--mc-carte)!important;color:var(--mc-txt)!important;font:600 15px var(--bm-police)!important;align-items:center;gap:8px;white-space:nowrap;cursor:pointer;transform:none;flex:none}
+html.mc #reader.wbon .reader-bar #readerBack{font-size:0!important}
+html.mc #reader.wbon .reader-bar #readerBack::before{font:600 15px var(--bm-police)!important}
+html.mc #reader .reader-bar #readerLivre{background:var(--mc-acc)!important;border-color:var(--mc-acc)!important;color:var(--mc-acc-txt)!important;font-weight:700!important;box-shadow:0 6px 18px var(--mc-acc-doux)}
+html.mc #reader .reader-bar button svg{width:18px;height:18px;margin:0;vertical-align:0}
+@media (hover:hover){html.mc #reader .reader-bar button:not(#readerLivre):hover{background:var(--mc-carte-fort)!important}}
+html.mc #reader .reader-bar #rbFold{width:44px;padding:0!important;justify-content:center}
+html.mc #reader .reader-bar #readerTitle{flex:1 1 auto;min-width:0;color:var(--mc-txt);font:600 15px var(--bm-police)}
+html.mc #reader .reader-bar :is(.mp-tit,.mp-nom2){color:var(--mc-txt)}
+html.mc #reader .reader-bar .mp-tit{border-color:var(--mc-bord)}
+
+/* ================= 5. Tableau blanc et crayon : #penBar + bulles ================= */
+html.mc #reader.wbon #penBar{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;max-width:calc(100vw - 24px)!important}
+@media (min-width:900px){html.mc #reader.wbon:not(.pen-fold) #penBar{flex-wrap:nowrap!important}}
+html.mc #reader #penBar>.wbq.nav{position:relative;border:0!important;gap:2px;padding:0 2px;min-height:0}
+html.mc #reader #penBar>.wbq.nav>button{height:48px;min-width:48px;padding:0}
+html.mc #reader #penBar>.wbq.nav #wbLbl{color:var(--mc-txt);font:700 15px var(--bm-police);min-width:50px}
+html.mc #reader #penBar #wbRetB{border:0!important;padding:5px 8px!important}
+html.mc #reader #penBar #penFold{opacity:.8}
+html.mc #reader #penBar #penCol::before{border-color:var(--mc-barre-pleine)!important;box-shadow:0 0 0 1px var(--mc-bord)!important}
+html.mc #reader #penBar #wbSupB.sur{background:#b3261e!important;color:#fff!important}
+html.mc #reader #penBar #penDone{border-radius:26px!important;background:var(--mc-acc)!important;color:var(--mc-acc-txt)!important;padding:0 20px;font-weight:700}
+/* crayon dans un livre (ordinateur, TNI) : la page à gauche, le crayon centré */
+@media (min-width:900px){
+  html.mc #reader:not(.wbon):not(.pen-side):not(.pen-fold):has(#penBar:not([hidden])) #tb{left:16px;translate:0 0;padding-left:8px!important}
+  html.mc #reader:not(.wbon):not(.pen-side):not(.pen-fold):has(#penBar:not([hidden])) #tb>#tbNext::after{display:none}
+  html.mc #reader:not(.wbon):not(.pen-side):not(.pen-fold) #penBar{left:50%!important;transform:translateX(-50%)!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+}
+/* bulles (couleurs, Plus, gomme) */
+html.mc #reader #penBar .ppop{padding:12px 14px!important;gap:10px}
+html.mc #reader #penBar .ppop .prang>.lab{color:var(--mc-faible)}
+html.mc #reader #penBar .ppop .psep{background:var(--mc-bord)}
+html.mc #reader #penBar .ppop .prang+.prang{border-color:var(--mc-bord)!important}
+html.mc #reader #penBar .ppop button:not(.sw):not(.c){border:0;border-radius:18px;background:transparent;color:var(--mc-txt);font-family:var(--bm-police)}
+@media (hover:hover){html.mc #reader #penBar .ppop button:not(.sw):not(.c):hover{background:var(--bm-survol)}}
+html.mc #reader #penBar .ppop button.on:not(.sw):not(.c){background:var(--mc-acc);color:var(--mc-acc-txt)}
+html.mc #reader #penBar .ppop :is(.sw,.c){border-radius:50%;border:3px solid var(--mc-bord)!important;box-shadow:none}
+html.mc #reader #penBar .ppop .sw.hl{border-radius:12px}
+html.mc #reader #penBar .ppop :is(.sw,.c).on{border-color:var(--mc-txt)!important;box-shadow:0 0 0 3px var(--mc-acc)!important}
+html.mc #reader #penBar .ppop .g i{background:var(--mc-txt)}
+html.mc #reader #penBar .ppop .plarg b{color:var(--mc-txt)}
+html.mc #reader #penBar #popGom #wbToutB{background:var(--mc-carte);border:1px solid var(--mc-bord)}
+
+/* glissières (épaisseur, gomme) : le curseur grossit quand on le saisit */
+html.mc :is(#reader #penBar,#planOv) input[type=range]{-webkit-appearance:none;appearance:none;height:36px;background:transparent;cursor:pointer;accent-color:var(--mc-acc)}
+html.mc :is(#reader #penBar,#planOv) input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--bm-piste)}
+html.mc :is(#reader #penBar,#planOv) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;
+  background:var(--mc-acc);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);transition:transform .28s var(--bm-ressort)}
+html.mc :is(#reader #penBar,#planOv) input[type=range]:active::-webkit-slider-thumb{transform:scale(1.45);box-shadow:0 0 0 8px var(--mc-acc-doux),0 4px 12px rgba(0,0,0,.3)}
+html.mc :is(#reader #penBar,#planOv) input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--bm-piste)}
+html.mc :is(#reader #penBar,#planOv) input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--mc-acc);border:3px solid #fff;transition:transform .28s var(--bm-ressort)}
+html.mc :is(#reader #penBar,#planOv) input[type=range]:active::-moz-range-thumb{transform:scale(1.45)}
+
+/* ================= 6. Visionneuse de plan (déplacé d'outils-mc.css, 29 nov.) =================
+   Structure (index.html) : #plBar.pl-bar[role=toolbar] > .pl-pages#plPages(.pl-btn#plPrev, span.pg#plPageLbl, span.tot#plPageTot, .pl-btn#plNext) · span.sep ·
+   .pl-btn[data-tool=pan|pen|hl|meas|erase] (+ .on = outil actif, .open = bulle ouverte) · .pl-pop#plPop(.pl-sw[data-c]) · .pl-btn#plUndo · .pl-btn#plZo · .pl-btn.pl-zoom#plFit · .pl-btn#plZi · .pl-btn#plFull · .pl-btn#plMoreBtn
+   Menu « … » : .pl-menu#plMenu > button[role=menuitem] (+ small). */
+html.mc #planOv .pl-bar{left:50%;right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:calc(100% - 48px)}
+html.mc #planOv .pl-bar .pl-zoom{min-width:72px;font-variant-numeric:tabular-nums}
+html.mc #planOv .pl-pages{gap:4px}
+html.mc #planOv .pl-pages .pg{box-sizing:border-box;height:52px;min-width:60px;display:inline-flex;align-items:center;justify-content:center;border-radius:26px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);
+  font:700 17px var(--bm-police);font-variant-numeric:tabular-nums}
+html.mc #planOv .pl-pages .tot{color:var(--mc-faible);font-size:15px;margin:0 2px 0 4px}
+/* bulle des couleurs (appui long sur le crayon ou le surligneur) */
+html.mc body #planOv #plPop{padding:10px;gap:10px;border-radius:32px!important}
+html.mc #planOv .pl-pop .pl-sw{width:44px;height:44px;border:3px solid var(--mc-bord)}
+html.mc #planOv .pl-pop .pl-sw.on{border-color:var(--mc-txt);box-shadow:0 0 0 3px var(--mc-acc)}
+/* menu « … » : grandes lignes faciles à toucher */
+html.mc #planOv .pl-menu{right:24px;bottom:calc(104px + env(safe-area-inset-bottom,0px));min-width:320px;padding:8px;gap:2px}
+html.mc #planOv .pl-menu button{min-height:54px;padding:12px 18px;border:0;border-radius:18px;color:var(--mc-txt);font:600 16px var(--bm-police)}
+@media (hover:hover){html.mc #planOv .pl-menu button:hover{background:var(--bm-survol);border:0}}
+html.mc #planOv .pl-menu small{color:var(--mc-doux);font-size:13.5px}
+
+/* ================= 7. Cellulaire et tablette ================= */
+@media (max-width:899px){
+  html.mc :is(#reader #tb>button,#reader #penBar>button,#planOv .pl-bar .pl-btn){height:48px;min-width:48px;padding:0 8px}
+  html.mc #reader #tb #tbPg,html.mc #planOv .pl-pages .pg{height:48px}
+}
+@media (max-width:700px){
+  html.mc body #planOv #plBar{left:8px;right:8px;bottom:8px;translate:none;width:auto;max-width:none;border-radius:30px!important;padding:6px!important}
+  html.mc #planOv .pl-bar .pl-btn,html.mc #planOv .pl-pages .pg{height:46px;min-width:46px}
+  html.mc #planOv .pl-bar{flex-wrap:wrap!important;justify-content:center!important;overflow:visible!important}   /* tous les outils visibles (avant : rangée qui défilait de côté) */
+  html.mc #planOv .pl-bar .sep{display:none}
+  html.mc #planOv .pl-menu{right:8px;bottom:70px;min-width:0;left:8px}
+}
+@media (max-width:640px){
+  html.mc #reader #tb{bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 16px);padding:6px!important;gap:2px!important}
+  html.mc #reader #tb>button{height:46px;min-width:44px;padding:0 6px}
+  html.mc #reader #tb #tbPg{height:46px;width:52px;font-size:16px}
+  html.mc #reader #tb>#tbNext{margin-right:6px}html.mc #reader #tb>#tbMore{margin-left:6px}
+  html.mc #reader #tb>#tbNext::after{right:-5px}html.mc #reader #tb>#tbMore::before{left:-5px}
+  html.mc #reader .reader-bar{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));height:54px;padding:0 6px 0 14px!important;gap:6px}
+  html.mc #reader:not(.auto) .reader-bar{margin:calc(8px + env(safe-area-inset-top,0px)) 8px 0}
+  html.mc #reader .reader-bar button{height:42px!important;min-height:42px!important;padding:0 12px!important;font-size:14px!important}
+  html.mc #reader .reader-bar #readerTdb{font-size:0!important;gap:0;width:42px;padding:0!important;justify-content:center}
+  html.mc #reader .reader-bar #readerTdb svg{width:20px;height:20px}
+  html.mc #reader .reader-bar .rb-logo{height:20px}
+  html.mc #reader.wbon .reader-bar :is(.rb-logo,.mp-tit,.mp-alpha){display:none!important}
+  html.mc #reader.wbon .reader-bar #readerBack::before{font-size:14px!important}
+  html.mc #reader.wbon #penBar{border-radius:28px!important;justify-content:center}
+  html.mc #reader #tbPop{width:calc(100vw - 16px);right:-6px}
+  html.mc #reader #penBar{max-width:calc(100vw - 16px)!important;border-radius:28px!important}
+}
+
+/* voile du passage livre → tableau blanc (barre-mc.js) : par-dessus la scène, sous les barres, jamais dans le livre */
+html.mc .bm-voile{position:absolute;inset:0;z-index:60;background:#111;pointer-events:none}
+
+/* ================= 8. Interface sobre (TNI, iPad) : le lecteur l'enlève déjà pendant qu'il est ouvert (index.html);
+   la visionneuse de plan la garde : on y rend ses glissements à la pastille et au curseur (sinon ils sautent d'un coup) ================= */
+html.mc.sobre #planOv .bm-ind{transition-duration:.42s,.2s!important}
+html.mc.sobre #planOv input[type=range]::-webkit-slider-thumb{transition-duration:.28s!important}
+
+/* ================= 9. Mode allégé du TNI : versions courtes et simples ================= */
+html.mc body.leger :is(.bm-ind){transition:transform .16s ease-out,opacity .12s linear}
+html.mc body.leger #reader :is(#tb,.reader-bar,.barres-handle,.tdb-pill){transition-duration:.18s;transition-timing-function:ease-out;animation-duration:.18s}
+html.mc body.leger :is(#reader #penBar,#planOv) input[type=range]::-webkit-slider-thumb{transition-duration:.12s}

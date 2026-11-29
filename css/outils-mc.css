@@ -108,6 +108,7 @@ html.mc :is(#actOv,#planOv) :is(.act-tuile,.pn-card):nth-child(n+5){animation-de
 
 /* ---------- Version allégée (TNI) ---------- */
 html.mc body.leger :is(#actOv .act-top,#planOv .pl-top){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--mc-barre-pleine)}
+@media (max-width:760px){html.mc :is(#actOv .act-top,#planOv .pl-top){-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--mc-barre-pleine)}}   /* 29 nov. : pas de flou au cellulaire */
 html.mc body.leger :is(#actOv,#planOv) *{animation:none!important}
 html.mc body.leger :is(#actOv .act-tuile,#plEmpty .pn-card):hover{transform:none}
 @media (prefers-reduced-motion:reduce){html.mc :is(#actOv,#planOv) :is(.act-hero,.pn-hero,.mcx-chif,.act-rang,.pn-row,.act-tuile,.pn-card){animation:none}}
@@ -145,39 +146,7 @@ html.mc #planOv:has(#plEmpty[hidden]) .pl-top .mp-tit{flex:none}
 html.mc #planOv .pl-title{flex:1 1 auto;min-width:0;color:var(--mc-txt);font:600 15px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
 html.mc #planOv .pl-title:not(:empty)::before{content:"›";margin:0 10px 0 2px;color:var(--mc-faible);opacity:.6}
 
-/* ===== BARRE D'OUTILS DE LA VISIONNEUSE DE PLAN (bloc regroupé, à brancher plus tard sur la barre commune livres / tableau blanc / visionneuses) =====
-   Structure (index.html) : #plBar.pl-bar[role=toolbar] > .pl-pages#plPages(.pl-btn#plPrev, span.pg#plPageLbl, span.tot#plPageTot, .pl-btn#plNext) · span.sep ·
-   .pl-btn[data-tool=pan|pen|hl|meas|erase] (+ .on = outil actif, .open = bulle ouverte) · .pl-pop#plPop(.pl-sw[data-c]) · .pl-btn#plUndo · .pl-btn#plZo · .pl-btn.pl-zoom#plFit · .pl-btn#plZi · .pl-btn#plFull · .pl-btn#plMoreBtn
-   Menu « … » : .pl-menu#plMenu > button[role=menuitem] (+ small). Pilule 36 px, boutons ronds 52 px, actif = accent. */
-html.mc #planOv .pl-bar{left:50%;right:auto;bottom:calc(16px + env(safe-area-inset-bottom,0px));translate:-50% 0;width:max-content;max-width:calc(100% - 48px);box-sizing:border-box;
-  padding:8px;gap:6px;border:1px solid var(--mc-bord);border-radius:36px;background:var(--mc-barre-pleine);box-shadow:var(--mc-ombre);
-  -webkit-backdrop-filter:none;backdrop-filter:none;font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
-html.mc #planOv .pl-bar .pl-btn{height:52px;min-width:52px;padding:0 10px;border-radius:26px;border:0;background:transparent;color:var(--mc-doux);font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;
-  transition:scale .45s var(--mc-ressort)}
-html.mc #planOv .pl-bar .pl-btn svg{width:23px;height:23px}
-html.mc #planOv .pl-bar .pl-btn:hover{background:var(--mc-carte-fort);color:var(--mc-txt)}
-html.mc #planOv .pl-bar .pl-btn:active{scale:.92;transition:scale .1s}
-html.mc #planOv .pl-bar .pl-btn.on{background:var(--mc-acc);color:var(--mc-acc-txt);box-shadow:0 6px 18px var(--mc-acc-doux)}
-html.mc #planOv .pl-bar .pl-btn.open{box-shadow:0 0 0 2px var(--mc-acc)}
-html.mc #planOv .pl-bar .pl-btn[disabled]{opacity:.3}
-html.mc #planOv .pl-bar .pl-btn:focus-visible{outline:2px solid var(--mc-acc);outline-offset:2px}
-html.mc #planOv .pl-bar .pl-zoom{min-width:72px;font-variant-numeric:tabular-nums}
-html.mc #planOv .pl-bar .sep{width:1px;height:30px;margin:0 4px;background:var(--mc-bord)}
-html.mc #planOv .pl-pages{gap:4px}
-html.mc #planOv .pl-pages .pg{height:52px;min-width:60px;border-radius:26px;background:var(--mc-carte);border:1px solid var(--mc-bord);color:var(--mc-txt);font:700 17px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums}
-html.mc #planOv .pl-pages .tot{color:var(--mc-faible);font-size:15px;margin:0 2px 0 4px}
-
-/* bulle des couleurs (appui long sur le crayon ou le surligneur) */
-html.mc #planOv .pl-pop{padding:10px;gap:10px;border-radius:32px;background:var(--mc-barre-pleine);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre)}
-html.mc #planOv .pl-pop .pl-sw{width:44px;height:44px;border:3px solid var(--mc-bord)}
-html.mc #planOv .pl-pop .pl-sw.on{border-color:var(--mc-txt);box-shadow:0 0 0 3px var(--mc-acc)}
-
-/* menu « … » : carte pleine (sans flou), grandes lignes faciles à toucher */
-html.mc #planOv .pl-menu{right:24px;bottom:calc(100px + env(safe-area-inset-bottom,0px));min-width:320px;padding:8px;gap:2px;border-radius:26px;background:var(--mc-barre-pleine);border:1px solid var(--mc-bord);box-shadow:var(--mc-ombre);
-  -webkit-backdrop-filter:none;backdrop-filter:none;font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
-html.mc #planOv .pl-menu button{min-height:54px;padding:12px 18px;border:0;border-radius:18px;color:var(--mc-txt);font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
-html.mc #planOv .pl-menu button:hover{background:var(--mc-carte-fort);border:0}
-html.mc #planOv .pl-menu small{color:var(--mc-doux);font-size:13.5px}
+/* ===== BARRE D'OUTILS DE LA VISIONNEUSE DE PLAN : déplacée le 29 nov. dans css/barre-mc.css (barre d'outils unique : livres, tableau blanc, plans) ===== */
 
 /* boîtes (échelle, étalonnage), message et chargement */
 html.mc #planOv .pl-dlg{background:rgba(8,13,26,.6)}
@@ -222,11 +191,8 @@ html.mc #modal.sur-act .panel-body .btn:focus-visible{outline:2px solid var(--mc
 
 /* ---------- Visionneuses sur le cellulaire ---------- */
 @media (max-width:700px){
-  html.mc #planOv .pl-bar{left:8px;right:8px;bottom:8px;translate:none;width:auto;max-width:none;border-radius:30px;padding:6px}
-  html.mc #planOv .pl-bar .pl-btn,html.mc #planOv .pl-pages .pg{height:46px;min-width:46px}
   html.mc #planOv:has(#plEmpty[hidden]) .pl-top .mp-tit{display:none}
   html.mc #planOv .pl-title:not(:empty)::before{display:none}
-  html.mc #planOv .pl-menu{right:8px;bottom:70px;min-width:0;left:8px}
   html.mc #modal.sur-act .panel{border-radius:var(--mc-r) var(--mc-r) 0 0}
   html.mc #modal.sur-act .panel-top.with-cover{padding:24px 18px 12px}
   html.mc #modal.sur-act .panel-top h2{font-size:22px}
