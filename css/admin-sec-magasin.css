@@ -1,0 +1,54 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-sec-magasin.css (28 nov.)
+   Panneau d'administration, Magasin → « Catalogue et plan » (js/admin-plus.js, fonction magasin).
+   Réutilise les classes ss- des sous-pages (css/admin-sec-livres.css). Plan à hauteur maîtrisée, étagère de face à côté, « Agrandir » au besoin.
+   Préfixe ssm- (ne pas utiliser .mg-carte : un test en compte exactement 5 dans la vue d'ensemble). Suit body.clair. */
+
+/* plan : en-tête, plan à gauche (hauteur maîtrisée), étagère de face et contenu de la case à droite */
+.acces-box.gestion .ssm-plan{padding:24px 26px;border-radius:var(--ad-r);margin:0}
+.ssm-pt{display:flex;align-items:flex-start;gap:16px;margin-bottom:18px}
+.ssm-pt>div{flex:1;min-width:0}
+.ssm-pt h3{margin:0;font-size:19px;font-weight:700}
+.ssm-pt .sous{margin:5px 0 0;font-size:14.5px;color:var(--ad-doux)}
+.ssm-pg{display:grid;grid-template-columns:minmax(300px,430px) 1fr;gap:22px;align-items:start}
+.ssm-plan .ap-plan-svg{padding:14px;border-radius:22px;background:#fff;border:1px solid var(--ad-bord);box-shadow:inset 0 0 0 1px rgba(0,0,0,.02)}
+body:not(.clair) .ssm-plan .ap-plan-svg{background:#f4efe9}
+.acces-box.gestion .ssm-plan .ap-plan-svg svg{position:static!important;width:auto!important;max-width:100%!important;max-height:min(460px,50vh);margin:0 auto!important;transition:max-height .35s cubic-bezier(.2,.8,.2,1)}
+.ssm-plan .ap-plan-svg [data-l]{cursor:pointer}
+.ssm-plan .ap-face{min-width:0;border-radius:22px;border:1px solid var(--ad-bord);background:var(--ad-fort);padding:18px;box-sizing:border-box}
+.ssm-plan .ap-face .ss-vide{min-height:300px;padding:30px 20px}
+.ssm-plan .ap-face .pm-face{max-width:100%}
+.ssm-plan .ap-face svg{max-width:100%;height:auto}
+.ssm-plan .ap-case:not(:empty){margin-top:14px;padding-top:6px}
+.ssm-plan .ap-case h3,.ssm-plan .ap-case h4{font-size:16px}
+.acces-box.gestion .ssm-plan .ap-ci{padding:12px 6px;gap:16px}
+.ssm-plan .ap-ci b{font-size:15px}
+/* agrandi : plan sur toute la largeur, plus haut; la face passe dessous */
+.ssm-grand .ssm-pg{grid-template-columns:1fr}
+.acces-box.gestion .ssm-grand .ap-plan-svg svg{max-height:min(860px,82vh)}
+.acces-box.gestion .ss-page .ssm-agr{flex:none;min-height:42px;padding:0 18px}
+.acces-box.gestion .ssm-agr svg{width:18px;height:18px;margin:0 6px 0 0}
+
+/* catalogue : barre de titre, recherche, une carte par raccord */
+.acces-box.gestion .ssm-cat{padding:24px 26px;border-radius:var(--ad-r);margin:0}
+.ssm-ct{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.ssm-ct h3{flex:1;margin:0;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
+.ssm-ct h3 span{padding:3px 11px;border-radius:999px;background:var(--ad-acc-doux);color:var(--ad-acc);font-size:14px}
+.ssm-essai{margin:0 0 14px!important;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--ad-rouge) 10%,transparent)}
+.ssm-q{position:relative;margin:0 0 16px}
+.acces-box.gestion .ssm-q>svg{position:absolute;left:18px;top:50%;width:20px;height:20px;transform:translateY(-50%);color:var(--ad-faible);pointer-events:none}
+.acces-box.gestion .ss-page .ssm-q input{min-height:56px;padding-left:50px;font-size:17px;border-radius:999px}
+.ssm-l{display:flex;flex-direction:column;gap:10px}
+.acces-box.gestion .ssm-l .ap-mg-r{padding:12px 14px;border:1px solid var(--ad-bord);border-radius:22px;background:var(--ad-fort);transition:border-color .2s,transform .2s}
+.acces-box.gestion .ssm-l .ap-mg-r:hover{border-color:color-mix(in srgb,var(--ad-acc) 45%,transparent)}
+.acces-box.gestion .ssm-l .ap-mg-r.ouv{border-color:var(--ad-acc);border-bottom-left-radius:8px;border-bottom-right-radius:8px}
+.ssm-l .ap-mg-r .t b{font-size:16px}
+.ssm-l .ap-mg-r .t small{display:block;font-size:13.5px;color:var(--ad-doux);margin-top:3px}
+.ssm-case{flex:none;padding:6px 12px;border-radius:999px;background:var(--ad-acc-doux);color:var(--ad-acc);font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.ssm-case.non{background:var(--ad-fort);color:var(--ad-faible);border:1px dashed var(--ad-bord)}
+.acces-box.gestion .ssm-l .ap-mg-ed{margin:-10px 0 0;padding:20px;gap:14px;border:1px solid var(--ad-acc);border-top:0;border-radius:0 0 22px 22px;background:var(--ad-carte);animation:ssEntre .35s cubic-bezier(.2,.8,.2,1)}
+.acces-box.gestion .ss-page .ssm-l .ap-mg-ed label{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--ad-doux)}
+.ssm-plus{margin:6px 0 0;padding:14px;border-radius:18px;border:1px dashed var(--ad-bord);text-align:center;font-size:14.5px;color:var(--ad-doux)}
+.ssm-l .ss-vide{min-height:220px}
+.ssm-csv{margin:18px 0 0;font-size:13.5px;color:var(--ad-faible)}
+
+@media (max-width:1100px){.ssm-pg{grid-template-columns:1fr}}

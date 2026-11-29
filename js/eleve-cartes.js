@@ -36,6 +36,7 @@ window.ELEVE_CARTES = (function(){
   /* 28 nov. (sécurité) : publier une carte est réservé aux enseignants (compte + clé d'approbation « magJeton|<id> », comme le magasin).
      Pas encore de clé sur cet appareil : elle est créée ici (même façon que js/avis-magasin.js). Avant le SQL (404) : ancienne façon. */
   async function jetonEns(){ const ens = localStorage.getItem("dernierId") || ""; if (!ens) return { ens, j:"" };
+    if (window.mpCleApprob) { try { return { ens, j:(await mpCleApprob(ens)).cle || "" }; } catch(x){} }   /* 28 nov. : même clé que le magasin (js/cle-approb.js), si la page la charge */
     let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""') || ""; } catch(x){} if (j) return { ens, j };
     try { const n = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/[+/=]/g, c => ({ "+":"-", "/":"_", "=":"" }[c]));
       if (await rpc("panier_prof_regler", { p_ens:ens, p_jeton:n, p_sujet:null }) === true) { localStorage.setItem("magJeton|" + ens, JSON.stringify(n)); j = n; } } catch(x){}

@@ -1,0 +1,141 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-sec-comptes.css (28 nov.)
+   Administration → Comptes : vue d'ensemble (js/admin-sec-comptes.js). Suit body.clair; accent #EB6A22. Ordinateur seulement. */
+
+/* la bande de chiffres est reprise dans la vue d'ensemble (anneau + tuiles) */
+.acces-box.gestion .ad-app[data-sec="comptes"] .acces-stats{display:none}
+
+.cp-vue{margin-bottom:8px}
+.cp-grille{display:grid;grid-template-columns:1fr 340px;gap:20px;min-height:460px;margin-bottom:20px}
+.cp-hero{display:grid;grid-template-columns:minmax(290px,40%) 1fr;gap:10px}
+.cp-g{padding:34px 0 30px 38px;display:flex;flex-direction:column;position:relative;z-index:2}
+.cp-lien{white-space:nowrap;background:none!important;border:0!important;color:var(--ad-doux)!important;font-size:15px;font-weight:600;padding:8px 6px!important;cursor:pointer}
+.cp-lien:hover{color:var(--ad-acc)!important}
+
+.cp-puces{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px;max-width:380px}
+.cp-puces span{display:flex;align-items:center;gap:9px;font-size:14.5px;color:var(--ad-doux);background:var(--ad-fort);border:1px solid var(--ad-bord);border-radius:14px;padding:9px 12px}
+.cp-puces i{width:9px;height:9px;border-radius:50%;flex:none}
+.cp-puces b{margin-left:auto;color:var(--ad-txt);font-size:16px;font-variant-numeric:tabular-nums}
+/* constellation */
+.cp-orb{position:relative;width:420px;height:420px;align-self:center;justify-self:center;margin:18px 30px 18px 0}
+.acces-box.gestion svg.cp-lignes{position:absolute;inset:0;width:100%;height:100%;stroke:none;overflow:visible}
+.cp-lignes circle{fill:none;stroke:var(--ad-bord);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.cp-lignes .cp-o1{stroke-dasharray:3 6;stroke:var(--ad-faible);opacity:.45}
+.cp-lignes .cp-o2{stroke:var(--ad-bord)}
+.cp-ray{stroke:var(--ad-acc);stroke-width:1.2;opacity:.28;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:0}
+.cp-ray.dem{stroke-dasharray:.02 .03;opacity:.55}
+.cp-lueur{position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;background:radial-gradient(circle,rgba(235,106,34,.22),transparent 65%);pointer-events:none}
+body.clair .cp-lueur{background:radial-gradient(circle,rgba(235,106,34,.14),transparent 65%)}
+.cp-centre{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:2}
+.cp-centre small{font-size:14px;color:var(--ad-doux);font-weight:600}
+.cp-av{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;letter-spacing:.01em;background:linear-gradient(135deg,var(--c1),var(--c2));box-shadow:0 0 0 5px var(--ad-fond2),0 12px 28px rgba(0,0,0,.35);flex:none}
+body.clair .cp-av{box-shadow:0 0 0 5px #fff,0 10px 24px rgba(70,45,20,.18)}
+.cp-av.gros{width:96px;height:96px;font-size:28px;box-shadow:0 0 0 8px rgba(235,106,34,.14),0 0 0 9px var(--ad-bord),0 18px 40px rgba(235,106,34,.28)}
+.cp-av.moy{width:52px;height:52px;font-size:17px}
+.cp-av.dem{background:var(--ad-fond2);color:var(--ad-acc);border:2px dashed var(--ad-acc)}
+.cp-av.plus{background:var(--ad-fort);color:var(--ad-txt);border:1px solid var(--ad-bord)}
+.cp-n{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:7px;background:none!important;border:0!important;padding:0!important;cursor:pointer;z-index:3;color:inherit}
+.cp-n .cp-av{transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.cp-n:hover .cp-av{transform:scale(1.08)}
+.cp-n small{font-size:13.5px;color:var(--ad-doux);white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.cp-n:hover small{color:var(--ad-txt)}
+.cp-n em{position:absolute;top:0;right:-2px;width:15px;height:15px;border-radius:50%;border:3px solid var(--ad-fond2)}
+body.clair .cp-n em{border-color:#fff}
+.cp-n em.vu{background:var(--ad-vert)}
+.cp-n em.pt{background:var(--ad-acc)}
+
+/* animations (seulement à l'arrivée dans l'onglet; cp-fixe = redessin sans animation) */
+@keyframes cpPop{from{opacity:0;transform:translate(-50%,-50%) scale(.3)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes cpPopC{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes cpRay{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes cpTourne{to{transform:rotate(360deg)}}
+@keyframes cpRespire{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+.cp-orb.ad-anime .cp-centre{animation:cpPopC .7s cubic-bezier(.2,.9,.25,1.15) .1s both}
+.cp-orb.ad-anime .cp-n{animation:cpPop .65s cubic-bezier(.2,.9,.25,1.2) both;animation-delay:calc(.35s + var(--i) * 70ms)}
+.cp-orb.ad-anime .cp-ray:not(.dem){animation:cpRay .7s cubic-bezier(.45,0,.2,1) both;animation-delay:calc(.25s + var(--i) * 70ms)}
+.cp-lignes .cp-o1{transform-origin:50% 50%;transform-box:fill-box;animation:cpTourne 90s linear infinite}
+.cp-lueur{animation:cpRespire 6s ease-in-out infinite}
+.cp-fixe .cp-orb .cp-centre,.cp-fixe .cp-orb .cp-n{animation:none}
+
+/* carte de côté : anneau enseignants / groupes */
+.cp-anneau{position:relative;width:180px;height:180px;margin:auto}
+.acces-box.gestion .cp-anneau svg{width:180px;height:180px;stroke-width:16}
+.cp-anneau #cpArcP{stroke:var(--ad-acc);transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1) .25s}
+.cp-anneau #cpArcG{stroke:var(--ad-vert);transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1) .45s,stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1) .25s}
+.cp-fixe .cp-anneau circle{transition:none!important}
+.cp-anneau .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cp-anneau .val b{font-size:38px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.cp-anneau .val span{font-size:14px;color:var(--ad-doux)}
+.cp-leg{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ad-doux);margin:6px 0 14px}
+.cp-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ad-acc);margin-right:6px}
+.cp-leg .g i{background:var(--ad-vert)}.cp-leg em{font-style:normal;color:var(--ad-txt);font-weight:600}
+.cp-t{cursor:pointer;transition:border-color .2s,transform .2s}
+.cp-t:hover{border-color:var(--ad-acc)!important;transform:translateY(-1px)}
+.cp-t.chaud b{color:var(--ad-acc)}
+
+.cp-cartes{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.cp-carte{display:flex;align-items:center;gap:14px;padding:16px!important;border-radius:24px!important;text-align:left;min-width:0;transition:transform .2s,border-color .2s;color:inherit;cursor:pointer}
+.cp-carte:hover{transform:translateY(-2px);border-color:var(--ad-acc)!important}
+.cp-carte .tx{flex:1;min-width:0}
+.cp-carte b{display:block;font-size:16px;font-weight:600;line-height:1.25}
+.cp-carte .tx>span{display:block;font-size:14px;color:var(--ad-doux);margin-top:3px;line-height:1.3}
+.cp-carte.chaud .tx>span{color:var(--ad-acc)}
+.cp-ic{width:52px;height:52px;border-radius:17px;flex:none;display:grid;place-items:center;background:var(--ad-acc-doux);color:var(--ad-acc)}
+.acces-box.gestion .cp-ic svg{width:24px;height:24px}
+.cp-sep{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:34px 0 16px;padding-top:4px;scroll-margin-top:16px}
+.cp-sep h2{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0}
+.cp-sep span{font-size:15px;color:var(--ad-doux)}
+@keyframes cpFlash{0%,100%{box-shadow:0 0 0 0 rgba(235,106,34,0)}25%{box-shadow:0 0 0 6px rgba(235,106,34,.35)}}
+.cp-flash{animation:cpFlash 1.4s ease 2;border-radius:20px}
+.cp-sep.cp-flash{animation:none}
+
+/* tiroir « Visites et livres » */
+.cp-vl{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.cp-vli{display:grid;grid-template-columns:auto minmax(0,1fr) 150px 54px;align-items:center;gap:14px;padding:12px 14px!important;border-radius:18px!important;background:var(--ad-carte)!important;border:1px solid var(--ad-bord)!important;text-align:left;color:inherit;cursor:pointer;transition:border-color .2s}
+.cp-vli:hover{border-color:var(--ad-acc)!important}
+.cp-vli .cp-av{width:44px;height:44px;font-size:15px;box-shadow:none}
+.cp-vli .tx b{display:block;font-size:15.5px;font-weight:600}
+.cp-vli .vu{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ad-doux);margin-top:2px}
+.cp-vli .vu i{width:8px;height:8px;border-radius:50%;background:var(--ad-faible)}
+.cp-vli .vu.recent i{background:var(--ad-vert)}.cp-vli .vu.moyen i{background:#e0a23a}.cp-vli .vu.vieux i{background:var(--ad-rouge)}
+.cp-tag{font-style:normal;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:8px;background:var(--ad-acc-doux);color:var(--ad-acc);margin-left:4px;vertical-align:2px}
+.cp-tag.g{background:rgba(34,163,90,.16);color:var(--ad-vert)}
+.cp-bar{height:10px;border-radius:6px;background:var(--ad-fort);overflow:hidden}
+.cp-bar i{display:block;height:100%;width:var(--w);border-radius:6px;background:linear-gradient(90deg,#c4541a,var(--ad-acc))}
+@keyframes cpBarre{from{width:0}to{width:var(--w)}}
+.cp-vl.ad-anime .cp-bar i{animation:cpBarre .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.2s + var(--i) * 60ms)}
+.cp-nb{font-size:13.5px;color:var(--ad-doux);text-align:right;font-variant-numeric:tabular-nums}
+.cp-nb b{font-size:17px;color:var(--ad-txt)}
+
+/* Voir comme un collègue : cartes */
+.cp-voir{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:16px}
+.cp-vc{display:flex;align-items:center;gap:16px;padding:18px 18px 18px 20px;border-radius:24px!important}
+.cp-vc .tx{flex:1;min-width:0}
+.cp-vc .tx b{display:block;font-size:17px;font-weight:600}
+.cp-vc .tx>span{display:block;font-size:14px;color:var(--ad-doux);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp-vc .pr{display:flex!important;gap:6px;margin-top:8px!important}
+.cp-vc .pr em{font-style:normal;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--ad-fort);border:1px solid var(--ad-bord);color:var(--ad-doux)}
+.cp-vc .pr em.v{opacity:.7}
+.cp-vc .cp-av{box-shadow:none}
+.cp-vn{text-align:center;min-width:70px}
+.cp-vn b{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.cp-vn span{font-size:12.5px;color:var(--ad-faible)}
+.cp-vb{height:44px;padding:0 18px 0 14px!important;border-radius:22px!important;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600!important;background:var(--ad-fort)!important;border:1px solid var(--ad-bord)!important;color:var(--ad-txt)!important;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.cp-vb:hover{background:var(--ad-acc)!important;border-color:var(--ad-acc)!important;color:var(--ad-acc-txt)!important}
+.cp-vb svg{color:var(--ad-acc)}.cp-vb:hover svg{color:inherit}
+
+@media (max-width:1300px){.cp-orb{width:370px;height:370px}.cp-cartes{grid-template-columns:repeat(3,1fr)}.cp-grille{grid-template-columns:1fr 300px}.cp-hero{grid-template-columns:minmax(260px,42%) 1fr}}
+@media (max-height:820px){.cp-grille{min-height:400px}.cp-g{padding:26px 0 24px 30px}.cp-orb{width:360px;height:360px}.cp-anneau{transform:scale(.88)}}
+
+/* détail « Tous les comptes » : une fiche par ligne (plus de fiche coupée à droite), outils sur une ligne */
+.acces-box.gestion [data-pane=profs] .acces-outils{flex-wrap:nowrap;gap:10px;margin:6px 0 4px}
+.acces-box.gestion [data-pane=profs] .acces-outils #gQ,.acces-box.gestion [data-pane=profs] .acces-outils select{height:46px;border-radius:16px!important;background:var(--ad-carte)!important;border:1px solid var(--ad-bord)!important;color:var(--ad-txt)!important;padding:0 16px!important;font-size:15px}
+.acces-box.gestion [data-pane=profs] .acces-outils select{width:250px!important;flex:none}
+.acces-box.gestion [data-pane=profs] .acces-puces{flex-basis:auto;flex:none;flex-wrap:nowrap}
+.acces-box.gestion [data-pane=profs] .acces-puces .abtn{height:40px;padding:0 15px;font-size:14px}
+.acces-box.gestion [data-pane=profs] .acces-fiches{display:block}
+.acces-box.gestion [data-pane=profs] .acces-fiches>.acces-fiche{margin:0 0 10px}
+.acces-box.gestion [data-pane=profs] .acces-fiche.f2 .pg{white-space:nowrap}
+.acces-box.gestion [data-pane=profs] .acces-fiche.f2 .qui{flex:1}
+.acces-box.gestion [data-pane=profs] .acces-fiche.f2 .qui small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acces-box.gestion :is([data-pane=profs],[data-pane=hist])>.acces-sec{background:var(--ad-carte);border:1px solid var(--ad-bord)!important;border-radius:24px;padding:22px 26px!important;margin-top:16px;box-shadow:var(--ad-ombre)}
+.acces-box.gestion :is([data-pane=profs],[data-pane=hist])>.acces-sec h3{font-size:18px;margin-top:0}

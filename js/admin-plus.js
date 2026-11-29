@@ -32,7 +32,7 @@ window.ADMIN_PLUS = (function(){
   async function lancer(f){
     const j = A().jeton && A().jeton(); if (!j) throw new Error("Cet appareil n'a pas la clé GitHub.");
     const r = await fetch(GH + "/actions/workflows/" + f + "/dispatches", { method:"POST", headers:{ Authorization:"Bearer " + j, Accept:"application/vnd.github+json", "Content-Type":"application/json" }, body:JSON.stringify({ ref:"main" }) });
-    if (r.status === 403 || r.status === 404) throw new Error("La clé GitHub de cet appareil n'a pas la permission « Actions » : utilise « Voir sur GitHub » puis « Run workflow ».");
+    if (r.status === 403 || r.status === 404) throw new Error("La clé GitHub de cet appareil n'a pas la permission « Actions » : lance-la sur GitHub (lien dans « Dernières exécutions »).");
     if (!r.ok) throw new Error("GitHub a répondu " + r.status);
   }
 
@@ -207,8 +207,16 @@ window.ADMIN_PLUS = (function(){
     const W = await etatWorkflows(true), zw = z.querySelector("#apWf");
     zw.innerHTML = WF.map(w => { const r = W[w.f], [e, t] = etatTxt(r);
       return '<div class="ap-wf"><div><b>' + esc(w.nom) + '</b><small>' + esc(w.quand) + '</small><p class="sous">' + esc(w.txt) + '</p></div><div class="ap-wf-d">' + ligne(e, "Dernière fois", esc(t))
-        + '<div class="ap-btns"><a class="abtn" target="_blank" rel="noopener" href="https://github.com/' + DEPOT + '/actions/workflows/' + w.f + '">Voir sur GitHub</a>'
+        + '<div class="ap-btns"><button type="button" class="abtn" data-runs="' + w.f + '">Dernières exécutions</button>'
         + (w.f === "test-pages.yml" ? "" : '<button class="abtn" data-lance="' + w.f + '">Lancer maintenant</button>') + '</div></div></div>'; }).join("");
+    /* 28 nov. (Jeremy : « on ne quitte jamais le panneau ») : les exécutions GitHub se lisent dans un tiroir (GitHub refuse d'être affiché dans un cadre) */
+    zw.querySelectorAll("[data-runs]").forEach(b => b.onclick = () => { const w = WF.find(x => x.f === b.dataset.runs), lien = "https://github.com/" + DEPOT + "/actions/workflows/" + w.f;
+      tiroirOuvrir(w.nom, async el => { el.innerHTML = '<p class="sous">' + esc(w.txt) + '</p><div id="apRuns"><p class="sous">Chargement…</p></div><div class="ap-btns" style="margin-top:12px"><button type="button" class="abtn" id="apRunsCp">Copier le lien GitHub</button></div>';
+        el.querySelector("#apRunsCp").onclick = e => { try { navigator.clipboard.writeText(lien); e.target.textContent = "Lien copié"; } catch(x){} };
+        try { const j = await delai(fetch(GH + "/actions/workflows/" + w.f + "/runs?per_page=10", { cache:"no-store" }).then(r => r.json())), L = j.workflow_runs || [];
+          el.querySelector("#apRuns").innerHTML = L.length ? L.map(r => { const fini = r.status === "completed", d = fini && r.run_started_at ? Math.round((new Date(r.updated_at) - new Date(r.run_started_at)) / 1000) : 0;
+            return ligne(fini ? r.conclusion === "success" : null, dateH(r.created_at), (fini ? (r.conclusion === "success" ? "réussi" : r.conclusion === "cancelled" ? "annulé" : "échec") : "en cours") + (d ? " · " + (d >= 60 ? Math.round(d / 60) + " min" : d + " s") : "") + " · " + ({ push:"publication", schedule:"horaire", workflow_dispatch:"lancé à la main" }[r.event] || esc(r.event))); }).join("") : '<p class="sous">Aucune exécution.</p>'; }
+        catch(e){ el.querySelector("#apRuns").innerHTML = '<p class="sous">GitHub ne répond pas.</p>'; } }); });
     zw.querySelectorAll("[data-lance]").forEach(b => b.onclick = async () => { const er = z.querySelector("#apWfErr"); er.hidden = true; b.disabled = true; b.textContent = "Lancé…";
       try { await lancer(b.dataset.lance); setTimeout(() => auto(z), 15000); } catch(e){ er.textContent = e.message; er.hidden = false; b.disabled = false; b.textContent = "Lancer maintenant"; } });
     try { const j = await delai(fetch(GH + "/actions/artifacts?per_page=20", { cache:"no-store" }).then(r => r.json()));
@@ -373,17 +381,38 @@ window.ADMIN_PLUS = (function(){
     const x = c.querySelector("#stCsv"); if (x) x.onclick = () => { const csv = "Raccord;N° d'article;Quantité;Commandes\n" + L.map(r => [r.nom, r.n, r.q, r.fois].map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(";")).join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type:"text/csv" })); a.download = "raccords-sortis-" + P[ST_P][1] + (ST_G ? "-" + ST_G : "") + ".csv"; a.click(); };
   }
+  /* 28 nov. (Jeremy : « on ne devrait JAMAIS quitter le panneau ») : l'outil s'ouvre dans un cadre posé sur la scène du panneau;
+     le rail d'icônes et la barre du haut restent visibles (toucher une section ou un onglet ferme le cadre). Ailleurs qu'au panneau : plein écran. */
   function ouvrirIci(z, url, titre, retour, nomRetour){
-    const vieux = document.querySelector(".ap-plein"); if (vieux) vieux.remove();
-    const o = document.createElement("div"); o.className = "ap-plein";
-    o.innerHTML = '<div class="ap-plein-t"><button class="abtn" id="apRet">‹ Retour à l\'administration</button><b>' + esc(titre) + '</b></div><iframe title="' + esc(titre) + '" src="' + esc(url) + '"></iframe>';
-    document.body.appendChild(o); const avant = document.documentElement.style.overflow; document.documentElement.style.overflow = "hidden";
-    const fermer = () => { o.remove(); document.documentElement.style.overflow = avant; removeEventListener("keydown", esc2); if (retour) retour(z); };
-    const esc2 = e => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) fermer(); }; addEventListener("keydown", esc2);
-    o.querySelector("#apRet").onclick = fermer;
+    const vieux = document.querySelector(".ap-plein"); if (vieux && vieux.__fermer) vieux.__fermer(true); else if (vieux) vieux.remove();
+    const ov = document.getElementById("accesOv"), sc0 = document.querySelector("#accesBox .ad-scene");
+    const o = document.createElement("div"); o.className = "ap-plein" + (sc0 ? " ap-ici" : "");
+    o.innerHTML = '<div class="ap-plein-t"><button type="button" class="abtn" id="apRet">‹ Retour' + (nomRetour ? ' à ' + esc(nomRetour) : '') + '</button><b>' + esc(titre) + '</b></div><iframe title="' + esc(titre) + '" src="' + esc(url) + '"></iframe>';
+    const place = () => { const s = document.querySelector("#accesBox .ad-scene"); if (!s){ if (o.classList.contains("ap-ici")) fermer(true); return; } const r = s.getBoundingClientRect();
+      Object.assign(o.style, { left:(r.left + 6) + "px", top:(r.top + 14) + "px", width:Math.max(0, r.width - 12) + "px", height:Math.max(0, r.height - 20) + "px" }); };
+    const avant = document.documentElement.style.overflow;
+    if (sc0){ ov.appendChild(o); place(); setTimeout(place, 260); setTimeout(place, 700); }
+    else { document.body.appendChild(o); document.documentElement.style.overflow = "hidden"; }
+    const esc2 = e => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) fermer(); };
+    /* rail, onglets, fermeture du panneau : le cadre part sans rien redessiner */
+    const ailleurs = e => { if (e.target.closest && e.target.closest(".ad-nav [data-sec], .ad-onglets [data-ong], #adFerme, #gNon, #adPrim")) fermer(true); };
+    function fermer(seul){ o.remove(); if (!sc0) document.documentElement.style.overflow = avant; removeEventListener("keydown", esc2); removeEventListener("resize", place); document.removeEventListener("click", ailleurs, true); if (retour && !seul && z && z.isConnected) retour(z); }
+    o.__fermer = fermer;
+    addEventListener("keydown", esc2); addEventListener("resize", place); document.addEventListener("click", ailleurs, true);
+    o.querySelector("#apRet").onclick = () => fermer();
     const f = o.querySelector("iframe");
-    f.onload = () => { let d; try { d = f.contentDocument; } catch(e){ return; } if (!d) return;
+    f.onload = () => { let d; try { d = f.contentDocument; } catch(e){ return; } if (!d || !d.head) return;
       const st = d.createElement("style"); st.textContent = ".mp-tete,.mp-pied,footer.mp-pied{display:none!important}"; d.head.appendChild(st); };
+  }
+  /* Tiroir de détail générique (à droite, dans le panneau) */
+  function tiroirOuvrir(titre, remplir, large){
+    const B = document.getElementById("accesBox"); B.querySelectorAll(".ad-voile,.ad-tiroir").forEach(e => e.remove());
+    B.insertAdjacentHTML("beforeend", '<div class="ad-voile"></div><aside class="ad-tiroir' + (large ? ' large' : '') + '" role="dialog" aria-label="' + esc(titre) + '"><div class="ad-th"><h2>' + esc(titre) + '</h2><button type="button" class="ad-tf" aria-label="Fermer">' + SVG('<path d="M6 6l12 12M18 6 6 18"/>') + '</button></div><div class="ad-tl"></div></aside>');
+    const v = B.querySelector(".ad-voile"), t = B.querySelector(".ad-tiroir"), fermerT = () => { v.classList.remove("on"); t.classList.remove("on"); setTimeout(() => { v.remove(); t.remove(); }, 450); };
+    v.onclick = fermerT; t.querySelector(".ad-tf").onclick = fermerT;
+    remplir(t.querySelector(".ad-tl"), fermerT);
+    requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.add("on"); t.classList.add("on"); }));
+    return fermerT;
   }
 
 
@@ -413,6 +442,7 @@ window.ADMIN_PLUS = (function(){
       a.r = L1[0] || ""; if (L1.length > 1) a.r2 = L1.slice(1); else delete a.r2; mgEtat(); mgCase(z, c); }; }
   /* 26 nov. (Jeremy : « je veux toucher et pouvoir administrer la case ») : retirer / ajouter un raccord dans la case touchée, puis Publier le catalogue */
   /* 26 nov. (Jeremy) : 5 raccords par défaut, 60 quand on cherche */
+  let MG_GRAND = false;   /* 28 nov. : plan agrandi (Catalogue et plan) */
   const MG_LIM = () => MG_Q.trim() ? 60 : 5;
   let mgEtat = () => {};
   function mgSituer(z, a){ const P = window.PlanMagasin; if (!P || !a) return; P.cases = (MG.plan || {}).parties || {}; P.tailles = (MG.plan || {}).tailles || {}; P.maxCases = mgMax();
@@ -426,43 +456,95 @@ window.ADMIN_PLUS = (function(){
   const mgNorm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   /* 26 nov. (Jeremy : « j'aimerais voir les photos ») : même photo que l'élève */
   const mgPhoto = a => !a || a.img === "-" ? "" : (a.img || (MG.photos || {})[String(a.type || "").toLowerCase() + "|" + (a.mat || "")] || "");
-  async function magasin(z){
-    if (!MG) { try { await chargerMg(); } catch(e){ z.innerHTML = '<p class="acces-err">Catalogue illisible.</p>'; return; } }
-    const base = location.origin + location.pathname.replace(/[^/]*$/, ""), lienE = base + "magasin.html", lienM = base + "magasin.html?mode=magasin";
-    const qr = u => { if (!window.QRLib) return ""; const M = QRLib.matrice(u), k = M.length; return '<svg viewBox="0 0 ' + (k + 8) + ' ' + (k + 8) + '" width="150" height="150"><rect width="' + (k + 8) + '" height="' + (k + 8) + '" fill="#fff"/>' + M.map((r, y) => r.map((v, x) => v ? '<rect x="' + (x + 4) + '" y="' + (y + 4) + '" width="1.02" height="1.02"/>' : "").join("")).join("") + '</svg>'; };
-    const mots = MG_Q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(Boolean);
-    const R = MG.raccords.map((a, i) => [a, i]).filter(([a]) => mots.every(m => (a.nom + " " + a.n + " " + a.mat + " " + a.type + " " + a.d).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(m)));
-    z.innerHTML = '<div class="ap-tete"><h3>Magasin de raccords</h3><p class="sous">L\'élève scanne sa carte, remplit son panier, son enseignant l\'approuve sur son cellulaire, le magasinier le prépare.</p></div>'
-      + '<div class="as-grille ap-g3">'
-      + '<div class="as-carte"><h3 class="ap-ico"><img src="img/carte-192.png" alt="">Carte de l\'élève</h3><p class="sous">L\'élève entre son code à 5 chiffres, garde sa carte sur son écran d\'accueil et y trouve le magasin (et sa facture en DEP 2). À ouvrir sur son cellulaire, ou ce code QR affiché à l\'atelier.</p><div class="ap-qr">' + qr(base + "carte.html") + '</div><div class="ap-btns"><a class="abtn" href="carte.html" target="_blank" rel="noopener">Ouvrir</a><button class="abtn" data-copie="' + esc(base + "carte.html") + '">Copier le lien</button></div></div>'
-      + '<div class="as-carte"><h3>iPad des élèves (coffres)</h3><p class="sous">iPad partagé par l\'équipe : l\'élève scanne sa carte et fait son panier; l\'écran se vide après 2 minutes sans toucher. Sur l\'iPad : ouvre ce lien, puis Partager → « Sur l\'écran d\'accueil ».</p><div class="ap-qr">' + qr(base + "magasin.html?poste=1") + '</div><div class="ap-btns"><a class="abtn" href="magasin.html?poste=1" target="_blank" rel="noopener">Ouvrir</a><button class="abtn" data-copie="' + esc(base + "magasin.html?poste=1") + '">Copier le lien</button></div></div>'
-      + '<div class="as-carte"><h3 class="ap-ico"><img src="img/magasin-comptoir-192.png" alt="">Comptoir du magasinier</h3><p class="sous">Sur l\'iPad du magasinier, ouvert toute la journée (Partager → « Sur l\'écran d\'accueil », puis « Recevoir les avis »). Le lecteur de codes-barres lit la carte de l\'élève.</p><div class="ap-btns"><a class="abtn prim" href="magasin.html?mode=magasin" target="_blank" rel="noopener">Ouvrir le comptoir</a><button class="abtn" data-copie="' + esc(lienM) + '">Copier le lien</button></div></div>'
-      + '<div class="as-carte"><h3 class="ap-ico"><img src="img/magasin-prof-192.png" alt="">Approbation et dossiers</h3><button class="as-lien" data-ici="magasin.html?mode=prof" data-t="Commandes à approuver">Commandes à approuver<small>Approuver, refuser, avis sur ton cellulaire</small></button><button class="as-lien" data-ici="outils-atelier.html" data-t="Dossiers des élèves">Dossiers des élèves<small>Touche un élève : formations, coffre, commandes</small></button><button class="as-lien" data-ici="passeport.html" data-t="Collants pour la carte étudiante">Collants pour la carte étudiante<small>Choisis le groupe, puis « Codes des élèves »</small></button></div>'
+  /* ---------- Magasin : vue d'ensemble, Comptoir, Approbation (28 nov., Jeremy : « l'onglet Magasin n'est pas beau ») ----------
+     Vue d'ensemble = 1 grand chiffre, paniers par jour (barres animées), anneau des paniers remis, cartes qui ouvrent leur détail dans le panneau. */
+  const MG_SUPA = (f, a) => fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a || {}), cache:"no-store" }).then(r => { if (!r.ok) throw new Error("Supabase ne répond pas"); return r.json(); });
+  const mgCleP = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\""); } catch(e){} return "prof:" + id + ":" + j; };
+  const MGI = {   /* icônes au trait, même dessin que le rail */
+    cpt:'<rect x="3" y="10" width="18" height="10" rx="2"/><path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M8 15h3"/><circle cx="16" cy="15" r="1.3"/>',
+    plan:'<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+    cat:'<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+    cmd:'<path d="M3 4h2.2l2.3 11h10.3L20 7.5H6.3"/><circle cx="9.5" cy="19.3" r="1.4"/><circle cx="16.5" cy="19.3" r="1.4"/><path d="M13 8.5v4M11 10.5h4"/>',
+    sort:'<path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/>',
+    app:'<path d="M9 11.5l2.2 2.2L16 9"/><rect x="4" y="4" width="16" height="16" rx="4"/>',
+    carte:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h4"/>',
+    ipad:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/>',
+    dos:'<path d="M4 6.5a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>' };
+  const mgIco = k => '<span class="mg-ic">' + SVG(MGI[k]) + '</span>';
+  const mgQr = (u, t) => { if (!window.QRLib) return ""; const M = QRLib.matrice(u), k = M.length;
+    return '<svg class="mg-qr" viewBox="0 0 ' + (k + 8) + ' ' + (k + 8) + '" role="img" aria-label="' + esc(t || "Code QR") + '"><rect width="' + (k + 8) + '" height="' + (k + 8) + '" fill="#fff"/><g fill="#000">' + M.map((r, y) => r.map((v, x) => v ? '<rect x="' + (x + 4) + '" y="' + (y + 4) + '" width="1.02" height="1.02"/>' : "").join("")).join("") + '</g></svg>'; };
+  const mgBase = () => location.origin + location.pathname.replace(/[^/]*$/, "");
+  function mgBarres(D){   /* paniers par jour : barres arrondies qui montent, aujourd'hui en orange */
+    const W = 520, H = 230, max = Math.max(1, ...D.map(d => d.v)), pas = W / D.length, lb = Math.min(34, pas * .62);
+    return '<svg viewBox="0 0 ' + W + ' ' + (H + 26) + '" class="mg-bars" role="img" aria-label="Paniers par jour"><line x1="0" x2="' + W + '" y1="' + (H * .5) + '" y2="' + (H * .5) + '" class="ad-gl"/><line x1="0" x2="' + W + '" y1="1" y2="1" class="ad-gl"/>'
+      + D.map((d, i) => { const x = i * pas + (pas - lb) / 2, h = Math.max(lb, (H - 6) * d.v / max), y = H - h;
+        return '<g><title>' + esc(d.tip) + '</title><rect class="mg-fond" x="' + x + '" y="0" width="' + lb + '" height="' + H + '" rx="' + (lb / 2) + '"/>'
+          + '<rect class="mg-b' + (d.auj ? ' auj' : '') + '" style="--i:' + i + '" x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" rx="' + (lb / 2) + '"/>'
+          + '<text x="' + (x + lb / 2) + '" y="' + (H + 20) + '" text-anchor="middle" class="mg-t">' + esc(d.l) + '</text></g>'; }).join("") + '</svg>'; }
+  async function mgVue(z){
+    if (!MG) { try { await chargerMg(); } catch(e){} }
+    const anime = true, aller = k => A().aller(k), nCat = MG ? MG.raccords.length : 0;
+    const carte = (go, ic, t, s, id) => '<button type="button" class="ad-carte mg-carte ap-c" data-mgo="' + go + '"' + (id ? ' id="' + id + '"' : '') + '>' + mgIco(ic) + '<span class="tx"><b>' + t + '</b><span>' + s + '</span></span></button>';
+    z.innerHTML = '<div class="mg-vue">'
+      + (mgChange() ? '<div class="mg-avis"><i></i>Le catalogue a des changements pas encore publiés.<button type="button" class="abtn" data-mgo="mgcat">Voir le catalogue</button></div>' : '')
+      + '<div class="mg-grille"><div class="ad-carte mg-hero ap-c" style="--i:1"><div class="mg-g"><div class="ad-surt">30 derniers jours</div><div class="ad-gros"><b id="mgN">…</b><small id="mgNs">paniers en cours</small></div>'
+      + '<p class="ad-phrase" id="mgPh">Chargement des paniers…</p><div class="ad-actions"><button type="button" class="ad-prim" data-mgo="mgapp">Approuver' + SVG(FLE) + '</button></div></div>'
+      + '<div class="mg-d"><div class="ad-gt">Paniers par jour <span>2 dernières semaines</span></div><div class="mg-gz" id="mgBars"></div></div></div>'
+      + '<div class="ad-carte ad-cote ap-c" style="--i:2"><h3>Paniers des 30 jours</h3><div class="ad-ss">Remis au comptoir et refusés</div>'
+      + '<div class="mg-anneau"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="78" fill="none" class="ad-jfond" stroke-width="16"/><circle id="mgArcR" cx="100" cy="100" r="78" fill="none" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/><circle id="mgArc" cx="100" cy="100" r="78" fill="none" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/></svg><div class="val"><b id="mgPct">…</b><span>remis</span></div></div>'
+      + '<div class="mg-leg"><span><i></i><em id="mgLr">…</em> remis</span><span class="r"><i></i><em id="mgLf">…</em> refusés</span></div>'
+      + '<div class="ad-trois"><div><b id="mgT1">…</b><span>en cours</span></div><div><b id="mgT2">…</b><span>à racheter</span></div><div><b>' + nCat + '</b><span>raccords</span></div></div></div></div>'
+      + '<div class="mg-cartes">'
+      + carte("mgcpt", "cpt", "Comptoir", "NIP, iPad, carte de l'élève")
+      + carte("plan", "plan", "Plan du magasin", "Étagères et cases")
+      + carte("cat", "cat", "Catalogue", nCat + " raccord" + (nCat > 1 ? "s" : "") + (mgChange() ? " · à publier" : ""))
+      + carte("cmd", "cmd", "Pièces à commander", "Chargement…", "mgCmd")
+      + carte("sort", "sort", "Raccords sortis", "Chargement…", "mgSort")
+      + '</div></div>';
+    z.querySelectorAll(".mg-cartes .ap-c").forEach((v, i) => v.style.setProperty("--i", 3 + i));
+    const ouvrirDet = go => {
+      if (go === "plan" || go === "cat"){ aller("mgcat"); const id = go === "plan" ? "mgPlan" : "mgQ"; let n = 0; const t = setInterval(() => { const e = document.getElementById(id); if (e || ++n > 30){ clearInterval(t); if (e) e.scrollIntoView({ block:"start", behavior:"smooth" }); } }, 100); return; }
+      if (go === "cmd") return tiroirOuvrir("Pièces à commander", el => { el.innerHTML = '<div class="as-carte" id="mgAc"><p class="sous">Chargement…</p></div>'; aCommanderMg(el.querySelector("#mgAc")); }, true);
+      if (go === "sort") return tiroirOuvrir("Raccords sortis", el => { el.innerHTML = '<div class="as-carte" id="mgSt"><p class="sous">Chargement…</p></div>'; statsMg(el.querySelector("#mgSt")); }, true);
+      aller(go); };
+    z.querySelectorAll("[data-mgo]").forEach(b => b.onclick = () => ouvrirDet(b.dataset.mgo));
+    const jour = d => d.toLocaleDateString("en-CA"), depuis = jour(new Date(Date.now() - 29 * 864e5));
+    const pose = (id, t) => { const e = z.querySelector("#" + id); if (e) e.textContent = t; };
+    memo("mgAch", 60000, () => MG_SUPA("panier_achalandage", { p_depuis:depuis, p_groupe:null })).then(Ach => { if (!z.isConnected) return;
+      const env = +Ach.envoyes || 0, rem = +Ach.remis || 0, ref = +Ach.refuses || 0, cours = Math.max(0, env - rem - ref);
+      const b = z.querySelector("#mgN"); if (window.mpPremium) mpPremium.rouler(b, cours, { de:0 }); else b.textContent = cours;
+      pose("mgNs", cours > 1 ? "paniers en cours" : "panier en cours"); pose("mgT1", cours); pose("mgLr", rem); pose("mgLf", ref);
+      pose("mgPh", env ? env + " panier" + (env > 1 ? "s" : "") + " envoyé" + (env > 1 ? "s" : "") + " en 30 jours : " + rem + " remis au comptoir, " + ref + " refusé" + (ref > 1 ? "s" : "") + ". En cours = envoyés, pas encore remis ni refusés." : "Aucun panier envoyé dans les 30 derniers jours.");
+      const pct = env ? Math.round(rem / env * 100) : 0, pr = env ? Math.round(ref / env * 100) : 0;
+      if (window.mpPremium) mpPremium.rouler(z.querySelector("#mgPct"), pct, { de:0, apres:" %" }); else pose("mgPct", pct + " %");
+      requestAnimationFrame(() => requestAnimationFrame(() => { const a = z.querySelector("#mgArc"), r = z.querySelector("#mgArcR"); if (!a) return;
+        a.setAttribute("stroke-dasharray", pct + " 100"); r.setAttribute("stroke-dasharray", pr + " 100"); r.setAttribute("stroke-dashoffset", -pct); }));
+      /* 10 derniers jours de classe */
+      const m = new Map((Ach.jours || []).map(x => [x.j, +x.n])), D = [], J = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
+      for (let d = new Date(), k = 0; D.length < 10 && k < 30; k++, d = new Date(+d - 864e5)) { if (d.getDay() % 6 === 0) continue; const c = jour(d), v = m.get(c) || 0;
+        D.unshift({ l:k === 0 ? "auj." : J[d.getDay()], v, auj:!D.length, tip:J[d.getDay()] + ". " + d.getDate() + "/" + (d.getMonth() + 1) + " : " + v + " panier" + (v > 1 ? "s" : "") }); }
+      const zb = z.querySelector("#mgBars"); zb.innerHTML = D.some(x => x.v) ? mgBarres(D) : '<p class="ad-phrase">Les paniers des élèves apparaîtront ici.</p>'; zb.classList.add("ad-anime");
+      const s = z.querySelector("#mgSort span span"); if (s) s.textContent = rem + " panier" + (rem > 1 ? "s" : "") + " remis en 30 jours"; })
+      .catch(() => { if (!z.isConnected) return; pose("mgN", "?"); pose("mgPh", "Les paniers ne sont pas disponibles pour l'instant (Supabase ne répond pas)."); pose("mgPct", "?");
+        const zb = z.querySelector("#mgBars"); if (zb) zb.innerHTML = '<p class="ad-phrase">Statistiques non disponibles pour l\'instant.</p>'; const s = z.querySelector("#mgSort span span"); if (s) s.textContent = "Par période et par groupe"; });
+    memo("mgCmd", 60000, () => MG_SUPA("magasin_acommander_liste_c", { p_cle:mgCleP() }).catch(() => MG_SUPA("magasin_acommander_liste"))).then(L => { if (!z.isConnected) return;
+      const n = (L || []).filter(x => !x.fait).length; pose("mgT2", n); const s = z.querySelector("#mgCmd span span"); if (s) s.textContent = n ? n + " pièce" + (n > 1 ? "s" : "") + " en attente" : "Rien à commander";
+      z.querySelector("#mgCmd").classList.toggle("chaud", n > 0); })
+      .catch(() => { pose("mgT2", "?"); const s = z.querySelector("#mgCmd span span"); if (s) s.textContent = "Liste du magasinier"; });
+  }
+  /* Comptoir : NIP, écran du magasinier, iPad des élèves, carte de l'élève (tout s'ouvre dans le panneau) */
+  function mgComptoir(z){
+    const base = mgBase(), lien = (u, t, prim) => '<button type="button" class="abtn' + (prim ? ' prim' : '') + '" data-ici="' + esc(u) + '" data-t="' + esc(t) + '">Ouvrir ici</button><button type="button" class="abtn" data-copie="' + esc(base + u) + '">Copier le lien</button>';
+    z.innerHTML = '<div class="as-grille ap-g3">'
+      + '<div class="as-carte mg-c"><h3 class="mg-h">' + mgIco("cpt") + 'Comptoir du magasinier</h3><p class="sous">Sur l\'iPad du magasinier, ouvert toute la journée (Partager → « Sur l\'écran d\'accueil », puis « Recevoir les avis »). Le lecteur de codes-barres lit la carte de l\'élève.</p><div class="mg-qrb">' + mgQr(base + "magasin.html?mode=magasin", "Code QR du comptoir") + '</div><div class="ap-btns">' + lien("magasin.html?mode=magasin", "Comptoir du magasinier", true) + '</div></div>'
+      + '<div class="as-carte mg-c"><h3 class="mg-h">' + mgIco("ipad") + 'iPad des élèves (coffres)</h3><p class="sous">iPad partagé par l\'équipe : l\'élève scanne sa carte et fait son panier; l\'écran se vide après 2 minutes sans toucher. Sur l\'iPad : ouvre ce lien, puis Partager → « Sur l\'écran d\'accueil ».</p><div class="mg-qrb">' + mgQr(base + "magasin.html?poste=1", "Code QR de l'iPad des élèves") + '</div><div class="ap-btns">' + lien("magasin.html?poste=1", "iPad des élèves") + '</div></div>'
+      + '<div class="as-carte mg-c"><h3 class="mg-h">' + mgIco("carte") + 'Carte de l\'élève</h3><p class="sous">L\'élève entre son code à 5 chiffres, garde sa carte sur son écran d\'accueil et y trouve le magasin (et sa facture en DEP 2). À ouvrir sur son cellulaire, ou ce code QR affiché à l\'atelier.</p><div class="mg-qrb">' + mgQr(base + "carte.html", "Code QR de la carte de l'élève") + '</div><div class="ap-btns">' + lien("carte.html", "Carte de l'élève") + '</div></div>'
       + '</div>'
       + '<div class="as-carte" id="mgNip"><h3>Compte du magasinier (NIP du comptoir)</h3><p class="sous">Le comptoir demande ce NIP une fois par appareil. Change-le si quelqu\'un d\'autre l\'a vu : les appareils devront l\'entrer de nouveau.</p><div class="acces-per"><input id="nipV" class="cache-code" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Nouveau NIP (8 caractères ou plus)" style="width:260px;-webkit-text-security:disc"><button class="abtn prim" id="nipOk">Définir</button></div><p class="sous" id="nipM"></p></div>'
-      /* 26 nov. (Jeremy : « je veux voir la même chose que le magasinier; je clique sur la case et je vois ce qu'elle a dedans; enlève la vieille, on décide tout par ici ») */
-      + (window.PlanMagasin && ((PlanMagasin.tailles = (MG.plan || {}).tailles), (PlanMagasin.cases = (MG.plan || {}).parties || {}), 1) ? '<div class="as-carte" id="mgPlan"><h3>Plan du magasin</h3><p class="sous">Touche une lettre pour voir l\'étagère de face, puis une case pour voir ce qu\'elle contient.</p>'
-        + '<div class="ap-plan-svg">' + PlanMagasin.svg(new Set(), new Set(), []).replace("<svg ", '<svg style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto" ') + '</div></div>' : '')
-      + '<div class="as-carte" id="mgAc"><h3>Pièces à commander</h3><p class="sous">Chargement…</p></div>'
-      + '<div class="as-carte" id="mgSt"><h3>Raccords sortis</h3><p class="sous">Chargement…</p></div>'
-      + '<div class="as-carte"><div class="as-th"><h3>Catalogue des raccords · ' + MG.raccords.length + '</h3></div>'
-      + (MG.essai ? '<p class="acces-err" style="margin:0 0 8px">Liste d\'essai : remplace-la par la vraie liste du magasin (fichier CSV, un raccord par ligne).</p>' : '')
-      + '<div class="ap-pub"><span class="acces-etat' + (mgChange() ? ' pub' : '') + '">' + (mgChange() ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span>' + (MG_MSG ? '<span class="acces-ok">' + esc(MG_MSG) + '</span>' : '') + '<span class="acces-err" id="mgErr" hidden></span>'
-      + '<label class="abtn" for="mgCsv" style="margin:0;cursor:pointer">Remplacer par un fichier CSV</label><input type="file" id="mgCsv" accept=".csv,text/csv,.txt" hidden><button class="abtn" id="mgAj">+ Raccord</button><button class="abtn" id="mgAnn"' + (mgChange() ? '' : ' disabled') + '>Annuler</button><button class="abtn prim" id="mgPub"' + (mgChange() ? '' : ' disabled') + '>Publier le catalogue</button></div>'
-      + '<p class="sous" style="font-size:.8rem">CSV : colonnes <b>numéro; nom; matériau; type; diamètre; rangée</b> (première ligne = titres). Dans Excel : Fichier → Enregistrer sous → CSV.</p>'
-      + '<input type="text" id="mgQ" placeholder="Chercher dans le catalogue…" value="' + esc(MG_Q) + '" style="margin:6px 0 10px">'
-      /* 26 nov. (Jeremy : « simplifie le catalogue; on devrait avoir le bouton Situer sur le plan ») : une ligne lisible par raccord, Modifier ouvre les champs */
-      + '<div class="ap-mg">' + R.slice(0, MG_LIM()).map(([a, i]) => { const u = mgPhoto(a), C = [a.r, ...(a.r2 || [])].filter(Boolean);
-          return '<div class="ap-mg-r" data-i="' + i + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=ap-ci-v></span>\'">' : '<span class="ap-ci-v"></span>')
-            + '<div class="t"><b>' + esc(a.nom) + '</b><small>' + esc([a.n, a.mat, C.length ? "case " + C.join(", ") : "sans case"].filter(Boolean).join(" · ")) + '</small></div>'
-            + (C.length ? '<button class="abtn" data-sit>Situer</button>' : '') + '<button class="abtn" data-mod>' + (MG_MOD === i ? 'Fermer' : 'Modifier') + '</button></div>'
-            + (MG_MOD === i ? '<div class="ap-mg-ed" data-i="' + i + '">' + [["n", "N° d'article"], ["nom", "Nom affiché à l'élève"], ["mat", "Matériau"], ["type", "Type"], ["d", "Diamètre"], ["r", "Case principale"]].map(([k, t]) => '<label>' + t + '<input type="text" data-k="' + k + '" value="' + esc(a[k]) + '"></label>').join("") + '<button class="abtn rouge" data-sup>Retirer du catalogue</button></div>' : ''); }).join("")
-      + (R.length > MG_LIM() ? '<p class="sous">' + (R.length - MG_LIM()) + ' autres : cherche un raccord pour les voir.</p>' : '') + '</div></div>';
-    const re = () => magasin(z), etat = mgEtat = () => { const c = mgChange(), e = z.querySelector(".ap-pub .acces-etat"); e.classList.toggle("pub", c); e.textContent = c ? "Des changements attendent d'être publiés" : "Tout est publié"; z.querySelector("#mgPub").disabled = !c; z.querySelector("#mgAnn").disabled = !c; };
-    statsMg(z.querySelector("#mgSt")); aCommanderMg(z.querySelector("#mgAc"));
-    { const zs = z.querySelector(".ap-plan-svg"); if (zs) { let face = z.querySelector(".ap-face"); if (!face) { face = document.createElement("div"); face.className = "ap-face"; zs.after(face); }
-        zs.onclick = e => { const g = e.target.closest("[data-l]"); if (!g) return; PlanMagasin.cases = (MG.plan || {}).parties || {}; PlanMagasin.tailles = (MG.plan || {}).tailles || {}; face.innerHTML = PlanMagasin.vueFace(g.dataset.l, [], g.dataset.s) + mgHaut(g.dataset.l) + '<div class="ap-case"></div>'; face.scrollIntoView({ block:"nearest" }); };
-        face.onclick = e => { const im = e.target.closest(".ap-ci img"); if (im) { im.classList.toggle("gros"); return; } const c = e.target.closest("[data-c]"); if (!c) return; face.querySelectorAll(".ap-sel").forEach(x => x.classList.remove("ap-sel")); c.classList.add("ap-sel"); mgCase(face.querySelector(".ap-case"), c.dataset.c); }; } }
+      + '<div class="as-carte"><h3 class="mg-h">' + mgIco("qr") + 'Collants pour la carte étudiante</h3><p class="sous">Choisis le groupe, puis « Codes des élèves ».</p><div class="ap-btns"><button type="button" class="abtn" data-ici="passeport.html" data-t="Collants pour la carte étudiante">Ouvrir ici</button></div></div>';
+    z.querySelectorAll("[data-copie]").forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.copie); b.textContent = "Lien copié"; } catch(e){} });
+    z.querySelectorAll("[data-ici]").forEach(b => b.onclick = () => ouvrirIci(z, b.dataset.ici, b.dataset.t, null, "Comptoir"));
     /* 28 nov. (Jeremy : « un mot de passe sur le comptoir » au lieu d'un compte) : avec le NIP, une paire de clés (ECDH P-256).
        La publique chiffre le prénom en approuvant; la privée est chiffrée avec le NIP (PBKDF2 200 000 + AES-256-GCM) avant d'être envoyée. */
     const clesComptoir = async nip => { const S = crypto.subtle, b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
@@ -477,9 +559,54 @@ window.ADMIN_PLUS = (function(){
         try { await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/panier_prof_regler", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:id, p_jeton:j, p_sujet:null }) }); } catch(x){}
         const e = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|magasin|" + v)))].map(x => x.toString(16).padStart(2, "0")).join("");
         try { const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/magasin_cle_definir", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify(Object.assign({ p_ens:id, p_jeton:j, p_empreinte:e }, await clesComptoir(v))) });
-          if (r.status === 404) { m.textContent = "La mise à jour du magasin n'est pas encore installée dans Supabase."; return; } m.textContent = (await r.json()) === true ? "NIP défini. Donne-le au magasinier." : "Refusé : cet ordinateur n'a pas ta clé d'approbation. Sur ton cellulaire, ouvre « Commandes à approuver » → « Activer sur un autre appareil », puis ouvre le lien sur cet ordinateur et reviens ici."; z.querySelector("#nipV").value = ""; }
+          if (r.status === 404) { m.textContent = "La mise à jour du magasin n'est pas encore installée dans Supabase."; return; } m.textContent = (await r.json()) === true ? "NIP défini. Donne-le au magasinier." : "Ta clé d'approbation n'est pas encore sur cet appareil. Ouvre Métier+ une fois ici avec ton compte; elle arrivera toute seule."; z.querySelector("#nipV").value = ""; }
         catch(err){ m.textContent = "Internet ne répond pas."; } }; }
+  }
+  /* Approbation : l'écran des commandes à approuver, intégré au panneau */
+  function mgApprob(z){
+    z.innerHTML = '<div class="mg-app-t"><p class="sous">Approuve ou refuse les paniers de tes élèves. Les avis arrivent aussi sur ton cellulaire.</p><div class="ap-btns"><button type="button" class="abtn" data-ici="outils-atelier.html" data-t="Dossiers des élèves">' + SVG(MGI.dos) + 'Dossiers des élèves</button><button type="button" class="abtn" id="mgAppRe">Recharger</button></div></div>'
+      + '<div class="mg-app"><iframe title="Commandes à approuver" src="magasin.html?mode=prof"></iframe></div>';
+    const f = z.querySelector("iframe");
+    f.onload = () => { let d; try { d = f.contentDocument; } catch(e){ return; } if (!d || !d.head) return; const st = d.createElement("style"); st.textContent = ".mp-tete,.mp-pied,footer.mp-pied{display:none!important}"; d.head.appendChild(st); };
+    z.querySelector("#mgAppRe").onclick = () => { f.src = "magasin.html?mode=prof&t=" + Date.now(); };
+    z.querySelectorAll("[data-ici]").forEach(b => b.onclick = () => ouvrirIci(z, b.dataset.ici, b.dataset.t, null, "Approbation"));
+  }
+  async function magasin(z){
+    if (!MG) { try { await chargerMg(); } catch(e){ z.innerHTML = '<p class="acces-err">Catalogue illisible.</p>'; return; } }
+    const base = location.origin + location.pathname.replace(/[^/]*$/, ""), lienE = base + "magasin.html", lienM = base + "magasin.html?mode=magasin";
+    const qr = u => { if (!window.QRLib) return ""; const M = QRLib.matrice(u), k = M.length; return '<svg viewBox="0 0 ' + (k + 8) + ' ' + (k + 8) + '" width="150" height="150"><rect width="' + (k + 8) + '" height="' + (k + 8) + '" fill="#fff"/>' + M.map((r, y) => r.map((v, x) => v ? '<rect x="' + (x + 4) + '" y="' + (y + 4) + '" width="1.02" height="1.02"/>' : "").join("")).join("") + '</svg>'; };
+    const mots = MG_Q.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/\s+/).filter(Boolean);
+    const R = MG.raccords.map((a, i) => [a, i]).filter(([a]) => mots.every(m => (a.nom + " " + a.n + " " + a.mat + " " + a.type + " " + a.d).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(m)));
+    const an = SS_ANIM; SS_ANIM = 0;
+    const CS = new Set(), sansC = MG.raccords.filter(x => { const C = [x.r, ...(x.r2 || [])].filter(Boolean); C.forEach(c => CS.add(String(c).toUpperCase())); return !C.length; }).length;
+    z.innerHTML = '<div class="ss-page ssm-page' + (an ? ' ss-anim' : '') + '">' + ssTete("cat", "Catalogue et plan", "Où se trouve chaque raccord, et ce que l'élève voit quand il fait son panier.", [[MG.raccords.length.toLocaleString("fr-CA").replace(/\s/g, " "), "raccords"], [CS.size.toLocaleString("fr-CA").replace(/\s/g, " "), "cases utilisées"], [sansC, "sans case", sansC > 0]])
+      + '<div class="ap-pub ss-pub ss-c" style="--i:1"><span class="acces-etat' + (mgChange() ? ' pub' : '') + '">' + (mgChange() ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span>' + (MG_MSG ? '<span class="acces-ok">' + esc(MG_MSG) + '</span>' : '') + '<span class="acces-err" id="mgErr" hidden></span>'
+      + '<button class="abtn" id="mgAnn"' + (mgChange() ? '' : ' disabled') + '>Annuler</button><button class="abtn prim" id="mgPub"' + (mgChange() ? '' : ' disabled') + '>Publier le catalogue</button></div>'
+      /* 26 nov. (Jeremy : « je veux voir la même chose que le magasinier; je clique sur la case et je vois ce qu'elle a dedans; enlève la vieille, on décide tout par ici ») */
+      /* 28 nov. (Jeremy : « le plan reste très grand ») : plan à hauteur maîtrisée, l'étagère de face à côté; « Agrandir » au besoin */
+      + (window.PlanMagasin && ((PlanMagasin.tailles = (MG.plan || {}).tailles), (PlanMagasin.cases = (MG.plan || {}).parties || {}), 1) ? '<div class="as-carte ssm-plan ss-c' + (MG_GRAND ? ' ssm-grand' : '') + '" id="mgPlan" style="--i:2"><div class="ssm-pt"><div><h3>Plan du magasin</h3><p class="sous">Touche une lettre pour voir l\'étagère de face, puis une case pour voir ce qu\'elle contient.</p></div>'
+        + '<button type="button" class="abtn ssm-agr" id="ssmAgr" aria-pressed="' + MG_GRAND + '">' + SVG(MG_GRAND ? SS_IC.red : SS_IC.agr) + (MG_GRAND ? 'Réduire' : 'Agrandir') + '</button></div>'
+        + '<div class="ssm-pg"><div class="ap-plan-svg">' + PlanMagasin.svg(new Set(), new Set(), []).replace("<svg ", '<svg style="width:100%;max-width:640px;height:auto;display:block;margin:0 auto" ') + '</div>'
+        + '<div class="ap-face">' + ssVide("main", "Choisis une étagère", "Touche une lettre sur le plan : son étagère s'affiche ici, de face. Touche ensuite une case pour voir et modifier son contenu.") + '</div></div></div>' : '')
+      + '<div class="as-carte ssm-cat ss-c" style="--i:3"><div class="ssm-ct"><h3>Catalogue des raccords <span>' + MG.raccords.length + '</span></h3>'
+      + '<label class="abtn" for="mgCsv" style="margin:0;cursor:pointer">Remplacer par un fichier CSV</label><input type="file" id="mgCsv" accept=".csv,text/csv,.txt" hidden><button class="abtn prim" id="mgAj">+ Raccord</button></div>'
+      + (MG.essai ? '<p class="acces-err ssm-essai">Liste d\'essai : remplace-la par la vraie liste du magasin (fichier CSV, un raccord par ligne).</p>' : '')
+      + '<div class="ssm-q">' + SVG(SS_IC.loupe) + '<input type="text" id="mgQ" placeholder="Chercher un raccord : nom, numéro, matériau, diamètre…" value="' + esc(MG_Q) + '"></div>'
+      /* 26 nov. (Jeremy : « simplifie le catalogue; on devrait avoir le bouton Situer sur le plan ») : une ligne lisible par raccord, Modifier ouvre les champs */
+      + '<div class="ap-mg ssm-l">' + (R.length ? '' : ssVide("loupe", "Aucun raccord trouvé", "Essaie un autre mot : nom, numéro d'article, matériau ou diamètre.")) + R.slice(0, MG_LIM()).map(([a, i]) => { const u = mgPhoto(a), C = [a.r, ...(a.r2 || [])].filter(Boolean);
+          return '<div class="ap-mg-r' + (MG_MOD === i ? ' ouv' : '') + '" data-i="' + i + '">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML=\'<span class=ap-ci-v></span>\'">' : '<span class="ap-ci-v"></span>')
+            + '<div class="t"><b>' + esc(a.nom) + '</b><small>' + esc([a.n, a.mat, a.d].filter(Boolean).join(" · ")) + '</small></div>'
+            + '<span class="ssm-case' + (C.length ? '' : ' non') + '">' + esc(C.length ? C.join(", ") : "sans case") + '</span>'
+            + (C.length ? '<button class="abtn" data-sit>Situer</button>' : '') + '<button class="abtn" data-mod>' + (MG_MOD === i ? 'Fermer' : 'Modifier') + '</button></div>'
+            + (MG_MOD === i ? '<div class="ap-mg-ed" data-i="' + i + '">' + [["n", "N° d'article"], ["nom", "Nom affiché à l'élève"], ["mat", "Matériau"], ["type", "Type"], ["d", "Diamètre"], ["r", "Case principale"]].map(([k, t]) => '<label>' + t + '<input type="text" data-k="' + k + '" value="' + esc(a[k]) + '"></label>').join("") + '<button class="abtn rouge" data-sup>Retirer du catalogue</button></div>' : ''); }).join("")
+      + (R.length > MG_LIM() ? '<p class="ssm-plus">' + (R.length - MG_LIM()) + ' autres raccords : cherche un raccord pour les voir.</p>' : '') + '</div>'
+      + '<p class="sous ssm-csv">CSV : colonnes <b>numéro; nom; matériau; type; diamètre; rangée</b> (première ligne = titres). Dans Excel : Fichier → Enregistrer sous → CSV.</p></div></div>';
+    const re = () => magasin(z), etat = mgEtat = () => { const c = mgChange(), e = z.querySelector(".ap-pub .acces-etat"); e.classList.toggle("pub", c); e.textContent = c ? "Des changements attendent d'être publiés" : "Tout est publié"; z.querySelector("#mgPub").disabled = !c; z.querySelector("#mgAnn").disabled = !c; };
+    { const zs = z.querySelector(".ap-plan-svg"); if (zs) { let face = z.querySelector(".ap-face"); if (!face) { face = document.createElement("div"); face.className = "ap-face"; zs.after(face); }
+        zs.onclick = e => { const g = e.target.closest("[data-l]"); if (!g) return; PlanMagasin.cases = (MG.plan || {}).parties || {}; PlanMagasin.tailles = (MG.plan || {}).tailles || {}; face.innerHTML = PlanMagasin.vueFace(g.dataset.l, [], g.dataset.s) + mgHaut(g.dataset.l) + '<div class="ap-case"></div>'; face.scrollIntoView({ block:"nearest" }); };
+        face.onclick = e => { const im = e.target.closest(".ap-ci img"); if (im) { im.classList.toggle("gros"); return; } const c = e.target.closest("[data-c]"); if (!c) return; face.querySelectorAll(".ap-sel").forEach(x => x.classList.remove("ap-sel")); c.classList.add("ap-sel"); mgCase(face.querySelector(".ap-case"), c.dataset.c); }; } }
     z.querySelectorAll("[data-copie]").forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.copie); b.textContent = "Lien copié"; } catch(e){} });
+    { const g = z.querySelector("#ssmAgr"); if (g) g.onclick = () => { MG_GRAND = !MG_GRAND; const P = z.querySelector("#mgPlan"); P.classList.toggle("ssm-grand", MG_GRAND); g.setAttribute("aria-pressed", MG_GRAND); g.innerHTML = SVG(MG_GRAND ? SS_IC.red : SS_IC.agr) + (MG_GRAND ? "Réduire" : "Agrandir"); P.scrollIntoView({ block:"start", behavior:"smooth" }); }; }
     z.querySelectorAll("[data-ici]").forEach(b => b.onclick = () => ouvrirIci(z, b.dataset.ici, b.dataset.t, magasin, "Magasin"));
     z.querySelector("#mgQ").oninput = e => { MG_Q = e.target.value; const p = e.target.selectionStart; re(); const n = z.querySelector("#mgQ"); n.focus(); n.setSelectionRange(p, p); };
     z.querySelectorAll(".ap-mg-ed[data-i] input").forEach(inp => inp.oninput = () => { const a = MG.raccords[+inp.closest("[data-i]").dataset.i]; a[inp.dataset.k] = inp.value; if (inp.dataset.k !== "n" && !a.nom) a.nom = ""; etat(); });
@@ -502,6 +629,19 @@ window.ADMIN_PLUS = (function(){
       catch(e){ er.textContent = e.message; er.hidden = false; b.disabled = false; b.textContent = "Publier le catalogue"; } };
   }
 
+  /* 28 nov. : sous-pages Livres et Magasin (style des vues d'ensemble) : en-tête (icône, titre, une ligne, 1 à 3 chiffres), états vides.
+     La cascade d'entrée joue seulement en arrivant par l'onglet (SS_ANIM, posé par dessiner), jamais à un redessin (frappe, clic). CSS : css/admin-sec-livres.css (ss-), css/admin-sec-magasin.css (ssm-). */
+  let SS_ANIM = 0;
+  const SS_IC = { neuf:'<path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/>', defi:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
+    aj:'<path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4z"/><path d="M17 8v6M14 11h6"/>', cat:'<path d="M3 21V8l9-5 9 5v13"/><path d="M7 21v-8h10v8M7 17h10"/>',
+    fic:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/>', img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+    loupe:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', agr:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', red:'<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>', main:'<path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L3 14a1.5 1.5 0 0 1 2.5-1.6L8 15"/>' };
+  const ssTete = (ic, t, s, ch) => '<div class="ss-tete ss-c" style="--i:0"><span class="mg-ic ss-ic">' + SVG(SS_IC[ic]) + '</span><div class="ss-tt"><h2>' + t + '</h2><p>' + s + '</p></div>'
+    + (ch && ch.length ? '<div class="ss-ch">' + ch.map(([n, l, acc]) => '<div' + (acc ? ' class="acc"' : '') + '><b>' + n + '</b><span>' + l + '</span></div>').join("") + '</div>' : '') + '</div>';
+  /* zones de texte à la hauteur de leur contenu : jamais de zone qui défile dans la scène qui défile (règle 8) */
+  const ssAuto = z => z.querySelectorAll(".ss-page textarea").forEach(t => { const f = () => { if (!t.offsetParent) return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; }; f(); t.addEventListener("input", f); });
+  const ssVide = (ic, t, s) => '<div class="ss-vide"><span class="mg-ic">' + SVG(SS_IC[ic]) + '</span><b>' + t + '</b><p>' + s + '</p></div>';
+
   /* ---------- Quoi de neuf ---------- */
   let NV = null, NV_SHA = "", NV_IMG = {}, NV_SEL = -1, NV_MSG = "";
   const TYPES = [["ajout", "Nouveau"], ["maj", "Amélioré"], ["outil", "Outil"]];
@@ -514,23 +654,27 @@ window.ADMIN_PLUS = (function(){
     const b = await new Promise(r => c.toBlob(r, "image/jpeg", .82)); return new Uint8Array(await b.arrayBuffer());
   }
   async function nouv(z){
+    const an = SS_ANIM; SS_ANIM = 0;
     if (!NV) { try { await chargerNv(); } catch(e){ z.innerHTML = '<p class="acces-err">Impossible de lire nouveautes.json.</p>'; return; } }
-    const tp = t => (TYPES.find(x => x[0] === t) || [, "Nouveau"])[1];
-    const liste = NV.map((n, i) => '<button class="ap-nv' + (i === NV_SEL ? ' on' : '') + (n.cache ? ' est-cache' : '') + '" data-i="' + i + '"><span class="ap-nv-t">' + esc(n.titre || "(sans titre)") + '</span><small>' + esc(n.date || "") + ' · ' + tp(n.type) + (n.cache ? ' · caché' : '') + '</small></button>').join("");
-    let edit = '<p class="sous">Choisis une nouveauté à gauche pour la modifier, ou ajoutes-en une.</p>';
+    const tp = t => (TYPES.find(x => x[0] === t) || [, "Nouveau"])[1], dC = d => d ? new Date(d + "T12:00").toLocaleDateString("fr-CA", { day:"numeric", month:"short", year:"numeric" }).replace(".", "") : "";
+    const vis = NV.filter(n => !n.cache).length, der = NV.map(n => n.date).filter(Boolean).sort().pop();
+    const liste = NV.map((n, i) => '<button class="ap-nv ss-it' + (i === NV_SEL ? ' on' : '') + (n.cache ? ' est-cache' : '') + '" data-i="' + i + '" style="--i:' + Math.min(i, 14) + '"><span class="ss-type ss-' + esc(n.type || "ajout") + '">' + tp(n.type) + '</span><span class="ap-nv-t">' + esc(n.titre || "(sans titre)") + '</span><small>' + esc(dC(n.date)) + (n.cache ? ' · cachée' : '') + '</small></button>').join("");
+    let edit = ssVide("neuf", "Choisis une nouveauté", "À gauche, pour la modifier, ou ajoutes-en une. Règle : une nouveauté par sujet; quand un sujet change, réécris-la au lieu d'en ajouter une.");
     if (NV_SEL >= 0 && NV[NV_SEL]) { const n = NV[NV_SEL], et = (n.formation || []).map(f => typeof f === "string" ? f : f.t).join("\n"), img = (n.formation || []).find(f => f && f.img);
-      edit = '<label>Titre</label><input type="text" id="nvT" value="' + esc(n.titre) + '" maxlength="120">'
-        + '<div class="ap-2"><div><label>Date</label><input type="date" id="nvD" value="' + esc(n.date) + '"></div><div><label>Sorte</label><select id="nvY">' + TYPES.map(t => '<option value="' + t[0] + '"' + ((n.type || "ajout") === t[0] ? " selected" : "") + '>' + t[1] + '</option>').join("") + '</select></div></div>'
-        + '<label>Texte (court : ce qui change pour l\'enseignant)</label><textarea id="nvX" class="ap-txt" maxlength="900">' + esc(n.texte) + '</textarea>'
-        + '<label>Mini-formation : une étape par ligne (facultatif)</label><textarea id="nvF" class="ap-txt">' + esc(et) + '</textarea>'
-        + '<label>Capture (JPEG, réduite à 960 px)</label><div class="ap-img">' + (img ? '<img src="' + esc(img.img) + '" alt="">' : '<span class="sous">Aucune</span>') + '<label class="abtn" for="nvI" style="margin:0;cursor:pointer">' + (img ? "Remplacer" : "Ajouter") + ' la capture</label><input type="file" id="nvI" accept="image/*" hidden></div>'
-        + '<label class="as-cb"><input type="checkbox" id="nvC"' + (n.cache ? " checked" : "") + '> Cachée (gardée, mais pas montrée aux enseignants)</label>'
-        + '<div class="ap-btns"><button class="abtn" id="nvHaut"' + (NV_SEL === 0 ? " disabled" : "") + '>Monter</button><button class="abtn" id="nvBas"' + (NV_SEL === NV.length - 1 ? " disabled" : "") + '>Descendre</button><button class="abtn rouge" id="nvSup">Retirer</button></div>'; }
-    z.innerHTML = '<div class="ap-tete"><h3>Quoi de neuf</h3><p class="sous">Ce que les enseignants voient dans « Quoi de neuf ». Règle : une nouveauté par sujet; quand un sujet change, réécris-la au lieu d\'en ajouter une.</p></div>'
-      + '<div class="ap-pub"><span class="acces-etat' + (nvChange() ? ' pub' : '') + '">' + (nvChange() ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span>'
+      edit = '<div class="ss-edt"><span class="ss-type ss-' + esc(n.type || "ajout") + '">' + tp(n.type) + '</span><span>Nouveauté ' + (NV_SEL + 1) + ' sur ' + NV.length + '</span></div>'
+        + '<div class="ss-f"><label for="nvT">Titre</label><input type="text" id="nvT" class="ss-gros" value="' + esc(n.titre) + '" maxlength="120"></div>'
+        + '<div class="ap-2"><div class="ss-f"><label for="nvD">Date</label><input type="date" id="nvD" value="' + esc(n.date) + '"></div><div class="ss-f"><label for="nvY">Sorte</label><select id="nvY">' + TYPES.map(t => '<option value="' + t[0] + '"' + ((n.type || "ajout") === t[0] ? " selected" : "") + '>' + t[1] + '</option>').join("") + '</select></div></div>'
+        + '<div class="ss-f"><label for="nvX">Texte <em>court : ce qui change pour l\'enseignant</em></label><textarea id="nvX" class="ap-txt" maxlength="900">' + esc(n.texte) + '</textarea></div>'
+        + '<div class="ss-f"><label for="nvF">Mini-formation <em>une étape par ligne, facultatif</em></label><textarea id="nvF" class="ap-txt">' + esc(et) + '</textarea></div>'
+        + '<div class="ss-f"><label>Capture <em>JPEG, réduite à 960 px</em></label><div class="ap-img ss-img">' + (img ? '<img src="' + esc(img.img) + '" alt="">' : '<span class="ss-img-v">' + SVG(SS_IC.img) + '</span>') + '<label class="abtn" for="nvI" style="margin:0;cursor:pointer">' + (img ? "Remplacer" : "Ajouter") + ' la capture</label><input type="file" id="nvI" accept="image/*" hidden></div></div>'
+        + '<label class="as-cb ss-cb"><input type="checkbox" id="nvC"' + (n.cache ? " checked" : "") + '> Cachée <em>gardée, mais pas montrée aux enseignants</em></label>'
+        + '<div class="ap-btns ss-btns"><button class="abtn" id="nvHaut"' + (NV_SEL === 0 ? " disabled" : "") + '>Monter</button><button class="abtn" id="nvBas"' + (NV_SEL === NV.length - 1 ? " disabled" : "") + '>Descendre</button><button class="abtn rouge" id="nvSup">Retirer</button></div>'; }
+    z.innerHTML = '<div class="ss-page' + (an ? ' ss-anim' : '') + '">' + ssTete("neuf", "Quoi de neuf", "Ce que les enseignants voient dans « Quoi de neuf ». Une nouveauté par sujet : quand un sujet change, réécris-la.", [[vis, "visible" + (vis > 1 ? "s" : "")], [NV.length - vis, "cachée" + (NV.length - vis > 1 ? "s" : "")], [der ? dC(der).replace(/ \d{4}$/, "") : "–", "dernière"]])
+      + '<div class="ap-pub ss-pub ss-c" style="--i:1"><span class="acces-etat' + (nvChange() ? ' pub' : '') + '">' + (nvChange() ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span>'
       + (NV_MSG ? '<span class="acces-ok">' + esc(NV_MSG) + '</span>' : '') + '<span class="acces-err" id="nvErr" hidden></span>'
       + '<button class="abtn" id="nvAnn"' + (nvChange() ? '' : ' disabled') + '>Annuler les changements</button><button class="abtn prim" id="nvPub"' + (nvChange() ? '' : ' disabled') + '>Publier les nouveautés</button></div>'
-      + '<div class="ap-nvg"><div class="as-carte ap-nvl"><button class="abtn prim" id="nvAj">+ Nouvelle</button>' + liste + '</div><div class="as-carte">' + edit + '</div></div>';
+      + '<div class="ap-nvg ss-g"><div class="as-carte ap-nvl ss-l ss-c" style="--i:2"><button class="abtn prim ss-plus" id="nvAj">+ Nouvelle</button>' + liste + '</div><div class="as-carte ss-ed ss-c" style="--i:3">' + edit + '</div></div></div>';
+    ssAuto(z);
     const n = NV[NV_SEL], maj = (k, v) => { if (!n) return; if (v === "" || v === false) delete n[k]; else n[k] = v; };
     const re = () => nouv(z);
     z.querySelectorAll("[data-i]").forEach(b => b.onclick = () => { NV_SEL = +b.dataset.i; NV_MSG = ""; re(); });
@@ -612,26 +756,38 @@ window.ADMIN_PLUS = (function(){
   const qlTexte = () => { const i = QL_TXT.indexOf("window.QUIZ_LIVRES = ") + 21, j = QL_TXT.lastIndexOf("];") + 1; return QL_TXT.slice(0, i) + JSON.stringify(QL, null, 1).replace(/\n +/g, "\n") + QL_TXT.slice(j); };
   const qlChange = () => QL && qlTexte() !== QL_TXT;
   async function defi(z){
+    const an = SS_ANIM; SS_ANIM = 0;
     if (!QL) { try { await chargerQL(); } catch(e){ z.innerHTML = '<p class="acces-err">Impossible de lire les Défi+.</p>'; return; } }
     const L = window.LIVRES || (typeof LIVRES !== "undefined" ? LIVRES : []), tl = f => (L.find(x => x.fichier === f) || {}).titre || f || "Autres";
-    const grp = {}; QL.forEach((x, i) => { const k = tl(x.livre); (grp[k] = grp[k] || []).push(i); });
-    const liste = Object.keys(grp).sort((a, b) => a.localeCompare(b, "fr")).map(k => '<div class="ap-ql-g">' + esc(k) + '</div>' + grp[k].map(i => '<button class="ap-nv' + (i === QL_SEL ? ' on' : '') + '" data-ql="' + i + '"><span class="ap-nv-t">' + esc(QL[i].titre) + '</span><small>' + QL[i].qs.length + ' questions</small></button>').join("")).join("");
-    let ed = '<p class="sous">Choisis un Défi+ à gauche.</p>';
+    /* 28 nov. : les Défi+ d'un livre (« Titre · Défi+ 2 de 6 ») sont regroupés sous le livre, avec sa couverture; les autres en tête */
+    const nrm = t => String(t || "").toLowerCase().replace(/[’']/g, "'").trim(), GEN = "Défi+ généraux";
+    const grp = {}; QL.forEach((x, i) => { const m = String(x.titre || "").split(" · Défi+"), k = typeof x.livre === "string" ? tl(x.livre) : m.length > 1 ? m[0] : GEN; (grp[k] = grp[k] || []).push(i); });
+    const cvL = k => { const l = L.concat(typeof LIVRES_CACHES !== "undefined" ? LIVRES_CACHES : []).find(x => nrm(x.titre) === nrm(k)); if (!l) return ""; let c = ""; try { c = typeof couv === "function" ? couv(l) : ((window.COUVERTURES || {})[l.fichier] || ""); } catch(e){} return c; };
+    const nq = QL.reduce((s, x) => s + x.qs.length, 0), nLiv = Object.keys(grp).filter(k => k !== GEN).length;
+    const liste = Object.keys(grp).sort((a, b) => a === GEN ? -1 : b === GEN ? 1 : a.localeCompare(b, "fr")).map((k, gi) => { const I = grp[k], cv = cvL(k);
+      if (k === GEN) return '<div class="ss-gr" style="--i:' + Math.min(gi, 12) + '"><div class="ap-ql-g ss-grt">' + esc(k) + '</div>' + I.map(i => '<button class="ap-nv ss-it' + (i === QL_SEL ? ' on' : '') + '" data-ql="' + i + '"><span class="ap-nv-t">' + esc(QL[i].titre) + '</span><small>' + QL[i].qs.length + ' questions</small></button>').join("") + '</div>';
+      return '<div class="ss-gr ss-liv' + (I.includes(QL_SEL) ? ' on' : '') + '" style="--i:' + Math.min(gi, 12) + '"><div class="ss-grh">' + (cv ? '<span class="ss-cv" style="background-image:url(\'' + esc(cv) + '\')"></span>' : '<span class="ss-cv ss-cv0">' + SVG(SS_IC.defi) + '</span>')
+        + '<div><b>' + esc(k) + '</b><small>' + I.length + ' Défi+ · ' + I.reduce((s, i) => s + QL[i].qs.length, 0) + ' questions</small></div></div><div class="ss-pas">'
+        + I.map(i => { const m = String(QL[i].titre).match(/Défi\+\s*(\d+)/); return '<button class="ss-pa' + (i === QL_SEL ? ' on' : '') + '" data-ql="' + i + '" title="' + esc(QL[i].titre) + '"><b>' + (m ? m[1] : "·") + '</b><small>' + QL[i].qs.length + ' q.</small></button>'; }).join("") + '</div></div>'; }).join("");
+    let ed = ssVide("defi", "Choisis un Défi+", "À gauche : un Défi+ général, ou le numéro d'un Défi+ sous son livre. Tu pourras corriger chaque question et ses réponses.");
     if (QL_SEL >= 0) { const X = QL[QL_SEL];
-      ed = '<label>Titre du Défi+</label><input type="text" id="qlT" value="' + esc(X.titre) + '">'
-        + '<div class="ap-qs">' + X.qs.map((q, i) => '<button class="ap-q' + (i === QL_Q ? ' on' : '') + '" data-q="' + i + '"><b>' + (i + 1) + '.</b> ' + esc((q.q || "(image)").slice(0, 90)) + '<small>' + esc(TQ[q.t || "choix"] || q.t) + '</small></button>').join("") + '</div>'
-        + '<div class="ap-btns"><button class="abtn" id="qlAj">+ Question (choix de réponses)</button></div>';
+      let qed = "";
       if (QL_Q >= 0 && X.qs[QL_Q]) { const q = X.qs[QL_Q], t = q.t || "choix", simple = t === "choix" || t === "multi", bons = Array.isArray(q.bon) ? q.bon : [q.bon];
-        ed += '<div class="ap-qed"><h3>Question ' + (QL_Q + 1) + ' · ' + esc(TQ[t] || t) + '</h3><label>Question</label><textarea id="qQ" class="ap-txt">' + esc(q.q || "") + '</textarea>'
-          + (simple ? '<label>Réponses (coche la ou les bonnes)</label>' + (q.ch || []).map((c, k) => '<div class="ap-ch"><input type="checkbox" data-bon="' + k + '"' + (bons.includes(k) ? " checked" : "") + '><input type="text" data-ch="' + k + '" value="' + esc(c) + '"><button class="abtn rouge" data-chx="' + k + '" title="Retirer cette réponse">×</button></div>').join("")
-            + ((q.ch || []).length < 6 ? '<button class="abtn" id="qChAj">+ Réponse</button>' : '')
+        qed = '<div class="ap-qed ss-qed"><div class="ss-f"><label for="qQ">Question ' + (QL_Q + 1) + '</label><textarea id="qQ" class="ap-txt">' + esc(q.q || "") + '</textarea></div>'
+          + (simple ? '<div class="ss-f"><label>Réponses <em>coche la ou les bonnes</em></label>' + (q.ch || []).map((c, k) => '<div class="ap-ch ss-ch1' + (bons.includes(k) ? ' bon' : '') + '"><input type="checkbox" data-bon="' + k + '"' + (bons.includes(k) ? " checked" : "") + ' title="Bonne réponse"><input type="text" data-ch="' + k + '" value="' + esc(c) + '"><button class="abtn rouge" data-chx="' + k + '" title="Retirer cette réponse">×</button></div>').join("")
+            + ((q.ch || []).length < 6 ? '<button class="abtn ss-mini" id="qChAj">+ Réponse</button>' : '') + '</div>'
             : '<p class="sous">Pour ce type, seuls la question et le temps se modifient ici. Pour le reste, demande à Claude.</p>')
-          + '<div class="ap-2"><div><label>Temps (secondes)</label><input type="text" id="qS" inputmode="numeric" value="' + esc(q.s == null ? "" : q.s) + '"></div><div></div></div>'
-          + '<div class="ap-btns"><button class="abtn" id="qHaut"' + (QL_Q === 0 ? " disabled" : "") + '>Monter</button><button class="abtn" id="qBas"' + (QL_Q === X.qs.length - 1 ? " disabled" : "") + '>Descendre</button><button class="abtn" id="qDup">Dupliquer</button><button class="abtn rouge" id="qSup">Retirer</button></div></div>'; } }
-    z.innerHTML = '<div class="ap-tete"><h3>Défi+ des livres</h3><p class="sous">Corrige une question, une réponse, ou ajoutes-en. Les changements sont en ligne quelques minutes après « Publier les Défi+ ».</p></div>'
-      + '<div class="ap-pub"><span class="acces-etat' + (qlChange() ? ' pub' : '') + '">' + (qlChange() ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span>' + (QL_MSG ? '<span class="acces-ok">' + esc(QL_MSG) + '</span>' : '') + '<span class="acces-err" id="qlErr" hidden></span>'
+          + '<div class="ss-qbas"><div class="ss-f ss-tps"><label for="qS">Temps <em>secondes</em></label><input type="text" id="qS" inputmode="numeric" value="' + esc(q.s == null ? "" : q.s) + '"></div>'
+          + '<div class="ap-btns ss-btns"><button class="abtn" id="qHaut"' + (QL_Q === 0 ? " disabled" : "") + '>Monter</button><button class="abtn" id="qBas"' + (QL_Q === X.qs.length - 1 ? " disabled" : "") + '>Descendre</button><button class="abtn" id="qDup">Dupliquer</button><button class="abtn rouge" id="qSup">Retirer</button></div></div></div>'; }
+      ed = '<div class="ss-f"><label for="qlT">Titre du Défi+</label><input type="text" id="qlT" class="ss-gros" value="' + esc(X.titre) + '"></div>'
+        + '<div class="ss-edt"><span>' + X.qs.length + ' question' + (X.qs.length > 1 ? 's' : '') + '</span><span>Touche une question pour la corriger</span></div>'
+        + '<div class="ap-qs ss-qs">' + X.qs.map((q, i) => '<button class="ap-q' + (i === QL_Q ? ' on' : '') + '" data-q="' + i + '"><b>' + (i + 1) + '</b><span class="ss-qt">' + esc((q.q || "(image)").slice(0, 90)) + '</span><small>' + esc(TQ[q.t || "choix"] || q.t) + '</small></button>' + (i === QL_Q ? qed : '')).join("") + '</div>'
+        + '<div class="ap-btns"><button class="abtn ss-plus2" id="qlAj">+ Question (choix de réponses)</button></div>'; }
+    z.innerHTML = '<div class="ss-page' + (an ? ' ss-anim' : '') + '">' + ssTete("defi", "Défi+ des livres", "Corrige une question, une réponse, ou ajoutes-en. En ligne quelques minutes après « Publier les Défi+ ».", [[QL.length, "Défi+"], [nq.toLocaleString("fr-CA").replace(/\s/g, " "), "questions"], [nLiv, "livre" + (nLiv > 1 ? "s" : "")]])
+      + '<div class="ap-pub ss-pub ss-c" style="--i:1"><span class="acces-etat' + (qlChange() ? ' pub' : '') + '">' + (qlChange() ? 'Des changements attendent d\'être publiés' : 'Tout est publié') + '</span>' + (QL_MSG ? '<span class="acces-ok">' + esc(QL_MSG) + '</span>' : '') + '<span class="acces-err" id="qlErr" hidden></span>'
       + '<button class="abtn" id="qlAnn"' + (qlChange() ? '' : ' disabled') + '>Annuler les changements</button><button class="abtn prim" id="qlPub"' + (qlChange() ? '' : ' disabled') + '>Publier les Défi+</button></div>'
-      + '<div class="ap-nvg"><div class="as-carte ap-nvl">' + liste + '</div><div class="as-carte">' + ed + '</div></div>';
+      + '<div class="ap-nvg ss-g"><div class="as-carte ap-nvl ss-l ss-c" style="--i:2">' + liste + '</div><div class="as-carte ss-ed ss-c" style="--i:3">' + ed + '</div></div></div>';
+    ssAuto(z);
     const re = () => defi(z), etat = () => { const c = qlChange(), e = z.querySelector(".ap-pub .acces-etat"); e.classList.toggle("pub", c); e.textContent = c ? "Des changements attendent d'être publiés" : "Tout est publié"; z.querySelector("#qlPub").disabled = !c; z.querySelector("#qlAnn").disabled = !c; };
     z.querySelectorAll("[data-ql]").forEach(b => b.onclick = () => { QL_SEL = +b.dataset.ql; QL_Q = -1; QL_MSG = ""; re(); });
     if (QL_SEL >= 0) { const X = QL[QL_SEL];
@@ -660,21 +816,44 @@ window.ADMIN_PLUS = (function(){
 
   /* ---------- Ajouter ou remplacer un livre ---------- */
   async function ajliv(z){
+    const an = SS_ANIM; SS_ANIM = 0;
     const L = window.LIVRES || (typeof LIVRES !== "undefined" ? LIVRES : []), prot = A().livresProteges ? A().livresProteges() : [], progs = A().progs ? A().progs() : [];
     const enAttente = (A().extra ? A().extra() : []).filter(k => /^livres\//.test(k)).map(k => k.slice(7).replace(/\.chiffre$/, ""));
-    z.innerHTML = '<div class="ap-tete"><h3>Ajouter ou remplacer un livre</h3><p class="sous">Le livre est chiffré ici, sur ton appareil, comme avec les outils de Claude, puis part en ligne avec « Publier » en bas.</p></div>'
-      + (enAttente.length ? '<p class="acces-ok">Prêt à publier : ' + enAttente.map(esc).join(", ") + '</p>' : '')
-      + '<div class="as-carte"><label>Que veux-tu faire ?</label><select id="lvM"><option value="">Ajouter un nouveau livre</option>' + prot.map(f => '<option value="' + esc(f) + '">Remplacer : ' + esc((L.find(l => l.fichier === f) || {}).titre || f) + '</option>').join("") + '</select>'
-      + '<label>Fichier du livre (HTML, aux normes des livres Métier+)</label><input type="file" id="lvF" accept=".html,text/html">'
-      + '<div id="lvNeuf"><div class="ap-2"><div><label>Titre</label><input type="text" id="lvT"></div><div><label>Programme</label><select id="lvC">' + progs.map(p => '<option>' + esc(p) + '</option>').join("") + '</select></div></div>'
-      + '<div class="ap-2"><div><label>Niveau (ex. DEP 5333 · Compétence 7 · 307-...)</label><input type="text" id="lvN"></div><div><label>Compétence (numéro)</label><input type="text" id="lvK" inputmode="numeric"></div></div>'
-      + '<label>Description</label><textarea id="lvD" class="ap-txt" maxlength="600"></textarea>'
-      + '<div class="ap-2"><div><label>Couleur principale</label><input type="color" id="lvC1" value="#c4622d"></div><div><label>Couleur foncée</label><input type="color" id="lvC2" value="#24282c"></div></div>'
-      + '<label class="as-cb"><input type="checkbox" id="lvE" checked> En construction</label></div>'
-      + '<label>Couverture (facultatif : image JPEG ou PNG, mise au format 1020 × 1320)</label><input type="file" id="lvV" accept="image/*">'
-      + '<p class="sous" style="margin-top:12px">Accès : un nouveau livre est donné à l\'administrateur et aux enseignants du programme choisi; un livre remplacé garde les mêmes accès (nouvelle clé). Le PDF n\'est pas refait ici : demande-le à Claude.</p>'
-      + '<div class="ap-btns"><button class="abtn prim" id="lvOk">Préparer le livre</button></div><p class="acces-err" id="lvErr" hidden></p></div>';
-    const M = z.querySelector("#lvM"), neuf = z.querySelector("#lvNeuf"); M.onchange = () => neuf.hidden = !!M.value;
+    const nLiv = L.filter(l => l.fichier && !l.user && l.fichier !== "tableau-blanc").length + (typeof LIVRES_CACHES !== "undefined" ? LIVRES_CACHES.length : 0);
+    const zone = (id, ic, t, s, acc) => '<div class="ss-drop" data-ssd="' + id + '"><input type="file" id="' + id + '" accept="' + acc + '"><span class="mg-ic">' + SVG(SS_IC[ic]) + '</span><span class="ss-dt"><b>' + t + '</b><small>' + s + '</small></span></div>';
+    const etape = (n, t, s) => '<div class="ss-et"><span class="ss-n">' + n + '</span><div><b>' + t + '</b>' + (s ? '<small>' + s + '</small>' : '') + '</div></div>';
+    z.innerHTML = '<div class="ss-page' + (an ? ' ss-anim' : '') + '">' + ssTete("aj", "Ajouter ou remplacer un livre", "Le livre est chiffré ici, sur ton appareil, puis part en ligne avec « Publier » en bas.", [[nLiv, "livres"], [prot.length, "protégés"], [enAttente.length, "prêt" + (enAttente.length > 1 ? "s" : "") + " à publier", enAttente.length > 0]])
+      + (enAttente.length ? '<p class="acces-ok ss-pret ss-c" style="--i:1">Prêt à publier : ' + enAttente.map(esc).join(", ") + '</p>' : '')
+      + '<div class="ss-aj"><div class="as-carte ss-ed ss-c" style="--i:2">'
+      + etape(1, "Le livre", "Nouveau, ou nouvelle version d'un livre protégé")
+      + '<div class="ss-f"><label for="lvM">Que veux-tu faire ?</label><select id="lvM"><option value="">Ajouter un nouveau livre</option>' + prot.map(f => '<option value="' + esc(f) + '">Remplacer : ' + esc((L.find(l => l.fichier === f) || {}).titre || f) + '</option>').join("") + '</select></div>'
+      + zone("lvF", "fic", "Fichier du livre", "HTML, aux normes des livres Métier+. Glisse-le ici ou touche pour le choisir.", ".html,text/html")
+      + '<div id="lvNeuf">' + etape(2, "Renseignements", "Ce que les enseignants voient dans la bibliothèque")
+      + '<div class="ap-2"><div class="ss-f"><label for="lvT">Titre</label><input type="text" id="lvT" class="ss-gros" placeholder="Ex. : Réseaux d\'évacuation"></div><div class="ss-f"><label for="lvC">Programme</label><select id="lvC">' + progs.map(p => '<option>' + esc(p) + '</option>').join("") + '</select></div></div>'
+      + '<div class="ap-2"><div class="ss-f"><label for="lvN">Niveau</label><input type="text" id="lvN" placeholder="DEP 5333 · Compétence 7 · 307-..."></div><div class="ss-f"><label for="lvK">Compétence <em>numéro</em></label><input type="text" id="lvK" inputmode="numeric"></div></div>'
+      + '<div class="ss-f"><label for="lvD">Description</label><textarea id="lvD" class="ap-txt" maxlength="600"></textarea></div>'
+      + '<div class="ss-coul"><label class="ss-cl"><input type="color" id="lvC1" value="#c4622d"><span>Couleur principale</span></label><label class="ss-cl"><input type="color" id="lvC2" value="#24282c"><span>Couleur foncée</span></label>'
+      + '<label class="as-cb ss-cb"><input type="checkbox" id="lvE" checked> En construction</label></div></div>'
+      + etape(3, "Couverture", "Facultatif : mise au format 1020 × 1320")
+      + zone("lvV", "img", "Image de couverture", "JPEG ou PNG. Glisse-la ici ou touche pour la choisir.", "image/*")
+      + '<div class="ss-fin"><p class="sous">Accès : un nouveau livre est donné à l\'administrateur et aux enseignants du programme choisi; un livre remplacé garde les mêmes accès (nouvelle clé). Le PDF n\'est pas refait ici : demande-le à Claude.</p>'
+      + '<div class="ap-btns"><button class="abtn prim ss-go" id="lvOk">Préparer le livre</button></div><p class="acces-err" id="lvErr" hidden></p></div></div>'
+      + '<div class="as-carte ss-apc ss-c" style="--i:3"><div class="ss-apt">Aperçu dans la bibliothèque</div><div class="ss-couv" id="ssCv"><div class="ss-cvt"><small id="ssCvN"></small><b id="ssCvT"></b></div></div><div class="ss-apn"><b id="ssApT">Nouveau livre</b><small id="ssApS"></small></div></div></div></div>';
+    ssAuto(z);
+    const M = z.querySelector("#lvM"), neuf = z.querySelector("#lvNeuf");
+    /* aperçu de la couverture : image choisie, sinon couverture actuelle (remplacement), sinon les deux couleurs et le titre */
+    let cvU = "";
+    const apercu = () => { const cv = z.querySelector("#ssCv"), l = M.value ? L.find(x => x.fichier === M.value) : null, t = l ? l.titre : (z.querySelector("#lvT").value.trim() || "Titre du livre");
+      let u = cvU; if (!u && l) { try { u = typeof couv === "function" ? couv(l) : ((window.COUVERTURES || {})[l.fichier] || ""); } catch(e){} }
+      cv.style.background = u ? "center top/cover url('" + u.replace(/'/g, "%27") + "')" : "linear-gradient(160deg," + z.querySelector("#lvC1").value + " 0 46%," + z.querySelector("#lvC2").value + " 46%)";
+      cv.classList.toggle("img", !!u); z.querySelector("#ssCvT").textContent = u ? "" : t; z.querySelector("#ssCvN").textContent = u ? "" : (z.querySelector("#lvN").value.trim() || z.querySelector("#lvC").value || "");
+      z.querySelector("#ssApT").textContent = t; z.querySelector("#ssApS").textContent = l ? "Remplacement · mêmes accès" : (z.querySelector("#lvC").value || "") + (z.querySelector("#lvE").checked ? " · en construction" : ""); };
+    ["#lvT", "#lvN", "#lvC", "#lvC1", "#lvC2", "#lvE"].forEach(s => { const e = z.querySelector(s); e.addEventListener("input", apercu); e.addEventListener("change", apercu); });
+    z.querySelectorAll("[data-ssd]").forEach(d => { const inp = d.querySelector("input"), b0 = d.querySelector("b").textContent;
+      inp.addEventListener("change", () => { const f = inp.files[0]; d.classList.toggle("plein", !!f); d.querySelector("b").textContent = f ? f.name : b0;
+        if (inp.id === "lvV") { if (cvU) URL.revokeObjectURL(cvU); cvU = f ? URL.createObjectURL(f) : ""; apercu(); } });
+      ["dragenter", "dragover"].forEach(t => d.addEventListener(t, () => d.classList.add("sur"))); ["dragleave", "drop"].forEach(t => d.addEventListener(t, () => d.classList.remove("sur"))); });
+    M.onchange = () => { neuf.hidden = !!M.value; apercu(); }; apercu();
     z.querySelector("#lvOk").onclick = async () => { const er = z.querySelector("#lvErr"), b = z.querySelector("#lvOk"); er.hidden = true;
       const fic = z.querySelector("#lvF").files[0], rem = M.value; const err = m => { er.textContent = m; er.hidden = false; b.disabled = false; b.textContent = "Préparer le livre"; };
       if (!fic) return err("Choisis le fichier HTML du livre.");
@@ -712,7 +891,8 @@ window.ADMIN_PLUS = (function(){
 
   function dessiner(k, z){
     if (!z) return;
-    try { ({ accueil, auto, journaux:fluidite, classe, groupes, nouv, diff, voir, defi, ajliv, magasin })[k](z); } catch(e){ z.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; }
+    SS_ANIM = 1;   /* cascade des sous-pages : seulement à l'arrivée par l'onglet */
+    try { ({ accueil, auto, journaux:z => window.ADMIN_SUIVI ? ADMIN_SUIVI.fluidite(z) : fluidite(z), classe, groupes, nouv, diff, voir:(window.ADMIN_COMPTES && ADMIN_COMPTES.voir) || voir, defi, ajliv, magasin:mgVue, mgcpt:mgComptoir, mgapp:mgApprob, mgcat:magasin })[k](z); } catch(e){ z.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; }
   }
-  return { dessiner, rapport };
+  return { dessiner, rapport, ici:ouvrirIci, tiroir:tiroirOuvrir, journaux };   /* journaux : lu par js/admin-sec-suivi.js (Fluidité) */
 })();

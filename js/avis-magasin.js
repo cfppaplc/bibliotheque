@@ -12,7 +12,10 @@ window.AvisMag = (function(){
   /* état : "actif", "inactif", "ios" (ajouter d'abord à l'écran d'accueil) ou "impossible" (navigateur sans avis) */
   function etat(ens){ if (iosSansAccueil()) return "ios"; if (!possible()) return "impossible";
     return Notification.permission === "granted" && lire("magAbonne|" + ens, false) ? "actif" : "inactif"; }
-  async function jeton(ens){ let j = lire("magJeton|" + ens, ""); if (j) return j;
+  async function jeton(ens){
+    if (window.mpCleApprob) { const r = await mpCleApprob(ens); if (r.cle) return r.cle;   /* 28 nov. : une seule façon d'obtenir la clé (js/cle-approb.js) */
+      throw new Error(r.etat === "ailleurs" ? "ouvre Métier+ une fois sur l'appareil où tu approuvais déjà; la clé arrivera ici toute seule" : r.etat === "connexion" ? "connecte-toi à Métier+ sur cet appareil" : "pas de connexion pour l'instant"); }
+    let j = lire("magJeton|" + ens, ""); if (j) return j;
     j = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/[+/=]/g, c => ({ "+":"-", "/":"_", "=":"" }[c]));
     if (await rpc("panier_prof_regler", { p_ens:ens, p_jeton:j, p_sujet:null }) !== true) {
       /* 25 nov. (Jeremy : « plus facile sur deux appareils ») : la clé suit le compte (coffre « biblio », clé magJeton|{id});

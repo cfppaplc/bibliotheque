@@ -427,7 +427,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     L.innerHTML = `<div><span class="s">…</span>Chargement…</div>`; b.appendChild(h); b.appendChild(L);
     let A = []; try { const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/absence_prof_eleve", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:ens, p_jeton:j, p_code:String(e.c) }) }); A = r.ok ? await r.json() : []; } catch(x){}
     if (!A.length) { L.innerHTML = `<div><span class="s">–</span>Aucune absence classée</div>`; return; }
-    let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
+    let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=278"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
     const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
     const ouvrir = async env => { const u = u8(String(env).slice(1));
       if (env[0] === "E") { const bits = await S.deriveBits({ name:"ECDH", public:await S.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []) }, priv, 256);
@@ -636,6 +636,6 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   $("#fiche").addEventListener("close", () => delete $("#fiche").dataset.id);
 })();
 </script>
-<script src="js/eleve-cartes.js?v=6"></script><script src="js/journal-perf.js?v=10"></script>
+<script src="js/eleve-cartes.js?v=7"></script><script src="js/journal-perf.js?v=10"></script>
 </body>
 </html>

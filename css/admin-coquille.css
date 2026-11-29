@@ -211,3 +211,76 @@ body.clair .ad-fermer{background:rgba(255,255,255,.7)!important}
 @media (max-width:1200px){ .ad-grille{grid-template-columns:1fr 300px} .ad-gauche{min-width:300px} .ad-vig .im{display:none} }
 .acces-box.gestion :is(.acces-liv,.acces-graph,.acces-fiche.f2){background:var(--ad-carte);border-color:var(--ad-bord);border-radius:20px}
 @media (max-width:1399px){ .acces-box.gestion .acces-fiches{display:block} .acces-box.gestion .acces-fiches>.acces-fiche{margin:0 0 10px} }
+
+/* ---------- 28 nov. (étape 2) : outils ouverts DANS le panneau, magasin, images ---------- */
+/* Outil d'une autre page : cadre posé sur la scène; le rail et la barre du haut restent */
+.ap-plein.ap-ici{inset:auto;z-index:45;border-radius:26px;overflow:hidden;background:#1e1915;border:1px solid rgba(255,240,225,.12);box-shadow:0 20px 60px rgba(0,0,0,.35);animation:adCascade .35s cubic-bezier(.2,.8,.2,1) both}
+.ap-plein.ap-ici .ap-plein-t{background:#1e1915;color:#f5efe8;min-height:58px;padding:8px 14px;border-bottom:1px solid rgba(255,240,225,.09);font-family:"DM Sans","Segoe UI",Roboto,system-ui,sans-serif}
+.ap-plein.ap-ici .ap-plein-t .abtn{height:42px;padding:0 18px;border-radius:21px;background:#EB6A22;color:#1d0f06;border:0;font:700 15px "DM Sans","Segoe UI",system-ui,sans-serif;cursor:pointer}
+.ap-plein.ap-ici .ap-plein-t b{font-size:16px;font-weight:600}
+body.clair .ap-plein.ap-ici,body.clair .ap-plein.ap-ici .ap-plein-t{background:#f7f3ee;color:#1d1814;border-color:rgba(60,40,20,.09)}
+/* Tiroir large (pièces à commander, raccords sortis) */
+.ad-tiroir.large{width:min(760px,calc(100vw - 160px))}
+.ad-tiroir.large .ap-grs{grid-template-columns:1fr 1fr}
+.acces-box.gestion svg.ap-gr{width:100%;height:auto;stroke:none}
+/* Icônes au trait (cartes du magasin, boutons) */
+.mg-ic{width:52px;height:52px;border-radius:17px;flex:none;display:grid;place-items:center;background:var(--ad-acc-doux);color:var(--ad-acc)}
+.acces-box.gestion .mg-ic svg{width:24px;height:24px}
+.acces-box.gestion .abtn svg{width:18px;height:18px;margin:-3px 6px -3px 0;vertical-align:middle}
+.mg-h{display:flex;align-items:center;gap:12px}.mg-h .mg-ic{width:42px;height:42px;border-radius:14px}
+.acces-box.gestion .mg-h .mg-ic svg{width:21px;height:21px}
+.mg-qrb{margin:12px 0 6px}
+.acces-box.gestion svg.mg-qr{width:150px;height:150px;stroke:none;display:block;border-radius:12px;background:#fff;padding:0}
+/* Vue d'ensemble du magasin */
+.mg-vue{display:flex;flex-direction:column;gap:20px}
+.mg-avis{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:var(--ad-acc-doux);font-weight:600}
+.mg-avis i{width:10px;height:10px;border-radius:50%;background:var(--ad-acc)}.mg-avis .abtn{margin-left:auto}
+.mg-grille{display:grid;grid-template-columns:1fr 340px;gap:20px;min-height:470px}
+.mg-hero{display:grid;grid-template-columns:minmax(280px,38%) 1fr;gap:10px}
+.mg-g{padding:34px 0 30px 38px;display:flex;flex-direction:column}
+.mg-d{padding:34px 34px 22px 10px;display:flex;flex-direction:column;min-width:0}
+.mg-gz{flex:1;min-height:220px;display:flex;align-items:flex-end}
+.mg-gz .ad-phrase{margin:auto 0}
+.acces-box.gestion svg.mg-bars{width:100%;height:auto;max-height:100%;stroke:none;overflow:visible}
+.mg-bars .mg-fond{fill:var(--ad-fort)}
+.mg-bars .mg-b{fill:#8a5a3c;opacity:.85;transform-box:fill-box;transform-origin:50% 100%}
+body.clair .mg-bars .mg-b{fill:#d9b49a}
+.mg-bars .mg-b.auj{fill:var(--ad-acc);opacity:1}
+.mg-bars g:hover .mg-b{fill:var(--ad-acc);opacity:1}
+.mg-bars .mg-t{font-size:13px;fill:var(--ad-faible)}
+@keyframes mgMonte{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.ad-anime .mg-b{animation:mgMonte .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.15s + var(--i) * 55ms)}
+.mg-anneau{position:relative;width:180px;height:180px;margin:auto}
+.acces-box.gestion .mg-anneau svg{width:180px;height:180px;stroke-width:16}
+.mg-anneau #mgArc{stroke:var(--ad-acc);transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1) .25s}
+.mg-anneau #mgArcR{stroke:var(--ad-rouge);transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1) .25s,stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1) .25s}
+.mg-anneau .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mg-anneau .val b{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.mg-anneau .val span{font-size:14px;color:var(--ad-doux)}
+.mg-leg{display:flex;justify-content:center;gap:18px;font-size:14px;color:var(--ad-doux);margin:6px 0 14px}
+.mg-leg i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ad-acc);margin-right:6px}
+.mg-leg .r i{background:var(--ad-rouge)}.mg-leg em{font-style:normal;color:var(--ad-txt);font-weight:600}
+.mg-cartes{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.mg-carte{display:flex;align-items:center;gap:14px;padding:16px!important;border-radius:24px!important;text-align:left;min-width:0;transition:transform .2s,border-color .2s;color:inherit;cursor:pointer}
+.mg-carte:hover{transform:translateY(-2px);border-color:var(--ad-acc)!important}
+.mg-carte .tx{flex:1;min-width:0}
+.mg-carte b{display:block;font-size:16px;font-weight:600;line-height:1.25}
+.mg-carte .tx>span{display:block;font-size:14px;color:var(--ad-doux);margin-top:3px;line-height:1.3}
+.mg-carte.chaud .tx>span{color:var(--ad-acc)}
+.acces-box.gestion .mg-carte>svg{width:18px;height:18px;color:var(--ad-faible)}
+.mg-carte:hover>svg{color:var(--ad-acc)}
+@media (max-width:1300px){.mg-cartes{grid-template-columns:repeat(3,1fr)}.mg-grille{grid-template-columns:1fr 300px}}
+@media (max-height:820px){.mg-grille{min-height:400px}.mg-g{padding:26px 0 24px 30px}.mg-d{padding:26px 26px 18px 6px}.mg-anneau{transform:scale(.88)}}
+/* Approbation : écran des commandes intégré (une seule zone qui défile : le cadre) */
+.mg-app-t{display:flex;align-items:center;gap:14px;margin:0 6px 12px}.mg-app-t .sous{margin:0;flex:1}
+.mg-app{height:calc(100dvh - 300px);min-height:420px;border-radius:24px;overflow:hidden;border:1px solid var(--ad-bord);background:#F3F0EA;box-shadow:var(--ad-ombre)}
+.mg-app iframe{width:100%;height:100%;border:0;display:block}
+/* Photos des raccords : taille confortable, cover, coins arrondis (Jeremy : « images minuscules ») */
+.acces-box.gestion :is(.ap-ci img,.ap-ci .ap-ci-v){width:84px;height:84px;object-fit:cover;padding:0;border-radius:16px;border:1px solid var(--ad-bord);background-color:#fff}
+.acces-box.gestion .ap-ci img.gros{width:260px;height:260px;object-fit:contain}
+.acces-box.gestion :is(.ap-mg-r img,.ap-mg-r .ap-ci-v){width:72px;height:72px;object-fit:cover;padding:0;border-radius:14px;border:1px solid var(--ad-bord);background-color:#fff}
+.acces-box.gestion :is(.ac2-p,.ac2-ch,.ac2-l) :is(img,.ap-ci-v){width:68px;height:68px;object-fit:cover;padding:0;border-radius:14px;border:1px solid var(--ad-bord);background-color:#fff}
+.acces-box.gestion .ap-mg-r{gap:14px;padding:10px 4px;border-color:var(--ad-bord)}
+.acces-box.gestion .ap-ci{border-color:var(--ad-bord)}
+/* Pas de photo : icône de raccord (coude) au lieu d'une case vide */
+.acces-box.gestion .ap-ci-v{border-style:solid!important;background:var(--ad-acc-doux) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23EB6A22' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3v7a6 6 0 0 0 6 6h8'/%3E%3Cpath d='M9 3v7a2 2 0 0 0 2 2h8'/%3E%3Cpath d='M4 3h6M19 11v6'/%3E%3C/svg%3E") center/46% no-repeat!important}

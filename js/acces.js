@@ -411,10 +411,12 @@ window.ACCES = (function(){
   const ordinateur = () => { try { return matchMedia("(hover:hover) and (pointer:fine)").matches; } catch(e){ return true; } };
   const SECTIONS = [
     { k:"accueil", nom:"Accueil", ongs:[["accueil", "Tableau de bord"], ["diff", "Message et mise à jour"]], desc:"Tout Métier+ en un coup d'œil : ce qui demande ton attention aujourd'hui." },
-    { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Groupes et élèves"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche « Choisir les livres » pour donner ou retirer des livres.",
+    { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Groupes et élèves"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche une personne pour choisir ses livres.",
       prim:["Inviter un enseignant", () => { montrerOnglet("profs"); setTimeout(() => { const g = document.getElementById("gInv"); if (g) g.scrollIntoView({ block:"center", behavior:"smooth" }); }, 450); }] },
-    { k:"livres", nom:"Livres", ongs:[["livres", "Livres"], ["ajliv", "Ajouter"], ["defi", "Défi+"], ["nouv", "Quoi de neuf"], ["props", "Propositions"]], desc:"Ce que les enseignants voient dans la bibliothèque : visible, nouveau, en vedette.", prim:["Ajouter un livre", () => montrerOnglet("ajliv")] },
-    { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Magasin"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare." },
+    { k:"livres", nom:"Livres", ongs:[["livvue", "Vue d'ensemble"], ["livres", "Livres"], ["ajliv", "Ajouter"], ["defi", "Défi+"], ["nouv", "Quoi de neuf"], ["props", "Propositions"]], desc:"Ce que les enseignants voient dans la bibliothèque : visible, nouveau, en vedette.", prim:["Ajouter un livre", () => montrerOnglet("ajliv")] },
+    { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Vue d'ensemble"], ["mgcpt", "Comptoir"], ["mgapp", "Approbation"], ["mgcat", "Catalogue et plan"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare.",
+      /* 28 nov. (Jeremy : « l'onglet Magasin n'est pas beau ») : vue d'ensemble + 3 sous-onglets, comme la maquette */
+      prim:["Ajouter un raccord", () => { montrerOnglet("mgcat"); setTimeout(() => { const b = document.getElementById("mgAj"); if (b) b.click(); }, 700); }] },
     { k:"atelier", nom:"Classe et atelier", ongs:[["classe", "Classe et atelier"]], desc:"Les cabines, le ménage de la semaine, les coffres et les formations." },
     { k:"stats", nom:"Statistiques", ongs:[["stats", "Statistiques"]], desc:"Combien de fois chaque livre, quiz ou outil est ouvert. Anonyme : jamais par qui.", prim:["Rapport à imprimer", () => { if (window.ADMIN_PLUS) ADMIN_PLUS.rapport().catch(e => alert("Rapport impossible : " + e.message)); }, '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>'] },
     { k:"fluidite", nom:"Fluidité", ongs:[["journaux", "Fluidité"]], desc:"Est-ce que Métier+ répond vite au TNI, au cellulaire, à l'ordinateur et à l'iPad?" },
@@ -614,12 +616,13 @@ window.ACCES = (function(){
       + '<div class="acces-sec"><h3>Demandes reçues</h3><div id="gBoite"><p class="sous">Recherche des demandes…</p></div>'
       + '<details style="margin-top:8px"><summary style="cursor:pointer;color:#a9a9ae;font-size:.88rem">Coller un code reçu autrement (Teams, courriel)</summary><textarea id="gDem" placeholder="Colle ici le code DEMANDE-… reçu de l\'enseignant"></textarea><div class="acces-btns" style="justify-content:flex-start"><button class="abtn" id="gAjout">Ajouter cet enseignant</button></div></details></div>'
       + volInvite + '</div>'
+      + '<div class="acces-pane"' + vol("livvue") + '><div id="gLivVue"><p class="sous">Chargement…</p></div></div>'   /* 28 nov. : vue d'ensemble Livres (js/admin-sec-livres.js) */
       + '<div class="acces-pane"' + vol("livres") + '>' + volLivres + '</div>'
       + '<div class="acces-pane"' + vol("props") + '><div id="gProps"><p class="sous">Chargement…</p></div></div>'
       + '<div class="acces-pane"' + vol("stats") + '>' + volStats + '</div>'
       + '<div class="acces-pane"' + vol("hist") + '>' + volHist + '</div>'
       + '<div class="acces-pane"' + vol("site") + '><div id="gSite"></div></div>'
-      + ["accueil", "nouv", "classe", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
+      + ["accueil", "nouv", "classe", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
       + (aRech.length ? '<label class="acces-rech"><input type="checkbox" id="gRech" checked><span><b>Couper vraiment l\'accès</b> : nouvelle clé pour ' + aRech.map(f => '« ' + esc(titreDe(f)) + ' »').join(", ") + '. Une vieille copie gardée par quelqu\'un qui n\'a plus l\'accès ne s\'ouvrira plus (un peu plus long à publier).</span></label>' : '')
       + (jeton   /* clé déjà enregistrée : invisible et impossible à changer dans le panneau (demande de Jeremy, 8 nov.); redemandée seulement si GitHub la refuse */
         ? '<input type="hidden" id="gJeton" value="">'
@@ -704,6 +707,7 @@ window.ACCES = (function(){
       const att = Object.keys(vues || {}).map(id => { try { return Object.assign(lireDemande(vues[id].code), { t:vues[id].t, code:vues[id].code }); } catch(e){ return null; } })
         .filter(d => d && (!BROUILLON.comptes[d.id] || BROUILLON.comptes[d.id].pub.x !== d.pub.x)).sort((a, b) => b.t - a.t);
       const sd = document.getElementById("gStatDem"); if (sd){ sd.textContent = att.length; sd.parentNode.classList.toggle("on", att.length > 0); }
+      if (window.ADMIN_COMPTES) ADMIN_COMPTES.demandes(att);   /* 28 nov. : vue d'ensemble de Comptes (js/admin-sec-comptes.js) */
       const rb = document.querySelector('.ad-nav [data-sec="comptes"]'); if (rb){ const p0 = rb.querySelector(".pt"); if (att.length && !p0) rb.querySelector("svg").insertAdjacentHTML("afterend", '<span class="pt"></span>'); if (!att.length && p0) p0.remove(); }
       zone.innerHTML = att.length ? att.map(d => '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2f"><div style="flex:1"><b>' + esc(d.nom) + '</b> <small style="color:#8c8c92">' + esc(d.id) + '</small><br><small style="color:#a9a9ae">' + (BROUILLON.comptes[d.id] ? '<b style="color:#ffb020">Nouveau mot de passe</b>' : (d.prog || []).map(court).join(", ")) + ' · ' + new Date(d.t * 1000).toLocaleString("fr-CA", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) + '</small></div>'
         + '<button class="abtn prim" data-acc="' + esc(d.id) + '">Accepter</button><button class="abtn" data-ign="' + esc(d.id) + '">Ignorer</button></div>').join("")
@@ -754,12 +758,13 @@ window.ACCES = (function(){
         dessinerGerer({ err:refusee ? "GitHub a refusé la clé enregistrée (elle a peut-être expiré). Demande à Claude de la remplacer." : "Publication impossible : " + e.message}); } };
   }
   let STATS = null, HIST = null;
-  function voletCharge(){ if (ONGLET === "props" && window.MESDOCS) MESDOCS.panneau(document.getElementById("gProps")); if (ONGLET === "stats") chargerStats(); if (ONGLET === "hist") chargerHist(); if (ONGLET === "site" && window.ADMIN_SITE) ADMIN_SITE.dessiner(document.getElementById("gSite"), REGL, () => dessinerGerer());
+  function voletCharge(){ if (ONGLET === "profs" && window.ADMIN_COMPTES) ADMIN_COMPTES.vue(document.querySelector('.acces-pane[data-pane="profs"]')); if (ONGLET === "props" && window.MESDOCS) MESDOCS.panneau(document.getElementById("gProps")); if (ONGLET === "livvue" && window.ADMIN_SEC_LIVRES) ADMIN_SEC_LIVRES.vue(document.getElementById("gLivVue")); if (ONGLET === "stats") chargerStats(); if (ONGLET === "hist") chargerHist(); if (ONGLET === "site" && window.ADMIN_SITE) ADMIN_SITE.dessiner(document.getElementById("gSite"), REGL, () => dessinerGerer());
     if (window.ADMIN_PLUS && document.getElementById("gPlus_" + ONGLET)) ADMIN_PLUS.dessiner(ONGLET, document.getElementById("gPlus_" + ONGLET)); }
   async function chargerStats(){ if (STATS) return dessinerStats();
-    try { STATS = await COFFRE.statsLire(); } catch(e){ const z = document.getElementById("gStats"); if (z) z.innerHTML = '<div class="acces-vide">' + ICO.stats + '<p>Les statistiques commencent dès que la table <b>stats</b> existe dans Supabase (commande SQL envoyée par Claude). Elles se remplissent ensuite toutes seules.</p></div>'; return; }
+    try { STATS = await COFFRE.statsLire(); } catch(e){ const z = document.getElementById("gStats"); if (z && window.ADMIN_SUIVI) return ADMIN_SUIVI.statsVide(z); if (z) z.innerHTML = '<div class="acces-vide">' + ICO.stats + '<p>Les statistiques commencent dès que la table <b>stats</b> existe dans Supabase (commande SQL envoyée par Claude). Elles se remplissent ensuite toutes seules.</p></div>'; return; }
     dessinerStats(); }
   function dessinerStats(){ const z = document.getElementById("gStats"); if (!z || !STATS) return;
+    if (window.ADMIN_SUIVI) return ADMIN_SUIVI.stats(z, STATS);   /* 28 nov. : nouvelle section (js/admin-sec-suivi.js); l'ancien dessin reste en secours */
     const mois = new Date().toLocaleDateString("en-CA").slice(0, 7), somme = {};
     STATS.filter(r => !/^test:/.test(r.cle) && (FILTRE.per === "12" || r.mois === mois)).forEach(r => somme[r.cle] = (somme[r.cle] || 0) + r.n);
     const nomQuiz = id => id.startsWith("livre-") ? titreDe(id.slice(6)) : id === "perso" ? "Défi+ faits par les enseignants" : id === "exemple-incendie" ? "Quiz d'exemple (protection incendie)" : id;
@@ -843,6 +848,7 @@ window.ACCES = (function(){
     stats: () => STATS,
     regl: () => REGL,
     redessiner: m => dessinerGerer(m),
+    brouillon: () => BROUILLON || DATA, vus: () => VU,   /* 28 nov. : vue d'ensemble de Comptes */
     comptes: () => Object.entries(DATA.comptes).map(([id, c]) => ({ id, nom:c.nom, admin:!!c.admin, eleve:!!c.eleve, prog:c.prog || [] })),
     progs: () => PROGS(),
     livresProteges: () => Object.keys((BROUILLON || DATA).livres),

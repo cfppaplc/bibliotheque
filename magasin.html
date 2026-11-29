@@ -16,7 +16,7 @@
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
   document.title = v[2]; }</script>
-<script src="vieux-navigateur.js?v=276"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=276"></script>
+<script src="vieux-navigateur.js?v=278"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=278"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
 :root{--fond:#F4F1EC;--carte:#fff;--carte2:#F8F6F2;--txt:#1E2A44;--doux:#6b7280;--ligne:#E5DAC6;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
@@ -167,6 +167,7 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
 
 /* 26 nov. : photos des raccords */
 .art .ph{flex:none;width:54px;height:54px;border-radius:10px;border:1px solid var(--ligne);background:#fff;padding:3px;cursor:zoom-in;display:grid;place-items:center;overflow:hidden}
+.art .rang{flex:none;width:24px;height:24px;border-radius:50%;background:#EEF2F7;color:#5B6576;font:700 .78rem/24px system-ui,sans-serif;text-align:center;margin-right:-4px}.pop .art:nth-child(-n+3) .rang{background:#E3ECFA;color:#1F4FA0}
 .art .ph img{max-width:100%;max-height:100%;object-fit:contain}.art .ph.vide{border-style:dashed;cursor:default}.art .ph.vide img{width:70%;opacity:.3;filter:grayscale(1)}
 .cmd .ph,.prep-i .ph{flex:none;width:48px;height:48px;border-radius:9px;border:1px solid var(--ligne);background:#fff;padding:3px;cursor:zoom-in;display:grid;place-items:center;overflow:hidden}
 .cmd .ph img,.prep-i .ph img{max-width:100%;max-height:100%;object-fit:contain}.cmd .ph.vide,.prep-i .ph.vide{border-style:dashed;cursor:default}
@@ -310,7 +311,7 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 <div class="ov" id="ov" hidden></div>
 <div class="barre" id="barre" hidden></div>
 <script src="js/qrcode.js"></script><script src="js/code128.js?v=1"></script><script src="js/plan-magasin.js?v=18"></script>
-<script src="js/magasin-recherche.js?v=1"></script>
+<script src="js/magasin-recherche.js?v=1"></script><script src="js/cle-approb.js?v=1"></script>
 <script>
 "use strict";
 const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
@@ -578,10 +579,10 @@ function eleveCatalogue(){
     <div class="filtres">${cats.length > 1 ? `<select id="fC" aria-label="Section"><option value="">Section</option>${cats.map(c => `<option${FILTRE.cat === c ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}
     <select id="fM" aria-label="Matériau"><option value="">Matériau</option>${mats.map(m => `<option${FILTRE.mat === m ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>
     <select id="fD" aria-label="Diamètre"><option value="">Diamètre</option>${ds.map(d => `<option value="${esc(d)}"${FILTRE.d === d ? " selected" : ""}>${esc(d)} po</option>`).join("")}</select></div></div>
-    <div class="carte" style="padding:0" id="liste"></div>`;
+    <div id="popZ"></div><div class="carte" style="padding:0" id="liste"></div>`;
   const q = $("#fQ"); q.oninput = () => { FILTRE.q = q.value; liste(); };
   [["#fC", "cat"], ["#fM", "mat"], ["#fD", "d"]].forEach(([id, k]) => { const el = $(id); if (el) el.onchange = () => { FILTRE[k] = el.value; liste(); }; });
-  liste(); barre(); suivi();
+  liste(); barre(); suivi(); chargerPop().then(() => { if ($("#popZ")) liste(); });
 }
 /* 26 nov. (Jeremy : « les élèves doivent confirmer leur choix ») : photo réelle par type de raccord (catalogue.photos « type|matériau »), ou propre à l'article (a.img) */
 let PHOTOS = {};
@@ -592,19 +593,38 @@ const SANS_PHOTO = `<span class="ph vide" title="Photo à venir"><img src="img/m
 document.addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (!b) return; e.preventDefault();
   const d = document.createElement("div"); d.className = "phz"; d.innerHTML = `<figure><img src="${esc(b.dataset.ph)}" alt="" referrerpolicy="no-referrer"><figcaption>${esc(b.dataset.t)}<small>Photo d'exemple : la couleur ou la marque peut varier.</small></figcaption></figure>`;
   d.onclick = () => d.remove(); document.body.appendChild(d); });
-const ligneArt = a => { const q = PANIER[a.id] || 0;
-  return `<div class="art" data-id="${esc(a.id)}">${vignette(a)}<div class="tx"><b>${esc(a.nom)}</b></div><div class="qte">${q ? `<button data-m="-1" aria-label="Enlever un">−</button><span>${q}</span><button data-m="1" aria-label="Ajouter un">+</button>` : `<button class="aj" data-m="1">Ajouter</button>`}</div></div>`; };
+const ligneArt = (a, rang) => { const q = PANIER[a.id] || 0;   /* rang : pastille de « Les plus commandés » (28 nov.) */
+  return `<div class="art" data-id="${esc(a.id)}">${rang ? `<span class="rang" aria-label="Rang ${rang}">${rang}</span>` : ""}${vignette(a)}<div class="tx"><b>${esc(a.nom)}</b></div><div class="qte">${q ? `<button data-m="-1" aria-label="Enlever un">−</button><span>${q}</span><button data-m="1" aria-label="Ajouter un">+</button>` : `<button class="aj" data-m="1">Ajouter</button>`}</div></div>`; };
 function brancherQte(z, apres){ z.querySelectorAll(".art [data-m]").forEach(b => b.onclick = () => { const id = b.closest(".art").dataset.id; PANIER[id] = Math.max(0, Math.min(99, (PANIER[id] || 0) + +b.dataset.m)); if (!PANIER[id]) delete PANIER[id]; sauverPanier();
   const a = CAT.find(x => x.id === id), el = b.closest(".art"); const vis = $("#barre").hidden; if (a) { /* 26 nov. (Jeremy : « la photo flash ») : on remplace seulement les boutons, pas la photo */ const t = document.createElement("div"); t.innerHTML = ligneArt(a); const n = t.firstElementChild; el.className = n.className; el.querySelector(".qte").replaceWith(n.querySelector(".qte")); const q = el.querySelector(".qte"); if (q) q.classList.add(+b.dataset.m > 0 ? "doux" : "doux-m"); } brancherQte(z, apres); barre();
   { const br = $("#barre"); if (!br.hidden) { br.classList.remove("bump", "entre"); void br.offsetWidth; br.classList.add(vis ? "entre" : "bump"); } }
   if (+b.dataset.m > 0 && window.mpPremium && mpPremium.voler) mpPremium.voler(el.querySelector(".vig img, img, .vig") || el, $("#barre"));   /* 28 nov. (Jeremy : « Ajouter est très fade ») : la photo vole jusqu'au panier */   /* 26 nov. (Jeremy : « moins rough ») : transition douce du bouton et de la barre du panier */ if (apres) apres(); }); }
+/* 28 nov. (Jeremy : « le panier devrait afficher par défaut, sur la première page, les articles les plus commandés ») :
+   panier_stats (anonyme : n° d'article + quantité sortie, 60 derniers jours), gardé 6 h dans localStorage « magPop »; repli : les paniers envoyés de cet élève */
+let POP = [];
+async function chargerPop(){
+  let c = LS.get("magPop", null);
+  if (!c || !c.t || Date.now() - c.t > (c.L ? 6 : 1) * 36e5) {
+    let L = null; try { const d = new Date(Date.now() - 60 * 864e5), R = await rpc("panier_stats", { p_depuis:d.toISOString().slice(0, 10) }); if (Array.isArray(R)) L = R.filter(x => x && x.n && +x.q > 0).slice(0, 30).map(x => [String(x.n), +x.q]); } catch(e){}
+    c = { t:Date.now(), L }; LS.set("magPop", c); }
+  const parN = {}; CAT.forEach(a => { if (a.n && !parN[a.n]) parN[a.n] = a; });
+  const vus = new Set(), out = [], pousser = a => { if (a && !vus.has(a.id) && out.length < 10) { vus.add(a.id); out.push(a); } };
+  (c.L || []).forEach(([n]) => pousser(parN[n]));
+  if (out.length < 10 && MOI) { const S = {}; LS.get("magEnvois", []).filter(x => x && x.code === MOI.code).forEach(x => (x.items || []).forEach(i => { S[i.id] = (S[i.id] || 0) + (+i.q || 1); }));
+    Object.keys(S).sort((a, b) => S[b] - S[a]).forEach(id => pousser(CAT.find(a => a.id === id))); }
+  POP = out.length >= 3 ? out : [];
+}
 function liste(){
+  { const pz = $("#popZ"), libre = !FILTRE.q.trim() && !FILTRE.cat && !FILTRE.mat && !FILTRE.d;
+    if (pz) { if (libre && POP.length) { pz.innerHTML = `<div class="sec">Les plus commandés</div><div class="carte pop" style="padding:0">${POP.map((a, k) => ligneArt(a, k + 1)).join("")}</div><div class="sec">Tout le catalogue</div>`; brancherQte(pz); }
+      else pz.innerHTML = ""; } }
   /* 26 nov. (Jeremy : « la recherche doit comprendre ce que l'élève veut ») : js/magasin-recherche.js (synonymes, mesures, fautes de frappe, meilleurs résultats d'abord) */
   const filtre = a => (!FILTRE.cat || a.cat === FILTRE.cat) && (!FILTRE.mat || a.mat === FILTRE.mat) && (!FILTRE.d || a.d === FILTRE.d);
-  const r = window.RechercheMag ? RechercheMag.chercher(FILTRE.q, filtre) : { L:CAT.filter(filtre), proche:false, corr:[] }, L = r.L;
+  const r = window.RechercheMag ? RechercheMag.chercher(FILTRE.q, filtre) : { L:CAT.filter(filtre), proche:false, corr:[] }; let L = r.L;
   const aide = (r.corr.length ? `<p class="rinfo">Recherche comprise : ${r.corr.map(([a, b]) => `« ${esc(b)} » pour « ${esc(a)} »`).join(", ")}</p>` : "")
     + (r.proche && L.length ? `<p class="rinfo">Aucun raccord n'a tous ces mots. Voici les plus proches :</p>` : "");
-  const z = $("#liste"); z.innerHTML = aide + (L.length ? L.slice(0, 120).map(ligneArt).join("") + (L.length > 120 ? `<p class="vide">${L.length - 120} autres : précise ta recherche.</p>` : "") : `<p class="vide">Aucun raccord trouvé. Essaie un autre mot, par exemple « coude », « té » ou « adaptateur ».</p>`);
+  const z = $("#liste"), PV = $("#popZ") && $("#popZ").innerHTML ? new Set(POP.map(a => a.id)) : null; if (PV) L = L.filter(a => !PV.has(a.id));   /* pas deux fois le même raccord à l'écran */
+  z.innerHTML = aide + (L.length ? L.slice(0, 120).map(ligneArt).join("") + (L.length > 120 ? `<p class="vide">${L.length - 120} autres : précise ta recherche.</p>` : "") : `<p class="vide">Aucun raccord trouvé. Essaie un autre mot, par exemple « coude », « té » ou « adaptateur ».</p>`);
   brancherQte(z);
 }
 let barreN = 0;   /* 28 nov. : le compteur roule de l'ancien nombre au nouveau */
@@ -721,17 +741,18 @@ async function prof(){
   $("#tQui").textContent = nomEns(ENS);
   if (Q.get("cle")) { JETON = Q.get("cle"); LS.set(cleJ(), JETON); history.replaceState(null, "", "magasin.html?mode=prof"); }
   if (/[#&]reactiver\b/.test(location.hash)) { JETON = ""; try { localStorage.removeItem(cleJ()); } catch(e){} history.replaceState(null, "", "magasin.html?mode=prof"); }   /* 28 nov. : clé remise à zéro par l'administrateur → réactiver sur cet appareil */
-  { const h = (location.hash.match(/[#&]cle=([A-Za-z0-9_-]{16,80})/) || [])[1]; if (h) { JETON = h; LS.set(cleJ(), h); history.replaceState(null, "", "magasin.html?mode=prof"); toast("Approbation activée sur cet appareil."); } }   /* 28 nov. : clé passée dans le # (jamais envoyée au serveur) */
-  if (JETON && !window.__regOk) { window.__regOk = 1; try { await rpc("panier_prof_regler", { p_ens:ENS, p_jeton:JETON, p_sujet:null }); } catch(e){} }   /* 28 nov. : après une remise à zéro, la clé de cet appareil (qui suit le compte) est réenregistrée */
-  if (!JETON) {
-    $("#app").innerHTML = `<h1>Commandes à approuver</h1><div class="carte"><b>Activer l'approbation sur cet appareil</b><p class="sous">Une clé d'approbation sera créée et gardée sur cet appareil. Pour approuver aussi depuis ton cellulaire, tu pourras l'y ajouter avec un code QR.</p>
-      <p class="err" id="aErr"></p><button class="btn p" id="aOk">Activer</button></div>`;
-    $("#aOk").onclick = async () => { const j = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/[+/=]/g, c => ({ "+":"-", "/":"_", "=":"" }[c]));
-      try { if (await rpc("panier_prof_regler", { p_ens:ENS, p_jeton:j, p_sujet:null }) !== true) throw new Error("déjà activé ailleurs");
-        JETON = j; LS.set(cleJ(), j); prof(); }
-      catch(e){ $("#aErr").innerHTML = e.message === "déjà activé ailleurs" ? "L'approbation est déjà activée sur un autre de tes appareils (souvent ton cellulaire). Sur cet appareil-là, ouvre « Commandes à approuver » → « Activer sur un autre appareil », puis ouvre le lien ici." : esc(e.message); } };
-    return;
-  }
+  { const h = (location.hash.match(/[#&]cle=([A-Za-z0-9_-]{16,80})/) || [])[1]; if (h) { JETON = h; LS.set(cleJ(), h); history.replaceState(null, "", "magasin.html?mode=prof"); } }   /* 28 nov. : ancien lien #cle= (compatibilité, en silence) */
+  /* 28 nov. (Jeremy : « c'est compliqué tout ça, rends ça simple ») : la clé d'approbation arrive toute seule (cet appareil → coffre du compte → créée), js/cle-approb.js */
+  clearTimeout(window.__cleT);
+  if (window.mpCleApprob && !window.__regOk) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Chargement…</p>`;
+    const r = await mpCleApprob(ENS);
+    if (r.cle) { JETON = r.cle; window.__regOk = 1; }
+    else { const txt = r.etat === "connexion" ? `<p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`
+        : r.etat === "ailleurs" ? `<p class="sous">Ouvre Métier+ une fois sur l'appareil où tu approuvais déjà; la clé arrivera ici toute seule.</p>`
+        : `<p class="sous">Pas de connexion pour l'instant. On réessaie tout seul.</p>`;
+      $("#app").innerHTML = `<h1>Commandes à approuver</h1>${txt}`;
+      window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
+  if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   await dessinerProf();
 }
 let profT = 0, MODIFS = new Set();
@@ -752,7 +773,7 @@ async function dessinerProf(force){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=276")).then(() => charge("js/registre-auto.js?v=3")); }
+    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=278")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
   L = L || []; await nommer(L);   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
   PRENOMS_CMD = Object.fromEntries(L.map(p => [p.id, p.prenom || ""]));
@@ -780,8 +801,7 @@ async function dessinerProf(force){
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Commandes")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><button class="lien" id="avNon">Désactiver les notifications</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
-    <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a><button class="btn edB" id="autreApp">Activer sur un autre appareil</button></div>
-    <div class="carte" id="autreZ" hidden><b>Activer l'approbation sur un autre appareil</b><p class="sous">Sur ton autre appareil (ex. ton ordinateur), ouvre ce lien. Il donne le droit d'approuver et d'administrer le magasin : ne le partage avec personne.</p><div id="autreQr" style="width:180px;margin:8px auto"></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="autreCop">Copier le lien</button><button class="btn" id="autreFer">Fermer</button></div></div>
+    <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a></div>
     <div id="absZ"></div>
     <div class="sec">En attente</div>${att.length ? att.map(p => cmdHtml(p, true)).join("") : `<p class="vide">Rien à approuver.</p>`}
     <div class="sec">Traités (3 dernières heures)</div>${aut.length ? aut.map(p => cmdHtml(p, false)).join("") : `<p class="vide">Aucun.</p>`}
@@ -812,11 +832,7 @@ async function dessinerProf(force){
       await reg.showNotification("Métier+ · Essai", { body:"Si tu vois ceci, les avis s'affichent sur cet appareil.", tag:"essai", icon:"img/magasin-prof-192.png" });
       await abonner(true); $("#avErr").textContent = "Avis d'essai envoyé. Rien en bas à droite ? Regarde Windows + N : s'il y est, c'est « Ne pas déranger »; sinon, c'est le navigateur.";
     } catch(e){ er.textContent = "Essai impossible : " + e.message; } };
-  /* 28 nov. (Jeremy : « Refusé : réservé à un administrateur, avec sa clé d'approbation sur cet appareil ») : transfert de la clé vers l'ordinateur */
-  if ($("#autreApp")) $("#autreApp").onclick = () => { const z = $("#autreZ"), u = location.origin + "/magasin.html?mode=prof#cle=" + JETON; z.hidden = !z.hidden;
-    if (!z.hidden) { $("#autreQr").innerHTML = ""; try { new QRCode($("#autreQr"), { text:u, width:180, height:180 }); } catch(e){}
-      $("#autreCop").onclick = async () => { try { await navigator.clipboard.writeText(u); toast("Lien copié : ouvre-le sur ton autre appareil."); } catch(e){ prompt("Copie ce lien :", u); } };
-      $("#autreFer").onclick = () => { z.hidden = true; }; } };
+  /* 28 nov. : bouton « Activer sur un autre appareil » retiré (la clé suit le compte, js/cle-approb.js) */
   const o = $("#avOui"); if (o) o.onclick = () => {
     if (/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document && !navigator.standalone) { $("#avErr").textContent = "Sur iPhone et iPad, Apple exige d'ouvrir la page depuis l'écran d'accueil : Partager → Sur l'écran d'accueil, puis ouvre l'icône « Commandes » et touche ce bouton."; return; }
     if (!("PushManager" in window) || !("Notification" in window)) { $("#avErr").textContent = "Ce navigateur ne reçoit pas d'avis. Garde la page ouverte : un son t'avertit."; return; }
@@ -908,7 +924,7 @@ async function prenomsComptoir0(L){
   let n = 0, rate = 0;
   for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; n++; if (!t) rate++; }
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
-async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
+async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=278"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
   for (const a of L) { if (!a.data) continue; try { const o = JSON.parse(await ouvrirEnv(a.data, S.priv)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p || "j", heure:o.h || "" }); } catch(e){ a.genre = ""; a.motif = 0; a.illisible = true; } } }
@@ -922,7 +938,7 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   if (PRD && Date.now() - PRD_T < 3e5 && (recent || C.every(c => PRD[c]))) return PRD;
   const N = {}, ajoute = (el, D) => { D = D || N; for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { D[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=276"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=278"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const r = await COFFRE.recevoir("passeport"), M = {}; ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el, M); PRD_CF = M; } catch(e){} }
   for (const c in PRD_CF) if (!N[c]) N[c] = PRD_CF[c];
   PRD = N; PRD_T = Date.now();

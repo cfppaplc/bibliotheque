@@ -333,11 +333,15 @@ window.MESDOCS = (function(){
   async function panneau(el){
     if (!el) return; el.innerHTML = '<p class="sous">Chargement…</p>';
     const L = await lirePropositions(), aj = (typeof REGLAGES !== "undefined" && REGLAGES.ajouts) || [];
-    el.innerHTML = '<p class="sous">Les enseignants qui ont la permission « Ajouts » (bouton sur leur fiche, onglet Enseignants) peuvent te proposer un livre, un formatif ou un plan. « Publier » le met en ligne pour tous : un livre est protégé (seuls les enseignants de son programme l\'ouvrent), un formatif ou un plan est public, comme les tiens.</p>'
-      + (L.length ? '<div class="acces-fiches">' + L.map(p => '<div class="acces-fiche f2 md-pr" data-pid="' + e(p.pid) + '"><div class="fh"><div class="qui"><b>' + e(p.titre) + '</b><small>' + NOMS[p.k] + ' · ' + e(p.prog) + (p.comp ? ' · ' + e(p.comp) : '') + ' · ' + mo(p.taille) + (p.pages ? ' · ' + p.pages + ' pages' : '') + '<br>Proposé par ' + e(p.de) + ' le ' + new Date(p.t).toLocaleDateString("fr-CA") + '</small></div>'
-          + '<div class="progs"><button class="pg" data-prv="voir">Aperçu</button><button class="pg on" data-prv="pub">Publier</button><button class="pg" data-prv="non">Refuser</button></div></div><p class="sous md-msg" hidden></p></div>').join("") + '</div>'
-        : '<p class="sous"><b>Aucune proposition en attente.</b></p>')
-      + (aj.length ? '<div class="acces-sec"><h3>Déjà publiés</h3><p class="sous">' + aj.map(a => e(a.titre) + ' <i>(' + NOMS[a.k] + ', ' + e(a.de) + ')</i>').join(" · ") + '</p></div>' : '');
+    /* 28 nov. : même style que les sous-pages Livres de l'administration (classes ss- de css/admin-sec-livres.css) */
+    const sv = d => '<svg class="ad-i" viewBox="0 0 24 24">' + d + '</svg>', IC = { livre:'<path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/>', act:'<path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m9 13 2 2 4-4"/>', plan:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>' }, PR = '<path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>';
+    el.innerHTML = '<div class="ss-page ss-anim"><div class="ss-tete ss-c" style="--i:0"><span class="mg-ic ss-ic">' + sv(PR) + '</span><div class="ss-tt"><h2>Propositions</h2><p>Livres, formatifs et plans proposés par tes collègues. « Publier » les met en ligne pour tous.</p></div>'
+      + '<div class="ss-ch"><div' + (L.length ? ' class="acc"' : '') + '><b>' + L.length + '</b><span>en attente</span></div><div><b>' + aj.length + '</b><span>déjà publié' + (aj.length > 1 ? 's' : '') + '</span></div></div></div>'
+      + '<p class="ss-note ss-c" style="--i:1">Les enseignants qui ont la permission « Ajouts » (bouton sur leur fiche, onglet Enseignants) peuvent te proposer un livre, un formatif ou un plan. Un livre publié est protégé (seuls les enseignants de son programme l\'ouvrent); un formatif ou un plan est public, comme les tiens.</p>'
+      + (L.length ? '<div class="ss-props">' + L.map((p, i) => '<div class="ss-prop md-pr ss-c" data-pid="' + e(p.pid) + '" style="--i:' + Math.min(i + 2, 12) + '"><span class="mg-ic">' + sv(IC[p.k] || PR) + '</span><div class="ss-pt"><b>' + e(p.titre) + '</b><small>' + NOMS[p.k] + ' · ' + e(p.prog) + (p.comp ? ' · ' + e(p.comp) : '') + ' · ' + mo(p.taille) + (p.pages ? ' · ' + p.pages + ' pages' : '') + '</small><small>Proposé par ' + e(p.de) + ' le ' + new Date(p.t).toLocaleDateString("fr-CA", { day:"numeric", month:"long" }) + '</small></div>'
+          + '<div class="ss-pact"><button class="abtn" data-prv="voir">Aperçu</button><button class="abtn rouge" data-prv="non">Refuser</button><button class="abtn prim" data-prv="pub">Publier</button></div><p class="sous md-msg" hidden></p></div>').join("") + '</div>'
+        : '<div class="as-carte ss-c" style="--i:2"><div class="ss-vide"><span class="mg-ic">' + sv(PR) + '</span><b>Aucune proposition en attente</b><p>Quand un collègue te proposera un livre, un formatif ou un plan, il apparaîtra ici avec un aperçu.</p></div></div>')
+      + (aj.length ? '<div class="as-carte ss-deja ss-c" style="--i:' + Math.min(L.length + 3, 13) + '"><h3>Déjà publiés</h3><div class="ss-dl">' + aj.map(a => '<span class="ss-d"><span class="mg-ic">' + sv(IC[a.k] || PR) + '</span><span><b>' + e(a.titre) + '</b><small>' + NOMS[a.k] + ' · ' + e(a.de) + '</small></span></span>').join("") + '</div></div>' : '') + '</div>';
     el.querySelectorAll("[data-prv]").forEach(b => b.onclick = async () => {
       const c = b.closest("[data-pid]"), p = L.find(x => x.pid === c.dataset.pid), msg = c.querySelector(".md-msg"), dire = (t, err) => { msg.hidden = false; msg.textContent = t; msg.style.color = err ? "#e2483d" : ""; };
       try {
@@ -348,6 +352,11 @@ window.MESDOCS = (function(){
       } catch(er){ c.querySelectorAll("button").forEach(x => x.disabled = false); dire("Erreur : " + er.message, true); } }); }
   async function jeter(p){ for (let i = 0; i < p.n; i++) try { await COFFRE.jeter("prop:" + p.pid + ":" + i); } catch(x){} delete CACHE[p.pid]; }
   async function apercuAdmin(p, bl){
+    /* 28 nov. (Jeremy : « on ne devrait jamais quitter le panneau ») : l'aperçu s'ouvre dans le panneau d'administration */
+    if (window.ADMIN_PLUS && ADMIN_PLUS.ici && q("#accesBox .ad-scene")){
+      let b = bl; if (p.ext === "html") b = new Blob([livreSansScripts(await bl.text())], { type:"text/html" });
+      else if (p.k !== "plan" && p.ext !== "pdf"){ try { b = new Blob([await versLivre(bl, p.ext, p.titre)], { type:"text/html" }); } catch(er){} }
+      ADMIN_PLUS.ici(null, URL.createObjectURL(b), "Aperçu : " + p.titre, null, "Propositions"); return; }
     const ov = q("#accesOv"); if (ov) ov.hidden = true;
     if (p.k === "plan"){ q("#planBtn").click(); setTimeout(() => window.__plans.charger({ id:"prop_" + p.pid, name:"Aperçu : " + p.titre, type:p.ext === "pdf" ? "pdf" : "img", blob:bl, used:Date.now() }), 300); return; }
     const l = { titre:"Aperçu : " + p.titre, fichier:"prop-" + p.pid, categorie:p.prog };
@@ -404,5 +413,5 @@ window.MESDOCS = (function(){
   const depart = () => { boutons(); appliquerAjouts(); integrer(); };
   (window.ACCES ? ACCES.pret : Promise.resolve()).then(() => { depart(); setTimeout(synchro, 8000); setInterval(synchro, 10 * 60000); }).catch(() => {});
   new MutationObserver(() => { boutons(); }).observe(document.body, { attributes:true, attributeFilter:["class"] });
-  return { dlgAjout, blob, ouvrirFichier, boutonsFiche, panneau, integrer, liste:() => liste().docs };
+  return { dlgAjout, blob, ouvrirFichier, boutonsFiche, panneau, integrer, liste:() => liste().docs, props:lirePropositions };   /* props : vue d'ensemble Livres de l'administration (28 nov.) */
 })();

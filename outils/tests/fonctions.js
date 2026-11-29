@@ -113,7 +113,7 @@ test("Administration : chaque onglet s'ouvre; Quoi de neuf se modifie et s'annul
     if (process.env.CAPTURES) await (await p.$(".as-hm")).screenshot({ path: process.env.CAPTURES + "/heures-admin.png" });
     await p.click("#hFa"); await attendre(300); } }
   /* 26 nov. (Jeremy) : Administration → Magasin : même plan que le magasinier; une lettre → l'étagère de face; une case → ce qu'elle contient */
-  const ongMg = tabs.find(k => /mag/.test(k));
+  const ongMg = tabs.find(k => k === "mgcat") || tabs.find(k => /mag/.test(k));   /* 28 nov. : plan et catalogue dans le sous-onglet « Catalogue et plan » */
   if (ongMg) { await ong(ongMg); await attendre(1500);
     vrai(!(await p.$("[data-pc]")), "Plan : les anciens champs de cases sont encore là");
     await p.click('#mgPlan [data-l="J"][data-s="0"]'); await attendre(300);
@@ -182,6 +182,125 @@ test("Administration : message, mise à jour forcée, voir comme, Défi+, ajoute
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
+/* 28 nov. (Jeremy : « on ne devrait JAMAIS quitter le panneau »; « images minuscules dans Magasin ») */
+test("Administration : on ne quitte jamais le panneau; magasin lisible", async b => {
+  const p = await pageAdmin(b);
+  const tabs = await p.evaluate(() => [...document.querySelectorAll(".acces-onglets [data-ong]")].map(b => b.dataset.ong));
+  vrai(["magasin", "mgcpt", "mgapp", "mgcat"].every(k => tabs.includes(k)), "Magasin : sous-onglets absents (" + tabs.join(",") + ")");
+  const sorties = [];
+  for (const k of tabs) { await p.onglet(k); await attendre(400);
+    sorties.push(...await p.evaluate(k => [...document.querySelectorAll("#accesBox a[href], #accesBox [target], #accesBox [formtarget]")].filter(a => { const h = a.getAttribute("href") || "";
+      return !a.hasAttribute("download") && (a.getAttribute("target") === "_blank" || (h && !h.startsWith("#") && !h.startsWith("blob:"))); }).map(a => k + " : " + (a.getAttribute("href") || a.getAttribute("target"))), k));
+    if (await p.$(".ap-plein")) { await p.click("#apRet"); await attendre(300); } }
+  vrai(!sorties.length, "Liens qui sortent du panneau : " + sorties.join(" | "));
+  /* un outil d'une autre page s'ouvre sur la scène : le rail reste visible et cliquable */
+  await p.onglet("classe"); await p.click("[data-ouvre]"); await attendre(500);
+  const ici = await p.evaluate(() => { const o = document.querySelector(".ap-plein"), r = document.querySelector(".ad-rail").getBoundingClientRect(); if (!o) return null; const b = o.getBoundingClientRect();
+    return { dans: !!o.closest("#accesOv") && o.classList.contains("ap-ici"), apresRail: b.left > r.right, retour: !!o.querySelector("#apRet"), cadre: !!o.querySelector("iframe") }; });
+  vrai(ici && ici.dans && ici.apresRail && ici.retour && ici.cadre, "Outil : pas ouvert dans la scène du panneau (" + JSON.stringify(ici) + ")");
+  await p.click('.ad-nav [data-sec="livres"]'); await attendre(700);
+  vrai(!(await p.$(".ap-plein")) && await p.evaluate(() => document.getElementById("adSec").textContent === "Livres"), "Rail : toucher une section ne ferme pas l'outil ouvert");
+  /* vue d'ensemble : grand chiffre, graphique, anneau, 5 cartes; Pièces à commander → tiroir */
+  await p.onglet("magasin"); await attendre(800);
+  vrai(await p.$$eval(".mg-carte", L => L.length) === 5 && !!(await p.$("#mgN")) && !!(await p.$(".mg-anneau")), "Magasin : vue d'ensemble incomplète");
+  await p.click('.mg-carte[data-mgo="cmd"]'); await attendre(700);
+  vrai(!!(await p.$(".ad-tiroir #mgAc")), "Magasin : « Pièces à commander » ne s'ouvre pas dans le tiroir");
+  await p.click(".ad-tiroir .ad-tf"); await attendre(600);
+  await p.onglet("mgcpt");
+  vrai(await p.$$eval("svg.mg-qr", L => L.length === 3 && L.every(s => s.getBoundingClientRect().width >= 120 && s.querySelectorAll("rect").length > 50)), "Comptoir : codes QR absents ou minuscules");
+  vrai(!!(await p.$("#nipOk")), "Comptoir : NIP absent");
+  await p.onglet("mgapp"); vrai(await p.$eval(".mg-app iframe", f => /mode=prof/.test(f.src) && f.getBoundingClientRect().height > 380), "Approbation : écran pas intégré");
+  /* photos des raccords : au moins 64 px */
+  await p.onglet("mgcat"); await attendre(600);
+  await p.click('#mgPlan [data-l="J"][data-s="0"]'); await attendre(300); await p.click('#mgPlan [data-c="J-28"]'); await attendre(300);
+  const tailles = await p.$$eval(".ap-mg-r img, .ap-mg-r .ap-ci-v, .ap-ci img, .ap-ci .ap-ci-v", L => L.map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)));
+  vrai(tailles.length >= 6 && tailles.every(t => t >= 64), "Magasin : images trop petites (" + tailles.join(",") + ")");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (section Livres refaite) : vue d'ensemble avec les vraies couvertures; les cartes mènent au détail; « Choisir la vedette » s'ouvre dans le tiroir */
+test("Administration : Livres, vue d'ensemble, cartes et vedette", async b => {
+  const p = await pageAdmin(b);
+  await p.click('.ad-nav [data-sec="livres"]'); await attendre(1500);
+  const v = await p.evaluate(() => ({ pane: !document.querySelector('.acces-pane[data-pane="livvue"]').hidden, n: +document.getElementById("slN").textContent,
+    tot: [...LIVRES.filter(l => l.fichier && !l.user && l.fichier !== "tableau-blanc"), ...LIVRES_CACHES].length, cartes: document.querySelectorAll(".sl-carte").length,
+    anneau: !!document.querySelector(".sl-anneau #slArc"), couv: [...document.querySelectorAll(".sl-vi .sl-cv")].filter(e => /img\/couvertures\//.test(e.style.backgroundImage)).length }));
+  vrai(v.pane && v.n === v.tot && v.cartes === 5 && v.anneau, "Livres : vue d'ensemble incomplète (" + JSON.stringify(v) + ")");
+  vrai(v.couv >= 1, "Livres : pas de vraie couverture en vedette");
+  await p.click('.sl-carte[data-slgo="defi"]'); await attendre(800);
+  vrai(await p.evaluate(() => !document.querySelector('.acces-pane[data-pane="defi"]').hidden), "Livres : la carte Défi+ n'ouvre pas l'éditeur");
+  await p.onglet("livvue"); await p.click("#slVed"); await attendre(700);
+  vrai(await p.$$eval(".ad-tiroir .sl-g", L => L.length) > 3, "Livres : le tiroir de la vedette est vide");
+  const f = await p.$eval(".ad-tiroir .sl-g:not(.on)", e => e.dataset.ved); await p.click('.ad-tiroir .sl-g[data-ved="' + f + '"]'); await attendre(200);
+  vrai(await p.evaluate(f => ACCES_ADMIN.regl().vedette[0] === f && document.querySelector('.ad-tiroir .sl-g[data-ved="' + f + '"]').classList.contains("on"), f), "Livres : toucher une couverture ne la met pas en vedette");
+  await p.click(".ad-tiroir .ad-tf"); await attendre(900);
+  vrai(await p.evaluate(() => ACCES_ADMIN.aPublier() && !document.querySelector(".ad-tiroir")), "Livres : la vedette choisie n'attend pas d'être publiée");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (Jeremy : la section Comptes au niveau du Magasin) : vue d'ensemble en tête de « Comptes et accès », sans rien perdre du détail */
+/* 28 nov. (sous-pages Livres et Magasin refaites) : en-tête dans chaque sous-page, Défi+ regroupés par livre, textes sans zone qui défile, plan du magasin à taille maîtrisée */
+test("Administration : sous-pages Livres et Magasin", async b => {
+  const p = await pageAdmin(b);
+  for (const k of ["ajliv", "defi", "nouv", "props", "mgcat"]) { await p.onglet(k); await attendre(k === "props" ? 1200 : 500);
+    vrai(await p.evaluate(k => !!document.querySelector('.acces-pane[data-pane="' + k + '"] .ss-tete h2'), k), "Sous-page sans en-tête : " + k); }
+  await p.onglet("defi");
+  vrai(await p.evaluate(() => document.querySelectorAll(".ss-liv").length > 0 && document.querySelectorAll('.acces-pane[data-pane="defi"] [data-ql]').length === +document.querySelector('.acces-pane[data-pane="defi"] .ss-ch b').textContent), "Défi+ : pas regroupés par livre ou Défi+ manquants");
+  await p.onglet("nouv"); await p.click('.ap-nv[data-i="0"]'); await attendre(300);
+  vrai(await p.$eval("#nvX", t => t.scrollHeight <= t.clientHeight + 2), "Quoi de neuf : le texte défile dans sa zone");
+  await p.onglet("mgcat"); await attendre(600);
+  const h0 = await p.$eval("#mgPlan .ap-plan-svg svg", s => s.getBoundingClientRect().height);
+  vrai(h0 > 150 && h0 <= 0.62 * 900, "Plan du magasin trop grand ou absent (" + Math.round(h0) + " px)");
+  await p.click("#ssmAgr"); await attendre(500);
+  vrai(await p.$eval("#mgPlan", e => e.classList.contains("ssm-grand")) && await p.$eval("#mgPlan .ap-plan-svg svg", s => s.getBoundingClientRect().height) > h0 + 50, "Plan : « Agrandir » ne l'agrandit pas");
+  await p.click("#ssmAgr"); await attendre(300);
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+test("Administration : Comptes, vue d'ensemble et détail", async b => {
+  const p = await pageAdmin(b);
+  await p.onglet("profs"); await attendre(1500);
+  const C = await p.evaluate(() => { const B = ACCES_ADMIN.brouillon(); return Object.values(B.comptes); });
+  const nP = C.filter(c => !c.eleve).length, nA = C.filter(c => !c.admin).length;
+  const v = await p.evaluate(() => ({ vues: document.querySelectorAll(".cp-vue").length, n: document.querySelector("#cpN").textContent.trim(), noeuds: document.querySelectorAll(".cp-orb .cp-n[data-cid]").length,
+    anneau: !!document.querySelector(".cp-anneau #cpArcP"), cartes: document.querySelectorAll(".cp-cartes .cp-carte").length, bande: getComputedStyle(document.querySelector(".acces-stats")).display,
+    fiches: document.querySelectorAll(".acces-fiche").length, garde: ["gQ", "gBoite", "gInv", "grNom", "gDem"].every(id => document.getElementById(id)) }));
+  vrai(v.vues === 1 && v.n === String(nP) && v.noeuds === Math.min(nA, 12) && v.anneau && v.cartes === 5, "Comptes : vue d'ensemble incomplète (" + JSON.stringify(v) + ")");
+  vrai(v.bande === "none" && v.fiches === C.length && v.garde, "Comptes : détail perdu ou bande de chiffres en double (" + JSON.stringify(v) + ")");
+  /* toucher une personne ouvre sa fiche (choix des livres) */
+  const id = await p.$eval(".cp-orb .cp-n[data-cid]", b => b.dataset.cid); await p.click(".cp-orb .cp-n[data-cid]"); await attendre(600);
+  vrai(await p.evaluate(id => { const d = document.querySelector('details[data-fiche="' + id + '"]'); return !d || d.open; }, id), "Comptes : toucher une personne n'ouvre pas sa fiche");
+  /* redessin (case cochée, etc.) : une seule vue d'ensemble */
+  await p.evaluate(() => ACCES_ADMIN.redessiner()); await attendre(300);
+  vrai(await p.$$eval(".cp-vue", L => L.length) === 1, "Comptes : vue d'ensemble en double après un redessin");
+  await p.click('.cp-carte[data-cpo="vis"]'); await attendre(700);
+  vrai(await p.$$eval(".ad-tiroir .cp-vli", L => L.length) === nA, "Comptes : « Visites et livres » ne s'ouvre pas dans le tiroir");
+  await p.click(".ad-tiroir .ad-tf"); await attendre(600);
+  await p.onglet("voir");
+  vrai(await p.$$eval(".cp-vc [data-voir]", L => L.length) === nA, "Voir comme : cartes absentes");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (nouveau panneau) : vues d'ensemble Classe et atelier, Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous */
+test("Administration : vues Classe et atelier, Signalements et état, Automatisations", async b => {
+  const p = await pageAdmin(b);
+  vrai(await p.evaluate(() => { const f = SEC_ATELIER.prochaine; return f("41 7 * * 0", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-11-29T07:41:00.000Z"
+    && f("17 9 */3 * *", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-12-01T09:17:00.000Z" && f("7,37 * * * *", new Date("2026-11-28T12:10:00Z")).toISOString() === "2026-11-28T12:37:00.000Z"; }), "Automatisations : prochaine exécution mal calculée");
+  await p.onglet("classe"); await attendre(600);
+  vrai(await p.$$eval(".sa-outil[data-ouvre]", L => L.length) === 10 && !!(await p.$("#saHb")) && !!(await p.$("#saMa")), "Classe : vue incomplète (10 outils, barres, ménage)");
+  await p.waitForFunction(() => /\d+ \/ \d+/.test(document.getElementById("saMv").textContent), null, { timeout: 8000 }).catch(() => {});
+  vrai(/\d+ \/ \d+/.test(await p.textContent("#saMv")), "Classe : semaine de la rotation du ménage absente");
+  await p.click('.sa-outil[data-k="labo"]'); await attendre(500);
+  vrai(await p.evaluate(() => { const o = document.querySelector(".ap-plein"); return !!o && /labo\.html/.test(o.querySelector("iframe").src); }), "Classe : l'outil ne s'ouvre pas dans le panneau");
+  await p.click("#apRet"); await attendre(300);
+  await p.onglet("site"); await attendre(600);
+  vrai(await p.$$eval(".sa-pa", L => L.length) === 6 && !!(await p.$("#saRond")) && !!(await p.$("#saDet #asVer")) && (await p.$$(".as-hm [data-hp$=\"|0\"]")).length === 6, "Signalements et état : vue ou détail incomplet");
+  await p.onglet("auto");
+  await p.waitForFunction(() => document.querySelectorAll("#saDet [data-runs]").length === 4, null, { timeout: 15000 }).catch(() => {});
+  vrai(await p.$$eval(".sa-tr", L => L.length) === 4 && await p.$$eval("#saDet [data-runs]", L => L.length) === 4 && !!(await p.$("#saNa")), "Automatisations : pistes ou détail (« Dernières exécutions ») absents");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
 /* 28 nov. (nouveau panneau, étape 1) : la pastille du rail glisse seulement lors d'un vrai changement de section; la barre « à publier » n'apparaît qu'avec des changements */
 test("Administration : pastille du rail et barre « à publier »", async b => {
   const p = await pageAdmin(b);
@@ -198,6 +317,30 @@ test("Administration : pastille du rail et barre « à publier »", async b => {
   await p.evaluate(() => { if (window.__anc === undefined) delete ACCES_ADMIN.regl().annonce; else ACCES_ADMIN.regl().annonce = JSON.parse(window.__anc); ACCES_ADMIN.redessiner(); }); await attendre(400);
   vrai(await p.evaluate(() => document.querySelector("#adPubBar").classList.contains("parti") && !ACCES_ADMIN.aPublier()), "Barre « à publier » reste après annulation");
   vrai(await p.evaluate(() => document.querySelector(".ad-scene").scrollHeight >= document.querySelector(".ad-scene").clientHeight && getComputedStyle(document.getElementById("accesBox")).overflowY === "hidden"), "Coquille : la scène doit être la seule zone qui défile");
+  vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 28 nov. (js/admin-sec-suivi.js) : Statistiques = barres par mois + classements; Fluidité = courbes + seuil + jauge; état vide propre si journal_lire échoue */
+test("Statistiques et Fluidité : graphiques, aucun NaN, état vide propre", async b => {
+  const p = await pageAdmin(b), m = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return d.toLocaleDateString("en-CA").slice(0, 7); };
+  const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; let journalOk = false;
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/stats_lire/, r => r.fulfill({ body: JSON.stringify([{ cle: "livre:inconnu-x", mois: m(0), n: 12 }, { cle: "quiz:perso", mois: m(1), n: 5 }, { cle: "outil:tableau", mois: m(3), n: 3 }]), contentType: "application/json", headers: H }));
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/journal_lire/, r => journalOk
+    ? r.fulfill({ body: JSON.stringify([{ t: new Date(Date.now() - 2 * 36e5).toISOString(), titre: "Journal fluidite TNI", texte: "Sur 5 min : 4 accrochages sur 900 images (1 s perdues)\n\nOù :\n- lecteur : 4 fois, pire 420 ms\n\nPires :\n- 420 ms, lecteur, 10:12:00" }]), contentType: "application/json", headers: H })
+    : r.fulfill({ status: 500, body: "", headers: H }));
+  const sansNaN = () => p.evaluate(() => !/NaN|undefined|Infinity/.test(document.getElementById("accesBox").innerText));
+  await p.onglet("stats"); await attendre(1200);
+  vrai(await p.evaluate(() => document.querySelectorAll("#gStats .su-barres .su-bg").length === 12 && document.querySelectorAll("#gStats .su-b").length === 3 && document.querySelectorAll("#gStats .su-cl").length === 4), "Statistiques : barres par mois ou classements absents");
+  vrai(await sansNaN(), "Statistiques : NaN ou undefined affiché");
+  await p.click('#gStats [data-sper="12"]'); await attendre(500);
+  vrai(await p.evaluate(() => document.querySelectorAll("#gStats .su-rang").length === 3 && document.querySelector('#gStats [data-sper="12"]').classList.contains("on")), "Statistiques : la période 12 mois ne s'applique pas");
+  await p.onglet("journaux"); await attendre(1200);
+  vrai(await p.evaluate(() => !!document.querySelector("#gPlus_journaux .su-vide") && !document.querySelector("#gPlus_journaux .su-courbes")), "Fluidité : pas d'état vide quand journal_lire échoue");
+  vrai(await sansNaN(), "Fluidité (vide) : NaN ou undefined affiché");
+  journalOk = true; await p.evaluate(() => localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("k")));
+  await p.click('#gPlus_journaux [data-fh="72"]'); await attendre(1500);
+  vrai(await p.evaluate(() => document.querySelectorAll("#gPlus_journaux .su-courbes .su-trace").length === 1 && !!document.querySelector("#gPlus_journaux .su-seuil") && document.querySelector("#suJArc").getAttribute("stroke-dasharray") !== "0 100" && document.querySelectorAll("#gPlus_journaux .su-rap").length === 1), "Fluidité : courbe, seuil, jauge ou rapports absents");
+  vrai(await sansNaN(), "Fluidité : NaN ou undefined affiché");
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
@@ -375,9 +518,9 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   await p.click(`[data-ann="${P[1].id}"]`); await attendre(1000);
   vrai(P.length === 1 && !(await p.$(`[data-ann="id1"]`)), "Annulation : le panier reste");
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }); await mock(c2);
-  await c2.addInitScript(() => { localStorage.dernierId = "jeremy.raymond"; });
+  await c2.addInitScript(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("cle-locale-essai-0123456789ab")); });   /* 28 nov. : plus de bouton « Activer » */
   const q = await c2.newPage(); q.on("pageerror", e => errs.push(e.message));
-  await q.goto(BASE + "magasin.html?mode=prof"); await attendre(800); await q.click("#aOk"); await attendre(1200); await q.click("[data-ok]"); await attendre(1000);
+  await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000); await q.click("[data-ok]"); await attendre(1000);
   vrai(P[0].etat === "approuve", "Approbation : " + P[0].etat);
   const c3 = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: "block" }); await mock(c3);
   const m = await c3.newPage(); m.on("pageerror", e => errs.push(e.message));
@@ -635,6 +778,33 @@ test("Magasin : l'élève voit seulement ses 3 dernières commandes", async b =>
   vrai(/3 remis/.test(txt), "Mes paniers : plus de 3 commandes affichées (" + txt.slice(0, 120) + ")");
   await ctx.close();
 });
+test("Magasin : « Les plus commandés » en haut du catalogue (panier_stats, 60 jours, cache 6 h), disparaît à la recherche; repli sans erreur", async b => {   /* 28 nov. */
+  const CATJ = JSON.parse(require("fs").readFileSync("magasin-catalogue.json", "utf8")).raccords, parN = {}; CATJ.forEach(a => { if (!parN[a.n]) parN[a.n] = a; });
+  const choix = Object.values(parN).filter((a, k) => k % 97 === 3).slice(0, 10), mk = async (stat, envois) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), A = []; ctx.errs = []; ctx.appels = A;
+    await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; A.push([f, JSON.parse(r.request().postData() || "{}")]);
+      if (f === "panier_stats" && stat === 500) return r.fulfill({ status: 500, body: "{}", headers: { "access-control-allow-origin": "*" } });
+      r.fulfill({ body: JSON.stringify(f === "panier_stats" ? stat : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    await ctx.addInitScript(e => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magHeuresTest", "false");
+      localStorage.setItem("magEleve", JSON.stringify({ code: "12345", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2606PLC1", profs: [], prenom: "Alex" })); if (e) localStorage.setItem("magEnvois", JSON.stringify(e)); }, envois || null);
+    const p = await ctx.newPage(); p.on("pageerror", x => ctx.errs.push(x.message)); await p.goto(BASE + "magasin.html"); await attendre(2500); return p; };
+  const p = await mk(choix.map((a, k) => ({ n: a.n, nom: a.nom, q: 100 - k, fois: 5 }))), ctx = p.context();
+  const ids = await p.$$eval("#popZ .art", L => L.map(x => x.dataset.id)), rangs = await p.$$eval("#popZ .rang", L => L.map(x => x.textContent));
+  vrai(/Les plus commandés/.test(await p.textContent("#popZ")) && ids.join() === choix.map(a => a.id).join() && rangs.join() === "1,2,3,4,5,6,7,8,9,10", "Plus commandés : section absente ou mauvais ordre (" + ids.join() + ")");
+  const st = ctx.appels.find(x => x[0] === "panier_stats"), j = Math.round((Date.now() - new Date(st[1].p_depuis)) / 864e5);
+  vrai(j >= 59 && j <= 61 && Object.keys(st[1]).join() === "p_depuis", "Plus commandés : période différente de 60 jours (" + JSON.stringify(st[1]) + ")");
+  vrai(!(await p.$$eval("#liste .art", (L, s) => L.filter(x => s.includes(x.dataset.id)).length, ids)), "Plus commandés : un raccord est aussi répété dans le catalogue en dessous");
+  await p.click("#popZ .art .aj"); await attendre(400); vrai(await p.evaluate(id => PANIER[id] === 1, ids[0]) && /1/.test(await p.textContent("#popZ .art .qte")), "Plus commandés : « Ajouter » ne met pas le raccord au panier");
+  await p.fill("#fQ", "coude"); await attendre(400); vrai(!(await p.$("#popZ .art")), "Plus commandés : la section reste pendant la recherche");
+  await p.fill("#fQ", ""); await attendre(400); vrai((await p.$$("#popZ .art")).length === 10, "Plus commandés : la section ne revient pas quand la recherche est vidée");
+  await p.reload(); await attendre(2000); vrai(ctx.appels.filter(x => x[0] === "panier_stats").length === 1 && (await p.$$("#popZ .art")).length === 10, "Plus commandés : panier_stats rappelé malgré le cache de 6 h");
+  vrai(!ctx.errs.length, "Erreurs : " + ctx.errs.join(" | ")); await ctx.close();
+  /* repli : panier_stats en erreur -> paniers envoyés de cet élève (le plus demandé d'abord); sans historique : pas de section, pas d'erreur */
+  const h = choix.slice(0, 3), q = await mk(500, [{ id: "c1", t: Date.now(), code: "12345", n: 6, items: [{ id: h[0].id, q: 1 }, { id: h[1].id, q: 5 }] }, { id: "c2", t: Date.now(), code: "12345", n: 2, items: [{ id: h[2].id, q: 2 }] }]);
+  vrai((await q.$$eval("#popZ .art", L => L.map(x => x.dataset.id))).join() === [h[1].id, h[2].id, h[0].id].join(), "Repli : les paniers de l'élève ne donnent pas la section (ou mauvais ordre)");
+  vrai(!q.context().errs.length, "Erreurs (repli) : " + q.context().errs.join(" | ")); await q.context().close();
+  const v = await mk(500); vrai(!(await v.$("#popZ .art")) && (await v.$$("#liste .art")).length > 10 && !(await v.$(".toast")), "Repli : erreur visible ou catalogue absent quand panier_stats échoue");
+  vrai(!v.context().errs.length, "Erreurs (sans historique) : " + v.context().errs.join(" | ")); await v.context().close();
+});
 test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bandeau (sans notifications de l'iPad)", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = []; let n = 1;
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
@@ -713,15 +883,63 @@ test("Magasin : un panier modifié ou annulé par l'élève apparaît tout de su
   vrai(!(await q.$('[data-cid="c2"]')) && /annulé/.test(await q.evaluate(() => document.body.innerText)), "Enseignant : le panier annulé reste affiché ou sans avis");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
-test("Magasin : la clé d'approbation passe à un autre appareil par le lien #cle= (jamais dans l'adresse envoyée au serveur)", async b => {   /* 28 nov. */
+test("Magasin : ancien lien #cle= encore accepté en silence (jamais dans l'adresse envoyée au serveur)", async b => {   /* 28 nov. */
   const ctx = await b.newContext({ viewport: { width: 1200, height: 800 }, serviceWorkers: "block" });
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof#cle=AbCdEfGhIjKlMnOpQrSt"); await attendre(1800);
   vrai(await p.evaluate(() => JSON.parse(localStorage.getItem("magJeton|jeremy.raymond") || "null")) === "AbCdEfGhIjKlMnOpQrSt", "La clé du lien #cle= n'est pas gardée");
   vrai(!/cle=/.test(p.url()), "La clé reste dans l'adresse");
-  vrai(!!(await p.$("#autreApp")), "Bouton « Activer sur un autre appareil » absent");
+  vrai(!(await p.$("#autreApp")) && !(await p.$("#aOk")), "Boutons « Activer » encore affichés (la clé suit le compte)");   /* 28 nov. */
   await ctx.close();
+});
+test("Magasin : la clé d'approbation arrive toute seule (coffre du compte, sinon créée et mise au coffre; pas connecté → message)", async b => {   /* 28 nov. (Jeremy : « rends ça simple ») */
+  const errs = [], ID = "essai.prof", t = new Date().toISOString();
+  /* serveur simulé : panier_prof (une clé par enseignant, premier arrivé) + coffre (rangées chiffrées) */
+  const monter = async (srv, avecSession) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }), S = { cle: srv, coffre: new Map(), pub: null };
+    await ctx.route(/comptes\.json/, async r => { const x = await r.fetch(), d = await x.json(); if (S.pub) d.comptes[ID] = { nom: "Prof Essai", pub: S.pub }; r.fulfill({ body: JSON.stringify(d), contentType: "application/json" }); });
+    await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); let o = null;
+      if (f === "panier_prof_regler") { if (!S.cle) S.cle = a.p_jeton; o = a.p_jeton === S.cle; }
+      else if (f === "panier_prof_lire") o = a.p_jeton === S.cle ? [{ id: "w1", etat: "attente", t, ens: ID, groupe: "2606PLC1", code: "22222", items: [{ n: "Z", nom: "Manchon", q: 1 }] }] : [];
+      else if (f === "coffre_lire") { const x = S.coffre.get(a.p_id); o = x ? [x] : []; }
+      else if (f === "coffre_ecrire") { S.coffre.set(a.p_id, { env: a.p_env, data: a.p_data }); o = true; }
+      r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    await ctx.addInitScript(id => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", id); }, ID);
+    const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "confidentialite.html"); await attendre(300);
+    if (avecSession) S.pub = await p.evaluate(async id => {   /* connexion à Métier+ sur cet appareil : session (clé privée) dans IndexedDB « acces » */
+      const k = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]), j = await crypto.subtle.exportKey("jwk", k.publicKey);
+      await new Promise((ok, ko) => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onerror = ko;
+        r.onsuccess = () => { const tx = r.result.transaction("s", "readwrite"); tx.objectStore("s").put({ id, priv: k.privateKey }, "session"); tx.oncomplete = ok; tx.onerror = ko; }; });
+      return { kty: "EC", crv: "P-256", x: j.x, y: j.y }; }, ID);
+    if (!(await p.evaluate(() => !!window.COFFRE))) await p.addScriptTag({ url: "coffre.js?v=277" });
+    return { ctx, S, p };
+  };
+  const auCoffre = (p, v) => p.evaluate(async ([id, v]) => { COFFRE.oublier(); await COFFRE.envoyer("biblio", { t: 5, v: Object.assign({ favs: "[1]" }, v ? { ["magJeton|" + id]: JSON.stringify(v) } : {}) }); }, [ID, v]);
+  const duCoffre = p => p.evaluate(async id => { const o = await COFFRE.recevoir("biblio"); return o && o.v; }, ID);
+  const local = q => q.evaluate(id => JSON.parse(localStorage.getItem("magJeton|" + id) || "null"), ID);
+  { /* (a) appareil neuf, connecté, clé déjà dans le coffre : commandes affichées sans aucun clic */
+    const K = "cle-du-coffre-0123456789abcdef", { ctx, S, p } = await monter(K, true); await auCoffre(p, K);
+    const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+    vrai(!!(await q.$("[data-ok]")) && await local(q) === K, "(a) clé du coffre pas reprise : " + (await q.textContent("#app")).slice(0, 160));
+    vrai(!(await q.$("#aOk")) && !(await q.$("#autreApp")), "(a) un bouton « Activer » est encore affiché"); await ctx.close(); }
+  { /* (b) aucune clé nulle part : créée, enregistrée au serveur et écrite au coffre (sans effacer le reste du paquet) */
+    const { ctx, S, p } = await monter("", true); await auCoffre(p, "");
+    const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+    const L = await local(q), v = await duCoffre(p);
+    vrai(L && L.length >= 24 && S.cle === L && !!(await q.$("[data-ok]")), "(b) clé pas créée ou commandes absentes");
+    vrai(v && v["magJeton|" + ID] === JSON.stringify(L) && v.favs === "[1]", "(b) clé pas écrite au coffre (ou paquet abîmé) : " + JSON.stringify(v)); await ctx.close(); }
+  { /* (d) déjà activé ailleurs, rien au coffre : une phrase simple, puis la clé arrive toute seule (réessai aux 10 s) */
+    const K = "cle-autre-appareil-0123456789", { ctx, S, p } = await monter(K, true);
+    const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+    vrai(/Ouvre Métier\+ une fois sur l'appareil où tu approuvais déjà/.test(await q.textContent("#app")) && !(await q.$("#app button")), "(d) message « déjà ailleurs » absent : " + (await q.textContent("#app")).slice(0, 160));
+    await auCoffre(p, K); await attendre(11500);
+    vrai(!!(await q.$("[data-ok]")) && await local(q) === K, "(d) la clé arrivée au coffre n'est pas reprise toute seule"); await ctx.close(); }
+  { /* (c) pas connecté à Métier+ sur cet appareil : message de connexion avec le bouton */
+    const { ctx, p } = await monter("", false);
+    const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000);
+    vrai(/Connecte-toi à Métier\+ sur cet appareil/.test(await q.textContent("#app")) && !!(await q.$('#app a[href="./"]')) && !(await local(q)), "(c) message de connexion absent : " + (await q.textContent("#app")).slice(0, 160)); await ctx.close(); }
+  vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
 test("Déconnexion (Loi 25) : le registre et les coffres sont retirés de l'appareil, sauf ce qui n'est pas encore envoyé", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ serviceWorkers: "block" }); const p = await ctx.newPage(); await p.goto(BASE + "confidentialite.html"); await attendre(400);
