@@ -227,8 +227,66 @@
     return [0, 1, 2, 3, 4].map(i => { const x = plus(L0, i), k = iso(x), G = grs() && duJour(ST.groupe, k), M = G ? G.map(e => [ST.groupe, e]) : mesDuJour(k), c = !offDe(M) && M.some(([, e]) => e.type === "cours" || G && e.type === "autre");
       return '<button data-mjm="' + k + '" class="' + (k === ST.mj ? 'on' : '') + (k === auj ? ' auj' : '') + '" aria-label="' + JOURS[i] + ' ' + x.getDate() + (c ? ', cours' : ', pas de cours') + '"><span>' + JC[i] + '</span><b>' + x.getDate() + '</b><i' + (c ? ' class="oui"' : '') + '></i></button>'; }).join(""); }
   const semL = () => { const d0 = lundi(dt(ST.mj)), d4 = plus(d0, 4); return d0.getDate() + " " + MC[d0.getMonth()] + " – " + d4.getDate() + " " + MC[d4.getMonth()]; };
+  /* 29 nov. (Jeremy : « tu défiles DANS la semaine avec ton doigt ») : groupes au cellulaire = bande horizontale de jours (lun–ven, toute la
+     session) qu'on fait défiler au doigt (défilement natif, aimanté par jour), colonne AM / PM / Soir fixe à gauche, séparation entre les semaines,
+     ouverture sur aujourd'hui (1re colonne), bouton « Aujourd'hui » quand on s'en éloigne, toucher une case = détail. Jours remplis à l'approche (virtualisation). */
+  const NOMR = { am:"AM", pm:"PM", soir:"Soir" };
+  function joursSession(g){
+    const L = H.horaire[g] || [], d0 = L.length ? L[0].d : jourInit(), d1 = L.length ? L[L.length - 1].d : jourInit();
+    let a = lundi(dt(d0 < jourInit() ? d0 : jourInit())); const fin = plus(lundi(dt(d1 > jourInit() ? d1 : jourInit())), 4), out = [];
+    while (a <= fin) { const j = (a.getDay() + 6) % 7; if (j < 5) out.push(iso(a)); a = plus(a, 1); }
+    return out; }
+  const aSoir = g => (H.horaire[g] || []).some(e => plageDe(e) === "soir");
+  function colonne(d, g, R){
+    const L1 = duJour(g, d), jr = L1.find(e => plageDe(e) === "jour");
+    if (jr && (jr.type === "conge" || jr.type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr.module) + '</span></div>';
+    return R.map(r => { if (jr && r === "pm") return "";
+      const E = L1.map((e, k) => [e, k]).filter(([e]) => plageDe(e) === r || (plageDe(e) === "jour" && r === "am"));
+      return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = d + "|" + k;
+        if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
+        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
+          + (e.type === "cours" ? '<span>' + (p ? esc(p.nom) : 'Non assigné') + '</span>' : '') + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>'; }).join("") + '</div>'; }).join(""); }
+  function bandeG(){
+    const g = ST.groupe, R = aSoir(g) ? ["am", "pm", "soir"] : ["am", "pm"], auj = jourInit();
+    let h = '<div class="hg-bd' + (R.length > 2 ? ' a-soir' : '') + '"><div class="hg-rl3"><i></i>' + R.map(r => '<i class="z-' + r + '">' + NOMR[r] + '</i>').join("") + '</div><div class="hg-band" tabindex="0" aria-label="Jours, glisser pour défiler">';
+    joursSession(g).forEach((d, i) => { const x = dt(d);
+      if (i && x.getDay() === 1) h += '<div class="hg-ws" aria-hidden="true"><span>Semaine du ' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>';
+      h += '<div class="hg-dc' + (d === auj ? ' auj' : '') + '" data-d="' + d + '"><div class="hg-dh"><b>' + JC[(x.getDay() + 6) % 7] + '</b> ' + x.getDate() + ' ' + MC[x.getMonth()] + '</div></div>'; });
+    return h + '</div></div>'; }
+  function remplir(B){
+    const b = B.querySelector(".hg-band"); if (!b) return;
+    const R = aSoir(ST.groupe) ? ["am", "pm", "soir"] : ["am", "pm"], w = b.clientWidth, x0 = b.scrollLeft;
+    let centre = null, dmin = 1e9;
+    b.querySelectorAll(".hg-dc").forEach(c => { const o = c.offsetLeft - x0;
+      if (!c.dataset.ok && o > -3 * w && o < 4 * w) { c.insertAdjacentHTML("beforeend", colonne(c.dataset.d, ST.groupe, R)); c.dataset.ok = "1"; }
+      const m = Math.abs(o); if (m < dmin) { dmin = m; centre = c; } });
+    if (!centre) return;
+    ST.mj = centre.dataset.d;
+    const L0 = lundi(dt(ST.mj)), d4 = plus(L0, 4), sl = B.querySelector(".hg-seml b");
+    if (sl) sl.textContent = L0.getDate() + " " + MC[L0.getMonth()] + " – " + d4.getDate() + " " + MC[d4.getMonth()];
+    const a = b.querySelector(".hg-dc.auj"), bt = B.querySelector(".hg-auj");
+    if (bt) bt.hidden = !a || Math.abs(a.offsetLeft - x0) < w * .45; }
+  function allerA(B, d, doux){
+    const b = B.querySelector(".hg-band"); if (!b) return;
+    const L = [...b.querySelectorAll(".hg-dc")], c = L.find(x => x.dataset.d >= d) || L[L.length - 1]; if (!c) return;
+    const x = c.offsetLeft - b.offsetLeft * 0;
+    if (doux && b.scrollTo) b.scrollTo({ left:x, behavior:"smooth" }); else b.scrollLeft = x;
+    remplir(B); }
+  function poserBande(B){
+    const b = B.querySelector(".hg-band"); if (!b) return;
+    let f = 0; b.addEventListener("scroll", () => { if (!f) f = requestAnimationFrame(() => { f = 0; remplir(B); }); }, { passive:true });
+    requestAnimationFrame(() => allerA(B, ST.mj)); }
+  function detailCase(key){
+    const [d, k] = String(key).split("|"), e = duJour(ST.groupe, d)[+k]; if (!e) return "";
+    const g = ST.groupe, p = H.profs[e.prof], x = dt(e.d);
+    return '<div class="hg-bc"' + (p ? ' style="--p:' + p.c + '"' : '') + '><p class="hg-bj">' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + ' · ' + heure(e.de) + ' – ' + heure(e.a) + '</p>'
+      + '<p class="hg-bm">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</p>'
+      + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
+      + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
+  function fermerBulle(){ const b = OV && OV.querySelector(".hg-bulle"); if (b && !b.hidden) { b.classList.remove("vu"); b.hidden = true; } }
   function moiM(){
-    if (grs()) return '<p class="hg-seml">' + semL() + '</p><div class="hg-pj" role="group" aria-label="Jours de la semaine">' + joursMoi() + '</div><div class="hg-mjour">' + lignesMoi(ST.mj) + '</div>'
+    if (grs()) return '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
+      + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
     return carteNow() + '<div class="hg-pj" role="group" aria-label="Jours de la semaine">' + joursMoi() + '</div><div class="hg-mjour">' + lignesMoi(ST.mj) + '</div>'
       + '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
@@ -258,6 +316,7 @@
     const B = OV.querySelector(".hg-box"), M = B.classList.contains("hg-m"), G = Object.keys(H.groupes);
     if (B.classList.contains("hg-moi")) { const D = B.querySelector(".hg-dep");
       if (D) { const i = G.indexOf(ST.groupe); D.style.setProperty("--i", i); D.querySelectorAll("[data-grp]").forEach(b => b.classList.toggle("on", b.dataset.grp === ST.groupe)); }
+      if (B.classList.contains("hg-grs")) { B.querySelector(".hg-mliste").innerHTML = moiM(); poserBande(B); return; }
       glisser(B.querySelector(".hg-mliste"), moiM(), sens); return; }
     const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true);
     if (M && ST.vue === "semaine") ST.dec = Math.round((lundi(dt(ST.jour)) - ST.base) / (7 * 864e5));
@@ -304,14 +363,15 @@
 
   function gestes(){   /* cellulaire : glisser la liste (jour) et tirer la poignée vers le bas (fermer) */
     const B = OV.querySelector(".hg-box"), Z = B.querySelector(".hg-mliste"), T = B.querySelector(".hg-tire");
-    let g = null; const cible = () => B.classList.contains("hg-moi") ? (B.querySelector(".hg-mjour") || Z).firstElementChild : Z.firstElementChild;
-    Z.addEventListener("pointerdown", e => { const moi = B.classList.contains("hg-moi"); if ((!moi && ST.vue !== "semaine") || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
+    let g = null; const gr = () => B.classList.contains("hg-grs"), cible = () => gr() ? (B.querySelector(".hg-gw") || Z).firstElementChild : B.classList.contains("hg-moi") ? (B.querySelector(".hg-mjour") || Z).firstElementChild : Z.firstElementChild;
+    Z.addEventListener("pointerdown", e => { const moi = B.classList.contains("hg-moi"); if (gr() || (!moi && ST.vue !== "semaine") || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
     Z.addEventListener("pointermove", e => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
       if (!g.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) > 12) g.h = true; else return; }
-      const c = cible(); if (c) { c.style.transform = "translateX(" + dx * .5 + "px)"; c.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / 400)); } });
+      const c = cible(); if (c) { if (gr()) c.style.transform = "translateX(" + dx + "px)"; else { c.style.transform = "translateX(" + dx * .5 + "px)"; c.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / 400)); } } });
     const fin = e => { if (!g) return; const dx = e.clientX - g.x, h = g.h; g = null; const c = cible(); if (!h || !c) return;
+      ST.glisse = Date.now();
       if (Math.abs(dx) > 60) { c.style.transform = ""; c.style.opacity = ""; (B.classList.contains("hg-moi") ? bougerMoi : bougerJour)(dx < 0 ? 1 : -1); }
-      else if (c.animate) { const t0 = c.style.transform; c.style.transform = ""; c.style.opacity = ""; c.animate([{ transform:t0 }, { transform:"none" }], { duration:220, easing:"cubic-bezier(.16,1,.3,1)" }); } };
+      else if (c.animate) { const t0 = c.style.transform; c.style.transform = ""; c.style.opacity = ""; c.animate([{ transform:t0 }, { transform:"none" }], { duration:gr() ? 420 : 220, easing:gr() ? "cubic-bezier(.34,1.56,.64,1)" : "cubic-bezier(.16,1,.3,1)" }); } };
     Z.addEventListener("pointerup", fin); Z.addEventListener("pointercancel", () => { g = null; const c = cible(); if (c) { c.style.transform = ""; c.style.opacity = ""; } });
     let t = null;
     T.addEventListener("pointerdown", e => { if (e.target.closest(".hg-x") || dans()) return; t = { y:e.clientY }; try { T.setPointerCapture(e.pointerId); } catch(x){} B.style.transition = "none"; });
@@ -337,8 +397,15 @@
     if (!o.dans) try { document.documentElement.classList.add("hg-ouvert"); } catch(e){}
     dessiner(); requestAnimationFrame(() => requestAnimationFrame(() => OV && OV.classList.add("vu")));
     OV.addEventListener("click", e => {
+      if (!OV) return;   /* fenêtre déjà fermée (clic qui suit le glisser de la poignée) */
       const t = e.target, M = mobile();
       if (!dans() && (t === OV || t.closest(".hg-x"))) { fermer(); return; }
+      const ce = t.closest("[data-ce]"), bu = OV.querySelector(".hg-bulle");
+      if (ce) { if (Date.now() - (ST.glisse || 0) < 350) return; bu.innerHTML = detailCase(ce.dataset.ce); bu.hidden = false; OV.querySelectorAll(".hg-gc.sel,.hg-gp.sel").forEach(x => x.classList.remove("sel")); ce.classList.add("sel");
+        requestAnimationFrame(() => bu.classList.add("vu")); if (bu.scrollIntoView) bu.scrollIntoView({ block:"nearest", behavior:"smooth" }); return; }
+      if (bu && !bu.hidden) { if (t.closest(".hg-bulle") && !t.closest(".hg-bx")) return;
+        fermerBulle(); OV.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!t.closest("[data-grp],[data-mode],.hg-x")) return; }
+      if (t.closest(".hg-auj")) { const B2 = OV.querySelector(".hg-grs"); if (B2) allerA(B2, jourInit(), true); return; }
       const md = t.closest("[data-mode]"); if (md) { ST.mode = md.dataset.mode; ecrire("hgMode", ST.mode); construire(); OV.classList.add("vu"); dessiner(); return; }
       const mm = t.closest("[data-mjm]"); if (mm) { if (mm.dataset.mjm !== ST.mj) { const s = mm.dataset.mjm > ST.mj ? 1 : -1; ST.mj = mm.dataset.mjm; majMoi(s); } return; }
       const mo = t.closest("[data-moij]"); if (mo) { ST.mode = "groupes"; ST.vue = "semaine"; ST.jour = mo.dataset.moij; construire(); OV.classList.add("vu"); dessiner(); return; }
