@@ -360,6 +360,9 @@ function abregerFrise(){
   /* suite d'une activité coupée par une pause : « 9 h 35 · suite », ou seulement « suite » si la case est étroite */
   const hs = [...document.querySelectorAll("#v-tl .sg.suite .h")]; hs.forEach(h => { if (h.dataset.t) h.textContent = h.dataset.t; else h.dataset.t = h.textContent; });
   hs.filter(h => h.scrollWidth > h.clientWidth + 1).forEach(h => { h.textContent = "suite"; });
+  /* 28 nov. : sans la police de l'ordinateur (TNI, Android), un nom court peut encore dépasser : on réduit la taille de ce nom (jusqu'à 70 %) */
+  ns.forEach(n => { n.style.fontSize = ""; }); ns.filter(n => n.scrollWidth > n.clientWidth + 1).forEach(n => { const b = parseFloat(getComputedStyle(n).fontSize) || 16;
+    for (let k = 0.92; k >= 0.7 && n.scrollWidth > n.clientWidth + 1; k -= 0.06) n.style.fontSize = (b * k) + "px"; });
 }
 function majFrise(nowMin, cur, allDone){
   let ici = -1;
