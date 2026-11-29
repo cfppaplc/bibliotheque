@@ -47,6 +47,19 @@ window.ADMIN_SITE = (function(){
   let VOIR_REGLES = false;
   /* couleurs par défaut = celles de outils/horaire-outlook.py (pas de mauve : réservé aux évaluations) */
   const HG_PROFS = [["jeremy", "Jérémy", "#2f7fe0"], ["michel", "Michel", "#12a39a"], ["sylvain", "Sylvain", "#e8664f"], ["jeanrene", "Jean-René", "#d9961a"]], HG_INFO = {};
+  /* 29 nov. (Jeremy : « déduire à qui envoyer les notifications des commandes et des absences avec l'horaire ») : réglage gardé dans Supabase
+     (table horaire_avis_reglage, outils/horaire-avis.sql) pour que le serveur le lise; enregistré tout de suite (pas besoin de « Publier »). */
+  const HA = {};
+  const haCle = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){} return { p_ens:id, p_jeton:j }; };
+  const haRpc = (f, a) => fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a), cache:"no-store" })
+    .then(r => r.status === 404 ? { absent:true } : r.ok ? r.json() : Promise.reject(new Error("Supabase ne répond pas")));
+  const haTexte = () => { const j = d => new Date(d + "T12:00").toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" });
+    if (HA.absent) return "Pas encore installé dans Supabase (outils/horaire-avis.sql).";
+    if (HA.sansCle) return "Ouvre d'abord « Centre de contrôle » sur cet appareil (clé d'approbation), puis reviens.";
+    if (HA.err) return HA.err;
+    if (!HA.etat) return "…";
+    return (HA.etat.maj ? "Horaire du serveur mis à jour le " + j(HA.etat.maj) + " (" + HA.etat.n + " cours)" : "Horaire pas encore chargé sur le serveur")
+      + ". Hors cours, ou si le prof n'a pas de compte ou d'avis activés : comme avant."; };
   function dessiner(z, REGL, redessiner){
     if (!z) return;
     const o = lire(), ouverts = o.L.filter(x => !x.ok), sem = Date.now() / 1000 - 7 * 86400;
@@ -69,7 +82,9 @@ window.ADMIN_SITE = (function(){
       + (() => { const M = HG_INFO.maj ? new Date(HG_INFO.maj + "T12:00").toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }) : "…", C = REGL.horaireCouleurs || {};
           return '<div class="as-hm" id="asHor"><div class="as-reg"><span>Horaire des groupes</span><span class="sous">Mis à jour le ' + M + '</span></div><div class="as-hp">'
             + HG_PROFS.map(([k, n, d]) => '<label class="as-hpl">' + n + ' <input type="color" value="' + (C[k] || d) + '" data-hc="' + k + '" aria-label="Couleur de ' + n + '"></label>').join("")
-            + (REGL.horaireCouleurs ? '<button class="abtn" id="hcRaz">Couleurs par défaut</button>' : '') + '</div></div>'; })()
+            + (REGL.horaireCouleurs ? '<button class="abtn" id="hcRaz">Couleurs par défaut</button>' : '') + '</div>'
+            + '<div class="as-reg"><span>Avis au prof selon l\'horaire</span><div class="as-seg">' + [[true, "Activé"], [false, "Désactivé"]].map(([v, l]) => '<button class="abtn' + (((HA.etat ? HA.etat.actif !== false : true) === v) ? ' prim' : '') + '" data-ha="' + (v ? 1 : 0) + '"' + (HA.etat ? '' : ' disabled') + '>' + l + '</button>').join("") + '</div></div>'
+            + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p></div>'; })()
       /* 26 nov. (Jeremy : « l'horaire pourrait rendre notre système dynamique ») : heures du magasin; hors des heures, les paniers ne partent pas */
       + (() => { const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
           return '<div class="as-hm"><div class="as-reg"><span>Heures du magasin</span><div class="as-seg">' + ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"].map((j, k) => '<button class="abtn' + (H.jours.includes(k) ? ' prim' : '') + '" data-hj="' + k + '">' + j + '</button>').join("") + '</div></div>'
@@ -116,6 +131,14 @@ window.ADMIN_SITE = (function(){
     z.querySelectorAll("[data-hc]").forEach(i => i.onchange = () => { REGL.horaireCouleurs = Object.assign({}, REGL.horaireCouleurs, { [i.dataset.hc]:i.value }); redessiner(); });
     if (z.querySelector("#hcRaz")) z.querySelector("#hcRaz").onclick = () => { delete REGL.horaireCouleurs; redessiner(); };
     if (!HG_INFO.lu){ HG_INFO.lu = 1; fetch("horaires/groupes.chiffre.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { if (o && o.maj){ HG_INFO.maj = o.maj; dessiner(z, REGL, redessiner); } }).catch(() => {}); }
+    if (!HA.lu){ HA.lu = 1; const c = haCle();
+      if (!c.p_ens || !c.p_jeton) HA.sansCle = true;
+      else haRpc("horaire_avis_etat", c).then(o => { if (o && o.absent) HA.absent = true; else if (!o) HA.err = "Réservé à un administrateur."; else HA.etat = o; dessiner(z, REGL, redessiner); })
+        .catch(e => { HA.err = e.message; dessiner(z, REGL, redessiner); }); }
+    z.querySelectorAll("[data-ha]").forEach(b => b.onclick = () => { const v = b.dataset.ha === "1", avant = HA.etat.actif; if (v === avant) return;
+      HA.etat.actif = v; HA.err = null; dessiner(z, REGL, redessiner);
+      haRpc("horaire_avis_regler", Object.assign(haCle(), { p_actif:v })).then(ok => { if (ok !== true){ HA.etat.actif = avant; HA.err = "Pas enregistré (réservé à un administrateur)."; dessiner(z, REGL, redessiner); } })
+        .catch(e => { HA.etat.actif = avant; HA.err = "Pas enregistré : " + e.message; dessiner(z, REGL, redessiner); }); });
     z.querySelectorAll("[data-fac]").forEach(b => b.onclick = () => { const n = +b.dataset.fac, L = REGL.facture || [2]; REGL.facture = L.includes(n) ? L.filter(x => x !== n) : L.concat(n).sort(); redessiner(); });
     /* 28 nov. (Jeremy : « on ne devrait jamais quitter le panneau ») : ces outils s'ouvrent dans le panneau */
     z.querySelectorAll("[data-ici]").forEach(b => b.onclick = () => { if (window.ADMIN_PLUS && ADMIN_PLUS.ici) ADMIN_PLUS.ici(z, b.dataset.ici, b.dataset.t, null, "État du site"); });

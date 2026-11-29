@@ -6,14 +6,19 @@
 # de chaque compte enseignant de comptes.json (tous les comptes sans « eleve »). Lu dans le site par ACCES.lireProtege.
 # Le fichier source (texte en clair) reste HORS du dépôt : /home/claude/originaux/horaires/.
 # Nouveau compte enseignant ajouté dans Administration → relancer ce script, puis publier.
-# Usage : python3 outils/horaire-outlook.py [source.txt] [horaires/groupes.chiffre.json]
+# Usage : python3 outils/horaire-outlook.py [--sql-seulement] [source.txt] [horaires/groupes.chiffre.json]
+# 29 nov. (avis au prof selon l'horaire) : écrit AUSSI /home/claude/originaux/horaires/horaire-prof-<maj>.sql (HORS du dépôt), à exécuter
+#   dans Supabase → SQL Editor après outils/horaire-avis.sql : groupe, date, plage, début, fin, compte de l'enseignant (rien d'autre).
+#   --sql-seulement : écrit seulement ce fichier SQL (horaires/groupes.chiffre.json n'est pas réécrit).
 import json, re, sys, os, base64, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chiffrer import chiffre, envelopper
 
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-SRC = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/originaux/horaires/horaire-outlook-29nov.txt"
-DST = sys.argv[2] if len(sys.argv) > 2 else os.path.join(SITE, "horaires", "groupes.chiffre.json")
+SQL_SEUL = "--sql-seulement" in sys.argv
+ARGS = [a for a in sys.argv[1:] if a != "--sql-seulement"]
+SRC = ARGS[0] if len(ARGS) > 0 else "/home/claude/originaux/horaires/horaire-outlook-29nov.txt"
+DST = ARGS[1] if len(ARGS) > 1 else os.path.join(SITE, "horaires", "groupes.chiffre.json")
 
 PROFS = {   # clé : nom affiché, nom complet (reconnu dans le titre), couleur par défaut (pas de mauve : réservé aux évaluations)
     "jeremy":   {"nom": "Jérémy",    "complet": "Jérémy Raymond",    "couleur": "#2f7fe0"},
@@ -21,6 +26,11 @@ PROFS = {   # clé : nom affiché, nom complet (reconnu dans le titre), couleur 
     "sylvain":  {"nom": "Sylvain",   "complet": "Sylvain Gagné",     "couleur": "#e8664f"},
     "jeanrene": {"nom": "Jean-René", "complet": "Jean-René Ouellet", "couleur": "#d9961a"},
 }
+# 29 nov. (Jeremy) : seulement les enseignants qui enseignent à ces groupes (Jérémy, Michel, Sylvain, Jean-René).
+# Ajouter ici l'identifiant du compte quand Sylvain ou Jean-René auront le leur, puis relancer ce script et publier.
+PROFS_COMPTES = {"jeremy.raymond", "michel.beauchesne", "sylvain.gagne", "jean-rene.ouellet", "jeanrene.ouellet"}
+# compte de chaque enseignant de l'horaire (premier identifiant qui existe dans comptes.json) : pour les avis selon l'horaire
+COMPTE_DE = {"jeremy": ["jeremy.raymond"], "michel": ["michel.beauchesne"], "sylvain": ["sylvain.gagne"], "jeanrene": ["jean-rene.ouellet", "jeanrene.ouellet"]}
 GROUPES = {"2608PLC1": {"nom": "DEP 1"}, "2508PLC1": {"nom": "DEP 3"}}
 
 def sans_acc(t):
@@ -64,6 +74,40 @@ def analyser(titre):
     if loc: e["local"] = loc
     return e
 
+def plage(de, a):
+    if de >= "17:00": return "soir"
+    if de < "12:00": return "jour" if a > "13:00" else "am"
+    return "pm"
+
+def lignes_prof(sortie, comptes):
+    """Cases « cours » avec un enseignant qui a un compte; jour de congé ou pédago du groupe = aucune case (repli)."""
+    cpt = {k: next((i for i in L if i in comptes and i in PROFS_COMPTES and not comptes[i].get("eleve")), None) for k, L in COMPTE_DE.items()}
+    R = []
+    for g, L in sortie.items():
+        off = {e["d"] for e in L if e["type"] in ("conge", "pedago")}
+        for e in L:
+            if e["type"] != "cours" or e["d"] in off or not cpt.get(e.get("prof")): continue
+            R.append((g, e["d"], plage(e["de"], e["a"]), e["de"], e["a"], cpt[e["prof"]]))
+    vus = {}
+    for r in sorted(set(R)): vus.setdefault(r[:2] + r[3:4], r)   # une case par (groupe, jour, début)
+    return sorted(vus.values())
+
+def sql_prof(sortie, maj, comptes, dst=None):
+    R = lignes_prof(sortie, comptes)
+    dst = dst or os.path.join(os.path.dirname(os.path.abspath(SRC)), "horaire-prof-" + maj + ".sql")
+    q = lambda v: "'" + str(v).replace("'", "''") + "'"
+    with open(dst, "w", encoding="utf-8") as f:
+        f.write("-- Métier+ · horaire des enseignants pour les avis (généré par outils/horaire-outlook.py, " + maj + ")\n"
+                "-- À exécuter dans Supabase → SQL Editor APRÈS outils/horaire-avis.sql. Remplace tout l'horaire chargé.\n"
+                "begin;\ndelete from public.horaire_prof;\n")
+        for i in range(0, len(R), 200):
+            f.write("insert into public.horaire_prof (groupe, d, plage, debut, fin, ens) values\n"
+                    + ",\n".join("(" + ", ".join(q(v) for v in r) + ")" for r in R[i:i + 200]) + "\non conflict (groupe, d, debut) do update set plage = excluded.plage, fin = excluded.fin, ens = excluded.ens;\n")
+        f.write("insert into public.horaire_avis_reglage (id) values (1) on conflict (id) do nothing;\n"
+                "update public.horaire_avis_reglage set maj = " + q(maj) + ", charge = now(), n = (select count(*) from public.horaire_prof) where id = 1;\ncommit;\n")
+    print(dst, ":", len(R), "cases pour les avis (enseignants avec compte :", ", ".join(sorted({r[5] for r in R})) + ")")
+    return R
+
 def main():
     sortie = {}
     with open(SRC, encoding="utf-8") as f:
@@ -84,9 +128,8 @@ def main():
         "horaire": sortie,
     }
     C = json.load(open(os.path.join(SITE, "comptes.json"), encoding="utf-8"))["comptes"]
-    # 29 nov. (Jeremy) : seulement les enseignants qui enseignent à ces groupes (Jérémy, Michel, Sylvain, Jean-René).
-    # Ajouter ici l'identifiant du compte quand Sylvain ou Jean-René auront le leur, puis relancer ce script et publier.
-    PROFS_COMPTES = {"jeremy.raymond", "michel.beauchesne", "sylvain.gagne", "jean-rene.ouellet", "jeanrene.ouellet"}
+    sql_prof(sortie, out["maj"], C)
+    if SQL_SEUL: return
     ids = [i for i, c in C.items() if not c.get("eleve") and c.get("pub") and i in PROFS_COMPTES]
     cle = os.urandom(32)
     prot = {"v": 1, "maj": out["maj"], "cles": {i: envelopper(cle, C[i]["pub"]) for i in ids},

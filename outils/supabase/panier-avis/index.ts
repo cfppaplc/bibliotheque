@@ -9,6 +9,8 @@
 //   Chaque avis est « pris » une seule fois (drapeau avise… mis à true avant l'envoi) : un rejeu ne renvoie rien. CORS : metierplus.app seulement.
 // 29 nov. : POST {sst} → appelée par sst_signaler (outils/sst.sql) : rappel santé-sécurité à l'élève (abonnement de sa dernière commande).
 //   Le corps ne contient que le manquement (jamais la note, aucun nom). Une seule fois (drapeau sst_signal.avise).
+// 29 nov. : avis au prof selon l'horaire (outils/horaire-avis.sql) : panier.avis_a et absence.avis_a sont choisis par la base (déclencheurs);
+//   ici, l'absence va à avis_a s'il est rempli (la commande et le rappel lisaient déjà avis_a).
 // À déployer dans Supabase → Edge Functions (nom : panier-avis, « Verify JWT » désactivé).
 import * as webpush from "jsr:@negrel/webpush";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -104,7 +106,8 @@ Deno.serve(async (req) => {
         const e = (d.getFullYear() - (2000 + +m[1])) * 12 + (d.getMonth() + 1 - +m[2]); return " DEP" + (e < 0 ? 1 : Math.floor(e / 6) + 1); };
       const chif = a.genre === "chiffre";   /* 27 nov. : genre, motif et moment chiffrés pour l'enseignant; l'avis n'en dit rien */
       const msg = JSON.stringify({ title: chif ? `Absence : L'élève ${a.code}${dep(a.groupe)}` : `${G[a.genre] || "Absence"} : L'élève ${a.code} (${a.groupe})`, code: a.code, body: chif ? quand : `${quand}${part}${a.heure ? " · " + a.heure.replace(":", " h ") : ""} · ${MOT[a.motif] || "?"}`, url: "/magasin.html?mode=prof", tag: "abs-" + a.id });
-      return json({ ok: true, n: await envoyer(a.profs || [], msg, k) });
+      /* 29 nov. (outils/horaire-avis.sql) : avis_a = enseignant qui a ce groupe en ce moment selon l'horaire; sinon tous les enseignants choisis */
+      return json({ ok: true, n: await envoyer(a.avis_a ? [a.avis_a] : (a.profs || []), msg, k) });
     }
     if (avis) {   /* règlement du magasin non respecté : avis à l'enseignant de l'élève */
       const REG = ["", "Ne connaissait pas le nom exact du raccord", "Sans carte étudiante", "Consignes d'accès non respectées", "Matériel rendu sale", "Sans feuille de l'enseignant", "Bris ou usage personnel"];

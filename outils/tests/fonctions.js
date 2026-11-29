@@ -653,6 +653,54 @@ test("Administration : pastille du rail et barre « à publier »", async b => {
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
+/* 29 nov. (Jeremy : « donne-moi accès à mon panneau admin sur mobile ») : css/admin-mobile.css (sous 760 px) + pastille horizontale (acces.js).
+   Chaque section et sous-onglet sans débordement, demande d'accès lisible, barre « à publier » au-dessus de la barre du bas, version pas dessus. */
+test("Administration au cellulaire : sections sans débordement, demandes, Publier, version", async b => {
+  for (const [W, H, th] of [[390, 844, "clair"], [390, 844, "fonce"], [360, 740, "fonce"]]) {
+    const p = await page(b, { viewport: { width: W, height: H }, hasTouch: true, isMobile: true, serviceWorkers: "block" }, "jeremy.raymond");
+    const errs = []; p.on("console", m => { if (m.type() === "error" && !/Failed to load|ERR_|CORS|net::|status of/.test(m.text())) errs.push(m.text()); });
+    await p.context().addInitScript(th => { localStorage.etaitConnecte = "1"; localStorage.accueilClair = th === "clair" ? "1" : "0";
+      /* demande d'accès d'essai (même format que acces.js) */
+      const u = new Uint8Array(2 + 65 + 16 + 12 + 48); u[0] = 2; u[1] = 2; u[2] = 4; const n = new TextEncoder().encode("Marie Essai"), t = new Uint8Array(u.length + n.length); t.set(u); t.set(n, u.length);
+      let s = ""; t.forEach(x => s += String.fromCharCode(x));
+      localStorage.demandesVues = JSON.stringify({ "marie.essai": { code: "DEMANDE-" + btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), t: Math.floor(Date.now() / 1000) - 600 } }); }, th);
+    await p.goto(BASE + "index.html"); await attendre(400);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+    await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.admin, null, { timeout: 15000 }); await attendre(1500);
+    await p.evaluate(() => ACCES.menu()); await attendre(300); await p.evaluate(() => document.querySelector("button[data-a=gerer]").click()); await attendre(2000);
+    const ici = W + "×" + H + " " + th + " : ";
+    vrai(await p.evaluate(() => { const r = document.querySelector("#accesBox .ad-rail").getBoundingClientRect(); return r.bottom >= innerHeight - 1 && r.width >= innerWidth - 1; }), ici + "le rail n'est pas devenu la barre du bas");
+    /* débordement : page et éléments visibles (pas ceux coupés par un parent overflow:hidden, ni les bandes qui défilent exprès) */
+    const deborde = () => p.evaluate(W => { if (document.scrollingElement.scrollWidth > W) return "page " + document.scrollingElement.scrollWidth;
+      const coupe = e => { for (let x = e.parentElement; x && x.id !== "accesBox"; x = x.parentElement){ const o = getComputedStyle(x).overflowX; if (o !== "visible" && x.getBoundingClientRect().right <= W + 1) return true; } return false; };
+      const e = [...document.querySelectorAll("#accesBox *")].find(e => { if (!e.offsetParent || e.closest(".ad-onglets,.ad-nav,.parti,.ad-tiroir:not(.on)")) return false; const q = e.getBoundingClientRect(); return q.width > 0 && q.right > W + 1 && !coupe(e); });
+      const sc = document.querySelector(".ad-scene"); if (sc && sc.scrollWidth > sc.clientWidth + 1) return "scène " + (sc.scrollWidth - sc.clientWidth) + " px";
+      return e ? e.tagName.toLowerCase() + "." + [...e.classList].join(".") + " → " + Math.round(e.getBoundingClientRect().right) : ""; }, W);
+    const onglets = await p.evaluate(() => [...document.querySelectorAll(".ad-onglets [data-ong]")].map(b => b.dataset.ong));
+    vrai(onglets.length > 10, ici + "sous-onglets introuvables");
+    for (const k of onglets) { await p.evaluate(k => ACCES_ADMIN.aller(k), k); await attendre(900); const d = await deborde(); vrai(!d, ici + "« " + k + " » déborde : " + d); }
+    /* pastille : glisse à l'horizontale, transform seulement */
+    await p.evaluate(() => ACCES_ADMIN.aller("livres")); await attendre(800);
+    const pil = await p.evaluate(() => { const pl = document.querySelector(".ad-pill"), bt = document.querySelector('.ad-nav [data-sec="livres"]'), m = new DOMMatrix(getComputedStyle(pl).transform);
+      return { x: m.m41, w: pl.offsetWidth * m.a, cible: bt.offsetLeft, bw: bt.offsetWidth, vis: getComputedStyle(pl).display !== "none" && getComputedStyle(pl).opacity !== "0", mise: !!(pl.style.left || pl.style.width) }; });
+    vrai(pil.vis && !pil.mise && Math.abs(pil.x - pil.cible) < 1.5 && Math.abs(pil.w - pil.bw) < 1.5, ici + "pastille de la barre du bas mal placée " + JSON.stringify(pil));
+    /* Comptes : la demande d'essai, boutons d'au moins 44 px */
+    await p.evaluate(() => ACCES_ADMIN.aller("profs")); await attendre(1000);
+    const dem = await p.evaluate(() => { const g = document.getElementById("gBoite"); if (!g || !/Marie Essai/.test(g.textContent)) return null; g.scrollIntoView({ block: "center" });
+      return [...g.querySelectorAll(".abtn")].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return Math.min(r.width, r.height); }); });
+    vrai(dem && dem.length >= 2 && dem.every(x => x >= 44), ici + "demande d'accès absente ou boutons < 44 px " + JSON.stringify(dem));
+    /* un changement → barre « à publier » au-dessus de la barre du bas; version pas sous la barre */
+    await p.evaluate(() => { window.__anc = JSON.stringify(ACCES_ADMIN.regl().annonce); ACCES_ADMIN.regl().annonce = { id: "t", texte: "Essai", jusqu: "2099-01-01" }; ACCES_ADMIN.redessiner(); }); await attendre(600);
+    const pb = await p.evaluate(() => { const b = document.getElementById("adPubBar"), r = b.getBoundingClientRect(), n = document.querySelector(".ad-rail").getBoundingClientRect(), bt = document.getElementById("adPub").getBoundingClientRect();
+      return { parti: b.classList.contains("parti"), haut: r.top, bas: r.bottom, rail: n.top, g: r.left, d: r.right, bh: bt.height, bd: bt.right, W: innerWidth }; });
+    vrai(!pb.parti && pb.bas <= pb.rail + 1 && pb.haut > pb.rail - 120 && pb.g >= 0 && pb.d <= pb.W && pb.bd <= pb.d && pb.bh >= 44, ici + "barre « à publier » mal placée " + JSON.stringify(pb));
+    await p.evaluate(() => { if (window.__anc === undefined) delete ACCES_ADMIN.regl().annonce; else ACCES_ADMIN.regl().annonce = JSON.parse(window.__anc); ACCES_ADMIN.redessiner(); }); await attendre(300);
+    vrai(await p.evaluate(() => { const v = document.getElementById("mpVersion"); if (!v) return true; const r = v.getBoundingClientRect(), n = document.querySelector(".ad-rail").getBoundingClientRect(); return r.bottom <= n.top || r.top >= n.bottom; }), ici + "le numéro de version chevauche la barre du bas");
+    vrai(!p.errs.length && !errs.length, ici + p.errs.concat(errs).join(" | "));
+    await p.context().close();
+  }
+});
+
 /* 28 nov. (js/admin-sec-suivi.js) : Statistiques = barres par mois + classements; Fluidité = courbes + seuil + jauge; état vide propre si journal_lire échoue */
 test("Statistiques et Fluidité : graphiques, aucun NaN, état vide propre", async b => {
   const p = await pageAdmin(b), m = k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return d.toLocaleDateString("en-CA").slice(0, 7); };
@@ -2007,7 +2055,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       c(G1, "2026-12-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }),
       ...["2026-12-23", "2026-12-24", "2026-12-25"].map(d => c(G1, d, "08:30", "16:00", { type: "conge", module: "Congé" })),
       c(G1, "2026-12-30", "17:00", "21:00", { type: "cours", module: "Soudage", code: "307 485", prof: "jeanrene", soir: true }),
-      c(G1, "2027-01-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }) ],
+      c(G1, "2027-01-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }),
+      /* 29 nov. : autres fêtes (relâche = semaine de congé en mars, congé du Vendredi saint, dernier cours en juin = fin de session) */
+      ...["2027-03-01", "2027-03-02", "2027-03-03", "2027-03-04", "2027-03-05", "2027-03-26"].map(d => c(G1, d, "08:30", "16:00", { type: "conge", module: "Congé" })),
+      c(G1, "2027-06-16", "08:30", "11:50", { type: "cours", module: "Soudage", code: "307 485", prof: "jeanrene" }) ],
       "2508PLC1": [ c("", "2026-11-30", "08:30", "11:50", { type: "cours", module: "Radiant", code: "307 565", local: "R-1025", prof: "michel", note: "SYLVAIN remise temps" }),
         c("", "2026-12-01", "08:30", "11:50", { type: "cours", module: "Système périmétrique", code: "307 544", local: "R-1025", prof: "michel" }) ] } };   /* conflit voulu : Michel dans les deux groupes le 1er déc. AM */
   C.comptes["michel.beauchesne"] = Object.assign({}, C.comptes["essai.prof"], { nom: "Michel Beauchesne" });   /* compte d'essai (même clé) qui correspond au prof Michel */
@@ -2048,7 +2099,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
     vrai(/Non assigné/.test(await texte(p)) && await p.locator("#hgOv .hg-c.na").count() === 1, tag + " : « Non assigné » absent la semaine du 23 nov.");
     for (let i = 0; i < 6; i++) { await p.click('#hgOv [data-dir="-1"]'); await attendre(350); }
-    vrai(await p.evaluate(() => [...document.querySelectorAll("#hgOv .hg-off")].some(x => /Congé/.test(x.textContent))), tag + " : congé du 12 oct. pas grisé");
+    vrai(await p.evaluate(() => [...document.querySelectorAll("#hgOv .hg-fete.f-action")].some(x => /Joyeuse Action de grâce/.test(x.textContent))), tag + " : congé du 12 oct. (Action de grâce) sans sa case de fête");
     await p.click('#hgOv .hg-ici'); await attendre(450); await p.click('#hgOv [data-vue="mois"]'); await attendre(500);
     vrai(await p.locator("#hgOv .hg-md").count() >= 20 && /novembre 2026/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : vue Mois");
     await p.click('#hgOv [data-jour="2026-12-02"]'); await attendre(500);
@@ -2091,7 +2142,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await p.click("#hgOv .hg-auj"); await attendre(900);
     vrai(/30 nov\. – 4 déc\./.test(await p.locator("#hgOv .hg-seml").innerText()) && await p.isHidden("#hgOv .hg-auj"), tag + " : « Aujourd'hui » ne ramène pas au jour même");
     await aller("2026-11-23"); vrai(/Composantes électriques[\s\S]*Non assigné/.test(await col("2026-11-23")) && await p.locator('#hgOv .hg-dc[data-d="2026-11-23"] .hg-gc.na').count() === 1, tag + " : « Non assigné » le 23 nov.");
-    await aller("2026-10-12"); vrai(/Congé/.test(await col("2026-10-12")) && await p.locator('#hgOv .hg-dc[data-d="2026-10-12"] .hg-doff').count() === 1, tag + " : congé du 12 oct. grisé");
+    await aller("2026-10-12"); vrai(/Joyeuse Action de grâce/.test(await col("2026-10-12")) && await p.locator('#hgOv .hg-dc[data-d="2026-10-12"] .hg-dfete.f-action').count() === 1, tag + " : congé du 12 oct. = Action de grâce");
     await aller("2026-11-30"); await p.click('#hgOv [data-grp="2508PLC1"]'); await attendre(700);
     t = await p.locator('#hgOv .hg-dc[data-d="2026-11-30"] .z-am').innerText();
     vrai(/Santé sécurité/.test(t) && /Radiant/.test(t) && /DEP 1/.test(t) && /DEP 3/.test(t) && await p.evaluate(() => mpHoraire.etat.mj === "2026-11-30" && JSON.parse(localStorage.hgGroupes).length === 2), tag + " : DEP 1 + DEP 3 superposés dans la même case : " + t);
@@ -2170,6 +2221,40 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await attendre(3000); if (CAP) await p.screenshot({ path: CAP + "/v9-ordi-" + (clair ? "clair" : "fonce") + "-pere.png" });
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
   }
+  /* 29 nov. (Jeremy : « fais les autres fêtes ») : une date simulée par fête → message, décor, passage animé (présent puis retiré, pointer-events none),
+     à l'ordinateur (clair, semaine) et au cellulaire (foncé, Mon horaire : bande Jours puis Mois). Captures en plein passage si CAPTURES. */
+  const FETES = [["2026-10-30", "Joyeuse Halloween", "halloween"], ["2027-02-12", "Bonne Saint-Valentin", "valentin"], ["2027-03-03", "Bonne relâche", "relache"],
+    ["2027-03-26", "Joyeuses Pâques", "paques", true], ["2027-05-24", "Bonne fête des Patriotes", "patriotes", true], ["2027-06-15", "Bonne fin de session", "session"],
+    ["2027-06-24", "Bonne Fête nationale", "stjean", true], ["2026-10-12", "Joyeuse Action de grâce", "action", true]];
+  for (const [w, h, clair] of [[1280, 720, true], [390, 844, false]]) {
+    const M = w < 500, sorte = M ? "cell-fonce" : "ordi-clair";
+    for (const [jour, msg, id, grand] of FETES) {
+      const tag = id + " " + sorte, p = await ouvrir(w, h, "michel", clair, "jour=" + jour + "&heure=10:00");
+      await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector(M ? "#hgOv.vu .hg-moi .hg-band" : "#hgOv.vu .hg-sem", { timeout: 10000 });
+      await p.waitForSelector('#hgOv .hg-pass[data-f="' + id + '"]:not([hidden])', { timeout: 4000 });
+      const r = await p.evaluate(id => { const L = document.querySelector('#hgOv .hg-pass[data-f="' + id + '"]'), z = L.getBoundingClientRect();
+        return { pe: getComputedStyle(L).pointerEvents, w: Math.round(z.width), seul: document.querySelectorAll("#hgOv .hg-pass:not([hidden]), #hgOv .hg-pere:not([hidden])").length,
+          fx: document.querySelectorAll("#hgOv .hg-fx.fx-" + id + " use").length, autres: document.querySelectorAll("#hgOv .hg-fx:not(.fx-" + id + ")").length,
+          grand: document.querySelectorAll("#hgOv .f-" + id + ":is(.hg-fete, .hg-dfete)").length, txt: document.querySelector("#hgOv .hg-box").innerText }; }, id);
+      vrai(r.pe === "none" && r.w > 100 && r.seul === 1 && r.fx > 0 && (M || !r.autres) && new RegExp(msg).test(r.txt) && (!grand || r.grand > 0), tag + " : " + JSON.stringify(Object.assign(r, { txt: r.txt.slice(0, 160) })));
+      await attendre(id === "stjean" ? 1600 : 2300); if (CAP) await p.screenshot({ path: CAP + "/" + id + "-" + sorte + ".png" });
+      await p.waitForSelector('#hgOv .hg-pass[data-f="' + id + '"][hidden]', { state: "attached", timeout: 9000 });
+      if (M) { await p.click('#hgOv [data-jm="mois"]'); await attendre(700);
+        if (CAP) await p.screenshot({ path: CAP + "/" + id + "-cell-fonce-mois.png" });
+        vrai(await p.locator("#hgOv .hg-mjr.f-" + id).count() > 0 && new RegExp(msg).test(await p.locator("#hgOv .hg-fban").innerText()), tag + " : vue Mois (case et bandeau)");
+        await p.evaluate(() => { localStorage.hgVueM = "jours"; }); }
+      vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close(); }
+  }
+  /* version allégée : décor fixe seulement, aucun passage; date ordinaire : aucune fête */
+  { const p = await ouvrir(1280, 720, "michel", true, "jour=2026-10-30&heure=10:00");
+    await p.evaluate(() => document.body.classList.add("leger"));
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(2500);
+    vrai(!(await p.locator("#hgOv .hg-pass:not([hidden])").count()) && await p.locator("#hgOv .hg-fx").count() > 0, "Halloween en version allégée : passage affiché ou décor absent");
+    await p.context().close();
+    const q = await ouvrir(1280, 720, "michel", false, "jour=2026-11-30&heure=10:00");
+    await q.click("#compteBtn"); await attendre(300); await q.click('#accesMenu [data-a="horaire"]'); await q.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(2500);
+    vrai(!(await q.locator("#hgOv .hg-pass, #hgOv .hg-pere:not([hidden]), #hgOv .hg-flk, #hgOv .hg-ftag, #hgOv .fd").count()), "30 nov. (date ordinaire) : décor ou passage de fête affiché");
+    await q.context().close(); }
   /* 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») : « Mon horaire » au cellulaire,
      prof déduit du compte (michel.beauchesne → Michel), carte « Maintenant / Prochain cours », bascule « Horaire des groupes » gardée */
   const moiOuvrir = async (p, q) => { await p.goto(BASE + "index.html?" + q); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
@@ -2614,6 +2699,30 @@ test("Bibliothèque : la pastille des filtres suit la largeur du bouton quand la
     return { g: Math.round(a.left - q.left), w: Math.round(w), bw: Math.round(q.width), fin: Math.round(fin), attendu: Math.round(attendu) }; });
   vrai(Math.abs(r.fin - r.attendu) <= 2, "Barre de la pastille trop courte (écran 1,25) : " + JSON.stringify(r));
   vrai(Math.abs(r.g) <= 1 && Math.abs(r.w - r.bw) <= 1, "Pastille décalée : " + JSON.stringify(r));
+});
+
+/* 29 nov. (Jeremy : « déduire à qui envoyer les notifications des commandes et des absences avec l'horaire ») : réglage serveur dans Administration → Site */
+test("Administration : Site, avis au prof selon l'horaire (réglage serveur, date de l'horaire, refus et SQL absent)", async b => {
+  const ouvrir = async (rep) => { const ad = await pageAdmin(b), appels = [];
+    await ad.evaluate(() => localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")));
+    await ad.route(/supabase\.co\/rest\/v1\/rpc\/horaire_avis_(etat|regler)/, r => { const f = r.request().url().match(/horaire_avis_(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
+      const x = rep(f, a); r.fulfill({ status: x[0], body: JSON.stringify(x[1]), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    await ad.onglet("site"); await attendre(1200); ad.appels = appels; return ad; };
+  let ok = true;
+  const ad = await ouvrir(f => f === "etat" ? [200, { actif: true, maj: "2026-11-29", n: 194 }] : [200, ok]);
+  const etat = async () => ad.evaluate(() => ({ on: !!document.querySelector('[data-ha="1"].prim'), off: !!document.querySelector('[data-ha="0"].prim'), t: (document.querySelector("#haTxt") || {}).textContent || "" }));
+  let e = await etat();
+  vrai(e.on && !e.off && /29 novembre 2026 \(194 cours\)/.test(e.t), "Avis selon l'horaire : état ou date absents " + JSON.stringify(e));
+  vrai(ad.appels.some(([f, a]) => f === "etat" && a.p_ens === "jeremy.raymond" && a.p_jeton === "jeton-essai"), "Avis selon l'horaire : l'état n'est pas demandé avec la clé d'approbation");
+  await ad.click('[data-ha="0"]'); await attendre(600); e = await etat();
+  vrai(e.off && !e.on && ad.appels.some(([f, a]) => f === "regler" && a.p_actif === false && a.p_jeton === "jeton-essai"), "Avis selon l'horaire : Désactivé pas envoyé au serveur " + JSON.stringify(e));
+  ok = false; await ad.click('[data-ha="1"]'); await attendre(600); e = await etat();
+  vrai(e.off && /Pas enregistré/.test(e.t), "Avis selon l'horaire : un refus du serveur n'est pas montré " + JSON.stringify(e));
+  vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
+  const ad2 = await ouvrir(() => [404, { message: "absent" }]);
+  const t2 = await ad2.evaluate(() => ({ t: document.querySelector("#haTxt").textContent, dis: [...document.querySelectorAll("[data-ha]")].every(x => x.disabled) }));
+  vrai(/Pas encore installé/.test(t2.t) && t2.dis, "Avis selon l'horaire : SQL absent mal signalé " + JSON.stringify(t2));
+  vrai(!ad2.errs.length, ad2.errs.join(" | ")); await ad2.context().close();
 });
 
 (async () => {

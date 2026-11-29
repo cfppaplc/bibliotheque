@@ -90,8 +90,8 @@ window.ACCES = (function(){
   function ouvrirHoraire(){
     const go = () => window.mpHoraire.ouvrir({ enseignant:true }).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=16"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=15"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=17"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=16"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
@@ -517,8 +517,14 @@ window.ACCES = (function(){
   const PIL = { anim:null, sec:null, cur:null };
   const out3 = t => 1 - Math.pow(1 - t, 3), inOut3 = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const railNav = () => { const n = document.querySelector("#accesBox .ad-nav"); return n && n.isConnected ? n : null; };
-  const pillPos = k => { const n = railNav(), b = n && n.querySelector('[data-sec="' + k + '"]'); return b ? { top:b.offsetTop, bot:b.offsetTop + b.offsetHeight, w:b.offsetWidth } : null; };
-  function pillPoser(top, bot){ const n = railNav(); if (!n) return; const p = n.querySelector(".ad-pill"), b0 = n.querySelector("[data-sec]"), base = b0 ? b0.offsetWidth : 54;
+  /* 29 nov. : au cellulaire (admin-mobile.css), le rail devient une barre du bas : la pastille glisse à l'horizontale (top/bot = gauche/droite) */
+  const railHoriz = n => getComputedStyle(n).flexDirection === "row";
+  const pillPos = k => { const n = railNav(), b = n && n.querySelector('[data-sec="' + k + '"]'); if (!b) return null;
+    return railHoriz(n) ? { top:b.offsetLeft, bot:b.offsetLeft + b.offsetWidth, w:b.offsetHeight, h:1 } : { top:b.offsetTop, bot:b.offsetTop + b.offsetHeight, w:b.offsetWidth }; };
+  function pillPoser(top, bot){ const n = railNav(); if (!n) return; const p = n.querySelector(".ad-pill"), b0 = n.querySelector("[data-sec]"), hz = railHoriz(n);
+    if (hz){ const pw = p.offsetWidth || 64; PIL.cur = { top, bot, h:1 }; p.style.transform = "translateX(" + top + "px) scale(" + ((bot - top) / pw).toFixed(4) + ",1)";
+      n.querySelectorAll("[data-sec]").forEach(b => { const m = b.offsetLeft + b.offsetWidth / 2; b.classList.toggle("sur", m > top + 8 && m < bot - 8); }); return; }
+    const base = b0 ? b0.offsetWidth : 54;
     const h = bot - top, w = base - Math.min(10, Math.max(0, h - base) * .05), b1 = p.offsetHeight || base;
     /* 29 nov. : transform seulement (avant : top / height / width animés à chaque image = mise en page recalculée, saccades au TNI) */
     PIL.cur = { top, bot }; p.style.transform = "translateY(" + top + "px) scale(" + (w / b1).toFixed(4) + "," + (h / b1).toFixed(4) + ")";
@@ -527,9 +533,12 @@ window.ACCES = (function(){
     if (PIL.anim) return;   /* un glissement est en cours : il continue sur le nouveau rail */
     if (PIL.sec && PIL.sec !== k){ pastilleGlisser(PIL.sec, k); return; }   /* vraie nouvelle section (ex. « Revenir » d'un historique) */
     PIL.sec = k; const p = pillPos(k); if (p) pillPoser(p.top, p.bot); }
+  /* 29 nov. : fenêtre redimensionnée ou appareil tourné (rail ↔ barre du bas) : replacer la pastille sans glisser */
+  addEventListener("resize", () => { if (!railNav() || !PIL.sec) return; PIL.anim = null; const p = pillPos(PIL.sec); if (p) pillPoser(p.top, p.bot); });
   function pastilleGlisser(de, a){
     const n = railNav(), p = n && n.querySelector(".ad-pill"), cur = p && PIL.cur ? PIL.cur : pillPos(de);
     PIL.sec = a; if (!cur || !pillPos(a)) return;
+    if (!!cur.h !== !!pillPos(a).h){ pillPoser(pillPos(a).top, pillPos(a).bot); return; }   /* l'orientation a changé (iPad tourné) : placer sans glisser */
     PIL.anim = { from:cur, a, t0:performance.now() };
     const pas = now => { const A = PIL.anim; if (!A) return; const to = pillPos(A.a); if (!to){ PIL.anim = null; return; }
       const ms = now - A.t0, bas = to.top > A.from.top, eAv = out3(Math.min(1, ms / 360)), eAr = inOut3(Math.min(1, ms / 550));

@@ -55,6 +55,36 @@
   const estFete = d => { const md = String(d).slice(5); return FETES.de <= FETES.a ? md >= FETES.de && md <= FETES.a : md >= FETES.de || md <= FETES.a; };
   /* 29 nov. (Jeremy : « des plus beaux flocons, et on pourrait voir passer le père Noël ») : flocons = cristaux à 6 branches en SVG (4 dessins,
      définis une fois dans #hgFlocons), chute lente avec balancement et rotation douce (CSS, transform / opacity). */
+  /* 29 nov. (Jeremy : « fais les autres fêtes ») : dessins originaux simples des autres fêtes (symboles #hgFx…, même cadre 21 × 21 que les flocons;
+     contour --fk-o selon le thème, couleurs en attributs ou en style en ligne car les règles CSS n'entrent pas dans les <use>) */
+  const FO = 'stroke:var(--fk-o,rgba(10,20,40,.35));stroke-width:var(--fk-ow,2.4);paint-order:stroke;stroke-linejoin:round';
+  const SY = (id, g) => '<symbol id="hgFx' + id + '" viewBox="-10.5 -10.5 21 21">' + g + '</symbol>';
+  const PA = (d, f, st) => '<path d="' + d + '" fill="' + f + '" style="' + FO + (st || '') + '"/>';
+  const D_COEUR = "M0 8.4C-6.4 3.4-9.2.2-9.2-3.2-9.2-6-7.2-7.8-4.8-7.8-2.8-7.8-1.2-6.6 0-4.8 1.2-6.6 2.8-7.8 4.8-7.8 7.2-7.8 9.2-6 9.2-3.2 9.2.2 6.4 3.4 0 8.4Z";
+  const D_OEUF = "M0-8.6C3.8-8.6 6.6-2.4 6.6 2 6.6 6 3.8 8.6 0 8.6-3.8 8.6-6.6 6-6.6 2-6.6-2.4-3.8-8.6 0-8.6Z";
+  const D_ERABLE = "M0-9.6L1.6-5.6L4-6.6L3.2-2.6L7.6-4L6.4-1L9-.2L4.6 3.2L5.4 5.2L1 4.4L.7 8H-.7L-1 4.4L-5.4 5.2L-4.6 3.2L-9-.2L-6.4-1L-7.6-4L-3.2-2.6L-4-6.6L-1.6-5.6Z";
+  const D_LYS = "M0-10C2.8-6.8 3-3.2 1.3 0H-1.3C-3-3.2-2.8-6.8 0-10Z M1.4 1.2C1.8-2.6 4.6-5.2 7.6-4 10-3 9.6.4 7.4.9 8.2-.9 7-2.2 5.6-1.6 4.2-1 3.6.4 3.6 1.2Z"
+    + " M-1.4 1.2C-1.8-2.6-4.6-5.2-7.6-4-10-3-9.6.4-7.4.9-8.2-.9-7-2.2-5.6-1.6-4.2-1-3.6.4-3.6 1.2Z M-5 1.2H5V3.4H-5Z M-1.3 3.4C-1.6 5.6-2.8 7.4-4.4 8.4H4.4C2.8 7.4 1.6 5.6 1.3 3.4Z";
+  const D_CS = "M0-3L1.2-4.8 1.7-2.5C3.6-3.4 7-5.6 10.6-6.6 9.9-4 9.6-1.6 9.8.8 8.6-.5 7.2-.7 6.2.6 5.5-.9 4-1.1 3 .5 2.4 1.7 1.4 2.7 0 3.1-1.4 2.7-2.4 1.7-3 .5-4-1.1-5.5-.9-6.2.6-7.2-.7-8.6-.5-9.8.8-9.6-1.6-9.9-4-10.6-6.6-7-5.6-3.6-3.4-1.7-2.5L-1.2-4.8Z";
+  const RAYONS = (r0, r1, n) => Array.from({ length:n }, (_, i) => { const a = i * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a); return 'M' + (c * r0).toFixed(2) + ' ' + (s * r0).toFixed(2) + 'L' + (c * r1).toFixed(2) + ' ' + (s * r1).toFixed(2); }).join("");
+  const ECLAT = c => SY("Ecl" + c[0], '<path d="' + RAYONS(3, 8.4, 12) + '" fill="none" stroke-linecap="round" style="stroke:' + c[1] + ';stroke-width:1.3"/>'
+    + Array.from({ length:12 }, (_, i) => { const a = (i + .5) * Math.PI / 6; return '<circle cx="' + (Math.cos(a) * 9.4).toFixed(2) + '" cy="' + (Math.sin(a) * 9.4).toFixed(2) + '" r=".9" style="fill:' + c[1] + '"/>'; }).join(""));
+  const FXS = SY("Cit", '<g fill="none" style="stroke:var(--fk-o,rgba(10,20,40,.35));stroke-width:calc(var(--fk-ow,2.4) * 1.3)"><ellipse cx="-3.4" cy="2.4" rx="4.6" ry="6.2"/><ellipse cx="3.4" cy="2.4" rx="4.6" ry="6.2"/><ellipse cy="2.4" rx="4.4" ry="6.8"/></g>'
+      + '<g stroke="#a8541a" stroke-width=".7"><ellipse cx="-3.4" cy="2.4" rx="4.6" ry="6.2" fill="#e07b22"/><ellipse cx="3.4" cy="2.4" rx="4.6" ry="6.2" fill="#e07b22"/><ellipse cy="2.4" rx="4.4" ry="6.8" fill="#f39234"/></g>'
+      + '<path d="M0-4q.2-3 2.6-4.6" fill="none" stroke="#4d7a2a" stroke-width="2" stroke-linecap="round"/><path fill="#5b2a07" d="M-4.2 1.2l1.5-2.4 1.5 2.4zM1.2 1.2l1.5-2.4 1.5 2.4zM-4.4 4.2q4.4 3.2 8.8 0l-1.4 2.2q-3 1.8-6 0z"/>')
+    + SY("Cs", '<g transform="scale(.9)">' + PA(D_CS, "none", ';fill:var(--fx-cs,#3b2d5c)') + '</g>')
+    + SY("Coeur1", PA(D_COEUR, "#e4507f") + '<path d="M-6.2-3.4q.3-2 2.3-2.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>')
+    + SY("Coeur2", PA(D_COEUR, "#f28aab") + '<path d="M-6.2-3.4q.3-2 2.3-2.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>')
+    + SY("Sol", '<path d="' + RAYONS(6.6, 9.6, 10) + '" fill="none" stroke="#f0b429" stroke-width="1.6" stroke-linecap="round"/><circle r="5.2" fill="#f6c945" style="' + FO + '"/>')
+    + [["1", "#7fc0ef", '<path d="M-6.2 .8l2.07-1.8 2.07 1.8 2.07-1.8 2.07 1.8 2.07-1.8 2.07 1.8" fill="none" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/><path d="M-5.6 5H5.6" stroke="#3f86c4" stroke-width="1.2"/>'],
+       ["2", "#f3a1c4", '<circle cx="-2.6" cy="-2" r="1.1" fill="#fff"/><circle cx="2.4" cy="-1" r="1.1" fill="#fff"/><circle cx="-.4" cy="2.6" r="1.1" fill="#fff"/><circle cx="3" cy="5" r="1" fill="#fff"/><circle cx="-3.6" cy="5" r="1" fill="#fff"/>'],
+       ["3", "#a9d878", '<path d="M-6 -.8H6M-6.4 3.4H6.4" stroke="#fff" stroke-width="1.4"/><path d="M-5.8 1.3H5.8" stroke="#f6c945" stroke-width="1.3"/>']].map(([k, c, g]) => SY("Oeuf" + k, PA(D_OEUF, c) + g)).join("")
+    + [["1", "#d94f2a"], ["2", "#e8962b"], ["3", "#c0392b"]].map(([k, c]) => SY("Erable" + k, PA(D_ERABLE, c) + '<path d="M0 7.6V10.2" stroke="' + c + '" stroke-width="1.3" stroke-linecap="round"/>')).join("")
+    + [["1", "#5f9f47"], ["2", "#8dbd55"]].map(([k, c]) => SY("Feuille" + k, PA("M0-9.6C5.6-6.4 7-.4 0 9.6-7-.4-5.6-6.4 0-9.6Z", c) + '<path d="M0-7V9.4" stroke="#3f7a2f" stroke-width=".8" fill="none"/>')).join("")
+    + SY("Lys1", PA(D_LYS, "#2f6fd6")) + SY("Lys2", '<path d="' + D_LYS + '" fill="#fff" style="stroke:#2f6fd6;stroke-width:1.1;paint-order:stroke;stroke-linejoin:round"/>')
+    + [["1", "#f4c542"], ["2", "#5fb0e8"], ["3", "#e86a8a"]].map(([k, c]) => SY("Conf" + k, '<rect x="-2.6" y="-5" width="5.2" height="10" rx="1" fill="' + c + '" style="' + FO + '"/>')).join("")
+    + SY("Conf4", '<circle r="4" fill="#7cc576" style="' + FO + '"/>')
+    + [["1", "#4f8ff0"], ["2", "#f3cf6a"], ["3", "var(--fx-bl,#fff)"]].map(ECLAT).join("");
   const BR = ["M0 0V-8.6M-2.6-6.2L0-4.4L2.6-6.2",
     "M0 0V-8.6M-2.2-3.6L0-2.4L2.2-3.6M-2.6-7L0-5.4L2.6-7",
     "M0 0V-6M0-6L-1.6-7.8L0-9.6L1.6-7.8Z M-2.4-3.2L0-1.8L2.4-3.2",
@@ -62,7 +92,7 @@
   const DEFS = '<svg id="hgFlocons" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + BR.map((b, i) => '<symbol id="hgFk' + (i + 1) + '" viewBox="-10.5 -10.5 21 21">'
     /* styles en ligne (copiés dans chaque <use>) : couleurs par variables héritées (--fk-o contour, --fk-c cristal), selon le thème */
     + '<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fk-o,rgba(10,20,40,.35));stroke-width:var(--fk-ow,2.4)">' + [0, 60, 120, 180, 240, 300].map(a => '<path d="' + b + '" transform="rotate(' + a + ')"/>').join("") + '</g>'
-    + '<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fk-c,#eef6ff);stroke-width:1.3">' + [0, 60, 120, 180, 240, 300].map(a => '<path d="' + b + '" transform="rotate(' + a + ')"/>').join("") + '</g><circle r="0.9" style="fill:var(--fk-c,#eef6ff)"/></symbol>').join("") + '</defs></svg>';
+    + '<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fk-c,#eef6ff);stroke-width:1.3">' + [0, 60, 120, 180, 240, 300].map(a => '<path d="' + b + '" transform="rotate(' + a + ')"/>').join("") + '</g><circle r="0.9" style="fill:var(--fk-c,#eef6ff)"/></symbol>').join("") + FXS + '</defs></svg>';
   const FLK = (() => { let h = '<span class="hg-flk" aria-hidden="true">', r = 7;
     for (let i = 0; i < 9; i++) { r = (r * 37 + 11) % 97; const x = 4 + (i * 11 + r % 9) % 92, sz = 11 + (r % 12), t = 9 + (r % 6), d = -((i * 1.7 + r % 5) % t).toFixed(1);
       h += '<i style="--x:' + x + '%;--s:' + sz + 'px;--t:' + t + 's;--d:' + d + 's;--r:' + (r % 2 ? 1 : -1) + '"><svg viewBox="0 0 21 21"><use href="#hgFk' + (1 + i % 4) + '" width="21" height="21"/></svg></i>'; }
@@ -82,6 +112,73 @@
     + '<circle cx="178" cy="24" r="8.5"/><circle cx="173.5" cy="12.5" r="4.4"/><path d="M169.5 10.8q4-9.4 12.6-6l2.2 4.4z"/><circle cx="185.6" cy="9.4" r="1.8"/>'
     + '<path class="tr" d="M172 23l-12 6" style="stroke-width:3.2"/><ellipse cx="195" cy="22" rx="7" ry="8.4"/></g>'
     + '<g class="trn">' + [[218, 30, 3.4], [227, 22, 2.4], [233, 34, 2.8], [242, 27, 2], [248, 37, 1.6]].map(([x, y, s], i) => ETOILE(x, y, s, i)).join("") + '</g></svg></div>';
+  /* ---------- 29 nov. (Jeremy : « fais les autres fêtes ») : table des fêtes. Une seule fête par jour (niveau 2 = jour même > 1 = décor des jours d'avant;
+     égalité = ordre de la table). Dates calculées chaque année (Pâques par calcul); relâche et fin de session tirées de l'horaire (cache FC). ---------- */
+  const md = d => String(d).slice(5), an = d => +String(d).slice(0, 4), ecart = (d, x) => Math.round((dt(d) - x) / 864e5);
+  function paques(y){ const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+      h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), n = h + l - 7 * m + 114;
+    return new Date(y, Math.floor(n / 31) - 1, n % 31 + 1, 12); }
+  const patriotes = y => { const x = new Date(y, 4, 24, 12); return plus(x, -((x.getDay() + 6) % 7)); };   /* lundi qui précède le 25 mai */
+  const actionGrace = y => { const x = new Date(y, 9, 1, 12); return plus(x, (8 - x.getDay()) % 7 + 7); };   /* 2e lundi d'octobre */
+  let FC = null;
+  function cacheF(){
+    if (FC && FC.h === H) return FC;
+    FC = new Map(); FC.h = H; FC.rel = new Set(); FC.fin = new Set(); if (!H) return FC;
+    const T = new Map(); for (const g in H.horaire) for (const e of H.horaire[g]) { if (!T.has(e.d)) T.set(e.d, []); T.get(e.d).push(e); }
+    const libre = k => { const L = T.get(k) || []; return L.some(e => e.type === "conge" || e.type === "pedago") && !L.some(e => e.type === "cours" || e.type === "autre"); };
+    for (const d of T.keys()) { const x = dt(d); if (x.getDay() !== 1) continue;   /* relâche : une semaine entière de congé (lun–ven) qui touche mars */
+      const S = [0, 1, 2, 3, 4].map(i => iso(plus(x, i)));
+      if (S.some(k => k.slice(5, 7) === "03") && S.every(libre) && S.some(k => (T.get(k) || []).some(e => e.type === "conge"))) S.forEach(k => FC.rel.add(k)); }
+    const fin = {};   /* fin de session : semaine du dernier cours de l'année scolaire, s'il tombe en juin */
+    for (const [d, L] of T) if (d.slice(5, 7) <= "08" && L.some(e => e.type === "cours") && (!fin[an(d)] || d > fin[an(d)])) fin[an(d)] = d;
+    for (const y in fin) if (fin[y].slice(5, 7) === "06") { const L0 = lundi(dt(fin[y])); for (let i = 0; i < 5; i++) FC.fin.add(iso(plus(L0, i))); }
+    return FC; }
+  const FT = [
+    { id:"noel", msg:"Joyeuses fêtes", niv:d => estFete(d) ? 2 : 0 },
+    { id:"halloween", msg:"Joyeuse Halloween", court:"Halloween", niv:d => md(d) === "10-31" ? 2 : md(d) >= "10-27" && md(d) < "10-31" ? 1 : 0 },
+    { id:"valentin", msg:"Bonne Saint-Valentin", court:"Saint-Valentin", niv:d => md(d) === "02-14" ? 2 : md(d) >= "02-12" && md(d) < "02-14" ? 1 : 0 },
+    { id:"relache", msg:"Bonne relâche", court:"Relâche", niv:d => cacheF().rel.has(d) ? 2 : 0 },
+    { id:"paques", msg:"Joyeuses Pâques", court:"Pâques", niv:d => { const j = ecart(d, paques(an(d))); return j >= -2 && j <= 1 ? 2 : 0; } },   /* Vendredi saint au lundi de Pâques */
+    { id:"patriotes", msg:"Bonne fête des Patriotes", court:"Patriotes", niv:d => d === iso(patriotes(an(d))) ? 2 : 0 },
+    { id:"session", msg:"Bonne fin de session", court:"Fin de session", niv:d => cacheF().fin.has(d) ? 1 : 0 },
+    { id:"stjean", msg:"Bonne Fête nationale", court:"Fête nationale", niv:d => md(d) === "06-24" ? 2 : md(d) >= "06-20" && md(d) < "06-24" ? 1 : 0 },
+    { id:"action", msg:"Joyeuse Action de grâce", court:"Action de grâce", niv:d => { const j = ecart(d, actionGrace(an(d))); return j === 0 ? 2 : j >= -3 && j < 0 ? 1 : 0; } } ];
+  function feteDe(d){ const C = cacheF(); if (C.has(d)) return C.get(d);
+    let r = null; for (const f of FT) { const n = f.niv(d); if (n && (!r || n > r.n)) r = { f, n }; }
+    C.set(d, r); return r; }
+  const sansCours = L => !L.some(e => (e.type === "cours" || e.type === "autre") && plageDe(e) !== "soir");
+  const feteJour = (d, L) => estFete(d) && sansCours(L);
+  /* grande case (message + décor à la place de AM / PM) : Noël comme avant; les autres, le jour même seulement, sans cours de jour, pas une journée pédagogique */
+  function grandF(d, L){ const r = feteDe(d); if (!r || !sansCours(L)) return null;
+    return r.f.id === "noel" || r.n === 2 && !L.some(e => e.type === "pedago") ? r.f : null; }
+  /* jour de fête avec des cours (ou les jours d'avant) : décor léger seulement (en-tête du jour, case du mois) */
+  function legerF(d, L){ const r = feteDe(d); return r && r.f.id !== "noel" && !grandF(d, L) ? r : null; }
+  const fcl = f => f.id === "noel" ? "" : " f-" + f.id;
+  /* décor : symbole:mode. chute (tombe), monte, pose (posé en bas, se berce), vol (flotte en haut), coin (coin du haut, tourne lentement) */
+  const FXD = {
+    halloween:"FxCit:pose FxCs:vol FxCit:pose FxCs:vol FxCit:pose",
+    valentin:"FxCoeur1:monte FxCoeur2:monte FxCoeur1:monte FxCoeur2:monte FxCoeur1:monte FxCoeur2:monte FxCoeur1:monte FxCoeur2:monte",
+    relache:"FxSol:coin Fk1:chute Fk3:chute Fk2:chute Fk4:chute Fk1:chute",
+    paques:"FxOeuf1:pose FxOeuf2:pose FxOeuf3:pose FxOeuf2:pose",
+    patriotes:"FxFeuille1:chute FxFeuille2:chute FxFeuille1:chute FxFeuille2:chute FxFeuille1:chute",
+    session:"FxConf1:chute FxConf2:chute FxConf3:chute FxConf4:chute FxConf1:chute FxConf2:chute FxConf3:chute FxConf4:chute",
+    stjean:"FxLys1:monte FxLys2:monte FxLys1:monte FxLys2:monte FxLys1:monte FxLys2:monte FxLys1:monte",
+    action:"FxErable1:chute FxErable2:chute FxErable3:chute FxErable1:chute FxErable2:chute FxErable3:chute FxErable1:chute" };
+  const FXH = {};
+  function deco(f){
+    if (f.id === "noel") return FLK; if (FXH[f.id]) return FXH[f.id];
+    const L = FXD[f.id].split(" ").map(s => s.split(":")), np = L.filter(x => x[1] === "pose").length, nv = L.filter(x => x[1] === "vol").length;
+    let h = '<span class="hg-flk hg-fx fx-' + f.id + '" aria-hidden="true">', r = 5, ip = 0, iv = 0;
+    L.forEach(([s, m], i) => { r = (r * 37 + 11) % 97;
+      let x = 4 + (i * 11 + r % 9) % 92, sz = 11 + r % 10, t = 9 + r % 6, d = -((i * 1.7 + r % 5) % t), y = 0;
+      if (m === "pose") { x = np > 1 ? 14 + ip++ * 72 / (np - 1) : 50; sz = 17 + r % 5; t = 2.4 + r % 3 * .4; d = -i * .7; }
+      else if (m === "vol") { x = 26 + iv++ * 48 / Math.max(1, nv - 1); y = 8 + r % 16; sz = 13 + r % 4; t = 3 + r % 3; d = -i * .9; }
+      else if (m === "coin") { sz = 20; t = 24; d = 0; }
+      else if (m === "monte") t = 7 + r % 5;
+      h += '<i class="m-' + m + '" style="--x:' + x.toFixed(1) + '%;--y:' + y + '%;--s:' + sz + 'px;--t:' + t.toFixed(1) + 's;--d:' + d.toFixed(1) + 's;--r:' + (r % 2 ? 1 : -1) + '"><svg viewBox="0 0 21 21"><use href="#hg' + s + '" width="21" height="21"/></svg></i>'; });
+    return FXH[f.id] = h + '</span>'; }
+  const etiquette = f => '<span class="hg-ftag' + fcl(f) + '">' + esc(f.msg) + '</span>';
+
   const leger = () => document.documentElement.classList.contains("leger") || document.body.classList.contains("leger");
   const s0 = (L, w) => { const v = L.firstElementChild; v.setAttribute("width", w); v.setAttribute("height", Math.round(w * 56 / 252)); };
   function pere(){
@@ -100,7 +197,58 @@
       { transform:"translate(" + (-w - 20) + "px,26px) rotate(5deg)", opacity:0 }], { duration:mobile() ? 7500 : 7000, easing:"cubic-bezier(.45,.05,.55,.95)" });
     a.onfinish = a.oncancel = () => { L.hidden = true; }; }
 
-  const feteJour = (d, L) => estFete(d) && !L.some(e => (e.type === "cours" || e.type === "autre") && plageDe(e) !== "soir");
+  /* passages des autres fêtes (mêmes règles que le père Noël) : trav = une silhouette qui traverse de droite à gauche;
+     monte / rafale / eclat = plusieurs petits dessins animés en CSS par-dessus la semaine, retirés à la fin (durée dur) */
+  const CS1 = (x, y, s, i) => '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')"><g class="bt" style="animation-delay:' + (i * .11).toFixed(2) + 's"><path d="' + D_CS + '"/></g></g>';
+  const TRAV = {
+    halloween:{ vb:[150, 56], w:[190, 160], dur:6500, k:(W, w) => [[W + 20, 24, 0], [W / 2 - w / 2, 0, .5], [-w - 20, 18, 1]],
+      svg:'<g class="sl">' + CS1(28, 30, 2.3, 0) + CS1(80, 15, 1.7, 1) + CS1(124, 36, 1.4, 2) + '</g>' },
+    paques:{ vb:[64, 52], w:[84, 72], dur:6500, ease:"linear", k:(W, w) => [[W + 20, 14, 0], [-w - 20, 14, 1]],
+      svg:'<g class="sl"><g class="lp"><ellipse cx="35" cy="33" rx="13" ry="9.5"/><ellipse cx="43" cy="36" rx="8" ry="7.5"/><circle cx="21" cy="25" r="7"/>'
+        + '<ellipse cx="22" cy="11" rx="2.5" ry="8.4" transform="rotate(12 22 11)"/><ellipse cx="27" cy="12.5" rx="2.4" ry="7.8" transform="rotate(30 27 12.5)"/>'
+        + '<path class="tr" d="M25 38q-3 4-7 4.6" style="stroke-width:3.4"/><ellipse cx="45" cy="44" rx="7.4" ry="2.8"/><circle class="qu" cx="49" cy="29.5" r="3.8"/><circle class="nz" cx="14.4" cy="25.4" r="1.3"/></g></g>' },
+    relache:{ vb:[72, 48], w:[104, 86], dur:6000, rot:-7, ease:"cubic-bezier(.3,.1,.6,1)", k:(W, w) => [[W + 20, -6, 0], [-w - 20, 40, 1]],
+      svg:'<g class="sl"><circle cx="22" cy="9" r="4.2"/><path d="M17.6 8.2q4.4-7.6 8.8 0z"/><circle cx="22" cy="2" r="1.7"/>'
+        + '<path class="tr" d="M26 14L35 24" style="stroke-width:5.4"/><path class="tr" d="M35 24L28 31L32 40M35 24L34 32L39 40" style="stroke-width:3.4"/>'
+        + '<path class="tr" d="M27 16L19 22" style="stroke-width:3"/><path class="tr f" d="M19 21L40 40"/><path class="tr" d="M4 37q1 4 6 4H50" style="stroke-width:2.4"/>'
+        + '<path class="ech" d="M22 13l6.6.6-1.4 3.4z"/></g><g class="nv">' + [[54, 40, 1.7], [60, 36, 1.3], [65, 41, 1.1], [70, 37, .9]].map(([x, y, r], i) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" style="animation-delay:' + (i * .15) + 's"/>').join("") + '</g>' } };
+  const NUEE = {
+    valentin:{ t:"monte", s:["FxCoeur1", "FxCoeur2"], n:12, dur:6000 },
+    patriotes:{ t:"rafale", s:["FxFeuille1", "FxFeuille2"], n:7, dur:6500 },
+    session:{ t:"rafale", s:["FxConf1", "FxConf2", "FxConf3", "FxConf4"], n:14, dur:6000 },
+    stjean:{ t:"eclat", s:["FxEcl1", "FxEcl3", "FxEcl2"], n:6, dur:5600 },
+    action:{ t:"rafale", s:["FxErable1", "FxErable2", "FxErable3"], n:10, dur:7000 } };
+  function nuee(P, W, Ht){ let h = '', r = 3;
+    for (let i = 0; i < P.n; i++) { r = (r * 41 + 7) % 101; const s = P.s[i % P.s.length], st = [];
+      if (P.t === "monte") st.push("--x:" + (3 + (i * 17 + r % 11) % 92) + "%", "--s:" + (14 + r % 11) + "px", "--d:" + (i * .19 + r % 5 * .08).toFixed(2) + "s", "--t:" + (3.1 + r % 4 * .25).toFixed(2) + "s", "--H:" + Math.round(Ht + 30) + "px");
+      else if (P.t === "rafale") st.push("--y:" + (6 + (i * 23 + r % 13) % 70) + "%", "--s:" + (14 + r % 10) + "px", "--d:" + (i * .16 + r % 4 * .1).toFixed(2) + "s", "--t:" + (3.6 + r % 5 * .3).toFixed(2) + "s", "--W:" + Math.round(W + 20) + "px", "--dy:" + (r % 2 ? 1 : -1) * (14 + r % 30) + "px", "--dy2:" + (20 + r % 40) + "px");
+      else st.push("--x:" + (12 + i * 76 / (P.n - 1)).toFixed(1) + "%", "--y:" + (14 + (i * 37 + r % 17) % 46) + "%", "--s:" + (62 + r % 30) + "px", "--d:" + (i * .62 + r % 3 * .12).toFixed(2) + "s");
+      h += '<i style="' + st.join(";") + ';--r:' + (r % 2 ? 1 : -1) + '"><svg viewBox="0 0 21 21"><use href="#hg' + s + '" width="21" height="21"/></svg></i>'; }
+    return h; }
+  function passage(){
+    const fa = OV && ST && feteDe(iso(aujourdhui()));
+    if (!fa || leger() || document.hidden) return;
+    if (fa.f.id === "noel") return pere();
+    if (Date.now() - (ST.defT || 0) < 900) { clearTimeout(OV._pt); OV._pt = setTimeout(passage, 1000); return; }   /* défilement en cours : attendre la fin */
+    const B = OV.querySelector(".hg-box"), id = fa.f.id, P = TRAV[id] || NUEE[id]; if (!B || !P) return;
+    const T = B.querySelector(".hg-sem, .hg-mois, .hg-mw, .hg-bd") || B, rb = B.getBoundingClientRect(), rt = T.getBoundingClientRect(), W = rt.width;
+    let L = B.querySelector('.hg-pass[data-f="' + id + '"]');
+    if (!L) { B.insertAdjacentHTML("beforeend", '<div class="hg-pass ' + (TRAV[id] ? 'p-trav' : 'p-' + P.t) + ' pf-' + id + '" data-f="' + id + '" aria-hidden="true" hidden>'
+      + (TRAV[id] ? '<svg viewBox="0 0 ' + P.vb[0] + ' ' + P.vb[1] + '">' + P.svg + '</svg>' : '') + '</div>'); L = B.querySelector('.hg-pass[data-f="' + id + '"]'); }
+    ST.pereT = Date.now();
+    if (TRAV[id]) {
+      const w = P.w[mobile() ? 1 : 0], hh = Math.round(w * P.vb[1] / P.vb[0]), s = L.firstElementChild, R = P.rot || 0;
+      s.setAttribute("width", w); s.setAttribute("height", hh);
+      Object.assign(L.style, { left:(rt.left - rb.left) + "px", width:W + "px", height:hh + "px", top:Math.max(0, rt.top - rb.top + Math.min(70, rt.height * .25)) + "px" });
+      L.hidden = false; if (!s.animate) { L.hidden = true; return; }
+      const K = P.k(W, w).map(([x, y, o]) => ({ transform:"translate(" + Math.round(x) + "px," + y + "px) rotate(" + R + "deg)", offset:o }));
+      K[0].opacity = 0; K[K.length - 1].opacity = 0; K.splice(1, 0, { opacity:1, offset:.05 }); K.splice(K.length - 1, 0, { opacity:1, offset:.95 });
+      const a = s.animate(K, { duration:P.dur, easing:P.ease || "cubic-bezier(.45,.05,.55,.95)" }); a.onfinish = a.oncancel = () => { L.hidden = true; }; return; }
+    const Ht = Math.min(rt.height, P.t === "rafale" ? 320 : 560);
+    Object.assign(L.style, { left:(rt.left - rb.left) + "px", top:(rt.top - rb.top) + "px", width:W + "px", height:Ht + "px" });
+    L.innerHTML = nuee(P, W, Ht); L.hidden = false;
+    if (!L.animate) { L.hidden = true; return; }
+    const a = L.animate([{ opacity:1 }, { opacity:1 }], { duration:P.dur }); a.onfinish = a.oncancel = () => { L.hidden = true; L.innerHTML = ""; }; }
 
   /* ---------- une case ---------- */
   function cas(e, g, opt){
@@ -132,9 +280,9 @@
     let h = '<div class="hg-sem' + (soir ? ' a-soir' : '') + '"><div class="hg-coin"></div>' + R.map((r, i) => '<div class="hg-rl" style="--r:' + (i + 2) + '">' + NOM[r] + '</div>').join("");
     jours.forEach((d, i) => {
       const x = dt(d), LL = entreesJour(d, GA), cf = conflits(LL), L1 = LL.map(y => y[1]), GO = new Map(LL.map(([gg, e]) => [e, gg])), off = offJour(LL), jr = off ? off[1] : L1.find(e => plageDe(e) === "jour" && e.type === "autre");
-      h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>';
-      const fete = feteJour(d, L1);
-      if (fete) h += '<div class="hg-cel hg-fete' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:2"><b>Joyeuses fêtes</b>' + FLK + '</div>';
+      const fete = grandF(d, L1), lf = legerF(d, L1);
+      h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + (lf ? ' fd' + fcl(lf.f) : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span>' + (lf && lf.n === 2 ? '<em class="hg-jf">' + esc(lf.f.court) + '</em>' : '') + (lf ? deco(lf.f) : '') + '</div>';
+      if (fete) h += '<div class="hg-cel hg-fete' + fcl(fete) + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:2"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>';
       if (!fete && jr && (jr.type === "conge" || jr.type === "pedago")) {
         h += '<div class="hg-cel hg-off' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:' + R.length + '"><span class="hg-rm">Journée</span><b>' + esc(jr.module) + '</b>' + (ST.ens && jr.note ? '<span class="hg-n">' + esc(jr.note) + '</span>' : '') + '</div>'; return; }
       R.forEach((r, k) => {
@@ -164,8 +312,9 @@
         let corps;
         if (M) corps = off ? '<span class="hg-mo">' + esc(jr.module.slice(0, 5)) + '.</span>'
           : '<span class="hg-dots">' + L1.filter(e => e.type !== "libre").map(e => '<i' + attr(e).replace("X", "hg-dot" + (e.soir ? " soir" : "")) + '></i>').join("") + '</span>';
-        else corps = feteJour(k, L1) ? '<span class="hg-mo hg-mfete">Joyeuses fêtes</span>' + FLK : off ? '<span class="hg-mo">' + esc(jr.module) + '</span>' : bande("am") + bande("pm");
-        h += '<button class="hg-md' + (hors ? ' hors' : '') + (k === auj ? ' auj' : '') + (M && k === ST.jour ? ' on' : '') + (!M && feteJour(k, L1) ? ' fete' : off ? ' off' : '') + '" data-jour="' + k + '"><span class="hg-mn">' + x.getDate() + (!M && L1.some(e => plageDe(e) === "soir") ? '<i class="hg-pt" title="Cours du soir"></i>' : '') + '</span>' + corps + '</button>'; }
+        const gf = !M && grandF(k, L1), lf = !M && legerF(k, L1);
+        if (!M) corps = gf ? '<span class="hg-mo hg-mfete">' + esc(gf.msg) + '</span>' + deco(gf) : (off ? '<span class="hg-mo">' + esc(jr.module) + '</span>' : bande("am") + bande("pm")) + (lf ? deco(lf.f) : '');
+        h += '<button class="hg-md' + (hors ? ' hors' : '') + (k === auj ? ' auj' : '') + (M && k === ST.jour ? ' on' : '') + (gf ? ' fete' + fcl(gf) : off ? ' off' : '') + (lf ? ' fd' + fcl(lf.f) : '') + '" data-jour="' + k + '"><span class="hg-mn">' + x.getDate() + (!M && L1.some(e => plageDe(e) === "soir") ? '<i class="hg-pt" title="Cours du soir"></i>' : '') + '</span>' + corps + '</button>'; }
       d = plus(d, 7); }
     return h + '</div><p class="hg-leg">' + (M ? 'Un point par période, à la couleur de l\'enseignant (contour = cours du soir). Touche un jour pour l\'ouvrir.' : '<i class="hg-pt"></i> Cours du soir · Touche un jour pour voir sa semaine.') + '</p>'; }
   const court = t => { const m = String(t).split(/\s+/); return m[0].length > 11 ? m[0].slice(0, 10) + "." : m[0]; };
@@ -245,16 +394,18 @@
     const n = maintenant(), d = iso(n), h = hm(n), L = mesDuJour(d), off = offDe(L), we = n.getDay() === 0 || n.getDay() === 6;
     const cours = L.filter(([, e]) => e.type === "cours"), enCours = cours.find(([, e]) => e.de <= h && h < e.a), plage = L.find(([, e]) => e.type === "plage" && e.de <= h && h < e.a);
     let msg = "", et = "next", it = null, quand = "", t2 = "Prochain cours";
+    const fr = feteDe(d), tag = () => fr && fr.f.id !== "noel" && msg !== fr.f.msg ? etiquette(fr.f) : "";   /* jour de fête avec des cours : petite étiquette */
     if (enCours && !off) { et = "now"; it = enCours; quand = "jusqu'à " + heure(enCours[1].a); t2 = "Maintenant"; }
     else {
       if (estFete(d)) { msg = "Joyeuses fêtes"; et = "off e-fete"; }
+      else if (fr && grandF(d, L.map(y => y[1]))) { msg = fr.f.msg; et = "off e-fete" + fcl(fr.f); }
       else if (off) { msg = off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique aujourd'hui"; et = "off"; }
       else if (we || !cours.length) { msg = "Pas de cours aujourd'hui"; et = "off"; }
       else if (plage) msg = "Plage verte jusqu'à " + heure(plage[1].a);
       else if (!cours.some(([, e]) => e.de > h)) { msg = "Tes cours sont terminés aujourd'hui"; et = "off"; }
       const pr = prochain(n); if (pr) { it = pr; quand = quandDe(n, pr); } }
     if (compact) {   /* ordinateur / iPad : carte compacte (inchangée) */
-      let x = '<section class="hg-now e-' + et + ' hg-nowc" aria-live="polite">' + (msg ? '<p class="hg-now-m">' + esc(msg) + '</p>' : '');
+      let x = '<section class="hg-now e-' + et + ' hg-nowc" aria-live="polite">' + (tag() ? '<p class="hg-ftw">' + tag() + '</p>' : '') + (msg ? '<p class="hg-now-m">' + esc(msg) + '</p>' : '');
       if (it) { const e = it[1], p = H.profs[e.prof];
         x += '<div class="hg-now-c"' + (p ? ' style="--p:' + p.c + '"' : '') + '><div class="hg-now-h"><span class="hg-now-t">' + t2 + '</span><span class="hg-now-q">' + esc(quand) + '</span></div>'
           + '<div class="hg-now-l"><span>Local</span><b' + (e.local ? '' : ' class="nl"') + '>' + esc(e.local || "à confirmer") + '</b></div>'
@@ -265,7 +416,7 @@
     /* cellulaire (29 nov., Jeremy : « c'est mêlant ») : UNE carte = module, DEP, heure, LOCAL en très gros; rien d'autre */
     const e = it && it[1], p = e && H.profs[e.prof];
     return '<section class="hg-now hg-un e-' + et + '" aria-live="polite"' + (p ? ' style="--p:' + p.c + '"' : '') + '>'
-      + '<p class="hg-un-t">' + esc(msg || t2) + '</p>'
+      + '<p class="hg-un-t">' + esc(msg || t2) + tag() + '</p>'
       + (e ? '<div class="hg-un-c"><div class="hg-un-i"><b class="hg-un-mod">' + esc(e.module) + '</b><span class="hg-un-g">' + esc(nomG(it[0])) + '</span>'
           + '<span class="hg-un-q">' + (msg ? 'Prochain cours ' : '') + esc(quand) + '</span></div>'
           + '<div class="hg-un-l"><span>Local</span><b' + (e.local ? '' : ' class="nl"') + '>' + esc(e.local || "à confirmer") + '</b></div></div>'
@@ -318,9 +469,9 @@
     : Object.values(H.horaire).some(L => L.some(e => e.prof === ST.moi && plageDe(e) === "soir"))) ? ["am", "pm", "soir"] : ["am", "pm"];
   function colonne(d, R){
     const L1 = srcJour(d), off = offJour(L1), jr = off || L1.find(([, e]) => plageDe(e) === "jour" && e.type === "autre"), cf = conflits(L1), multi = grs() && ST.groupes.length > 1 || !grs() && L1.filter(([, e]) => e.type === "cours").length > 1 && cf.size > 0;
-    const fete = feteJour(d, L1.map(y => y[1]));
+    const fete = grandF(d, L1.map(y => y[1]));
     if (!fete && jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr[1].module) + '</span></div>';
-    return (fete ? '<div class="hg-dz hg-dfete"><b>Joyeuses fêtes</b>' + FLK + '</div>' : '') + R.filter(r => !fete || r === "soir").map(r => { if (jr && !fete && r === "pm") return "";
+    return (fete ? '<div class="hg-dz hg-dfete' + fcl(fete) + '"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>' : '') + R.filter(r => !fete || r === "soir").map(r => { if (jr && !fete && r === "pm") return "";
       const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
       return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
@@ -341,7 +492,8 @@
     const R = rangees(), w = b.clientWidth, x0 = b.scrollLeft;
     let centre = null, dmin = 1e9;
     b.querySelectorAll(".hg-dc").forEach(c => { const o = c.offsetLeft - x0;
-      if (!c.dataset.ok && o > -3 * w && o < 4 * w) { c.insertAdjacentHTML("beforeend", colonne(c.dataset.d, R)); c.dataset.ok = "1"; }
+      if (!c.dataset.ok && o > -3 * w && o < 4 * w) { c.insertAdjacentHTML("beforeend", colonne(c.dataset.d, R)); c.dataset.ok = "1";
+        const lf = legerF(c.dataset.d, srcJour(c.dataset.d).map(y => y[1])), hd = c.firstElementChild; if (lf && hd) { hd.className += " fd" + fcl(lf.f); hd.insertAdjacentHTML("beforeend", deco(lf.f)); } }
       const m = Math.abs(o); if (m < dmin) { dmin = m; centre = c; } });
     if (!centre) return;
     ST.mj = centre.dataset.d;
@@ -375,13 +527,17 @@
     while (d <= fin) { for (let i = 0; i < 5; i++) { const x = plus(d, i), k = iso(x), L = srcJour(k), off = offJour(L);
         const pts = off ? "" : L.filter(([, e]) => e.type !== "libre" && e.type !== "conge" && e.type !== "pedago").slice(0, 4).map(([, e]) => { const p = H.profs[e.prof];
           return '<i class="hg-dt t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (plageDe(e) === "soir" ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '></i>'; }).join("");
-        const fe = estFete(k), pts2 = fe ? L.filter(([, e]) => e.type === "cours").map(([, e]) => { const p = H.profs[e.prof]; return '<i class="hg-dt' + (plageDe(e) === "soir" ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '></i>'; }).join("") : pts;
-        h += '<button class="hg-mjr' + (x.getMonth() !== m0.getMonth() ? ' hors' : '') + (k === auj ? ' auj' : '') + (fe ? ' fete' : off ? ' off' : '') + '" data-mjour="' + k + '" aria-label="' + JOURS[i] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + (fe ? ', Joyeuses fêtes' : off ? ', ' + esc(off[1].module) : '') + '"><b>' + x.getDate() + '</b><span class="hg-dts">' + pts2 + '</span>' + (fe ? FLK : '') + '</button>'; }
+        const fr = feteDe(k), nf = fr && fr.f.id !== "noel" ? fr.f : null, gf = nf && grandF(k, L.map(y => y[1])), nfl = nf && off && !gf;
+        const fe = estFete(k) || !!nf && !nfl, pts2 = estFete(k) || gf ? L.filter(([, e]) => e.type === "cours").map(([, e]) => { const p = H.profs[e.prof]; return '<i class="hg-dt' + (plageDe(e) === "soir" ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '></i>'; }).join("") : pts;
+        h += '<button class="hg-mjr' + (x.getMonth() !== m0.getMonth() ? ' hors' : '') + (k === auj ? ' auj' : '') + (fe ? ' fete' + (nf ? fcl(nf) : '') : off ? ' off' + (nfl ? ' fd' + fcl(nf) : '') : '') + '" data-mjour="' + k + '" aria-label="' + JOURS[i] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + (fe ? ', ' + (nf ? nf.msg : 'Joyeuses fêtes') : off ? ', ' + esc(off[1].module) : '') + '"><b>' + x.getDate() + '</b><span class="hg-dts">' + pts2 + '</span>' + (nf ? deco(nf) : fe ? FLK : '') + '</button>'; }
       d = plus(d, 7); }
     return h + '</div>'; }
-  function banFetes(){ const m0 = ST.mmois, fin = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12);
-    for (let x = new Date(m0); x <= fin; x = plus(x, 1)) if (estFete(iso(x))) return '<p class="hg-fban">' + FLK + '<span>Joyeuses fêtes</span></p>';
-    return ''; }
+  /* bandeau du mois : la fête d'aujourd'hui si elle est dans ce mois, sinon la prochaine du mois, sinon la dernière */
+  function banFetes(){ const m0 = ST.mmois, fin = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12), auj = iso(aujourdhui()), ra = feteDe(auj), V = [];
+    for (let x = new Date(m0); x <= fin; x = plus(x, 1)) { const k = iso(x), r = feteDe(k); if (r) V.push([k, r.f]); }
+    if (!V.length) return '';
+    const f = (ra && V.some(v => v[1] === ra.f) ? ra.f : null) || (V.find(v => v[0] >= auj) || V[V.length - 1])[1];
+    return '<p class="hg-fban' + fcl(f) + '">' + deco(f) + '<span>' + esc(f.msg) + '</span></p>'; }
   function moisM(){
     return '<div class="hg-semh hg-mh2"><button class="hg-mfl" data-mdir="-1" aria-label="Mois précédent">‹</button><p class="hg-seml"><b>' + MOISM(ST.mmois) + '</b></p><button class="hg-mfl" data-mdir="1" aria-label="Mois suivant">›</button></div>'
       + '<div class="hg-fbz">' + banFetes() + '</div><div class="hg-mw">' + grilleMois() + '</div><p class="hg-mleg">Point = cours (couleur de l\'enseignant) · contour = soir · touche un jour pour l\'ouvrir</p>'; }
@@ -395,7 +551,7 @@
   function moiM(){
     if (ST.mv === "mois") return (grs() ? '' : carteNow()) + moisM()
       + (grs() ? (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '') : '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>');
-    if (grs()) return '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
+    if (grs()) return '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p>' + ((r => r && r.f.id !== "noel" ? etiquette(r.f) : '')(feteDe(iso(aujourdhui())))) + '<button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
     return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
@@ -545,7 +701,7 @@
     document.addEventListener("keydown", OV._k); addEventListener("resize", OV._r);
     if (!document.getElementById("hgFlocons")) document.body.insertAdjacentHTML("beforeend", DEFS);
     OV.addEventListener("scroll", () => { ST.defT = Date.now(); }, true);
-    OV._pt = setTimeout(pere, 900); OV._p = setInterval(() => { if (Date.now() - (ST.pereT || 0) >= 60000) pere(); }, 5000);
+    OV._pt = setTimeout(passage, 900); OV._p = setInterval(() => { if (Date.now() - (ST.pereT || 0) >= 60000) passage(); }, 5000);
     OV._v = () => { document.documentElement.classList.toggle("hg-cache", document.hidden); rafraichir(); }; document.addEventListener("visibilitychange", OV._v); OV._t = setInterval(rafraichir, 60000);
     if (!o.dans) setTimeout(() => { const x = OV && OV.querySelector(".hg-x"); x && x.focus({ preventScroll:true }); }, 50);
     return true; }

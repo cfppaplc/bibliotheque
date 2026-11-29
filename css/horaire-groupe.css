@@ -448,3 +448,82 @@ html.ec #hgOv.hg-dans .hg-pere svg{--sc:#1c2b4a;filter:drop-shadow(0 1px 0 rgba(
 #hgOv .hg-fban span{position:relative;z-index:1}
 #hgOv .hg-mjr .hg-flk i:nth-child(n){width:9px;height:9px}
 #hgOv .hg-mjr .hg-flk{opacity:.75}
+
+/* ---------- 29 nov. : autres fêtes (table FT de horaire-groupe.js) : teintes, décor léger (.fd = en-tête ou case d'un jour de fête avec des cours),
+   étiquette du message, passages animés (.hg-pass, pointer-events:none, rien en version allégée) ---------- */
+#hgOv .f-halloween{--h-fete:rgba(240,140,50,.2);--h-fete2:rgba(130,90,190,.16)}
+#hgOv .f-valentin{--h-fete:rgba(235,90,140,.17);--h-fete2:rgba(250,170,190,.14)}
+#hgOv .f-relache{--h-fete:rgba(250,200,80,.18);--h-fete2:rgba(120,180,240,.15)}
+#hgOv .f-paques{--h-fete:rgba(160,215,120,.18);--h-fete2:rgba(245,170,205,.15)}
+#hgOv .f-patriotes{--h-fete:rgba(110,170,90,.16);--h-fete2:rgba(160,200,120,.12)}
+#hgOv .f-session{--h-fete:rgba(250,200,80,.16);--h-fete2:rgba(110,180,240,.15)}
+#hgOv .f-stjean{--h-fete:rgba(60,120,220,.22);--h-fete2:rgba(150,190,250,.15)}
+#hgOv .f-action{--h-fete:rgba(225,110,50,.2);--h-fete2:rgba(235,170,60,.15)}
+#hgOv .hg-un.e-fete.f-halloween{border-left-color:#e8862a}
+#hgOv .hg-un.e-fete.f-valentin{border-left-color:#e4507f}
+#hgOv .hg-un.e-fete.f-relache{border-left-color:#f0b429}
+#hgOv .hg-un.e-fete.f-paques{border-left-color:#8fc75c}
+#hgOv .hg-un.e-fete.f-patriotes{border-left-color:#5f9f47}
+#hgOv .hg-un.e-fete.f-session{border-left-color:#5fb0e8}
+#hgOv .hg-un.e-fete.f-stjean{border-left-color:#2f6fd6}
+#hgOv .hg-un.e-fete.f-action{border-left-color:#d9532b}
+#hgOv .fd{position:relative;overflow:hidden;isolation:isolate}
+#hgOv .fd:not(.auj){background-image:linear-gradient(160deg,var(--h-fete),var(--h-fete2))}
+#hgOv .fd > .hg-flk{z-index:-1;opacity:.75}
+#hgOv .fd .hg-fx i:nth-child(n){width:calc(var(--s) * .8);height:calc(var(--s) * .8)}
+#hgOv .fd .hg-fx i:nth-child(n+6){display:none}
+#hgOv .hg-jf{display:block;margin-top:2px;font:800 11.5px var(--h-police);font-style:normal;letter-spacing:.02em;color:var(--h-txt)}
+#hgOv .hg-jt.auj .hg-jf{color:var(--h-acc-txt)}
+#hgOv .hg-ftag{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font:800 12.5px/1.2 var(--h-police);letter-spacing:.01em;text-transform:none;white-space:nowrap;color:var(--h-txt);background:linear-gradient(120deg,var(--h-fete),var(--h-fete2)),var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord)}
+#hgOv .hg-ftw{flex-basis:100%;margin:0}
+#hgOv .hg-un-t .hg-ftag{margin-left:8px;vertical-align:1px}
+#hgOv .hg-semh .hg-ftag{margin-left:auto;margin-right:8px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* décor des autres fêtes (mêmes cadres que les flocons) */
+#hgOv .hg-flk{--fx-cs:#c9b8f2;--fx-bl:#fff}
+body.clair #hgOv .hg-flk,html.ec #hgOv.hg-dans .hg-flk{--fx-cs:#3b2d5c;--fx-bl:#7fb0f5}
+#hgOv .hg-fx i.m-monte{top:auto;bottom:-22px;animation:hgMonteF var(--t) linear var(--d) infinite}
+#hgOv .hg-fx i.m-monte svg{animation:hgOscille 2.4s ease-in-out infinite alternate}
+#hgOv .hg-fx i.m-pose{top:auto;bottom:3px;margin-left:calc(var(--s) / -2);opacity:.95;transform-origin:50% 100%;animation:hgBerce var(--t) ease-in-out var(--d) infinite alternate}
+#hgOv .hg-fx i.m-vol{top:var(--y);opacity:.85;animation:hgVol var(--t) ease-in-out var(--d) infinite alternate}
+#hgOv .hg-fx i.m-vol svg{animation:hgBattre .3s ease-in-out infinite alternate}
+#hgOv .hg-fx i.m-coin{top:5px;left:auto;right:6px;opacity:.9;animation:none}
+#hgOv .hg-fx i.m-coin svg{animation:hgSoleil var(--t) linear infinite}
+#hgOv .hg-fx i.m-pose svg{animation:none}
+@keyframes hgMonteF{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.9}35%{transform:translate3d(6px,-60px,0)}65%{transform:translate3d(-5px,-120px,0);opacity:.8}100%{transform:translate3d(0,-190px,0);opacity:0}}
+@keyframes hgOscille{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes hgBerce{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-1px)}}
+@keyframes hgVol{from{transform:translate3d(-10px,2px,0)}to{transform:translate3d(10px,-3px,0)}}
+@keyframes hgBattre{from{transform:scaleY(1)}to{transform:scaleY(.55) translateY(1px)}}
+@keyframes hgSoleil{to{transform:rotate(360deg)}}
+:is(html.leger,body.leger) #hgOv .hg-fx i:not(.m-pose):not(.m-coin){display:none}
+:is(html.leger,body.leger) #hgOv .hg-fx i,:is(html.leger,body.leger) #hgOv .hg-fx svg{animation:none}
+/* passages */
+#hgOv .hg-pass{position:absolute;z-index:6;pointer-events:none;overflow:visible;--sc:#1c2b4a;--sn:#b9d3f0;--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fx-bl:#7fb0f5}
+body:not(.clair) #hgOv .hg-pass{--sc:#e6eefb;--sn:#fff;--fk-o:rgba(10,20,40,.35);--fk-ow:2.4;--fx-bl:#fff}
+html.ec #hgOv.hg-dans .hg-pass{--sc:#1c2b4a;--sn:#b9d3f0;--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fx-bl:#7fb0f5}
+#hgOv .hg-pass[hidden]{display:none}
+#hgOv .hg-pass.p-trav svg{position:absolute;left:0;top:0;overflow:visible;will-change:transform;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+body:not(.clair) #hgOv .hg-pass.p-trav svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+html.ec #hgOv.hg-dans .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+#hgOv .hg-pass .sl{fill:var(--sc)}
+#hgOv .hg-pass .tr{fill:none;stroke:var(--sc);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hgOv .hg-pass .tr.f{stroke-width:1.3}
+#hgOv .hg-pass .bt{transform-box:fill-box;transform-origin:center;animation:hgBattre .26s ease-in-out infinite alternate}
+#hgOv .hg-pass .lp{transform-box:fill-box;transform-origin:50% 100%;animation:hgSaut .62s cubic-bezier(.3,0,.7,1) infinite}
+#hgOv .hg-pass .qu{fill:#fff;stroke:var(--sc);stroke-width:1.4}
+#hgOv .hg-pass .nz{fill:#f08aa8}
+#hgOv .hg-pass .ech{fill:#e0453a}
+#hgOv .hg-pass .nv circle{fill:var(--sn);opacity:0;animation:hgEtoile 1s ease-in-out infinite}
+@keyframes hgSaut{0%,100%{transform:translateY(0) rotate(0)}45%{transform:translateY(-16px) rotate(-8deg)}80%{transform:translateY(0) rotate(4deg)}}
+#hgOv .hg-pass.p-monte,#hgOv .hg-pass.p-rafale,#hgOv .hg-pass.p-eclat{overflow:hidden}
+#hgOv .hg-pass i{position:absolute;width:var(--s);height:var(--s);opacity:0}
+#hgOv .hg-pass i svg{display:block;width:100%;height:100%}
+#hgOv .hg-pass.p-monte i{bottom:-26px;left:var(--x);animation:hgPMonte var(--t) cubic-bezier(.25,.6,.5,1) var(--d) both}
+#hgOv .hg-pass.p-rafale i{left:0;top:var(--y);animation:hgPRafale var(--t) linear var(--d) both}
+#hgOv .hg-pass.p-eclat i{left:var(--x);top:var(--y);margin:calc(var(--s) / -2) 0 0 calc(var(--s) / -2);animation:hgPEclat 1.8s cubic-bezier(.2,.7,.3,1) var(--d) both}
+@keyframes hgPMonte{0%{transform:translate3d(0,0,0) scale(.6);opacity:0}12%{opacity:1}50%{transform:translate3d(calc(var(--r) * 12px),calc(var(--H) * -.5),0) scale(1)}88%{opacity:.9}100%{transform:translate3d(calc(var(--r) * -8px),calc(var(--H) * -1),0) scale(1.05);opacity:0}}
+@keyframes hgPRafale{0%{transform:translate3d(var(--W),0,0) rotate(0);opacity:0}8%{opacity:1}50%{transform:translate3d(calc(var(--W) * .5),var(--dy),0) rotate(calc(var(--r) * 200deg))}92%{opacity:1}100%{transform:translate3d(-40px,var(--dy2),0) rotate(calc(var(--r) * 400deg));opacity:0}}
+@keyframes hgPEclat{0%{transform:scale(.12);opacity:0}15%{opacity:1}70%{transform:scale(1);opacity:.85}100%{transform:scale(1.12);opacity:0}}
+html.hg-cache #hgOv .hg-pass *{animation-play-state:paused}
+:is(html.leger,body.leger) #hgOv .hg-pass{display:none}
+#hgOv .hg-fban > .hg-fx{left:48%}
