@@ -42,7 +42,7 @@ window.ADMIN_PLUS = (function(){
     const id = localStorage.getItem("dernierId") || "", j = (() => { try { return JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){ return ""; } })();
     let r = await delai(fetch(SUPA + "/rest/v1/rpc/journal_lire", { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify({ p_heures:h, p_ens:id, p_jeton:j }), cache:"no-store" }), 12000);
     if (r.status === 404) r = await delai(fetch(SUPA + "/rest/v1/rpc/journal_lire?p_heures=" + h, { headers:{ apikey:CLE }, cache:"no-store" }), 12000);
-    else if (!j) throw new Error("Ouvre d'abord « Centre de contrôle » sur cet appareil (clé d'approbation) pour voir les journaux.");
+    else if (!j) throw new Error("Ouvre d'abord « Portail » sur cet appareil (clé d'approbation) pour voir les journaux.");
     if (!r.ok) throw new Error("Supabase a répondu " + r.status); return r.json();
   }
   const appareilDe = t => (String(t).match(/Journal fluidite (\S+)/) || [, "?"])[1];
@@ -555,7 +555,7 @@ window.ADMIN_PLUS = (function(){
       return { p_pub:{ kty:"EC", crv:"P-256", x:pub.x, y:pub.y }, p_priv:JSON.stringify({ s:b64(sel), i:b64(iv), c:b64(await S.encrypt({ name:"AES-GCM", iv }, k, p8)) }) }; };
     { const b = z.querySelector("#nipOk"); if (b) b.onclick = async () => { const v = z.querySelector("#nipV").value.trim(), m = z.querySelector("#nipM");
         if (!/^[A-Za-z0-9]{8,40}$/.test(v)) { m.textContent = "Le NIP doit avoir au moins 8 caractères (lettres et chiffres, sans espace ni accent)."; return; }   /* 28 nov. : 8 caractères au moins (avant : 6 chiffres) */
-        const id = localStorage.getItem("dernierId") || "", j = (() => { try { return JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\""); } catch(e){ return ""; } })(); if (!j) { m.textContent = "Ouvre d'abord « Centre de contrôle » sur cet appareil (clé d'approbation), puis reviens."; return; }
+        const id = localStorage.getItem("dernierId") || "", j = (() => { try { return JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\""); } catch(e){ return ""; } })(); if (!j) { m.textContent = "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens."; return; }
         /* 28 nov. : la clé suit le compte (coffre); si le serveur n'en a aucune (remise à zéro), on enregistre celle de cet appareil */
         try { await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/panier_prof_regler", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:id, p_jeton:j, p_sujet:null }) }); } catch(x){}
         const e = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|magasin|" + v)))].map(x => x.toString(16).padStart(2, "0")).join("");
@@ -566,7 +566,7 @@ window.ADMIN_PLUS = (function(){
   /* Approbation : l'écran des commandes à approuver, intégré au panneau */
   function mgApprob(z){
     z.innerHTML = '<div class="mg-app-t"><p class="sous">Approuve ou refuse les paniers de tes élèves. Les avis arrivent aussi sur ton cellulaire.</p><div class="ap-btns"><button type="button" class="abtn" data-ici="outils-atelier.html" data-t="Dossiers des élèves">' + SVG(MGI.dos) + 'Dossiers des élèves</button><button type="button" class="abtn" id="mgAppRe">Recharger</button></div></div>'
-      + '<div class="mg-app"><iframe title="Centre de contrôle" src="magasin.html?mode=prof"></iframe></div>';
+      + '<div class="mg-app"><iframe title="Portail" src="magasin.html?mode=prof"></iframe></div>';
     const f = z.querySelector("iframe");
     f.onload = () => { let d; try { d = f.contentDocument; } catch(e){ return; } if (!d || !d.head) return; const st = d.createElement("style"); st.textContent = ".mp-tete,.mp-pied,footer.mp-pied{display:none!important}"; d.head.appendChild(st); };
     z.querySelector("#mgAppRe").onclick = () => { f.src = "magasin.html?mode=prof&t=" + Date.now(); };

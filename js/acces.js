@@ -786,7 +786,7 @@ window.ACCES = (function(){
       const rb = document.querySelector('.ad-nav [data-sec="comptes"]'); if (rb){ const p0 = rb.querySelector(".pt"); if (att.length && !p0) rb.querySelector("svg").insertAdjacentHTML("afterend", '<span class="pt"></span>'); if (!att.length && p0) p0.remove(); }
       zone.innerHTML = att.length ? att.map(d => '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #2a2a2f"><div style="flex:1"><b>' + esc(d.nom) + '</b> <small style="color:#8c8c92">' + esc(d.id) + '</small><br><small style="color:#a9a9ae">' + (BROUILLON.comptes[d.id] ? '<b style="color:#ffb020">Nouveau mot de passe</b>' : (d.prog || []).map(court).join(", ")) + ' · ' + new Date(d.t * 1000).toLocaleString("fr-CA", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) + '</small></div>'
         + '<button class="abtn prim" data-acc="' + esc(d.id) + '">Accepter</button><button class="abtn" data-ign="' + esc(d.id) + '">Ignorer</button></div>').join("")
-        : (window.mpBoite && mpBoite.sansCle && mpBoite.sansCle()) ? '<p class="acces-err" style="margin:0">Les demandes ne peuvent pas être lues sur cet appareil : ouvre d\'abord « Centre de contrôle » (clé d\'approbation), puis reviens.</p>'   /* 28 nov. : lecture réservée à l'administrateur */
+        : (window.mpBoite && mpBoite.sansCle && mpBoite.sansCle()) ? '<p class="acces-err" style="margin:0">Les demandes ne peuvent pas être lues sur cet appareil : ouvre d\'abord « Portail » (clé d\'approbation), puis reviens.</p>'   /* 28 nov. : lecture réservée à l'administrateur */
         : '<p class="sous" style="margin:0">Aucune demande en attente.</p>';
       zone.querySelectorAll("[data-acc]").forEach(bt => bt.onclick = () => { const d = att.find(x => x.id === bt.dataset.acc); document.getElementById("gDem").value = d.code; document.getElementById("gAjout").click(); });
       zone.querySelectorAll("[data-ign]").forEach(bt => bt.onclick = () => { oublierDemande(bt.dataset.ign, true); compterDemandes && compterDemandes().catch(()=>{}); dessinerGerer({ ok:"Demande ignorée." }); }); });
@@ -905,7 +905,7 @@ window.ACCES = (function(){
   async function inscrireEnseignants(D){
     const moi = SESSION && SESSION.id; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + moi) || '""') || ""; } catch(e){}
     const ids = Object.keys((D && D.comptes) || {}).filter(id => !D.comptes[id].eleve); if (!moi || !ids.length) return "";
-    if (!j) return "Les comptes enseignants ne sont pas inscrits au serveur du magasin : ouvre d'abord « Centre de contrôle » sur cet appareil (clé d'approbation), puis touche « Publier » de nouveau.";
+    if (!j) return "Les comptes enseignants ne sont pas inscrits au serveur du magasin : ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis touche « Publier » de nouveau.";
     let refus = 0, sansSql = false;   /* 29 nov. : tous en même temps (avant : un après l'autre), 15 s au plus chacun */
     await Promise.all(ids.map(async id => { try { const r = await fetch(RPC + "enseignant_ajouter", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, cache:"no-store",
         signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, body:JSON.stringify({ p_admin:moi, p_jeton:j, p_id:id, p_admin_flag:!!D.comptes[id].admin }) });

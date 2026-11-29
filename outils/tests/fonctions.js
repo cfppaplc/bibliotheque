@@ -2600,7 +2600,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   for (const [w, h, fonce] of [[390, 844, false], [390, 844, true], [1280, 720, false], [1280, 720, true]]) {
     const tag = w + " px " + (fonce ? "foncé" : "clair"), p = await ouvrir(w, h, fonce, true);
     const e = await p.evaluate(() => ({ t: document.querySelector("#tTitre").textContent, dt: document.title, n: [...document.querySelectorAll("#ccBar [data-cc]")].filter(x => !x.hidden).map(x => x.textContent), app: document.querySelector("#app").innerText, man: document.querySelector('link[rel="manifest"]').href }));
-    vrai(e.t === "Centre de contrôle" && e.dt === "Centre de contrôle" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
+    vrai(e.t === "Portail" && e.dt === "Portail" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
     vrai(e.n.join(",") === "Commandes,Horaire,Signaler", tag + " : onglets " + e.n);
     vrai(/Commandes à approuver/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
     vrai(await pastille(p) === "cmd", tag + " : pastille pas sous Commandes");

@@ -12,10 +12,10 @@
    (un manifest par défaut chargé avant faisait proposer « Métier+ » par l'iPhone). */
 { const m = new URLSearchParams(location.search), mo = m.get("mode"),
     v = mo === "magasin" ? ["magasin-comptoir.webmanifest", "img/magasin-comptoir-180.png", "Comptoir"]
-      : mo === "prof" ? ["magasin-prof.webmanifest", "img/magasin-prof-180.png", "Contrôle"]
+      : mo === "prof" ? ["magasin-prof.webmanifest", "img/magasin-prof-180.png", "Portail"]
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
-  document.title = mo === "prof" ? "Centre de contrôle" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Centre de contrôle », même adresse -->
+  document.title = mo === "prof" ? "Portail" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Portail », même adresse -->
 <script src="vieux-navigateur.js?v=286"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=286"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
@@ -758,8 +758,8 @@ async function prof(){
       $("#app").innerHTML = `<h1>Commandes à approuver</h1>${txt}`;
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
-  /* 29 nov. : Centre de contrôle (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=15"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=16"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -807,7 +807,7 @@ async function dessinerProf(force){
   const avis = "Notification" in window && "serviceWorker" in navigator && "PushManager" in window, perm = avis ? Notification.permission : "non";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
   const flA = window.mpPremium && mpPremium.avant ? mpPremium.avant($("#app"), ".cmd[data-cid]", el => el.dataset.cid) : () => {};   /* 29 nov. : approuver / refuser / nouveau panier animés (la carte glisse, arrive ou part) */
-  $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Contrôle")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
+  $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Portail")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
     <div class="edBs"><a class="btn edB" href="magasin.html?mode=codes">Codes des élèves</a></div>
@@ -960,8 +960,8 @@ async function prenomsCache(){ try { if (!self.caches) return {}; const r = awai
 async function codesEleves(){
   const PROF = !!(ENS && JETON && !(COMPTES[ENS] && COMPTES[ENS].eleve));
   $("#tTitre").textContent = "Codes des élèves";
-  if (!PROF) { $("#app").innerHTML = `<h1>Codes des élèves</h1><p class="sous">Ouvre d'abord le Centre de contrôle de ton compte.</p><a class="btn" href="magasin.html?mode=prof">Centre de contrôle</a>`; return; }
-  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Centre de contrôle</a><h1>Codes des élèves</h1><p class="sous">Chargement…</p>`;
+  if (!PROF) { $("#app").innerHTML = `<h1>Codes des élèves</h1><p class="sous">Ouvre d'abord le Portail de ton compte.</p><a class="btn" href="magasin.html?mode=prof">Portail</a>`; return; }
+  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Portail</a><h1>Codes des élèves</h1><p class="sous">Chargement…</p>`;
   const N = Object.assign({}, await prenomsDossier());
   const deCoffre = Object.keys(N).length > 0;
   try { (await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }) || []).forEach(p => { if (p.code && p.prenom && !chiffre(p.prenom) && !N[p.code]) N[p.code] = p.prenom; }); } catch(e){}
@@ -971,7 +971,7 @@ async function codesEleves(){
   const dessiner = () => { const q = norm($("#cdQ").value.trim()); let n = 0;
     $("#cdL").innerHTML = grps.map(g => { const L = [...G[g]].map(c => ({ c, p:N[c] || "" })).filter(x => !q || x.c.includes(q) || norm(x.p).includes(q)).sort((a, b) => (a.p || "~").localeCompare(b.p || "~", "fr") || a.c.localeCompare(b.c));
       n += L.length; return L.length ? `<div class="sec">${esc(g)}</div><div class="carte cdC">${L.map(x => `<div class="cdR"${CLES_DOSSIER[x.c] ? ` data-qr="${esc(x.c)}" data-g="${esc(g)}" style="cursor:pointer"` : ""}><span>${x.p ? esc(x.p) : `<span class="sous">Prénom inconnu</span>`}</span><b>${esc(x.c)}</b>${CLES_DOSSIER[x.c] ? `<span class="lien" style="margin-left:10px">Code QR</span>` : ""}</div>`).join("")}</div>` : ""; }).join("") || `<p class="vide">${grps.length ? "Aucun élève trouvé." : "Aucun groupe avec des codes. Les codes se créent dans Gestion d'atelier → Élèves."}</p>`; };
-  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Centre de contrôle</a><h1>Codes des élèves</h1>
+  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Portail</a><h1>Codes des élèves</h1>
     <input id="cdQ" type="search" placeholder="Prénom ou code" autocomplete="off" style="width:100%;font-size:1.1rem;padding:12px 14px;border:1px solid var(--ligne);border-radius:12px;margin:6px 0 4px">
     ${deCoffre ? "" : `<p class="sous" style="font-size:.85rem">Pour voir tous les prénoms ici, connecte-toi une fois à <a href="index.html">Métier+</a> sur cet appareil.</p>`}<div id="cdL"></div>`;
   $("#cdQ").oninput = dessiner; dessiner();

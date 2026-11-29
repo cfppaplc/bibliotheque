@@ -1,5 +1,5 @@
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — centre-controle.js (29 nov.)
-   « Centre de contrôle » des enseignants = raccourci « Contrôle » (magasin.html?mode=prof : même adresse, les raccourcis déjà installés continuent de fonctionner).
+   « Portail » des enseignants = raccourci « Contrôle » (magasin.html?mode=prof : même adresse, les raccourcis déjà installés continuent de fonctionner).
    Jeremy : « Ils reçoivent les commandes, ont accès à leur horaire et pourraient signaler des élèves qui ne respectent pas les mesures
    de santé-sécurité; ça serait ajouté à leur dossier », puis « l'élève reçoit un rappel ET c'est ajouté au dossier — pas deux options ».
    Barre d'onglets en bas (style de la coquille au cellulaire, pastille qui glisse) :
@@ -52,10 +52,10 @@
   function init(){
     if (BAR) return;
     document.documentElement.classList.add("cc-on");
-    $("#tTitre").textContent = "Centre de contrôle"; document.title = "Centre de contrôle";
+    $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
     app.insertAdjacentHTML("afterend", `<main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main>`);
-    BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Centre de contrôle");
+    BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
       + `<button data-cc="hor" hidden>${ico("hor")}<span>Horaire</span></button>`

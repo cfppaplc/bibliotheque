@@ -15,7 +15,7 @@
   const G = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" };
   const M = [null, "Raison personnelle (non motivée)", "Rendez-vous", "Raison personnelle (non motivée)", "Services aux élèves", "Activité autorisée", "Autre (non motivée)", "Motivée selon le règlement", "Transport (non motivée)", "Travail (non motivée)", "Raison familiale (non motivée)"];
   const RG = [null, "Ne connaissait pas le nom exact du raccord", "Sans carte étudiante", "Consignes d'accès non respectées", "Matériel rendu sale", "Sans feuille de l'enseignant", "Bris ou usage personnel"];
-  /* 29 nov. : manquements santé-sécurité signalés par un enseignant (Centre de contrôle, outils/sst.sql; même liste que SST_L de magasin.html) */
+  /* 29 nov. : manquements santé-sécurité signalés par un enseignant (Portail, outils/sst.sql; même liste que SST_L de magasin.html) */
   const SST = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
   const PER = [["session", "Cette session"], ["30", "30 jours"], ["tout", "Tout"]];
   const sorte = m => m === 7 ? "mo" : /non motivée/.test(M[m] || "") ? "nm" : "au";   /* motivée, non motivée, autre (anciens motifs) */
@@ -171,7 +171,7 @@
       /* commandes */
       if (C !== undefined){ const t = tu("cmd"), L = $('[data-l="cmd"]');
         if (C === null){ t.querySelector("[data-n]").textContent = "–"; t.querySelector("[data-s]").textContent = st.sansCle ? "Clé du magasin absente sur cet appareil" : "Non disponibles"; t.querySelector("[data-g]").innerHTML = "";
-          L.innerHTML = st.sansCle ? `<div><span class="s">–</span>Active l'approbation du magasin sur cet appareil pour voir ses commandes (<a href="magasin.html?mode=prof" target="_top" style="color:var(--mc-acc,#EB6A22)">Centre de contrôle</a>).</div>` : `<div><span class="s">!</span>Commandes non disponibles</div>`; }
+          L.innerHTML = st.sansCle ? `<div><span class="s">–</span>Active l'approbation du magasin sur cet appareil pour voir ses commandes (<a href="magasin.html?mode=prof" target="_top" style="color:var(--mc-acc,#EB6A22)">Portail</a>).</div>` : `<div><span class="s">!</span>Commandes non disponibles</div>`; }
         else { const ok = C.filter(p => p.etat === "approuve" || p.etat === "remis").length, rf = C.filter(p => p.etat === "refuse").length;
           rouler(t.querySelector("[data-n]"), C.length); t.querySelector("[data-s]").textContent = C.length ? "Dernière : " + fT(C[0].t) + (rf ? " · " + pl(rf, "refusée") : "") : "Aucune pour cette période";
           t.querySelector("[data-g]").innerHTML = barre([[ok, "ok"], [C.length - ok - rf, "acc"], [rf, "rouge"]]);

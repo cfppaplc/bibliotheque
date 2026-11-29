@@ -55,7 +55,7 @@ window.ADMIN_SITE = (function(){
     .then(r => r.status === 404 ? { absent:true } : r.ok ? r.json() : Promise.reject(new Error("Supabase ne répond pas")));
   const haTexte = () => { const j = d => new Date(d + "T12:00").toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" });
     if (HA.absent) return "Pas encore installé dans Supabase (outils/horaire-avis.sql).";
-    if (HA.sansCle) return "Ouvre d'abord « Centre de contrôle » sur cet appareil (clé d'approbation), puis reviens.";
+    if (HA.sansCle) return "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens.";
     if (HA.err) return HA.err;
     if (!HA.etat) return "…";
     return (HA.etat.maj ? "Horaire du serveur mis à jour le " + j(HA.etat.maj) + " (" + HA.etat.n + " cours)" : "Horaire pas encore chargé sur le serveur")
