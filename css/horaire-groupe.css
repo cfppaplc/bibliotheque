@@ -243,3 +243,39 @@ html.ec #hgOv.hg-dans{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#eef1f6;--h-bord:
   #hgOv .hg-now-l{min-width:92px}
   #hgOv .hg-now-l b{font-size:28px}
 }
+
+/* ---------- 29 nov. (Jeremy : « c'est mêlant ») : Mon horaire au cellulaire simplifié : une carte, 5 pastilles de jours, lignes simples, lien discret ---------- */
+#hgOv .hg-un{--p:var(--h-gris);display:block;margin:0 0 16px;padding:16px 18px 18px;border-radius:24px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);border-left:6px solid var(--p)}
+#hgOv .hg-un.e-now{box-shadow:inset 0 0 0 2px var(--p)}
+#hgOv .hg-un.e-off{border-left-color:var(--h-gris)}
+#hgOv .hg-un-t{margin:0 0 10px;font:800 13px var(--h-police);text-transform:uppercase;letter-spacing:.08em;color:var(--h-doux)}
+#hgOv .hg-un.e-now .hg-un-t{color:var(--h-txt)}
+#hgOv .hg-un-c{display:flex;align-items:center;gap:14px}
+#hgOv .hg-un-i{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+#hgOv .hg-un-mod{font:800 22px/1.2 var(--h-police);color:var(--h-txt);overflow-wrap:anywhere}
+#hgOv .hg-un-g{font:700 16px var(--h-police);color:var(--h-doux)}
+#hgOv .hg-un-q{font:800 17px var(--h-police);color:var(--h-txt);margin:0}
+#hgOv .hg-un-l{flex:none;text-align:center;padding:10px 12px;border-radius:18px;background:var(--h-fort);min-width:108px}
+#hgOv .hg-un-l span{display:block;font:700 11.5px var(--h-police);text-transform:uppercase;letter-spacing:.08em;color:var(--h-doux)}
+#hgOv .hg-un-l b{display:block;font:900 32px/1.1 var(--h-police);color:var(--h-txt);letter-spacing:-.01em}
+#hgOv .hg-un-l b.nl{font-size:16px;line-height:1.3}
+#hgOv .hg-pj{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+#hgOv .hg-pj button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:72px;border:0;border-radius:20px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);color:var(--h-txt);transition:background .2s,color .2s,scale .3s var(--h-ressort)}
+#hgOv .hg-pj button:active{scale:.94}
+#hgOv .hg-pj span{font:600 13px var(--h-police);color:var(--h-doux)}
+#hgOv .hg-pj b{font:800 22px/1.1 var(--h-police)}
+#hgOv .hg-pj i{width:7px;height:7px;border-radius:50%;background:transparent}
+#hgOv .hg-pj i.oui{background:var(--h-txt);opacity:.7}
+#hgOv .hg-pj button.auj{box-shadow:inset 0 0 0 2px var(--h-doux)}
+#hgOv .hg-pj button.on{background:var(--h-acc);box-shadow:none;color:var(--h-acc-txt)}
+#hgOv .hg-pj button.on span{color:var(--h-acc-txt)}
+#hgOv .hg-pj button.on i.oui{background:var(--h-acc-txt)}
+#hgOv .hg-mjour{min-height:120px}
+#hgOv .hg-l1s{display:flex;flex-direction:column;gap:8px}
+#hgOv .hg-l1{--p:var(--h-gris);margin:0;padding:14px 16px;border-radius:16px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);border-left:5px solid var(--p);font:600 17px/1.35 var(--h-police);color:var(--h-txt)}
+#hgOv .hg-l1 b{font-weight:800}
+#hgOv .hg-l1 .nw,#hgOv .hg-l1 b{white-space:nowrap}
+#hgOv .hg-l1.t-plage{--p:var(--h-vert)}
+#hgOv .hg-l1.off{background:repeating-linear-gradient(135deg,var(--h-off) 0 10px,transparent 10px 20px),var(--h-carte);font-weight:800}
+#hgOv .hg-l1.vide{border-left-color:transparent;color:var(--h-doux);text-align:center}
+#hgOv .hg-lien{display:block;margin:22px auto 4px;min-height:44px;padding:0 12px;border:0;background:none;font:600 14.5px var(--h-police);color:var(--h-doux);text-decoration:underline;text-underline-offset:3px}
