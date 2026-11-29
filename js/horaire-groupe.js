@@ -53,7 +53,53 @@
      Les cours réels de la période (ex. Soudage du soir) restent affichés; la case fêtes remplace seulement AM / PM sans cours. */
   const FETES = { de:"12-23", a:"01-06" };
   const estFete = d => { const md = String(d).slice(5); return FETES.de <= FETES.a ? md >= FETES.de && md <= FETES.a : md >= FETES.de || md <= FETES.a; };
-  const FLK = '<span class="hg-flk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+  /* 29 nov. (Jeremy : « des plus beaux flocons, et on pourrait voir passer le père Noël ») : flocons = cristaux à 6 branches en SVG (4 dessins,
+     définis une fois dans #hgFlocons), chute lente avec balancement et rotation douce (CSS, transform / opacity). */
+  const BR = ["M0 0V-8.6M-2.6-6.2L0-4.4L2.6-6.2",
+    "M0 0V-8.6M-2.2-3.6L0-2.4L2.2-3.6M-2.6-7L0-5.4L2.6-7",
+    "M0 0V-6M0-6L-1.6-7.8L0-9.6L1.6-7.8Z M-2.4-3.2L0-1.8L2.4-3.2",
+    "M0 0V-8.6M-1.8-3H1.8M-2.6-5.8H2.6M-1.2-8H1.2"];
+  const DEFS = '<svg id="hgFlocons" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' + BR.map((b, i) => '<symbol id="hgFk' + (i + 1) + '" viewBox="-10.5 -10.5 21 21">'
+    /* styles en ligne (copiés dans chaque <use>) : couleurs par variables héritées (--fk-o contour, --fk-c cristal), selon le thème */
+    + '<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fk-o,rgba(10,20,40,.35));stroke-width:var(--fk-ow,2.4)">' + [0, 60, 120, 180, 240, 300].map(a => '<path d="' + b + '" transform="rotate(' + a + ')"/>').join("") + '</g>'
+    + '<g fill="none" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--fk-c,#eef6ff);stroke-width:1.3">' + [0, 60, 120, 180, 240, 300].map(a => '<path d="' + b + '" transform="rotate(' + a + ')"/>').join("") + '</g><circle r="0.9" style="fill:var(--fk-c,#eef6ff)"/></symbol>').join("") + '</defs></svg>';
+  const FLK = (() => { let h = '<span class="hg-flk" aria-hidden="true">', r = 7;
+    for (let i = 0; i < 9; i++) { r = (r * 37 + 11) % 97; const x = 4 + (i * 11 + r % 9) % 92, sz = 11 + (r % 12), t = 9 + (r % 6), d = -((i * 1.7 + r % 5) % t).toFixed(1);
+      h += '<i style="--x:' + x + '%;--s:' + sz + 'px;--t:' + t + 's;--d:' + d + 's;--r:' + (r % 2 ? 1 : -1) + '"><svg viewBox="0 0 21 21"><use href="#hgFk' + (1 + i % 4) + '" width="21" height="21"/></svg></i>'; }
+    return h + '</span>'; })();
+  /* Père Noël : silhouette originale (traîneau, père Noël, 3 rennes; nez rouge du renne de tête) + traînée d'étoiles; traverse le haut de droite à gauche en 6 s,
+     à l'ouverture puis au plus une fois par minute, jamais pendant un défilement, jamais en version allégée. */
+  const ETOILE = (x, y, s, i) => '<path class="st" style="animation-delay:' + (i * .18).toFixed(2) + 's" d="M' + x + ' ' + (y - s) + 'L' + (x + s * .28) + ' ' + (y - s * .28) + 'L' + (x + s) + ' ' + y + 'L' + (x + s * .28) + ' ' + (y + s * .28) + 'L' + x + ' ' + (y + s) + 'L' + (x - s * .28) + ' ' + (y + s * .28) + 'L' + (x - s) + ' ' + y + 'L' + (x - s * .28) + ' ' + (y - s * .28) + 'Z"/>';
+  const RENNE = (x, i) => '<g class="rn" style="animation-delay:' + (i * .12) + 's"><ellipse cx="' + (x + 18) + '" cy="34" rx="13" ry="5.6"/><path class="tr" d="M' + (x + 8) + ' 32L' + (x + 3) + ' 22"/>'
+    + '<ellipse cx="' + (x + 1) + '" cy="20.5" rx="5" ry="3" transform="rotate(-18 ' + (x + 1) + ' 20.5)"/><path class="tr f" d="M' + (x + 3) + ' 18l2.5-7.5m-1.5 3.6l4-1.8M' + (x + 1) + ' 18l-.8-7.6m.3 3.4l-3.6-2"/>'
+    + '<path class="tr" d="M' + (x + 9) + ' 37l-6 7.5M' + (x + 12) + ' 38l-2.5 8.5M' + (x + 25) + ' 38l6.5 6M' + (x + 28) + ' 37l8.5 2.5M' + (x + 30) + ' 31.5l5-3"/>'
+    + (i === 0 ? '<circle class="nez" cx="' + (x - 4.4) + '" cy="21.6" r="1.9"/>' : '') + '</g>';
+  const PERE = '<div class="hg-pere" aria-hidden="true" hidden><svg viewBox="0 0 252 56">'
+    + '<g class="sl">' + [0, 1, 2].map(i => RENNE(4 + i * 40, i)).join("")
+    + '<path class="tr f" d="M8 23Q80 36 150 35"/>'
+    + '<path class="tr" d="M146 48H204q8 0 9-9" style="stroke-width:2.6"/><path class="tr" d="M156 48v-6M196 48v-6"/>'
+    + '<path d="M148 42H198q7 0 9-11l2-8h-8l-3 7H156q-8 0-8 6z"/>'
+    + '<circle cx="178" cy="24" r="8.5"/><circle cx="173.5" cy="12.5" r="4.4"/><path d="M169.5 10.8q4-9.4 12.6-6l2.2 4.4z"/><circle cx="185.6" cy="9.4" r="1.8"/>'
+    + '<path class="tr" d="M172 23l-12 6" style="stroke-width:3.2"/><ellipse cx="195" cy="22" rx="7" ry="8.4"/></g>'
+    + '<g class="trn">' + [[218, 30, 3.4], [227, 22, 2.4], [233, 34, 2.8], [242, 27, 2], [248, 37, 1.6]].map(([x, y, s], i) => ETOILE(x, y, s, i)).join("") + '</g></svg></div>';
+  const leger = () => document.documentElement.classList.contains("leger") || document.body.classList.contains("leger");
+  const s0 = (L, w) => { const v = L.firstElementChild; v.setAttribute("width", w); v.setAttribute("height", Math.round(w * 56 / 252)); };
+  function pere(){
+    if (!OV || leger() || document.hidden || !estFete(iso(aujourdhui()))) return;
+    if (Date.now() - (ST.defT || 0) < 900) { clearTimeout(OV._pt); OV._pt = setTimeout(pere, 1000); return; }   /* défilement en cours : attendre la fin */
+    const B = OV.querySelector(".hg-box"); if (!B) return;
+    let L = B.querySelector(".hg-pere"); if (!L) { B.insertAdjacentHTML("beforeend", PERE); L = B.querySelector(".hg-pere"); }
+    /* il traverse toute la semaine affichée (grille de l'ordinateur, bande ou calendrier du cellulaire), d'un bout à l'autre, par-dessus les cases */
+    const T = B.querySelector(".hg-sem, .hg-mois, .hg-mw, .hg-bd") || B, rb = B.getBoundingClientRect(), rt = T.getBoundingClientRect();
+    const W = rt.width, w = mobile() ? 210 : 260, top = Math.max(0, rt.top - rb.top + Math.min(70, rt.height * .25)); s0(L, w);
+    Object.assign(L.style, { left:(rt.left - rb.left) + "px", width:W + "px", top:top + "px" });
+    const s = L.firstElementChild; L.hidden = false; ST.pereT = Date.now();
+    if (!s.animate) { L.hidden = true; return; }
+    const a = s.animate([{ transform:"translate(" + (W + 20) + "px,30px) rotate(-5deg)", opacity:0 }, { opacity:1, offset:.05 },
+      { transform:"translate(" + Math.round(W / 2 - w / 2) + "px,0px) rotate(0deg)", offset:.5 }, { opacity:1, offset:.95 },
+      { transform:"translate(" + (-w - 20) + "px,26px) rotate(5deg)", opacity:0 }], { duration:mobile() ? 7500 : 7000, easing:"cubic-bezier(.45,.05,.55,.95)" });
+    a.onfinish = a.oncancel = () => { L.hidden = true; }; }
+
   const feteJour = (d, L) => estFete(d) && !L.some(e => (e.type === "cours" || e.type === "autre") && plageDe(e) !== "soir");
 
   /* ---------- une case ---------- */
@@ -334,7 +380,7 @@
       d = plus(d, 7); }
     return h + '</div>'; }
   function banFetes(){ const m0 = ST.mmois, fin = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12);
-    for (let x = new Date(m0); x <= fin; x = plus(x, 1)) if (estFete(iso(x))) return '<p class="hg-fban">Joyeuses fêtes' + FLK + '</p>';
+    for (let x = new Date(m0); x <= fin; x = plus(x, 1)) if (estFete(iso(x))) return '<p class="hg-fban">' + FLK + '<span>Joyeuses fêtes</span></p>';
     return ''; }
   function moisM(){
     return '<div class="hg-semh hg-mh2"><button class="hg-mfl" data-mdir="-1" aria-label="Mois précédent">‹</button><p class="hg-seml"><b>' + MOISM(ST.mmois) + '</b></p><button class="hg-mfl" data-mdir="1" aria-label="Mois suivant">›</button></div>'
@@ -497,13 +543,16 @@
       if (e.key === "Escape") { if (!dans()) fermer(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const s = e.key === "ArrowRight" ? 1 : -1; if (mobile() && ST.vue === "semaine") bougerJour(s); else { const b = OV.querySelector('[data-dir="' + s + '"]'); b && b.click(); } } };
     OV._r = () => { if (!OV) return; const M = OV.querySelector(".hg-box").classList.contains("hg-m"); if (M !== mobile()) { construire(); OV.classList.add("vu"); dessiner(); } };
     document.addEventListener("keydown", OV._k); addEventListener("resize", OV._r);
+    if (!document.getElementById("hgFlocons")) document.body.insertAdjacentHTML("beforeend", DEFS);
+    OV.addEventListener("scroll", () => { ST.defT = Date.now(); }, true);
+    OV._pt = setTimeout(pere, 900); OV._p = setInterval(() => { if (Date.now() - (ST.pereT || 0) >= 60000) pere(); }, 5000);
     OV._v = () => { document.documentElement.classList.toggle("hg-cache", document.hidden); rafraichir(); }; document.addEventListener("visibilitychange", OV._v); OV._t = setInterval(rafraichir, 60000);
     if (!o.dans) setTimeout(() => { const x = OV && OV.querySelector(".hg-x"); x && x.focus({ preventScroll:true }); }, 50);
     return true; }
 
   function fermer(tout){
     const o = OV; if (!o) return; OV = null; document.removeEventListener("keydown", o._k); removeEventListener("resize", o._r);
-    document.removeEventListener("visibilitychange", o._v); clearInterval(o._t);
+    document.removeEventListener("visibilitychange", o._v); clearInterval(o._t); clearInterval(o._p); clearTimeout(o._pt);
     document.documentElement.classList.remove("hg-ouvert");
     if (tout || o.classList.contains("hg-dans")) { o.remove(); return; }
     const B = o.querySelector(".hg-box"); if (B && !B.dataset.tire) B.style.transform = "";

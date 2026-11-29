@@ -2119,6 +2119,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     let p = await ouvrir(w, h, "prof", clair);
     await p.evaluate(() => { localStorage.hgGroupes = JSON.stringify(["2608PLC1", "2508PLC1"]); });
     await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-grs .hg-band", { timeout: 10000 }); await attendre(500);
+    vrai(!(await p.locator("#hgOv .hg-pere:not([hidden])").count()) && !(await p.locator("#hgOv .hg-flk").count()), tag + " : père Noël ou flocons hors de la période des fêtes");
     await p.click('#hgOv [data-jm="mois"]'); await attendre(600);
     vrai(await p.locator("#hgOv .hg-mg").count() === 1 && await p.locator("#hgOv .hg-band").count() === 0 && /Novembre 2026/.test(await titre()) && await p.evaluate(() => localStorage.hgVueM === "mois"), tag + " : bascule Mois (groupes)");
     vrai(await pts("2026-11-30") >= 3 && await p.locator('#hgOv .hg-mjr.auj[data-mjour="2026-11-30"]').count() === 1, tag + " : 30 nov. (3 cours, aujourd'hui) : " + await pts("2026-11-30"));
@@ -2144,13 +2145,30 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await glisse(-170);
     vrai(/Décembre 2026/.test(await titre()) && await pts("2026-12-01") === 2 && await pts("2026-12-02") === 0 && await p.locator('#hgOv .hg-mjr.fete').count() >= 7, tag + " : Mon horaire décembre (1er déc. 2 cours, mercredi aucun, fêtes)");
     await cap("moi-decembre");
-    await p.goto(BASE + "index.html?jour=2026-12-24&heure=10:00"); await p.waitForFunction(() => window.ACCES && ACCES.estPret && ACCES.session, null, { timeout: 15000 }); await attendre(500);
+    await p.goto(BASE + "index.html?jour=2026-12-24&heure=10:00"); await p.waitForFunction(() => window.ACCES && ACCES.estPret && ACCES.session, null, { timeout: 15000 }); await attendre(500); await p.evaluate(c => document.body.classList.toggle("clair", c), !!clair);
     await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-now", { timeout: 10000 }); await attendre(500);
     { const t = await p.locator("#hgOv .hg-now").innerText(); vrai(/Joyeuses fêtes/i.test(t) && /Mécanique tuyauterie/.test(t) && /7 janv/.test(t), tag + " : carte du 24 déc. : " + t); }
+    /* flocons SVG et passage du père Noël (période des fêtes seulement) */
+    vrai(await p.locator("#hgOv .hg-flk svg use").count() > 0 && await p.evaluate(() => !!document.querySelector("#hgFlocons symbol#hgFk1")), tag + " : flocons SVG absents");
+    await p.waitForSelector("#hgOv .hg-pere:not([hidden])", { timeout: 3000 });
+    { const pe = await p.evaluate(() => { const L = document.querySelector("#hgOv .hg-pere"); return { pe: getComputedStyle(L).pointerEvents, nez: !!L.querySelector(".nez"), rn: L.querySelectorAll(".rn").length }; });
+      vrai(pe.pe === "none" && pe.nez && pe.rn >= 2, tag + " : père Noël " + JSON.stringify(pe)); }
+    await attendre(2600); if (CAP) await p.screenshot({ path: CAP + "/v9-" + w + "-" + (clair ? "clair" : "fonce") + "-pere.png" });
+    await p.waitForSelector("#hgOv .hg-pere[hidden]", { state: "attached", timeout: 9000 });
     await cap("moi-fetes");
     await p.click('#hgOv [data-mjour="2026-12-03"]'); await attendre(800);
     vrai(/Mécanique tuyauterie/.test(await p.locator('#hgOv .hg-dc[data-d="2026-12-03"]').innerText()) && await p.evaluate(() => mpHoraire.etat.mj === "2026-12-03"), tag + " : Mon horaire, toucher le 3 déc. → bande");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  /* fêtes à l'ordinateur : cases « Joyeuses fêtes », flocons, père Noël qui traverse la semaine */
+  for (const clair of [true, false]) {
+    const p = await ouvrir(1280, 720, "michel", clair, "jour=2026-12-24&heure=10:00");
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 });
+    await p.waitForSelector("#hgOv .hg-pere:not([hidden])", { timeout: 3000 });
+    const r = await p.evaluate(() => { const L = document.querySelector("#hgOv .hg-pere").getBoundingClientRect(), G = document.querySelector("#hgOv .hg-sem").getBoundingClientRect(); return { fete: document.querySelectorAll("#hgOv .hg-fete").length, flk: document.querySelectorAll("#hgOv .hg-fete .hg-flk svg").length, large: Math.abs(L.width - G.width) < 2 && Math.abs(L.left - G.left) < 2 }; });
+    vrai(r.fete >= 3 && r.flk > 0 && r.large, "Ordinateur fêtes " + (clair ? "clair" : "foncé") + " " + JSON.stringify(r));
+    await attendre(3000); if (CAP) await p.screenshot({ path: CAP + "/v9-ordi-" + (clair ? "clair" : "fonce") + "-pere.png" });
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
   }
   /* 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») : « Mon horaire » au cellulaire,
      prof déduit du compte (michel.beauchesne → Michel), carte « Maintenant / Prochain cours », bascule « Horaire des groupes » gardée */

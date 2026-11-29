@@ -415,3 +415,36 @@ html.ec #hgOv.hg-dans{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#eef1f6;--h-bord:
 @keyframes hgNeige{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.55}50%{transform:translate3d(6px,90px,0)}88%{opacity:.45}100%{transform:translate3d(-4px,190px,0);opacity:0}}
 html.hg-cache #hgOv .hg-flk i{animation-play-state:paused}
 :is(html.leger,body.leger) #hgOv .hg-flk i{animation-iteration-count:1}
+
+/* ---------- 29 nov. : vrais flocons (SVG, 6 branches) et passage du père Noël (période des fêtes) ---------- */
+#hgOv .hg-flk i{top:-22px;left:var(--x);width:var(--s);height:var(--s);border-radius:0;background:none;opacity:0;animation:hgChute var(--t) linear var(--d) infinite}
+#hgOv .hg-flk i:nth-child(n){left:var(--x);width:var(--s);height:var(--s)}
+#hgOv .hg-flk svg{display:block;width:100%;height:100%;animation:hgTourne 8s ease-in-out infinite alternate}
+#hgOv .hg-mjr .hg-flk i:nth-child(n+5),#hgOv .hg-md .hg-flk i:nth-child(n+6){display:none}
+#hgOv .hg-mjr .hg-flk i{transform:scale(.7)}
+@keyframes hgChute{0%{transform:translate3d(0,0,0);opacity:0}10%{opacity:.95}30%{transform:translate3d(7px,70px,0)}55%{transform:translate3d(-6px,130px,0)}80%{transform:translate3d(5px,190px,0);opacity:.85}100%{transform:translate3d(0,250px,0);opacity:0}}
+@keyframes hgTourne{from{transform:rotate(calc(-25deg * var(--r,1)))}to{transform:rotate(calc(35deg * var(--r,1)))}}
+#hgFlocons{position:absolute;width:0;height:0;overflow:hidden}
+#hgOv .hg-flk{--fk-o:rgba(10,20,40,.35);--fk-ow:2.4;--fk-c:#eef6ff}
+body.clair #hgOv .hg-flk,html.ec #hgOv.hg-dans .hg-flk{--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fk-c:#6f9fd6}
+html.hg-cache #hgOv .hg-flk i,html.hg-cache #hgOv .hg-flk svg{animation-play-state:paused}
+:is(html.leger,body.leger) #hgOv .hg-flk i{animation-duration:3.5s;animation-iteration-count:1}
+:is(html.leger,body.leger) #hgOv .hg-flk svg{animation:none}
+#hgOv .hg-box{position:relative}
+#hgOv.hg-dans .hg-box{position:relative}
+#hgOv .hg-pere{position:absolute;height:50px;z-index:6;pointer-events:none;overflow:visible}
+#hgOv .hg-pere[hidden]{display:none}
+#hgOv .hg-pere svg{position:absolute;left:0;top:0;overflow:visible;will-change:transform;--sc:#1c2b4a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+#hgOv .hg-pere .sl{fill:var(--sc)}
+#hgOv .hg-pere .tr{fill:none;stroke:var(--sc);stroke-width:2.2;stroke-linecap:round}
+#hgOv .hg-pere .tr.f{stroke-width:1.3}
+#hgOv .hg-pere .nez{fill:#e0453a}
+#hgOv .hg-pere .trn path{fill:#f6d77a;opacity:0;transform-box:fill-box;transform-origin:center;animation:hgEtoile 1.1s ease-in-out infinite}
+#hgOv .hg-pere .rn{transform-box:fill-box;transform-origin:center;animation:hgGalop .5s ease-in-out infinite alternate}
+@keyframes hgEtoile{0%,100%{opacity:0;transform:scale(.4)}45%{opacity:1;transform:scale(1.1)}}
+@keyframes hgGalop{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
+body:not(.clair) #hgOv .hg-pere svg{--sc:#e6eefb;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+html.ec #hgOv.hg-dans .hg-pere svg{--sc:#1c2b4a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+#hgOv .hg-fban span{position:relative;z-index:1}
+#hgOv .hg-mjr .hg-flk i:nth-child(n){width:9px;height:9px}
+#hgOv .hg-mjr .hg-flk{opacity:.75}
