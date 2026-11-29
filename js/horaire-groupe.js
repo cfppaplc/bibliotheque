@@ -139,6 +139,87 @@
         Z.innerHTML = html; const n = Z.firstElementChild; if (n && n.animate) n.animate([{ opacity:0, transform:"translateX(" + (36 * sens) + "px)" }, { opacity:1, transform:"none" }], { duration:300, easing:"cubic-bezier(.16,1,.3,1)" }); }; return; } catch(e){} }
     Z.innerHTML = html; }
 
+  /* ---------- 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») ----------
+     « Mon horaire » : cours de l'enseignant connecté (prof déduit du compte), DEP 1 et DEP 3 confondus. Carte « Maintenant / Prochain cours »
+     en haut (rafraîchie chaque minute), sa journée, puis le résumé des prochains jours. Cellulaire : vue par défaut (choix gardé : hgMode).
+     Ordinateur / iPad : grille inchangée + la carte en haut. Heure simulable : ?heure=HH:MM (tests). */
+  const aplat = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
+  function profDuCompte(){
+    const s = (AC && AC.session) || {}, id = aplat(s.id), nom = aplat(s.nom);
+    for (const [k, p] of Object.entries(H.profs)) { const c = aplat(p.complet); if (c && (c === id || c === nom)) return k; }
+    return null; }
+  function maintenant(){
+    const d = aujourdhui(), m = /[?&]heure=(\d{1,2}):?(\d{2})/.exec(location.search), n = new Date();
+    if (m) d.setHours(+m[1], +m[2], 0, 0); else d.setHours(n.getHours(), n.getMinutes(), 0, 0);
+    return d; }
+  const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  const minutes = h => { const [a, b] = h.split(":"); return +a * 60 + +b; };
+  const nomG = g => (H.groupes[g] || {}).nom || g;
+  function mesDuJour(d){
+    const out = [], vu = new Set();
+    for (const g of Object.keys(H.groupes)) for (const e of duJour(g, d)) {
+      if (e.type === "cours" && e.prof === ST.moi) out.push([g, e]);
+      else if (e.type === "conge" || e.type === "pedago" || e.type === "plage") { const k = e.type + e.de; if (!vu.has(k)) { vu.add(k); out.push([g, e]); } } }
+    return out.sort((a, b) => a[1].de.localeCompare(b[1].de)); }
+  const offDe = L => L.find(([, e]) => e.type === "conge" || e.type === "pedago");
+  function prochain(n){
+    const h = hm(n);
+    for (let i = 0; i < 150; i++) { const d = iso(plus(n, i)), L = mesDuJour(d);
+      if (offDe(L)) continue;
+      const c = L.find(([, e]) => e.type === "cours" && (i > 0 || e.de > h)); if (c) return [c[0], c[1], d]; }
+    return null; }
+  function quandDe(n, pr){
+    const [, e, d] = pr, auj = iso(n);
+    if (d === auj) { const m = minutes(e.de) - minutes(hm(n)); return m < 60 ? "dans " + m + " min" : "à " + heure(e.de); }
+    if (d === iso(plus(n, 1))) return "demain à " + heure(e.de);
+    const x = dt(d); return JOURS[(x.getDay() + 6) % 7].toLowerCase() + " " + x.getDate() + " " + MC[x.getMonth()] + " à " + heure(e.de); }
+  function carteNow(compact){
+    const n = maintenant(), d = iso(n), h = hm(n), L = mesDuJour(d), off = offDe(L), we = n.getDay() === 0 || n.getDay() === 6;
+    const cours = L.filter(([, e]) => e.type === "cours"), enCours = cours.find(([, e]) => e.de <= h && h < e.a), plage = L.find(([, e]) => e.type === "plage" && e.de <= h && h < e.a);
+    let msg = "", et = "next", it = null, quand = "", t2 = "Prochain cours";
+    if (enCours && !off) { et = "now"; it = enCours; quand = "jusqu'à " + heure(enCours[1].a); t2 = "Maintenant"; }
+    else {
+      if (off) { msg = off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique aujourd'hui"; et = "off"; }
+      else if (we || !cours.length) { msg = "Tu ne travailles pas aujourd'hui"; et = "off"; }
+      else if (plage) msg = "Plage verte jusqu'à " + heure(plage[1].a);
+      else if (!cours.some(([, e]) => e.de > h)) { msg = "Tes cours sont terminés pour aujourd'hui"; et = "off"; }
+      const pr = prochain(n); if (pr) { it = pr; quand = quandDe(n, pr); } }
+    let x = '<section class="hg-now e-' + et + (compact ? ' hg-nowc' : '') + '" aria-live="polite">' + (msg ? '<p class="hg-now-m">' + esc(msg) + '</p>' : '');
+    if (it) { const e = it[1], p = H.profs[e.prof];
+      x += '<div class="hg-now-c"' + (p ? ' style="--p:' + p.c + '"' : '') + '><div class="hg-now-h"><span class="hg-now-t">' + t2 + '</span><span class="hg-now-q">' + esc(quand) + '</span></div>'
+        + '<div class="hg-now-l"><span>Local</span><b' + (e.local ? '' : ' class="nl"') + '>' + esc(e.local || "à confirmer") + '</b></div>'
+        + '<div class="hg-now-mod">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</div>'
+        + '<div class="hg-now-g">' + esc(nomG(it[0])) + ' · ' + heure(e.de) + ' – ' + heure(e.a) + (e.code ? ' · ' + esc(e.code) : '') + '</div></div>'; }
+    else if (!msg) x += '<p class="hg-now-m">Aucun cours à venir dans l\'horaire.</p>';
+    return x + '</section>'; }
+  function ligneMoi(g, e, h, auj){
+    const p = H.profs[e.prof], cl = "hg-k t-" + e.type + (auj && e.a <= h ? " passe" : "") + (auj && e.de <= h && h < e.a ? " now" : "");
+    if (e.type !== "cours") return '<div class="' + cl + '"><div class="hg-kh"><b>' + heure(e.de) + ' – ' + heure(e.a) + '</b></div><div class="hg-km">' + esc(e.module) + '</div></div>';
+    return '<div class="' + cl + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '24"' : '') + '><div class="hg-kh"><b>' + heure(e.de) + ' – ' + heure(e.a) + '</b><span>' + NOMP[plageDe(e)] + '</span><span class="hg-g">' + esc(nomG(g)) + '</span></div>'
+      + '<div class="hg-km">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</div>'
+      + '<div class="hg-kl">' + [e.local ? "Local " + e.local : "", e.code].filter(Boolean).map(esc).join(" · ") + '</div>' + (e.note ? '<div class="hg-n">' + esc(e.note) + '</div>' : '') + '</div>'; }
+  function moiM(){
+    const n = maintenant(), d = iso(n), h = hm(n), we = n.getDay() === 0 || n.getDay() === 6;
+    let x = carteNow();
+    if (!we) { const L = mesDuJour(d), off = offDe(L);
+      x += '<h3 class="hg-mt3">Aujourd\'hui <span>' + JOURS[(n.getDay() + 6) % 7].toLowerCase() + ' ' + n.getDate() + ' ' + MOIS[n.getMonth()] + '</span></h3>'
+        + (off ? '<div class="hg-k hg-koff"><div class="hg-km">' + esc(off[1].module) + '</div></div>' : L.length ? '<div class="hg-jour">' + L.map(([g, e]) => ligneMoi(g, e, h, true)).join("") + '</div>' : '<p class="hg-rien">Aucun cours aujourd\'hui.</p>'); }
+    const j = (n.getDay() + 6) % 7, J = [];
+    if (!we && j < 4) for (let i = j + 1; i <= 4; i++) J.push(plus(n, i - j));
+    else { const L2 = plus(lundi(n), 7); for (let i = 0; i < 5; i++) J.push(plus(L2, i)); }
+    x += '<h3 class="hg-mt3">' + (!we && j < 4 ? 'Cette semaine' : 'Semaine prochaine') + '</h3><div class="hg-res">';
+    for (const y of J) { const k = iso(y), L = mesDuJour(k), off = offDe(L), C = L.filter(([, e]) => e.type === "cours");
+      x += '<button class="hg-rj' + (off ? ' off' : '') + '" data-moij="' + k + '"><span class="hg-rd"><b>' + JC[(y.getDay() + 6) % 7] + '</b>' + y.getDate() + ' ' + MC[y.getMonth()] + '</span><span class="hg-rl2">'
+        + (off ? '<i>' + esc(off[1].module) + '</i>' : C.length ? C.map(([g, e]) => { const p = H.profs[e.prof];
+          return '<em' + (p ? ' style="--p:' + p.c + '"' : '') + '><b>' + ({ am:"AM", pm:"PM", soir:"Soir", jour:"Jour" })[plageDe(e)] + '</b> ' + esc(e.module) + ' · ' + esc(nomG(g)) + (e.local ? ' · ' + esc(e.local) : '') + '</em>'; }).join("") : '<i>Libre</i>')
+        + '</span></button>'; }
+    return x + '</div><p class="hg-pied">Touche un jour pour voir l\'horaire des groupes de cette journée.</p>'; }
+  function rafraichir(){
+    if (!OV || document.hidden) return;
+    const B = OV.querySelector(".hg-box");
+    if (B.classList.contains("hg-moi")) { const Z = B.querySelector(".hg-mliste"), s = Z.scrollTop; Z.innerHTML = moiM(); Z.scrollTop = s; }
+    const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true); }
+
   /* ---------- fenêtre ---------- */
   function titreNav(){
     if (ST.vue === "mois") { const a = aujourdhui(), m0 = new Date(a.getFullYear(), a.getMonth() + ST.mdec, 1);
@@ -149,6 +230,8 @@
 
   function dessiner(sens, semaineChange){
     const B = OV.querySelector(".hg-box"), M = B.classList.contains("hg-m"), G = Object.keys(H.groupes);
+    if (B.classList.contains("hg-moi")) { glisser(B.querySelector(".hg-mliste"), moiM(), sens); return; }
+    const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true);
     if (M && ST.vue === "semaine") ST.dec = Math.round((lundi(dt(ST.jour)) - ST.base) / (7 * 864e5));
     const [t1, t2] = titreNav();
     B.querySelector(".hg-sous").textContent = H.groupes[ST.groupe].nom + " · " + ST.groupe;
@@ -168,12 +251,17 @@
     const M = mobile(), pied = '<p class="hg-pied">Mis à jour le ' + dt(H.maj).getDate() + ' ' + MOIS[dt(H.maj).getMonth()] + ' ' + dt(H.maj).getFullYear() + '. Source : ' + esc(H.source) + '.</p>';
     const nav = '<div class="hg-nav"><button class="hg-fl" data-dir="-1" aria-label="Précédent">‹</button><div class="hg-nt"><b></b><span></span></div><button class="hg-fl" data-dir="1" aria-label="Suivant">›</button></div>';
     const seg = '<div class="hg-seg"><button data-vue="semaine">' + (M ? 'Jour' : 'Semaine') + '</button><button data-vue="mois">Mois</button></div>';
+    if (M && ST.moi && ST.mode === "moi") {
+      OV.innerHTML = '<div class="hg-box hg-m hg-moi"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Mon horaire</h2><p class="hg-sous">' + esc(H.profs[ST.moi].nom) + ' · ' + Object.values(H.groupes).map(g => esc(g.nom)).join(" et ") + '</p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
+        + '<button class="hg-mode" data-mode="groupes">Horaire des groupes <span aria-hidden="true">›</span></button></div><div class="hg-mliste"></div></div>';
+      gestes(); return; }
     OV.innerHTML = M
       ? '<div class="hg-box hg-m"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button></div>'
-        + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant"><div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
+        + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant">' + (ST.moi ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + '<div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
       : '<div class="hg-box"><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
+        + (ST.moi ? '<div class="hg-nowd"></div>' : '')
         + '<div class="hg-barre">' + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
         + '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>'
         + '<div class="hg-zone"></div>' + pied + '</div>';
@@ -183,7 +271,7 @@
   function gestes(){   /* cellulaire : glisser la liste (jour) et tirer la poignée vers le bas (fermer) */
     const B = OV.querySelector(".hg-box"), Z = B.querySelector(".hg-mliste"), T = B.querySelector(".hg-tire");
     let g = null;
-    Z.addEventListener("pointerdown", e => { if (ST.vue !== "semaine" || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
+    Z.addEventListener("pointerdown", e => { if (ST.vue !== "semaine" || ST.mode === "moi" && B.classList.contains("hg-moi") || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
     Z.addEventListener("pointermove", e => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
       if (!g.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) > 12) g.h = true; else return; }
       const c = Z.firstElementChild; if (c) { c.style.transform = "translateX(" + dx * .5 + "px)"; c.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / 400)); } });
@@ -206,6 +294,7 @@
     if (!g) return false;
     const a = aujourdhui(), we = a.getDay() === 0 || a.getDay() === 6;
     ST = { groupe:g, ens:true, prof:H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
+    ST.moi = profDuCompte(); ST.mode = lire("hgMode") === "groupes" ? "groupes" : "moi";
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", "Horaire du groupe");
     if (o.dans) { OV.className = "hg-dans"; o.dans.appendChild(OV); }
@@ -216,6 +305,8 @@
     OV.addEventListener("click", e => {
       const t = e.target, M = mobile();
       if (!dans() && (t === OV || t.closest(".hg-x"))) { fermer(); return; }
+      const md = t.closest("[data-mode]"); if (md) { ST.mode = md.dataset.mode; ecrire("hgMode", ST.mode); construire(); OV.classList.add("vu"); dessiner(); return; }
+      const mo = t.closest("[data-moij]"); if (mo) { ST.mode = "groupes"; ST.vue = "semaine"; ST.jour = mo.dataset.moij; construire(); OV.classList.add("vu"); dessiner(); return; }
       const v = t.closest("[data-vue]"); if (v && v.dataset.vue !== ST.vue) { ST.vue = v.dataset.vue; if (ST.vue === "mois" && M) { const x = dt(ST.jour), a2 = aujourdhui(); ST.mdec = (x.getFullYear() - a2.getFullYear()) * 12 + x.getMonth() - a2.getMonth(); } dessiner(ST.vue === "mois" ? 1 : -1); return; }
       const f = t.closest("[data-dir]"); if (f) { const s = +f.dataset.dir; if (ST.vue === "mois") ST.mdec += s; else if (M) ST.jour = iso(plus(dt(ST.jour), 7 * s)); else ST.dec += s; dessiner(s, true); return; }
       if (t.closest(".hg-ici")) { const s = ST.vue === "mois" ? -Math.sign(ST.mdec) : M ? (ST.jour > jourInit() ? -1 : 1) : -Math.sign(ST.dec); ST.dec = 0; ST.mdec = 0; ST.jour = jourInit(); dessiner(s || 0, true); return; }
@@ -228,11 +319,13 @@
       if (e.key === "Escape") { if (!dans()) fermer(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const s = e.key === "ArrowRight" ? 1 : -1; if (mobile() && ST.vue === "semaine") bougerJour(s); else { const b = OV.querySelector('[data-dir="' + s + '"]'); b && b.click(); } } };
     OV._r = () => { if (!OV) return; const M = OV.querySelector(".hg-box").classList.contains("hg-m"); if (M !== mobile()) { construire(); OV.classList.add("vu"); dessiner(); } };
     document.addEventListener("keydown", OV._k); addEventListener("resize", OV._r);
+    OV._v = () => rafraichir(); document.addEventListener("visibilitychange", OV._v); OV._t = setInterval(rafraichir, 60000);
     if (!o.dans) setTimeout(() => { const x = OV && OV.querySelector(".hg-x"); x && x.focus({ preventScroll:true }); }, 50);
     return true; }
 
   function fermer(tout){
     const o = OV; if (!o) return; OV = null; document.removeEventListener("keydown", o._k); removeEventListener("resize", o._r);
+    document.removeEventListener("visibilitychange", o._v); clearInterval(o._t);
     document.documentElement.classList.remove("hg-ouvert");
     if (tout || o.classList.contains("hg-dans")) { o.remove(); return; }
     const B = o.querySelector(".hg-box"); if (B && !B.dataset.tire) B.style.transform = "";

@@ -3,6 +3,7 @@
    de la coquille au cellulaire (pastille orange qui glisse, en transform seulement), et onglet Signaler.
    Couleurs de css/eleve-clair.css (html.ec, version claire du magasin). Aucune zone qui défile dans une autre : la page défile. */
 html.cc-on main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+html.cc-on body{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}   /* 29 nov. : la barre du bas ne couvre plus le pied de page */
 html.cc-on .toast,html.ec.cc-on .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .cc-p[hidden]{display:none!important}
 .cc-in{animation:ccIn .32s cubic-bezier(.16,1,.3,1) both}

@@ -74,7 +74,7 @@
 .mp-pl::before,.mp-pl::after,.mp-pl>b{content:"";position:absolute;top:0;left:0;height:100%;background:var(--pl-c,currentColor);border-radius:999px;transition:transform .45s var(--mp-ressort)}
 .mp-pl::before,.mp-pl::after{width:var(--pl-h,36px)}
 .mp-pl::after{transform:translateX(var(--pl-d,0px))}
-.mp-pl>b{left:calc(var(--pl-h,36px) / 2);width:1px;border-radius:0;transform-origin:0 0;transform:scaleX(var(--pl-n,0))}
+.mp-pl>b{left:calc(var(--pl-h,36px) / 2);width:100px;border-radius:0;transform-origin:0 0;transform:scaleX(calc(var(--pl-n,0) / 100))}   /* 29 nov. : base de 100 px (une base de 1 px est arrondie au pixel de l'écran : barre trop courte avec un zoom de 125 %) */
 .mp-pl.mp-pl-saut,.mp-pl.mp-pl-saut::after,.mp-pl.mp-pl-saut>b{transition:none!important}
 :is(body.leger,html.leger) .mp-pl,:is(body.leger,html.leger) .mp-pl::after,:is(body.leger,html.leger) .mp-pl>b{transition-duration:.25s!important;transition-timing-function:ease-out!important}
 

@@ -1994,7 +1994,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
   C.comptes["essai.prof"] = { nom: "Essai prof", pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
   const c = (g, d, de, a, o) => Object.assign({ d, de, a }, o), G1 = "2608PLC1";
   const H = { maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" }, "2508PLC1": { nom: "DEP 3" } },
-    profs: { jeremy: { nom: "Jérémy", couleur: "#2f7fe0" }, michel: { nom: "Michel", couleur: "#12a39a" }, sylvain: { nom: "Sylvain", couleur: "#e8664f" }, jeanrene: { nom: "Jean-René", couleur: "#d9961a" } },
+    profs: { jeremy: { nom: "Jérémy", complet: "Jérémy Raymond", couleur: "#2f7fe0" }, michel: { nom: "Michel", complet: "Michel Beauchesne", couleur: "#12a39a" }, sylvain: { nom: "Sylvain", complet: "Sylvain Gagné", couleur: "#e8664f" }, jeanrene: { nom: "Jean-René", complet: "Jean-René Ouellet", couleur: "#d9961a" } },
     horaire: { "2608PLC1": [
       c(G1, "2026-10-12", "08:30", "16:00", { type: "conge", module: "Congé" }),
       c(G1, "2026-11-23", "13:00", "16:20", { type: "cours", module: "Composantes électriques", code: "307 435", prof: null }),
@@ -2003,21 +2003,24 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       c(G1, "2026-12-01", "08:30", "11:50", { type: "cours", module: "Matériaux équipements", local: "R-1024", prof: "michel" }),
       c(G1, "2026-12-02", "17:00", "21:00", { type: "cours", module: "Soudage", code: "307 485", prof: "jeanrene", soir: true }),
       c(G1, "2026-12-03", "13:00", "14:00", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }),
-      c(G1, "2026-12-03", "14:00", "16:00", { type: "plage", module: "Plage verte" }) ],
-      "2508PLC1": [ c("", "2026-11-30", "08:30", "11:50", { type: "cours", module: "Radiant", code: "307 565", prof: "michel", note: "SYLVAIN remise temps" }) ] } };
+      c(G1, "2026-12-03", "14:00", "16:00", { type: "plage", module: "Plage verte" }),
+      c(G1, "2026-12-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }) ],
+      "2508PLC1": [ c("", "2026-11-30", "08:30", "11:50", { type: "cours", module: "Radiant", code: "307 565", local: "R-1025", prof: "michel", note: "SYLVAIN remise temps" }) ] } };
+  C.comptes["michel.beauchesne"] = Object.assign({}, C.comptes["essai.prof"], { nom: "Michel Beauchesne" });   /* compte d'essai (même clé) qui correspond au prof Michel */
   const cle = nc.randomBytes(32), eph = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const cible = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, { name: "ECDH", namedCurve: "P-256" }, false, []);
   const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
   const iv2 = nc.randomBytes(12), c2 = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: iv2 }, k, cle)), ep = new Uint8Array(await sub.exportKey("raw", eph.publicKey));
   const iv3 = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, iv3), z = zlib.gzipSync(Buffer.from(JSON.stringify(H)));
-  const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
-  const ouvrir = async (w, h, qui, clair) => {
+  const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])), "michel.beauchesne": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
+  const ouvrir = async (w, h, qui, clair, q) => {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500 }, qui === "eleve" ? "2608egi1" : qui === "sans" ? "jeremy.raymond" : "");
     p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text())) p.errs.push(m.text()); });
     await p.context().addInitScript(() => localStorage.removeItem("hgProf"));
     await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
     await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(P), contentType: "application/json" }));
-    await p.goto(BASE + "index.html?jour=2026-11-30"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    await p.goto(BASE + "index.html?" + (q || "jour=2026-11-30")); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    if (qui === "michel") { await p.evaluate(() => ACCES.connexion("michel.beauchesne", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "michel.beauchesne", null, { timeout: 15000 }); }
     if (qui === "eleve" || qui === "sans") { const id = qui === "eleve" ? "2608egi1" : "jeremy.raymond";
       await p.evaluate(id => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id, priv: null }, "session"); t.oncomplete = ok; }; }), id);
       await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session, null, { timeout: 15000 }); }
@@ -2098,6 +2101,41 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     vrai(!(await p.locator("#hgOv").count()), tag + " : tirer la poignée vers le bas ne ferme pas");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
   }
+  /* 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») : « Mon horaire » au cellulaire,
+     prof déduit du compte (michel.beauchesne → Michel), carte « Maintenant / Prochain cours », bascule « Horaire des groupes » gardée */
+  const moiOuvrir = async (p, q) => { await p.goto(BASE + "index.html?" + q); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    if (!(await p.evaluate(() => ACCES.session && ACCES.session.id === "michel.beauchesne"))) { await p.evaluate(() => ACCES.connexion("michel.beauchesne", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "michel.beauchesne", null, { timeout: 15000 }); }
+    await attendre(500); await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-now", { timeout: 10000 }); await attendre(500);
+    return p.locator("#hgOv .hg-now").first().innerText(); };
+  for (const clair of [false, true]) {
+    const tag = "Mon horaire 390 px " + (clair ? "clair" : "foncé"), p = await ouvrir(390, 844, "michel", clair, "jour=2026-11-30&heure=09:15"), v3 = n => CAP ? p.screenshot({ path: CAP + "/v3-" + (clair ? "clair" : "fonce") + "-" + n + ".png" }) : null;
+    await p.evaluate(c => { localStorage.accueilClair = c ? "1" : "0"; }, clair);
+    let t = await moiOuvrir(p, "jour=2026-11-30&heure=09:15");
+    vrai(await p.locator("#hgOv .hg-moi").count() === 1 && /Maintenant/i.test(t) && /Radiant/.test(t) && /DEP 3/.test(t) && /R-1025/.test(t) && /jusqu'à 11 h 50/.test(t), tag + " : carte Maintenant (9 h 15) : " + t);
+    const tl = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#hgOv .hg-now-l b")).fontSize));
+    vrai(tl >= 24, tag + " : local pas en très gros (" + tl + " px)");
+    t = await p.locator("#hgOv .hg-mliste").innerText();
+    vrai(/Aujourd'hui/.test(t) && /Matériaux équipements[\s\S]*DEP 1/.test(t) && /Mar/.test(t) && !/Santé sécurité/.test(t), tag + " : sa journée et le résumé des jours (sans les cours des autres) : " + t.slice(0, 300));
+    await v3("maintenant");
+    await p.click('#hgOv [data-mode="groupes"]'); await attendre(500);
+    vrai(await p.locator("#hgOv .hg-strip").count() === 1 && !(await p.locator("#hgOv .hg-moi").count()) && await p.evaluate(() => localStorage.hgMode === "groupes"), tag + " : bascule vers l'horaire des groupes");
+    await v3("groupes");
+    await p.click('#hgOv [data-mode="moi"]'); await attendre(500);
+    vrai(await p.locator("#hgOv .hg-moi").count() === 1 && await p.evaluate(() => localStorage.hgMode === "moi"), tag + " : retour à Mon horaire");
+    t = await moiOuvrir(p, "jour=2026-11-30&heure=12:10");
+    vrai(/Prochain cours/i.test(t) && /Matériaux équipements/.test(t) && /demain à 8 h 30/.test(t) && /R-1024/.test(t), tag + " : Prochain cours (12 h 10) : " + t);
+    await v3("prochain");
+    t = await moiOuvrir(p, "jour=2026-11-28&heure=10:00");
+    vrai(/Tu ne travailles pas aujourd'hui/.test(t) && /Radiant/.test(t) && /lundi 30 nov/.test(t), tag + " : samedi : " + t);
+    await v3("samedi");
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  { const p = await ouvrir(1280, 720, "michel", false, "jour=2026-11-30&heure=09:15");
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(500);
+    const t = await p.locator("#hgOv .hg-nowd").innerText();
+    vrai(/Maintenant/i.test(t) && /R-1025/.test(t) && await p.locator("#hgOv .hg-sem").count() === 1, "Ordinateur : carte Maintenant au-dessus de la grille : " + t);
+    if (CAP) await p.screenshot({ path: CAP + "/v3-ordi.png" });
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* élève (compte de groupe), visiteur et enseignant sans groupe (sans enveloppe) : aucune entrée; aucun horaire en clair servi par le site */
   for (const qui of ["eleve", "visiteur", "sans"]) {
     const p = await ouvrir(1280, 720, qui);
@@ -2358,17 +2396,18 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(jwk.d, "base64url")));
   const C = comptesEssai();
   C.comptes["essai.prof"] = { nom: "Essai prof", pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
-  const H = { maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" } }, profs: { jeremy: { nom: "Jérémy", couleur: "#2f7fe0" }, sylvain: { nom: "Sylvain", couleur: "#e8664f" } },
+  const H = { maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" } }, profs: { jeremy: { nom: "Jérémy", complet: "Jérémy Raymond", couleur: "#2f7fe0" }, sylvain: { nom: "Sylvain", complet: "Sylvain Gagné", couleur: "#e8664f" } },
     horaire: { "2608PLC1": [{ d: "2026-11-30", de: "08:30", a: "11:50", type: "cours", module: "Santé sécurité", code: "254 992", local: "R-1024", prof: "sylvain" }, { d: "2026-11-30", de: "13:00", a: "16:20", type: "cours", module: "Composantes électriques", prof: "jeremy" }] } };
   const cle = nc.randomBytes(32), eph = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
   const cible = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, { name: "ECDH", namedCurve: "P-256" }, false, []);
   const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
   const iv2 = nc.randomBytes(12), c2 = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: iv2 }, k, cle)), ep = new Uint8Array(await sub.exportKey("raw", eph.publicKey));
   const iv3 = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, iv3), z = zlib.gzipSync(Buffer.from(JSON.stringify(H)));
-  const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
+  const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])), "jeremy.raymond": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
+  C.comptes["jeremy.raymond"] = Object.assign({}, C.comptes["essai.prof"], { nom: "Jeremy Raymond" });   /* compte d'essai (même clé) qui correspond au prof Jérémy (« Mon horaire ») */
   const D = { el: { a: { p: "Alexis Tremblay", c: "41000", k: "K7Q9X2", g: "2608PLC1" }, b: { p: "Noé Gagnon", c: "41037", k: "ABCD12", g: "2608PLC1" } } };
   const CAP = "/tmp/cc-agent"; require("fs").mkdirSync(CAP, { recursive: true });
-  const ouvrir = async (w, h, fonce, avecEnv) => {
+  const ouvrir = async (w, h, fonce, avecEnv, id = "essai.prof", q = "jour=2026-11-30") => {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500, colorScheme: fonce ? "dark" : "light" }, "");
     p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text())) p.errs.push(m.text()); });
     p.sst = []; p.corps = [];
@@ -2382,9 +2421,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       else if (f === "sst_signaler") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: a.p_regle === 9 }; }
       r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
     await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
-    await p.evaluate(() => ACCES.connexion("essai.prof", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "essai.prof", null, { timeout: 15000 });
-    await p.evaluate(() => { localStorage.dernierId = "essai.prof"; localStorage.setItem("magJeton|essai.prof", JSON.stringify("j")); });
-    await p.goto(BASE + "magasin.html?mode=prof&jour=2026-11-30"); await p.waitForSelector("#ccBar", { timeout: 15000 }); await attendre(1500);
+    await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), id); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, id, { timeout: 15000 });
+    await p.evaluate(id => { localStorage.dernierId = id; localStorage.setItem("magJeton|" + id, JSON.stringify("j")); }, id);
+    await p.goto(BASE + "magasin.html?mode=prof&" + q); await p.waitForSelector("#ccBar", { timeout: 15000 }); await attendre(1500);
     return p; };
   const pastille = p => p.evaluate(() => { const b = document.querySelector("#ccBar [aria-current]"), x = document.querySelector("#ccBar .cc-pill"); const a = b.getBoundingClientRect(), c = x.getBoundingClientRect(); return Math.abs(a.left - c.left) < 3 && Math.abs(a.width - c.width) < 3 ? b.dataset.cc : "decalee"; });
   for (const [w, h, fonce] of [[390, 844, false], [390, 844, true], [1280, 720, false], [1280, 720, true]]) {
@@ -2428,6 +2467,15 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | "));
     await p.context().close();
   }
+  /* 29 nov. : « Mon horaire » dans l'onglet Horaire au cellulaire (compte jeremy.raymond → Jérémy) : carte Prochain cours, bascule vers les groupes */
+  { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
+    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-moi .hg-now", { timeout: 10000 }); await attendre(600);
+    const t = await p.locator("#ccHor .hg-now").innerText();
+    vrai(/Prochain cours/i.test(t) && /Composantes électriques/.test(t) && /à 13 h/.test(t), "Centre de contrôle : Mon horaire (Prochain cours) : " + t);
+    await p.screenshot({ path: CAP + "/cc-390-mon-horaire.png" });
+    await p.click('#ccHor [data-mode="groupes"]'); await attendre(500);
+    vrai(/Santé sécurité/.test(await p.locator("#ccHor").innerText()) && !(await p.locator("#ccHor .hg-moi").count()), "Centre de contrôle : bascule vers l'horaire des groupes");
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
   vrai(await q.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').hidden) && await q.isVisible('#ccBar [data-cc="sig"]'), "Sans enveloppe : l'onglet Horaire paraît");
@@ -2454,7 +2502,8 @@ test("Gestion d'atelier : effacer un groupe qui n'existe que par ses élèves (s
 
 /* 29 nov. (capture de Jeremy : pastille des filtres plus courte que « DEP 5333 · Plomberie », bout droit détaché) */
 test("Bibliothèque : la pastille des filtres suit la largeur du bouton quand la police ou la taille change", async b => {
-  const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
+  /* 29 nov. 13 h 25 : 2e capture de Jeremy (Edge, zoom 125 %) : barre trop courte → on teste avec un écran à 1,25 */
+  const p = await page(b, { viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.25, serviceWorkers: "block" }, "jeremy.raymond");
   await p.context().addInitScript(() => { localStorage.etaitConnecte = "Jeremy Raymond"; localStorage.removeItem("filtreProg"); });
   await p.goto(BASE + "index.html"); await attendre(300);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
@@ -2463,7 +2512,9 @@ test("Bibliothèque : la pastille des filtres suit la largeur du bouton quand la
   await (await p.$$("#filtres [data-seg]"))[2].click(); await attendre(900);
   await p.addStyleTag({ content: "#filtres [data-seg]{font-size:19px!important;letter-spacing:.04em}" }); await attendre(900);
   const r = await p.evaluate(() => { const s = document.querySelector("#filtres .mc-sp"), bt = document.querySelector("#filtres .sur"), a = s.getBoundingClientRect(), q = bt.getBoundingClientRect(), f = getComputedStyle(s, "::after"), w = parseFloat(getComputedStyle(s).getPropertyValue("--pl-d")) + parseFloat(getComputedStyle(s).getPropertyValue("--pl-h"));
-    return { g: Math.round(a.left - q.left), w: Math.round(w), bw: Math.round(q.width) }; });
+    const br = s.querySelector("b").getBoundingClientRect(), fin = br.right - q.left, attendu = q.width - parseFloat(getComputedStyle(s).getPropertyValue("--pl-h")) / 2;
+    return { g: Math.round(a.left - q.left), w: Math.round(w), bw: Math.round(q.width), fin: Math.round(fin), attendu: Math.round(attendu) }; });
+  vrai(Math.abs(r.fin - r.attendu) <= 2, "Barre de la pastille trop courte (écran 1,25) : " + JSON.stringify(r));
   vrai(Math.abs(r.g) <= 1 && Math.abs(r.w - r.bw) <= 1, "Pastille décalée : " + JSON.stringify(r));
 });
 

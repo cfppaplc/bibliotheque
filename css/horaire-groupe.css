@@ -197,3 +197,49 @@ html.ec #hgOv.hg-dans{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#f1ece6;--h-bord:
   #hgOv.hg-dans .hg-tire{padding-top:0;touch-action:auto}
   #hgOv.hg-dans .hg-mliste{flex:none;min-height:0;overflow:visible;overflow-x:clip;touch-action:pan-y}
 }
+
+/* ---------- 29 nov. : « Mon horaire » (cours de l'enseignant connecté, tous groupes) + carte « Maintenant / Prochain cours » ---------- */
+#hgOv .hg-now{display:flex;flex-direction:column;gap:10px;margin-bottom:6px}
+#hgOv .hg-now-m{margin:0;font:800 19px/1.25 var(--h-police);color:var(--h-txt)}
+#hgOv .hg-now.e-off .hg-now-m{padding:14px 16px;border-radius:18px;background:repeating-linear-gradient(135deg,var(--h-off) 0 10px,transparent 10px 20px),var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord)}
+#hgOv .hg-now-c{--p:var(--h-acc);display:grid;grid-template-columns:1fr auto;grid-template-areas:"h h" "mod l" "g l";gap:4px 14px;padding:16px 18px;border-radius:22px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);border-left:6px solid var(--p)}
+#hgOv .hg-now.e-now .hg-now-c{background:linear-gradient(135deg,color-mix(in srgb,var(--p) 22%,transparent),transparent 70%),var(--h-carte);box-shadow:inset 0 0 0 2px var(--p)}
+#hgOv .hg-now-h{grid-area:h;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#hgOv .hg-now-t{font:800 12.5px var(--h-police);text-transform:uppercase;letter-spacing:.08em;color:var(--h-doux)}
+#hgOv .hg-now.e-now .hg-now-t{color:var(--h-acc-txt);background:var(--h-acc);padding:3px 10px;border-radius:9px}
+#hgOv .hg-now-q{font:800 17px var(--h-police);color:var(--h-txt)}
+#hgOv .hg-now-l{grid-area:l;align-self:center;text-align:center;padding:8px 12px;border-radius:16px;background:var(--h-fort);min-width:104px}
+#hgOv .hg-now-l span{display:block;font:700 11.5px var(--h-police);text-transform:uppercase;letter-spacing:.08em;color:var(--h-doux)}
+#hgOv .hg-now-l b{display:block;font:900 30px/1.1 var(--h-police);letter-spacing:-.01em;color:var(--h-txt)}
+#hgOv .hg-now-l b.nl{font-size:16px;font-weight:800;line-height:1.3}
+#hgOv .hg-now-mod{grid-area:mod;font:800 20px/1.2 var(--h-police);align-self:end}
+#hgOv .hg-now-g{grid-area:g;font-size:14.5px;color:var(--h-doux);font-weight:600}
+#hgOv .hg-nowd{margin:-4px 0 12px}
+#hgOv .hg-nowc{flex-direction:row;align-items:stretch;flex-wrap:wrap}
+#hgOv .hg-nowc .hg-now-m{align-self:center;font-size:17px}
+#hgOv .hg-nowc .hg-now-c{flex:1;min-width:320px;padding:12px 16px}
+#hgOv .hg-nowc .hg-now-l b{font-size:24px}
+#hgOv .hg-mode{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);font:700 14.5px var(--h-police);color:var(--h-txt);white-space:nowrap;flex:none}
+#hgOv .hg-mode:active{scale:.96}
+#hgOv .hg-moi .hg-mode{display:inline-flex;align-items:center;gap:6px;margin:2px 0 2px}
+#hgOv .hg-mt3{margin:18px 2px 8px;font:800 16px var(--h-police);color:var(--h-txt)}
+#hgOv .hg-mt3 span{font-weight:600;color:var(--h-doux);margin-left:4px}
+#hgOv .hg-k.passe{opacity:.5}
+#hgOv .hg-k.now{box-shadow:inset 0 0 0 2px var(--p)}
+#hgOv .hg-res{display:flex;flex-direction:column;gap:8px}
+#hgOv .hg-rj{display:flex;gap:12px;align-items:flex-start;width:100%;min-height:52px;padding:10px 14px;border:0;border-radius:16px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);text-align:left;font:500 14px var(--h-police);color:var(--h-txt)}
+#hgOv .hg-rj:active{scale:.98}
+#hgOv .hg-rj.off{background:repeating-linear-gradient(135deg,var(--h-off) 0 8px,transparent 8px 16px),var(--h-carte)}
+#hgOv .hg-rd{flex:0 0 58px;display:flex;flex-direction:column;font-size:12.5px;color:var(--h-doux)}
+#hgOv .hg-rd b{font-size:16px;color:var(--h-txt)}
+#hgOv .hg-rl2{display:flex;flex-direction:column;gap:4px;min-width:0}
+#hgOv .hg-rl2 em{font-style:normal;padding-left:10px;border-left:3px solid var(--p,var(--h-gris));line-height:1.3}
+#hgOv .hg-rl2 em b{font-size:12px;color:var(--h-doux);margin-right:2px}
+#hgOv .hg-rl2 i{font-style:normal;color:var(--h-doux);font-weight:600;align-self:center}
+@media (max-width:760px){
+  #hgOv .hg-moi .hg-mh{padding-bottom:10px}
+  #hgOv .hg-moi .hg-tete{margin-bottom:6px}
+  #hgOv .hg-chips .hg-mode{min-height:44px}
+  #hgOv .hg-now-l{min-width:92px}
+  #hgOv .hg-now-l b{font-size:28px}
+}

@@ -77,9 +77,9 @@
 .reader.wbon.rb-fold #rbOpen{display:flex;align-items:center;justify-content:center;position:absolute;top:0;left:50%;translate:-50% 0;z-index:60;width:64px;height:30px;border:1px solid #333;border-top:0;border-radius:0 0 14px 14px;background:#141414;color:#eee;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 @media (pointer:coarse){.reader.wbon #rbFold{width:46px;height:46px}.reader.wbon.rb-fold #rbOpen{width:80px;height:40px}}
 </style>
-<link rel="stylesheet" href="css/premium.css?v=7"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="biblio" defer></script>
+<link rel="stylesheet" href="css/premium.css?v=8"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="biblio" defer></script>
 <!-- 28 nov. (refonte) : rail de navigation et barre du haut (garde-nav.js); l'image attend la fin de la page (#mcPret) pour que le fondu entre les pages montre la page prête -->
-<link rel="stylesheet" href="css/coquille.css?v=5"><link rel="stylesheet" href="css/biblio-mc.css?v=3"><link rel="expect" href="#mcPret" blocking="render">
+<link rel="stylesheet" href="css/coquille.css?v=6"><link rel="stylesheet" href="css/biblio-mc.css?v=3"><link rel="expect" href="#mcPret" blocking="render">
 </head><body>
 <script>/* 8 nov. : déjà connecté sur cet appareil → en-tête et accueil d'enseignant dès la 1re image (plus d'ancien en-tête une seconde) */try{if(localStorage.getItem("etaitConnecte"))document.body.classList.add("pre-co")}catch(e){}
 /* arrivée d'une autre page avec ?ouvrir=… : l'accueil reste caché (écran noir) jusqu'à ce que l'outil s'ouvre, au lieu de clignoter */
@@ -522,7 +522,7 @@ window.addEventListener("online", () => { try { aviser("Internet est revenu."); 
 <link rel="stylesheet" href="css/acces.css?v=25">
 <div class="acces-ov" id="accesOv" hidden role="dialog" aria-modal="true"><div class="acces-box" id="accesBox"></div></div>
 <div class="acces-menu" id="accesMenu" hidden></div>
-<script src="js/acces.js?v=32"></script>
+<script src="js/acces.js?v=33"></script>
 <script src="js/admin-site.js?v=15"></script>
 <script src="js/plan-magasin.js?v=18"></script><script src="js/magasin-recherche.js?v=1"></script>
 <!-- 29 nov. (ménage TNI) : fichiers de l'Administration chargés seulement à son ouverture (js/acces.js → chargerAdmin), dans cet ordre.

@@ -259,7 +259,7 @@ html.mc :is(.mc-barre,.mp-tete,#topbar,#actOv .act-top,#planOv .pl-top){-webkit-
 #mcFondHaut{display:none}
 html.mc #mcFondHaut{display:block;position:fixed;left:0;right:0;top:0;height:112px;z-index:54;pointer-events:none;background:linear-gradient(var(--mc-fond) 92px,transparent);opacity:0;transition:opacity .2s}
 html.mc.mc-defile #mcFondHaut{opacity:1}
-html.mc .mc-bb.mc-neuf{position:relative}
+html.mc .mc-bb.mc-neuf{position:relative;box-sizing:border-box;width:130px;justify-content:center;white-space:nowrap;overflow:hidden}   /* 29 nov. : largeur fixe (police de secours plus large sur certains appareils : la barre ne doit pas changer) */
 html.mc .mc-bb.mc-neuf .pt{position:absolute;top:8px;right:10px}
 /* page à en-tête : la place de la barre est réservée dès la 1re image (avant : padding posé au DOMContentLoaded, contenu qui sautait de 96 px) */
 html.mc body:has(>.mp-tete){padding-top:96px!important}
