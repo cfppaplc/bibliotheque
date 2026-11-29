@@ -759,7 +759,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   /* 29 nov. : Centre de contrôle (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=4"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=5"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }

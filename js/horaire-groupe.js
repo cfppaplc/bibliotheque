@@ -203,7 +203,18 @@
         : '<p class="hg-un-q">Aucun cours à venir dans l\'horaire.</p>')
       + '</section>'; }
   /* une ligne par période : « 8 h 30 – 11 h 50 · Radiant · DEP 3 · R-1025 » (ni code ni note) */
+  /* 29 nov. (Jeremy : « c'est l'horaire DES GROUPES qui gagnait à être simplifié sur mobile ») : même langage que Mon horaire.
+     Ligne : « 8 h 30 – 11 h 50 · Santé sécurité · Sylvain · R-1024 » (trait = couleur du prof; « Non assigné » si aucun), ni code ni note. */
+  const grs = () => ST.mode === "groupes" || !ST.moi;
+  function lignesGrp(d){
+    const L = duJour(ST.groupe, d).slice().sort((a, b) => a.de.localeCompare(b.de)), off = L.find(e => e.type === "conge" || e.type === "pedago");
+    if (off) return '<div class="hg-l1s"><p class="hg-l1 off">' + esc(off.module) + '</p></div>';
+    if (!L.length) return '<div class="hg-l1s"><p class="hg-l1 vide">Pas de cours</p></div>';
+    return '<div class="hg-l1s">' + L.map(e => { const p = H.profs[e.prof], na = e.type === "cours" && !p;
+      return '<p class="hg-l1 t-' + e.type + (na ? ' na' : '') + (e.soir ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '><b>' + heure(e.de) + ' – ' + heure(e.a) + '</b> · ' + esc(e.module)
+        + (e.type === "cours" ? ' · <span class="nw' + (na ? ' hg-na' : '') + '">' + (p ? esc(p.nom) : 'Non assigné') + '</span>' + (e.local ? ' · <span class="nw">' + esc(e.local) + '</span>' : '') : '') + '</p>'; }).join("") + '</div>'; }
   function lignesMoi(d){
+    if (grs()) return lignesGrp(d);
     const L = mesDuJour(d), off = offDe(L);
     if (off) return '<div class="hg-l1s"><p class="hg-l1 off">' + esc(off[1].module) + '</p></div>';
     const T = L.filter(([, e]) => e.type === "cours" || e.type === "plage");
@@ -213,14 +224,17 @@
         + (e.type === "cours" ? esc(e.module) + ' · <span class="nw">' + esc(nomG(g)) + '</span>' + (e.local ? ' · <span class="nw">' + esc(e.local) + '</span>' : '') : esc(e.module)) + '</p>'; }).join("") + '</div>'; }
   function joursMoi(){
     const L0 = lundi(dt(ST.mj)), auj = iso(aujourdhui());
-    return [0, 1, 2, 3, 4].map(i => { const x = plus(L0, i), k = iso(x), M = mesDuJour(k), c = !offDe(M) && M.some(([, e]) => e.type === "cours");
+    return [0, 1, 2, 3, 4].map(i => { const x = plus(L0, i), k = iso(x), G = grs() && duJour(ST.groupe, k), M = G ? G.map(e => [ST.groupe, e]) : mesDuJour(k), c = !offDe(M) && M.some(([, e]) => e.type === "cours" || G && e.type === "autre");
       return '<button data-mjm="' + k + '" class="' + (k === ST.mj ? 'on' : '') + (k === auj ? ' auj' : '') + '" aria-label="' + JOURS[i] + ' ' + x.getDate() + (c ? ', cours' : ', pas de cours') + '"><span>' + JC[i] + '</span><b>' + x.getDate() + '</b><i' + (c ? ' class="oui"' : '') + '></i></button>'; }).join(""); }
+  const semL = () => { const d0 = lundi(dt(ST.mj)), d4 = plus(d0, 4); return d0.getDate() + " " + MC[d0.getMonth()] + " – " + d4.getDate() + " " + MC[d4.getMonth()]; };
   function moiM(){
+    if (grs()) return '<p class="hg-seml">' + semL() + '</p><div class="hg-pj" role="group" aria-label="Jours de la semaine">' + joursMoi() + '</div><div class="hg-mjour">' + lignesMoi(ST.mj) + '</div>'
+      + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
     return carteNow() + '<div class="hg-pj" role="group" aria-label="Jours de la semaine">' + joursMoi() + '</div><div class="hg-mjour">' + lignesMoi(ST.mj) + '</div>'
       + '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
   function majMoi(sens, semaine){
     const B = OV.querySelector(".hg-moi"); if (!B) return;
-    const P = B.querySelector(".hg-pj"); P.innerHTML = joursMoi();
+    const P = B.querySelector(".hg-pj"); P.innerHTML = joursMoi(); const sl = B.querySelector(".hg-seml"); if (sl) sl.textContent = semL();
     if (semaine && P.animate) P.animate([{ opacity:0, transform:"translateX(" + (30 * sens) + "px)" }, { opacity:1, transform:"none" }], { duration:280, easing:"cubic-bezier(.16,1,.3,1)" });
     glisser(B.querySelector(".hg-mjour"), lignesMoi(ST.mj), sens); }
   function bougerMoi(s){
@@ -242,7 +256,9 @@
 
   function dessiner(sens, semaineChange){
     const B = OV.querySelector(".hg-box"), M = B.classList.contains("hg-m"), G = Object.keys(H.groupes);
-    if (B.classList.contains("hg-moi")) { glisser(B.querySelector(".hg-mliste"), moiM(), sens); return; }
+    if (B.classList.contains("hg-moi")) { const D = B.querySelector(".hg-dep");
+      if (D) { const i = G.indexOf(ST.groupe); D.style.setProperty("--i", i); D.querySelectorAll("[data-grp]").forEach(b => b.classList.toggle("on", b.dataset.grp === ST.groupe)); }
+      glisser(B.querySelector(".hg-mliste"), moiM(), sens); return; }
     const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true);
     if (M && ST.vue === "semaine") ST.dec = Math.round((lundi(dt(ST.jour)) - ST.base) / (7 * 864e5));
     const [t1, t2] = titreNav();
@@ -263,6 +279,12 @@
     const M = mobile(), pied = '<p class="hg-pied">Mis à jour le ' + dt(H.maj).getDate() + ' ' + MOIS[dt(H.maj).getMonth()] + ' ' + dt(H.maj).getFullYear() + '. Source : ' + esc(H.source) + '.</p>';
     const nav = '<div class="hg-nav"><button class="hg-fl" data-dir="-1" aria-label="Précédent">‹</button><div class="hg-nt"><b></b><span></span></div><button class="hg-fl" data-dir="1" aria-label="Suivant">›</button></div>';
     const seg = '<div class="hg-seg"><button data-vue="semaine">' + (M ? 'Jour' : 'Semaine') + '</button><button data-vue="mois">Mois</button></div>';
+    if (M && grs()) {
+      const G = Object.keys(H.groupes);
+      OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire des groupes</h2></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
+        + '<div class="hg-dep" role="group" aria-label="Groupe" style="--n:' + G.length + ';--i:' + G.indexOf(ST.groupe) + '">' + G.map(k => '<button data-grp="' + k + '" class="' + (k === ST.groupe ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>'
+        + '</div><div class="hg-mliste"></div></div>';
+      gestes(); return; }
     if (M && ST.moi && ST.mode === "moi") {
       OV.innerHTML = '<div class="hg-box hg-m hg-moi"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Mon horaire</h2><p class="hg-sous">' + esc(H.profs[ST.moi].nom) + ' · ' + Object.values(H.groupes).map(g => esc(g.nom)).join(" et ") + '</p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + '</div><div class="hg-mliste"></div></div>';

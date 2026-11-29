@@ -2057,45 +2057,36 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     vrai(!(await p.locator("#hgOv").count()), tag + " : la fenêtre ne se ferme pas");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
   }
-  /* cellulaire : vraie vue mobile (bandeau des jours, cartes du jour, glisser, mois en points, fermer en tirant) */
+  /* cellulaire : Horaire des groupes simplifié (29 nov., Jeremy) : DEP 1 | DEP 3, 5 pastilles de jours, lignes simples; ni Jour/Mois, ni filtres, ni flèches */
   for (const [w, h, clair] of [[360, 740, false], [390, 844, true], [430, 932, false]]) {
-    const tag = w + " px " + (clair ? "clair" : "foncé"), p = await ouvrir(w, h, "prof", clair), cap = n => CAP ? p.screenshot({ path: CAP + "/mobile-" + w + "-" + n + ".png" }) : null;
-    const lj = () => p.locator("#hgOv .hg-mliste").innerText();
-    const glisse = async dx => { const r = await p.locator("#hgOv .hg-mliste").boundingBox(), x = r.x + r.width / 2, y = r.y + Math.min(160, r.height / 2);
-      await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x + dx * i / 8, y); await p.mouse.up(); await attendre(600); };
-    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-m .hg-jour", { timeout: 10000 }); await attendre(600);
+    const tag = w + " px " + (clair ? "clair" : "foncé"), p = await ouvrir(w, h, "prof", clair), cap = n => CAP ? p.screenshot({ path: CAP + "/v5-" + w + "-" + (clair ? "clair" : "fonce") + "-" + n + ".png" }) : null;
+    const lj = () => p.locator("#hgOv .hg-mjour").innerText();
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-grs .hg-mjour", { timeout: 10000 }); await attendre(600);
     let t = await lj();
-    vrai(/Lundi 30 novembre/.test(t) && /Aujourd'hui/.test(t) && /Santé sécurité/.test(t) && /Sylvain/.test(t) && /8 h 30 – 11 h 50/.test(t), tag + " : n'ouvre pas sur aujourd'hui : " + t.slice(0, 160));
-    const z = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-box"), r = B.getBoundingClientRect();
+    vrai(/8 h 30 – 11 h 50 · Santé sécurité · Sylvain · R-1024[\s\S]*13 h – 16 h 20 · Composantes électriques · Jérémy/.test(t) && !/254 992|307 435/.test(t), tag + " : lundi 30 nov. du DEP 1 : " + t);
+    const z = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-box"), r = B.getBoundingClientRect(), vu = s => [...B.querySelectorAll(s)].filter(e => e.getClientRects().length).length;
       const sc = [...B.querySelectorAll("*")].filter(e => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map(e => e.className);
-      const petits = [...B.querySelectorAll(".hg-mh button, .hg-strip button")].filter(x => x.getClientRects().length && x.getBoundingClientRect().height < 44).map(x => x.textContent.trim());
-      return { box: getComputedStyle(B).overflowY, sc, plein: r.height > innerHeight * .95 && r.width >= innerWidth - 1, petits, jours: document.querySelectorAll("#hgOv .hg-strip button").length, on: (document.querySelector("#hgOv .hg-strip button.on") || {}).dataset?.mj }; });
-    vrai(z.box === "hidden" && z.sc.every(c => /hg-mliste/.test(c)) && z.plein && !z.petits.length && z.jours === 5 && z.on === "2026-11-30", tag + " : plein écran, une seule zone qui défile, bandeau des 5 jours, cibles de 44 px " + JSON.stringify(z));
-    await cap("jour");
-    await p.click('#hgOv [data-mj="2026-12-02"]'); await attendre(600);
-    vrai(/Mercredi 2 décembre/.test(await lj()) && /Soudage[\s\S]*Jean-René/.test(await lj()) && /17 h – 21 h/.test(await lj()), tag + " : mercredi (cours du soir)");
-    await glisse(-160);
-    t = await lj(); vrai(/Jeudi 3 décembre/.test(t) && /Plage verte/.test(t) && /13 h – 14 h/.test(t), tag + " : glisser à gauche ne passe pas au jeudi : " + t.slice(0, 80));
-    await cap("jeudi");
+      const petits = [...B.querySelectorAll("button")].filter(x => x.getClientRects().length && x.getBoundingClientRect().height < 44).map(x => x.textContent.trim());
+      return { titre: B.querySelector("h2").textContent, sc, plein: r.height > innerHeight * .95, petits, jours: vu(".hg-pj button"), on: (B.querySelector(".hg-pj button.on") || {}).dataset?.mjm, dep: vu(".hg-dep [data-grp]"),
+        interdits: vu('[data-vue], [data-prof], .hg-ici, [data-dir], .hg-strip, .hg-flt, .hg-nav'), sem: (B.querySelector(".hg-seml") || {}).textContent }; });
+    vrai(z.titre === "Horaire des groupes" && z.sc.every(c => /hg-mliste/.test(c)) && z.plein && !z.petits.length && z.jours === 5 && z.on === "2026-11-30" && z.dep === 2 && !z.interdits && /30 nov\. – 4 déc\./.test(z.sem), tag + " : vue simplifiée " + JSON.stringify(z));
+    await cap("lundi");
+    await p.click('#hgOv [data-mjm="2026-12-02"]'); await attendre(600);
+    t = await lj(); vrai(/17 h – 21 h · Soudage · Jean-René$/.test(t.trim()), tag + " : mercredi : Soudage le soir en dernier : " + t);
+    await cap("mercredi");
+    const glisse = async dx => { const r = await p.locator("#hgOv .hg-mjour").boundingBox(), x = r.x + r.width / 2, y = r.y + 30;
+      await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x + dx * i / 8, y); await p.mouse.up(); await attendre(600); };
+    await glisse(-160); t = await lj();
+    vrai(/Mécanique tuyauterie · Michel/.test(t) && /14 h – 16 h · Plage verte/.test(t), tag + " : glisser à gauche → jeudi : " + t);
     await glisse(-160); await glisse(-160);
-    vrai(/Lundi 7 décembre/.test(await lj()) && await p.locator('#hgOv .hg-strip [data-mj="2026-12-07"].on').count() === 1 && /Semaine prochaine/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : glisser au bout de la semaine ne change pas de semaine");
-    await glisse(170);
-    vrai(/Vendredi 4 décembre/.test(await lj()), tag + " : glisser à droite ne revient pas au vendredi");
-    await p.click("#hgOv .hg-ici"); await attendre(600);
-    vrai(/Lundi 30 novembre/.test(await lj()), tag + " : « Aujourd'hui » ne revient pas au jour même");
-    await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
-    vrai(/Lundi 23 novembre/.test(await lj()) && await p.locator("#hgOv .hg-k.na").count() === 1 && /Non assigné/.test(await lj()), tag + " : « Non assigné » absent le 23 nov.");
-    for (let i = 0; i < 6; i++) { await p.click('#hgOv [data-dir="-1"]'); await attendre(350); }
-    vrai(/Lundi 12 octobre/.test(await lj()) && await p.locator("#hgOv .hg-koff").count() === 1 && await p.locator('#hgOv .hg-strip [data-mj="2026-10-12"].off').count() === 1, tag + " : congé du 12 oct. pas grisé");
-    await p.click("#hgOv .hg-ici"); await attendre(500); await p.click('#hgOv [data-vue="mois"]'); await attendre(600);
-    vrai(await p.locator("#hgOv .hg-mm .hg-md").count() >= 20 && await p.locator("#hgOv .hg-mm .hg-dot").count() > 5 && await p.locator("#hgOv .hg-strip").isHidden(), tag + " : vue Mois compacte (points)");
-    await cap("mois");
-    await p.click('#hgOv [data-jour="2026-12-02"]'); await attendre(600);
-    vrai(/Mercredi 2 décembre/.test(await lj()), tag + " : toucher un jour du mois n'ouvre pas ce jour");
-    await p.click("#hgOv .hg-ici"); await attendre(500); await p.click('#hgOv [data-prof="michel"]'); await attendre(400);
-    const f = await p.evaluate(() => ({ pale: [...document.querySelectorAll("#hgOv .hg-k.pale .hg-km")].map(x => x.textContent), vif: [...document.querySelectorAll("#hgOv .hg-k:not(.pale) .hg-km")].map(x => x.textContent) }));
-    vrai(f.pale.some(x => /Santé/.test(x)) && f.vif.some(x => /Radiant/.test(x)), tag + " : filtre Michel " + JSON.stringify(f));
-    await cap("michel");
+    vrai(await p.locator('#hgOv [data-mjm="2026-12-07"].on').count() === 1 && /7 déc\. – 11 déc\./.test(await p.locator("#hgOv .hg-seml").innerText()), tag + " : semaine suivante au bout");
+    for (let i = 0; i < 5; i++) await glisse(160);
+    vrai(await p.locator('#hgOv [data-mjm="2026-11-30"].on').count() === 1, tag + " : retour au lundi 30 nov.");
+    await p.click('#hgOv [data-mjm="2026-12-01"]'); for (let i = 0; i < 6; i++) await glisse(170);
+    vrai(await p.locator('#hgOv [data-mjm="2026-11-23"].on').count() === 1 && /Composantes électriques · Non assigné/.test(await lj()), tag + " : « Non assigné » le 23 nov. : " + await lj());
+    await p.click('#hgOv [data-grp="2508PLC1"]'); await attendre(600);
+    vrai(await p.locator('#hgOv .hg-dep [data-grp="2508PLC1"].on').count() === 1 && await p.evaluate(() => localStorage.hgGroupe === "2508PLC1"), tag + " : bascule DEP 3");
+    await cap("dep3");
     const r = await p.locator("#hgOv .hg-poi").boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + 2); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(r.x + r.width / 2, r.y + 2 + i * 30); await p.mouse.up(); await attendre(500);
     vrai(!(await p.locator("#hgOv").count()), tag + " : tirer la poignée vers le bas ne ferme pas");
@@ -2125,7 +2116,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     { const r = await p.locator("#hgOv .hg-mjour").boundingBox(), x = r.x + r.width / 2, y = r.y + 30; await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x - 20 * i, y); await p.mouse.up(); await attendre(600); }
     vrai(await p.locator('#hgOv [data-mjm="2026-12-03"].on').count() === 1, tag + " : glisser à gauche ne passe pas au jeudi");
     await p.click('#hgOv [data-mode="groupes"]'); await attendre(500);
-    vrai(await p.locator("#hgOv .hg-strip").count() === 1 && !(await p.locator("#hgOv .hg-moi").count()) && await p.evaluate(() => localStorage.hgMode === "groupes"), tag + " : bascule vers l'horaire des groupes");
+    vrai(await p.locator("#hgOv .hg-grs").count() === 1 && /Mécanique tuyauterie · Michel/.test(await p.locator("#hgOv .hg-mjour").innerText()) && await p.evaluate(() => localStorage.hgMode === "groupes"), tag + " : bascule vers l'horaire des groupes");
     await v3("groupes");
     await p.click('#hgOv [data-mode="moi"]'); await attendre(500);
     vrai(await p.locator("#hgOv .hg-moi").count() === 1 && await p.evaluate(() => localStorage.hgMode === "moi"), tag + " : retour à Mon horaire");
@@ -2481,7 +2472,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(/Prochain cours/i.test(t) && /Composantes électriques/.test(t) && /à 13 h/.test(t), "Centre de contrôle : Mon horaire (Prochain cours) : " + t);
     await p.screenshot({ path: CAP + "/cc-390-mon-horaire.png" });
     await p.click('#ccHor [data-mode="groupes"]'); await attendre(500);
-    vrai(/Santé sécurité/.test(await p.locator("#ccHor").innerText()) && !(await p.locator("#ccHor .hg-moi").count()), "Centre de contrôle : bascule vers l'horaire des groupes");
+    vrai(/Santé sécurité · Sylvain · R-1024/.test(await p.locator("#ccHor").innerText()) && await p.locator("#ccHor .hg-grs").count() === 1 && !(await p.locator("#ccHor [data-vue], #ccHor [data-prof]").count()), "Centre de contrôle : bascule vers l'horaire des groupes (simplifié)");
+    await p.click('#ccHor [data-mode="moi"]'); await attendre(500);
+    vrai(await p.locator("#ccHor .hg-now").count() === 1, "Centre de contrôle : retour à Mon horaire");
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
