@@ -2004,7 +2004,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       c(G1, "2026-12-02", "17:00", "21:00", { type: "cours", module: "Soudage", code: "307 485", prof: "jeanrene", soir: true }),
       c(G1, "2026-12-03", "13:00", "14:00", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }),
       c(G1, "2026-12-03", "14:00", "16:00", { type: "plage", module: "Plage verte" }),
-      c(G1, "2026-12-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }) ],
+      c(G1, "2026-12-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }),
+      ...["2026-12-23", "2026-12-24", "2026-12-25"].map(d => c(G1, d, "08:30", "16:00", { type: "conge", module: "Congé" })),
+      c(G1, "2026-12-30", "17:00", "21:00", { type: "cours", module: "Soudage", code: "307 485", prof: "jeanrene", soir: true }),
+      c(G1, "2027-01-07", "08:30", "11:50", { type: "cours", module: "Mécanique tuyauterie", code: "307 428", prof: "michel" }) ],
       "2508PLC1": [ c("", "2026-11-30", "08:30", "11:50", { type: "cours", module: "Radiant", code: "307 565", local: "R-1025", prof: "michel", note: "SYLVAIN remise temps" }),
         c("", "2026-12-01", "08:30", "11:50", { type: "cours", module: "Système périmétrique", code: "307 544", local: "R-1025", prof: "michel" }) ] } };   /* conflit voulu : Michel dans les deux groupes le 1er déc. AM */
   C.comptes["michel.beauchesne"] = Object.assign({}, C.comptes["essai.prof"], { nom: "Michel Beauchesne" });   /* compte d'essai (même clé) qui correspond au prof Michel */
@@ -2104,6 +2107,49 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     const r = await p.locator("#hgOv .hg-poi").boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + 2); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(r.x + r.width / 2, r.y + 2 + i * 30); await p.mouse.up(); await attendre(500);
     vrai(!(await p.locator("#hgOv").count()), tag + " : tirer la poignée vers le bas ne ferme pas");
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  /* 29 nov. (Jeremy) : vue Mois au cellulaire (Jours | Mois), groupes (2 groupes allumés) puis Mon horaire (Michel) */
+  for (const [w, h, clair] of [[390, 844, true], [390, 844, false], [360, 740, false]]) {
+    const tag = "Mois " + w + " px " + (clair ? "clair" : "foncé"), cap = n => CAP ? p.screenshot({ path: CAP + "/v8-" + w + "-" + (clair ? "clair" : "fonce") + "-" + n + ".png" }) : null;
+    const glisse = async dx => { const r = await p.locator("#hgOv .hg-mw").boundingBox(), x = r.x + r.width / 2, y = r.y + 60;
+      await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) await p.mouse.move(x + dx * i / 8, y); await p.mouse.up(); await attendre(700); };
+    const titre = () => p.locator("#hgOv .hg-mh2 .hg-seml").innerText();
+    const pts = d => p.locator('#hgOv .hg-mjr[data-d="' + d + '"], #hgOv .hg-mjr[data-mjour="' + d + '"]').locator(".hg-dt").count();
+    let p = await ouvrir(w, h, "prof", clair);
+    await p.evaluate(() => { localStorage.hgGroupes = JSON.stringify(["2608PLC1", "2508PLC1"]); });
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-grs .hg-band", { timeout: 10000 }); await attendre(500);
+    await p.click('#hgOv [data-jm="mois"]'); await attendre(600);
+    vrai(await p.locator("#hgOv .hg-mg").count() === 1 && await p.locator("#hgOv .hg-band").count() === 0 && /Novembre 2026/.test(await titre()) && await p.evaluate(() => localStorage.hgVueM === "mois"), tag + " : bascule Mois (groupes)");
+    vrai(await pts("2026-11-30") >= 3 && await p.locator('#hgOv .hg-mjr.auj[data-mjour="2026-11-30"]').count() === 1, tag + " : 30 nov. (3 cours, aujourd'hui) : " + await pts("2026-11-30"));
+    await cap("groupes-novembre");
+    await glisse(-170);
+    vrai(/Décembre 2026/.test(await titre()) && await pts("2026-12-01") >= 2 && await pts("2026-12-02") >= 1 && await p.locator('#hgOv .hg-mjr.fete[data-mjour="2026-12-24"] .hg-flk i').count() > 0 && await p.locator('#hgOv .hg-mjr.fete[data-mjour="2026-12-29"]').count() === 1 && /Joyeuses fêtes/.test(await p.locator("#hgOv .hg-fban").innerText()) && await pts("2026-12-30") === 1, tag + " : décembre, points du 1er déc., fêtes 24 et 29 déc. (animation), Soudage du 30 déc.");
+    await cap("groupes-decembre");
+    await glisse(-170); vrai(/Janvier 2027/.test(await titre()), tag + " : glisser → janvier");
+    await p.click('#hgOv [data-mdir="-1"]'); await attendre(700); vrai(/Décembre 2026/.test(await titre()), tag + " : flèche ‹ → décembre");
+    await p.click('#hgOv [data-mjour="2026-12-03"]'); await attendre(800);
+    vrai(await p.locator("#hgOv .hg-band").count() === 1 && await p.evaluate(() => { const b = document.querySelector("#hgOv .hg-band"), c = b.querySelector('.hg-dc[data-d="2026-12-03"]'); return mpHoraire.etat.mj === "2026-12-03" && Math.abs(c.getBoundingClientRect().left - b.getBoundingClientRect().left) < 30; }) && await p.evaluate(() => localStorage.hgVueM === "jours"), tag + " : toucher le 3 déc. → bande sur jeu 3 déc.");
+    for (const d of ["2026-12-24", "2026-12-29"]) { await p.evaluate(d => { const b = document.querySelector("#hgOv .hg-band"); b.scrollLeft = b.querySelector('.hg-dc[data-d="' + d + '"]').offsetLeft; }, d); await attendre(450);
+      vrai(/Joyeuses fêtes/.test(await p.locator('#hgOv .hg-dc[data-d="' + d + '"]').innerText()) && await p.locator('#hgOv .hg-dc[data-d="' + d + '"] .hg-flk i').count() > 0, tag + " : Joyeuses fêtes le " + d + " (Jours)"); }
+    vrai(/Joyeuses fêtes[\s\S]*Soudage/.test(await p.locator('#hgOv .hg-dc[data-d="2026-12-30"]').innerText()), tag + " : Soudage du 30 déc. toujours visible");
+    await cap("groupes-fetes");
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+    /* Mon horaire (Michel) */
+    p = await ouvrir(w, h, "michel", clair, "jour=2026-11-30&heure=09:15");
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-moi .hg-now", { timeout: 10000 }); await attendre(500);
+    await p.click('#hgOv [data-jm="mois"]'); await attendre(600);
+    vrai(await p.locator("#hgOv .hg-un").count() === 1 && await p.locator("#hgOv .hg-mg").count() === 1 && await pts("2026-11-30") === 1, tag + " : Mon horaire en Mois, carte gardée, 30 nov. = 1 cours");
+    await cap("moi-novembre");
+    await glisse(-170);
+    vrai(/Décembre 2026/.test(await titre()) && await pts("2026-12-01") === 2 && await pts("2026-12-02") === 0 && await p.locator('#hgOv .hg-mjr.fete').count() >= 7, tag + " : Mon horaire décembre (1er déc. 2 cours, mercredi aucun, fêtes)");
+    await cap("moi-decembre");
+    await p.goto(BASE + "index.html?jour=2026-12-24&heure=10:00"); await p.waitForFunction(() => window.ACCES && ACCES.estPret && ACCES.session, null, { timeout: 15000 }); await attendre(500);
+    await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-now", { timeout: 10000 }); await attendre(500);
+    { const t = await p.locator("#hgOv .hg-now").innerText(); vrai(/Joyeuses fêtes/i.test(t) && /Mécanique tuyauterie/.test(t) && /7 janv/.test(t), tag + " : carte du 24 déc. : " + t); }
+    await cap("moi-fetes");
+    await p.click('#hgOv [data-mjour="2026-12-03"]'); await attendre(800);
+    vrai(/Mécanique tuyauterie/.test(await p.locator('#hgOv .hg-dc[data-d="2026-12-03"]').innerText()) && await p.evaluate(() => mpHoraire.etat.mj === "2026-12-03"), tag + " : Mon horaire, toucher le 3 déc. → bande");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
   }
   /* 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») : « Mon horaire » au cellulaire,
@@ -2427,7 +2473,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   const iv3 = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, iv3), z = zlib.gzipSync(Buffer.from(JSON.stringify(H)));
   const P = { v: 1, maj: H.maj, cles: { "essai.prof": "E" + B(Buffer.concat([ep, iv2, c2])), "jeremy.raymond": "E" + B(Buffer.concat([ep, iv2, c2])) }, d: B(Buffer.concat([iv3, ci.update(z), ci.final(), ci.getAuthTag()])) };
   C.comptes["jeremy.raymond"] = Object.assign({}, C.comptes["essai.prof"], { nom: "Jeremy Raymond" });   /* compte d'essai (même clé) qui correspond au prof Jérémy (« Mon horaire ») */
-  const D = { el: { a: { p: "Alexis Tremblay", c: "41000", k: "K7Q9X2", g: "2608PLC1" }, b: { p: "Noé Gagnon", c: "41037", k: "ABCD12", g: "2608PLC1" } } };
+  const D = { el: { a: { p: "Alexis Tremblay", c: "41000", k: "K7Q9X2", g: "2608PLC1", eq: 1 }, b: { p: "Noé Gagnon", c: "41037", k: "ABCD12", g: "2608PLC1", eq: 2 }, c: { p: "Kaleb Ouellet", c: "41052", g: "2602PLC2", eq: 3 } } };
   const CAP = "/tmp/cc-agent"; require("fs").mkdirSync(CAP, { recursive: true });
   const ouvrir = async (w, h, fonce, avecEnv, id = "essai.prof", q = "jour=2026-11-30") => {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500, colorScheme: fonce ? "dark" : "light" }, "");
@@ -2464,26 +2510,36 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(/Santé sécu/.test(hz.t) && /Sylvain/.test(hz.t) && hz.m === (w < 500) && !hz.x && hz.fixe === "static", tag + " : horaire intégré " + JSON.stringify(hz).slice(0, 300));
     vrai(!hz.defile, tag + " : une zone défile dans l'horaire (la page doit défiler)");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-horaire.png` });
-    /* Signaler par la liste du dossier */
+    /* Signaler (29 nov., v2 : recherche par prénom seulement) */
     await p.click('#ccBar [data-cc="sig"]'); await p.waitForSelector("#ccNoms .cc-nom", { timeout: 10000 }); await attendre(500);
     vrai(await pastille(p) === "sig", tag + " : pastille pas sous Signaler");
-    vrai(await p.locator("#ccSig [data-r]").count() === 9 && await p.isDisabled("#ccGo"), tag + " : 9 manquements ou bouton actif sans choix");
+    const v0 = await p.evaluate(() => ({ n: [...document.querySelectorAll("#ccNoms .cc-nom")].filter(b => b.offsetParent).length, champs: [...document.querySelectorAll("#ccSig input")].filter(i => i.offsetParent).map(i => i.id), txt: document.querySelector("#ccSig").innerText }));
+    vrai(v0.n === 3 && v0.champs.join() === "ccCh" && !/41000|41052|carte|code/i.test(v0.txt) && /2602PLC2/.test(v0.txt) && /Équipe 3/.test(v0.txt), tag + " : liste complète sans rien taper, un seul champ, aucun code " + JSON.stringify(v0).slice(0, 300));
+    if (fonce === false) await p.screenshot({ path: `${CAP}/sig-v2-${w}-liste.png` });
+    await p.fill("#ccCh", "kal"); await attendre(200);
+    const vis = await p.evaluate(() => [...document.querySelectorAll("#ccNoms .cc-nom")].filter(b => b.offsetParent).map(b => b.querySelector("b").textContent));
+    vrai(vis.join() === "Kaleb", tag + " : « kal » ne donne pas Kaleb seul : " + vis);
+    await p.click('#ccNoms .cc-nom[data-c="41052"]'); await attendre(300);
+    vrai(await p.locator("#ccSig [data-r]").count() === 9 && await p.isDisabled("#ccGo") && /Kaleb/.test(await p.textContent("#ccEl")) && !/41052/.test(await p.textContent("#ccEl")), tag + " : carte de l'élève, 9 manquements ou bouton actif sans choix");
     vrai(!(await p.locator("#ccSig button", { hasText: /^Rappel$/ }).count()), tag + " : bouton « Rappel » sans archive encore là");
-    await p.click('#ccNoms .cc-nom[data-c="41000"]'); await p.click('#ccSig [data-r="1"]'); await attendre(300);
-    if (w === 390 && !fonce) await p.screenshot({ path: `${CAP}/cc-390-clair-signaler.png`, fullPage: true });
+    await p.click('#ccSig [data-r="1"]'); await attendre(300);
+    if (w === 390) { const r = await p.evaluate(() => ({ go: document.getElementById("ccGo").getBoundingClientRect().bottom, barre: document.getElementById("ccBar").getBoundingClientRect().top, y: scrollY }));
+      vrai(r.go <= r.barre && r.y === 0, tag + " : le flux ne tient pas sans défilement à 390×844 " + JSON.stringify(r)); }
+    if (fonce === false) await p.screenshot({ path: `${CAP}/sig-v2-${w}-choisi.png` });
     await p.click("#ccGo"); await attendre(800);
     const t1 = await p.evaluate(() => [...document.querySelectorAll(".toast")].map(x => x.textContent).join(" "));
-    vrai(p.sst.length === 1 && p.sst[0].p_code === "41000" && p.sst[0].p_regle === 1 && p.sst[0].p_groupe === "2608PLC1" && !("p_dossier" in p.sst[0]), tag + " : appel sst_signaler " + JSON.stringify(p.sst));
+    vrai(p.sst.length === 1 && p.sst[0].p_code === "41052" && p.sst[0].p_regle === 1 && p.sst[0].p_groupe === "2602PLC2" && !("p_dossier" in p.sst[0]), tag + " : appel sst_signaler " + JSON.stringify(p.sst));
     vrai(/Ajouté au dossier\. L'élève n'a pas activé les notifications\./.test(t1), tag + " : message sans notifications « " + t1 + " »");
-    /* Signaler par la carte (lecteur de codes-barres), « Autre » exige une note */
-    await p.fill("#ccCode", "MP-41037-ABCD12"); await attendre(300);
-    vrai(/Noé/.test(await p.textContent("#ccEl")), tag + " : carte scannée pas reconnue");
+    await attendre(300);
+    vrai(await p.evaluate(() => { const b = document.querySelector("#ccNoms .cc-nom"); return b && b.dataset.c === "41052" && /Dernier/.test(b.previousElementSibling.textContent); }), tag + " : le dernier élève signalé n'est pas en haut");
+    /* « Autre » exige une note */
+    await p.fill("#ccCh", "no"); await attendre(200); await p.click('#ccNoms .cc-nom[data-c="41037"]'); await attendre(200);
     await p.click('#ccSig [data-r="9"]'); await attendre(200);
     vrai(await p.isDisabled("#ccGo") && /aucun détail de santé ni aucun nom/i.test(await p.textContent("#ccSig .cc-note")), tag + " : « Autre » sans note accepté ou avertissement absent");
     await p.fill("#ccNote", "Meuleuse sans protecteur"); await p.click("#ccGo"); await attendre(800);
     const t2 = await p.evaluate(() => [...document.querySelectorAll(".toast")].map(x => x.textContent).join(" "));
     vrai(p.sst.length === 2 && p.sst[1].p_code === "41037" && p.sst[1].p_regle === 9 && p.sst[1].p_note === "Meuleuse sans protecteur" && /Rappel envoyé/.test(t2), tag + " : 2e signalement " + JSON.stringify(p.sst[1]) + " " + t2);
-    vrai(!p.corps.some(x => /Alexis|Tremblay|No[ée]\b|Gagnon/.test(x)), tag + " : un prénom est envoyé au serveur : " + p.corps.filter(x => /Alexis|Tremblay|No[ée]|Gagnon/.test(x)).join(" | ").slice(0, 200));
+    vrai(!p.corps.some(x => /Alexis|Tremblay|No[ée]\b|Gagnon|Kaleb|Ouellet/.test(x)), tag + " : un prénom est envoyé au serveur : " + p.corps.filter(x => /Alexis|Tremblay|No[ée]|Gagnon/.test(x)).join(" | ").slice(0, 200));
     await p.click('#ccBar [data-cc="cmd"]'); await attendre(500);
     vrai(await pastille(p) === "cmd" && await p.isVisible("#app") && /Commandes à approuver/.test(await p.textContent("#app")), tag + " : retour à Commandes");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | "));

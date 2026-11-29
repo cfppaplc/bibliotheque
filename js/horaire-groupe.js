@@ -49,6 +49,12 @@
     L.forEach(([g, e], i) => L.forEach(([g2, e2], j) => { if (i < j && g !== g2 && e.type === "cours" && e2.type === "cours" && e.prof && e.prof === e2.prof && e.de < e2.a && e2.de < e.a) { c.add(e); c.add(e2); } }));
     return c; }
   const CONF = '<p class="hg-cf">Même prof à deux endroits</p>';
+  /* 29 nov. (Jeremy : « du 23 déc. au 6 janvier, mets "Joyeuses fêtes" avec une petite animation ») : dates à changer ici au besoin (MM-JJ).
+     Les cours réels de la période (ex. Soudage du soir) restent affichés; la case fêtes remplace seulement AM / PM sans cours. */
+  const FETES = { de:"12-23", a:"01-06" };
+  const estFete = d => { const md = String(d).slice(5); return FETES.de <= FETES.a ? md >= FETES.de && md <= FETES.a : md >= FETES.de || md <= FETES.a; };
+  const FLK = '<span class="hg-flk" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+  const feteJour = (d, L) => estFete(d) && !L.some(e => (e.type === "cours" || e.type === "autre") && plageDe(e) !== "soir");
 
   /* ---------- une case ---------- */
   function cas(e, g, opt){
@@ -81,9 +87,12 @@
     jours.forEach((d, i) => {
       const x = dt(d), LL = entreesJour(d, GA), cf = conflits(LL), L1 = LL.map(y => y[1]), GO = new Map(LL.map(([gg, e]) => [e, gg])), off = offJour(LL), jr = off ? off[1] : L1.find(e => plageDe(e) === "jour" && e.type === "autre");
       h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>';
-      if (jr && (jr.type === "conge" || jr.type === "pedago")) {
+      const fete = feteJour(d, L1);
+      if (fete) h += '<div class="hg-cel hg-fete' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:2"><b>Joyeuses fêtes</b>' + FLK + '</div>';
+      if (!fete && jr && (jr.type === "conge" || jr.type === "pedago")) {
         h += '<div class="hg-cel hg-off' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:' + R.length + '"><span class="hg-rm">Journée</span><b>' + esc(jr.module) + '</b>' + (ST.ens && jr.note ? '<span class="hg-n">' + esc(jr.note) + '</span>' : '') + '</div>'; return; }
       R.forEach((r, k) => {
+        if (fete && r !== "soir") return;
         if (jr && r === "pm") return;   /* journée « autre » (Mathématiques) : une seule case sur AM et PM */
         const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
@@ -109,8 +118,8 @@
         let corps;
         if (M) corps = off ? '<span class="hg-mo">' + esc(jr.module.slice(0, 5)) + '.</span>'
           : '<span class="hg-dots">' + L1.filter(e => e.type !== "libre").map(e => '<i' + attr(e).replace("X", "hg-dot" + (e.soir ? " soir" : "")) + '></i>').join("") + '</span>';
-        else corps = off ? '<span class="hg-mo">' + esc(jr.module) + '</span>' : bande("am") + bande("pm");
-        h += '<button class="hg-md' + (hors ? ' hors' : '') + (k === auj ? ' auj' : '') + (M && k === ST.jour ? ' on' : '') + (off ? ' off' : '') + '" data-jour="' + k + '"><span class="hg-mn">' + x.getDate() + (!M && L1.some(e => plageDe(e) === "soir") ? '<i class="hg-pt" title="Cours du soir"></i>' : '') + '</span>' + corps + '</button>'; }
+        else corps = feteJour(k, L1) ? '<span class="hg-mo hg-mfete">Joyeuses fêtes</span>' + FLK : off ? '<span class="hg-mo">' + esc(jr.module) + '</span>' : bande("am") + bande("pm");
+        h += '<button class="hg-md' + (hors ? ' hors' : '') + (k === auj ? ' auj' : '') + (M && k === ST.jour ? ' on' : '') + (!M && feteJour(k, L1) ? ' fete' : off ? ' off' : '') + '" data-jour="' + k + '"><span class="hg-mn">' + x.getDate() + (!M && L1.some(e => plageDe(e) === "soir") ? '<i class="hg-pt" title="Cours du soir"></i>' : '') + '</span>' + corps + '</button>'; }
       d = plus(d, 7); }
     return h + '</div><p class="hg-leg">' + (M ? 'Un point par période, à la couleur de l\'enseignant (contour = cours du soir). Touche un jour pour l\'ouvrir.' : '<i class="hg-pt"></i> Cours du soir · Touche un jour pour voir sa semaine.') + '</p>'; }
   const court = t => { const m = String(t).split(/\s+/); return m[0].length > 11 ? m[0].slice(0, 10) + "." : m[0]; };
@@ -192,7 +201,8 @@
     let msg = "", et = "next", it = null, quand = "", t2 = "Prochain cours";
     if (enCours && !off) { et = "now"; it = enCours; quand = "jusqu'à " + heure(enCours[1].a); t2 = "Maintenant"; }
     else {
-      if (off) { msg = off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique aujourd'hui"; et = "off"; }
+      if (estFete(d)) { msg = "Joyeuses fêtes"; et = "off e-fete"; }
+      else if (off) { msg = off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique aujourd'hui"; et = "off"; }
       else if (we || !cours.length) { msg = "Pas de cours aujourd'hui"; et = "off"; }
       else if (plage) msg = "Plage verte jusqu'à " + heure(plage[1].a);
       else if (!cours.some(([, e]) => e.de > h)) { msg = "Tes cours sont terminés aujourd'hui"; et = "off"; }
@@ -262,8 +272,9 @@
     : Object.values(H.horaire).some(L => L.some(e => e.prof === ST.moi && plageDe(e) === "soir"))) ? ["am", "pm", "soir"] : ["am", "pm"];
   function colonne(d, R){
     const L1 = srcJour(d), off = offJour(L1), jr = off || L1.find(([, e]) => plageDe(e) === "jour" && e.type === "autre"), cf = conflits(L1), multi = grs() && ST.groupes.length > 1 || !grs() && L1.filter(([, e]) => e.type === "cours").length > 1 && cf.size > 0;
-    if (jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr[1].module) + '</span></div>';
-    return R.map(r => { if (jr && r === "pm") return "";
+    const fete = feteJour(d, L1.map(y => y[1]));
+    if (!fete && jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr[1].module) + '</span></div>';
+    return (fete ? '<div class="hg-dz hg-dfete"><b>Joyeuses fêtes</b>' + FLK + '</div>' : '') + R.filter(r => !fete || r === "soir").map(r => { if (jr && !fete && r === "pm") return "";
       const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
       return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
@@ -309,7 +320,35 @@
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
       + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
   function fermerBulle(){ const b = OV && OV.querySelector(".hg-bulle"); if (b && !b.hidden) { b.classList.remove("vu"); b.hidden = true; } }
+  /* 29 nov. (Jeremy) : vue Mois au cellulaire (Mon horaire et groupes) : calendrier lun–ven, points AM / PM (couleur du prof; contour = soir),
+     congé / pédago hachuré, glisser = mois voisin, toucher un jour = retour à la bande sur ce jour. ST.mv (localStorage hgVueM), ST.mmois = 1er du mois. */
+  const MOISM = m => MOIS[m.getMonth()].replace(/^./, c => c.toUpperCase()) + " " + m.getFullYear();
+  function grilleMois(){
+    const m0 = ST.mmois, fin = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12), auj = jourInit();
+    let d = lundi(m0), h = '<div class="hg-mg">' + JC.map(j => '<i class="hg-mgj">' + j + '</i>').join("");
+    while (d <= fin) { for (let i = 0; i < 5; i++) { const x = plus(d, i), k = iso(x), L = srcJour(k), off = offJour(L);
+        const pts = off ? "" : L.filter(([, e]) => e.type !== "libre" && e.type !== "conge" && e.type !== "pedago").slice(0, 4).map(([, e]) => { const p = H.profs[e.prof];
+          return '<i class="hg-dt t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (plageDe(e) === "soir" ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '></i>'; }).join("");
+        const fe = estFete(k), pts2 = fe ? L.filter(([, e]) => e.type === "cours").map(([, e]) => { const p = H.profs[e.prof]; return '<i class="hg-dt' + (plageDe(e) === "soir" ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '></i>'; }).join("") : pts;
+        h += '<button class="hg-mjr' + (x.getMonth() !== m0.getMonth() ? ' hors' : '') + (k === auj ? ' auj' : '') + (fe ? ' fete' : off ? ' off' : '') + '" data-mjour="' + k + '" aria-label="' + JOURS[i] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + (fe ? ', Joyeuses fêtes' : off ? ', ' + esc(off[1].module) : '') + '"><b>' + x.getDate() + '</b><span class="hg-dts">' + pts2 + '</span>' + (fe ? FLK : '') + '</button>'; }
+      d = plus(d, 7); }
+    return h + '</div>'; }
+  function banFetes(){ const m0 = ST.mmois, fin = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12);
+    for (let x = new Date(m0); x <= fin; x = plus(x, 1)) if (estFete(iso(x))) return '<p class="hg-fban">Joyeuses fêtes' + FLK + '</p>';
+    return ''; }
+  function moisM(){
+    return '<div class="hg-semh hg-mh2"><button class="hg-mfl" data-mdir="-1" aria-label="Mois précédent">‹</button><p class="hg-seml"><b>' + MOISM(ST.mmois) + '</b></p><button class="hg-mfl" data-mdir="1" aria-label="Mois suivant">›</button></div>'
+      + '<div class="hg-fbz">' + banFetes() + '</div><div class="hg-mw">' + grilleMois() + '</div><p class="hg-mleg">Point = cours (couleur de l\'enseignant) · contour = soir · touche un jour pour l\'ouvrir</p>'; }
+  function moisBouger(s){
+    ST.mmois = new Date(ST.mmois.getFullYear(), ST.mmois.getMonth() + s, 1, 12);
+    const B = OV.querySelector(".hg-moi"); if (!B) return;
+    B.querySelector(".hg-mh2 .hg-seml b").textContent = MOISM(ST.mmois); const fz = B.querySelector(".hg-fbz"); if (fz) fz.innerHTML = banFetes();
+    const W = B.querySelector(".hg-mw"), v = W.firstElementChild, de = v && v.style.transform || "none";
+    const poser = () => { W.innerHTML = grilleMois(); const n = W.firstElementChild; if (n.animate) n.animate([{ transform:"translateX(" + (s * 100) + "%)", opacity:.3 }, { transform:"none", opacity:1 }], { duration:420, easing:"cubic-bezier(.34,1.3,.64,1)" }); };
+    if (v && v.animate) { const a = v.animate([{ transform:de }, { transform:"translateX(" + (-s * 100) + "%)", opacity:.3 }], { duration:160, easing:"ease-in", fill:"forwards" }); a.onfinish = poser; } else poser(); }
   function moiM(){
+    if (ST.mv === "mois") return (grs() ? '' : carteNow()) + moisM()
+      + (grs() ? (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '') : '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>');
     if (grs()) return '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
@@ -341,7 +380,10 @@
     const B = OV.querySelector(".hg-box"), M = B.classList.contains("hg-m"), G = Object.keys(H.groupes);
     if (B.classList.contains("hg-moi")) { const D = B.querySelector(".hg-dep");
       if (D) D.querySelectorAll("[data-grp]").forEach(b => { const on = ST.groupes.includes(b.dataset.grp); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
-      B.querySelector(".hg-mliste").innerHTML = moiM(); poserBande(B); return; }
+      const J = B.querySelector(".hg-jm"); if (J) { J.style.setProperty("--i", ST.mv === "mois" ? 1 : 0); J.querySelectorAll("[data-jm]").forEach(b => b.classList.toggle("on", b.dataset.jm === (ST.mv === "mois" ? "mois" : "jours"))); }
+      B.querySelector(".hg-mliste").innerHTML = moiM(); if (ST.mv !== "mois") poserBande(B);
+      if (sens && B.querySelector(".hg-mliste").animate) { const x = B.querySelector(ST.mv === "mois" ? ".hg-mw" : ".hg-bd"); if (x) x.animate([{ opacity:0, transform:"translateY(10px) scale(.98)" }, { opacity:1, transform:"none" }], { duration:320, easing:"cubic-bezier(.16,1,.3,1)" }); }
+      return; }
     const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true);
     if (M && ST.vue === "semaine") ST.dec = Math.round((lundi(dt(ST.jour)) - ST.base) / (7 * 864e5));
     const [t1, t2] = titreNav();
@@ -358,6 +400,7 @@
       return; }
     glisser(B.querySelector(".hg-zone"), ST.vue === "mois" ? mois() : semaine(), sens); }
 
+  const JM = () => '<div class="hg-jm" role="group" aria-label="Affichage" style="--i:' + (ST.mv === "mois" ? 1 : 0) + '"><button data-jm="jours" class="' + (ST.mv !== "mois" ? 'on' : '') + '">Jours</button><button data-jm="mois" class="' + (ST.mv === "mois" ? 'on' : '') + '">Mois</button></div>';
   function construire(){
     const M = mobile(), pied = '<p class="hg-pied">Mis à jour le ' + dt(H.maj).getDate() + ' ' + MOIS[dt(H.maj).getMonth()] + ' ' + dt(H.maj).getFullYear() + '. Source : ' + esc(H.source) + '.</p>';
     const nav = '<div class="hg-nav"><button class="hg-fl" data-dir="-1" aria-label="Précédent">‹</button><div class="hg-nt"><b></b><span></span></div><button class="hg-fl" data-dir="1" aria-label="Suivant">›</button></div>';
@@ -366,11 +409,11 @@
       const G = Object.keys(H.groupes);
       OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire des groupes</h2></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>'
-        + '</div><div class="hg-mliste"></div></div>';
+        + JM() + '</div><div class="hg-mliste"></div></div>';
       gestes(); return; }
     if (M && ST.moi && ST.mode === "moi") {
       OV.innerHTML = '<div class="hg-box hg-m hg-moi"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Mon horaire</h2><p class="hg-sous">' + esc(H.profs[ST.moi].nom) + ' · ' + Object.values(H.groupes).map(g => esc(g.nom)).join(" et ") + '</p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
-        + '</div><div class="hg-mliste"></div></div>';
+        + JM() + '</div><div class="hg-mliste"></div></div>';
       gestes(); return; }
     OV.innerHTML = M
       ? '<div class="hg-box hg-m"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
@@ -387,13 +430,14 @@
 
   function gestes(){   /* cellulaire : glisser la liste (jour) et tirer la poignée vers le bas (fermer) */
     const B = OV.querySelector(".hg-box"), Z = B.querySelector(".hg-mliste"), T = B.querySelector(".hg-tire");
-    let g = null; const gr = () => B.classList.contains("hg-moi"), cible = () => gr() ? (B.querySelector(".hg-gw") || Z).firstElementChild : B.classList.contains("hg-moi") ? (B.querySelector(".hg-mjour") || Z).firstElementChild : Z.firstElementChild;
-    Z.addEventListener("pointerdown", e => { const moi = B.classList.contains("hg-moi"); if (gr() || (!moi && ST.vue !== "semaine") || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
+    let g = null; const gr = () => B.classList.contains("hg-moi"), cible = () => gr() ? (ST.mv === "mois" ? (B.querySelector(".hg-mw") || Z).firstElementChild : null) : B.classList.contains("hg-moi") ? (B.querySelector(".hg-mjour") || Z).firstElementChild : Z.firstElementChild;
+    Z.addEventListener("pointerdown", e => { const moi = B.classList.contains("hg-moi"); if ((gr() && ST.mv !== "mois") || (!moi && ST.vue !== "semaine") || e.pointerType === "mouse" && e.button) return; g = { x:e.clientX, y:e.clientY, h:false }; });
     Z.addEventListener("pointermove", e => { if (!g) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
       if (!g.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) > 12) g.h = true; else return; }
       const c = cible(); if (c) { if (gr()) c.style.transform = "translateX(" + dx + "px)"; else { c.style.transform = "translateX(" + dx * .5 + "px)"; c.style.opacity = String(1 - Math.min(.5, Math.abs(dx) / 400)); } } });
     const fin = e => { if (!g) return; const dx = e.clientX - g.x, h = g.h; g = null; const c = cible(); if (!h || !c) return;
       ST.glisse = Date.now();
+      if (Math.abs(dx) > 60 && gr()) { moisBouger(dx < 0 ? 1 : -1); return; }
       if (Math.abs(dx) > 60) { c.style.transform = ""; c.style.opacity = ""; (B.classList.contains("hg-moi") ? bougerMoi : bougerJour)(dx < 0 ? 1 : -1); }
       else if (c.animate) { const t0 = c.style.transform; c.style.transform = ""; c.style.opacity = ""; c.animate([{ transform:t0 }, { transform:"none" }], { duration:gr() ? 420 : 220, easing:gr() ? "cubic-bezier(.34,1.56,.64,1)" : "cubic-bezier(.16,1,.3,1)" }); } };
     Z.addEventListener("pointerup", fin); Z.addEventListener("pointercancel", () => { g = null; const c = cible(); if (c) { c.style.transform = ""; c.style.opacity = ""; } });
@@ -414,7 +458,7 @@
     ST = { groupe:g, ens:true, prof:H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
     try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
     ST.groupe = ST.groupes[0];
-    ST.moi = profDuCompte(); ST.mode = lire("hgMode") === "groupes" ? "groupes" : "moi"; ST.mj = ST.jour;
+    ST.moi = profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = lire("hgMode") === "groupes" ? "groupes" : "moi"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", "Horaire du groupe");
     if (o.dans) { OV.className = "hg-dans"; o.dans.appendChild(OV); }
@@ -431,6 +475,9 @@
         requestAnimationFrame(() => bu.classList.add("vu")); if (bu.scrollIntoView) bu.scrollIntoView({ block:"nearest", behavior:"smooth" }); return; }
       if (bu && !bu.hidden) { if (t.closest(".hg-bulle") && !t.closest(".hg-bx")) return;
         fermerBulle(); OV.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!t.closest("[data-grp],[data-mode],.hg-x")) return; }
+      const jm = t.closest("[data-jm]"); if (jm) { const v = jm.dataset.jm; if ((ST.mv === "mois") !== (v === "mois")) { ST.mv = v; ecrire("hgVueM", v); if (v === "mois") ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12); dessiner(1); } return; }
+      const mdr = t.closest("[data-mdir]"); if (mdr) { moisBouger(+mdr.dataset.mdir); return; }
+      const mjr = t.closest("[data-mjour]"); if (mjr) { if (Date.now() - (ST.glisse || 0) < 350) return; ST.mj = mjr.dataset.mjour; ST.mv = "jours"; ecrire("hgVueM", "jours"); dessiner(1); return; }
       if (t.closest(".hg-auj")) { const B2 = OV.querySelector(".hg-moi"); if (B2) allerA(B2, jourInit(), true); return; }
       const md = t.closest("[data-mode]"); if (md) { ST.mode = md.dataset.mode; ecrire("hgMode", ST.mode); construire(); OV.classList.add("vu"); dessiner(); return; }
       const mm = t.closest("[data-mjm]"); if (mm) { if (mm.dataset.mjm !== ST.mj) { const s = mm.dataset.mjm > ST.mj ? 1 : -1; ST.mj = mm.dataset.mjm; majMoi(s); } return; }
@@ -450,7 +497,7 @@
       if (e.key === "Escape") { if (!dans()) fermer(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const s = e.key === "ArrowRight" ? 1 : -1; if (mobile() && ST.vue === "semaine") bougerJour(s); else { const b = OV.querySelector('[data-dir="' + s + '"]'); b && b.click(); } } };
     OV._r = () => { if (!OV) return; const M = OV.querySelector(".hg-box").classList.contains("hg-m"); if (M !== mobile()) { construire(); OV.classList.add("vu"); dessiner(); } };
     document.addEventListener("keydown", OV._k); addEventListener("resize", OV._r);
-    OV._v = () => rafraichir(); document.addEventListener("visibilitychange", OV._v); OV._t = setInterval(rafraichir, 60000);
+    OV._v = () => { document.documentElement.classList.toggle("hg-cache", document.hidden); rafraichir(); }; document.addEventListener("visibilitychange", OV._v); OV._t = setInterval(rafraichir, 60000);
     if (!o.dans) setTimeout(() => { const x = OV && OV.querySelector(".hg-x"); x && x.focus({ preventScroll:true }); }, 50);
     return true; }
 

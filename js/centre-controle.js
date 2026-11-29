@@ -7,7 +7,7 @@
      2) Horaire : js/horaire-groupe.js intégré dans la page (mpHoraire.ouvrir({ dans })), seulement si le compte connecté sur cet appareil
         a une enveloppe dans horaires/groupes.chiffre.json (même règle que le menu du compte). La clé du compte vient de la session
         Métier+ de cet appareil (IndexedDB « acces », même origine; rien n'est envoyé);
-     3) Signaler : élève (carte scannée ou tapée, ou prénom du dossier de l'enseignant, déchiffré sur l'appareil) + manquement → sst_signaler
+     3) Signaler : élève cherché par son prénom (dossier de l'enseignant, déchiffré sur l'appareil) + manquement → sst_signaler
         (outils/sst.sql) : ajouté au dossier ET rappel à l'élève (notification « Rappel santé-sécurité »). Aucun prénom envoyé au serveur.
    Utilise les variables globales de magasin.html : ENS, JETON, rpc, esc, norm, toast, bravo, lireCarte, prenomsDossier, CLES_DOSSIER, COMPTES. */
 (function(){
@@ -92,52 +92,64 @@
     const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); })
       .catch(() => { HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=10"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=9"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=12"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=11"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
 
-  /* ---------- onglet Signaler ---------- */
-  const SIG = { el:null, regle:0, note:"" };   /* el = { code, groupe, prenom } (le prénom reste sur cet appareil) */
+  /* ---------- onglet Signaler ----------
+     29 nov. (Jeremy : « améliore l'onglet Signaler, on cherche juste par nom ») : un seul champ « Cherche un élève » qui filtre en direct
+     les élèves de ses groupes (gros boutons, triés par groupe, le dernier élève signalé en haut). Plus de carte ni de code à taper :
+     le code reste interne (envoyé au serveur sans prénom). Élève choisi → sa carte compacte + manquements + note + « Signaler ». */
+  const SIG = { el:null, regle:0 };   /* el = { code, groupe, prenom } (le prénom reste sur cet appareil) */
   let NOMS = {}, SIG_FAIT = false;
+  const DERN = "ccDernierSig";   /* code du dernier élève signalé (cet appareil seulement) */
+  /* groupe et équipe de chaque élève, tirés du dossier de l'enseignant sur cet appareil (registre de la Gestion d'atelier) */
+  function infos(){ const R = {}; try { const el = (JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el || {};
+    for (const id in el) { const e = el[id]; if (e && e.c && !e.x) R[e.c] = { g:e.g || "", eq:e.eq || "" }; } } catch(e){} return R; }
   async function signaler(){
     const z = $("#ccSig");
     if (!SIG_FAIT) { SIG_FAIT = true;
-      z.innerHTML = `<h1>Signaler un manquement</h1><p class="sous">Santé-sécurité à l'atelier. Le signalement est ajouté au dossier de l'élève et l'élève reçoit un rappel sur son cellulaire.</p>
-        <div class="sec">1. Élève</div><div id="ccEl"></div>
-        <div class="sec">2. Manquement</div><div class="cc-regles" role="group" aria-label="Manquement">${SST_L.slice(1).map((t, i) => `<button class="cc-r" data-r="${i + 1}" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
-        <div class="cc-note" hidden><label for="ccNote"><b>Note courte</b> <small id="ccNoteQ">(facultative)</small></label><input id="ccNote" maxlength="80" autocomplete="off" placeholder="Ex. : meuleuse sans protecteur"><small class="cc-av">Aucun détail de santé ni aucun nom. 80 caractères au plus.</small></div>
-        <button class="btn p cc-go" id="ccGo" disabled>${ico("sig")}<span>Signaler</span></button>
-        <p class="cc-aide" id="ccAide">Choisis l'élève et le manquement.</p>`;
+      z.innerHTML = `<div class="cc-a"><h1>Signaler</h1><p class="sous">Santé-sécurité à l'atelier : ajouté au dossier de l'élève, avec un rappel sur son cellulaire.</p>
+          <input id="ccCh" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)">
+          <div class="cc-noms" id="ccNoms"></div></div>
+        <div class="cc-b" hidden><div id="ccEl"></div>
+          <div class="sec">Manquement</div><div class="cc-regles" role="group" aria-label="Manquement">${SST_L.slice(1).map((t, i) => `<button class="cc-r" data-r="${i + 1}" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
+          <div class="cc-note"><input id="ccNote" maxlength="80" autocomplete="off" placeholder="Note (facultative)" aria-label="Note courte"><small class="cc-av" id="ccNoteQ">Aucun détail de santé ni aucun nom. 80 caractères au plus.</small></div>
+          <button class="btn p cc-go" id="ccGo" disabled>${ico("sig")}<span>Signaler</span></button>
+          <p class="cc-aide" id="ccAide">Choisis le manquement.</p></div>`;
       z.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { SIG.regle = +b.dataset.r; z.querySelectorAll("[data-r]").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
-        const n = z.querySelector(".cc-note"); if (n.hidden) { n.hidden = false; n.classList.remove("cc-in"); void n.offsetWidth; n.classList.add("cc-in"); }
-        $("#ccNoteQ").textContent = SIG.regle === 9 ? "(obligatoire pour « Autre »)" : "(facultative)"; if (SIG.regle === 9) $("#ccNote").focus({ preventScroll:true }); maj(); });
+        $("#ccNote").placeholder = SIG.regle === 9 ? "Note (obligatoire pour « Autre »)" : "Note (facultative)"; if (SIG.regle === 9) $("#ccNote").focus({ preventScroll:true }); maj(); });
       $("#ccNote").oninput = maj;
-      $("#ccGo").onclick = envoyer; }
-    dessinerEl();
+      $("#ccGo").onclick = envoyer;
+      $("#ccCh").oninput = filtrer; }
+    etat();
     try { NOMS = Object.assign({}, await prenomsDossier()); } catch(e){ NOMS = {}; }
-    if (!SIG.el) dessinerEl(); }
+    liste(); }
+  function etat(anim){
+    const a = $("#ccSig .cc-a"), b = $("#ccSig .cc-b"); a.hidden = !!SIG.el; b.hidden = !SIG.el;
+    if (SIG.el) { const e = SIG.el;
+      $("#ccEl").innerHTML = `<div class="carte cc-elv${anim ? " cc-in" : ""}"><span class="av">${esc((e.prenom || "É").charAt(0).toUpperCase())}</span><div><b>${esc(e.prenom || "Élève")}</b><small>${esc([e.groupe, e.eq ? "Équipe " + e.eq : ""].filter(Boolean).join(" · "))}</small></div><button class="btn cc-chg" id="ccElX">Changer</button></div>`;
+      $("#ccElX").onclick = () => { SIG.el = null; etat(); const c = $("#ccCh"); c.value = ""; filtrer(); window.scrollTo(0, 0); setTimeout(() => c.focus({ preventScroll:true }), 30); };
+      if (anim) b.classList.add("cc-in"); } }
+  function liste(){
+    const z = $("#ccNoms"); if (!z) return; const I = infos(), d = localStorage.getItem(DERN) || "";
+    const L = Object.keys(NOMS).map(c => ({ c, p:NOMS[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" }))
+      .sort((a, b) => (b.c === d) - (a.c === d) || a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
+    if (!L.length) { z.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion d'atelier) est sur cet appareil.</p>`; return; }
+    let g0 = null; z.innerHTML = L.map(x => { let t = "";
+      if (x.c === d) t = `<div class="cc-gt">Dernier signalé</div>`; else if (x.g !== g0) { g0 = x.g; t = `<div class="cc-gt">${esc(x.g || "Autres élèves")}</div>`; }
+      return t + `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-eq="${esc(x.eq)}" data-n="${esc(norm(x.p))}"><b>${esc(x.p)}</b><small>${esc([x.g, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "))}</small></button>`; }).join("");
+    z.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => choisir(b.dataset.c, b.dataset.g, b.dataset.eq));
+    filtrer(); }
+  function filtrer(){
+    const q = norm(($("#ccCh") || {}).value || "").trim(), B = [...document.querySelectorAll("#ccNoms .cc-nom")];
+    B.forEach(b => b.hidden = !!q && !b.dataset.n.split(/[\s-]+/).some(m => m.startsWith(q)) && !b.dataset.n.includes(q));
+    document.querySelectorAll("#ccNoms .cc-gt").forEach(t => { let n = t.nextElementSibling, v = false; while (n && n.classList.contains("cc-nom")) { if (!n.hidden) v = true; n = n.nextElementSibling; } t.hidden = !!q || !v; }); }
   function maj(){
     const n = ($("#ccNote") || {}).value || "", ok = !!SIG.el && !!SIG.regle && (SIG.regle !== 9 || n.trim().length > 0);
     $("#ccGo").disabled = !ok;
-    $("#ccAide").textContent = !SIG.el ? "Choisis l'élève." : !SIG.regle ? "Choisis le manquement." : SIG.regle === 9 && !n.trim() ? "Écris une note courte pour « Autre »." : "L'élève reçoit un rappel et c'est ajouté à son dossier."; }
-  function choisir(code, groupe){
-    const d = CLES_DOSSIER[code];
-    SIG.el = { code, groupe:groupe || (d && d.g) || "", prenom:NOMS[code] || "" }; dessinerEl(true); maj(); }
-  function dessinerEl(anim){
-    const z = $("#ccEl"); if (!z) return;
-    if (SIG.el) { const e = SIG.el;
-      z.innerHTML = `<div class="carte cc-elv${anim ? " cc-in" : ""}"><span class="av">${esc((e.prenom || "É").charAt(0).toUpperCase())}</span><div><b>${esc(e.prenom || "Élève " + e.code)}</b><br><small class="sous">${e.prenom ? "Code " + esc(e.code) : "Pas dans ton dossier sur cet appareil"}${e.groupe ? " · " + esc(e.groupe) : ""}</small></div><button class="lien" id="ccElX">Changer</button></div>`;
-      $("#ccElX").onclick = () => { SIG.el = null; dessinerEl(); maj(); setTimeout(() => { const i = $("#ccCode"); i && i.focus({ preventScroll:true }); }, 30); }; return; }
-    const L = Object.keys(NOMS).map(c => ({ c, p:NOMS[c], g:(CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "" })).sort((a, b) => a.p.localeCompare(b.p, "fr") || a.c.localeCompare(b.c));
-    const dbl = {}; L.forEach(x => dbl[x.p] = (dbl[x.p] || 0) + 1);
-    z.innerHTML = `<div class="carte cc-trouve"><label for="ccCode"><b>Scanne sa carte ou tape son code</b></label><div class="cc-lig"><input id="ccCode" class="cc-code" inputmode="numeric" autocomplete="off" autocapitalize="characters" placeholder="00000" aria-label="Carte ou code de l'élève"><button class="btn" id="ccCodeOk">OK</button></div><p class="err" id="ccErr" style="min-height:0;margin:6px 0 0"></p>
-      ${L.length ? `<label for="ccCh" class="cc-ou"><b>ou choisis son prénom</b></label><input id="ccCh" class="cc-ch" type="search" autocomplete="off" placeholder="Chercher un prénom"><div class="cc-noms" id="ccNoms">${L.map(x => `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-n="${esc(norm(x.p))}">${esc(x.p)}${dbl[x.p] > 1 ? ` <small>${esc(x.c)}</small>` : ""}</button>`).join("")}</div>`
-        : `<p class="sous" style="margin:10px 0 0">Les prénoms de tes élèves apparaissent ici quand ton dossier (Gestion d'atelier) est sur cet appareil.</p>`}</div>`;
-    const inp = $("#ccCode"), go = () => { const c = lireCarte(inp.value); if (!c || c.code.length !== 5) { $("#ccErr").textContent = "Code à 5 chiffres ou carte MP-00000-…"; return; } choisir(c.code); };
-    inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-    inp.oninput = () => { $("#ccErr").textContent = ""; if (/^MP-\d{5}-[A-Z0-9]{4,12}$/i.test(inp.value.trim())) go(); };   /* lecteur de codes-barres */
-    $("#ccCodeOk").onclick = go;
-    const ch = $("#ccCh"); if (ch) ch.oninput = () => { const q = norm(ch.value.trim()); document.querySelectorAll("#ccNoms .cc-nom").forEach(b => b.hidden = !!q && !b.dataset.n.includes(q) && !b.dataset.c.startsWith(q)); };
-    document.querySelectorAll("#ccNoms .cc-nom").forEach(b => b.onclick = () => choisir(b.dataset.c, b.dataset.g)); }
+    $("#ccAide").textContent = !SIG.regle ? "Choisis le manquement." : SIG.regle === 9 && !n.trim() ? "Écris une note courte pour « Autre »." : "L'élève reçoit un rappel et c'est ajouté à son dossier."; }
+  function choisir(code, groupe, eq){
+    SIG.el = { code, groupe:groupe || "", eq:eq || "", prenom:NOMS[code] || "" }; etat(true); maj(); window.scrollTo(0, 0); }
   async function envoyer(){
     const b = $("#ccGo"); if (b.disabled) return; b.disabled = true;
     const n = $("#ccNote").value.trim().slice(0, 80);
@@ -149,8 +161,9 @@
     if (!r || !r.ok) { toast(r && r.err === "refus" ? "Ton compte n'est pas reconnu sur cet appareil. Ouvre Métier+ sur cet appareil, puis réessaie." : "Signalement refusé.", false, 4000); maj(); return; }
     bravo();
     toast(r.avise ? "Ajouté au dossier. Rappel envoyé à l'élève." : "Ajouté au dossier. L'élève n'a pas activé les notifications.", true, 4500);
-    SIG.el = null; SIG.regle = 0; $("#ccNote").value = ""; document.querySelectorAll("#ccSig [data-r]").forEach(x => x.setAttribute("aria-pressed", "false")); $("#ccSig .cc-note").hidden = true;
-    dessinerEl(); maj(); window.scrollTo({ top:0, behavior:"smooth" }); }
+    try { localStorage.setItem(DERN, SIG.el.code); } catch(e){}
+    SIG.el = null; SIG.regle = 0; $("#ccNote").value = ""; $("#ccNote").placeholder = "Note (facultative)"; document.querySelectorAll("#ccSig [data-r]").forEach(x => x.setAttribute("aria-pressed", "false"));
+    $("#ccCh").value = ""; etat(); liste(); maj(); window.scrollTo({ top:0, behavior:"smooth" }); }
 
   window.CC = { init, aller, get onglet(){ return ONG; }, SST_L };
 })();

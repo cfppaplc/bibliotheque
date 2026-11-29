@@ -367,3 +367,51 @@ html.ec #hgOv.hg-dans{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#eef1f6;--h-bord:
 #hgOv .hg-gc.conf,#hgOv .hg-c.conf{box-shadow:inset 0 0 0 2px #e0a100}
 #hgOv .hg-cf{margin:0;padding:2px 6px;border-radius:7px;background:rgba(224,161,0,.18);color:var(--h-txt);font:700 11px/1.3 var(--h-police)}
 #hgOv .hg-dz .hg-mini small{font-size:11px;white-space:nowrap}
+
+/* ---------- 29 nov. : Jours | Mois au cellulaire (Mon horaire et groupes) ---------- */
+#hgOv .hg-jm{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;margin-top:8px;border-radius:24px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord)}
+#hgOv .hg-jm::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:20px;background:var(--h-fort);box-shadow:inset 0 0 0 1px var(--h-bord);transform:translateX(calc(var(--i,0) * 100%));transition:transform .35s var(--h-ressort)}
+#hgOv .hg-jm button{position:relative;z-index:1;min-height:44px;border:0;background:none;font:700 15px var(--h-police);color:var(--h-doux);transition:color .2s}
+#hgOv .hg-jm button.on{color:var(--h-txt)}
+#hgOv .hg-mh2{justify-content:space-between}
+#hgOv .hg-mh2 .hg-seml b{font-size:17px}
+#hgOv .hg-mfl{width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--h-doux);font-size:24px;line-height:1}
+#hgOv .hg-mfl:active{background:var(--h-fort)}
+#hgOv .hg-mw{overflow:hidden;overflow:clip;touch-action:pan-y}
+#hgOv .hg-mg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;will-change:transform}
+#hgOv .hg-mgj{font:700 12px var(--h-police);font-style:normal;color:var(--h-faible);text-align:center;padding:2px 0}
+#hgOv .hg-mjr{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;min-height:62px;padding:7px 2px;border:0;border-radius:14px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);color:var(--h-txt);transition:scale .25s var(--h-ressort)}
+#hgOv .hg-mjr:active{scale:.93}
+#hgOv .hg-mjr b{display:grid;place-items:center;min-width:28px;height:28px;border-radius:14px;font:800 15px var(--h-police)}
+#hgOv .hg-mjr.auj b{background:var(--h-acc);color:var(--h-acc-txt)}
+#hgOv .hg-mjr.hors{opacity:.4}
+#hgOv .hg-mjr.off{background:repeating-linear-gradient(135deg,var(--h-off) 0 7px,transparent 7px 14px),var(--h-carte)}
+#hgOv .hg-dts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:44px}
+#hgOv .hg-dt{width:9px;height:9px;border-radius:50%;background:var(--p,#8a97ad)}
+#hgOv .hg-dt.t-plage{background:var(--h-vert);width:7px;height:7px}
+#hgOv .hg-dt.na{background:transparent;box-shadow:inset 0 0 0 1.5px var(--h-gris)}
+#hgOv .hg-dt.soir{background:transparent;box-shadow:inset 0 0 0 2.5px var(--p,#8a97ad)}
+#hgOv .hg-mleg{margin:10px 2px 0;font:500 12px/1.4 var(--h-police);color:var(--h-faible)}
+
+/* ---------- 29 nov. : période des fêtes (23 déc. – 6 janv.) : « Joyeuses fêtes » + flocons qui tombent lentement (transform / opacity) ---------- */
+#hgOv{--h-fete:rgba(120,170,230,.16);--h-fete2:rgba(160,210,200,.14)}
+#hgOv .hg-dfete,#hgOv .hg-fete,#hgOv .hg-mjr.fete,#hgOv .hg-md.fete,#hgOv .hg-fban{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--h-fete),var(--h-fete2)),var(--h-carte)}
+#hgOv .hg-dfete{height:calc(var(--ham) + var(--hpm) + 6px);align-items:center;justify-content:center;text-align:center}
+#hgOv .hg-dfete b,#hgOv .hg-fete b{position:relative;z-index:1;font:800 16px/1.25 var(--h-police);color:var(--h-txt);letter-spacing:.01em}
+#hgOv .hg-fete{grid-column:var(--c);grid-row:2 / span 2;display:flex;align-items:center;justify-content:center;min-height:96px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--h-bord)}
+#hgOv .hg-mfete{position:relative;z-index:1;font-weight:700;color:var(--h-txt)}
+#hgOv .hg-fban{margin:0 0 8px;padding:10px 14px;border-radius:14px;font:800 15px var(--h-police);color:var(--h-txt);box-shadow:inset 0 0 0 1px var(--h-bord)}
+#hgOv .hg-mjr.fete b,#hgOv .hg-mjr.fete .hg-dts{position:relative;z-index:1}
+#hgOv .hg-un.e-fete{border-left-color:#7fb2e5;background:linear-gradient(160deg,var(--h-fete),var(--h-fete2)),var(--h-carte)}
+#hgOv .hg-flk{position:absolute;inset:0;pointer-events:none;z-index:0}
+#hgOv .hg-flk i{position:absolute;top:-8px;width:5px;height:5px;border-radius:50%;background:var(--h-txt);opacity:0;animation:hgNeige 9s linear infinite}
+#hgOv .hg-flk i:nth-child(1){left:12%;animation-delay:0s}
+#hgOv .hg-flk i:nth-child(2){left:28%;width:4px;height:4px;animation-delay:2.2s;animation-duration:11s}
+#hgOv .hg-flk i:nth-child(3){left:46%;animation-delay:4.6s}
+#hgOv .hg-flk i:nth-child(4){left:62%;width:3px;height:3px;animation-delay:1.2s;animation-duration:12s}
+#hgOv .hg-flk i:nth-child(5){left:78%;animation-delay:6.1s;animation-duration:10s}
+#hgOv .hg-flk i:nth-child(6){left:90%;width:4px;height:4px;animation-delay:3.4s}
+#hgOv .hg-flk i:nth-child(7){left:36%;width:3px;height:3px;animation-delay:7.5s;animation-duration:13s}
+@keyframes hgNeige{0%{transform:translate3d(0,0,0);opacity:0}12%{opacity:.55}50%{transform:translate3d(6px,90px,0)}88%{opacity:.45}100%{transform:translate3d(-4px,190px,0);opacity:0}}
+html.hg-cache #hgOv .hg-flk i{animation-play-state:paused}
+:is(html.leger,body.leger) #hgOv .hg-flk i{animation-iteration-count:1}
