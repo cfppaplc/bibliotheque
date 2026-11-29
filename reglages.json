@@ -1,1 +1,21 @@
-{"caches": ["montages-electriques-c5"], "construction": {"protection-incendie": false, "entretien-menager-egi": false, "recherche-emploi-egi": false}, "nouveau": {}, "vedette": [], "etiquette": "ALPHA", "facture": [2], "magasinPublic": true}
+{
+ "caches": [
+  "montages-electriques-c5"
+ ],
+ "construction": {
+  "protection-incendie": false,
+  "entretien-menager-egi": false,
+  "recherche-emploi-egi": false
+ },
+ "nouveau": {},
+ "vedette": [
+  "ventilation-climatisation-m11",
+  "lecture-plans-devis-c6",
+  "recherche-emploi-plc"
+ ],
+ "etiquette": "ALPHA",
+ "facture": [
+  2
+ ],
+ "magasinPublic": true
+}
