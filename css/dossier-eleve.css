@@ -106,6 +106,7 @@ html.leger #fiche.de *,body.leger #fiche.de *{animation-duration:.01s!important}
   html.mc #fiche.de .fi-b{padding:10px 14px 18px}
   .de-act{width:100%;margin-left:0}
   .de-act [data-rap]{flex:1;justify-content:center}
+  .de-act{flex-wrap:wrap} /* 30 nov. (Gardien) : « Imprimer le rapport » dépassait de l'écran à 390 px; il passe à la ligne, chaque libellé reste d'un seul tenant */
   .de-act [data-x]{position:absolute;top:14px;right:14px}
   .de-t{position:relative;padding-right:70px!important}
   .de-per{width:100%}.de-per>button{flex:1;padding:0 8px}

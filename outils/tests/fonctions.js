@@ -2770,9 +2770,12 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   /* Mon accès (carte.html) : 30 nov. : l'horaire s'ouvre avec la session du compte de groupe obtenue par carte + NIP (IndexedDB « acces », comme la bibliothèque);
      l'ancienne copie « carte seule » du coffre n'est plus lue */
   const carte = { c: "MP-48213-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 }, COFFRE_LU = [];
+  const PARTAGES = new Set(Object.keys(comptesEssai().comptes).map(id => require("crypto").createHash("sha256").update("metier+|partage-passeport|" + id).digest("hex")));
   const acces = async (w, h, K, regl, sansSession) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); const errs = [];
     await c.addInitScript(k => { localStorage.bienvenueVu = "1"; if (k) localStorage.mpCarte = JSON.stringify(k); }, K);
-    await c.route(/rpc\/coffre_lire/, r => { COFFRE_LU.push(1); r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    /* 30 nov. (Gardien) : la lecture du registre partagé (metier+|partage-passeport|<enseignant>, completerPrenom) est permise; seule une autre rangée du coffre compte */
+    await c.route(/rpc\/coffre_lire/, r => { let id = ""; try { id = JSON.parse(r.request().postData() || "{}").p_id || ""; } catch(e){}
+      if (!PARTAGES.has(id)) COFFRE_LU.push(id); r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
     await c.route(/rpc\/carte_acces_debut/, r => r.fulfill({ body: JSON.stringify({ r: "nip", sel: "AAAAAAAAAAAAAAAAAAAAAA==", compte: "2608plca1" }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
     const p = await c.newPage(); p.errs = errs; p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => { errs.push("alerte : " + d.message()); d.dismiss(); }); await servir(p, regl);
     await p.goto(BASE + "carte.html?jour=2026-11-30&heure=09:15");
