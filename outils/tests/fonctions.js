@@ -1437,10 +1437,11 @@ test("Magasin : à la fin de la préparation, le magasinier choisit la boîte (1
     const g = await p.evaluate(() => { const sv = document.querySelector(".prep-plan svg").getBoundingClientRect(), i = document.querySelector(".prep-i").getBoundingClientRect(); return { h: sv.height, iTop: i.top, pos: getComputedStyle(document.querySelector(".prep-plan")).position }; });
     vrai(g.h < 1080 * 0.4 && g.iTop < 1080 && g.pos === "static", "Magasin, Préparer (iPad portrait) : plan trop gros ou liste cachée " + JSON.stringify(g));
     await p.setViewportSize(v0); await attendre(200); }
-  vrai(!(await p.$("[data-lieu]")), "Préparation : le choix de la boîte paraît avant que tout soit coché");
-  for (const k of ["x1", "x2"]) { await p.click('#ov [data-k="' + k + '"]'); await attendre(250); }
-  vrai((await p.$$("[data-lieu]")).length === 5, "Préparation : il manque les boutons Boîte 1 à 4 et Au comptoir");
+  /* 30 nov. (le magasinier : pas obligé de cocher) : la boîte se choisit tout de suite; le choix coche tout */
+  vrai((await p.$$("[data-lieu]")).length === 5, "Préparation : il manque les boutons Boîte 1 à 4 et Au comptoir (sans rien cocher)");
+  await p.click('#ov [data-k="x1"]'); await attendre(250);
   await p.click('[data-lieu="2"]'); await attendre(700);
+  /* (la préparation est effacée après la remise : la remise elle-même est vérifiée ci-dessous, sans que tout ait été coché) */
   vrai(REM.length === 1 && REM[0].p_lieu === "2" && REM[0].p_remis === true, "Préparation : la boîte choisie n'est pas envoyée (" + JSON.stringify(REM) + ")");
   vrai(/Boîte 2/.test(await p.textContent("#app")), "Comptoir : la commande remise n'indique pas sa boîte");
   const e = await ctx.newPage(); await e.goto(BASE + "magasin.html"); await attendre(2500);
