@@ -747,7 +747,7 @@ const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · vien
       ${s.etat === "attente" && x.abo ? `<small class="sous">Tu seras averti sur ce cellulaire dès que ton enseignant répond.</small>` : ""}
       ${s.etat === "attente" ? `<div class="act" style="margin:0 18px 14px;display:flex;gap:8px">${s.items ? `<button class="btn" data-mod="${esc(x.id)}">Modifier</button>` : ""}<button class="btn r" data-ann="${esc(x.id)}">Annuler ce panier</button></div>` : ""}
       ${s.etat === "remis" && s.lieu && !s.t_recupere && Date.now() - Date.parse(s.t_remis) < 864e5 ? `<p class="boiteE">${s.lieu === "comptoir" ? "Va la chercher au <b>comptoir</b> du magasin." : `Va la chercher sur l'étagère du magasin : <b>boîte ${esc(s.lieu)}</b>`}</p>${s.lieu !== "comptoir" ? `<div class="act" style="margin:0 18px 14px"><button class="btn v pris" data-pris="${esc(x.id)}">J'ai pris ma commande</button></div>` : ""}` : ""}
-      ${s.etat === "approuve" ? `<p class="sous" style="text-align:center;margin:0">Donne ton code ${esc(x.code)} au magasinier.</p>` : ""}</div>`; }).join("") + `</details>`;
+      ${s.etat === "approuve" ? `<p class="sous" style="text-align:center;margin:0">En préparation au magasin. Tu seras averti quand elle sera prête.</p>` : ""}</div>`; }).join("") + `</details>`;
   z.querySelector("details.mesP").ontoggle = e => LS.set("magSuiviOuv", e.target.open);
   /* 28 nov. (Jeremy) : l'élève confirme qu'il a vidé sa boîte; le comptoir la voit libre */
   z.querySelectorAll("[data-pris]").forEach(b => b.onclick = async () => { b.disabled = true;
