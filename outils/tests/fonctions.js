@@ -151,6 +151,17 @@ test("Rail : chaque bouton fonctionne depuis chaque outil ouvert, pastille sans 
 /* 29 nov. (Jeremy : « à chaque page leur barre en haut est différente et décalée; ça doit être smooth ») : une seule barre, mêmes rectangles partout,
    complète dès la 1re image (avant : fil d'Ariane et boutons ajoutés au DOMContentLoaded, Quoi de neuf plus large sur la bibliothèque, barre de l'Administration
    à 118 px et 68 px de haut), pleine (avant : translucide, les couvertures se voyaient dessous) */
+/* 30 nov. (Gardien) : passeport.html sautait au chargement (CLS 0.068 aux tests GitHub) : la légende sous le tableau descendait de ~100 px au 1er dessin → cachée jusqu'au dessin */
+test("Registre : la légende paraît au 1er dessin, sans faire sauter la page", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  const src = require("fs").readFileSync(__dirname.endsWith("tests") ? __dirname + "/../../passeport.html" : "passeport.html", "utf8");
+  vrai(/<p class="info lgd"[^>]*\shidden>/.test(src) && /\.lgd\[hidden\]\{display:none\}/.test(src), "légende pas cachée avant le 1er dessin");
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.goto(BASE + "passeport.html"); await attendre(2500);
+  vrai(await p.evaluate(() => { const l = document.querySelector(".lgd"); return !document.getElementById("vueProf").hidden ? !!l.getClientRects().length : true; }), "légende absente après le dessin");
+  vrai(!p.errs.length, "erreurs : " + p.errs.join(" | "));
+});
 test("Barre du haut identique sur toutes les pages, sans décalage", async b => {
   const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
   await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; window.__cls = 0;
