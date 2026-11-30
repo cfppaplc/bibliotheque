@@ -1041,3 +1041,4 @@
 - 2026-11-30 09 h 25 : dossier de l'élève : bouton « Code QR » (même code que la carte Accès étudiant, carte.html#c=…), dossier-eleve.js v8 / css v4. Test Dossier élève complété.
 - 2026-11-30 09 h 25 : carte.html, premier scan : le prénom et le groupe sont repris du code QR de la carte (CARTE_CX.dernierScan), carte-connexion.js v8, acces.js v65. Test complété.
 - 2026-11-30 09 h 30 : carte.html (Mon accès) relié au registre : à l'ouverture, prénom (chiffré avec la clé de la carte) et groupe repris du registre de l'enseignant (completerPrenom). Test ajouté.
+- 2026-11-30 09 h 35 : carte.html : après « Ce n'est pas mon accès », la dernière connexion de l'appareil est proposée (Reprendre / Oublier, localStorage mpCarteDern). Test ajouté.

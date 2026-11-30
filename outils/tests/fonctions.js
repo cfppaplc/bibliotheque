@@ -4075,6 +4075,22 @@ test("Mon accès (carte.html) : prénom et groupe repris du registre de l'enseig
   return "prénom mis à jour";
 });
 
+/* 30 nov. (Jeremy : « quand tu te déconnectes, on devrait voir la dernière connexion pour une reconnexion rapide ») */
+test("Mon accès (carte.html) : après « Ce n'est pas mon accès », la dernière connexion est proposée (Reprendre, Oublier)", async b => {
+  const p = await b.newPage(); p.on("dialog", d => d.accept());
+  await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "[]" }));
+  await p.addInitScript(() => { if (!sessionStorage.fait) { sessionStorage.fait = 1; localStorage.mpCarte = JSON.stringify({ c: "MP-12345-ABC123", g: "2608PLC1", p: "Kaleb", t: 1 }); } });
+  await p.goto(BASE + "carte.html"); await p.click("#oublier"); await attendre(300);
+  const a = await p.evaluate(() => ({ vide: !document.getElementById("vide").hidden, txt: document.getElementById("dern").textContent, vis: !document.getElementById("dern").hidden }));
+  await p.screenshot({ path: "/tmp/mon-acces-derniere.png" });
+  await p.click("#dernOk"); await attendre(300);
+  const r = await p.evaluate(() => ({ vue: !document.getElementById("vue").hidden, p: document.getElementById("vP").textContent }));
+  await p.click("#oublier"); await attendre(200); await p.click("#dernX"); await attendre(200);
+  const x = await p.evaluate(() => ({ cache: document.getElementById("dern").hidden, ls: localStorage.mpCarteDern || "" })); await p.close();
+  if (!a.vide || !a.vis || !/Kaleb · 2608PLC1/.test(a.txt) || !r.vue || r.p !== "Kaleb" || !x.cache || x.ls) throw new Error(JSON.stringify({ a, r, x }));
+  return "reprise en un toucher";
+});
+
 test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {
   const nc = require("crypto"), sub = nc.webcrypto.subtle, enc = new TextEncoder(), b64 = u => Buffer.from(u).toString("base64");
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };

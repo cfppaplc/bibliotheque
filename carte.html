@@ -57,6 +57,7 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
   <div id="vide" hidden>
     <h1 style="font-size:1.4rem">Mon accès Métier+</h1>
     <p class="sous">Touche le bouton, vise le code QR de ta carte « Accès étudiant », puis choisis ton NIP. Tu n'as à le faire qu'une fois : ton accès, tes livres et ton horaire restent ensuite sur ton cellulaire.</p>
+    <div id="dern" hidden style="margin:8px 0 14px"></div>
     <button class="btn" id="scan" style="width:100%;font-size:1.15rem;margin:6px 0 4px">Scanner ma carte</button>
     <p class="err" id="errScan"></p>
     <p class="sous">Tu n'as pas ta carte ? Demande-la à ton enseignant.</p>
@@ -122,7 +123,7 @@ function cacher(code){ clearTimeout(montreT); const v = $("#vue .carte"); v.clas
    les données du site pour de bon (pas d'effacement automatique quand l'espace manque). Sans fenêtre pour l'élève. */
 function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(ok => ok || navigator.storage.persist()).catch(() => {}); } catch(e){} }
 function afficher(){
-  const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
+  const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code;
@@ -219,7 +220,13 @@ $("#ok").onclick = async () => { const c = $("#cle").value.trim().toUpperCase().
   /* 27 nov. (Loi 25) : le code à 5 chiffres seul n'ouvre plus la carte; seulement le code QR de la fiche ou le code complet */
   $("#err").textContent = "Scanne plutôt le code QR de ta fiche « Mon accès ». Demande-la à ton enseignant."; };
 $("#cle").onkeydown = e => { if (e.key === "Enter") $("#ok").click(); };
-$("#oublier").onclick = () => { if (!confirm("Retirer cet accès de ce cellulaire ?")) return; try { localStorage.removeItem("mpCarte"); } catch(e){} afficher(); };
+/* 30 nov. (Jeremy : « quand tu te déconnectes, on devrait voir la dernière connexion pour une reconnexion rapide ») :
+   l'accès retiré reste proposé sur cet appareil (prénom et groupe) : un toucher le remet; « Oublier » l'efface pour de bon. */
+$("#oublier").onclick = () => { if (!confirm("Retirer cet accès de ce cellulaire ?")) return; const K = LS.get("mpCarte"); if (K) LS.set("mpCarteDern", K); try { localStorage.removeItem("mpCarte"); } catch(e){} afficher(); };
+function derniere(){ const z = $("#dern"), D = LS.get("mpCarteDern"); z.hidden = !(D && valide(D.c)); if (z.hidden) return;
+  z.innerHTML = '<p class="sous" style="margin:0 0 6px">Dernière connexion sur cet appareil</p><button class="btn s" id="dernOk" style="width:100%;font-size:1.1rem;margin:0">' + [D.p, D.g].filter(Boolean).map(t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")).join(" · ") + ' — Reprendre</button><button class="btn s" id="dernX" style="width:100%;margin:4px 0 0;font-size:.95rem;background:none;box-shadow:none;border:0;color:#6b7385">Oublier cette connexion</button>';
+  $("#dernOk").onclick = () => { LS.set("mpCarte", D); try { localStorage.removeItem("mpCarteDern"); } catch(e){} PRENOM_FAIT = false; afficher(); };
+  $("#dernX").onclick = () => { try { localStorage.removeItem("mpCarteDern"); } catch(e){} derniere(); }; }
 afficher();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
