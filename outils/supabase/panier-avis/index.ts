@@ -133,6 +133,9 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
     if (eleve) {   /* avis à l'élève : son enseignant vient de décider (une seule fois) */
+      /* 30 nov. (Jeremy : « une notification de trop : ça dit viens chercher ta commande même si elle n'est pas prête ») : plus d'avis à l'acceptation;
+         la commande change seulement d'état dans la page; l'élève est averti quand elle est prête (boîte ou comptoir). Le refus reste avisé. */
+      if (p && p.etat === "approuve") return json({ ok: false, raison: "acceptation sans avis" });
       if (!p || !p.abo || p.avise_eleve || !["approuve", "refuse"].includes(p.etat) || !(await prendre("panier", "avise_eleve", id))) return json({ ok: false });
       const app = await webpush.ApplicationServer.new({ contactInformation: "https://metierplus.app", vapidKeys: k });
       const ok = p.etat === "approuve";
