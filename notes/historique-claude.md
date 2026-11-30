@@ -1056,3 +1056,4 @@
 - 2026-11-30 16 h : magasin élève : « Mes paniers » montre seulement la dernière commande (avant 3). Test adapté.
 - 2026-11-30 16 h 05 : magasin élève : la dernière commande liste ses raccords (quantité × nom, mesRaccords). Test complété.
 - 2026-11-30 16 h 05 : magasin : la page revenue à l'écran compare version.json et se recharge si le site a été publié (sauf panier/préparation ouvert ou champ rempli). Cause : Cedrick voyait encore 3 commandes (page ouverte depuis le matin). Test ajouté.
+- 2026-11-30 16 h 10 : magasin élève : raccords de la dernière commande avec photo, quantité, nom (et N° en petit) au lieu du seul numéro de modèle.

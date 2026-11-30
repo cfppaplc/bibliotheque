@@ -1368,12 +1368,12 @@ test("Magasin : l'élève voit seulement sa dernière commande", async b => {   
     r.fulfill({ body: JSON.stringify(f === "panier_etat" ? { etat: "remis" } : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magHeuresTest", "false");
     localStorage.setItem("magEleve", JSON.stringify({ code: "12345", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2606PLC1", profs: [], prenom: "Alex" }));
-    localStorage.setItem("magEnvois", JSON.stringify([1, 2, 3, 4, 5, 6].map(k => ({ id: "c" + k, t: Date.now() - k * 6e4, code: "12345", n: k, items: k === 1 ? [{ id: "zz-inconnu", q: 3 }] : [] })))); });
+    localStorage.setItem("magEnvois", JSON.stringify([1, 2, 3, 4, 5, 6].map(k => ({ id: "c" + k, t: Date.now() - k * 6e4, code: "12345", n: k, items: k === 1 ? [{ id: "m1850", q: 3 }] : [] })))); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html"); await attendre(2500);
   const n = await p.evaluate(() => (document.querySelector("#mesEnvois .mesP summary b") ? document.querySelectorAll("#mesEnvois [data-ann], #mesEnvois .suivi, #mesEnvois .env").length : -1));
   const ids = await p.evaluate(() => [...document.querySelectorAll("#mesEnvois [data-sid], #mesEnvois [data-id]")].map(x => x.dataset.sid || x.dataset.id));
   const txt = await p.textContent("#mesEnvois");
-  vrai(/3 ×/.test(txt) && (await p.$$("#mesEnvois .mesR li")).length === 1, "Mes paniers : les raccords de la dernière commande ne sont pas listés");   /* 30 nov. */
+  vrai(/3 ×/.test(txt) && /Té acier/.test(txt) && (await p.$$("#mesEnvois .mesR li")).length === 1 && !!(await p.$("#mesEnvois .mesR .ph")), "Mes paniers : les raccords (photo, quantité, nom) de la dernière commande ne sont pas listés");   /* 30 nov. */
   vrai(/1 remis/.test(txt) && !/[2-9] remis/.test(txt), "Mes paniers : plus d'une commande affichée (" + txt.slice(0, 120) + ")");
   await ctx.close();
 });

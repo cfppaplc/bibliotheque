@@ -58,7 +58,9 @@ h1{font-size:1.5rem;margin:6px 0 4px}.sous{color:var(--doux);margin:0 0 16px}
 .mgNip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#FFF4DC;border:2px solid #E8A317;color:#5A3B00;border-radius:14px;padding:14px 18px;margin:0 0 14px}.mgNip span{flex:1 1 280px;font-size:.95rem;line-height:1.4}.mgNip b{display:block;font-size:1.12rem;margin-bottom:3px}.mgNip .btn{min-height:52px}
 .cmd .pr.sansNom{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 .cmd.modif{animation:mpModif 1.6s ease-out 1}@keyframes mpModif{0%,30%{box-shadow:0 0 0 4px #E8A317}100%{box-shadow:0 0 0 0 transparent}}
-.mesR{list-style:none;margin:4px 18px 12px;padding:10px 14px;border-radius:12px;background:#f5f6f9;display:flex;flex-direction:column;gap:5px;font-size:.98rem}.mesR b{display:inline-block;min-width:2.4em;color:var(--orange,#EB6A22)}
+.mesR{list-style:none;margin:4px 18px 12px;padding:8px 12px;border-radius:12px;background:#f5f6f9;display:flex;flex-direction:column;gap:6px;font-size:.98rem}
+.mesR li{display:flex;align-items:center;gap:10px}.mesR b{flex:none;min-width:2.2em;color:var(--orange,#EB6A22)}.mesR span{line-height:1.25}.mesR small{display:block;color:var(--gris,#6b7385);font-size:.8rem}
+.mesR .ph{flex:none;width:46px;height:46px;border-radius:10px;border:1px solid var(--ligne,#e3e7ef);background:#fff;padding:3px;display:grid;place-items:center;overflow:hidden}.mesR .ph img{max-width:100%;max-height:100%;object-fit:contain}.mesR .ph.vide img{width:70%;opacity:.3;filter:grayscale(1)}
 .etat.attente{background:#FFF3D6;color:#8a5a00}.etat.approuve{background:#E9F6EF;color:var(--vert)}.etat.refuse{background:#FBE9E7;color:var(--rouge)}.etat.remis{background:#E8ECF4;color:#3b4a6b}
 
 .cmd{border:1px solid var(--ligne);border-radius:16px;background:var(--carte);margin-bottom:14px;overflow:hidden}
@@ -758,7 +760,7 @@ async function suivi(){
   const E = LS.get("magEnvois", []).filter(x => x.code === MOI.code && Date.now() - x.t < 7 * 864e5).sort((a, b) => b.t - a.t).slice(0, 1); if (!E.length)   /* 30 nov. (Jeremy) : seulement la dernière commande (avant : 3) */ { z.innerHTML = ""; return; }
   const S = await Promise.all(E.map(x => rpc("panier_etat", { p_id:x.id }).catch(() => null)));
 /* 30 nov. (Jeremy : « ils aimeraient voir leurs raccords dans leur dernière commande ») */
-function mesRaccords(L){ if (!L || !L.length) return ""; return `<ul class="mesR">${L.map(i => { const a = CAT.find(c => c.id === i.id); return `<li><b>${+i.q || 1} ×</b> ${esc(a ? a.n : (i.n || i.id))}</li>`; }).join("")}</ul>`; }
+function mesRaccords(L){ if (!L || !L.length) return ""; return `<ul class="mesR">${L.map(i => { const a = CAT.find(c => c.id === i.id); return a ? `<li>${vignette(a)}<b>${+i.q || 1} ×</b><span>${esc(a.nom || a.n)}${a.n ? `<small>N° ${esc(a.n)}</small>` : ""}</span></li>` : `<li><b>${+i.q || 1} ×</b><span>${esc(i.n || i.id)}</span></li>`; }).join("")}</ul>`; }
 const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · en préparation au magasin", refuse:"Refusé", remis:"Remis" };
   const cpt = {}; S.forEach(s => { if (s) cpt[s.etat] = (cpt[s.etat] || 0) + 1; });   /* 26 nov. (Jeremy) : paniers envoyés repliés dans une barre */
   const resume = [["approuve", "approuvé"], ["attente", "en attente"], ["refuse", "refusé"], ["remis", "remis"]].filter(([k]) => cpt[k]).map(([k, t]) => `<span class="rp ${k}"><i></i>${cpt[k]} ${t}${cpt[k] > 1 && !/s$/.test(t) ? "s" : ""}</span>`).join("");
