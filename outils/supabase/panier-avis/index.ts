@@ -144,7 +144,8 @@ Deno.serve(async (req) => {
     const items = (p.items || []) as { q?: number; nom?: string }[];
     const msg = JSON.stringify({
       title: `L'élève ${p.code} a fait une commande`, code: p.code,   /* 27 nov. : le prénom est remis par le cellulaire de l'enseignant (sw.js), jamais lu par le serveur */
-      body: items.slice(0, 5).map((i) => `${i.q || 1} × ${i.nom || "?"}`).join(", ") + (items.length > 5 ? "…" : ""),
+      /* 29 nov. (Jeremy : « la liste des raccords est tellement petite que ça ne sert à rien ») : résumé court; le détail est dans le Portail */
+      body: `${items.reduce((s, i) => s + (i.q || 1), 0)} article(s) · touche pour approuver`,
       url: "/magasin.html?mode=prof", tag: "panier-" + p.id,
     });
     return json({ ok: true, n: await envoyer(p.avis_a ? [p.avis_a] : [p.ens, ...(p.profs || [])], msg, k) });   /* 28 nov. : enseignant choisi par l'élève (avis_a) */

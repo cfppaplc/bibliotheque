@@ -24,8 +24,11 @@
   function aujourdhui(){ const m = /[?&]jour=(\d{4}-\d{2}-\d{2})/.exec(location.search); return m ? dt(m[1]) : window.mpHoraireJour ? dt(window.mpHoraireJour) : new Date(); }
 
   let H = null, ST = null, OV = null, AC = null;   /* AC = lecteur des données protégées (ACCES, ou celui donné par la page : o.acces) */
-  async function donnees(){
-    if (!H) H = await AC.lireProtege("horaires/groupes.chiffre.json");
+  /* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : ouvrir({ eleve:true, groupe, fichier }) = compte de groupe d'élèves,
+     fichier horaires/groupe-<GROUPE>.chiffre.json (son groupe seulement, sans notes). Ni filtre par prof, ni « Mon horaire », ni autre groupe; clair par défaut (.hg-el). */
+  async function donnees(f){
+    f = f || "horaires/groupes.chiffre.json";
+    if (!H || H._f !== f) { H = await AC.lireProtege(f); H._f = f; }
     let R = (typeof REGLAGES !== "undefined" && REGLAGES) || null;
     if (!R || !R.horaireCouleurs) { try { R = await (await fetch("reglages.json", { cache:"no-cache" })).json(); } catch(e){ R = null; } }
     const C = (R && R.horaireCouleurs) || {};
@@ -331,12 +334,12 @@
       + '<div class="hg-km">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</div>'
       + (l2 ? '<div class="hg-kl">' + esc(l2) + '</div>' : '')
       + (e.type === "cours" ? '<div class="hg-kq"><i></i>' + (p ? esc(p.nom) : 'Non assigné') + '</div>' : '')
-      + (e.note ? '<div class="hg-n">' + esc(e.note) + '</div>' : '') + '</div>'; }
+      + (ST.ens && e.note ? '<div class="hg-n">' + esc(e.note) + '</div>' : '') + '</div>'; }
   function jourM(){
     const d = ST.jour, x = dt(d), g = ST.groupe, L1 = duJour(g, d), jr = L1.find(e => plageDe(e) === "jour");
     const A = ST.prof !== "tout" ? Object.keys(H.groupes).filter(k => k !== g).flatMap(k => duJour(k, d).filter(e => e.prof === ST.prof).map(e => [k, e])) : [];
     let h = '<div class="hg-jour"><h3>' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + (d === iso(aujourdhui()) ? ' <span class="hg-tag">Aujourd\'hui</span>' : '') + '</h3>';
-    if (jr && (jr.type === "conge" || jr.type === "pedago")) h += '<div class="hg-k hg-koff"><div class="hg-km">' + esc(jr.module) + '</div><div class="hg-kl">Aucun cours cette journée.</div>' + (jr.note ? '<div class="hg-n">' + esc(jr.note) + '</div>' : '') + '</div>';
+    if (jr && (jr.type === "conge" || jr.type === "pedago")) h += '<div class="hg-k hg-koff"><div class="hg-km">' + esc(jr.module) + '</div><div class="hg-kl">Aucun cours cette journée.</div>' + (ST.ens && jr.note ? '<div class="hg-n">' + esc(jr.note) + '</div>' : '') + '</div>';
     else { const T = L1.map(e => [g, e]).concat(A).sort((a, b) => a[1].de.localeCompare(b[1].de));
       h += T.length ? T.map(([k, e]) => carteM(e, k, k !== g)).join("") : '<p class="hg-rien">Aucun cours ce jour-là.</p>'; }
     return h + '</div>'; }
@@ -372,10 +375,11 @@
   const hm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   const minutes = h => { const [a, b] = h.split(":"); return +a * 60 + +b; };
   const nomG = g => (H.groupes[g] || {}).nom || g;
+  const estC = e => e.type === "cours" || (ST.el && e.type === "autre");
   function mesDuJour(d){
     const out = [], vu = new Set();
-    for (const g of Object.keys(H.groupes)) for (const e of duJour(g, d)) {
-      if (e.type === "cours" && e.prof === ST.moi) out.push([g, e]);
+    for (const g of (ST.el ? [ST.groupe] : Object.keys(H.groupes))) for (const e of duJour(g, d)) {
+      if (ST.el ? estC(e) : e.type === "cours" && e.prof === ST.moi) out.push([g, e]);
       else if (e.type === "conge" || e.type === "pedago" || e.type === "plage") { const k = e.type + e.de; if (!vu.has(k)) { vu.add(k); out.push([g, e]); } } }
     return out.sort((a, b) => a[1].de.localeCompare(b[1].de)); }
   const offDe = L => L.find(([, e]) => e.type === "conge" || e.type === "pedago");
@@ -383,7 +387,7 @@
     const h = hm(n);
     for (let i = 0; i < 150; i++) { const d = iso(plus(n, i)), L = mesDuJour(d);
       if (offDe(L)) continue;
-      const c = L.find(([, e]) => e.type === "cours" && (i > 0 || e.de > h)); if (c) return [c[0], c[1], d]; }
+      const c = L.find(([, e]) => estC(e) && (i > 0 || e.de > h)); if (c) return [c[0], c[1], d]; }
     return null; }
   function quandDe(n, pr){
     const [, e, d] = pr, auj = iso(n);
@@ -392,7 +396,7 @@
     const x = dt(d); return JOURS[(x.getDay() + 6) % 7].toLowerCase() + " " + x.getDate() + " " + MC[x.getMonth()] + " à " + heure(e.de); }
   function carteNow(compact){
     const n = maintenant(), d = iso(n), h = hm(n), L = mesDuJour(d), off = offDe(L), we = n.getDay() === 0 || n.getDay() === 6;
-    const cours = L.filter(([, e]) => e.type === "cours"), enCours = cours.find(([, e]) => e.de <= h && h < e.a), plage = L.find(([, e]) => e.type === "plage" && e.de <= h && h < e.a);
+    const cours = L.filter(([, e]) => estC(e)), enCours = cours.find(([, e]) => e.de <= h && h < e.a), plage = L.find(([, e]) => e.type === "plage" && e.de <= h && h < e.a);
     let msg = "", et = "next", it = null, quand = "", t2 = "Prochain cours";
     const fr = feteDe(d), tag = () => fr && fr.f.id !== "noel" && msg !== fr.f.msg ? etiquette(fr.f) : "";   /* jour de fête avec des cours : petite étiquette */
     if (enCours && !off) { et = "now"; it = enCours; quand = "jusqu'à " + heure(enCours[1].a); t2 = "Maintenant"; }
@@ -402,7 +406,7 @@
       else if (off) { msg = off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique aujourd'hui"; et = "off"; }
       else if (we || !cours.length) { msg = "Pas de cours aujourd'hui"; et = "off"; }
       else if (plage) msg = "Plage verte jusqu'à " + heure(plage[1].a);
-      else if (!cours.some(([, e]) => e.de > h)) { msg = "Tes cours sont terminés aujourd'hui"; et = "off"; }
+      else if (!cours.some(([, e]) => e.de > h)) { msg = (ST.el ? "Les cours sont terminés aujourd'hui" : "Tes cours sont terminés aujourd'hui"); et = "off"; }
       const pr = prochain(n); if (pr) { it = pr; quand = quandDe(n, pr); } }
     if (compact) {   /* ordinateur / iPad : carte compacte (inchangée) */
       let x = '<section class="hg-now e-' + et + ' hg-nowc" aria-live="polite">' + (tag() ? '<p class="hg-ftw">' + tag() + '</p>' : '') + (msg ? '<p class="hg-now-m">' + esc(msg) + '</p>' : '');
@@ -410,14 +414,14 @@
         x += '<div class="hg-now-c"' + (p ? ' style="--p:' + p.c + '"' : '') + '><div class="hg-now-h"><span class="hg-now-t">' + t2 + '</span><span class="hg-now-q">' + esc(quand) + '</span></div>'
           + '<div class="hg-now-l"><span>Local</span><b' + (e.local ? '' : ' class="nl"') + '>' + esc(e.local || "à confirmer") + '</b></div>'
           + '<div class="hg-now-mod">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</div>'
-          + '<div class="hg-now-g">' + esc(nomG(it[0])) + ' · ' + heure(e.de) + ' – ' + heure(e.a) + (e.code ? ' · ' + esc(e.code) : '') + '</div></div>'; }
+          + '<div class="hg-now-g">' + esc(ST.el ? (p ? p.nom : "Enseignant à confirmer") : nomG(it[0])) + ' · ' + heure(e.de) + ' – ' + heure(e.a) + (e.code ? ' · ' + esc(e.code) : '') + '</div></div>'; }
       else if (!msg) x += '<p class="hg-now-m">Aucun cours à venir dans l\'horaire.</p>';
       return x + '</section>'; }
     /* cellulaire (29 nov., Jeremy : « c'est mêlant ») : UNE carte = module, DEP, heure, LOCAL en très gros; rien d'autre */
     const e = it && it[1], p = e && H.profs[e.prof];
     return '<section class="hg-now hg-un e-' + et + '" aria-live="polite"' + (p ? ' style="--p:' + p.c + '"' : '') + '>'
       + '<p class="hg-un-t">' + esc(msg || t2) + tag() + '</p>'
-      + (e ? '<div class="hg-un-c"><div class="hg-un-i"><b class="hg-un-mod">' + esc(e.module) + '</b><span class="hg-un-g">' + esc(nomG(it[0])) + '</span>'
+      + (e ? '<div class="hg-un-c"><div class="hg-un-i"><b class="hg-un-mod">' + esc(e.module) + '</b><span class="hg-un-g">' + esc(ST.el ? (p ? p.nom : "Enseignant à confirmer") : nomG(it[0])) + '</span>'
           + '<span class="hg-un-q">' + (msg ? 'Prochain cours ' : '') + esc(quand) + '</span></div>'
           + '<div class="hg-un-l"><span>Local</span><b' + (e.local ? '' : ' class="nl"') + '>' + esc(e.local || "à confirmer") + '</b></div></div>'
         : '<p class="hg-un-q">Aucun cours à venir dans l\'horaire.</p>')
@@ -549,9 +553,9 @@
     const poser = () => { W.innerHTML = grilleMois(); const n = W.firstElementChild; if (n.animate) n.animate([{ transform:"translateX(" + (s * 100) + "%)", opacity:.3 }, { transform:"none", opacity:1 }], { duration:420, easing:"cubic-bezier(.34,1.3,.64,1)" }); };
     if (v && v.animate) { const a = v.animate([{ transform:de }, { transform:"translateX(" + (-s * 100) + "%)", opacity:.3 }], { duration:160, easing:"ease-in", fill:"forwards" }); a.onfinish = poser; } else poser(); }
   function moiM(){
-    if (ST.mv === "mois") return (grs() ? '' : carteNow()) + moisM()
+    if (ST.mv === "mois") return (grs() && !ST.el ? '' : carteNow()) + moisM()
       + (grs() ? (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '') : '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>');
-    if (grs()) return '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p>' + ((r => r && r.f.id !== "noel" ? etiquette(r.f) : '')(feteDe(iso(aujourdhui())))) + '<button class="hg-auj" hidden>Aujourd\'hui</button></div>'
+    if (grs()) return (ST.el ? carteNow() : '') + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p>' + ((r => r && r.f.id !== "noel" ? etiquette(r.f) : '')(feteDe(iso(aujourdhui())))) + '<button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
     return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
@@ -592,8 +596,8 @@
     B.querySelector(".hg-sous").textContent = ST.groupes.map(k => H.groupes[k].nom + " · " + k).join(" + ");
     B.querySelector(".hg-nt b").textContent = t1; B.querySelector(".hg-nt span").textContent = t2;
     B.querySelectorAll("[data-vue]").forEach(b => b.classList.toggle("on", b.dataset.vue === ST.vue));
-    B.querySelector(".hg-grp").innerHTML = G.map(k => '<button class="' + (ST.groupes.includes(k) ? 'on' : '') + '" aria-pressed="' + ST.groupes.includes(k) + '" data-grp="' + k + '">' + esc(H.groupes[k].nom) + '</button>').join("");
-    B.querySelector(".hg-flt").innerHTML = [["tout", M ? "Tous" : "Tout le groupe"]].concat(Object.entries(H.profs).map(([k, p]) => [k, p.nom])).map(([k, n]) =>
+    if (!ST.el) B.querySelector(".hg-grp").innerHTML = G.map(k => '<button class="' + (ST.groupes.includes(k) ? 'on' : '') + '" aria-pressed="' + ST.groupes.includes(k) + '" data-grp="' + k + '">' + esc(H.groupes[k].nom) + '</button>').join("");
+    if (!ST.el) B.querySelector(".hg-flt").innerHTML = [["tout", M ? "Tous" : "Tout le groupe"]].concat(Object.entries(H.profs).map(([k, p]) => [k, p.nom])).map(([k, n]) =>
       '<button class="' + (k === ST.prof ? 'on' : '') + '" data-prof="' + k + '"' + (k !== "tout" ? ' style="--p:' + H.profs[k].c + '"' : '') + '>' + (k !== "tout" ? '<i></i>' : '') + esc(n) + '</button>').join("");
     if (M) {
       const S = B.querySelector(".hg-strip"); S.hidden = ST.vue !== "semaine";
@@ -609,8 +613,8 @@
     const seg = '<div class="hg-seg"><button data-vue="semaine">' + (M ? 'Jour' : 'Semaine') + '</button><button data-vue="mois">Mois</button></div>';
     if (M && grs()) {
       const G = Object.keys(H.groupes);
-      OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire des groupes</h2></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
-        + '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>'
+      OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>' + (ST.el ? 'Horaire de mon groupe</h2><p class="hg-sous">' + esc(nomG(ST.groupe)) + ' · ' + esc(ST.groupe) + '</p>' : 'Horaire des groupes</h2>') + '</div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
+        + (ST.el ? '' : '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>')
         + JM() + '</div><div class="hg-mliste"></div></div>';
       gestes(); return; }
     if (M && ST.moi && ST.mode === "moi") {
@@ -622,10 +626,10 @@
         + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button></div>'
         + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant">' + (ST.moi ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + '<div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
-      : '<div class="hg-box"><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
-        + (ST.moi ? '<div class="hg-nowd"></div>' : '')
+      : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Horaire de mon groupe' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
+        + (ST.moi || ST.el ? '<div class="hg-nowd"></div>' : '')
         + '<div class="hg-barre">' + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
-        + '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>'
+        + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
         + '<div class="hg-zone"></div>' + pied + '</div>';
     if (M) gestes(); }
   const dans = () => !!(OV && OV.classList.contains("hg-dans"));
@@ -650,20 +654,24 @@
     T.addEventListener("pointerup", tf); T.addEventListener("pointercancel", tf); }
 
   async function ouvrir(o){
-    o = o || {}; AC = o.acces || window.ACCES; if (!o.enseignant || !AC || !AC.session || AC.eleve) return false;
-    await donnees();
+    o = o || {}; AC = o.acces || window.ACCES;
+    const EL = !!o.eleve;   /* élève : compte de groupe, fichier de son groupe seulement */
+    if (!AC || !AC.session || (EL ? !(o.groupe && /^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/.test(o.fichier || "")) : (!o.enseignant || AC.eleve))) return false;
+    await donnees(EL ? o.fichier : null);
+    if (EL && (!H.horaire || !H.horaire[o.groupe] || Object.keys(H.horaire).length !== 1)) return false;
     const G = Object.keys(H.groupes);
     let g = o.groupe && H.groupes[o.groupe] ? o.groupe : null;
-    if (!g) g = H.groupes[lire("hgGroupe")] ? lire("hgGroupe") : G[0];
+    if (!g && !EL) g = H.groupes[lire("hgGroupe")] ? lire("hgGroupe") : G[0];
     if (!g) return false;
     const a = aujourdhui(), we = a.getDay() === 0 || a.getDay() === 6;
-    ST = { groupe:g, ens:true, prof:H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
-    try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
+    ST = { groupe:g, ens:!EL, el:EL, prof:!EL && H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
+    if (EL) ST.groupes = [g];
+    else try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
     ST.groupe = ST.groupes[0];
-    ST.moi = profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = lire("hgMode") === "groupes" ? "groupes" : "moi"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
+    ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgMode") === "groupes" ? "groupes" : "moi"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     fermer(true);
-    OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", "Horaire du groupe");
-    if (o.dans) { OV.className = "hg-dans"; o.dans.appendChild(OV); }
+    OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Horaire de mon groupe" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
+    if (o.dans) { OV.classList.add("hg-dans"); o.dans.appendChild(OV); }
     else { OV.setAttribute("role", "dialog"); OV.setAttribute("aria-modal", "true"); document.body.appendChild(OV); }
     construire();
     if (!o.dans) try { document.documentElement.classList.add("hg-ouvert"); } catch(e){}

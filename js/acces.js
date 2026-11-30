@@ -37,6 +37,16 @@ window.ACCES = (function(){
 
   const cleMdp = async (mdp, sel) => sub.deriveKey({ name:"PBKDF2", salt:sel, iterations:ITER, hash:"SHA-256" },
     await sub.importKey("raw", enc.encode(mdp), "PBKDF2", false, ["deriveKey"]), { name:"AES-GCM", length:256 }, false, ["encrypt", "decrypt"]);
+  /* 29 nov. (sécurité, faille 2 : plus de devinette hors ligne) : clés des enseignants gardées au serveur (outils/comptes-serveur.sql).
+     Une seule dérivation PBKDF2 : K = mêmes 256 bits que cleMdp (ouvre l'enveloppe; ne sort jamais d'ici);
+     preuve = HMAC-SHA-256(K, « metier+|preuve-connexion|v1 ») envoyée au serveur, qui n'en garde que l'empreinte sha256 (h). */
+  const hexDe = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  const deHex = t => new Uint8Array((t.match(/../g) || []).map(x => parseInt(x, 16)));
+  async function clesMdp(mdp, sel){
+    const t1 = await sub.deriveBits({ name:"PBKDF2", salt:sel, iterations:ITER, hash:"SHA-256" }, await sub.importKey("raw", enc.encode(mdp), "PBKDF2", false, ["deriveBits"]), 256);
+    const k = await sub.importKey("raw", t1, "AES-GCM", false, ["encrypt", "decrypt"]);
+    const p = hexDe(await sub.sign("HMAC", await sub.importKey("raw", t1, { name:"HMAC", hash:"SHA-256" }, false, ["sign"]), enc.encode("metier+|preuve-connexion|v1")));
+    return { k, p, h:hexDe(await sub.digest("SHA-256", deHex(p))) }; }
   const gunzip = async u => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 
   let estPret = false, finPret; const pret = new Promise(r => finPret = r);
@@ -52,7 +62,7 @@ window.ACCES = (function(){
     /* 28 nov. (Jeremy : « il pourrait scanner sa carte avec l'iPad », « un code QR Métier+ ») : le code QR de « Mon accès » mène à
        index.html#livres=MP-…; l'appareil photo de l'iPad l'ouvre et l'élève entre dans ses livres. Le # n'est jamais envoyé au serveur. */
     { const ml = location.hash.match(/^#livres=(MP-?\d{5}-?[A-Z0-9]{4,12})$/i); if (ml) { try { history.replaceState(null, "", location.pathname); } catch(e){}
-      if (!SESSION) setTimeout(() => { dlgConnexion(); setTimeout(() => { const ic = document.getElementById("acCarte"); if (ic) { ic.value = ml[1].toUpperCase(); ic.dispatchEvent(new KeyboardEvent("keydown", { key:"Enter" })); } }, 150); }, 300); } }
+      if (!SESSION) setTimeout(() => { dlgConnexion(); connexionCarte(ml[1].toUpperCase()).then(() => { box().classList.remove("co2"); bienvenue(); }).catch(() => {}); }, 300); } }
     relancerDemande(); compterDemandes();
   }
   let NB_DEM = 0;
@@ -78,8 +88,18 @@ window.ACCES = (function(){
   let HG_IDS = null;
   function hgVerifier(){ if (!SESSION || SESSION.eleve || HG_IDS) return; HG_IDS = []; protFichier("horaires/groupes.chiffre.json").then(o => { HG_IDS = Object.keys((o && o.cles) || {}); }); }
   const hgPermis = () => !!(SESSION && !SESSION.eleve && HG_IDS && HG_IDS.includes(SESSION.id));
+  /* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : compte de groupe d'élèves = horaire de SON groupe seulement,
+     horaires/groupe-<GROUPE>.chiffre.json (outils/horaire-outlook.py; clé enveloppée pour ce compte de groupe + les enseignants; sans notes).
+     horaires/eleves.json = liste publique des fichiers; on garde celui qui a une enveloppe pour ce compte. Réglage : reglages.horaireEleves (Administration → Site). */
+  let HG_EL = null;   /* { id, g, f } (g absent = pas de fichier pour ce compte) */
+  function hgVerifierEleve(){ if (!SESSION || !SESSION.eleve || (HG_EL && HG_EL.id === SESSION.id)) return; const id = SESSION.id; HG_EL = { id };
+    fetch("horaires/eleves.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(async L => {
+      for (const [g, o] of Object.entries((L && L.groupes) || {})) { if (!/^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/.test(o.f || "")) continue;
+        const P = await protFichier(o.f); if (P && P.cles && P.cles[id] && HG_EL && HG_EL.id === id) { HG_EL = { id, g, f:o.f }; return; } } }).catch(() => {}); }
+  const hgEleveOn = () => !(typeof REGLAGES !== "undefined" && REGLAGES && REGLAGES.horaireEleves === false);
+  const hgElPermis = () => !!(SESSION && SESSION.eleve && HG_EL && HG_EL.g && HG_EL.id === SESSION.id && hgEleveOn());
   async function lireProtege(url){
-    if (!SESSION || SESSION.eleve || !SESSION.priv) throw new Error("connexion d'un enseignant requise");
+    if (!SESSION || !SESSION.priv || (SESSION.eleve && !/^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/.test(url))) throw new Error(SESSION && SESSION.eleve ? "réservé aux enseignants" : "connexion d'un enseignant requise");
     const o = await protFichier(url); if (!o) { delete PROT[url]; throw new Error("fichier introuvable"); }
     const env = o.cles && o.cles[SESSION.id];
     if (!env) throw new Error("pas permis pour ce compte");
@@ -87,11 +107,11 @@ window.ACCES = (function(){
     const clair = await sub.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, k, u.subarray(12));
     return JSON.parse(dec.decode(await gunzip(new Uint8Array(clair)))); }
   /* « Horaire du groupe » (29 nov.) : enseignants connectés seulement; module chargé à la demande */
-  function ouvrirHoraire(){
-    const go = () => window.mpHoraire.ouvrir({ enseignant:true }).catch(e => aviser("Horaire introuvable : " + e.message));
+  function ouvrirHoraire(el){
+    const go = () => (el && hgElPermis() ? window.mpHoraire.ouvrir({ eleve:true, groupe:HG_EL.g, fichier:HG_EL.f }) : window.mpHoraire.ouvrir({ enseignant:true })).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=17"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=16"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=18"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=17"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
@@ -113,6 +133,15 @@ window.ACCES = (function(){
     const u = new Uint8Array(await r.arrayBuffer()), pdf = await sub.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, k, u.subarray(12));
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([pdf], { type:"application/pdf" }));
     a.download = (titre || f).replace(/[\\/:*?"<>|]+/g, "") + ".pdf"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+  /* 29 nov. (Jeremy : sauvegarde complète, Administration → Livres) : original clair d'un livre ou d'un PDF, pour le .zip seulement.
+     Garde : administrateur connecté avec sa clé (pas en « Voir comme »). Rien n'est gardé : ni MEMO, ni cache, ni disque. */
+  const gardeAdmin = () => { if (!SESSION || !SESSION.admin || !SESSION.priv || VOIR) throw new Error("administrateur connecté requis"); };
+  const original = async f => { gardeAdmin(); if (!protege(f) || !DATA.livres[f].cles[SESSION.id]) throw new Error("pas de clé pour ce compte"); return dechiffrer("livres/" + encodeURIComponent(f) + ".chiffre", f); };
+  const pdfLire = async f => { gardeAdmin(); const C = await pdfCles(), env = C[f] && C[f][SESSION.id]; if (!env) throw new Error("pas de clé du PDF pour ce compte");
+    const k = await sub.importKey("raw", await ouvrirEnveloppe(env), "AES-GCM", false, ["decrypt"]);
+    const r = await fetch("pdf/" + encodeURIComponent(f) + ".chiffre?t=" + Date.now(), { cache:"no-store" }); if (!r.ok) throw new Error("PDF introuvable (" + r.status + ")");
+    const u = new Uint8Array(await r.arrayBuffer()); return new Uint8Array(await sub.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, k, u.subarray(12))); };
+  const pdfListe = async () => { gardeAdmin(); return Object.keys(await pdfCles()); };
   const ouvrir = async l => { const f = l.fichier; if (MEMO.has(f)){ const h = MEMO.get(f); MEMO.delete(f); MEMO.set(f, h); return h; }
     const h = await dechiffrer("livres/" + encodeURIComponent(f) + ".chiffre", f); MEMO.set(f, h); while (MEMO.size > 2) MEMO.delete(MEMO.keys().next().value); return h; };
   async function recherche(){            /* pages des livres permis, pour la recherche plein texte */
@@ -126,14 +155,84 @@ window.ACCES = (function(){
     try { const r = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (r.ok){ DATA = await r.json(); try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} } } catch(e){}   /* compte accepté ou mot de passe changé depuis l'ouverture de la page : pas besoin de la recharger */
     const c = DATA && DATA.comptes[id];
     if (!c) throw new Error("Identifiant inconnu. Si tu viens de faire ta demande, attends que Jeremy l'accepte.");
-    let pk8;
-    try { pk8 = await sub.decrypt({ name:"AES-GCM", iv:unb64(c.priv.i) }, await cleMdp(mdp, unb64(c.priv.s)), unb64(c.priv.c)); }
-    catch(e){ throw new Error("Mot de passe incorrect."); }
+    /* 29 nov. (Jeremy : chaque élève entre avec SA carte) : mot de passe de groupe retiré, ou interrupteur de transition coupé */
+    if (c.eleve && (!c.priv || !(await mdpGroupePermis()))) throw new Error("Ton groupe entre maintenant avec la carte étudiante : touche « Scanner ma carte ».");
+    let pk8, cm = null;
+    if (!c.priv && c.cx && !c.eleve) pk8 = (await ouvrirAuServeur(id, mdp)).pk8;   /* 29 nov. : clé gardée au serveur (outils/comptes-serveur.sql) */
+    else { if (!c.priv) throw new Error(MSG_GEN);
+      try { cm = await clesMdp(mdp, unb64(c.priv.s)); pk8 = await sub.decrypt({ name:"AES-GCM", iv:unb64(c.priv.i) }, cm.k, unb64(c.priv.c)); }
+      catch(e){ throw new Error("Mot de passe incorrect."); } }
     const priv = c.pub.kty === "EC" ? await sub.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:b64u(new Uint8Array(pk8)), ext:false }, EC, false, ["deriveBits"])
       : await sub.importKey("pkcs8", pk8, { name:"RSA-OAEP", hash:"SHA-256" }, false, ["decrypt", "unwrapKey"]);
     await ouvrirSession(id, priv);
+    if (cm && !c.eleve) inscrireCle(id, c, cm.h);   /* ancienne façon réussie : l'enveloppe et l'empreinte de la preuve vont au serveur (une fois, sans attendre) */
     try { const M = (await idbGet("memo")) || {}; M[id] = { priv, emp:empreinte(c) }; await idbSet("memo", M); memoIds(Object.keys(M)); } catch(e){}
   }
+  /* ---- 29 nov. (sécurité, faille 2) : comptes enseignants au serveur. comptes.json n'a plus que « cx:1 » (ni sel ni enveloppe);
+     le serveur rend l'enveloppe seulement contre la bonne preuve, avec des essais limités (outils/comptes-serveur.sql). ---- */
+  const MSG_GEN = "Identifiant ou mot de passe incorrect.";
+  const MSG_HORS = "Pas d'Internet : la première connexion d'un compte sur cet appareil se fait en ligne. Un compte déjà ouvert ici reste disponible (« Changer de compte »).";
+  const appareil = () => { try { let a = localStorage.getItem("mpAppareil") || ""; if (!/^[0-9a-f]{32}$/.test(a)){ a = hexDe(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem("mpAppareil", a); } return a; } catch(e){ return ""; } };
+  async function rpcS(f, a){ let r;
+    try { r = await fetch(RPC + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined, headers:{ apikey:RPCK, "Content-Type":"application/json" }, body:JSON.stringify(a), cache:"no-store" }); }
+    catch(e){ throw new Error(MSG_HORS); }
+    if (!r.ok) throw new Error(r.status === 404 ? "Le serveur des comptes n'est pas prêt. Avise l'administrateur." : "Le serveur ne répond pas. Réessaie dans un instant.");
+    return r.json(); }
+  const pauseMsg = s => { const m = Math.max(1, Math.ceil(s / 60)); return "Trop d'essais. Réessaie dans " + m + " minute" + (m > 1 ? "s" : "") + "."; };
+  async function ouvrirAuServeur(id, mdp){   /* → { pk8 (clé privée brute), cm } */
+    if (navigator.onLine === false) throw new Error(MSG_HORS);
+    const sel = await rpcS("compte_sel", { p_id:id }); if (!sel || typeof sel !== "string") throw new Error(MSG_GEN);
+    const cm = await clesMdp(mdp, unb64(sel)), r = await rpcS("compte_ouvrir", { p_id:id, p_preuve:cm.p, p_appareil:appareil() });
+    if (!r || !r.ok) throw new Error(r && r.attente ? pauseMsg(r.attente) : MSG_GEN);
+    try { const e = JSON.parse(r.env); return { pk8:await sub.decrypt({ name:"AES-GCM", iv:unb64(e.i) }, cm.k, unb64(e.c)), cm }; }
+    catch(e){ throw new Error(MSG_GEN); } }
+  /* transition : connexion réussie par l'ancienne façon → l'enveloppe de comptes.json (copie exacte) + l'empreinte de la preuve vont au serveur,
+     signées par la clé d'approbation du compte (js/cle-approb.js, outils/securite-29nov.sql). Une fois par appareil et par mot de passe. */
+  async function inscrireCle(id, c, h){
+    try { const k = "cxInscrit|" + id; if (!c.priv || localStorage.getItem(k) === c.priv.s || !window.mpCleApprob) return;
+      const j = (await mpCleApprob(id)).cle; if (!j) return;
+      const r = await rpcC("compte_cle_inscrire", { p_id:id, p_jeton:j, p_sel:c.priv.s, p_env:JSON.stringify({ i:c.priv.i, c:c.priv.c }), p_preuve_h:h });
+      if (r === "cree" || r === "deja") localStorage.setItem(k, c.priv.s); } catch(e){} }
+  /* changer son propre mot de passe (compte au serveur) : l'ancienne preuve est exigée; même clé privée, donc livres et données inchangés */
+  async function changerMdp(ancien, nouveau){
+    if (!SESSION || SESSION.eleve || VOIR) throw new Error("Connecte-toi d'abord avec ton compte.");
+    const id = SESSION.id, c = DATA.comptes[id]; if (!c || c.priv || !c.cx) throw new Error("Ton compte n'est pas encore passé au serveur : demande un nouveau mot de passe à l'administrateur.");
+    if ((nouveau || "").length < 10) throw new Error("Le nouveau mot de passe doit avoir au moins 10 caractères.");
+    const o = await ouvrirAuServeur(id, ancien);
+    const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), cm = await clesMdp(nouveau, s);
+    const ct = await sub.encrypt({ name:"AES-GCM", iv:i }, cm.k, o.pk8);
+    const r = await rpcS("compte_mdp_changer", { p_id:id, p_preuve:o.cm.p, p_appareil:appareil(), p_sel:b64(s), p_env:JSON.stringify({ i:b64(i), c:b64(ct) }), p_preuve_h:cm.h });
+    if (!r || !r.ok) throw new Error(r && r.attente ? pauseMsg(r.attente) : MSG_GEN); }
+  /* compte encore à l'ancienne façon et pas encore inscrit ici : « Protéger mon compte » (mot de passe vérifié sur l'appareil, puis inscription) */
+  async function protegerCompte(mdp){
+    if (!SESSION || SESSION.eleve || VOIR) throw new Error("Connecte-toi d'abord avec ton compte.");
+    const c = DATA.comptes[SESSION.id]; if (!c || !c.priv) return;
+    let cm; try { cm = await clesMdp(mdp, unb64(c.priv.s)); await sub.decrypt({ name:"AES-GCM", iv:unb64(c.priv.i) }, cm.k, unb64(c.priv.c)); } catch(e){ throw new Error("Mot de passe incorrect."); }
+    try { localStorage.removeItem("cxInscrit|" + SESSION.id); } catch(e){}
+    await inscrireCle(SESSION.id, c, cm.h);
+    if (localStorage.getItem("cxInscrit|" + SESSION.id) !== c.priv.s) throw new Error("Le serveur n'a pas répondu. Réessaie plus tard (ouvre « Portail » une fois si le message revient)."); }
+  const mdpEtat = () => { if (!SESSION || SESSION.eleve || VOIR || !DATA || !DATA.comptes[SESSION.id]) return "";
+    const c = DATA.comptes[SESSION.id]; if (c.cx && !c.priv) return "changer";
+    try { return c.priv && localStorage.getItem("cxInscrit|" + SESSION.id) !== c.priv.s ? "proteger" : ""; } catch(e){ return ""; } };
+  function dlgMdp(){
+    const mode = mdpEtat(); if (!mode) return;
+    box().classList.remove("co2");
+    box().innerHTML = (mode === "changer" ? marque("Changer mon mot de passe", "Ton mot de passe actuel est vérifié par le serveur. Tes livres et tes données ne changent pas.")
+        : marque("Protéger mon compte", "Entre ton mot de passe une fois : ton compte passe au serveur de Métier+, qui limite les essais. Rien d'autre ne change."))
+      + '<label for="mpA">Mot de passe actuel</label><div class="co-mdp"><input type="password" id="mpA" autocomplete="current-password"></div>'
+      + (mode === "changer" ? '<label for="mpN">Nouveau mot de passe (au moins 10 caractères)</label><div class="co-mdp"><input type="password" id="mpN" autocomplete="new-password"></div>'
+        + '<label for="mpN2">Nouveau mot de passe (encore)</label><div class="co-mdp"><input type="password" id="mpN2" autocomplete="new-password"></div>' : '')
+      + '<div class="acces-err" id="mpErr" hidden></div><div class="acces-btns"><button id="mpNon">Annuler</button><button class="prim" id="mpOui">' + (mode === "changer" ? "Changer" : "Protéger") + '</button></div>';
+    ov().hidden = false; setTimeout(() => document.getElementById("mpA")?.focus(), 50);
+    document.getElementById("mpNon").onclick = fermer;
+    document.getElementById("mpOui").onclick = async () => { const bt = document.getElementById("mpOui"), er = document.getElementById("mpErr"), a = document.getElementById("mpA").value;
+      er.hidden = true; const err = t => { er.textContent = t; er.hidden = false; bt.disabled = false; bt.textContent = mode === "changer" ? "Changer" : "Protéger"; };
+      if (mode === "changer"){ const n = document.getElementById("mpN").value; if (n.length < 10) return err("Le nouveau mot de passe doit avoir au moins 10 caractères."); if (n !== document.getElementById("mpN2").value) return err("Les deux nouveaux mots de passe ne sont pas pareils."); }
+      bt.disabled = true; bt.textContent = "Vérification…";
+      try { if (mode === "changer") await changerMdp(a, document.getElementById("mpN").value); else await protegerCompte(a);
+        box().innerHTML = succes(mode === "changer" ? "Mot de passe changé" : "Compte protégé", '<p class="sous">' + (mode === "changer" ? "Utilise ton nouveau mot de passe à ta prochaine connexion." : "Merci. Ton mot de passe reste le même.") + '</p><div class="acces-btns" style="justify-content:center"><button class="prim" id="mpFin">Fermer</button></div>');
+        document.getElementById("mpFin").onclick = fermer; majBouton(); }
+      catch(e){ err(e.message); } }; }
   /* 25 nov. (Jeremy : « comme sur Facebook, les comptes déjà connectés sur cet appareil, sans redemander le mot de passe ») :
      la clé déverrouillée de chaque compte reste sur l'appareil (IndexedDB « memo »; le mot de passe, lui, n'est jamais gardé).
      Un mot de passe changé par l'admin change la clé publique : l'empreinte ne correspond plus et le mot de passe est redemandé une fois. */
@@ -146,7 +245,7 @@ window.ACCES = (function(){
     await idbSet("session", { id, priv });
     for (const k in CLES) delete CLES[k];
     try { INDEX_TEXTE = null; } catch(e){}
-    try { localStorage.setItem("dernierId", id); localStorage.setItem("dernierNom", c.nom || "");
+    if (!c.eleve) try { localStorage.setItem("dernierId", id); localStorage.setItem("dernierNom", c.nom || "");   /* 29 nov. : pas pour un compte de groupe (l'élève entre avec sa carte : pas de « Bonjour Groupe » ni de mot de passe proposé) */
       const R = (JSON.parse(localStorage.getItem("comptesRecents") || "[]") || []).filter(x => x && x.id !== id); R.unshift({ id, nom:c.nom || "" }); localStorage.setItem("comptesRecents", JSON.stringify(R.slice(0, 8))); } catch(e){}
     majBouton(); try { render(); } catch(e){} compterDemandes();
   }
@@ -158,7 +257,16 @@ window.ACCES = (function(){
   const RPC = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", RPCK = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
   const rpcC = async (f, a) => { const r = await fetch(RPC + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, headers:{ apikey:RPCK, "Content-Type":"application/json" }, body:JSON.stringify(a), cache:"no-store" }); if (!r.ok) throw new Error("Internet ne répond pas"); return r.json(); };
   const lireCarteTxt = v => { const m = String(v || "").toUpperCase().replace(/\s+/g, "").match(/MP-?(\d{5})-?([A-Z0-9]{6})/); return m ? { c:m[1], k:m[2] } : null; };
-  async function connexionCarte(txt){
+  /* 29 nov. : carte + NIP (js/carte-connexion.js, chargé à la demande; outils/carte-connexion.sql). Sans ce SQL (404) : ancienne entrée ci-dessous. */
+  let CX_CHARGE = null;
+  const chargerCx = () => window.CARTE_CX ? Promise.resolve() : CX_CHARGE || (CX_CHARGE = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=1"; s.onload = ok; s.onerror = () => { CX_CHARGE = null; ko(new Error("Internet ne répond pas")); }; document.head.appendChild(s); }));
+  async function connexionCarte(txt){ const ca = typeof txt === "string" ? lireCarteTxt(txt) : txt; await chargerCx(); await window.CARTE_CX.entrer(ca || null); return SESSION && SESSION.id; }
+  /* transition : connexion par le mot de passe du groupe encore permise ? (réglage du serveur; dernière valeur connue hors ligne) */
+  async function mdpGroupePermis(){ let v = true; try { v = localStorage.getItem("cxMdpGroupe") !== "0"; } catch(e){}
+    try { const r = await fetch(RPC + "carte_mdp_groupe", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, body:"{}", cache:"no-store" });
+      if (r.ok){ v = (await r.json()) !== false; try { localStorage.setItem("cxMdpGroupe", v ? "1" : "0"); } catch(e){} } } catch(e){}
+    return v; }
+  async function connexionCarteAncienne(txt){
     const ca = typeof txt === "string" ? lireCarteTxt(txt) : txt; if (!ca) throw new Error("Ça ressemble à MP-12345-ABC123 (sous le code-barres de ta carte).");
     const r = await rpcC("coffre_lire", { p_id:await hexC("metier+|carte-livres|" + ca.c + "|" + ca.k) }), row = r && r[0];
     if (!row || !row.data) throw new Error("Cette carte n'ouvre pas encore les livres. Demande à ton enseignant.");
@@ -179,8 +287,72 @@ window.ACCES = (function(){
       const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv }, await cleCarteL(ca.c, ca.k), enc.encode(JSON.stringify({ id, d })))), u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12);
       if (await rpcC("coffre_ecrire", { p_id:await hexC("metier+|carte-livres|" + ca.c + "|" + ca.k), p_jeton:await hexC("metier+|carte-livres-jeton|" + ca.c + "|" + ca.k), p_env:"public", p_data:JSON.stringify({ v:1, d:b64(u) }) }) === true) n++; }
     return n; }
+  /* 29 nov. : outils internes pour js/carte-connexion.js (carte + NIP) */
+  const CX = {
+    ancienne:ca => connexionCarteAncienne(ca),
+    charger:() => chargerCx(),
+    mdpPermis:() => mdpGroupePermis(),
+    async ouvrirGroupe(o, ca){   /* o = { id, d, x, y } : clé privée du compte de groupe, ouverte avec Kg */
+      try { const rr = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (rr.ok) DATA = await rr.json(); } catch(e){}
+      const c = DATA && DATA.comptes[o.id]; if (!c || !c.eleve || c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver les cartes.");
+      const priv = await sub.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, EC, false, ["deriveBits"]);
+      if (ca.k) try { sessionStorage.setItem("eleveMoi", JSON.stringify({ c:ca.c, k:ca.k })); if (window.ELEVE_REP) ELEVE_REP.definir(ca.c, ca.k); } catch(e){}   /* code à 5 chiffres seul : pas de clé de carte (réponses gardées sur l'appareil) */
+      await ouvrirSession(o.id, priv); },
+    ouvrirEnv:env => { if (!SESSION || !SESSION.admin || !SESSION.priv) throw new Error("Réservé à l'administrateur."); return ouvrirEnveloppe(env); },
+    envPourMoi:brut => { if (!SESSION || !SESSION.admin) throw new Error("Réservé à l'administrateur."); return envelopperPour(brut, DATA.comptes[SESSION.id].pub); },
+    async grpD(id, mdp){   /* administrateur : clé privée du compte de groupe avec son mot de passe (1re activation des cartes) */
+      if (!SESSION || !SESSION.admin) throw new Error("Réservé à l'administrateur.");
+      const c = DATA.comptes[id]; if (!c || !c.eleve) throw new Error("Choisis un compte de groupe d'élèves."); if (c.pub.kty !== "EC" || !c.priv) throw new Error("Ce compte n'a pas de mot de passe utilisable : refais-le dans Comptes et accès.");
+      let pk8; try { pk8 = await sub.decrypt({ name:"AES-GCM", iv:unb64(c.priv.i) }, await cleMdp(mdp, unb64(c.priv.s)), unb64(c.priv.c)); } catch(e){ throw new Error("Mot de passe du groupe incorrect."); }
+      return { id, d:b64u(new Uint8Array(pk8)), x:c.pub.x, y:c.pub.y }; },
+    /* « Retirer le mot de passe de groupe » : la clé privée protégée par le mot de passe quitte comptes.json (à « Publier »); les livres ne changent pas */
+    retirerMdp(id){ if (!SESSION || !SESSION.admin || !BROUILLON || !BROUILLON.comptes[id] || !BROUILLON.comptes[id].eleve) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+      delete BROUILLON.comptes[id].priv; CX.marquer(); },
+    async remettreMdp(id, o, mdp){ if (!SESSION || !SESSION.admin || !BROUILLON || !BROUILLON.comptes[id]) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+      const c = BROUILLON.comptes[id]; if (c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("La clé du groupe ne correspond plus au compte.");
+      const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv:i }, await cleMdp(mdp, s), unb64u(o.d)));
+      c.priv = { s:b64(s), i:b64(i), c:b64(ct) }; CX.marquer(); },
+    /* 29 nov. (Jeremy : les groupes sont créés dans la Gestion d'atelier) : compte de groupe fait par le navigateur de l'admin, SANS mot de passe
+       (sa clé privée est seulement chiffrée avec Kg, au serveur), livres des programmes choisis; publié par « Publier » */
+    brouillon:() => BROUILLON,
+    progs:() => PROGS(),
+    async creerGroupe(id, nom, progs, o){   /* o = { d, x, y } connu (compte à refaire) ou rien (nouvelle paire de clés) */
+      if (!SESSION || !SESSION.admin || !BROUILLON) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+      if (!o){ const kp = await sub.generateKey(EC, true, ["deriveBits"]), j = await sub.exportKey("jwk", kp.privateKey); o = { id, d:j.d, x:j.x, y:j.y }; }
+      const anc = BROUILLON.comptes[id]; if (anc && (!anc.eleve || anc.pub.x !== o.x)) throw new Error("L'identifiant « " + id + " » est déjà pris par un autre compte.");
+      BROUILLON.comptes[id] = { nom, pub:{ kty:"EC", crv:"P-256", x:o.x, y:o.y }, admin:false, eleve:true, prog:progs.slice() };
+      o.sautes = await CX.progsDonner(id, progs, []); CX.marquer(); return o; },
+    async programmes(id, progs){ const c = BROUILLON && BROUILLON.comptes[id]; if (!c) throw new Error("Compte introuvable.");
+      const av = c.prog || [], sautes = await CX.progsDonner(id, progs.filter(p => !av.includes(p)), av.filter(p => !progs.includes(p))); c.prog = progs.slice(); CX.marquer(); return sautes; },
+    async progsDonner(id, ajouter, retirer){   /* comme appliquerProgs, mais un livre dont l'admin n'a pas la clé est sauté (nombre rendu) */
+      let n = 0; for (const f in BROUILLON.livres){ const l = LIVRES.find(x => x.fichier === f); if (!l) continue;
+        if (ajouter.includes(l.categorie) && !BROUILLON.livres[f].cles[id]) { try { BROUILLON.livres[f].cles[id] = await envelopper(f, BROUILLON.comptes[id].pub); } catch(e){ n++; } }
+        if (retirer.includes(l.categorie)) delete BROUILLON.livres[f].cles[id]; }
+      return n; },
+    /* « Donner l'horaire à ce groupe » : la clé du fichier horaires/groupe-<G>.chiffre.json (ouverte avec la clé de l'admin) est enveloppée
+       pour le compte de groupe; retirée des autres fichiers; reglages.horaireComptes garde le lien (outils/horaire-outlook.py le suit) */
+    async donnerHoraire(id, G, liste){
+      if (!SESSION || !SESSION.admin || !BROUILLON || !REGL) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+      const c = BROUILLON.comptes[id]; if (!c) throw new Error("Compte du groupe introuvable : touche d'abord « Activer les cartes ».");
+      REGL.horaireComptes = Object.assign({}, REGL.horaireComptes || {});
+      for (const [g, e] of Object.entries(liste)){ const f = e.f; if (!/^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/.test(f || "")) continue;
+        const o = EXTRA[f] ? JSON.parse(EXTRA[f]) : await protFichier(f, true); if (!o || !o.cles) continue;
+        const avait = !!o.cles[id];
+        if (g === G){ const env = o.cles[SESSION.id]; if (!env) throw new Error("Tu n'as pas la clé de l'horaire " + g + ".");
+          o.cles[id] = await envelopperPour(new Uint8Array(await ouvrirEnveloppe(env)), c.pub); }
+        else delete o.cles[id];
+        const el = Object.keys(o.cles).filter(k => BROUILLON.comptes[k] && BROUILLON.comptes[k].eleve);
+        if (g === G || avait){ EXTRA[f] = JSON.stringify(o); REGL.horaireComptes[g] = el; } }
+      CX.marquer(); },
+    horaireDe(id, f){ try { if (EXTRA[f]) return !!JSON.parse(EXTRA[f]).cles[id]; } catch(e){} return protFichier(f).then(o => !!(o && o.cles && o.cles[id])); },
+    extra:() => Object.assign({}, EXTRA),
+    marquer(){ try { const pb = document.getElementById("adPubBar"), n = document.getElementById("adPubN"), k = nbChangements(BROUILLON);
+      if (pb){ pb.classList.remove("parti"); if (n) n.textContent = k + " changement" + (k > 1 ? "s" : "") + " à publier"; } } catch(e){} }
+  };
   async function basculer(id){          /* compte déjà ouvert sur cet appareil : vrai si l'ouverture s'est faite sans mot de passe */
-    try { const M = (await idbGet("memo")) || {}, m = M[id], c = DATA && DATA.comptes[id];
+    try { if (DATA && DATA.comptes[id] && DATA.comptes[id].eleve && localStorage.getItem("cxMdpGroupe") === "0") return false;   /* 29 nov. : transition terminée */
+      const M = (await idbGet("memo")) || {}, m = M[id], c = DATA && DATA.comptes[id];
       if (!m || !c || m.emp !== empreinte(c)){ if (m){ delete M[id]; await idbSet("memo", M); memoIds(Object.keys(M)); } return false; }
       await ouvrirSession(id, m.priv); return true; } catch(e){ return false; }
   }
@@ -242,11 +414,18 @@ window.ACCES = (function(){
   const progNom = c => { try { return nomProgramme(c); } catch(e){ return c; } };
   /* code de demande COURT : clé EC P-256; binaire = version(1) | programmes(1, bits) | clé publique(65) | sel(16) | iv(12) | clé privée chiffrée(48) | nom (UTF-8) */
   const PROG_BITS = ["Entretien général d'immeubles", "Plomberie et chauffage"];
-  async function demande(nom, mdp, prog){
+  /* 29 nov. (sécurité, faille 2) : version 3 pour les enseignants = version(1) | programmes(1) | clé publique(65) | longueur(2) | partie secrète | nom.
+     La partie secrète (sel, iv, clé privée chiffrée, empreinte de la preuve) est chiffrée pour la clé publique de l'administrateur :
+     un code qui circule (Teams, courriel, boîte) ne permet plus de deviner le mot de passe hors ligne. v3 = false : ancien code (groupes d'élèves). */
+  async function demande(nom, mdp, prog, v3){
     const kp = await sub.generateKey(EC, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey), pub = new Uint8Array(await sub.exportKey("raw", kp.publicKey));
-    const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12));
-    const c = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv:i }, await cleMdp(mdp, s), unb64u(jwk.d)));
+    const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12)), cm = await clesMdp(mdp, s);
+    const c = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv:i }, cm.k, unb64u(jwk.d)));
     const n = enc.encode(nom.trim()), bits = PROG_BITS.reduce((m, p, k) => (prog || []).includes(p) ? m | (1 << k) : m, 0);
+    const C = (DATA && DATA.comptes) || {}, ad = v3 ? (SESSION && SESSION.admin && C[SESSION.id]) || Object.values(C).find(x => x && x.admin && x.pub) : null;
+    if (ad){ const sec = enc.encode(await envelopperPour(enc.encode(JSON.stringify({ s:b64(s), i:b64(i), c:b64(c), h:cm.h })), ad.pub));
+      const u = new Uint8Array(2 + 65 + 2 + sec.length + n.length); let o = 0; u[o++] = 3; u[o++] = bits; u.set(pub, o); o += 65; u[o++] = sec.length >> 8; u[o++] = sec.length & 255;
+      u.set(sec, o); o += sec.length; u.set(n, o); return "DEMANDE-" + b64u(u); }
     const u = new Uint8Array(2 + 65 + 16 + 12 + c.length + n.length); let o = 0; u[o++] = 2; u[o++] = bits;
     [pub, s, i, c, n].forEach(x => { u.set(x, o); o += x.length; });
     return "DEMANDE-" + b64u(u);
@@ -254,7 +433,12 @@ window.ACCES = (function(){
   function lireDemande(code){
     const t = (code || "").trim().replace(/^DEMANDE-/, "").replace(/\s+/g, "");
     if (t.startsWith("eyJ")){ const d = JSON.parse(decodeURIComponent(escape(atob(t)))); if (d.t !== "demande-acces" || !d.pub || !d.priv) throw new Error("code invalide"); return d; }   /* ancien format (RSA) */
-    const u = unb64u(t); if (u[0] !== 2 || u.length < 2 + 65 + 16 + 12 + 48 + 2) throw new Error("code invalide");
+    const u = unb64u(t);
+    if (u[0] === 3){ if (u.length < 2 + 65 + 2 + 40 + 2) throw new Error("code invalide");
+      const pub = u.subarray(2, 67), L = (u[67] << 8) | u[68], sec = dec.decode(u.subarray(69, 69 + L)), nom = dec.decode(u.subarray(69 + L));
+      if (!/^E?[A-Za-z0-9+/=]{40,}$/.test(sec) || !nom) throw new Error("code invalide");
+      return { id:idDe(nom), nom, prog:PROG_BITS.filter((p, k) => u[1] & (1 << k)), pub:{ kty:"EC", crv:"P-256", x:b64u(pub.subarray(1, 33)), y:b64u(pub.subarray(33, 65)) }, sec }; }
+    if (u[0] !== 2 || u.length < 2 + 65 + 16 + 12 + 48 + 2) throw new Error("code invalide");
     let o = 2; const pub = u.subarray(o, o += 65), s = u.subarray(o, o += 16), i = u.subarray(o, o += 12), c = u.subarray(o, o += 48), nom = dec.decode(u.subarray(o));
     return { id:idDe(nom), nom, prog:PROG_BITS.filter((p, k) => u[1] & (1 << k)), pub:{ kty:"EC", crv:"P-256", x:b64u(pub.subarray(1, 33)), y:b64u(pub.subarray(33, 65)) }, priv:{ s:b64(s), i:b64(i), c:b64(c) } };
   }
@@ -279,7 +463,7 @@ window.ACCES = (function(){
     b.setAttribute("aria-label", b.title);
     const t = document.getElementById("plusCompte"); if (t) t.textContent = SESSION ? "Mon compte (" + SESSION.nom + ")" : "Se connecter";
     document.body.classList.toggle("connecte", !!SESSION);
-    hgVerifier();
+    hgVerifier(); hgVerifierEleve();
     try { if (SESSION && !SESSION.eleve) localStorage.setItem("etaitConnecte", SESSION.nom || "1"); else if (estPret) localStorage.removeItem("etaitConnecte"); } catch(e){}
     if (SESSION || estPret) document.body.classList.remove("pre-co");
     document.body.classList.toggle("eleve", !!(SESSION && SESSION.eleve));   /* compte de groupe d'élèves : lecture, crayon et texte seulement */   /* Plans, Accueil de classe, Tableau blanc : seulement une fois connecté */
@@ -287,16 +471,18 @@ window.ACCES = (function(){
   }
   function menu(){
     const m = document.getElementById("accesMenu"), b = document.getElementById("compteBtn");
-    if (!SESSION){ dlgConnexion(); return; }
+    if (!SESSION){ if (window.mpMenu && mpMenu.actif()) return mpMenu.ouvrir(m); dlgConnexion(); return; }   /* 29 nov. : menu unique (garde-nav.js) : visiteur = Se connecter + affichage + aide */
     if (!m.hidden){ m.hidden = true; return; }
     m.innerHTML = '<div class="qui"><b>' + esc(SESSION.nom) + '</b>' + esc(SESSION.id) + (SESSION.admin ? ' <span class="acces-tag">admin</span>' : '') + '</div>'
       + (SESSION.admin ? '<button data-a="gerer">Administration' + (NB_DEM ? ' (' + NB_DEM + ' demande' + (NB_DEM > 1 ? 's' : '') + ')' : '') + '</button>' : '')
-      + (window.MESDOCS && document.body.classList.contains("md-permis") ? '<button data-a="ajout">Ajouter un document</button>' : '') + (hgPermis() ? '<button data-a="horaire">Horaire du groupe</button>' : '') + '<button data-a="prefs">Mes préférences</button><button data-a="neuf">Quoi de neuf' + (document.getElementById("qnPoint") && !document.getElementById("qnPoint").hidden ? ' <span class="qn-point"></span>' : '') + '</button><button data-a="aide">Aide</button><button data-a="changer">Changer de compte</button><button data-a="sortir">Se déconnecter</button>';
-    const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 8 + scrollY) + "px"; m.style.left = Math.max(8, Math.min(innerWidth - 240, r.right - 230)) + "px"; m.hidden = false;
-    m.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; m.hidden = true; if (a.dataset.a === "neuf" || a.dataset.a === "aide"){ document.getElementById(a.dataset.a === "neuf" ? "quoiNeuf" : "lienAide").click(); return; } if (a.dataset.a === "ajout"){ window.MESDOCS.dlgAjout(); return; } if (a.dataset.a === "signal"){ window.mpSignaler(); return; } if (a.dataset.a === "changer"){ dlgComptes(); return; } if (a.dataset.a === "horaire"){ ouvrirHoraire(); return; } if (a.dataset.a === "sortir") (async () => {   /* 27 nov. (Loi 25) : se déconnecter vide l'appareil : clé du compte, registre, jeton du magasin (seulement ce qui est déjà envoyé) */
+      + (!SESSION.admin && !SESSION.eleve && !document.documentElement.classList.contains("sansGA") ? '<button data-a="atelier">Gestion d\'atelier</button>' : '')   /* 29 nov. : plus dans le menu principal; chefs de groupe et groupes partagés (garde-nav.js, html.sansGA) */
+      + (window.MESDOCS && document.body.classList.contains("md-permis") ? '<button data-a="ajout">Ajouter un document</button>' : '') + (hgPermis() ? '<button data-a="horaire">Horaire du groupe</button>' : '') + (hgElPermis() ? '<button data-a="horaireEl">Horaire de mon groupe</button>' : '') + (mdpEtat() === "changer" ? '<button data-a="mdp">Changer mon mot de passe</button>' : mdpEtat() === "proteger" ? '<button data-a="mdp">Protéger mon compte</button>' : '') + '<button data-a="prefs">Mes préférences</button><button data-a="neuf">Quoi de neuf' + (document.getElementById("qnPoint") && !document.getElementById("qnPoint").hidden ? ' <span class="qn-point"></span>' : '') + '</button><button data-a="aide">Aide</button><button data-a="changer">Changer de compte</button><button data-a="sortir">Se déconnecter</button>';
+    if (window.mpMenu && mpMenu.actif()) mpMenu.ouvrir(m);   /* 29 nov. : menu unique (garde-nav.js) : sections, feuille du bas au cellulaire, ce qui était dans « Plus » */
+    else { const r = b.getBoundingClientRect(); m.style.top = (r.bottom + 8 + scrollY) + "px"; m.style.left = Math.max(8, Math.min(innerWidth - 240, r.right - 230)) + "px"; m.hidden = false; }
+    m.onclick = e => { const a = e.target.closest("[data-a]"); if (!a) return; m.hidden = true; if (a.dataset.a === "neuf" || a.dataset.a === "aide"){ document.getElementById(a.dataset.a === "neuf" ? "quoiNeuf" : "lienAide").click(); return; } if (a.dataset.a === "ajout"){ window.MESDOCS.dlgAjout(); return; } if (a.dataset.a === "atelier"){ location.href = "outils-atelier.html"; return; } if (a.dataset.a === "signal"){ window.mpSignaler(); return; } if (a.dataset.a === "changer"){ dlgComptes(); return; } if (a.dataset.a === "horaire"){ ouvrirHoraire(); return; } if (a.dataset.a === "horaireEl"){ ouvrirHoraire(true); return; } if (a.dataset.a === "sortir") (async () => {   /* 27 nov. (Loi 25) : se déconnecter vide l'appareil : clé du compte, registre, jeton du magasin (seulement ce qui est déjà envoyé) */
         const id = SESSION && SESSION.id; try { if (window.COFFRE && COFFRE.quitter) await COFFRE.quitter(); } catch(e){}
         if (id) { try { await oublierCompte(id); localStorage.removeItem("magJeton|" + id); } catch(e){} }
-        await deconnexion(); })().then(() => aviser("Tu es déconnecté sur cet ordinateur.")); else if (a.dataset.a === "prefs") window.dlgPrefs(); else dlgGerer(); };
+        await deconnexion(); })().then(() => aviser("Tu es déconnecté sur cet ordinateur.")); else if (a.dataset.a === "mdp") dlgMdp(); else if (a.dataset.a === "prefs") window.dlgPrefs(); else dlgGerer(); };
   }
   document.addEventListener("pointerdown", e => { const m = document.getElementById("accesMenu"); if (m && !m.hidden && !m.contains(e.target) && !e.target.closest("#compteBtn")) m.hidden = true; });
 
@@ -346,7 +532,7 @@ window.ACCES = (function(){
       + '<div class="acces-err" id="acErr" hidden></div>'
       + '<div class="co-prog" id="acProg" hidden><i></i><span>Déverrouillage de tes livres…</span></div>'
       + '<div class="acces-btns"><button id="acNon">Annuler</button><button class="prim" id="acOui">Se connecter</button></div>'
-      + '<div class="co-carte"><span>Élève ?</span><input type="text" id="acCarte" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Scanne ta carte : MP-12345-ABC123" aria-label="Ta carte d\'élève">'
+      + '<div class="co-carte"><span>Élève ?</span><button type="button" class="prim" id="acScan">Scanner ma carte</button><button type="button" class="acces-lien" id="acCode">Entrer avec mon code d\'élève</button>'
       + (() => { try { const K = JSON.parse(localStorage.getItem("mpCarte") || "null"); return K && K.c ? '<button type="button" class="prim" id="acMaCarte" data-c="' + esc(K.c) + '">Entrer avec Mon accès' + (K.p ? ' (' + esc(String(K.p).split(/\s+/)[0]) + ')' : '') + '</button>' : ''; } catch(e){ return ""; } })() + '</div>'
       + '<button class="acces-lien" id="acDem">Pas encore de compte ? Demander un accès</button><br><button class="acces-lien" id="acOubli" style="margin-top:8px">Mot de passe oublié ?</button></div>';
     ov().hidden = false; setTimeout(() => document.getElementById(id0 ? "acMdp" : "acId")?.focus(), 50);
@@ -363,9 +549,10 @@ window.ACCES = (function(){
       catch(e){ pr.hidden = true; er.textContent = e.message; er.hidden = false; bt.disabled = false; bt.textContent = "Se connecter";
         const f = box().querySelector(".co-form"); f.classList.remove("tremble"); void f.offsetWidth; f.classList.add("tremble"); mdp.select(); } };
     document.getElementById("acOui").onclick = go; mdp.onkeydown = e => { if (e.key === "Enter") go(); };
-    { const carte = async v => { const er = document.getElementById("acErr"), pr = document.getElementById("acProg"); er.hidden = true; pr.hidden = false;
-        try { await connexionCarte(v); box().classList.remove("co2"); bienvenue(apres); } catch(e){ pr.hidden = true; er.textContent = e.message; er.hidden = false; } };
-      const ic = document.getElementById("acCarte"); ic.onkeydown = e => { if (e.key === "Enter") carte(ic.value); }; ic.oninput = () => { if (/MP-?\d{5}-?[A-Z0-9]{6}$/i.test(ic.value.trim())) carte(ic.value); };
+    { /* 29 nov. : carte + NIP (js/carte-connexion.js) : « Scanner ma carte », « Code de la carte », ou « Mon accès » du cellulaire */
+      const carte = async (v, opt) => { const er = document.getElementById("acErr"); er.hidden = true;
+        try { await chargerCx(); await window.CARTE_CX.entrer(v ? lireCarteTxt(v) : null, opt); box().classList.remove("co2"); bienvenue(apres); } catch(e){ if (!/^(annulé|remplacé)$/.test(e.message)) { er.textContent = e.message; er.hidden = false; } } };
+      document.getElementById("acScan").onclick = () => carte(null, { scan:true }); document.getElementById("acCode").onclick = () => carte(null, {});   /* code d'élève retenu sur l'appareil → écran du NIP; sinon écran du code d'élève */
       const mc = document.getElementById("acMaCarte"); if (mc) mc.onclick = () => carte(mc.dataset.c); }
     document.getElementById("acId").onkeydown = e => { if (e.key === "Enter") mdp.focus(); };
     document.getElementById("acNon").onclick = fermer; document.getElementById("acDem").onclick = () => { box().classList.remove("co2"); dlgDemande(false); }; document.getElementById("acOubli").onclick = () => { box().classList.remove("co2"); dlgDemande(true); };
@@ -394,7 +581,7 @@ window.ACCES = (function(){
       if (oubli && !(CPT && CPT[idDe(nom)])) return err("Aucun compte à ce nom. Écris ton nom comme lors de ta première demande.");
       const prog = [...document.querySelectorAll(".dProg:checked")].map(x => x.value); if (!oubli && !prog.length) return err("Coche au moins un programme.");
       const bt = document.getElementById("dOui"); bt.disabled = true; bt.textContent = "Création…";
-      try { const code = await demande(nom, m1, prog);
+      try { const code = await demande(nom, m1, prog, true);
         let envoye = false; try { bt.textContent = "Envoi à Jeremy…"; await envoyerDemande(code, nom); envoye = true; } catch(e){}
         if (envoye){ box().innerHTML = succes(oubli ? 'Demande envoyée à Jeremy !' : 'Bienvenue, ' + esc(nom.split(/\s+/)[0]) + ' !',
               '<p class="sous">' + (oubli ? 'Dès qu\'il l\'accepte, ton nouveau mot de passe fonctionne.' : 'Ta demande est partie à Jeremy. Dès qu\'il l\'accepte, touche « Se connecter » avec :') + '</p>'
@@ -768,7 +955,7 @@ window.ACCES = (function(){
       if (!c) return dessinerGerer({ err:"Ce compte n'est plus dans la liste. Ferme puis rouvre le panneau." });
       const m = prompt("Nouveau mot de passe pour " + c.nom + " (au moins 10 caractères).\nDonne-le-lui ensuite; il pourra se connecter dès que tu auras publié.", ""); if (m === null) return;
       if (m.length < 10) return dessinerGerer({ err:"Le mot de passe doit avoir au moins 10 caractères." });
-      try { const d = lireDemande(await demande(c.nom, m, c.prog || [])); d.id = id; await remplacerCompte(d); dessinerGerer({ ok:"Nouveau mot de passe de " + c.nom + " prêt. Touche « Publier », puis donne-lui son mot de passe." }); }
+      try { const d = lireDemande(await demande(c.nom, m, c.prog || [], !c.eleve)); d.id = id; await remplacerCompte(d); dessinerGerer({ ok:"Nouveau mot de passe de " + c.nom + " prêt. Touche « Publier », puis donne-lui son mot de passe." }); }
       catch(e){ dessinerGerer({ err:e.message }); } });
     B.querySelectorAll("[data-retirer]").forEach(b => b.onclick = () => { const id = b.dataset.retirer;
       if (!confirm("Retirer le compte de " + BROUILLON.comptes[id].nom + " ?")) return;
@@ -822,6 +1009,7 @@ window.ACCES = (function(){
         if (JSON.stringify(REGL) !== JSON.stringify(REGLAGES)) fichiers["reglages.json"] = JSON.stringify(REGL, null, 1);
         Object.assign(fichiers, EXTRA);
         if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); etapePub(null); return dessinerGerer(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
+        if (Object.keys(SRV.ecrire).length || SRV.retirer.size || SRV.migrer.length) etapePub("Clés des comptes au serveur…", 0.42); await srvEnvoyer(D2);   /* 29 nov. (faille 2) : avant comptes.json, sinon un compte sans clé publique ne pourrait plus entrer */
         etapePub("Envoi des fichiers…", 0.45);
         await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)"].filter(Boolean).join(", "),
           false, { sha:shaLu, suivi:(k, n, N) => k === "envoi" ? (N ? etapePub("Envoi des fichiers (" + n + " sur " + N + ")…", 0.45 + 0.35 * n / N) : null) : etapePub("Enregistrement sur GitHub…", 0.85) });
@@ -838,7 +1026,7 @@ window.ACCES = (function(){
         dessinerGerer({ err:refusee ? "GitHub a refusé la clé enregistrée (elle a peut-être expiré). Demande à Claude de la remplacer." : "Publication impossible : " + e.message}); } };
   }
   let STATS = null, HIST = null;
-  function voletCharge(){ if (ONGLET === "profs" && window.ADMIN_COMPTES) ADMIN_COMPTES.vue(document.querySelector('.acces-pane[data-pane="profs"]')); if (ONGLET === "props" && window.MESDOCS) MESDOCS.panneau(document.getElementById("gProps")); if (ONGLET === "livvue" && window.ADMIN_SEC_LIVRES) ADMIN_SEC_LIVRES.vue(document.getElementById("gLivVue")); if (ONGLET === "stats") chargerStats(); if (ONGLET === "hist") chargerHist(); if (ONGLET === "site" && window.ADMIN_SITE) ADMIN_SITE.dessiner(document.getElementById("gSite"), REGL, () => dessinerGerer());
+  function voletCharge(){ if (ONGLET === "profs" && window.ADMIN_COMPTES) ADMIN_COMPTES.vue(document.querySelector('.acces-pane[data-pane="profs"]')); if (ONGLET === "profs") clesCarte(document.querySelector('.acces-pane[data-pane="profs"]')); if (ONGLET === "props" && window.MESDOCS) MESDOCS.panneau(document.getElementById("gProps")); if (ONGLET === "livvue" && window.ADMIN_SEC_LIVRES) ADMIN_SEC_LIVRES.vue(document.getElementById("gLivVue")); if (ONGLET === "livres" && window.ADMIN_SEC_LIVRES && ADMIN_SEC_LIVRES.liste) ADMIN_SEC_LIVRES.liste(document.querySelector('.acces-pane[data-pane="livres"]')); if (ONGLET === "stats") chargerStats(); if (ONGLET === "hist") chargerHist(); if (ONGLET === "site" && window.ADMIN_SITE) ADMIN_SITE.dessiner(document.getElementById("gSite"), REGL, () => dessinerGerer());
     if (window.ADMIN_PLUS && document.getElementById("gPlus_" + ONGLET)) ADMIN_PLUS.dessiner(ONGLET, document.getElementById("gPlus_" + ONGLET)); }
   async function chargerStats(){ if (STATS) return dessinerStats();
     try { STATS = await COFFRE.statsLire(); } catch(e){ const z = document.getElementById("gStats"); if (z && window.ADMIN_SUIVI) return ADMIN_SUIVI.statsVide(z); if (z) z.innerHTML = '<div class="acces-vide">' + ICO.stats + '<p>Les statistiques commencent dès que la table <b>stats</b> existe dans Supabase (commande SQL envoyée par Claude). Elles se remplissent ensuite toutes seules.</p></div>'; return; }
@@ -892,8 +1080,14 @@ window.ACCES = (function(){
     document.querySelectorAll(".dProg").forEach(c => { const k = /plomberie/i.test(c.value) ? "plomberie" : /entretien/i.test(c.value) ? "egi" : c.value.toLowerCase(); c.checked = v.includes("tous") || v.includes(k); }); }
   async function remplacerCompte(d){          /* nouveau compte, ou nouveau mot de passe d'un compte existant (ses livres sont gardés) */
     const anc = BROUILLON.comptes[d.id], avait = anc ? Object.keys(BROUILLON.livres).filter(f => BROUILLON.livres[f].cles[d.id]) : [];
+    const eleve = !!(anc ? anc.eleve : d.eleve);
+    if (d.sec){ let o; try { o = JSON.parse(dec.decode(await ouvrirEnveloppe(d.sec))); } catch(e){ throw new Error("Cette demande est chiffrée pour un autre administrateur."); }
+      d.priv = { s:o.s, i:o.i, c:o.c }; d.h = o.h; }
+    /* 29 nov. (faille 2) : une fois les clés des enseignants passées au serveur, un ancien code (sans empreinte de preuve) n'est plus accepté pour un enseignant */
+    if (!eleve && !d.h && srvActif()) throw new Error("Ce code vient d'une ancienne version du site : demande à la personne de recharger la page, puis de refaire sa demande.");
     BROUILLON.comptes[d.id] = { nom:anc ? anc.nom : d.nom, pub:d.pub, priv:d.priv, admin:anc ? !!anc.admin : false, prog:anc ? (anc.prog || []) : (d.prog || []) };
-    if (anc ? anc.eleve : d.eleve) BROUILLON.comptes[d.id].eleve = true;
+    if (eleve) BROUILLON.comptes[d.id].eleve = true;
+    else srvPreparer(d.id, BROUILLON.comptes[d.id], d);
     for (const f in BROUILLON.livres) delete BROUILLON.livres[f].cles[d.id];
     for (const f of avait) BROUILLON.livres[f].cles[d.id] = await envelopper(f, d.pub);
     if (!anc) await appliquerProgs(d.id, d.prog || [], []);
@@ -902,6 +1096,15 @@ window.ACCES = (function(){
   /* 28 nov. (sécurité) : le serveur ne donne une clé d'approbation (magasin, absences, cartes) qu'aux comptes de sa table « enseignants ».
      Après chaque publication, l'administrateur y inscrit les comptes enseignants (pas les groupes d'élèves) avec enseignant_ajouter
      (sa clé d'approbation « magJeton|<id> » de cet appareil). Sans SQL installé (404) : rien à faire. Retourne un message si quelque chose manque. */
+  /* 29 nov. (sécurité, faille 1) : le serveur ne crée plus de clé d'approbation au premier appareil venu (les noms de compte
+     sont publics). L'administrateur crée la clé d'un enseignant qui n'en a pas et la dépose chiffrée pour la clé publique
+     du compte : seul l'enseignant (son mot de passe) peut l'ouvrir; js/cle-approb.js la reprend toute seule.
+     outils/securite-29nov.sql (prof_cle_deposer). Clé déjà là : rien ne change ('deja'). Sans le SQL (404) : rien. */
+  async function deposerCle(moi, j, id, pub){
+    if (!pub) return; const cle = b64u(crypto.getRandomValues(new Uint8Array(24)));
+    const env = await envelopperPour(enc.encode(cle), pub);
+    try { await fetch(RPC + "prof_cle_deposer", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, cache:"no-store",
+      signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, body:JSON.stringify({ p_admin:moi, p_jeton:j, p_id:id, p_cle:cle, p_env:env }) }); } catch(e){} }
   async function inscrireEnseignants(D){
     const moi = SESSION && SESSION.id; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + moi) || '""') || ""; } catch(e){}
     const ids = Object.keys((D && D.comptes) || {}).filter(id => !D.comptes[id].eleve); if (!moi || !ids.length) return "";
@@ -909,7 +1112,7 @@ window.ACCES = (function(){
     let refus = 0, sansSql = false;   /* 29 nov. : tous en même temps (avant : un après l'autre), 15 s au plus chacun */
     await Promise.all(ids.map(async id => { try { const r = await fetch(RPC + "enseignant_ajouter", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, cache:"no-store",
         signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, body:JSON.stringify({ p_admin:moi, p_jeton:j, p_id:id, p_admin_flag:!!D.comptes[id].admin }) });
-      if (r.status === 404){ sansSql = true; return; } if (!r.ok || (await r.json()) !== true) refus++; } catch(e){ refus++; } }));
+      if (r.status === 404){ sansSql = true; return; } if (!r.ok || (await r.json()) !== true){ refus++; return; } if (id !== moi) await deposerCle(moi, j, id, D.comptes[id].pub); } catch(e){refus++; } }));
     if (sansSql) return "";
     return refus ?refus + " compte(s) pas inscrit(s) au serveur du magasin (clé d'approbation refusée ou Internet). Touche « Publier » de nouveau plus tard." : "";
   }
@@ -917,6 +1120,57 @@ window.ACCES = (function(){
     for (const f in BROUILLON.livres){ const l = LIVRES.find(x => x.fichier === f); if (!l) continue;
       if (ajouter.includes(l.categorie) && !BROUILLON.livres[f].cles[id]) BROUILLON.livres[f].cles[id] = await envelopper(f, BROUILLON.comptes[id].pub);
       if (retirer.includes(l.categorie)) delete BROUILLON.livres[f].cles[id]; } }
+  /* ---- 29 nov. (sécurité, faille 2) : clés des enseignants au serveur, côté administrateur (outils/comptes-serveur.sql) ----
+     SRV = ce qui part au serveur à « Publier », AVANT comptes.json (sinon le compte ne pourrait plus se connecter). */
+  const SRV = { ecrire:{}, retirer:new Set(), migrer:[] };
+  const srvActif = D => Object.values(((D || BROUILLON || DATA) || {}).comptes || {}).some(c => c && c.cx && !c.eleve);
+  const srvJeton = () => { try { return JSON.parse(localStorage.getItem("magJeton|" + (SESSION && SESSION.id)) || '""') || ""; } catch(e){ return ""; } };
+  const envDe = p => JSON.stringify({ i:p.i, c:p.c });
+  function srvPreparer(id, compte, d){
+    if (d.h && /^[0-9a-f]{64}$/.test(d.h) && d.priv){ SRV.ecrire[id] = { s:d.priv.s, env:envDe(d.priv), h:d.h }; SRV.retirer.delete(id);
+      if (srvActif()){ delete compte.priv; compte.cx = 1; } }
+    else { delete SRV.ecrire[id]; SRV.retirer.add(id); } }   /* ancienne clé du serveur retirée : la personne s'inscrira à sa prochaine connexion */
+  async function srvEnvoyer(D2){
+    const actif = srvActif(D2), ids = Object.keys(SRV.ecrire).filter(id => D2.comptes[id]);
+    const ret = [...new Set([...SRV.retirer, ...Object.keys((DATA && DATA.comptes) || {}).filter(id => DATA.comptes[id].cx && !D2.comptes[id])])].filter(id => !(D2.comptes[id] && D2.comptes[id].cx));
+    if (!ids.length && !ret.length && !SRV.migrer.length) return;
+    const j = srvJeton();
+    if (!j){ if (!actif) return; throw new Error("Clé d'approbation absente sur cet appareil : ouvre d'abord « Portail », puis touche « Publier » de nouveau."); }
+    try { for (const id of ids){ const x = SRV.ecrire[id];
+        if (await rpcS("compte_cle_ecrire", { p_admin:SESSION.id, p_jeton:j, p_id:id, p_sel:x.s, p_env:x.env, p_preuve_h:x.h }) !== true) throw new Error("Le serveur a refusé la clé de " + (D2.comptes[id].nom || id) + ". Rien n'a été publié.");
+        delete SRV.ecrire[id]; }
+      for (const id of ret){ try { await rpcS("compte_cle_retirer", { p_admin:SESSION.id, p_jeton:j, p_id:id }); } catch(e){} SRV.retirer.delete(id); }
+      if (SRV.migrer.length){ if (await rpcS("compte_cle_migrer", { p_admin:SESSION.id, p_jeton:j, p_ids:SRV.migrer }) === -1) throw new Error("Le serveur a refusé la migration (clé d'approbation). Rien n'a été publié."); SRV.migrer = []; } }
+    catch(e){ if (actif) throw e; }   /* avant la migration (ou SQL pas encore installé) : l'ancienne façon continue, rien ne bloque */
+  }
+  /* Administration → Comptes : « Retirer les clés des enseignants du fichier public » (aperçu → Confirmer; noté au journal à « Publier ») */
+  async function clesCarte(pane, msg){
+    if (!pane || !BROUILLON || !SESSION || !SESSION.admin) return;
+    let z = pane.querySelector("#cxCarte"); if (!z){ z = document.createElement("div"); z.id = "cxCarte"; z.className = "ad-carte"; z.style.cssText = "margin-top:18px;padding:16px"; pane.appendChild(z); }
+    const C = BROUILLON.comptes, ens = Object.keys(C).filter(id => !C[id].eleve), reste = ens.filter(id => C[id].priv), nomDe = id => esc((C[id] && C[id].nom) || id);
+    z.innerHTML = '<div class="ap-tete"><h3>Clés des enseignants</h3><p class="sous">' + (reste.length
+        ? 'Le fichier public des comptes contient encore la clé de ' + reste.length + ' compte' + (reste.length > 1 ? 's' : '') + ' enseignant' + (reste.length > 1 ? 's' : '') + ' : quelqu\'un pourrait essayer des mots de passe chez lui, sans limite. Une fois retirées, les clés sont remises seulement par le serveur, qui limite les essais.'
+        : 'Les clés des enseignants sont au serveur : le fichier public ne permet plus de deviner un mot de passe.') + '</p></div>'
+      + (msg ? '<p class="' + (msg.err ? 'acces-err' : 'acces-ok') + '">' + esc(msg.err || msg.ok) + '</p>' : '')
+      + '<div id="cxApercu"></div>' + (reste.length ? '<div class="acces-btns"><button class="abtn prim" id="cxGo">Retirer les clés des enseignants du fichier public</button></div>' : '');
+    const go = z.querySelector("#cxGo"); if (!go) return;
+    go.onclick = async () => { const ap = z.querySelector("#cxApercu"), j = srvJeton(); go.disabled = true; go.textContent = "Vérification…";
+      if (!j){ go.disabled = false; go.textContent = "Retirer les clés des enseignants du fichier public"; ap.innerHTML = '<p class="acces-err">Ouvre d\'abord « Portail » sur cet appareil (clé d\'approbation), puis reviens.</p>'; return; }
+      let L; try { L = await rpcS("compte_cle_etat", { p_admin:SESSION.id, p_jeton:j }); } catch(e){ go.disabled = false; go.textContent = "Réessayer"; ap.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; return; }
+      const S = {}; (L || []).forEach(x => { if (x && x.id) S[x.id] = x; });
+      const pret = reste.filter(id => S[id] && S[id].sel === C[id].priv.s && S[id].env === envDe(C[id].priv)), pas = reste.filter(id => !pret.includes(id));
+      ap.innerHTML = '<p class="sous">Aperçu : rien ne change tant que tu ne touches pas « Confirmer », puis « Publier ».</p><ul style="margin:6px 0 10px 18px;padding:0">'
+        + pret.map(id => '<li><b>' + nomDe(id) + '</b> : prêt (clé au serveur, identique)</li>').join("")
+        + pas.map(id => '<li><b>' + nomDe(id) + '</b> : pas encore. ' + (id === SESSION.id ? 'Entre ton mot de passe ci-dessous.' : 'Cette personne doit se connecter une fois (ou toucher « Protéger mon compte » dans son menu). Son compte garde l\'ancienne façon d\'ici là.') + '</li>').join("") + '</ul>'
+        + (pas.includes(SESSION.id) ? '<div class="co-mdp" style="max-width:360px"><input type="password" id="cxMoi" placeholder="Ton mot de passe" autocomplete="current-password"></div><div class="acces-btns"><button class="abtn" id="cxMoiOk">Protéger mon compte maintenant</button></div>' : '')
+        + '<div class="acces-btns"><button class="abtn" id="cxNon">Annuler</button><button class="abtn prim" id="cxOui"' + (pret.length ? '' : ' disabled') + '>Confirmer (' + pret.length + ' compte' + (pret.length > 1 ? 's' : '') + ')</button></div>';
+      go.remove();
+      const mo = ap.querySelector("#cxMoiOk"); if (mo) mo.onclick = async () => { mo.disabled = true; try { await protegerCompte(ap.querySelector("#cxMoi").value); clesCarte(pane, { ok:"Ton compte est prêt." }).then(() => { const g = z.querySelector("#cxGo"); if (g) g.click(); }); } catch(e){ mo.disabled = false; clesCarte(pane, { err:e.message }); } };
+      ap.querySelector("#cxNon").onclick = () => clesCarte(pane);
+      ap.querySelector("#cxOui").onclick = () => { for (const id of pret){ delete C[id].priv; C[id].cx = 1; } SRV.migrer = [...new Set(SRV.migrer.concat(pret))];
+        CX.marquer(); clesCarte(pane, { ok:pret.length + " compte" + (pret.length > 1 ? "s" : "") + " prêt" + (pret.length > 1 ? "s" : "") + ". Touche « Publier » : les clés quittent le fichier public et le serveur note la migration au journal." }); };
+    };
+  }
   const DEPOT = "cfppaplc/bibliotheque";
   /* 25 nov. (panneau d'administration complet) : ce dont js/admin-plus.js a besoin */
   window.ACCES_ADMIN = {
@@ -1014,6 +1268,10 @@ window.ACCES = (function(){
     if (SESSION) go(); else dlgConnexion(go);
   }
   setTimeout(() => { const b = document.getElementById("compteBtn"); if (b) b.onclick = menu; charger(); accepterDepuisLien(); invitationDepuisLien(); }, 0);
-  return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, recherche, connexion, connexionCarte, activerCartes, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
+  /* 29 nov. (Jeremy : les dossiers d'élèves seulement dans l'Administration) : index.html#dossier=<id> (« Dossier complet » de la Gestion d'atelier)
+     → Administration → Comptes → Groupes et élèves; la page du cadre (outils-atelier.html?gestion=1) ouvre la fiche (sessionStorage.mpDossier) */
+  (async () => { const m = location.hash.match(/^#dossier=([^&]{1,120})$/); if (!m) return; await pret; history.replaceState(null, "", location.pathname + location.search);
+    if (!SESSION || !SESSION.admin) return; try { sessionStorage.setItem("mpDossier", decodeURIComponent(m[1])); } catch(e){} ONGLET = "groupes"; await dlgGerer(); })();
+  return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, original, pdfLire, pdfListe, recherche, connexion, changerMdp, dlgMdp, connexionCarte, activerCartes, _cx:CX, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
     integrer(f, livre, ajouts){ if (f && livre){ DATA.livres[f] = JSON.parse(JSON.stringify(livre)); if (BROUILLON) BROUILLON.livres[f] = JSON.parse(JSON.stringify(livre)); } if (REGL) REGL.ajouts = JSON.parse(JSON.stringify(ajouts || [])); } } };
 })();

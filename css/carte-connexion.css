@@ -1,0 +1,40 @@
+/* © 2026 Jérémy Raymond. Métier+ — connexion de l'élève par sa carte + NIP (29 nov.) : style élève clair, gros boutons (TNI, iPad, cellulaire) */
+#cxOv{position:fixed;inset:0;z-index:100000;background:rgba(20,28,44,.45);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));outline:none;font-family:inherit}
+#cxOv .cx-box{position:relative;background:#fff;color:#1c2433;border-radius:24px;box-shadow:0 30px 80px rgba(30,42,68,.28);width:min(440px,100%);max-height:100%;overflow:auto;padding:26px 22px 22px;text-align:center}
+#cxOv .cx-logo{height:40px;margin:0 auto 8px;display:block}
+#cxOv h2{margin:4px 0 6px;font-size:1.45rem}
+#cxOv .cx-sous{margin:0 0 16px;color:#556070;line-height:1.45}
+#cxOv .cx-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#eef1f6;color:#334;font-size:1.6rem;line-height:1;cursor:pointer}
+#cxOv .cx-prim,#cxOv .cx-sec{display:block;width:100%;min-height:58px;margin:8px 0;border-radius:16px;font:inherit;font-size:1.12rem;font-weight:700;cursor:pointer}
+#cxOv .cx-prim{border:0;background:#22a35a;color:#fff}
+#cxOv .cx-sec{border:2px solid #22a35a;background:#fff;color:#15803d}
+#cxOv .cx-prim:disabled{opacity:.6}
+#cxOv .cx-lien{border:0;background:none;color:#2f63c8;font:inherit;font-weight:600;min-height:44px;padding:0 10px;cursor:pointer;text-decoration:underline}
+#cxOv label{display:block;text-align:left;font-weight:600;margin:8px 0 4px}
+#cxOv .cx-code{width:100%;min-height:54px;border:2px solid #cfd6e2;border-radius:14px;padding:0 14px;font:inherit;font-size:1.15rem;letter-spacing:.06em;text-transform:uppercase;box-sizing:border-box}
+#cxOv .cx-note{background:#f3f6fb;border-radius:12px;padding:10px 12px;color:#445;text-align:left;line-height:1.45}
+#cxOv .cx-cam video{width:100%;border-radius:14px;background:#000;max-height:46vh;object-fit:cover}
+#cxOv .cx-cam p{margin:6px 0;color:#556070}
+#cxOv .cx-pts{display:flex;justify-content:center;gap:14px;margin:4px 0 18px;min-height:22px}
+#cxOv .cx-pts i{width:18px;height:18px;border-radius:50%;border:2px solid #9aa6b8;box-sizing:border-box}
+#cxOv .cx-pts i.on{background:#1c2433;border-color:#1c2433}
+#cxOv .cx-pave{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#cxOv .cx-pave button{min-height:64px;border:0;border-radius:16px;background:#eef1f6;color:#1c2433;font:inherit;font-size:1.6rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+#cxOv .cx-pave button[data-n="x"]{font-size:1rem}
+#cxOv .cx-pave button.ok{background:#22a35a;color:#fff;font-size:1.2rem}
+#cxOv .cx-pave button:active{transform:scale(.96)}
+#cxOv .cx-err{margin:12px 0 0;color:#b42318;font-weight:600}
+#cxOv .cx-prog{margin:12px 0 0;color:#556070}
+#cxOv .cx-prog i{display:block;height:4px;border-radius:2px;background:linear-gradient(90deg,#22a35a 30%,#dfe6ee 30%);background-size:200% 100%;animation:cxProg 1.2s linear infinite;margin-bottom:6px}
+@keyframes cxProg{from{background-position:100% 0}to{background-position:-100% 0}}
+#cxOv .cx-box.tremble{animation:cxTr .35s}
+@keyframes cxTr{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+@media (max-height:620px){#cxOv .cx-pave button{min-height:52px}#cxOv .cx-logo{display:none}}
+/* 29 nov. : code d'élève (5 cases visibles) / NIP (4 points masqués) */
+#cxOv .cx-ico{width:44px;height:44px;display:block;margin:2px auto 6px;color:#22a35a}
+#cxOv .cx-cases{display:flex;justify-content:center;gap:8px;margin:4px 0 18px}
+#cxOv .cx-cases i{width:42px;height:52px;border-radius:12px;border:2px solid #cfd6e2;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:1.6rem;font-weight:700;color:#1c2433;box-sizing:border-box}
+#cxOv .cx-cases i.on{border-color:#22a35a}
+#cxOv .cx-cases.masque i{width:22px;height:22px;border-radius:50%;margin:15px 6px}
+#cxOv .cx-cases.masque i.on{background:#1c2433;border-color:#1c2433}
+#cxOv .cx-qui{font-size:1.3rem;font-weight:700;margin:6px 0 18px}

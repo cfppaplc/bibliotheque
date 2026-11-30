@@ -84,7 +84,10 @@ window.ADMIN_SITE = (function(){
             + HG_PROFS.map(([k, n, d]) => '<label class="as-hpl">' + n + ' <input type="color" value="' + (C[k] || d) + '" data-hc="' + k + '" aria-label="Couleur de ' + n + '"></label>').join("")
             + (REGL.horaireCouleurs ? '<button class="abtn" id="hcRaz">Couleurs par défaut</button>' : '') + '</div>'
             + '<div class="as-reg"><span>Avis au prof selon l\'horaire</span><div class="as-seg">' + [[true, "Activé"], [false, "Désactivé"]].map(([v, l]) => '<button class="abtn' + (((HA.etat ? HA.etat.actif !== false : true) === v) ? ' prim' : '') + '" data-ha="' + (v ? 1 : 0) + '"' + (HA.etat ? '' : ' disabled') + '>' + l + '</button>').join("") + '</div></div>'
-            + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p></div>'; })()
+            + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
+            /* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : reglages.horaireEleves (false = désactivé; absent = activé) */
+            + '<div class="as-reg"><span>Les élèves voient l\'horaire de leur groupe</span><div class="as-seg">' + [[true, "Activé"], [false, "Désactivé"]].map(([v, l]) => '<button class="abtn' + ((REGL.horaireEleves !== false) === v ? ' prim' : '') + '" data-hel="' + (v ? 1 : 0) + '">' + l + '</button>').join("") + '</div></div>'
+            + '<p class="sous" id="helTxt">' + esc(HG_INFO.el || "…") + '</p></div>'; })()
       /* 26 nov. (Jeremy : « l'horaire pourrait rendre notre système dynamique ») : heures du magasin; hors des heures, les paniers ne partent pas */
       + (() => { const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
           return '<div class="as-hm"><div class="as-reg"><span>Heures du magasin</span><div class="as-seg">' + ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"].map((j, k) => '<button class="abtn' + (H.jours.includes(k) ? ' prim' : '') + '" data-hj="' + k + '">' + j + '</button>').join("") + '</div></div>'
@@ -130,6 +133,14 @@ window.ADMIN_SITE = (function(){
         h.fermes = (h.fermes || []).filter(x => x >= c.slice(0, 8) + "01"); h.fermes = h.fermes.includes(c) ? h.fermes.filter(x => x !== c) : h.fermes.concat(c); redessiner(); }; }
     z.querySelectorAll("[data-hc]").forEach(i => i.onchange = () => { REGL.horaireCouleurs = Object.assign({}, REGL.horaireCouleurs, { [i.dataset.hc]:i.value }); redessiner(); });
     if (z.querySelector("#hcRaz")) z.querySelector("#hcRaz").onclick = () => { delete REGL.horaireCouleurs; redessiner(); };
+    z.querySelectorAll("[data-hel]").forEach(b => b.onclick = () => { if (b.dataset.hel === "1") delete REGL.horaireEleves; else REGL.horaireEleves = false; redessiner(); });
+    /* comptes de groupe d'élèves reliés à chaque groupe (enveloppes des fichiers horaires/groupe-*.chiffre.json; outils/horaire-outlook.py) */
+    if (!HG_INFO.elLu){ HG_INFO.elLu = 1; fetch("horaires/eleves.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(async L => {
+      const C = (window.ACCES && ACCES.data && ACCES.data.comptes) || {}, T = [];
+      for (const [g, o] of Object.entries((L && L.groupes) || {})) { let ids = []; try { const P = await (await fetch(o.f, { cache:"no-cache" })).json(); ids = Object.keys(P.cles || {}).filter(i => C[i] && C[i].eleve); } catch(e){}
+        T.push(o.nom + " : " + (ids.length ? ids.join(", ") : "aucun compte de groupe relié")); }
+      HG_INFO.el = T.length ? "Groupes reliés — " + T.join(" · ") + ". Un nouveau compte de groupe est relié quand l'horaire est refait." : "Aucun horaire de groupe pour les élèves pour l'instant.";
+      dessiner(z, REGL, redessiner); }).catch(() => {}); }
     if (!HG_INFO.lu){ HG_INFO.lu = 1; fetch("horaires/groupes.chiffre.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { if (o && o.maj){ HG_INFO.maj = o.maj; dessiner(z, REGL, redessiner); } }).catch(() => {}); }
     if (!HA.lu){ HA.lu = 1; const c = haCle();
       if (!c.p_ens || !c.p_jeton) HA.sansCle = true;

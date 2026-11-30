@@ -194,7 +194,7 @@ window.SEC_ATELIER = (function(){
   const OUTILS = [
     ["Atelier", "outils-atelier.html?gestion=1", "Gestion d'atelier", "Groupes, élèves, équipes, locaux", "atelier"],
     ["Atelier", "passeport.html?formations=1&gestion=1", "Formations du registre", "Outils et machines à signer", "registre"],
-    ["Atelier", "coffres.html?gestion=1", "Inventaire des coffres", "Coffres, codes QR, listes", "coffre"],
+    ["Atelier", "coffres.html?gestion=1&admin=1", "Coffres", "Attributions, inventaires à valider, contenu", "coffre"],
     ["Classe", "accueil.html?menage=1", "Locaux et tâches du ménage", "Accueil de classe", "menage"],
     ["Classe", "horaire.html", "Horaires des groupes", "Planification", "horaire"],
     ["Labo", "labo.html", "Labo interactif", "Simulateurs et Défi+", "labo"],
@@ -202,6 +202,15 @@ window.SEC_ATELIER = (function(){
     ["Vérification", "magasin.html?mode=magasin", "Comptoir du magasin", "Écran du magasinier", "comptoir"],
     ["Vérification", "tests.html", "Pages d'essai", "Navigateur, vitesse, toucher, son, écran", "essai"],
     ["Vérification", "confidentialite.html", "Confidentialité (Loi 25)", "Ce que le site recueille", "conf"] ];
+  /* 29 nov. : inventaires des coffres à valider (copie de cet appareil, relevée à chaque ouverture de Coffres; même règle que coffres.html etat()) */
+  function aValider(){ let K; try { K = JSON.parse(localStorage.getItem("coffresAtelier") || "null"); } catch(e){} if (!K || !K.cf) return { n:0, L:[] };
+    const ev = K.ev || {}, dec = new Set(Object.values(ev).filter(e => e.k === "valide" && e.u && !e.x).map(e => e.u)), L = [];
+    const vivant = c => c && !c.x && K.at && K.at[c.at] && !K.at[c.at].x;
+    for (const u in ev){ const e = ev[u], c = K.cf[e.cf]; if (!vivant(c) || dec.has(u)) continue;
+      if (e.va && (e.k === "ok" || e.k === "manque")) L.push({ d:e.d, nom:c.nom, t:(e.r ? "Remise" : "Prise") + (e.k === "ok" ? " · tout est là" : " · il manque quelque chose") });
+      else if (e.k === "liste" && e.lp && (e.t || 0) > (c.tl || 0)) L.push({ d:e.d, nom:c.nom, t:"Liste proposée" }); }
+    for (const id in K.cf){ const c = K.cf[id]; if (vivant(c) && c.prop && !(c.liste || []).length) L.push({ d:c.prop.t || c.t, nom:c.nom, t:"Liste écrite par un élève" }); }
+    L.sort((a, b) => a.d - b.d); return { n:L.length, L }; }
   /* outils comptés par les statistiques anonymes (index.html : COFFRE.stat("outil:…"), quiz:… pour les Défi+) */
   const USAGE = [["outil:accueil", "Accueil de classe"], ["outil:labo", "Labo interactif"], ["quiz:", "Défi+"], ["outil:tableau", "Tableau blanc"], ["outil:plans", "Plans"], ["outil:activites", "Activités"], ["outil:telecommande", "Télécommande"]];
   const lundi = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
@@ -213,7 +222,7 @@ window.SEC_ATELIER = (function(){
     return { eq, n, slots, w, equipe:s => { if (!eq) return null; const k = ((s - w) % slots + slots) % slots; return k < eq ? k + 1 : null; } };
   }
   function classe(z){
-    const anime = !!z.closest(".ad-go"), ouvrir = (url, t) => P().ici && P().ici(z, url, t);
+    const V = aValider(), anime = !!z.closest(".ad-go"), ouvrir = (url, t) => P().ici && P().ici(z, url, t);
     z.innerHTML = '<div class="sa-vue sa-classe"><div class="sa-grille"><div class="ad-carte sa-hero ap-c" style="--i:1"><div class="sa-g">'
       + '<div class="ad-surt" id="saCs">Ce mois-ci en classe</div><div class="ad-gros"><b id="saCn">…</b><small id="saCns">ouvertures</small></div>'
       + '<p class="ad-phrase" id="saCph">Lecture des statistiques…</p>'
@@ -223,12 +232,15 @@ window.SEC_ATELIER = (function(){
       + '<div class="sa-anneau">' + anneau("saMa") + '<div class="val"><b id="saMv">…</b><span id="saMl">semaine</span></div></div>'
       + '<button type="button" class="sa-lien" id="saMr">Voir la rotation' + SVG(FLE) + '</button>'
       + '<div class="ad-trois"><div><b id="saM1">…</b><span>équipes</span></div><div><b id="saM2">…</b><span>tâches</span></div><div title="Outils et machines du registre de formation"><b id="saM3">…</b><span>au registre</span></div></div></div></div>'
+      + (V.n ? '<button type="button" class="ad-carte sa-val ap-c" style="--i:3" data-ouvre="coffres.html?gestion=1&admin=1&ong=valider" data-t="Coffres"><span class="sa-vn">' + V.n + '</span><span class="sa-vt"><b>' + (V.n > 1 ? "Inventaires à valider" : "Inventaire à valider") + '</b><small>'
+        + esc(V.L.slice(0, 3).map(x => x.nom + " : " + x.t).join(" · ")) + (V.n > 3 ? " · …" : "") + '</small></span><span class="sa-ofl">' + SVG(FLE) + '</span></button>' : '')
       + '<div class="sa-outils">' + OUTILS.map((o, i) => '<button type="button" class="ad-carte sa-outil ap-c" style="--i:' + (3 + i) + '" data-ouvre="' + esc(o[1]) + '" data-t="' + esc(o[2]) + '" data-k="' + o[4] + '">'
         + '<span class="sa-oh"><span class="sa-oi">' + SVG(ICO[o[4]], "sa-ois") + '</span><span class="sa-og">' + esc(o[0]) + '</span></span>'
         + '<span class="sa-ofond">' + SVG(ICO[o[4]], "sa-ofs") + '</span><b>' + esc(o[2]) + '</b><span class="sa-os">' + esc(o[3]) + '</span><span class="sa-od"></span><span class="sa-ofl">' + SVG(FLE) + '</span></button>').join("") + '</div></div>';
     z.querySelectorAll("[data-ouvre]").forEach(b => b.onclick = () => ouvrir(b.dataset.ouvre, b.dataset.t));
     const pose = (id, t) => { const e = z.querySelector("#" + id); if (e) e.textContent = t; };
     const donnee = (k, t) => { const e = z.querySelector('.sa-outil[data-k="' + k + '"] .sa-od'); if (e) e.textContent = t; };
+    if (V.n) donnee("coffre", V.n + " à valider");
     /* utilisation ce mois-ci : barres horizontales qui s'allongent */
     const stats = () => (A().stats && A().stats()) || (window.COFFRE && COFFRE.statsLire ? COFFRE.statsLire() : Promise.reject(new Error("stats")));
     memo("stats", 600000, stats).then(S => { if (!z.isConnected) return;
@@ -281,5 +293,5 @@ window.SEC_ATELIER = (function(){
   }
   brancher();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", brancher); else setTimeout(brancher, 0);
-  return { brancher, prochaine };
+  return { brancher, prochaine, aValider };
 })();

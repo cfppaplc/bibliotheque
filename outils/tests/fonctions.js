@@ -60,7 +60,8 @@ test("Coquille : pastille du rail sur la bonne page, absente du lecteur et du ma
   const pastille = () => p.evaluate(() => { const r = document.getElementById("mpRail"); if (!r || !r.offsetParent && getComputedStyle(r).position !== "fixed") return "absent";
     if (getComputedStyle(r).display === "none") return "cache"; const s = r.querySelector(".mc-nav>.sur"), pill = r.querySelector(".mc-pill");
     if (!s) return "aucune"; const a = s.getBoundingClientRect(), b = pill.getBoundingClientRect(); return Math.abs(a.top - b.top) < 3 && !pill.classList.contains("cache") ? s.dataset.mc : "decalee:" + s.dataset.mc; });
-  for (const [u, k] of [["index.html", "biblio"], ["labo.html", "labo"], ["outils-atelier.html", "outils"], ["passeport.html", "outils"]]) {
+  /* 29 nov. : Gestion d'atelier retirée du menu principal (fonction d'administration) : aucune entrée du rail sur ses pages */
+  for (const [u, k] of [["index.html", "biblio"], ["labo.html", "labo"], ["outils-atelier.html", "aucune"], ["passeport.html", "aucune"]]) {
     await p.goto(BASE + u); await attendre(2500); const v = await pastille(); vrai(v === k, u + " : pastille attendue sur « " + k + " », obtenu « " + v + " »"); }
   /* bibliothèque : Plans ouvert par le rail, la pastille suit; le lecteur (tableau blanc) cache le rail */
   await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.session && window.mpAller, null, { timeout: 15000 }); await attendre(1200);
@@ -80,10 +81,12 @@ test("Coquille : pastille du rail sur la bonne page, absente du lecteur et du ma
   await c.context().addInitScript(() => { localStorage.etaitConnecte = "1"; });
   await conn(c); await c.goto(BASE + "labo.html"); await attendre(2500);
   vrai(await c.evaluate(() => { const r = document.getElementById("mpRail").getBoundingClientRect(); return r.bottom > innerHeight - 40 && r.width > 300; }), "Pas de barre du bas au cellulaire");
-  await c.click('#mpRail [data-mc="plus"]'); await attendre(500);
-  vrai(await c.evaluate(() => { const m = document.getElementById("mcPlus"); return !!m && getComputedStyle(m).display !== "none" && m.getBoundingClientRect().height > 100 && !!m.querySelector('[data-plus="accueil"]') && !!m.querySelector('[data-plus="theme"]'); }), "Le menu Plus ne s'ouvre pas (ou incomplet)");
-  await c.keyboard.press("Escape"); await attendre(200);
-  vrai(await c.evaluate(() => !document.getElementById("mcPlus")), "Le menu Plus ne se ferme pas");
+  /* 29 nov. (menu unique) : plus d'onglet « Plus » : l'avatar ouvre le menu du compte en feuille du bas, avec ce qui était dans « Plus » */
+  vrai(await c.evaluate(() => !document.querySelector('#mpRail [data-mc="plus"]')), "L'onglet « Plus » est encore dans la barre du bas");
+  await c.click(".mc-av"); await attendre(500);
+  vrai(await c.evaluate(() => { const m = document.getElementById("accesMenu"); return !!m && !m.hidden && m.classList.contains("mc-feuille") && m.getBoundingClientRect().height > 100 && !!m.querySelector('[data-m="nav:accueil"]') && !!m.querySelector('[data-m="theme"]') && !m.querySelector('[data-a="atelier"],[data-m="a:atelier"]'); }), "Le menu du compte (feuille) ne s'ouvre pas (ou incomplet, ou Gestion d'atelier y est)");
+  await c.keyboard.press("Escape"); await attendre(400);
+  vrai(await c.evaluate(() => document.getElementById("accesMenu").hidden && getComputedStyle(document.getElementById("accesMenu")).display === "none"), "Le menu du compte ne se ferme pas");
   vrai(!c.errs.length, c.errs.join(" | "));
 });
 
@@ -156,8 +159,9 @@ test("Barre du haut identique sur toutes les pages, sans décalage", async b => 
     const r = x => { if (!x) return "-"; const q = x.getBoundingClientRect(); return q.width ? [q.left, q.top, q.width, q.height].map(Math.round).join(",") : "0"; }, q = s => B && B.querySelector(s);
     const cs = B && getComputedStyle(B);
     return { barre: r(B), fond: cs && cs.backgroundColor, flou: cs && cs.backdropFilter, ariane: q(".mc-ariane, .mp-tit") ? Math.round(q(".mc-ariane, .mp-tit").getBoundingClientRect().left) : "-",
-      neuf: r(q(".mc-neuf")), theme: r(q(".mc-theme, #themeBtn")), compte: r(q(".mc-av, #compteBtn")), logo: r(document.querySelector("#mpRail .mc-logo")), rail: r(document.getElementById("mpRail")) }; });
-  const ref = { barre: "104,16,1152,64", ariane: 129, neuf: "1005,25,130,46", theme: "1145,25,46,46", compte: "1201,25,46,46" };
+      /* 29 nov. : Quoi de neuf, thème et plein écran retirés de la barre (dans le menu de l'avatar) : aucun ne doit paraître */
+      doublons: [...document.querySelectorAll(".mc-neuf, .mc-theme, #themeBtn, #fsBtn")].filter(x => x.getClientRects().length && getComputedStyle(x).visibility !== "hidden").map(x => x.id || x.className).join(",") || 0, compte: r(q(".mc-av, #compteBtn")), logo: r(document.querySelector("#mpRail .mc-logo")), rail: r(document.getElementById("mpRail")) }; });
+  const ref = { barre: "104,16,1152,64", ariane: 129, doublons: 0, compte: "1201,25,46,46" };
   let logo0 = null;
   for (const u of ["index.html", "labo.html", "outils-atelier.html", "passeport.html", "coffres.html"]) {
     await p.goto(BASE + u, { waitUntil: "commit" }); await p.waitForFunction(() => document.querySelector("html.mc #topbar .mc-ariane, html.mc .mp-tete .mc-ariane"), null, { timeout: 20000 }); await attendre(100);
@@ -570,6 +574,7 @@ test("Administration : Publier est rapide", async b => {
     if (/git\/refs\/heads\/main/.test(u)) { if (++patchN === 1) return r.fulfill({ status: 422, body: "{}", headers: cors }); return rep({ object: { sha: "neuf" } }); }
     rep({ sha: "x" }); });
   await p.route(/supabase\.co\/rest\/v1\/rpc\/enseignant_ajouter/, async r => { if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors }); sb.push(Date.now()); await lat(); r.fulfill({ body: "true", contentType: "application/json", headers: cors }); });
+  const dep = []; await p.route(/supabase\.co\/rest\/v1\/rpc\/prof_cle_deposer/, r => { if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors }); dep.push(JSON.parse(r.request().postData())); r.fulfill({ body: '"cree"', contentType: "application/json", headers: cors }); });
   await p.evaluate(() => { localStorage.ghJeton = "github_pat_essai"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("essai")); ACCES_ADMIN.regl().annonce = { id: "rapide", texte: "Essai rapide", jusqu: "2099-01-01" }; ACCES_ADMIN.redessiner(); });
   await attendre(500);
   const t0 = Date.now(); await p.evaluate(() => document.getElementById("adPub").click());
@@ -582,6 +587,8 @@ test("Administration : Publier est rapide", async b => {
   vrai(gh.filter(l => /POST \/git\/commits/.test(l)).pop().includes('"parents":["c2"]'), "Parent du commit repris : " + gh.filter(l => /POST \/git\/commits/.test(l)).pop());
   vrai(/En ligne d'ici environ une minute/.test(await p.textContent(".acces-succes")), "Message « En ligne d'ici environ une minute » absent");
   await attendre(1200); vrai(sb.length >= 2 && Math.max(...sb) - Math.min(...sb) < 200, "Inscription des enseignants au serveur pas faite en parallèle (" + sb.length + ")");
+  /* 29 nov. (sécurité, faille 1) : la clé d'approbation de chaque enseignant est créée par l'admin, chiffrée pour la clé publique du compte */
+  vrai(dep.length && dep.every(x => x.p_admin === "jeremy.raymond" && x.p_id !== "jeremy.raymond" && /^[A-Za-z0-9_-]{32}$/.test(x.p_cle) && /^E?[A-Za-z0-9+/=]{40,}$/.test(x.p_env) && !x.p_env.includes(x.p_cle)), "Clés des enseignants pas déposées (ou en clair) : " + JSON.stringify(dep).slice(0, 200));
   const txt = envoye.tree[0].content; await p.context().route(/localhost:\d+\/reglages\.json/, r => r.fulfill({ body: txt, contentType: "application/json" }));
   await p.waitForFunction(() => document.getElementById("gEnL") && document.getElementById("gEnL").classList.contains("fait"), null, { timeout: 15000 }).catch(async () => { throw new Error("Pastille « En ligne » absente : " + await p.evaluate(() => { const z = document.getElementById("gEnL"); return z ? z.className + " / " + z.textContent : "plus de confirmation : " + document.getElementById("accesBox").textContent.slice(0, 80); })); });
   vrai(!p.errs.length, p.errs.join(" | "));
@@ -609,6 +616,89 @@ test("Administration : Comptes, vue d'ensemble et détail", async b => {
   await p.onglet("voir");
   vrai(await p.$$eval(".cp-vc [data-voir]", L => L.length) === nA, "Voir comme : cartes absentes");
   vrai(!p.errs.length, p.errs.join(" | "));
+});
+
+/* 29 nov. (Jeremy : « que l'admin ait plus de contrôle et pas trop d'automatismes », « qu'il déclenche aussi lui-même les changements ») :
+   Administration → Coffres (coffres.html?gestion=1&admin=1, js/coffres-admin.js). Prénoms fictifs. */
+test("Coffres : attribution manuelle, inventaire à valider, contenu", async b => {
+  const S = {}, t0 = Date.now() - 3600e3;
+  const R = { el: { a: { p: "Alex", c: "41000", g: "2608PLCA1", eq: 1 }, b: { p: "Léa", c: "41037", g: "2608PLCA1", eq: 2 }, z: { p: "Zoé", c: "41111", g: "2608PLCA1", eq: 4 } }, grp: { "2608PLCA1": { t: 1 } } };
+  const L = [{ q: 1, n: "Coupe-tube" }, { q: 2, n: "Clé à tuyau 14 po" }];
+  const K = { at: { at1: { nom: "Atelier DEP1", t: 1 } }, cf: { c1: { nom: "Coffre 1", at: "at1", liste: L, t: 1 }, c2: { nom: "Coffre 2", at: "at1", liste: L, t: 1 } }, part: {}, vus: {}, reg: {},
+    ev: { s1: { cf: "c1", k: "manque", items: [{ n: "Coupe-tube", e: "m" }], d: t0, t: t0, va: 1, c: "41000" }, s2: { cf: "c2", k: "ok", d: t0 + 1, t: t0 + 1, va: 1, c: "41037" } } };
+  const route = async c => c.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); let o = null;
+    if (f === "coffre_lire") o = S[a.p_id] ? [{ data: S[a.p_id] }] : []; else if (f === "coffre_ecrire") { S[a.p_id] = a.p_data; o = true; } else o = null;
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+  const ouvrir = async (vp, clair) => { const p = await page(b, { viewport: vp, serviceWorkers: "block" }, "jeremy.raymond"); await route(p.context());
+    await p.context().addInitScript(([r, k]) => { localStorage.etaitConnecte = "1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = r; if (!localStorage.coffresAtelier) localStorage.coffresAtelier = k; }, [JSON.stringify(R), JSON.stringify(K)]);
+    await p.goto(BASE + "confidentialite.html"); await attendre(200);
+    /* session avec une clé privée d'essai (COFFRE.session() l'exige; rien n'est déchiffré ici) */
+    await p.evaluate(async () => { const k = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])).privateKey;
+      await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: k }, "session"); t.oncomplete = ok; }; }); });
+    await p.goto(BASE + "coffres.html?gestion=1&admin=1"); await p.waitForFunction(() => document.querySelector("#cfAdm .cfa-etat"), null, { timeout: 15000 });
+    await p.evaluate(c => { document.documentElement.classList.toggle("clair", c); document.body.classList.toggle("clair", c); }, !!clair); return p; };
+  const p = await ouvrir({ width: 1280, height: 800 }, true);
+  /* attributions actuelles gardées telles quelles (équipe du même numéro), puis plus rien d'automatique */
+  let e = await p.evaluate(() => ({ a1: K.cf.c1.af, a2: K.cf.c2.af, q1: codesEquipe("c1"), mj: Object.values(K.ev).filter(x => x.k === "adm").length }));
+  vrai(JSON.stringify(e.a1.eq) === "[1]" && JSON.stringify(e.a2.eq) === "[2]" && e.q1.join() === "41000" && e.mj === 1, "Attributions actuelles pas gardées : " + JSON.stringify(e));
+  e = await p.evaluate(() => { const id = nouveauCoffre("at1", "Coffre 4"); sauver(); dessiner(); return { id, q: codesEquipe(id) || null }; });
+  vrai(e.q === null, "Attribution automatique : le nouveau « Coffre 4 » est allé tout seul à l'équipe 4");
+  const c4 = e.id;
+  /* inventaires des élèves : En attente, état officiel inchangé */
+  e = await p.evaluate(() => ({ s1: etat(cfDe("c1")), n: document.querySelectorAll(".cfa-v").length, ong: document.querySelector('.cfa-ong [data-ong="valider"] i')?.textContent }));
+  vrai(e.s1.c === "v" && e.s1.attente.length === 1 && !e.s1.der && e.n === 2 && e.ong === "2", "Inventaire en attente : l'état officiel a changé ou la liste « À valider » est fausse " + JSON.stringify({ c: e.s1.c, n: e.n, ong: e.ong }));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/admin-valider-clair.png" });
+  await p.click('[data-vok="s1"]'); await attendre(200);
+  e = await p.evaluate(() => { const s = etat(cfDe("c1")); return { c: s.c, mq: Object.keys(s.mq), der: s.der && s.der.c }; });
+  vrai(e.c === "r" && e.mq.join() === "Coupe-tube" && e.der === "41000", "Approuver : l'état du coffre n'est pas mis à jour " + JSON.stringify(e));
+  await p.click('[data-vno="s2"]'); await p.fill(".cfa-rn input", "Recompter les clés"); await p.click("[data-vnok]"); await attendre(200);
+  e = await p.evaluate(() => { const s = etat(cfDe("c2")); return { der: !!s.der, ref: s.refus.length, note: (s.D.s2 || {}).note, n: document.querySelectorAll(".cfa-v").length }; });
+  vrai(!e.der && e.ref === 1 && e.note === "Recompter les clés" && e.n === 0, "Refuser : " + JSON.stringify(e));
+  /* attribution manuelle : brouillon → aperçu → Confirmer; annulable au journal */
+  await p.click('.cfa-ong [data-ong="attrib"]'); await p.selectOption(`select[data-eq="${c4}"]`, "4"); await attendre(100);
+  vrai(await p.evaluate(c4 => !codesEquipe(c4) && !!document.querySelector(".cfa-br"), c4), "Attribution : appliquée avant la confirmation");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/admin-attrib-clair.png" });
+  await p.click('[data-act="brOk"]'); await attendre(100); vrai(/Personne → Équipe 4/.test(await p.textContent(".cfa-f")), "Attribution : aperçu absent");
+  await p.click('.cfa-f [data-f="ok"]'); await attendre(200);
+  vrai(await p.evaluate(c4 => (codesEquipe(c4) || []).join() === "41111", c4), "Attribution : l'équipe 4 n'a pas le coffre 4 après Confirmer");
+  await p.click('.cfa-ong [data-ong="journal"]'); await p.click(".cfa-jr [data-jx]"); await p.click('.cfa-f [data-f="ok"]'); await attendre(200);
+  vrai(await p.evaluate(c4 => !codesEquipe(c4), c4), "Journal : Annuler ne remet pas l'attribution d'avant");
+  /* changement d'équipe déclenché par l'admin, avec aperçu */
+  await p.click('[data-act="chg"]'); await p.click('.cfa-f [data-f="ok"]'); await attendre(100);
+  vrai(/remise par/.test(await p.textContent(".cfa-f")), "Changement d'équipe : aperçu absent"); await p.click('.cfa-f [data-f="ok"]'); await attendre(200);
+  vrai(await p.evaluate(() => etat(cfDe("c1")).att === "chg"), "Changement d'équipe : pas lancé");
+  await p.click('.cfa-ong [data-ong="journal"]'); await p.click(".cfa-jr [data-jx]"); await p.click('.cfa-f [data-f="ok"]'); await attendre(200);
+  vrai(await p.evaluate(() => !etat(cfDe("c1")).att && (K.cf.c1.tour || 0) === 0), "Changement d'équipe : Annuler ne revient pas comme avant");
+  /* contenu : modèle de l'atelier copié dans un coffre, visible par l'élève */
+  await p.click('.cfa-ong [data-ong="contenu"]'); await p.selectOption("select[data-mde]", "c1"); await p.click('[data-act="mAj"]'); await p.fill("[data-mn]:last-of-type >> nth=-1", "Niveau 24 po"); await p.click('[data-act="mOk"]'); await attendre(100);
+  await p.click('[data-act="modele"]'); await p.check('.cfa-f input[value="c1"]'); await p.click('.cfa-f [data-f="ok"]'); await attendre(100); await p.click('.cfa-f [data-f="ok"]'); await attendre(200);
+  vrai(await p.evaluate(() => K.cf.c1.liste.map(x => x.n).join() === "Coupe-tube,Clé à tuyau 14 po,Niveau 24 po"), "Contenu : modèle pas copié " + await p.evaluate(() => JSON.stringify(K.cf.c1.liste)));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/admin-contenu-clair.png" });
+  await p.evaluate(async () => { localStorage.removeItem("coffresPub"); await publier(); });
+  vrai(!/Alex|Léa|Zoé/.test(Object.values(S).join("")), "Loi 25 : un prénom dans la rangée publique");
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* élève : contenu modifié visible, coffre de son équipe */
+  const ce = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }); await route(ce);
+  const pub2 = require("crypto").createHash("sha256").update("metier+|partage-passeport|jeremy.raymond").digest("hex"); S[pub2] = JSON.stringify({ codes: { "2608PLCA1": ["41000", "41037", "41111"] } });
+  const el = await ce.newPage(); const errsE = []; el.on("pageerror", x => errsE.push(x.message)); await el.goto(BASE + "coffres.html?c=c1&e=jeremy.raymond"); await attendre(1500);
+  const te = await el.textContent("#vueEleve");
+  vrai(/Niveau 24 po/.test(te) && !/assigné à aucune équipe/.test(te), "Élève : contenu modifié absent ou coffre fermé : " + te.slice(0, 160));
+  if (process.env.CAPTURES) await el.screenshot({ path: process.env.CAPTURES + "/eleve.png" });
+  await el.goto(BASE + "coffres.html?c=" + c4 + "&e=jeremy.raymond"); await attendre(1200);
+  vrai(/assigné à aucune équipe/.test(await el.textContent("#vueEleve")), "Élève : le coffre 4 (attribution annulée) est ouvert");
+  vrai(!errsE.length, errsE.join(" | ")); await ce.close();
+  /* cellulaire, foncé */
+  const m = await ouvrir({ width: 390, height: 844 }, false);
+  vrai(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Cellulaire : la page déborde");
+  if (process.env.CAPTURES) { await m.screenshot({ path: process.env.CAPTURES + "/cell-fonce.png" }); await m.click('[data-act="chg"]'); await attendre(400); await m.screenshot({ path: process.env.CAPTURES + "/cell-feuille.png" }); }
+  vrai(!m.errs.length, m.errs.join(" | ")); await m.context().close(); await p.context().close();
+  /* Administration → Classe et atelier : carte « Inventaires à valider » avec compteur, et « À faire » du tableau de bord */
+  const ad = await pageAdmin(b); await ad.evaluate(k => { localStorage.coffresAtelier = k; }, JSON.stringify(K)); await ad.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });
+  await ad.onglet("classe"); await attendre(400);
+  vrai(await ad.evaluate(() => (document.querySelector(".sa-val .sa-vn") || {}).textContent === "2" && SEC_ATELIER.aValider().n === 2), "Administration : compteur « Inventaires à valider » absent");
+  await ad.click(".sa-val"); await attendre(600);
+  vrai(await ad.evaluate(() => { const o = document.querySelector(".ap-plein iframe"); return !!o && /coffres\.html\?gestion=1&admin=1/.test(o.src); }), "Administration : la carte n'ouvre pas Coffres dans le panneau");
+  vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
 });
 
 /* 28 nov. (nouveau panneau) : vues d'ensemble Classe et atelier, Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous */
@@ -819,6 +909,7 @@ test("Élève : entrer avec sa carte (sans mot de passe) une fois les cartes du 
   const C = comptesEssai();
   C.comptes["essai.groupe"] = { nom: "Essai groupe", eleve: true, pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
   const SAV = {}, prep = async pg => { await pg.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await pg.route(/supabase\.co\/rest\/v1\/rpc\/carte_/, r => r.fulfill({ status: 404, body: "{}", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));   /* 29 nov. : sans outils/carte-connexion.sql, l'ancienne entrée reste */
     await pg.route(/supabase\.co\/rest\/v1\/rpc\/coffre_(lire|ecrire|effacer)/, r => { const f = r.request().url().match(/coffre_(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}");
       let o = true; if (f === "lire") o = SAV[a.p_id] ? [{ data: SAV[a.p_id] }] : []; else if (f === "effacer") delete SAV[a.p_id]; else SAV[a.p_id] = a.p_data; r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); }); };
   const p = await page(b, { serviceWorkers: "block" }, "jeremy.raymond"); await prep(p);
@@ -832,10 +923,10 @@ test("Élève : entrer avec sa carte (sans mot de passe) une fois les cartes du 
   const q = await page(b, { serviceWorkers: "block" }); await prep(q);
   await q.goto(BASE + "index.html"); await q.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 }); await attendre(600);
   await q.evaluate(() => ACCES.dlgConnexion()); await attendre(400);
-  await q.fill("#acCarte", "MP-12345-K7Q9X2"); await q.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.id === "essai.groupe", null, { timeout: 15000 });
+  await q.evaluate(() => { ACCES.connexionCarte("MP-12345-K7Q9X2").catch(() => {}); }); await q.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.id === "essai.groupe", null, { timeout: 15000 });
   vrai(await q.evaluate(() => ACCES.eleve && ELEVE_REP.moi && ELEVE_REP.moi.c === "12345"), "Carte : session ou identité de l'élève manquante");
-  q.ctx = q.context(); await q.evaluate(() => {}); const r2 = await q.evaluate(async () => { try { await ACCES.connexionCarte("MP-12345-ZZZZZZ"); return "ok"; } catch(e){ return e.message; } });
-  vrai(r2 !== "ok", "Une mauvaise carte ouvre le compte");
+  await q.evaluate(() => { ACCES.connexionCarte("MP-12345-ZZZZZZ").catch(() => {}); }); await q.waitForSelector("#cxOv .cx-err:not([hidden])", { timeout: 15000 });
+  vrai(/non reconnue|n'ouvre pas/.test(await q.textContent("#cxOv .cx-err")), "Une mauvaise carte : pas de refus");
   vrai(!p.errs.length && !q.errs.length, p.errs.concat(q.errs).join(" | ")); await p.context().close(); await q.context().close();
 });
 
@@ -1279,10 +1370,11 @@ test("Magasin : la clé d'approbation arrive toute seule (coffre du compte, sino
   const errs = [], ID = "essai.prof", t = new Date().toISOString();
   /* serveur simulé : panier_prof (une clé par enseignant, premier arrivé) + coffre (rangées chiffrées) */
   const monter = async (srv, avecSession) => {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }), S = { cle: srv, coffre: new Map(), pub: null };
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }), S = { cle: srv, coffre: new Map(), pub: null, env: null };
     await ctx.route(/comptes\.json/, async r => { const x = await r.fetch(), d = await x.json(); if (S.pub) d.comptes[ID] = { nom: "Prof Essai", pub: S.pub }; r.fulfill({ body: JSON.stringify(d), contentType: "application/json" }); });
     await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); let o = null;
-      if (f === "panier_prof_regler") { if (!S.cle) S.cle = a.p_jeton; o = a.p_jeton === S.cle; }
+      if (f === "panier_prof_regler") o = !!S.cle && a.p_jeton === S.cle;   /* 29 nov. : plus de « premier arrivé » */
+      else if (f === "prof_cle_env") o = S.env || (S.cle ? "" : null);
       else if (f === "panier_prof_lire") o = a.p_jeton === S.cle ? [{ id: "w1", etat: "attente", t, ens: ID, groupe: "2606PLC1", code: "22222", items: [{ n: "Z", nom: "Manchon", q: 1 }] }] : [];
       else if (f === "coffre_lire") { const x = S.coffre.get(a.p_id); o = x ? [x] : []; }
       else if (f === "coffre_ecrire") { S.coffre.set(a.p_id, { env: a.p_env, data: a.p_data }); o = true; }
@@ -1305,11 +1397,21 @@ test("Magasin : la clé d'approbation arrive toute seule (coffre du compte, sino
     const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
     vrai(!!(await q.$("[data-ok]")) && await local(q) === K, "(a) clé du coffre pas reprise : " + (await q.textContent("#app")).slice(0, 160));
     vrai(!(await q.$("#aOk")) && !(await q.$("#autreApp")), "(a) un bouton « Activer » est encore affiché"); await ctx.close(); }
-  { /* (b) aucune clé nulle part : créée, enregistrée au serveur et écrite au coffre (sans effacer le reste du paquet) */
+  /* 29 nov. : enveloppe faite comme envelopperPour (js/acces.js) : « E » + ECDH éphémère + AES-GCM */
+  const envPour = (p, pub, txt) => p.evaluate(async ([pub, txt]) => { const S = crypto.subtle, EC = { name: "ECDH", namedCurve: "P-256" }, eph = await S.generateKey(EC, true, ["deriveBits"]);
+    const pk = await S.importKey("jwk", { kty: "EC", crv: "P-256", x: pub.x, y: pub.y, ext: true }, EC, true, []);
+    const k = await S.importKey("raw", await S.digest("SHA-256", await S.deriveBits({ name: "ECDH", public: pk }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+    const c = new Uint8Array(await S.encrypt({ name: "AES-GCM", iv }, k, new TextEncoder().encode(txt))), e = new Uint8Array(await S.exportKey("raw", eph.publicKey)), o = new Uint8Array(77 + c.length); o.set(e); o.set(iv, 65); o.set(c, 77);
+    return "E" + btoa(String.fromCharCode(...o)); }, [pub, txt]);
+  { /* (e) 29 nov. : aucune clé nulle part et rien de déposé par l'admin : rien n'est créé sur l'appareil, message « demande à l'administrateur » */
     const { ctx, S, p } = await monter("", true); await auCoffre(p, "");
     const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+    vrai(!S.cle && !(await local(q)) && /toucher « Publier » une fois/.test(await q.textContent("#app")), "(e) une clé a été créée sans l'administrateur, ou message absent : " + (await q.textContent("#app")).slice(0, 160)); await ctx.close(); }
+  { /* (b) 29 nov. : clé déposée par l'administrateur (chiffrée pour ce compte) : ouverte, confirmée au serveur et écrite au coffre (sans effacer le reste du paquet) */
+    const K = "cle-deposee-par-admin-0123456789ab", { ctx, S, p } = await monter(K, true); await auCoffre(p, ""); S.env = await envPour(p, S.pub, K);
+    const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
     const L = await local(q), v = await duCoffre(p);
-    vrai(L && L.length >= 24 && S.cle === L && !!(await q.$("[data-ok]")), "(b) clé pas créée ou commandes absentes");
+    vrai(L === K && !!(await q.$("[data-ok]")), "(b) clé déposée pas reprise ou commandes absentes");
     vrai(v && v["magJeton|" + ID] === JSON.stringify(L) && v.favs === "[1]", "(b) clé pas écrite au coffre (ou paquet abîmé) : " + JSON.stringify(v)); await ctx.close(); }
   { /* (d) déjà activé ailleurs, rien au coffre : une phrase simple, puis la clé arrive toute seule (réessai aux 10 s) */
     const K = "cle-autre-appareil-0123456789", { ctx, S, p } = await monter(K, true);
@@ -1322,6 +1424,51 @@ test("Magasin : la clé d'approbation arrive toute seule (coffre du compte, sino
     const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000);
     vrai(/Connecte-toi à Métier\+ sur cet appareil/.test(await q.textContent("#app")) && !!(await q.$('#app a[href="./"]')) && !(await local(q)), "(c) message de connexion absent : " + (await q.textContent("#app")).slice(0, 160)); await ctx.close(); }
   vrai(!errs.length, "Erreurs : " + errs.join(" | "));
+});
+test("Propositions (sécurité 29 nov.) : seulement d'un enseignant vérifié; livre piégé sans accès aux clés (aperçu isolé, nettoyé à la publication, lecteur)", async b => {
+  const p = await pageAdmin(b), cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  const PIEGE = '<!doctype html><html><head><meta http-equiv="refresh" content="0;url=https://exemple.invalid"></head><body><h1>Livre</h1><script>try{ (top.__vol = top.__vol || []).push(localStorage.getItem("magJeton|jeremy.raymond") || "lu"); }catch(e){}</script>'
+    + '<img src="x" onerror="try{ (top.__vol = top.__vol || []).push(\'img\'); }catch(e){}"><noscript><p title="</noscript><img src=x onerror=top.__vol=[\'mxss\']>"></p></noscript><a href="javascript:top.__vol=[\'lien\']">x</a></body></html>';
+  const meta = (pid, compte, ext, type) => "PROPOSITION-" + Buffer.from(JSON.stringify({ pid, k: "livre", titre: "Livre " + pid, prog: "Plomberie et chauffage", ext, type, taille: PIEGE.length, n: 1, pages: '<img src=x onerror="top.__vol=[\'pages\']">', de: "Michel Beauchesne", compte, t: Date.now() })).toString("base64url");
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(proposition_lire|boite_lire)/, r => { if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+    const f = r.request().url().match(/rpc\/(\w+)/)[1];
+    if (f === "proposition_lire") return r.fulfill({ body: JSON.stringify([{ ens: "michel.beauchesne", t: new Date().toISOString(), corps: meta("PVRAI1", "marc.michaud", "html", "text/html") }, { ens: "michel.beauchesne", t: new Date().toISOString(), corps: meta("PPDF22", "michel.beauchesne", "pdf", "text/html") }]), contentType: "application/json", headers: cors });
+    /* la boîte (ouverte à tous) contient une fausse proposition au nom d'un collègue : ignorée */
+    r.fulfill({ body: JSON.stringify({ event: "message", message: meta("PINTRU", "michel.beauchesne", "html", "text/html") }) + "\n", contentType: "application/x-ndjson", headers: cors }); });
+  await p.evaluate(h => { localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-admin-essai")); localStorage.ghJeton = "github_pat_essai";
+    COFFRE.prendre = async () => ({ b: btoa(h) }); COFFRE.jeter = async () => true; window.__nett = [];
+    const n0 = window.livreNettoye; window.livreNettoye = x => { const r = n0(x); window.__nett.push(r); return r; };
+    ACCES.outils.commitGitHub = async (jt, files) => { window.__envoi = Object.keys(files); }; }, PIEGE);
+  await p.onglet("props"); await attendre(1500);
+  const cartes = await p.evaluate(() => [...document.querySelectorAll(".md-pr[data-pid]")].map(c => c.dataset.pid + "|" + c.textContent));
+  vrai(cartes.length === 2 && !cartes.some(c => /PINTRU/.test(c)), "Proposition de la boîte (non vérifiée) affichée : " + cartes.join(" / ").slice(0, 200));
+  vrai(cartes.every(c => /Michel Beauchesne/.test(c) && !/non vérifié/.test(c)), "Expéditeur pas celui du serveur : " + cartes.join(" / ").slice(0, 200));
+  /* aperçu : cadre isolé, aucun accès aux clés */
+  await p.click('.md-pr[data-pid="PVRAI1"] [data-prv="voir"]'); await attendre(1500);
+  vrai(await p.evaluate(() => document.querySelector(".ap-plein iframe")?.getAttribute("sandbox") === ""), "Aperçu d'une proposition pas isolé (sandbox)");
+  await p.evaluate(() => document.querySelector(".ap-plein #apRet")?.click()); await p.onglet("props"); await attendre(1200);
+  /* PDF déclaré « text/html » : servi comme PDF */
+  await p.click('.md-pr[data-pid="PPDF22"] [data-prv="voir"]'); await attendre(1200);
+  const ty = await p.evaluate(async () => { const f = document.querySelector(".ap-plein iframe"); return f ? (await fetch(f.src)).headers.get("content-type") : "aucun cadre"; });
+  vrai(ty === "application/pdf", "Fichier « pdf » servi comme " + ty + " (le type écrit dans la proposition ne doit pas compter)");
+  await p.evaluate(() => document.querySelector(".ap-plein #apRet")?.click()); await p.onglet("props"); await attendre(1200);
+  /* publication : avertissement, puis livre nettoyé */
+  await p.click('.md-pr[data-pid="PVRAI1"] [data-prv="pub"]'); await p.waitForFunction(() => /retirera de ce livre/.test(document.querySelector('.md-pr[data-pid="PVRAI1"] .md-msg')?.textContent || ""), null, { timeout: 10000 });
+  const avert = await p.textContent('.md-pr[data-pid="PVRAI1"] .md-msg');
+  vrai(/script/.test(avert) && /Publier \(nettoyé\)/.test(await p.textContent('.md-pr[data-pid="PVRAI1"] [data-prv="pub"]')), "Avertissement incomplet : " + avert);
+  vrai(!(await p.evaluate(() => window.__envoi)), "Publié sans attendre la confirmation");
+  await p.click('.md-pr[data-pid="PVRAI1"] [data-prv="pub"]'); await p.waitForFunction(() => window.__envoi, null, { timeout: 20000 });
+  const pub = await p.evaluate(() => window.__nett[window.__nett.length - 1].html);
+  vrai(!/<script|onerror|javascript:|http-equiv|noscript/i.test(pub) && /<h1>Livre<\/h1>/.test(pub), "Livre publié pas nettoyé : " + pub.slice(0, 300));
+  /* lecteur : un livre proposé et publié (ens-…) s'ouvre sans script; un livre officiel garde les siens */
+  await p.evaluate(h => { closeModal && closeModal(); ouvrirLivre({ fichier: "ens-essai-piege", titre: "Piège" }, h); }, PIEGE); await attendre(1500);
+  await p.evaluate(() => { ouvrirLivre({ fichier: "essai-officiel", titre: "Officiel" }, "<!doctype html><html><body><h1>O</h1><script>top.__off = 1</script></body></html>"); }); await attendre(1200);
+  const r = await p.evaluate(() => ({ vol: window.__vol || null, off: window.__off || 0, url: location.href }));
+  vrai(!r.vol, "Le livre piégé a lu ou exécuté quelque chose : " + JSON.stringify(r.vol));
+  vrai(r.off === 1, "Un livre officiel ne peut plus faire tourner ses scripts (animations)");
+  vrai(/localhost/.test(r.url), "La page a été redirigée par le livre");
+  /* le script d'essai de Playwright (localStorage.bienvenueVu) tourne aussi dans le cadre isolé et y est refusé : preuve de l'isolement, pas une erreur du site */
+  const errs = p.errs.filter(x => !/sandboxed and lacks the 'allow-same-origin'/.test(x)); vrai(!errs.length, errs.join(" | ")); await p.context().close();
 });
 test("Accueil de classe : le ménage est toujours à la fin de la période (une seule zone, dernière activité)", async b => {   /* 28 nov. */
   const ctx = await b.newContext({ serviceWorkers: "block" }); await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); });
@@ -1445,9 +1592,13 @@ test("Carte : s'ouvre seulement par le code QR de la fiche ou le code complet; l
 test("Mon accès : le code QR mène aux livres (index.html#livres=…), l'iPad qui le scanne tente l'entrée et efface le #", async b => {   /* 28 nov. */
   const ctx = await b.newContext(), L = []; await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; });
   await ctx.route(/rpc\/coffre_lire/, r => { L.push(r.request().postData()); r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  /* 29 nov. : l'entrée passe d'abord par la carte + NIP (carte_acces_debut); sans outils/carte-connexion.sql (404) → ancienne entrée par coffre_lire */
+  const D = []; await ctx.route(/rpc\/carte_/, r => { D.push(r.request().url().match(/rpc\/(\w+)/)[1]); r.fulfill({ status: 404, body: "{}", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   const p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
-  await p.goto(BASE + "index.html#livres=MP-12345-K7Q9X2"); await attendre(3500);
-  vrai(L.length === 1 && !/#/.test(p.url()) && /n'ouvre pas encore/.test(await p.evaluate(() => document.getElementById("acErr").textContent)), "Le lien du code QR ne tente pas l'entrée (" + L.length + ", " + p.url() + ")");
+  await p.goto(BASE + "index.html#livres=MP-12345-K7Q9X2");
+  await p.waitForSelector("#cxOv .cx-err:not([hidden])", { timeout: 15000 }).catch(() => {});
+  const msg = await p.evaluate(() => (document.querySelector("#cxOv .cx-err:not([hidden])") || {}).textContent || "");
+  vrai(D[0] === "carte_acces_debut" && L.length === 1 && !/#/.test(p.url()) && /n'ouvre pas encore/.test(msg), "Le lien du code QR ne tente pas l'entrée (" + D.join(",") + " / " + L.length + ", " + p.url() + ", « " + msg + " »)");
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 test("metierplus.app/acces : ouvre Mon accès; sur iPhone, le guide « écran d'accueil » s'affiche et l'adresse garde la carte pour l'icône", async b => {   /* 28 nov. */
@@ -1490,11 +1641,16 @@ test("Distribuer les cartes à l'écran : un code QR à la fois, prénom seuleme
   vrai(!errs.length, errs.join(" | "));
 });
 test("Plein écran : reste actif en changeant de page (coquille)", async b => {   /* 27 nov. (Jeremy : « je veux que ça reste en plein écran sur tout le site ») */
-  const c = await b.newContext({ viewport: { width: 1280, height: 720 } }); await c.addInitScript(() => { localStorage.bienvenueVu = "1"; });
+  const c = await b.newContext({ viewport: { width: 1280, height: 720 } }); await c.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.dernierId = "jeremy.raymond"; localStorage.etaitConnecte = "1"; });   /* 29 nov. : enseignant (sa barre a le menu de l'avatar) */
   const p = await c.newPage(); const errs = []; p.on("pageerror", e => errs.push(e.message));
-  await p.goto(BASE + "labo.html"); await attendre(1200); await p.click("#fsBtn"); await attendre(400);
-  vrai(await p.evaluate(() => !!document.fullscreenElement), "Plein écran : le bouton ne fonctionne pas");
-  await p.evaluate(() => { const a = [...document.querySelectorAll("a[href]")].find(a => /\.html/.test(a.getAttribute("href")) && !a.target); a.click(); }); await attendre(2000);
+  /* 29 nov. : dans la coquille, le plein écran est dans le menu de l'avatar (plus de petit bouton dans la barre) */
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.goto(BASE + "labo.html"); await attendre(1200);
+  vrai(await p.evaluate(() => !!document.getElementById("fsBtn") && !document.getElementById("fsBtn").getClientRects().length), "Plein écran : le petit bouton paraît encore dans la coquille");
+  await p.click(".mc-av"); await attendre(400); await p.click('#accesMenu [data-m="plein"]'); await attendre(400);
+  vrai(await p.evaluate(() => !!document.fullscreenElement), "Plein écran : la tuile du menu ne fonctionne pas");
+  await p.evaluate(() => { const a = [...document.querySelectorAll("a[href]")].find(a => /\.html/.test(a.getAttribute("href")) && !a.target && a.getAttribute("href") !== location.pathname.split("/").pop()); a.click(); }); await attendre(2000);   /* 29 nov. : connecté, le 1er lien est celui du Labo (page courante) dans le rail */
   vrai(await p.evaluate(() => !!document.fullscreenElement && !!document.getElementById("mpCoquille")), "Plein écran : perdu en changeant de page");
   await p.goBack(); await attendre(1200); vrai(await p.evaluate(() => !document.getElementById("mpCoquille")), "Plein écran : le retour ne ferme pas la page ouverte");
   vrai(!errs.length, errs.join(" | ")); await c.close();
@@ -1662,7 +1818,7 @@ test("Coquille (étape 4b) : Gestion d'atelier, Registre et Coffres refaits; él
   await p.goto(BASE + "index.html"); await attendre(300);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
   await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => document.querySelectorAll(".am-chif").length >= 2 && document.querySelectorAll(".am-seg button").length === 2, null, { timeout: 15000 });
-  const g = await p.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), el: document.querySelectorAll(".am-chif b")[1].textContent, ong: document.querySelectorAll(".ga-ong>button").length, sp: !!document.querySelector(".ga-ong>.am-sp"),
+  const g = await p.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), el: document.querySelectorAll(".am-chif b")[1].textContent, ong: ["el", "fo", "co"].filter(t => document.querySelector(`.ga-ong>button[data-t="${t}"]`)).length,   /* 29 nov. : + section Groupe (atelier-sections.js) */ sp: !!document.querySelector(".ga-ong>.am-sp"),
     fonctions: ["#peG", "#peReg", "#mPl", "#peLoc", "#peShare", "#mEff", "#peQ", "#gaCodes", "#fiche", "#gaAide", "#fFo", "#fCo"].filter(s => !document.querySelector(s)), noms: document.querySelector(".am-chifs").textContent }));
   vrai(g.mc && g.el === "3" && g.ong === 3 && g.sp, "Gestion d'atelier : en-tête, chiffres ou onglets absents " + JSON.stringify(g));
   vrai(!g.fonctions.length, "Gestion d'atelier : fonctions disparues " + g.fonctions.join(", "));
@@ -1670,7 +1826,7 @@ test("Coquille (étape 4b) : Gestion d'atelier, Registre et Coffres refaits; él
   await p.click('.am-seg button[data-g="2606PLC1"]'); await attendre(500);
   vrai(await p.evaluate(() => document.getElementById("peG").value === "2606PLC1" && localStorage.passeportGroupe === "2606PLC1" && document.querySelector('.am-seg button.on').dataset.g === "2606PLC1"), "Le sélecteur de groupes ne change pas le groupe");
   await p.waitForFunction(() => { const f = document.getElementById("fFo").contentDocument; return f && f.documentElement.classList.contains("mcc"); }, null, { timeout: 10000 });
-  await p.evaluate(() => document.querySelector(".mc-theme").click()); await attendre(300);
+  await p.click(".mc-av"); await attendre(300); await p.click('#accesMenu [data-m="theme"]'); await p.keyboard.press("Escape"); await attendre(300);   /* 29 nov. : thème dans le menu */
   vrai(await p.evaluate(() => document.getElementById("fFo").contentDocument.documentElement.classList.contains("clair") === document.documentElement.classList.contains("clair")), "Onglet Formations : le thème ne suit pas la page");
   for (const u of ["passeport.html", "coffres.html"]) { await p.goto(BASE + u); await p.waitForFunction(() => document.querySelectorAll(".hero .am-ico, .hero .am-chif").length >= 3, null, { timeout: 15000 }).catch(() => {});
     vrai(await p.evaluate(() => document.querySelectorAll(".hero .am-ico").length === 1 && document.querySelectorAll(".hero .am-chif").length === 3), u + " : en-tête de la coquille absent"); }
@@ -1729,7 +1885,7 @@ test("Fenêtres (lot A) : connexion, menu, aide, bienvenue, Quoi de neuf, préf�
 test("Bibliothèque élève et visiteur (lot B) : un seul en-tête, nouveau style, filtres et cadenas, aucun outil d'enseignant", async b => {
   const vu = sel => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden"; })()`;
   const etat = p => p.evaluate(`({ mc: document.documentElement.classList.contains("mc"), el: document.documentElement.classList.contains("mc-el"),
-    logo: ${vu("#topbar>.logo")}, ariane: ${vu("#topbar .mc-ariane")}, carre: ${vu("#topbar .mc-logoCell")}, rail: ${vu("#mpRail")}, tabbar: ${vu("#tabbar")}, cherche: ${vu("#topbar .search")}, neuf: ${vu("#topbar .mc-neuf")},
+    logo: ${vu("#topbar>.logo")}, ariane: ${vu("#topbar .mc-ariane")}, carre: ${vu("#topbar .mc-logoCell")}, rail: ${vu("#mpRail")}, tabbar: ${vu("#tabbar")}, cherche: ${vu("#topbar .search")}, neuf: ${vu("#topbar .mc-neuf")}, theme: ${vu("#themeBtn")},
     h1: (document.querySelector("#hero.mch h1") || {}).textContent || "", seg: document.querySelectorAll("#filtres .mc-seg [data-seg]").length, cartes: document.querySelectorAll("#rows .mcg-livre").length,
     vieux: !!document.querySelector("#rows .row, #hero .hero-stack, .fchip"),
     outils: ["#planBtn", "#actBtn", "#simBtn", "#accueilBtn", "#wbBtn", ".mp-nav-tete", '[data-hp="preparer"]', '.mp-pied [data-pied="plans"]', '.mp-pied [data-pied="accueil"]'].filter(s => { const e = document.querySelector(s); return e && e.getClientRects().length > 0; }),
@@ -1741,13 +1897,13 @@ test("Bibliothèque élève et visiteur (lot B) : un seul en-tête, nouveau styl
     await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "2608egi1", priv: null }, "session"); t.oncomplete = ok; }; }));
     await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.eleve && document.querySelectorAll("#rows .mcg-livre").length > 5, null, { timeout: 15000 }); await attendre(1000);
     const e = await etat(p), tel = w < 500;
-    vrai(e.mc && e.el && !e.rail && !e.tabbar && !e.ariane && (tel ? e.carre && !e.logo : e.logo && !e.carre) && e.cherche && e.neuf, "Élève " + w + " px : en-tête (un seul, sans rail ni barre du bas) " + JSON.stringify(e));
+    vrai(e.mc && e.el && !e.rail && !e.tabbar && !e.ariane && (tel ? e.carre && !e.logo : e.logo && !e.carre) && e.cherche && !e.neuf && !e.theme, "Élève " + w + " px : en-tête (un seul, sans rail ni barre du bas) " + JSON.stringify(e));
     vrai(/^Bonjour, 2608egi1 !$/.test(e.h1) && e.seg >= 3 && e.cartes > 5 && !e.vieux && e.cadenas, "Élève " + w + " px : bonjour, filtres, cartes ou cadenas " + JSON.stringify(e));
     vrai(!e.outils.length, "Élève " + w + " px : outils d'enseignant visibles : " + e.outils.join(", "));
     if (!tel) { /* Ma liste depuis la vedette, puis filtre « Ma liste »; thème clair */
       await p.click('#mcVed [data-mcv="liste"]'); await attendre(500);
       vrai(!!(await p.$('#filtres [data-seg="fav"]')), "Élève : « Ma liste » absente des filtres après l'ajout");
-      const T = {}; for (let i = 0; i < 2; i++) { await p.click("#themeBtn"); await attendre(300);   /* couleurs lues, pas écrites ici (la teinte peut changer) */
+      const T = {}; for (let i = 0; i < 2; i++) { await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-m="theme"]'); await p.keyboard.press("Escape"); await attendre(300);   /* 29 nov. : thème dans le menu; couleurs lues, pas écrites ici (la teinte peut changer) */
         const [c, f] = await p.evaluate(() => [document.body.classList.contains("clair"), getComputedStyle(document.body).getPropertyValue("--mc-fond").trim()]); T[c] = f; }
       vrai(T.true && T.false && T.true !== T.false, "Élève : la version claire / foncée ne suit pas " + JSON.stringify(T)); }
     vrai(!p.errs.length, p.errs.join(" | "));
@@ -1995,7 +2151,7 @@ test("Nombre qui roule : jamais deux chiffres superposés quand une page coupe l
     vrai(op === "0", `${rm} : l'ancien chiffre reste visible par-dessus le nouveau (opacité ${op})`); await c.close(); }
 });
 
-test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu Plus animés", async b => {
+test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu du compte animés", async b => {
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" }); const errs = [];
   await c.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.mpCarte = JSON.stringify({ c: "MP-48213-K7Q9X2", g: "2602PLCA1", p: "Marc", t: 1 }); localStorage.modeLegerMesure = "lent"; localStorage.mpLegerMesure = JSON.stringify({ l: true, t: Date.now() }); });
   await c.route(/supabase\.co\/rest\/v1\/rpc\//, r => r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
@@ -2015,9 +2171,10 @@ test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu Plus an
   /* enseignant : menu Plus de la barre du bas */
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
   await p.evaluate(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.etaitConnecte = "1"; }); await p.reload(); await attendre(3500);
-  await p.tap('#mpRail [data-mc="plus"]'); await attendre(350); await p.tap("#mcVoile", { position: { x: 30, y: 60 } }); await attendre(50);
-  vrai(await p.evaluate(() => !!document.querySelector("#mcPlus.sort")), "Menu Plus : il disparaît d'un coup"); await attendre(300);
-  vrai(await p.evaluate(() => !document.querySelector("#mcPlus")), "Menu Plus : pas retiré après sa sortie");
+  /* 29 nov. (menu unique) : la feuille du compte remplace le menu Plus : elle redescend au lieu de disparaître */
+  await p.tap("#compteBtn"); await attendre(450); await p.tap("#mcMenuVoile", { position: { x: 30, y: 60 } }); await attendre(60);
+  vrai(await p.evaluate(() => { const m = document.getElementById("accesMenu"); return m.hidden && getComputedStyle(m).display !== "none"; }), "Menu du compte : il disparaît d'un coup"); await attendre(400);
+  vrai(await p.evaluate(() => getComputedStyle(document.getElementById("accesMenu")).display === "none"), "Menu du compte : pas caché après sa sortie");
   /* Labo (coquille) : pas léger malgré une ancienne mesure « lente » */
   await p.goto(BASE + "labo.html"); await attendre(2500);
   vrai(await p.evaluate(() => !document.body.classList.contains("leger")), "Labo : version allégée au cellulaire (animations coupées)");
@@ -2328,6 +2485,125 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
   vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
 });
 
+/* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : compte de groupe d'élèves = horaire de SON groupe seulement, en lecture.
+   Fichiers faits par le vrai outils/horaire-outlook.py (source et comptes d'essai dans /tmp), sinon (Python sans « cryptography ») au même format en JS. */
+test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe seulement, sans notes; autre groupe et fichier enseignants refusés; réglage; visiteur rien", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), zlib = require("zlib"), nc = require("crypto"), fs = require("fs"), cp = require("child_process"), path = require("path");
+  const B = x => Buffer.from(x).toString("base64"), EC = { name: "ECDH", namedCurve: "P-256" };
+  const compte = async (nom, eleve) => { const kp = await sub.generateKey(EC, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey);
+    const sel = nc.randomBytes(16), iv = nc.randomBytes(12), cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(jwk.d, "base64url")));
+    return { c: Object.assign({ nom, pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: ["Plomberie et chauffage"] }, eleve ? { eleve: true } : {}), d: jwk.d }; };
+  const [PR, G1, G3] = [await compte("Michel Beauchesne"), await compte("2608plca1", true), await compte("2508plca1", true)];
+  const C = comptesEssai(); C.comptes["michel.beauchesne"] = PR.c; C.comptes["2608plca1"] = G1.c; C.comptes["2508plca1"] = G3.c;
+  const T = fs.mkdtempSync("/tmp/hg-el-"), SRC = [
+    "2608PLC1|2026-11-30|08:30|11:50|Santé sécurité 254 992 local R-1024 Sylvain Gagné",
+    "2608PLC1|2026-11-30|13:00|16:20|Composantes électriques 307 435 local R-1030 Jérémy Raymond (SECRET remise des travaux)",
+    "2608PLC1|2026-12-01|08:30|11:50|Matériaux équipements local R-1024 Michel Beauchesne (examen)",
+    "2608PLC1|2026-12-03|14:00|16:00|Plage verte",
+    "2608PLC1|2026-12-04|08:30|16:00|Pédagogique",
+    "2608PLC1|2026-12-24|08:30|16:00|Congé",
+    "2508PLC1|2026-11-30|08:30|11:50|Radiant 307 565 local R-1025 Michel Beauchesne (SYLVAIN remise temps)",
+    "2508PLC1|2026-12-01|08:30|11:50|Système périmétrique 307 544 local R-1025 Michel Beauchesne" ].join("\n") + "\n";
+  fs.writeFileSync(T + "/src.txt", SRC); fs.writeFileSync(T + "/comptes.json", JSON.stringify(C)); fs.writeFileSync(T + "/reglages.json", "{}");
+  const racine = path.resolve(__dirname.endsWith("tests") ? __dirname + "/../.." : ".");
+  let F = {};
+  try { cp.execFileSync("python3", [racine + "/outils/horaire-outlook.py", T + "/src.txt", T + "/groupes.chiffre.json"], { env: Object.assign({}, process.env, { HORAIRE_COMPTES: T + "/comptes.json", HORAIRE_REGLAGES: T + "/reglages.json" }), stdio: "pipe" });
+    for (const f of ["groupes.chiffre.json", "groupe-2608PLC1.chiffre.json", "groupe-2508PLC1.chiffre.json", "eleves.json"]) F[f] = fs.readFileSync(T + "/" + f, "utf8");
+  } catch(e){ if (!/No module named|ModuleNotFoundError/.test(String(e.stderr || e.message))) throw new Error("horaire-outlook.py : " + String(e.stderr || e.message).slice(-300));
+    /* repli : même format que le script (Python sans cryptography) */
+    const env = async (cle, pub) => { const eph = await sub.generateKey(EC, true, ["deriveBits"]), cible = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: pub.x, y: pub.y }, EC, false, []);
+      const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]), iv = nc.randomBytes(12);
+      return "E" + B(Buffer.concat([new Uint8Array(await sub.exportKey("raw", eph.publicKey)), iv, new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, k, cle))])); };
+    const prot = async (o, ids) => { const cle = nc.randomBytes(32), iv = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, iv), z = zlib.gzipSync(Buffer.from(JSON.stringify(o)));
+      const cles = {}; for (const i of ids) cles[i] = await env(cle, C.comptes[i].pub); return JSON.stringify({ v: 1, maj: o.maj, cles, d: B(Buffer.concat([iv, ci.update(z), ci.final(), ci.getAuthTag()])) }); };
+    const L = g => SRC.trim().split("\n").filter(l => l.startsWith(g)).map(l => { const [, d, de, a, t] = l.split("|"); const m = /(.*?) local (R-\d+) (Sylvain|Jérémy|Michel)/.exec(t);
+      return /Plage/.test(t) ? { d, de, a, type: "plage", module: "Plage verte" } : /Pédago/.test(t) ? { d, de, a, type: "pedago", module: "Pédagogique" } : /Congé/.test(t) ? { d, de, a, type: "conge", module: "Congé" }
+        : { d, de, a, type: "cours", module: m[1].replace(/ \d{3} \d{3}/, ""), local: m[2], prof: { Sylvain: "sylvain", "Jérémy": "jeremy", Michel: "michel" }[m[3]] }; });
+    const profs = { jeremy: { nom: "Jérémy", couleur: "#2f7fe0" }, michel: { nom: "Michel", couleur: "#12a39a" }, sylvain: { nom: "Sylvain", couleur: "#e8664f" } };
+    const el = g => ({ maj: "2026-11-29", source: "Essai", eleve: true, groupes: { [g]: { nom: g === "2608PLC1" ? "DEP 1" : "DEP 3" } }, profs, horaire: { [g]: L(g) } });
+    F["groupes.chiffre.json"] = await prot({ maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" }, "2508PLC1": { nom: "DEP 3" } }, profs, horaire: { "2608PLC1": L("2608PLC1"), "2508PLC1": L("2508PLC1") } }, ["michel.beauchesne"]);
+    F["groupe-2608PLC1.chiffre.json"] = await prot(el("2608PLC1"), ["michel.beauchesne", "2608plca1"]); F["groupe-2508PLC1.chiffre.json"] = await prot(el("2508PLC1"), ["michel.beauchesne", "2508plca1"]);
+    F["eleves.json"] = JSON.stringify({ v: 1, maj: "2026-11-29", groupes: { "2508PLC1": { nom: "DEP 3", f: "horaires/groupe-2508PLC1.chiffre.json" }, "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json" } } }); }
+  /* fichiers : qui a une enveloppe; contenu du groupe déchiffré avec la clé du compte de groupe (Node) */
+  const P = k => JSON.parse(F[k]), cles = k => Object.keys(P(k).cles).filter(i => i !== "jeremy.raymond").sort().join(",");   /* jeremy.raymond : vrai compte enseignant de comptes.json */
+  vrai(cles("groupes.chiffre.json") === "michel.beauchesne", "Fichier enseignants : enveloppes " + cles("groupes.chiffre.json"));
+  vrai(cles("groupe-2608PLC1.chiffre.json") === "2608plca1,michel.beauchesne" && cles("groupe-2508PLC1.chiffre.json") === "2508plca1,michel.beauchesne", "Fichiers de groupe : enveloppes " + cles("groupe-2608PLC1.chiffre.json") + " / " + cles("groupe-2508PLC1.chiffre.json"));
+  vrai(!/Santé|Radiant|SECRET|R-10/.test(F["eleves.json"]), "horaires/eleves.json contient des cours");
+  const ouvrirN = async (k, compteD, id) => { const o = P(k), e = o.cles[id]; if (!e) throw new Error("pas d'enveloppe"); const u = Buffer.from(e.slice(1), "base64"), pub = C.comptes[id].pub;
+    const priv = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: pub.x, y: pub.y, d: compteD }, EC, false, ["deriveBits"]);
+    const k2 = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: await sub.importKey("raw", u.subarray(0, 65), EC, false, []) }, priv, 256)), "AES-GCM", false, ["decrypt"]);
+    const cle = await sub.importKey("raw", await sub.decrypt({ name: "AES-GCM", iv: u.subarray(65, 77) }, k2, u.subarray(77)), "AES-GCM", false, ["decrypt"]), d = Buffer.from(o.d, "base64");
+    return JSON.parse(zlib.gunzipSync(Buffer.from(await sub.decrypt({ name: "AES-GCM", iv: d.subarray(0, 12) }, cle, d.subarray(12)))).toString()); };
+  const h1 = await ouvrirN("groupe-2608PLC1.chiffre.json", G1.d, "2608plca1"), t1 = JSON.stringify(h1);
+  vrai(Object.keys(h1.horaire).join() === "2608PLC1" && /Santé sécurité/.test(t1) && /R-1024/.test(t1) && !/Radiant|SECRET|SYLVAIN|"note"|"examen"|"complet"|Raymond|Gagné|Beauchesne/.test(t1), "Groupe DEP 1 pour ses élèves : contenu " + t1.slice(0, 300));
+  let refus = 0; for (const [k, d, id] of [["groupe-2508PLC1.chiffre.json", G1.d, "2608plca1"], ["groupes.chiffre.json", G1.d, "2608plca1"], ["groupe-2608PLC1.chiffre.json", G3.d, "2508plca1"]]) { try { await ouvrirN(k, d, id); } catch(e){ refus++; } }
+  vrai(refus === 3, "Un compte de groupe ouvre un autre fichier que le sien (" + (3 - refus) + ")");
+  const ens = await ouvrirN("groupes.chiffre.json", PR.d, "michel.beauchesne");
+  vrai(/SECRET/.test(JSON.stringify(ens)) && Object.keys(ens.horaire).length === 2, "Fichier enseignants : notes ou groupes perdus");
+  /* site */
+  const CAP = "/tmp/hg-eleve"; try { fs.mkdirSync(CAP, { recursive: true }); } catch(e){}
+  const servir = async (p, regl) => {
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await p.route(/horaires\/(groupes\.chiffre|groupe-\w+\.chiffre|eleves)\.json/, r => { const f = r.request().url().match(/horaires\/([\w.-]+\.json)/)[1]; r.fulfill({ body: F[f], contentType: "application/json" }); });
+    if (regl) await p.route(/reglages\.json/, async r => { const o = JSON.parse(fs.readFileSync(racine + "/reglages.json", "utf8")); r.fulfill({ body: JSON.stringify(Object.assign(o, regl)), contentType: "application/json" }); }); };
+  const biblio = async (w, h, qui, regl) => {
+    const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); await servir(p, regl);
+    await p.goto(BASE + "index.html?jour=2026-11-30&heure=09:15"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    if (qui) { await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), qui); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, qui, { timeout: 15000 }); }
+    await attendre(1200); return p; };
+  const menuA = async p => { await p.click("#compteBtn"); await attendre(350); return p.evaluate(() => [...document.querySelectorAll("#accesMenu [data-a]")].map(x => x.dataset.a)); };
+  /* bibliothèque, compte du groupe DEP 1 : cellulaire, iPad, ordinateur */
+  for (const [w, h, nom] of [[390, 844, "cellulaire-390"], [820, 1180, "ipad-820"], [1280, 800, "ordinateur-1280"]]) {
+    const p = await biblio(w, h, "2608plca1"), A = await menuA(p);
+    vrai(A.includes("horaireEl") && !A.includes("horaire"), nom + " : menu du groupe " + A.join(","));
+    await p.click('#accesMenu [data-a="horaireEl"]'); await p.waitForSelector("#hgOv.vu.hg-el", { timeout: 10000 }); await attendre(700);
+    await p.screenshot({ path: CAP + "/biblio-" + nom + ".png" });
+    const v = await p.evaluate(() => { const o = document.getElementById("hgOv"), cs = getComputedStyle(o.querySelector(".hg-box"));
+      return { t: o.innerText, h2: o.querySelector("h2").textContent, flt: o.querySelectorAll(".hg-flt,.hg-dep,.hg-ens,[data-prof],[data-mode],[data-grp]").length, sem: !!o.querySelector(".hg-sem"), bande: !!o.querySelector(".hg-bd"), now: !!o.querySelector(".hg-now"), fond: cs.backgroundColor }; });
+    vrai(v.h2 === "Horaire de mon groupe" && !v.flt && v.now, nom + " : fenêtre élève " + JSON.stringify(Object.assign({}, v, { t: v.t.slice(0, 200) })));
+    vrai(w < 761 ? v.bande : v.sem, nom + " : vue attendue (bande au cellulaire, semaine ailleurs)");
+    vrai(/Maintenant/i.test(v.t) && /R-1024/.test(v.t) && !/Radiant|SECRET|SYLVAIN|DEP 3/.test(v.t), nom + " : contenu " + v.t.slice(0, 400).replace(/\n/g, " / "));
+    vrai(/248, 249, 252|255, 255, 255/.test(v.fond), nom + " : pas clair (" + v.fond + ")");
+    if (w === 390) { await p.click('#hgOv [data-jm="mois"]'); await attendre(600); vrai(await p.locator("#hgOv .hg-mw").count() === 1 && /Maintenant/i.test(await p.locator("#hgOv").innerText()), "Cellulaire : vue Mois de l'élève"); await p.screenshot({ path: CAP + "/biblio-cellulaire-390-mois.png" }); await p.click('#hgOv [data-jm="jours"]'); await attendre(300); }
+    const r = await p.evaluate(async () => { const o = {}; for (const u of ["horaires/groupe-2508PLC1.chiffre.json", "horaires/groupes.chiffre.json"]) { try { await ACCES.lireProtege(u); o[u] = "ouvert"; } catch(e){ o[u] = "refusé"; } } return o; });
+    vrai(Object.values(r).every(x => x === "refusé"), nom + " : l'élève ouvre un autre horaire " + JSON.stringify(r));
+    vrai(!p.errs.length, nom + " : " + p.errs.join(" | ")); await p.context().close(); }
+  /* réglage désactivé : pas d'entrée; enseignant inchangé; visiteur : rien */
+  { const p = await biblio(1280, 800, "2608plca1", { horaireEleves: false }); const A = await menuA(p); vrai(!A.includes("horaireEl"), "Réglage désactivé : l'élève a l'entrée"); await p.context().close(); }
+  { const p = await biblio(1280, 800, "michel.beauchesne"); const A = await menuA(p); vrai(A.includes("horaire") && !A.includes("horaireEl"), "Enseignant : menu " + A.join(","));
+    await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(400);
+    vrai(!(await p.evaluate(() => document.getElementById("hgOv").classList.contains("hg-el"))) && await p.locator("#hgOv .hg-flt [data-prof]").count() > 1, "Enseignant : vue enseignant changée"); await p.context().close(); }
+  { const p = await biblio(1280, 800, ""); vrai(!(await p.locator('[data-a="horaireEl"],[data-a="horaire"],#hgOv').count()), "Visiteur : horaire offert"); await p.context().close(); }
+  /* Mon accès (carte.html) : la carte du groupe 2608PLCA1 ouvre la clé de son compte de groupe (coffre) puis son horaire */
+  const carte = { c: "MP-48213-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 }, kc = await sub.importKey("raw", await sub.digest("SHA-256", enc.encode("metier+|carte-livres-cle|48213|K7Q9X2")), "AES-GCM", false, ["encrypt"]);
+  const ivc = nc.randomBytes(12), row = JSON.stringify({ v: 1, d: B(Buffer.concat([ivc, new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: ivc }, kc, enc.encode(JSON.stringify({ id: "2608plca1", d: G1.d }))))])) });
+  const acces = async (w, h, K, regl) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); const errs = [];
+    await c.addInitScript(k => { localStorage.bienvenueVu = "1"; if (k) localStorage.mpCarte = JSON.stringify(k); }, K);
+    await c.route(/rpc\/coffre_lire/, r => r.fulfill({ body: JSON.stringify([{ data: row }]), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+    const p = await c.newPage(); p.errs = errs; p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => { errs.push("alerte : " + d.message()); d.dismiss(); }); await servir(p, regl);
+    await p.goto(BASE + "carte.html?jour=2026-11-30&heure=09:15"); await attendre(1500); return p; };
+  for (const [w, h, nom] of [[390, 844, "cellulaire-390"], [820, 1180, "ipad-820"], [1280, 800, "ordinateur-1280"]]) {
+    const p = await acces(w, h, carte); vrai(await p.locator("#bHor").isVisible(), nom + " : « Horaire de mon groupe » absent de Mon accès");
+    if (w === 390) await p.screenshot({ path: CAP + "/acces-" + nom + "-menu.png", fullPage: true });
+    await p.click("#bHor"); await p.waitForSelector("#hgOv.vu.hg-el", { timeout: 10000 }); await attendre(700);
+    const t = await p.locator("#hgOv").innerText();
+    vrai(/Horaire de mon groupe/.test(t) && /Maintenant/i.test(t) && /R-1024/.test(t) && !/SECRET|Radiant|DEP 3/.test(t) && !(await p.locator("#hgOv [data-prof],#hgOv [data-mode],#hgOv .hg-dep,#hgOv .hg-ens").count()), nom + " : Mon accès, horaire " + t.slice(0, 200));
+    await p.screenshot({ path: CAP + "/acces-" + nom + ".png" });
+    vrai(!p.errs.length, nom + " (Mon accès) : " + p.errs.join(" | ")); await p.context().close(); }
+  { const p = await acces(390, 844, carte, { horaireEleves: false }); vrai(!(await p.locator("#bHor").isVisible()), "Mon accès : entrée offerte malgré le réglage désactivé"); await p.context().close(); }
+  { const p = await acces(390, 844, Object.assign({}, carte, { g: "2608EGI1" })); vrai(!(await p.locator("#bHor").isVisible()), "Mon accès : entrée offerte à un groupe sans horaire"); await p.context().close(); }
+  { const p = await acces(390, 844, null); vrai(!(await p.locator("#bHor").isVisible()) && !(await p.locator("#hgOv").count()), "Mon accès sans carte : horaire offert"); await p.context().close(); }
+  /* Administration → Site : interrupteur (activé par défaut) */
+  const ad = await pageAdmin(b); await ad.onglet("site"); await attendre(1200);
+  vrai(await ad.locator('#asHor [data-hel="1"].prim').count() === 1, "Administration : interrupteur élèves pas activé par défaut");
+  await ad.click('#asHor [data-hel="0"]'); await attendre(300);
+  vrai(await ad.locator('#asHor [data-hel="0"].prim').count() === 1, "Administration : « Désactivé » ne se garde pas");
+  await ad.locator("#asHor").screenshot({ path: CAP + "/admin-site.png" });
+  vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
+  fs.rmSync(T, { recursive: true, force: true });
+});
+
 /* ===== 29 nov. : ménage TNI (minuteries, images, Administration à la demande) et bogues avant la bêta ===== */
 async function pageSes(b, id, opt) {
   const p = await page(b, opt || {}, id || "");
@@ -2450,7 +2726,8 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
       r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(f === "absence_prof_eleve" ? ABS : f === "panier_eleve" ? CMD : f === "sst_dossier" ? SS : AVIS) }); });
     await p.goto(BASE + "index.html"); await attendre(300);
     await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
-    await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => window.DOSSIER_EL && document.querySelector('[data-el="a"]'), null, { timeout: 15000 });
+    /* 29 nov. (Jeremy : « les dossiers d'élèves ne doivent pas être dans Gestion d'atelier ») : le dossier s'ouvre dans Administration → Comptes → Groupes et élèves (?gestion=1) */
+    await p.goto(BASE + "outils-atelier.html?gestion=1"); await p.waitForFunction(() => window.DOSSIER_EL && document.querySelector('[data-el="a"]'), null, { timeout: 15000 });
     await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS; }, null, { timeout: 15000 }); await attendre(1500);   /* chef de groupe ou Administration : accès de l'élève et Modifier */
     await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; document.querySelector('[data-el="a"]').click(); });
     await p.waitForFunction(() => document.querySelector("#fiche.de[open] .de-frise li:not(.de-vide)"), null, { timeout: 10000 }); await attendre(1200);
@@ -2470,7 +2747,7 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
     vrai(/1 vu · 2 non vus/.test(g.vus) && /Motivée selon le règlement/.test(g.motifs) && g.deb, "Dossier : vus/non vus, motifs ou débordement " + JSON.stringify(g));
     await p.screenshot({ path: `/tmp/dossier-agent/dossier-${nom}-fonce.png` });
     await p.click('[data-per="session"]'); await attendre(300);
-    await p.evaluate(() => { const t = document.querySelector(".mc-theme"); if (t) t.click(); }); await attendre(700);
+    await p.evaluate(() => { if (document.documentElement.classList.contains("mc")) { localStorage.accueilClair = "1"; document.documentElement.classList.add("clair"); } }); await attendre(700);   /* 29 nov. : plus de bouton thème dans la barre (menu de l'avatar) : version claire posée comme le fait le menu (la fiche ouverte reste ouverte) */
     await p.screenshot({ path: `/tmp/dossier-agent/dossier-${nom}-clair.png` });
     if (nom === "cell") { await p.evaluate(() => document.querySelector("#fiche .de-b").scrollTop = 600); await attendre(400); await p.screenshot({ path: `/tmp/dossier-agent/dossier-cell-clair-bas.png` }); }
     /* rapport : rien n'est envoyé, seul le rapport s'imprime */
@@ -2683,6 +2960,101 @@ test("Gestion d'atelier : effacer un groupe qui n'existe que par ses élèves (s
   vrai(!/Impossible/.test(r.toast), "Message de blocage : " + r.toast);
 });
 
+/* 29 nov. (Jeremy : « je trouve juste ça bizarre comment Gestion d'atelier est fait », « c'est comme une autre page qui s'ouvre ») :
+   vue d'ensemble du groupe + sections (js/atelier-sections.js, css/atelier-sections.css); fiche de l'élève en tiroir / feuille du bas */
+test("Gestion d'atelier : navigation par sections (ordinateur et cellulaire)", async b => {
+  const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLCA1", eq: 1 }, b: { p: "Léa", c: "41037", g: "2608PLCA1", eq: 2 }, c: { p: "Noé", c: "41074", g: "2608PLCA1" }, z: { p: "Zoé", c: "41111", g: "2606PLC1" } },
+    val: { "a|meuleuse": { d: 5, s: "x", m: 6, t: 5 }, "b|meuleuse": { d: 5, s: "x", t: 5 } }, grp: { "2608PLCA1": { t: 1, ats: ["a1"] }, "2606PLC1": { t: 1 } } };
+  const K = { at: { a1: { nom: "Atelier" } }, cf: { c1: { nom: "Coffre 1", at: "a1", liste: [{ n: "Pince" }] }, c2: { nom: "Coffre 2", at: "a1", liste: [{ n: "Pince" }] } }, ev: { v: { cf: "c2", k: "manque", d: Date.now(), items: [{ n: "Pince" }] } } };
+  for (const [vp, nom] of [[{ width: 1280, height: 720 }, "ordinateur"], [{ width: 390, height: 844 }, "cellulaire"], [{ width: 360, height: 740 }, "cellulaire 360"]]) {
+    const mob = vp.width < 700, p = await page(b, Object.assign({ viewport: vp, serviceWorkers: "block" }, mob ? { isMobile: true, hasTouch: true } : {}), "jeremy.raymond");
+    await p.context().addInitScript(([d, k]) => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLCA1"; localStorage.removeItem("gestionOnglet");
+      if (!localStorage.passeportOutils) localStorage.passeportOutils = d; if (!localStorage.coffresAtelier) localStorage.coffresAtelier = k; }, [JSON.stringify(D), JSON.stringify(K)]);
+    await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+    await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => document.documentElement.classList.contains("ga-sx") && document.querySelector('[data-el="a"]') && document.querySelector(".gs-tu"), null, { timeout: 15000 });
+    await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS; }, null, { timeout: 15000 });
+    /* chef de groupe (ou ouvert depuis l'Administration) : la section Groupe apparaît (après la lecture des droits, sinon le registre les remet) */
+    await p.waitForFunction(() => GA.droitsConnus(), null, { timeout: 15000 }); await attendre(800);
+    await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; GA.redessiner(); }); await attendre(400);
+    const v = await p.evaluate(() => ({ tu: [...document.querySelectorAll(".gs-tu [data-n]")].map(x => x.textContent), af: document.querySelectorAll(".gs-af #afaire [data-o]").length,
+      ids: ["#peG", "#mPl", "#peLoc", "#peShare", "#mEff", "#gaGrpN", "#peQ", "#gaCodes", "#gaEl", "#fiche", "#gaAide", "#fFo", "#fCo", "#afaire", "#plBan", "#peL"].filter(s => !document.querySelector(s)),
+      grp: [...document.querySelectorAll("#t-gr .gs-c")].filter(c => c.offsetParent).map(c => c.querySelector("b").textContent) }));
+    vrai(v.tu[0] === "3" && v.tu[1] === "1" && v.af >= 2, `${nom} : vue d'ensemble du groupe incorrecte ${JSON.stringify(v)}`);
+    vrai(!v.ids.length, `${nom} : fonctions disparues ${v.ids.join(", ")}`);
+    vrai(["Placer les équipes", "Locaux", "Enseignants", "Nouveau groupe", "Effacer ce groupe"].every(x => v.grp.includes(x)), `${nom} : section Groupe incomplète ${v.grp}`);
+    for (const [t, h] of [["el", "eleves"], ["fo", "formations"], ["co", "coffres"], ["gr", "groupe"], ["el", "eleves"]]) {
+      await p.click(`.gs-nav [data-t="${t}"]`); await attendre(700);
+      const r = await p.evaluate(t => { const bt = document.querySelector(`.gs-nav [data-t="${t}"]`), sp = document.querySelector(".gs-nav .am-sp"), cs = getComputedStyle(sp), nav = document.querySelector(".gs-nav").getBoundingClientRect();
+        const x = parseFloat(cs.getPropertyValue("--pl-x")), w = parseFloat(cs.getPropertyValue("--pl-d")) + parseFloat(cs.getPropertyValue("--pl-h"));
+        const rail = document.getElementById("mpRail"), rr = rail ? rail.getBoundingClientRect() : null;
+        return { vis: [...document.querySelectorAll(".ga-t")].filter(s => !s.hidden).map(s => s.id), on: bt.classList.contains("on"), dx: Math.abs(x - bt.offsetLeft), dw: Math.abs(w - bt.offsetWidth),
+          h: bt.getBoundingClientRect().height, hash: location.hash, deb: document.documentElement.scrollWidth - innerWidth, navBas: Math.round(nav.bottom), railHaut: rr ? Math.round(rr.top) : 9999, fixe: getComputedStyle(document.querySelector(".gs-nav")).position }; }, t);
+      vrai(r.vis.length === 1 && r.vis[0] === "t-" + t && r.on, `${nom} : la section ${t} ne s'ouvre pas ${JSON.stringify(r)}`);
+      vrai(r.dx <= 2 && r.dw <= 3, `${nom} : pastille mal placée sous ${t} ${JSON.stringify(r)}`);
+      vrai(r.hash === "#" + h, `${nom} : adresse ${r.hash} au lieu de #${h}`);
+      vrai(r.deb <= 0, `${nom} : débordement horizontal de ${r.deb} px (section ${t})`);
+      vrai(r.h >= 44, `${nom} : onglet trop petit (${r.h} px)`);
+      if (mob) vrai(r.fixe === "fixed" && r.navBas <= r.railHaut, `${nom} : barre des sections pas en bas ou sur la barre du site ${JSON.stringify(r)}`);
+    }
+    /* Formations : le cadre prend la hauteur de son contenu (une seule zone de défilement) */
+    await p.click('.gs-nav [data-t="fo"]'); await attendre(900);
+    const cad = await p.evaluate(() => { const f = document.getElementById("fFo"), d = f.contentDocument; return { f: f.getBoundingClientRect().height, sh: d.documentElement.scrollHeight, cl: d.documentElement.clientHeight, ov: getComputedStyle(d.documentElement).overflowY }; });
+    vrai(cad.sh <= cad.cl + 2 && cad.ov === "hidden", `${nom} : le cadre des formations défile à l'intérieur de la page ${JSON.stringify(cad)}`);
+    /* Placer les équipes (section Groupe) : plus de « coffre par local »; lien vers les attributions des coffres (Administration → Coffres) */
+    await p.click('.gs-nav [data-t="gr"]'); await attendre(400); await p.click("#mPl"); await attendre(700);
+    const pl = await p.evaluate(() => ({ el: !document.getElementById("t-el").hidden, cols: document.querySelectorAll(".pb-col").length, cfa: document.querySelectorAll("select[data-cfa]").length,
+      lien: (document.querySelector("#plBan:not([hidden]) #plAttr") || {}).href || "" }));
+    vrai(pl.el && pl.cols > 1 && !pl.cfa && /coffres\.html\?gestion=1&admin=1$/.test(pl.lien), `${nom} : Placer les équipes ${JSON.stringify(pl)}`);
+    await p.click("#plFin"); await attendre(400);
+    await p.click('.gs-nav [data-t="el"]'); await attendre(500);
+    /* fiche de l'élève : tiroir à droite (ordinateur) / feuille du bas (cellulaire), liste visible derrière; retour du navigateur = fermer */
+    await p.click('#peL [data-el="a"]'); await p.waitForFunction(() => document.querySelector("#fiche[open]"), null, { timeout: 8000 }); await attendre(700);
+    const f = await p.evaluate(() => { const r = document.getElementById("fiche").getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: innerWidth, h: innerHeight, nom: document.querySelector("#fiche h3").textContent }; });
+    vrai(f.nom === "Alex", `${nom} : la fiche de l'élève ne s'ouvre pas`);
+    const fa = await p.evaluate(() => { const d = document.getElementById("fiche"); return { de: d.classList.contains("de"), rap: !!d.querySelector("[data-rap]"), acces: !!d.querySelector("[data-voircle]"), dos: (d.querySelector("[data-dos]") || {}).href || "", eq: /Équipe/.test(d.textContent) }; });
+    vrai(!fa.de && !fa.rap && !fa.acces && fa.eq, `${nom} : la Gestion d'atelier montre le dossier complet (absences, rapport, carte) ${JSON.stringify(fa)}`);
+    vrai(/#dossier=a$/.test(fa.dos), `${nom} : lien « Dossier complet » absent pour l'administrateur ${JSON.stringify(fa)}`);
+    if (mob) vrai(Math.abs(f.b - f.h) <= 2 && f.t > 10 && f.l <= 1, `${nom} : la fiche n'est pas une feuille du bas ${JSON.stringify(f)}`);
+    else vrai(Math.abs(f.r - f.w) <= 2 && f.l > 250 && f.t <= 1, `${nom} : la fiche n'est pas un tiroir à droite ${JSON.stringify(f)}`);
+    await p.goBack(); await attendre(800);
+    const ap = await p.evaluate(() => ({ ouvert: document.getElementById("fiche").open, url: location.pathname + location.hash }));
+    vrai(!ap.ouvert && /outils-atelier\.html#eleves$/.test(ap.url), `${nom} : le retour du navigateur ne ferme pas la fiche ${JSON.stringify(ap)}`);
+    /* « Dossier complet » : Administration → Comptes → Groupes et élèves (cadre ?gestion=1) ouvre la fiche demandée, en tiroir */
+    if (!mob) { await p.evaluate(() => sessionStorage.setItem("mpDossier", "b")); await p.goto(BASE + "outils-atelier.html?gestion=1");
+      await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS && GA.droitsConnus(); }, null, { timeout: 15000 });
+      await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; GA.redessiner(); });
+      /* 29 nov. : la page essaie d'ouvrir la fiche pendant 20 s (outils-atelier.html, mpDossier) : sous la charge de la suite complète, 10 s ne suffisaient pas */
+      await p.waitForFunction(() => document.querySelector("#fiche.de[open]") && !sessionStorage.getItem("mpDossier"), null, { timeout: 22000 }).catch(() => {}); await attendre(600);
+      const d = await p.evaluate(() => { const f = document.getElementById("fiche"), r = f.getBoundingClientRect(); return { open: f.open, de: f.classList.contains("de"), h: (f.querySelector("h3") || {}).textContent, droite: Math.abs(r.right - innerWidth) <= 2, reste: sessionStorage.getItem("mpDossier") }; });
+      vrai(d.open && d.de && d.h === "Léa" && d.droite && !d.reste, "Groupes et élèves : la fiche demandée (Dossier complet) ne s'ouvre pas en tiroir " + JSON.stringify(d)); }
+    /* adresse directe d'une section */
+    if (!mob) { await p.goto(BASE + "outils-atelier.html#coffres"); await p.waitForFunction(() => document.documentElement.classList.contains("ga-sx"), null, { timeout: 15000 }); await attendre(600);
+      vrai(await p.evaluate(() => !document.getElementById("t-co").hidden && document.getElementById("t-el").hidden), "#coffres n'ouvre pas la section Coffres"); }
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+  }
+});
+
+/* 29 nov. (Jeremy : « on peut la retirer du menu principal, Gestion d'atelier est une fonction admin ») : ni rail, ni barre du bas, ni pied de page;
+   les chefs de groupe et les enseignants d'un groupe partagé la gardent dans le menu de leur compte; l'administrateur passe par l'Administration */
+test("Gestion d'atelier : retirée du menu principal, gardée dans le menu du compte (chef de groupe)", async b => {
+  for (const [id, v, attendu] of [["michel.beauchesne", true, true], ["michel.beauchesne", false, false], ["jeremy.raymond", true, false]]) {
+    const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, id);
+    await p.context().addInitScript(([id, v]) => { localStorage.etaitConnecte = "1"; localStorage.gaVisible = JSON.stringify({ id, v, t: Date.now() }); }, [id, v]);
+    await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(id => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id, priv: null }, "session"); t.oncomplete = ok; }; }), id);
+    await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session && document.getElementById("mpRail"), null, { timeout: 20000 }); await attendre(800);
+    const r = await p.evaluate(() => ({ rail: [...document.querySelectorAll('#mpRail [data-mc="outils"],#mpRail [data-nav="outils"]')].length,
+      vis: [...document.querySelectorAll('[data-nav="outils"],[data-pied="outils"],a[href="outils-atelier.html"]')].filter(a => a.offsetParent).length }));
+    vrai(!r.rail && !r.vis, `${id} : Gestion d'atelier encore dans le menu principal ${JSON.stringify(r)}`);
+    await p.click("#compteBtn"); await attendre(400);
+    const m = await p.evaluate(() => !!document.querySelector('#accesMenu:not([hidden]) [data-a="atelier"]'));
+    vrai(m === attendu, `${id} (${v ? "groupe partagé ou chef" : "sans groupe"}) : entrée « Gestion d'atelier » du menu du compte ${m ? "présente" : "absente"}`);
+    if (m) { await p.click('#accesMenu [data-a="atelier"]'); await p.waitForURL(/outils-atelier\.html/, { timeout: 10000 }); }
+    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+  }
+});
+
 /* 29 nov. (capture de Jeremy : pastille des filtres plus courte que « DEP 5333 · Plomberie », bout droit détaché) */
 test("Bibliothèque : la pastille des filtres suit la largeur du bouton quand la police ou la taille change", async b => {
   /* 29 nov. 13 h 25 : 2e capture de Jeremy (Edge, zoom 125 %) : barre trop courte → on teste avec un écran à 1,25 */
@@ -2725,11 +3097,502 @@ test("Administration : Site, avis au prof selon l'horaire (réglage serveur, dat
   vrai(!ad2.errs.length, ad2.errs.join(" | ")); await ad2.context().close();
 });
 
+/* 29 nov. (Jeremy : « les originaux des livres sont perdus », « un one package deal », « tout, tout, tout », « ne mets pas de données »,
+   « ne pas laisser une faille pour déchiffrer ») : Administration → Livres → « Télécharger tout (sauvegarde complète) » + « Original » par livre.
+   Compte admin d'essai avec une vraie clé, livre / PDF / horaire / coffre d'essai chiffrés; faux arbre GitHub (point d'injection : la route). */
+test("Administration : télécharger les originaux des livres (sauvegarde complète, aucune clé ni donnée d'élève)", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), zlib = require("zlib"), nc = require("crypto"), fs = require("fs"), B = x => Buffer.from(x).toString("base64");
+  const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey);
+  const sel = nc.randomBytes(16), iv = nc.randomBytes(12);
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse-orig-7Q"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(jwk.d, "base64url")));
+  const ID = "essai.orig", C = comptesEssai();
+  C.comptes[ID] = { nom: "Essai original", admin: true, pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
+  const cible = await sub.importKey("jwk", { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const env = async brut => { const eph = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+    const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
+    const i2 = nc.randomBytes(12), c2 = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: i2 }, k, brut)); return "E" + B(Buffer.concat([new Uint8Array(await sub.exportKey("raw", eph.publicKey)), i2, c2])); };
+  const gcm = (cle, donnees) => { const i3 = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", cle, i3); return Buffer.concat([i3, ci.update(donnees), ci.final(), ci.getAuthTag()]); };
+  /* livre d'essai (même format que outils/chiffrer.py) */
+  const F = "livre-essai-orig", HTML = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Original</title></head><body><div class="page mp">Page un é à</div><div class="page mp">Deux <img src="../img/absente.png"></div></body></html>';
+  const kL = nc.randomBytes(32), kP = nc.randomBytes(32), kH = nc.randomBytes(32), brut = nc.randomBytes(64);
+  C.livres[F] = { cles: { [ID]: await env(kL) } };
+  const LIV = gcm(kL, zlib.gzipSync(Buffer.from(HTML))), PDF = Buffer.from("%PDF-1.4\n% essai original\n%%EOF\n"), PDFC = gcm(kP, PDF);
+  const H = { maj: "2026-11-29", groupes: { "2608PLC1": { nom: "DEP 1" } }, horaire: { "2608PLC1": [{ d: "2026-11-30", de: "08:30", a: "11:50", module: "Soudage essai" }] } };
+  const HP = { v: 1, cles: { [ID]: await env(kH) }, d: B(gcm(kH, zlib.gzipSync(Buffer.from(JSON.stringify(H))))) };
+  /* coffre du compte : quiz, réglages (avec des secrets qui ne doivent PAS sortir), coffres d'outils (avec un élève qui ne doit PAS sortir) */
+  const ELEVE = "Quenouillette", CODE = "97531", GH = "ghp_SECRETESSAIoriginal123", MJ = "jeton-magasin-secret-essai";
+  const QZ = { id: "q777", titre: "Quiz essai sauvegarde", sujet: "Essai", maj: 5, qs: [{ q: "Combien ?", ch: ["1", "2"], bon: 1, s: 20 }] };
+  const paquets = { quiz: { t: 10, v: { quizMaison: JSON.stringify([QZ]), quizReglages: "{}" } },
+    biblio: { t: 10, v: { favs: JSON.stringify(["communiquer"]), ghJeton: JSON.stringify(GH), ["magJeton|" + ID]: JSON.stringify(MJ), signalements: JSON.stringify([{ t: ELEVE }]) } },
+    coffres: { t: 10, v: { coffresAtelier: JSON.stringify({ cf: { c1: { nom: "Coffre 1", at: "A", liste: [{ n: "Clé à tuyau" }], af: { e: ELEVE } } }, at: { a1: { eleve: ELEVE, code: CODE } }, ev: {}, vus: {}, part: {}, reg: {} }) } } };
+  const hex = s => nc.createHash("sha256").update(s).digest("hex"), envC = await env(brut), ROWS = {};
+  for (const so in paquets) ROWS[hex("metier+|" + ID + "|" + so + "|0")] = { env: envC, data: B(gcm(brut.subarray(0, 32), zlib.gzipSync(Buffer.from(JSON.stringify(paquets[so]))))) };
+  const ARBRE = { truncated: false, tree: [{ path: "index.html", type: "blob", size: 9000 }, { path: "comptes.json", type: "blob", size: 900 }, { path: "format/livre-mp.css", type: "blob", size: 900 },
+    { path: "plans/dossier-1.png", type: "blob", size: 900 }, { path: "quiz-livres.js", type: "blob", size: 900 }, { path: "plans", type: "tree" }, { path: "absent/rien.txt", type: "blob", size: 10 }] };
+  const ouvrir = async (w, h, clair) => {
+    const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500, acceptDownloads: true }, "");
+    p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase|github/i.test(m.text())) p.errs.push(m.text()); });
+    p.reseau = [];
+    p.on("request", r => p.reseau.push([r.method(), r.url().split("?")[0], r.postData() || ""]));
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await p.route(new RegExp("livres/" + F + "\\.chiffre"), r => r.fulfill({ body: LIV, contentType: "application/octet-stream" }));
+    await p.route(/pdf\/cles\.json/, async r => r.fulfill({ body: JSON.stringify({ [F]: { [ID]: await env(kP) } }), contentType: "application/json" }));
+    await p.route(new RegExp("pdf/" + F + "\\.chiffre"), r => r.fulfill({ body: PDFC, contentType: "application/octet-stream" }));
+    await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(HP), contentType: "application/json" }));
+    await p.route(/api\.github\.com\/repos\/cfppaplc\/bibliotheque\/git\/trees/, r => r.fulfill({ body: JSON.stringify(ARBRE), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+    await p.route(/supabase\.co\/rest\/v1\/rpc\/coffre_(lire|ecrire)/, r => { const a = JSON.parse(r.request().postData() || "{}"), row = /lire/.test(r.request().url()) && ROWS[a.p_id];
+      r.fulfill({ body: /ecrire/.test(r.request().url()) ? "true" : JSON.stringify(row ? [row] : []), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+    await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    await p.evaluate(id => ACCES.connexion(id, "motdepasse-orig-7Q"), ID); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id && ACCES.session.admin, ID, { timeout: 15000 });
+    await p.waitForEvent("load", { timeout: 8000 }).catch(() => {});   /* le coffre du compte arrive : la bibliothèque se recharge une fois (index.html, recharger) */
+    await p.waitForFunction(id => window.ACCES && ACCES.estPret && ACCES.session && ACCES.session.id === id, ID, { timeout: 15000 }); await attendre(1500);
+    await p.evaluate(f => { LIVRES.push({ titre: "Livre essai original", fichier: f, categorie: "Essai", version: "7", couleurs: ["#333", "#555"], pages: 2 }); document.body.classList.toggle("clair", false); }, F);
+    await p.evaluate(c => document.body.classList.toggle("clair", c), !!clair); await attendre(400);
+    await p.evaluate(() => ACCES.menu()); await attendre(300); await p.evaluate(() => { const g = document.querySelector("button[data-a=gerer]"); if (g) g.click(); else throw new Error("pas de bouton Administration : " + document.body.innerText.slice(0, 200)); });
+    await p.waitForFunction(() => window.ADMIN_SEC_LIVRES && window.ACCES_ADMIN && document.querySelector(".acces-onglets"), null, { timeout: 20000 }); await attendre(800);
+    await p.evaluate(() => ACCES_ADMIN.aller("livvue")); try { await p.waitForSelector("#slSvGo", { timeout: 10000 }); } catch(e){ throw new Error("Pas de carte : " + JSON.stringify(await p.evaluate(() => ({ s: !!ACCES.session, ad: ACCES.session && ACCES.session.admin, o: typeof ACCES.original, m: typeof ADMIN_SEC_LIVRES, v: !!document.getElementById("gLivVue"), t: (document.getElementById("gLivVue")||{}).textContent }))) + p.errs.join("|")); } await attendre(800);
+    return p; };
+  const p = await ouvrir(1440, 900, true);
+  await p.waitForFunction(() => /environ|inconnue/.test((document.getElementById("slEst") || {}).textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  const est = await p.evaluate(() => (document.getElementById("slEst") || {}).textContent || "(carte absente) " + document.querySelector('.acces-pane:not([hidden])').innerText.slice(0, 300));
+  vrai(/Taille estimée : environ/.test(est), "Taille estimée absente : " + est);
+  { const gl = await p.evaluate(() => Object.keys(window).filter(k => /original|dechiffr|zip/i.test(k)).concat(Object.keys(ADMIN_SEC_LIVRES).filter(k => !["vue", "choisirVedette", "liste"].includes(k)))); vrai(!gl.length, "Une fonction globale permet de déchiffrer sans la garde : " + gl.join(",")); }
+  await p.click("#slSvGo"); await attendre(200);
+  vrai(await p.evaluate(() => document.getElementById("slSvAv").classList.contains("on") && /lancer/.test(document.getElementById("slSvGo").textContent)), "Pas d'avertissement avant de lancer");
+  fs.mkdirSync("/tmp/originaux", { recursive: true });
+  p.reseau = [];
+  const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 90000 }), p.click("#slSvGo")]);
+  vrai(/^metierplus-originaux-\d{4}-\d{2}-\d{2}\.zip$/.test(dl.suggestedFilename()), "Nom du .zip : " + dl.suggestedFilename());
+  const zp = "/tmp/originaux/essai.zip"; await dl.saveAs(zp); await attendre(400);
+  await p.screenshot({ path: "/tmp/originaux/livres-admin.png" });
+  const fin = await p.evaluate(() => (document.getElementById("slSvE") || {}).textContent || "(absent)");
+  vrai(/Terminé/.test(fin), "Fin de la sauvegarde pas affichée : " + fin);
+  const py = require("child_process").execFileSync("python3", ["-I", "-c", `
+import zipfile, json, sys
+z = zipfile.ZipFile(sys.argv[1]); bad = z.testzip(); n = z.namelist()
+out = {"bad": bad, "noms": n, "tout": ""}
+g = lambda k: z.read(k).decode("utf-8", "replace") if k in n else None
+out["livre"] = g("originaux/livres/${F}.html"); out["lis"] = g("LISEZMOI.txt"); out["hor"] = g("originaux/horaire/groupes.json")
+out["pdf"] = z.read("originaux/pdf/${F}.pdf").decode("latin-1") if "originaux/pdf/${F}.pdf" in n else None
+out["quiz"] = [g(k) for k in n if k.startswith("originaux/quiz/") and k.endswith(".quiz.json")]
+out["tout"] = "".join(z.read(k).decode("latin-1") for k in n)
+print(json.dumps(out))`, zp], { maxBuffer: 512 << 20 }).toString();
+  const Z = JSON.parse(py);
+  vrai(Z.bad === null, "Le .zip est abîmé (CRC) : " + Z.bad);
+  vrai(Z.livre === HTML, "Livre d'essai : l'original déchiffré n'est pas identique");
+  vrai(Z.lis && /aucune donnée d'élève/.test(Z.lis) && /chiffrer\.py/.test(Z.lis) && /Livre essai original/.test(Z.lis) && /CONTENU/.test(Z.lis) && /GitHub Pages/.test(Z.lis), "LISEZMOI.txt absent ou incomplet");
+  vrai(Z.hor && JSON.parse(Z.hor).horaire["2608PLC1"][0].module === "Soudage essai", "Horaire pas déchiffré dans le .zip");
+  vrai(Z.pdf === PDF.toString("latin1"), "PDF d'essai pas déchiffré dans le .zip");
+  vrai(Z.quiz.some(t => { const o = JSON.parse(t); return o.type === "quiz-pavillon" && o.quiz && o.quiz.titre === QZ.titre; }) && Z.quiz.some(t => JSON.parse(t).type === "quiz-pavillon-lot"), "Quiz d'essai du coffre absent de originaux/quiz/");
+  vrai(["site/index.html", "site/comptes.json", "site/plans/dossier-1.png", "site/format/livre-mp.css", "originaux/format/livre-mp.css", "originaux/compte/biblio.json", "originaux/compte/coffres-outils.json"].every(k => Z.noms.includes(k)), "Parties manquantes : " + Z.noms.filter(k => !/^originaux\/livres/.test(k)).join(","));
+  vrai(/absent\/rien\.txt/.test(Z.lis), "Fichier du site introuvable : pas signalé dans LISEZMOI");
+  /* balayage : aucune clé, aucun jeton, aucun mot de passe, aucune donnée d'élève */
+  const secrets = { "mot de passe": "motdepasse-orig-7Q", "clé privée": jwk.d, "clé du livre": B(kL), "clé du livre (hex)": kL.toString("hex"), "clé du PDF": B(kP), "clé de l'horaire": B(kH), "clé du coffre": B(brut),
+    "jeton GitHub": GH, "jeton du magasin": MJ, "prénom d'élève": ELEVE, "code d'élève": CODE };
+  const fuites = Object.keys(secrets).filter(k => Z.tout.includes(secrets[k]));
+  vrai(!fuites.length, "Le .zip contient : " + fuites.join(", "));
+  /* rien du contenu déchiffré ne sort; aucune écriture vers un autre site que ceux déjà utilisés par la page */
+  const sorties = p.reseau.filter(([m, u, d]) => ["Page un", "essai original", "Soudage essai", QZ.titre].some(x => d.includes(x)) || (m !== "GET" && !/^http:\/\/localhost|supabase\.co\/rest\/v1\/rpc\/(coffre_|boite_|journal_|stats_)/.test(u)));
+  vrai(!sorties.length, "Envoi au réseau pendant la sauvegarde : " + sorties.map(x => x[0] + " " + x[1]).join(" | "));
+  vrai(p.reseau.filter(([m, u]) => /api\.github\.com/.test(u)).every(([m]) => m === "GET"), "GitHub : autre chose qu'une lecture");
+  vrai(await p.evaluate(async () => !(await caches.keys()).length || !(await Promise.all((await caches.keys()).map(async k => (await (await caches.open(k)).keys()).some(r => /\.html$/.test(r.url) && /livre-essai-orig/.test(r.url))))).some(Boolean)), "Un original est mis en cache");
+  /* le quiz exporté se réimporte dans quiz.html */
+  const qf = "/tmp/originaux/quiz-essai.quiz.json"; fs.writeFileSync(qf, Z.quiz.find(t => JSON.parse(t).type === "quiz-pavillon"));
+  const q = await p.context().newPage(); await q.goto(BASE + "quiz.html"); await attendre(1500);
+  await q.setInputFiles("#fImport", qf); await attendre(800);
+  vrai(await q.evaluate(t => JSON.parse(localStorage.getItem("quizMaison") || "[]").some(x => x.titre === t), QZ.titre), "Le quiz exporté ne se réimporte pas dans quiz.html"); await q.close();
+  /* bouton « Original » d'un livre : un seul .html identique */
+  await p.evaluate(() => ACCES_ADMIN.aller("livres")); await p.waitForSelector('[data-orig="' + F + '"]', { timeout: 8000 });
+  const [d2] = await Promise.all([p.waitForEvent("download", { timeout: 20000 }), p.click('[data-orig="' + F + '"]')]);
+  const hp = "/tmp/originaux/original.html"; await d2.saveAs(hp);
+  vrai(d2.suggestedFilename() === F + ".html" && fs.readFileSync(hp, "utf8") === HTML, "Bouton « Original » : fichier pas identique (" + d2.suggestedFilename() + ")");
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
+  /* cellulaire foncé : une colonne, boutons d'au moins 44 px; un compte non admin ne voit rien */
+  const m = await ouvrir(390, 844, false);
+  const g = await m.evaluate(() => { const b = document.getElementById("slSvGo").getBoundingClientRect(), c = document.querySelector(".sl-sv").getBoundingClientRect(); return { h: b.height, dep: c.right > innerWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1 }; });
+  vrai(g.h >= 44 && !g.dep, "Cellulaire : bouton trop petit ou carte qui déborde " + JSON.stringify(g));
+  await m.evaluate(() => document.querySelector(".sl-sv").scrollIntoView({ block: "center" })); await attendre(300);
+  await m.screenshot({ path: "/tmp/originaux/livres-admin-cellulaire.png" });
+  vrai(!m.errs.length, m.errs.join(" | ")); await m.context().close();
+});
+
+/* 29 nov. (Jeremy : « il y a comme un double menu : celui du profil et les 3 petits points, tant sur mobile que sur le site. Rassemble ça. ») :
+   une seule porte d'entrée (l'avatar), mêmes entrées regroupées, feuille du bas au cellulaire, même menu sur les autres pages */
+test("Un seul menu (profil) : ordinateur et cellulaire, enseignant/admin/élève/visiteur", async b => {
+  const ATT = { admin: [["gerer", "prefs", "changer", "sortir", "theme", "leger", "neuf", "aide", "confid"], ["atelier", "connexion"]],
+    enseignant: [["prefs", "changer", "sortir", "theme", "neuf", "aide", "confid"], ["gerer", "connexion"]],
+    eleve: [["sortir", "theme", "neuf", "aide", "confid"], ["gerer", "horaire", "ajout", "nav:accueil", "nav:tableau", "connexion", "atelier"]],
+    visiteur: [["connexion", "theme", "leger", "neuf", "aide", "confid"], ["sortir", "prefs", "gerer", "nav:accueil"]] };
+  for (const [qui, id] of [["admin", "jeremy.raymond"], ["enseignant", "michel.beauchesne"], ["eleve", "2608egi1"], ["visiteur", ""]]) for (const mob of [false, true]) {
+    const tag = qui + (mob ? " (cellulaire)" : " (ordinateur)");
+    const p = await page(b, Object.assign({ viewport: mob ? { width: 390, height: 844 } : { width: 1280, height: 720 }, serviceWorkers: "block" }, mob ? { hasTouch: true, isMobile: true } : {}), id);
+    if (id && qui !== "eleve") await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; });
+    await p.goto(BASE + "index.html"); await attendre(300);
+    if (id) { await p.evaluate(id => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id, priv: null }, "session"); t.oncomplete = ok; }; }), id); await p.reload(); }
+    await p.waitForFunction(() => window.ACCES && window.mpMenu && document.getElementById("compteBtn").textContent.trim(), null, { timeout: 20000 }); await attendre(1200);
+    const portes = () => p.evaluate(() => [...document.querySelectorAll('#compteBtn, .mc-av, #mpRail [data-mc="plus"], .mp-plus, #mcPlus')].filter(x => x.offsetParent && x.getBoundingClientRect().width > 0).map(x => x.id || x.className));
+    let v = await portes(); vrai(v.length === 1, tag + " : " + v.length + " déclencheurs de menu visibles " + JSON.stringify(v));
+    if (mob) await p.tap("#compteBtn"); else await p.click("#compteBtn"); await attendre(500);
+    const e = await p.evaluate(() => { const m = document.getElementById("accesMenu"), r = m.getBoundingClientRect();
+      const L = [...m.querySelectorAll("[data-a],[data-m]")].filter(x => x.offsetParent);
+      return { vu: !m.hidden && getComputedStyle(m).display !== "none", feuille: m.classList.contains("mc-feuille"), k: L.map(x => x.dataset.m && x.dataset.m.startsWith("a:") ? x.dataset.m.slice(2) : x.dataset.a || x.dataset.m),
+        t: L.map(x => x.textContent.trim()), petit: L.filter(x => x.getBoundingClientRect().height < 44).map(x => x.textContent.trim()),
+        dep: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < 0 || m.scrollWidth > m.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, h: Math.round(r.height), sh: m.scrollHeight > m.clientHeight + 1 }; });
+    vrai(e.vu, tag + " : le menu ne s'ouvre pas");
+    vrai(e.feuille === mob, tag + " : " + (mob ? "pas en feuille du bas" : "en feuille du bas à l'ordinateur"));
+    const [oui, non] = ATT[qui], av = oui.concat(mob && (qui === "admin" || qui === "enseignant") ? ["nav:accueil", "nav:tableau"] : []);
+    const manque = av.filter(k => !e.k.includes(k)), trop = non.filter(k => e.k.includes(k));
+    vrai(!manque.length && !trop.length, tag + " : entrées manquantes " + JSON.stringify(manque) + ", en trop " + JSON.stringify(trop) + " (" + e.k.join(", ") + ")");
+    const dbl = e.t.filter((x, i) => e.t.indexOf(x) !== i); vrai(!dbl.length, tag + " : entrées en double " + JSON.stringify(dbl));
+    vrai(!e.petit.length, tag + " : boutons de moins de 44 px " + JSON.stringify(e.petit));
+    vrai(!e.dep && !e.sh, tag + " : le menu déborde de l'écran " + JSON.stringify({ h: e.h, defile: e.sh }));
+    if (mob && qui === "admin") { await p.goBack(); await attendre(450);
+      vrai(await p.evaluate(() => document.getElementById("accesMenu").hidden && /index\.html$/.test(location.pathname)), tag + " : le bouton Retour ne ferme pas la feuille (ou quitte la page)"); }
+    else { const n0 = await p.evaluate(() => history.length); await p.keyboard.press("Escape"); await attendre(400); vrai(await p.evaluate(() => document.getElementById("accesMenu").hidden), tag + " : Échap ne ferme pas le menu");
+      if (mob) vrai(await p.evaluate(() => !(history.state && history.state.mpMenu)), tag + " : l'entrée « menu ouvert » reste dans l'historique après Échap"); }
+    /* autre page de la coquille (enseignant) : même menu, mêmes entrées; une entrée du compte s'ouvre à la bibliothèque */
+    if (qui === "admin" || qui === "enseignant") {
+      await p.goto(BASE + "labo.html"); await p.waitForFunction(() => window.mpMenu && document.querySelector(".mc-av"), null, { timeout: 15000 }); await attendre(800);
+      v = await portes(); vrai(v.length === 1, tag + " (Labo) : " + v.length + " déclencheurs de menu visibles " + JSON.stringify(v));
+      if (mob) await p.tap(".mc-av"); else await p.click(".mc-av"); await attendre(500);
+      const k2 = await p.evaluate(() => { const m = document.getElementById("accesMenu"); return !m.hidden ? [...m.querySelectorAll("[data-m]")].map(x => x.dataset.m.replace(/^a:/, "")) : null; });
+      vrai(k2 && av.every(k => k2.includes(k)), tag + " (Labo) : menu différent de la bibliothèque " + JSON.stringify(k2));
+      if (qui === "admin" && !mob) { await p.click('#accesMenu [data-m="a:gerer"]'); await p.waitForURL(/index\.html|\/$/, { timeout: 10000 });
+        await p.waitForSelector("#accesBox.gestion", { timeout: 15000 }).catch(() => {}); vrai(await p.evaluate(() => !!document.querySelector("#accesOv:not([hidden]) #accesBox.gestion")), tag + " : « Administration » du menu du Labo n'ouvre pas l'Administration"); }
+    }
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+  /* bogue trouvé en cours de route : au cellulaire, le retour arrière qui retire la feuille annulait le départ vers Gestion d'atelier (chef de groupe) */
+  const c = await page(b, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }, "michel.beauchesne");
+  await c.context().addInitScript(() => { localStorage.etaitConnecte = "1"; localStorage.gaVisible = JSON.stringify({ id: "michel.beauchesne", v: true, t: Date.now() }); });
+  await c.goto(BASE + "index.html"); await attendre(300);
+  await c.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "michel.beauchesne", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await c.reload(); await c.waitForFunction(() => window.ACCES && ACCES.session && window.mpMenu, null, { timeout: 20000 }); await attendre(1000);
+  await c.tap("#compteBtn"); await attendre(500); await c.tap('#accesMenu [data-a="atelier"]');
+  await c.waitForURL(/outils-atelier\.html/, { timeout: 8000 }).catch(() => {}); vrai(/outils-atelier\.html/.test(c.url()), "Cellulaire : « Gestion d'atelier » du menu ne change pas de page (" + c.url() + ")");
+  vrai(!c.errs.length, c.errs.join(" | ")); await c.context().close();
+});
+
+/* 29 nov. (Jeremy : retirer les doublons de la barre du haut) : Quoi de neuf, thème et plein écran sont dans le menu de l'avatar seulement;
+   le point « nouveau » de Quoi de neuf passe sur l'avatar et sur la tuile; le plein écran reste dans le lecteur / tableau blanc; l'ancienne barre ne change pas */
+test("Barre du haut sans doublons : Quoi de neuf, thème et plein écran dans le menu, point « nouveau » sur l'avatar", async b => {
+  const ext = () => ({ vus: [...document.querySelectorAll(".mc-neuf, .mc-theme, #themeBtn, #fsBtn")].filter(x => x.getClientRects().length && getComputedStyle(x).visibility !== "hidden").map(x => x.id || x.className),
+    pt: getComputedStyle(document.querySelector("#compteBtn, .mc-av"), "::after").content !== "none" && !!document.querySelector("html.mc-neufPt") });
+  for (const mob of [false, true]) for (const vu of ["2000-01-01", "2999-01-01"]) {
+    const tag = (mob ? "cellulaire" : "TNI") + (vu < "2500" ? ", du neuf" : ", tout vu");
+    const p = await page(b, Object.assign({ viewport: mob ? { width: 390, height: 844 } : { width: 1280, height: 720 }, serviceWorkers: "block" }, mob ? { hasTouch: true, isMobile: true } : {}), "jeremy.raymond");
+    await p.context().addInitScript(v => { localStorage.etaitConnecte = "1"; localStorage.nouvVu = JSON.stringify(v); }, vu);
+    await p.goto(BASE + "index.html"); await attendre(300);
+    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+    for (const u of ["index.html", "labo.html"]) {
+      await p.goto(BASE + u); await p.waitForFunction(() => window.mpMenu && document.querySelector("html.mc") && (document.getElementById("compteBtn") || document.querySelector(".mc-av")), null, { timeout: 20000 }); await attendre(1500);
+      const e = await p.evaluate(ext);
+      vrai(!e.vus.length, `${tag}, ${u} : doublons encore dans la barre ${JSON.stringify(e.vus)}`);
+      vrai(e.pt === vu < "2500", `${tag}, ${u} : point « nouveau » sur l'avatar ${e.pt ? "présent" : "absent"}`);
+      if (mob) await p.tap("#compteBtn:not([hidden]), .mc-av"); else await p.click(u === "index.html" ? "#compteBtn" : ".mc-av"); await attendre(500);
+      const m = await p.evaluate(() => { const M = document.getElementById("accesMenu"); return { k: [...M.querySelectorAll("[data-m]")].map(x => x.dataset.m), pt: !!M.querySelector('[data-m="neuf"] .mc-pt') }; });
+      vrai(["theme", "neuf"].every(k => m.k.includes(k)) && (mob || m.k.includes("plein")), `${tag}, ${u} : thème, Quoi de neuf ou plein écran absents du menu ${JSON.stringify(m.k)}`);
+      vrai(m.pt === vu < "2500", `${tag}, ${u} : point de la tuile Quoi de neuf ${m.pt ? "présent" : "absent"}`);
+      await p.keyboard.press("Escape"); await attendre(300);
+    }
+    if (!mob && vu < "2500") {
+      /* Quoi de neuf ouvert par le menu (bibliothèque) : le point disparaît de l'avatar */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.mpMenu && document.querySelector("html.mc-neufPt"), null, { timeout: 20000 }); await attendre(800);
+      await p.click("#compteBtn"); await attendre(400); await p.click('#accesMenu [data-m="neuf"]'); await attendre(600);
+      vrai(await p.evaluate(() => !document.getElementById("qnOv").hidden && !document.documentElement.classList.contains("mc-neufPt")), "Quoi de neuf (menu) : fenêtre fermée ou point encore sur l'avatar");
+      /* lecteur / tableau blanc : le bouton plein écran reste */
+      await p.goto(BASE + "index.html"); await p.waitForFunction(() => typeof ouvrirTableauBlanc === "function", null, { timeout: 15000 }); await attendre(500);
+      await p.evaluate(() => ouvrirTableauBlanc()); await p.waitForFunction(() => document.getElementById("reader")?.classList.contains("wbon"), null, { timeout: 15000 }); await attendre(500);
+      vrai(await p.evaluate(() => { const f = document.getElementById("fsBtn"); return !!f && f.getClientRects().length > 0; }), "Tableau blanc : le bouton plein écran a disparu");
+      /* ancienne barre (mpCoquille = "0") : inchangée, le petit bouton plein écran est là */
+      await p.evaluate(() => { localStorage.mpCoquille = "0"; }); await p.goto(BASE + "labo.html"); await attendre(1500);
+      vrai(await p.evaluate(() => !document.documentElement.classList.contains("mc") && !!document.getElementById("fsBtn") && document.getElementById("fsBtn").getClientRects().length > 0), "mpCoquille = 0 : le bouton plein écran de l'ancienne barre a disparu");
+      await p.evaluate(() => { localStorage.removeItem("mpCoquille"); });
+    }
+    vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
+  }
+});
+
+/* 29 nov. (Jeremy : chaque élève entre avec SA carte ou son code d'élève + un NIP de 4 chiffres; outils/carte-connexion.sql).
+   Serveur simulé ici (mêmes règles que le SQL : 10 erreurs de suite = carte bloquée, 20 erreurs / heure par appareil = pause, code d'activation
+   à usage unique). CARTE_PG="<dossier>:<port>" : vrai Postgres local (psql) avec outils/carte-connexion.sql. */
+test("Connexion élève par carte : groupe de l'atelier activé, élève de vendredi (Mon accès) → NIP, code d'élève + NIP, code d'activation, blocage à 10, Débloquer, limite par appareil, NIP remis à zéro, désactivée, horaire DEP 1 seulement, carte d'essai, aucun prénom envoyé, mot de passe de groupe coupé ou retiré", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), B = x => Buffer.from(x).toString("base64"), zlib = require("zlib"), CAP = process.env.CAPTURES;
+  const EC = { name: "ECDH", namedCurve: "P-256" };
+  const paire = async () => { const kp = await sub.generateKey(EC, true, ["deriveBits"]); return { jwk: await sub.exportKey("jwk", kp.privateKey), raw: new Uint8Array(await sub.exportKey("raw", kp.publicKey)) }; };
+  const L = await paire(), A = await paire(), rawDe = pub => Buffer.concat([Buffer.from([4]), Buffer.from(pub.x, "base64url"), Buffer.from(pub.y, "base64url")]);
+  const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(L.jwk.d, "base64url")));
+  const envPour = async (brut, raw) => { const e = await sub.generateKey(EC, true, ["deriveBits"]), pub = await sub.importKey("raw", raw, EC, false, []);
+    const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: pub }, e.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
+    const i = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: i }, k, brut)), ep = new Uint8Array(await sub.exportKey("raw", e.publicKey));
+    return "E" + B(Buffer.concat([ep, i, c])); };
+  const chiffrerGz = async (brut, txt) => { const k = await sub.importKey("raw", brut, "AES-GCM", false, ["encrypt"]), i = crypto.getRandomValues(new Uint8Array(12));
+    return Buffer.concat([i, Buffer.from(await sub.encrypt({ name: "AES-GCM", iv: i }, k, zlib.gzipSync(Buffer.from(txt))))]); };
+  const kLivre = crypto.getRandomValues(new Uint8Array(32)), LIVRE = await chiffrerGz(kLivre, "<html><body><h1>Livre d'essai du groupe</h1></body></html>");
+  const HOR = {}; for (const g of ["2608PLC1", "2508PLC1"]) { const k = crypto.getRandomValues(new Uint8Array(32)); HOR["horaires/groupe-" + g + ".chiffre.json"] = JSON.stringify({ v: 1, cles: { "essai.admin": await envPour(k, A.raw) }, d: B(await chiffrerGz(k, JSON.stringify({ groupe: g }))) }); }
+  const C = comptesEssai(); let C2 = null; const HOR2 = {};
+  C.comptes["essai.groupe"] = { nom: "Essai groupe", eleve: true, pub: { kty: "EC", crv: "P-256", x: L.jwk.x, y: L.jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
+  C.comptes["essai.admin"] = { nom: "Essai admin", admin: true, pub: { kty: "EC", crv: "P-256", x: A.jwk.x, y: A.jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
+  C.livres["essai-carte"] = { cles: { "essai.admin": await envPour(kLivre, A.raw) } };
+  /* ---- serveur simulé (mêmes règles que outils/carte-connexion.sql) ou vrai Postgres ---- */
+  const PG = process.env.CARTE_PG, cp = require("child_process");
+  const T = { groupe: {}, carte: {}, dev: [], mdp: true, audit: [], boite: [] };
+  const parCode = h => Object.entries(T.carte).find(([, c]) => c.code_h === h) || [null, null];
+  const pause = app => app && T.dev.filter(e => e.app === app && e.t > Date.now() - 3600000).length >= 20 ? 3600 : 0;
+  const adm = a => a.p_ens === "essai.admin" && a.p_jeton === "bon";
+  const apresEchec = (c, app) => { T.dev.push({ t: Date.now(), app }); c.echecs++; if (c.echecs === 10) T.boite.push("Carte bloquée"); if (c.echecs >= 10) return { r: "bloquee" }; return pause(app) ? { r: "pause", s: 3600 } : { r: "mauvais" }; };
+  const SIM = {
+    carte_acces_debut: a => { if (pause(a.p_app)) return { r: "pause", s: 3600 }; const [id, c] = parCode(a.p_code_h);
+      if (c && c.etat === "active" && c.echecs >= 10) return { r: "bloquee" };
+      if (!c || c.etat === "desactivee" || (a.p_id && a.p_id !== id)) { T.dev.push({ t: Date.now(), app: a.p_app }); return { r: "non" }; }
+      if (c.etat === "attente") return a.p_id === id && c.attente ? { r: "choisir", a: c.attente } : { r: "activation", compte: c.compte };
+      return { r: "nip", sel: c.sel, compte: c.compte }; },
+    carte_acces_code_activation: a => { const [, c] = parCode(a.p_code_h); if (!c || c.etat !== "attente" || !c.act) return { r: "non" };
+      if (c.act !== a.p_act) { if (++c.actE >= 5) { c.act = null; return { r: "non" }; } return { r: "mauvais" }; } return { r: "choisir", a: c.actBlob }; },
+    carte_acces_activer: a => { if (pause(a.p_app)) return { r: "pause", s: 3600 }; const [id, c] = parCode(a.p_code_h); if (!c || c.etat !== "attente") return { r: "non" };
+      if (!(a.p_preuve === id && c.attente) && !(c.act && c.act === a.p_preuve)) return { r: "mauvais" };
+      Object.assign(c, { etat: "active", attente: null, act: null, sel: a.p_sel, nip: a.p_verif, env: a.p_env, echecs: 0 }); return { r: "ok", env: a.p_env, g: T.groupe[c.compte].g }; },
+    carte_acces_ouvrir: a => { if (pause(a.p_app)) return { r: "pause", s: 3600 }; const [, c] = parCode(a.p_code_h); if (!c || c.etat !== "active") return { r: "non" };
+      if (c.echecs >= 10) return { r: "bloquee" }; if (c.nip !== a.p_verif) return apresEchec(c, a.p_app);
+      c.echecs = 0; c.derniere = new Date().toISOString(); return { r: "ok", env: c.env, g: T.groupe[c.compte].g, compte: c.compte }; },
+    carte_mdp_groupe: () => T.mdp,
+    carte_groupe_lire: a => adm(a) ? { mdp_groupe: T.mdp, groupes: Object.entries(T.groupe).map(([compte, g]) => ({ compte, env: g.env, g: g.g, emp: g.emp, cartes: Object.entries(T.carte).filter(([, c]) => c.compte === compte).map(([id, c]) => ({ id, etat: c.etat, derniere: c.derniere, bloquee: c.etat === "active" && c.echecs >= 10, echecs: c.echecs, act: !!c.act })) })) } : null,
+    carte_groupe_ecrire: a => { if (!adm(a)) return false; T.groupe[a.p_compte] = { env: a.p_env, g: a.p_g, emp: a.p_emp }; return true; },
+    carte_acces_preparer: a => { if (!adm(a) || !T.groupe[a.p_compte]) return -1; let n = 0;
+      for (const x of a.p_cartes) { const neuve = { code_h: x.code_h, compte: a.p_compte, etat: "attente", attente: x.a, echecs: 0, actE: 0 };
+        if (a.p_forcer) { for (const [i, c] of Object.entries(T.carte)) if (c.code_h === x.code_h && i !== x.id) delete T.carte[i]; T.carte[x.id] = neuve; n++; }
+        else if (!T.carte[x.id] && !parCode(x.code_h)[0]) { T.carte[x.id] = neuve; n++; } }
+      return n; },
+    carte_acces_activation: a => { const c = T.carte[a.p_id]; if (!adm(a) || !c || c.etat !== "attente") return false; Object.assign(c, { act: a.p_act, actBlob: a.p_blob, actE: 0 }); return true; },
+    carte_acces_debloquer: a => { const c = T.carte[a.p_id]; if (!adm(a) || !c || c.etat !== "active") return false; c.echecs = 0; return true; },
+    carte_acces_desactiver: a => { if (!adm(a)) return -1; let n = 0; for (const [id, c] of Object.entries(T.carte)) if (c.etat !== "desactivee" && ((a.p_ids || []).includes(id) || (!a.p_ids && c.compte === a.p_compte))) { Object.assign(c, { etat: "desactivee", attente: null, nip: null, env: null }); n++; } return n; },
+    carte_acces_purger: a => adm(a) ? 0 : -1,
+    carte_mdp_groupe_regler: a => { if (!adm(a)) return false; T.mdp = !!a.p_on; return true; },
+    carte_noter: a => { if (!adm(a)) return false; T.audit.push(a.p_action); return true; },
+  };
+  const TYPES = { p_cartes: "jsonb", p_forcer: "boolean", p_on: "boolean", p_jours: "int", p_ids: "text[]" };
+  const psql = sql => { const [h, port] = PG.split(":"); return cp.execFileSync("psql", ["-h", h, "-p", port, "-U", "postgres", "-d", "t", "-tAq", "-v", "ON_ERROR_STOP=1", "-f", "-"], { input: sql }).toString().trim(); };
+  const pgAppel = (f, a) => { if (f === "carte_groupe_lire" || f === "carte_groupe_ecrire" || /^carte_(acces_(preparer|activation|debloquer|desactiver|purger)|mdp_groupe_regler|noter)$/.test(f)) a = Object.assign({}, a, { p_ens: a.p_ens === "essai.admin" && a.p_jeton === "bon" ? "jeremy.raymond" : a.p_ens });
+    const j = JSON.stringify(a).replace(/'/g, "''"), args = Object.keys(a).map(k => k + " => " + (TYPES[k] === "text[]" ? "(select array_agg(x) from jsonb_array_elements_text(j.v->'" + k + "') x)" : TYPES[k] ? "(j.v->'" + k + "')::text::" + TYPES[k] : "(j.v->>'" + k + "')"));
+    const out = psql("set request.headers = '{\"x-forwarded-for\":\"10.0.0.7\"}';\nselect public." + f + "(" + args.join(", ") + ")::text from (select '" + j + "'::jsonb v) j;"); return out === "" ? null : JSON.parse(out); };
+  const ENVOIS = [];
+  const prep = async (pg, comptes) => {
+    await pg.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(comptes()), contentType: "application/json" }));
+    await pg.route(/livres\/essai-carte\.chiffre/, r => r.fulfill({ body: LIVRE, contentType: "application/octet-stream" }));
+    await pg.route(/horaires\/eleves\.json/, r => r.fulfill({ body: JSON.stringify({ groupes: { "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json" }, "2508PLC1": { nom: "DEP 3", f: "horaires/groupe-2508PLC1.chiffre.json" } } }), contentType: "application/json" }));
+    await pg.route(/horaires\/groupe-\w+\.chiffre\.json/, r => { const f = r.request().url().match(/horaires\/groupe-\w+\.chiffre\.json/)[0]; r.fulfill({ body: HOR2[f] || HOR[f], contentType: "application/json" }); });
+    await pg.route(/api\.github\.com/, r => r.abort());
+    await pg.route(/\/coffre\.js/, r => r.fulfill({ body: "", contentType: "application/javascript" }));   /* sans le coffre : pas de rechargement de la page après chaque connexion (machine lente) */
+    await pg.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); ENVOIS.push(f + " " + (r.request().postData() || ""));
+      const h = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (!/^carte_/.test(f) || !SIM[f]) return r.fulfill({ status: 200, body: /lire|liste/.test(f) ? "[]" : "true", contentType: "application/json", headers: h });
+      let o; try { o = PG ? pgAppel(f, a) : SIM[f](a); } catch (e) { return r.fulfill({ status: 500, body: JSON.stringify({ message: e.message }), headers: h }); }
+      r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: h }); }); };
+  /* ---- administrateur (clé réelle dans IndexedDB; panneau d'administration ouvert = brouillon) ---- */
+  const p = await page(b, { serviceWorkers: "block", viewport: { width: 1280, height: 800 } }, "essai.admin"); await prep(p, () => C); p.setDefaultNavigationTimeout(90000);
+  await p.context().addInitScript(() => { localStorage["magJeton|essai.admin"] = JSON.stringify("bon"); });
+  await p.goto(BASE + "index.html"); await attendre(400);
+  await p.evaluate(async jwk => { const priv = await crypto.subtle.importKey("jwk", Object.assign({}, jwk, { ext: false }), { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+    await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "essai.admin", priv }, "session"); t.oncomplete = ok; }; }); }, A.jwk);
+  await p.goto(BASE + "index.html?essai=1#dossier=rien"); await p.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.admin && ACCES._cx.brouillon(), null, { timeout: 30000 }); await attendre(1200);
+  const cliquer = sel => p.waitForFunction(s => { const b = document.querySelector(s); if (!b || b.disabled) return false; b.click(); return true; }, sel, { timeout: 30000 });   /* clic sans attendre la fin des animations (machine chargée) */
+  const EL = [{ c: "12345", k: "K7Q9X2", p: "Kaleb" }, { c: "23456", k: "QW12ER", p: "Léa" }];
+  const dlgTxt = () => p.evaluate(() => document.getElementById("cxEssaiDlg").textContent);
+  const attendreDlg = re => p.waitForFunction(r => new RegExp(r).test(document.getElementById("cxEssaiDlg").textContent), re, { timeout: 30000 });
+  const ouvrirAdmin = async o => { await p.evaluate(async o => { let d = document.getElementById("cxEssaiDlg"); if (!d) { d = document.createElement("dialog"); d.id = "cxEssaiDlg"; document.body.appendChild(d); }
+    await ACCES._cx.charger(); await CARTE_CX.admin(d, Object.assign({ toast: t => { window._toast = t; } }, o)); }, o); await attendre(300); };
+  const ADM1 = { g: "2608PLCA1", eleves: EL };
+  await ouvrirAdmin(ADM1);
+  vrai(!(await p.$("#cxEssaiDlg #cxM")), "Groupe de l'atelier : ne doit pas demander de mot de passe");
+  await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("2 cartes prêtes.*Publier");
+  vrai(await p.evaluate(() => { const c = ACCES._cx.brouillon().comptes["2608plca1"]; return !!(c && c.eleve && !c.priv); }), "Compte de groupe 2608plca1 pas créé (ou avec un mot de passe)");
+  vrai(await p.$eval("#cxEssaiDlg #cxH", s => s.value) === "2608PLC1", "Horaire proposé pour 2608PLCA1 : pas 2608PLC1 (règle hp_cle)");
+  await cliquer("#cxEssaiDlg [data-hor]"); await attendreDlg("Horaire 2608PLC1 donné");
+  if (CAP) await p.screenshot({ path: CAP + "/admin-cartes.png" });
+  /* carte d'essai (groupe ESSAI) : horaire DEP 1 par défaut */
+  await ouvrirAdmin({ g: "ESSAI", eleves: [{ c: "69696", k: "ESS4I9", p: "Essai" }] }); await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("1 carte prête");
+  vrai(/carte d'essai/i.test(await dlgTxt()) && await p.$eval("#cxEssaiDlg #cxH", s => s.value) === "2608PLC1", "Carte d'essai : horaire par défaut pas 2608PLC1");
+  await cliquer("#cxEssaiDlg [data-hor]"); await attendreDlg("Horaire 2608PLC1 donné");
+  /* « Publier » simulé : comptes.json = brouillon (+ livre d'essai pour les groupes), fichiers d'horaire joints */
+  const publier = async () => { const D = await p.evaluate(() => JSON.parse(JSON.stringify(ACCES._cx.brouillon()))), X = await p.evaluate(() => ACCES._cx.extra());
+    for (const id of ["2608plca1", "essai"]) if (D.comptes[id]) D.livres["essai-carte"].cles[id] = await envPour(kLivre, rawDe(D.comptes[id].pub));
+    C2 = D; Object.assign(HOR2, X); return { D, X }; };
+  let { X } = await publier();
+  vrai(X["horaires/groupe-2608PLC1.chiffre.json"] && !X["horaires/groupe-2508PLC1.chiffre.json"], "Horaire : fichiers joints " + Object.keys(X));
+  vrai(Object.keys(JSON.parse(X["horaires/groupe-2608PLC1.chiffre.json"]).cles).sort().join() === "2608plca1,essai,essai.admin", "Enveloppes de l'horaire DEP 1");
+  /* ---- élève de vendredi : Mon accès déjà sur son cellulaire → « Choisis ton NIP » (4 chiffres) ---- */
+  const eleve = async (mpCarte, vp) => { const q = await page(b, { serviceWorkers: "block", viewport: vp || { width: 390, height: 844 }, hasTouch: true, isMobile: !vp, colorScheme: "light" }); await prep(q, () => C2 || C); q.setDefaultNavigationTimeout(90000);
+    if (mpCarte) await q.context().addInitScript(m => { localStorage.mpCarte = JSON.stringify(m); }, mpCarte);
+    await q.goto(BASE + "index.html"); await q.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 }); await attendre(400); return q; };
+  let q = await eleve({ c: "MP-12345-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 });
+  const touche = (pg, x) => pg.waitForFunction(x => { const b = document.querySelector('#cxOv [data-n="' + x + '"]'); if (!b || b.disabled) return false; b.click(); return true; }, x, { timeout: 30000 });
+  const pave = async (pg, n) => { for (const x of n) await touche(pg, x); if (n.length !== 5) await touche(pg, "ok"); };
+  const titre = (pg, re) => pg.waitForFunction(r => { const h = document.querySelector("#cxOv h2"); return h && new RegExp(r).test(h.textContent); }, re, { timeout: 30000 });
+  const err = (pg, re) => pg.waitForFunction(r => new RegExp(r).test(document.querySelector("#cxOv .cx-err:not([hidden])")?.textContent || ""), re, { timeout: 30000 });
+  const session = (pg, id) => pg.waitForFunction(i => ACCES.session && ACCES.session.id === i, id, { timeout: 30000 });
+  const stable = async pg => { await attendre(3500); await pg.waitForLoadState("load"); await pg.waitForFunction(() => window.ACCES && ACCES.estPret && document.getElementById("accesOv").hidden, null, { timeout: 30000 }).catch(() => {}); };
+  const dlg = async pg => { await stable(pg); if (await pg.evaluate(async () => { document.getElementById("cxOv")?.remove(); if (!ACCES.session) return false; await ACCES.deconnexion(); return true; })) await stable(pg);   /* la déconnexion peut aussi recharger */
+    await pg.evaluate(() => { document.getElementById("cxOv")?.remove(); ACCES.dlgConnexion(); }); await attendre(300); };
+  await dlg(q); vrai(/Kaleb/.test(await q.textContent("#acMaCarte")), "Mon accès : bouton « Entrer avec Mon accès (Kaleb) » absent");
+  await q.evaluate(() => document.getElementById("acMaCarte").click()); await titre(q, "Choisis ton NIP");
+  await pave(q, "1234"); await err(q, "trop facile");
+  await pave(q, "2345"); await err(q, "trop facile");   /* 4 derniers chiffres du code d'élève */
+  await pave(q, "12345"); await err(q, "c'est ton code d'élève");
+  await pave(q, "1472"); await titre(q, "Confirme"); await pave(q, "1473"); await titre(q, "Choisis ton NIP"); await err(q, "pas pareils");
+  await pave(q, "1472"); await titre(q, "Confirme"); if (CAP) await q.screenshot({ path: CAP + "/cellulaire-nip.png" }); await pave(q, "1472");
+  await session(q, "2608plca1");
+  const lire = pg => pg.evaluate(async () => { try { const h = await ACCES.ouvrir({ fichier: "essai-carte" }); const o = await ACCES.lireProtege("horaires/groupe-2608PLC1.chiffre.json");
+    let d3 = "refusé"; try { await ACCES.lireProtege("horaires/groupe-2508PLC1.chiffre.json"); d3 = "ouvert"; } catch (e) {}
+    return /Livre d'essai/.test(h) && o.groupe === "2608PLC1" && d3 === "refusé" ? "ok" : "contenu " + d3; } catch (e) { return e.message; } });
+  vrai(await lire(q) === "ok", "Kaleb : livre, horaire DEP 1 (et pas DEP 3) : " + await lire(q));
+  /* ---- même appareil : code d'élève retenu → seulement « Ton NIP »; 9 erreurs + bon = ok; 10 = bloquée; Débloquer ---- */
+  await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await titre(q, "Ton NIP"); vrai(await q.$("#cxOv #cxLien"), "« Pas toi ? » absent");
+  for (let i = 0; i < 9; i++) { await pave(q, "9999"); await err(q, "Code d'élève ou NIP incorrect"); await q.evaluate(() => { const e = document.querySelector("#cxOv .cx-err"); e.hidden = true; e.textContent = ""; }); }
+  await pave(q, "1472"); await session(q, "2608plca1");
+  await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await titre(q, "Ton NIP");
+  for (let i = 0; i < 10; i++) { await pave(q, "9999"); await err(q, i < 9 ? "incorrect" : "bloquée"); if (i < 9) await q.evaluate(() => { const e = document.querySelector("#cxOv .cx-err"); e.hidden = true; e.textContent = ""; }); }
+  if (CAP) await q.screenshot({ path: CAP + "/cellulaire-bloquee.png" });
+  await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await err(q, "bloquée");
+  vrai(T.boite.length === 1 || PG, "Pas d'avis « Carte bloquée » dans la boîte");
+  const idDe = async ca => Buffer.from(await sub.digest("SHA-256", enc.encode("metier+|carte-acces|" + ca.c + "|" + ca.k))).toString("hex"), id1 = await idDe(EL[0]), id2 = await idDe(EL[1]);
+  await ouvrirAdmin(ADM1); vrai(/bloquée/.test(await dlgTxt()), "Admin : carte bloquée pas affichée");
+  await cliquer('#cxEssaiDlg [data-deb="' + id1 + '"]'); await attendreDlg("débloquée");
+  await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await titre(q, "Ton NIP");
+  /* 19 erreurs sur cet appareil jusqu'ici : la 20e → pause d'une heure pour l'appareil, même avec le bon NIP */
+  await pave(q, "9999"); await err(q, "Trop d'essais sur cet appareil");
+  await pave(q, "1472"); await err(q, "Trop d'essais sur cet appareil");
+  vrai(!(await q.evaluate(() => ACCES.session)), "Appareil en pause : NIP accepté");
+  /* ---- nouvel appareil, sans carte : code d'élève + « c'est bien toi ? » + NIP ---- */
+  const r2 = await eleve(null); await dlg(r2); await r2.evaluate(() => document.getElementById("acCode").click()); await titre(r2, "Ton code d'élève");
+  await pave(r2, "99999"); await err(r2, "Code d'élève inconnu");
+  await pave(r2, "12345"); await titre(r2, "bien toi"); vrai(/2608PLCA1.*…45|code …45/.test(await r2.textContent("#cxOv")) && !/Kaleb/.test(await r2.textContent("#cxOv")), "Confirmation sans prénom : " + await r2.textContent("#cxOv .cx-qui"));
+  if (CAP) await r2.screenshot({ path: CAP + "/cellulaire-cest-toi.png" });
+  await r2.click("#cxOui"); await titre(r2, "Ton NIP"); await pave(r2, "12345"); await err(r2, "c'est ton code d'élève");
+  await pave(r2, "1472"); await session(r2, "2608plca1");
+  /* ---- Léa n'a pas sa carte : code d'activation (8 chiffres, usage unique) puis NIP ---- */
+  await dlg(r2); await r2.evaluate(() => { localStorage.removeItem("cxCode"); }); await r2.evaluate(() => document.getElementById("acCode").click()); await titre(r2, "Ton code d'élève"); await pave(r2, "23456"); await titre(r2, "bien toi"); await r2.click("#cxOui"); await titre(r2, "Code d'activation");
+  await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-act="' + id2 + '"]'); await attendreDlg("Code d'activation de Léa : \\d{4} \\d{4}");
+  const act = (await dlgTxt()).match(/Code d'activation de Léa : (\d{4}) (\d{4})/).slice(1).join("");
+  await pave(r2, act.replace(/^(.)/, d => String((+d + 1) % 10))); await err(r2, "incorrect");
+  await pave(r2, act); await titre(r2, "Choisis ton NIP"); await pave(r2, "3690"); await titre(r2, "Confirme"); await pave(r2, "3690"); await session(r2, "2608plca1");
+  /* ---- NIP remis à zéro (Kaleb) puis carte désactivée ---- */
+  const r3 = await eleve({ c: "MP-12345-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 });
+  await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-zero="' + id1 + '"]'); await attendreDlg("remis à zéro");
+  await dlg(r3); await r3.evaluate(() => document.getElementById("acMaCarte").click()); await titre(r3, "Choisis ton NIP"); await pave(r3, "2580"); await titre(r3, "Confirme"); await pave(r3, "2580"); await session(r3, "2608plca1");
+  await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-off="' + id1 + '"]'); await attendreDlg("Carte désactivée");
+  await dlg(r3); await r3.evaluate(() => document.getElementById("acMaCarte").click()); await err(r3, "n'ouvre pas");
+  /* ---- carte d'essai : horaire DEP 1 seulement ---- */
+  const e = await eleve({ c: "MP-69696-ESS4I9", g: "ESSAI", p: "Essai", t: 1 }); await dlg(e); await e.evaluate(() => document.getElementById("acMaCarte").click()); await titre(e, "Choisis ton NIP");
+  await pave(e, "5821"); await titre(e, "Confirme"); await pave(e, "5821"); await session(e, "essai");
+  vrai(await lire(e) === "ok", "Carte d'essai : horaire DEP 1 (et pas DEP 3) : " + await lire(e));
+  /* ---- transition : mot de passe d'un ancien compte de groupe; interrupteur coupé; mot de passe retiré ---- */
+  const parMdp = pg => pg.evaluate(async () => { document.getElementById("cxOv")?.remove(); if (ACCES.session) await ACCES.deconnexion(); try { await ACCES.connexion("essai.groupe", "motdepasse1"); return "ok"; } catch (e) { return e.message; } });
+  vrai(await parMdp(e) === "ok", "Transition : le mot de passe de groupe devrait encore marcher");
+  const ADM2 = { g: "ESSAI1", compte: "essai.groupe", eleves: [{ c: "34567", k: "ZZ34AB", p: "Zoé" }] };
+  await ouvrirAdmin(ADM2); await p.fill("#cxEssaiDlg #cxM", "mauvais"); await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("incorrect");
+  await p.fill("#cxEssaiDlg #cxM", "motdepasse1"); await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("1 carte prête");
+  await cliquer("#cxEssaiDlg summary"); await cliquer("#cxEssaiDlg #cxT"); await attendreDlg("ne fonctionne plus");
+  let r = await parMdp(e); vrai(/carte/.test(r), "Interrupteur coupé : mot de passe de groupe accepté (" + r + ")");
+  await cliquer("#cxEssaiDlg summary"); await cliquer("#cxEssaiDlg #cxT"); await attendreDlg("peuvent encore");
+  await ouvrirAdmin(ADM2); await cliquer("#cxEssaiDlg summary"); p.once("dialog", d => d.accept()); await cliquer("#cxEssaiDlg [data-retmdp]"); await attendreDlg("Touche « Publier »");
+  await publier(); vrai(!C2.comptes["essai.groupe"].priv, "Mot de passe pas retiré du brouillon");
+  r = await parMdp(e); vrai(/carte/.test(r), "Mot de passe retiré : connexion par mot de passe acceptée (" + r + ")");
+  /* ---- iPad : écrans ---- */
+  if (CAP) { const ip = await eleve(null, { width: 820, height: 1180 }); await dlg(ip); await ip.screenshot({ path: CAP + "/ipad-connexion.png" }); await ip.evaluate(() => document.getElementById("acCode").click()); await attendre(400); await pave(ip, "123"); await ip.screenshot({ path: CAP + "/ipad-code-eleve.png" }); await ip.context().close(); }
+  /* ---- aucun prénom ni code de carte en clair au serveur ---- */
+  const fuite = ENVOIS.filter(x => /^carte_/.test(x) && /Kaleb|L[ée]a\b|Zo[ée]|K7Q9X2|QW12ER|ESS4I9|"12345"|"23456"|"69696"/.test(x));
+  vrai(!fuite.length, "Envoyé au serveur en clair : " + fuite.join(" | ").slice(0, 200));
+  vrai(PG || T.audit.includes("mdp_groupe_retire") && T.audit.includes("horaire_donne"), "Actions non journalisées : " + T.audit);
+  const errs = [p, q, r2, r3, e].flatMap(x => x.errs).filter(m => !/COFFRE is not defined/.test(m)); vrai(!errs.length, errs.join(" | "));   /* coffre.js retiré exprès (voir prep) */
+  for (const x of [p, q, r2, r3, e]) await x.context().close();
+});
+
+/* 29 nov. (sécurité, faille 2) : clés des enseignants au serveur (outils/comptes-serveur.sql, simulé ici). Avant la migration : ancienne connexion +
+   inscription automatique; Administration → Comptes : aperçu → Confirmer → Publier (comptes.json sans sel ni enveloppe); ensuite connexion par le serveur,
+   pause après 5 erreurs, session hors ligne gardée, 1re connexion hors ligne refusée avec un message clair, changement de mot de passe (ancienne preuve). */
+test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {
+  const nc = require("crypto"), sub = nc.webcrypto.subtle, enc = new TextEncoder(), b64 = u => Buffer.from(u).toString("base64");
+  const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+  async function compte(nom, mdp, admin) { const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey), sel = nc.randomBytes(16), iv = nc.randomBytes(12);
+    const k = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode(mdp), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+    return { nom, admin: !!admin, prog: [], pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: b64(sel), i: b64(iv), c: b64(new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, k, Buffer.from(jwk.d, "base64url")))) } }; }
+  const C = { v: 1, comptes: { "essai.admin": await compte("Essai Admin", "motdepasse-admin1", true), "essai.prof": await compte("Essai Prof", "motdepasse1") }, livres: {} };
+  const DB = {}, ESS = {}, APPELS = []; let PUBLIE = null, hors = false;
+  const sha = h => nc.createHash("sha256").update(Buffer.from(h, "hex")).digest("hex");
+  const rpc = (f, a) => { APPELS.push(f + " " + JSON.stringify(a));
+    const ks = ["c:" + a.p_id, "a:" + (a.p_appareil || "")], att = () => Math.max(0, ...ks.map(k => ESS[k] && ESS[k].j > Date.now() ? Math.ceil((ESS[k].j - Date.now()) / 1000) : 0));
+    const verif = () => { if (att()) return { ok: false, attente: att() }; const r = DB[a.p_id]; if (r && /^[0-9a-f]{64}$/.test(a.p_preuve || "") && sha(a.p_preuve) === r.h) { ks.forEach(k => delete ESS[k]); return { ok: true, r }; }
+      ks.forEach(k => { const e = ESS[k] = ESS[k] || { n: 0 }; if (++e.n >= 5) { e.n = 0; e.j = Date.now() + 900e3; } }); return att() ? { ok: false, attente: att() } : { ok: false }; };
+    if (f === "compte_sel") return DB[a.p_id] ? DB[a.p_id].sel : null;
+    if (f === "compte_ouvrir") { const v = verif(); return v.ok ? { ok: true, env: v.r.env } : v; }
+    if (f === "compte_mdp_changer") { const v = verif(); if (!v.ok) return v; Object.assign(DB[a.p_id], { sel: a.p_sel, env: a.p_env, h: a.p_preuve_h }); return { ok: true }; }
+    if (f === "compte_cle_inscrire") { if (a.p_jeton !== "jeton-" + a.p_id) return "refus"; if (DB[a.p_id]) return "deja"; DB[a.p_id] = { sel: a.p_sel, env: a.p_env, h: a.p_preuve_h }; return "cree"; }
+    if (f === "compte_cle_etat") return a.p_jeton === "jeton-essai.admin" ? Object.entries(DB).map(([id, r]) => ({ id, sel: r.sel, env: r.env })) : [];
+    if (f === "compte_cle_migrer") return a.p_jeton === "jeton-essai.admin" ? a.p_ids.length : -1;
+    if (f === "compte_cle_ecrire") return a.p_jeton === "jeton-essai.admin";
+    if (f === "panier_prof_regler" || f === "enseignant_ajouter") return true;
+    if (f === "coffre_lire") return [];
+    return null; };
+  const ouvrir = async (qui, jeton) => { const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+    await ctx.addInitScript(([q, j]) => { localStorage.bienvenueVu = "1"; if (q && !localStorage.dernierId) localStorage.dernierId = q; if (j) localStorage.setItem("magJeton|" + q, JSON.stringify(j)); }, [qui, jeton]);
+    await ctx.route(/comptes\.json/, r => hors ? r.abort() : r.fulfill({ body: JSON.stringify(PUBLIE || C), contentType: "application/json" }));
+    await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { if (r.request().method() === "OPTIONS") return r.fulfill({ status: 204, headers: H }); if (hors) return r.abort();
+      r.fulfill({ body: JSON.stringify(rpc(r.request().url().match(/rpc\/(\w+)/)[1], JSON.parse(r.request().postData() || "{}"))), contentType: "application/json", headers: H }); });
+    await ctx.route(/api\.github\.com/, r => { const q = r.request(), u = q.url(); if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: H }); const rep = o => r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: H });
+      if (/contents\/comptes\.json/.test(u)) return rep(PUBLIE || C); if (/git\/ref\/heads\/main/.test(u)) return rep({ object: { sha: "c1" } }); if (/git\/commits\/c/.test(u)) return rep({ tree: { sha: "t1" } });
+      if (/git\/trees/.test(u)) { const e = JSON.parse(q.postData()).tree.find(x => x.path === "comptes.json"); if (e) PUBLIE = JSON.parse(e.content); return rep({ sha: "arbre" }); }
+      rep({ sha: "neuf", object: { sha: "neuf" } }); });
+    const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message));
+    await p.goto(BASE + "index.html"); await attendre(2500); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 }); return p; };
+  const essayer = async (p, id, m, n = 0) => { let r; try { r = await p.evaluate(async ([id, m]) => { try { await ACCES.connexion(id, m); return "ok"; } catch (e) { return e.message; } }, [id, m]); }
+    catch (e) { if (n || !/destroyed|navigation/.test(e.message)) throw e; await attendre(1500); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 }); return essayer(p, id, m, 1); }   /* coffre : la page se recharge après une connexion */
+    if (r === "ok") { await attendre(3200); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 }); } return r; };
+  /* 1. avant la migration */
+  const q = await ouvrir("essai.prof", "jeton-essai.prof");
+  vrai(await essayer(q, "essai.prof", "motdepasse1") === "ok", "Ancienne connexion refusée");
+  await q.waitForFunction(() => localStorage.getItem("cxInscrit|essai.prof"), null, { timeout: 10000 });
+  vrai(DB["essai.prof"].env === JSON.stringify({ i: C.comptes["essai.prof"].priv.i, c: C.comptes["essai.prof"].priv.c }), "Enveloppe au serveur différente de comptes.json");
+  vrai(!APPELS.some(x => /motdepasse1/.test(x)), "Mot de passe envoyé au serveur");
+  const a = await ouvrir("essai.admin", "jeton-essai.admin"); vrai(await essayer(a, "essai.admin", "motdepasse-admin1") === "ok", "Admin : ancienne connexion refusée");
+  await a.waitForFunction(() => localStorage.getItem("cxInscrit|essai.admin"), null, { timeout: 10000 });
+  /* 2. migration */
+  await a.evaluate(() => { localStorage.ghJeton = "github_pat_essai"; ACCES.menu(); }); await attendre(300); await a.evaluate(() => document.querySelector("button[data-a=gerer]").click()); await attendre(2500);
+  await a.evaluate(() => ACCES_ADMIN.aller("profs")); await a.waitForSelector("#cxGo", { timeout: 8000 }); await a.click("#cxGo"); await a.waitForSelector("#cxOui", { timeout: 8000 });
+  vrai((await a.innerHTML("#cxApercu")).split(": prêt").length === 3, "Aperçu : les deux comptes devraient être prêts");
+  await a.click("#cxOui"); await attendre(300); await a.evaluate(() => document.getElementById("adPub").click()); await a.waitForSelector(".acces-succes", { timeout: 30000 });
+  const txt = JSON.stringify(PUBLIE || {});
+  for (const id of ["essai.admin", "essai.prof"]) vrai(PUBLIE && PUBLIE.comptes[id].cx === 1 && !PUBLIE.comptes[id].priv && !txt.includes(C.comptes[id].priv.s) && !txt.includes(C.comptes[id].priv.c), "comptes.json publié avec une clé devinable : " + id);
+  vrai(APPELS.some(x => /^compte_cle_migrer .*essai\.prof/.test(x)), "Migration pas notée au serveur");
+  /* 3. après la migration */
+  const n = await ouvrir("essai.prof", "jeton-essai.prof");
+  vrai(await essayer(n, "essai.prof", "motdepasse1") === "ok", "Connexion par le serveur refusée");
+  const z = await ouvrir("essai.prof", ""), msgs = []; for (let i = 0; i < 5; i++) msgs.push(await essayer(z, "essai.prof", "mauvais-" + i));
+  vrai(msgs.slice(0, 4).every(x => x === "Identifiant ou mot de passe incorrect.") && /Trop d'essais/.test(msgs[4]), "Erreurs : " + msgs.join(" / "));
+  vrai(/Trop d'essais/.test(await essayer(z, "essai.prof", "motdepasse1")), "Pendant la pause, le bon mot de passe est accepté"); await z.context().close();
+  for (const k in ESS) delete ESS[k];
+  hors = true; await n.reload(); await n.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 });
+  vrai(await n.evaluate(() => ACCES.session && ACCES.session.id === "essai.prof"), "Hors ligne : session déjà ouverte perdue");
+  await n.evaluate(() => ACCES.deconnexion()); vrai(/Pas d'Internet/.test(await essayer(n, "essai.prof", "motdepasse1")), "Hors ligne : 1re connexion sans message clair"); hors = false;
+  /* 4. changement de son mot de passe */
+  vrai(await essayer(n, "essai.prof", "motdepasse1") === "ok", "Reconnexion refusée");
+  vrai(await n.evaluate(async () => { try { await ACCES.changerMdp("pas-le-bon-1", "nouveau-mdp-22"); return "ok"; } catch (e) { return e.message; } }) !== "ok", "Changement accepté sans l'ancien mot de passe");
+  vrai(await n.evaluate(async () => { try { await ACCES.changerMdp("motdepasse1", "nouveau-mdp-22"); return "ok"; } catch (e) { return e.message; } }) === "ok", "Changement de mot de passe refusé");
+  await n.evaluate(() => ACCES.deconnexion()); vrai(await essayer(n, "essai.prof", "motdepasse1") !== "ok" && await essayer(n, "essai.prof", "nouveau-mdp-22") === "ok", "Nouveau mot de passe : mauvais résultat");
+  vrai(!a.errs.length && !q.errs.length && !n.errs.length, a.errs.concat(q.errs, n.errs).join(" | "));
+  for (const p of [a, q, n]) await p.context().close();
+});
+
 (async () => {
   const b = await chromium.launch(); let echecs = 0;
   for (const [nom, f] of tests) {
     try { await f(b); console.log("ok   " + nom); }
     catch (e) { echecs++; console.log("ÉCHEC " + nom + "\n     → " + e.message.split("\n")[0]); }
+    /* 29 nov. : fermer les pages laissées ouvertes par un test (réussi ou non) : sinon elles s'accumulent (animations, rafraîchis aux 5 s)
+       et ralentissent les tests suivants jusqu'aux « page.goto: Timeout » en série de la suite complète */
+    for (const c of b.contexts()) await c.close().catch(() => {});
   }
   await b.close();
   console.log(echecs ? "\n" + echecs + " test(s) en échec." : "\nTous les tests passent.");

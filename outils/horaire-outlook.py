@@ -10,6 +10,13 @@
 # 29 nov. (avis au prof selon l'horaire) : écrit AUSSI /home/claude/originaux/horaires/horaire-prof-<maj>.sql (HORS du dépôt), à exécuter
 #   dans Supabase → SQL Editor après outils/horaire-avis.sql : groupe, date, plage, début, fin, compte de l'enseignant (rien d'autre).
 #   --sql-seulement : écrit seulement ce fichier SQL (horaires/groupes.chiffre.json n'est pas réécrit).
+# 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : écrit AUSSI, pour chaque groupe, horaires/groupe-<GROUPE>.chiffre.json
+#   (même format), clé enveloppée pour les comptes de groupe d'élèves (eleve:true) de CE groupe + les enseignants. Contenu élève : jours, plages,
+#   module, code, local, prénom du prof (nom + couleur), congés/fériés/plage verte; SANS les notes des enseignants (ni « examen »), sans nom complet.
+#   Lien compte de groupe → groupe de l'horaire : reglages.json → horaireComptes { "2608PLC1": ["id", …] } s'il est là pour ce groupe,
+#   sinon automatique : l'identifiant ou le nom du compte de groupe donne le même groupe (2608PLCA1 = 2608plc1 = « 2608 PLC » → 2608PLC; comme hp_cle).
+#   + horaires/eleves.json (public) : { maj, groupes:{ GROUPE:{ nom, f } } } = liste des fichiers (aucun compte, aucun cours).
+#   Nouveau compte de groupe d'élèves → relancer ce script, puis publier.
 import json, re, sys, os, base64, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chiffrer import chiffre, envelopper
@@ -32,6 +39,33 @@ PROFS_COMPTES = {"jeremy.raymond", "michel.beauchesne", "sylvain.gagne", "jean-r
 # compte de chaque enseignant de l'horaire (premier identifiant qui existe dans comptes.json) : pour les avis selon l'horaire
 COMPTE_DE = {"jeremy": ["jeremy.raymond"], "michel": ["michel.beauchesne"], "sylvain": ["sylvain.gagne"], "jeanrene": ["jean-rene.ouellet", "jeanrene.ouellet"]}
 GROUPES = {"2608PLC1": {"nom": "DEP 1"}, "2508PLC1": {"nom": "DEP 3"}}
+
+def cle_groupe(t):
+    """Même règle que hp_cle (outils/horaire-avis.sql) : 2608PLCA1, 2608plc1, « 2608 PLC 1 » → 2608PLC."""
+    a = re.sub(r"[^A-Za-z0-9]", "", str(t or "")).upper()
+    m = re.search(r"(\d{4}PLC)", a)
+    return m.group(1) if m else a
+
+def comptes_eleves(g, C, R):
+    """Comptes de groupe d'élèves reliés au groupe g de l'horaire."""
+    ex = (R.get("horaireComptes") or {}).get(g)
+    if isinstance(ex, list):
+        return [i for i in ex if i in C and C[i].get("eleve") and C[i].get("pub")]
+    k = cle_groupe(g)
+    return [i for i, c in C.items() if c.get("eleve") and c.get("pub") and k in (cle_groupe(i), cle_groupe(c.get("nom")))]
+
+def version_eleve(out, g):
+    """Horaire d'UN groupe pour ses élèves : sans notes, sans « examen », prénom et couleur des profs seulement."""
+    L = [{k: v for k, v in e.items() if k not in ("note", "examen")} for e in out["horaire"][g]]
+    vus = {e.get("prof") for e in L if e.get("prof")}
+    return {"maj": out["maj"], "source": out["source"], "eleve": True, "groupes": {g: out["groupes"][g]},
+            "profs": {k: {"nom": p["nom"], "couleur": p["couleur"]} for k, p in out["profs"].items() if k in vus},
+            "horaire": {g: L}}
+
+def protege(donnees, ids, C):
+    cle = os.urandom(32)
+    return {"v": 1, "maj": donnees["maj"], "cles": {i: envelopper(cle, C[i]["pub"]) for i in ids},
+            "d": base64.b64encode(chiffre(cle, json.dumps(donnees, ensure_ascii=False, separators=(",", ":")).encode())).decode()}
 
 def sans_acc(t):
     return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn").lower()
@@ -127,16 +161,28 @@ def main():
         "profs": {k: {"nom": p["nom"], "complet": p["complet"], "couleur": p["couleur"]} for k, p in PROFS.items()},
         "horaire": sortie,
     }
-    C = json.load(open(os.path.join(SITE, "comptes.json"), encoding="utf-8"))["comptes"]
+    # HORAIRE_COMPTES / HORAIRE_REGLAGES : autres fichiers (tests automatiques seulement)
+    C = json.load(open(os.environ.get("HORAIRE_COMPTES") or os.path.join(SITE, "comptes.json"), encoding="utf-8"))["comptes"]
     sql_prof(sortie, out["maj"], C)
     if SQL_SEUL: return
     ids = [i for i, c in C.items() if not c.get("eleve") and c.get("pub") and i in PROFS_COMPTES]
-    cle = os.urandom(32)
-    prot = {"v": 1, "maj": out["maj"], "cles": {i: envelopper(cle, C[i]["pub"]) for i in ids},
-            "d": base64.b64encode(chiffre(cle, json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode())).decode()}
+    prot = protege(out, ids, C)
     os.makedirs(os.path.dirname(DST), exist_ok=True)
     with open(DST, "w", encoding="utf-8") as f:
         json.dump(prot, f, separators=(",", ":"))
+    # 29 nov. : un fichier par groupe pour ses élèves (+ les enseignants), et la liste publique des fichiers
+    try: R = json.load(open(os.environ.get("HORAIRE_REGLAGES") or os.path.join(SITE, "reglages.json"), encoding="utf-8"))
+    except Exception: R = {}
+    dossier, liste = os.path.dirname(DST), {}
+    for g in sorted(sortie):
+        el = comptes_eleves(g, C, R)
+        nf = "groupe-" + re.sub(r"[^A-Za-z0-9]", "", g) + ".chiffre.json"
+        with open(os.path.join(dossier, nf), "w", encoding="utf-8") as f:
+            json.dump(protege(version_eleve(out, g), ids + [i for i in el if i not in ids], C), f, separators=(",", ":"))
+        liste[g] = {"nom": out["groupes"][g]["nom"], "f": "horaires/" + nf}
+        print(os.path.join(dossier, nf), ": élèves :", ", ".join(el) or "(aucun compte de groupe relié)")
+    with open(os.path.join(dossier, "eleves.json"), "w", encoding="utf-8") as f:
+        json.dump({"v": 1, "maj": out["maj"], "groupes": liste}, f, ensure_ascii=False, separators=(",", ":"))
     n = sum(len(v) for v in sortie.values())
     sp = sum(1 for v in sortie.values() for e in v if e["type"] == "cours" and not e.get("prof"))
     print(DST, ":", n, "plages,", sp, "cours sans enseignant (Non assigné); enseignants :", ", ".join(ids))

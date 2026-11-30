@@ -527,3 +527,13 @@ html.ec #hgOv.hg-dans .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,25
 html.hg-cache #hgOv .hg-pass *{animation-play-state:paused}
 :is(html.leger,body.leger) #hgOv .hg-pass{display:none}
 #hgOv .hg-fban > .hg-fx{left:48%}
+/* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : horaire de son groupe pour un compte d'élèves (.hg-el),
+   CLAIR par défaut comme les pages élèves (css/eleve-clair.css), quel que soit le thème de la page. Mêmes valeurs que body.clair. */
+#hgOv.hg-el{--h-fond:#f8f9fc;--h-carte:#fff;--h-fort:#eef1f6;--h-bord:rgba(30,42,68,.12);--h-txt:#141b2b;--h-doux:#46526a;--h-faible:#6c7790;
+  --h-vert:#1f9d58;--h-gris:#7a8496;--h-off:rgba(90,100,120,.10);--h-auj:rgba(235,106,34,.08)}
+#hgOv.hg-el.vu{background:rgba(60,42,26,.36)}
+#hgOv.hg-el .hg-box{box-shadow:0 30px 70px rgba(30,42,68,.22)}
+html #hgOv.hg-el .hg-flk{--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fk-c:#6f9fd6;--fx-cs:#3b2d5c;--fx-bl:#7fb0f5}
+html #hgOv.hg-el .hg-pere svg{--sc:#1c2b4a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+html #hgOv.hg-el .hg-pass{--sc:#1c2b4a;--sn:#b9d3f0;--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fx-bl:#7fb0f5}
+html #hgOv.hg-el .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}

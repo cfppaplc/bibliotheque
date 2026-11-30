@@ -66,7 +66,7 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
   <div id="vue" hidden>
     <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small></div>
     <div class="aide" id="aide"></div>
-    <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
+    <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Horaire de mon groupe</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
     <button class="btn s" id="oublier">Ce n'est pas mon accès</button>
   </div>
 </main>
@@ -108,14 +108,14 @@ function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code;
+  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code;
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
   /* 26 nov. (Jeremy : « caché pour tous; quand on clique, ça le montre 10 s ») : numéro, code-barres et QR masqués; un toucher les montre 10 secondes */
   cacher(code);
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), installe = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  $("#aide").innerHTML = installe ? `<b>Au magasin :</b> donne ton code à 5 chiffres au magasinier.`
+  $("#aide").innerHTML = installe ? `<b>Au magasin :</b> donne ton code d'élève (5 chiffres) au magasinier.`
     : `<b>Garde ton accès sur ton cellulaire</b> : il s'ouvrira d'un toucher, même sans Internet.<button class="btn" id="inst" style="margin-top:12px;width:100%;font-size:1.1rem">Ajouter à l'écran d'accueil</button>`;
   const ib = $("#inst"); if (ib) ib.onclick = async () => {
     if (INSTALLER) { const ev = INSTALLER; INSTALLER = null; ev.prompt(); try { await ev.userChoice; } catch(e){} afficher(); return; }
@@ -124,6 +124,47 @@ function afficher(){
   if (/[?&]installer\b/.test(location.search) && !installe && !afficher.vu) { afficher.vu = true; if (ios) setTimeout(guideIos, 400); else if (INSTALLER) setTimeout(() => ib && ib.scrollIntoView({ block:"center" }), 300); }
   try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch(e){}   /* l'écran ne s'éteint pas pendant qu'on scanne */
 }
+/* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : horaire de SON groupe, en lecture (js/horaire-groupe.js, mode élève).
+   Ligne offerte si Administration → Site le permet (reglages.horaireEleves) et si horaires/eleves.json a un fichier pour le groupe de la carte
+   (2608PLCA1 = 2608PLC1, même règle que outils/horaire-outlook.py). Au toucher : la carte ouvre la clé du compte de son groupe (coffre, comme
+   « Mes livres »), qui ouvre seulement horaires/groupe-<GROUPE>.chiffre.json (sans notes des enseignants). Rien n'est gardé sur l'appareil. */
+const cleG = t => { const a = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), m = /(\d{4}PLC)/.exec(a); return m ? m[1] : a; };
+const FICH_G = /^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/;
+let HOR = null;   /* { g, f } du groupe de la carte */
+async function horaireOffert(K){
+  const b = $("#bHor"); b.hidden = true; HOR = null; if (!K || !K.g || K.g === "ESSAI") return;
+  try { const [R, L] = await Promise.all(["reglages.json", "horaires/eleves.json"].map(u => fetch(u, { cache:"no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null)));
+    if (!L || (R && R.horaireEleves === false)) return;
+    const e = Object.entries(L.groupes || {}).find(([g, o]) => cleG(g) === cleG(K.g) && FICH_G.test(o.f || "")); if (!e) return;
+    HOR = { g:e[0], f:e[1].f }; b.hidden = false; } catch(e){} }
+async function horaireOuvrir(){
+  const K = LS.get("mpCarte"), m = K && /^MP-(\d{5})-([A-Z0-9]+)$/.exec(K.c); if (!HOR || !m) return;
+  const sub = crypto.subtle, enc = new TextEncoder(), EC = { name:"ECDH", namedCurve:"P-256" }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const hex = async t => [...new Uint8Array(await sub.digest("SHA-256", enc.encode(t)))].map(x => x.toString(16).padStart(2, "0")).join("");
+  const b = $("#bHor"), t0 = b.textContent; b.textContent = "Ouverture…";
+  try {
+    const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/coffre_lire", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_id:await hex("metier+|carte-livres|" + m[1] + "|" + m[2]) }), cache:"no-store" });
+    if (!r.ok) throw new Error("Internet ne répond pas. Réessaie dans un moment.");
+    const row = (await r.json())[0]; if (!row || !row.data) throw new Error("Ton accès n'ouvre pas encore l'horaire. Demande à ton enseignant d'activer ton accès (comme pour tes livres).");
+    const kc = await sub.importKey("raw", await sub.digest("SHA-256", enc.encode("metier+|carte-livres-cle|" + m[1] + "|" + m[2])), "AES-GCM", false, ["decrypt"]), x = u8(JSON.parse(row.data).d);
+    const o = JSON.parse(new TextDecoder().decode(await sub.decrypt({ name:"AES-GCM", iv:x.subarray(0, 12) }, kc, x.subarray(12))));
+    const D = await (await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" })).json(), c = D && D.comptes && D.comptes[o.id];
+    if (!c || !c.eleve || !c.pub || c.pub.kty !== "EC") throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver ton accès.");
+    const priv = await sub.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, EC, false, ["deriveBits"]);
+    const AC = { session:{ id:o.id, nom:c.nom }, eleve:true, async lireProtege(url){
+      if (!FICH_G.test(url)) throw new Error("réservé aux enseignants");
+      const P = await (await fetch(url, { cache:"no-cache" })).json(), env = P && P.cles && P.cles[o.id];
+      if (!env || env[0] !== "E") throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès.");
+      const e = u8(env.slice(1)), bits = await sub.deriveBits({ name:"ECDH", public:await sub.importKey("raw", e.subarray(0, 65), EC, false, []) }, priv, 256);
+      const k = await sub.importKey("raw", await sub.decrypt({ name:"AES-GCM", iv:e.subarray(65, 77) }, await sub.importKey("raw", await sub.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]), e.subarray(77)), "AES-GCM", false, ["decrypt"]);
+      const dd = u8(P.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
+      return JSON.parse(new TextDecoder().decode(await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())); } };
+    if (!window.mpHoraire) await new Promise((ok, ko) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=18"; document.head.appendChild(l);
+      const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=17"; s.onload = ok; s.onerror = () => ko(new Error("L'horaire n'a pas pu s'ouvrir (réseau).")); document.head.appendChild(s); });
+    if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
+  } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }
+  b.textContent = t0; }
+$("#bHor").onclick = e => { e.preventDefault(); horaireOuvrir(); };
 $("#ok").onclick = async () => { const c = $("#cle").value.trim().toUpperCase().replace(/\s+/g, "");
   if (valide(c)) { LS.set("mpCarte", { c, g:"", p:"", t:Date.now() }); afficher(); return; }   /* code complet (avec la clé secrète) */
   { const e = /^\d{5}$/.test(c) && await codeEssai(c); if (e) { LS.set("mpCarte", { c:e.c, g:e.g, p:e.p, t:Date.now() }); $("#err").textContent = ""; afficher(); return; } }   /* code d'essai (administrateur) */

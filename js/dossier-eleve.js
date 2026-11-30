@@ -43,7 +43,7 @@
     let A = []; try { const r = await rpc("absence_prof_eleve", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return null; A = await r.json(); } catch(x){ return null; }
     if (!Array.isArray(A)) return [];
     if (A.some(a => a.data)){
-      let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=286"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
+      let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=287"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
       const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
       const ouvrir = async env => { const u = u8(String(env).slice(1));
         if (env[0] === "E") { const bits = await S.deriveBits({ name:"ECDH", public:await S.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []) }, priv, 256);
@@ -102,7 +102,7 @@
         <div class="de-grille">
           <section class="de-c de-c-frise" style="--i:4"><h4>Récemment <small>absences, avis et santé-sécurité</small></h4><ol class="de-frise"><li class="de-vide">Chargement…</li></ol></section>
           <section class="de-c" style="--i:5"><h4>Motifs d'absence</h4><div class="de-motifs"><p class="de-vide">Chargement…</p></div></section>
-          <section class="de-c" style="--i:6"><h4>Équipe et coffre${o.coffresN > 1 ? "s" : ""}</h4><div class="fi-l">${o.equipe}</div>${o.coffres ? `<div class="fi-l">${o.coffres}</div>` : ""}${o.adm ? `<p class="fi-note">Pour changer l'équipe ou le coffre : Réglages du groupe → Placer les équipes.</p>` : ""}</section>
+          <section class="de-c" style="--i:6"><h4>Équipe et coffre${o.coffresN > 1 ? "s" : ""}</h4><div class="fi-l">${o.equipe}</div>${o.coffres ? `<div class="fi-l">${o.coffres}</div>` : ""}${o.adm ? `<p class="fi-note">Pour changer l'équipe ou le coffre : « Placer les équipes » (réglages du groupe).</p>` : ""}</section>
           <section class="de-c" data-slot="acces" hidden style="--i:7"></section>
           <section class="de-c" style="--i:8"><h4>Absences signalées</h4><div class="fi-l" data-l="abs"><div><span class="s">…</span>Chargement…</div></div></section>
           <section class="de-c" style="--i:9"><h4>Avis du magasinier <small>règlement, 1 an</small></h4><div class="fi-l" data-l="avis"><div><span class="s">…</span>Chargement…</div></div></section>

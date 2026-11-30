@@ -2,6 +2,60 @@
  {
   "date": "2026-11-29",
   "type": "ajout",
+  "titre": "Élèves : connexion avec la carte et un NIP",
+  "texte": "Chaque élève entre avec sa carte étudiante (ou son code d'élève) et un NIP de 4 chiffres qu'il choisit lui-même : fini le mot de passe de groupe partagé. Administration → Comptes → Groupes et élèves → Cartes « Gérer » : Activer les cartes d'un groupe, Donner l'horaire, Débloquer, Code d'activation, Remettre le NIP à zéro. Après 10 erreurs, la carte se bloque. Le serveur ne garde aucun prénom."
+ },
+ {
+  "date": "2026-11-29",
+  "titre": "Gestion d'atelier réorganisée",
+  "texte": "La Gestion d'atelier se lit comme l'Administration : en haut, ton groupe et sa vue d'ensemble (élèves, formations, coffres, À faire), puis quatre sections : Élèves, Formations, Coffres et Groupe. Elle n'est plus dans le menu principal : ouvre-la par Administration → Classe et atelier, ou par le menu de ton compte (chef de groupe, groupe partagé).",
+  "formation": [
+   {
+    "t": "En haut : choisis le groupe. Les tuiles et « À faire » (démonstrations, coffres incomplets, élèves sans équipe) mènent au bon endroit.",
+    "img": "nouveautes/gestion-atelier-sections.jpg"
+   },
+   {
+    "t": "Élèves : touche un élève. Son dossier s'ouvre en tiroir à droite (feuille du bas au cellulaire); la liste reste derrière. Retour ou glisser vers le bas pour fermer."
+   },
+   {
+    "t": "Formations : codes QR des outils, signatures et démonstrations. Coffres : l'état de chaque coffre."
+   },
+   {
+    "t": "Groupe (administrateur ou chef de groupe) : placer les équipes, locaux, enseignants, nouveau groupe et, en fin d'année, effacer le groupe. Les coffres s'attribuent dans Administration → Coffres."
+   },
+   {
+    "t": "Au cellulaire, les sections sont dans la barre du bas."
+   }
+  ],
+  "versions": [
+   "29 nov. : vue d'ensemble du groupe, sections, dossier en tiroir; retirée du menu principal.",
+   "15 nov. : + Groupe, + Élèves et Codes des élèves directement sur la page Élèves de Gestion d'atelier.",
+   "15 nov. : imprimer tout l'historique d'un coffre ou d'un élève.",
+   "15 nov. : à la prise et à la remise d'un coffre, l'élève doit cocher chaque outil avant d'envoyer.",
+   "15 nov. : un groupe dont le local n'a pas de coffre ne voit que les formations (pas de coffres ni d'équipes)."
+  ]
+ },
+ {
+  "date": "2026-11-29",
+  "type": "ajout",
+  "titre": "Coffres : c'est toi qui décides",
+  "texte": "Administration → Classe et atelier → Coffres. Rien ne change tout seul : tu attribues chaque coffre à une équipe ou à des élèves, tu valides les inventaires des élèves (« En attente » jusqu'à ton approbation) et tu définis le contenu de chaque coffre. Chaque action passe par un aperçu, puis Confirmer, et s'annule depuis le Journal."
+ },
+ {
+  "date": "2026-11-29",
+  "type": "ajout",
+  "titre": "Un seul menu sous ton rond",
+  "texte": "Tout est maintenant dans le menu de ton rond (en haut à droite) : ton compte, les outils (Horaire, Portail, Administration), l'affichage (thème, texte plus gros, plein écran, version allégée) et l'aide. Au cellulaire, il monte du bas de l'écran."
+ },
+ {
+  "date": "2026-11-29",
+  "type": "ajout",
+  "titre": "Sauvegarde complète en un fichier",
+  "texte": "Administration → Livres → « Télécharger tout (sauvegarde complète) » : les livres en clair, l'horaire, les PDF, tes quiz, les plans, tes documents et une copie complète du site, dans un seul .zip. Aucune donnée d'élève ni aucune clé. Garde-le seulement dans le cloud de l'école."
+ },
+ {
+  "date": "2026-11-29",
+  "type": "ajout",
   "titre": "Portail : commandes, horaire et santé-sécurité",
   "texte": "Le raccourci « Commandes » des enseignants devient le Portail (même adresse). Trois onglets en bas : Commandes (comme avant), Horaire (ton horaire du groupe, jour par jour au cellulaire) et Signaler : choisis l'élève (sa carte ou son prénom) et le manquement de santé-sécurité. C'est ajouté à son dossier et l'élève reçoit un rappel sur son cellulaire.",
   "formation": [
@@ -15,7 +69,7 @@
   "date": "2026-11-29",
   "type": "ajout",
   "titre": "Dossier de l'élève en tableau de bord, avec rapport à imprimer",
-  "texte": "Gestion d'atelier : touche un élève. Son dossier montre ses absences, les avis du magasinier, ses commandes et ses formations, avec une frise récente et le choix de la période (Cette session, 30 jours, Tout). « Imprimer le rapport » prépare une feuille Lettre (absences et actes signalés par le magasinier, zone de signature), imprimée sur ton appareil seulement.",
+  "texte": "Administration → Comptes → Groupes et élèves : touche un élève (ou cherche-le par son prénom). Son dossier montre ses absences, les avis du magasinier, la santé-sécurité, ses commandes et ses formations, avec une frise et le choix de la période (Cette session, 30 jours, Tout). « Imprimer le rapport » prépare une feuille Lettre, imprimée sur ton appareil seulement. Dans la Gestion d'atelier, la fiche montre seulement la partie atelier.",
   "formation": [
    {
     "t": "Choisis la période, puis « Imprimer le rapport » : coche les absences, les avis du magasinier et la santé-sécurité.",
@@ -26,8 +80,8 @@
  {
   "date": "2026-11-29",
   "type": "ajout",
-  "titre": "Horaire des groupes dans le menu du compte",
-  "texte": "Enseignants : touche ton compte (en haut à droite), puis « Horaire du groupe ». Semaine en cours et suivante (flèches ‹ ›), vue du mois, une couleur par enseignant, plages vertes, congés et cours du soir. Le filtre à ton prénom pâlit les autres cours et ajoute tes cours de l'autre groupe.",
+  "titre": "Horaire des groupes, de Mon horaire et des élèves",
+  "texte": "Enseignants : touche ton rond (en haut à droite), puis « Horaire du groupe ». Semaine ou mois, une couleur par enseignant, plages vertes, congés, cours du soir et les fêtes de l'année. Élèves : « Horaire de mon groupe » dans Mon accès, leur groupe seulement. Les avis de commande et d'absence vont au prof qui a le groupe à ce moment-là (Administration → Site pour le couper).",
   "formation": [
    {
     "t": "Touche un jour de la vue Mois pour ouvrir sa semaine.",
@@ -200,37 +254,6 @@
   "versions": [
    "15 nov. : nouvel onglet « Gestion d'atelier »; historique partagé avec les collègues.",
    "14 nov. : nouveau."
-  ]
- },
- {
-  "date": "2026-11-15",
-  "titre": "Registre de formation",
-  "texte": "Gestion d'atelier réunit tes élèves, leurs formations et leurs coffres sur une seule page, toujours à jour.",
-  "formation": [
-   {
-    "t": "Ouvre Gestion d'atelier dans la barre du haut et choisis ton groupe."
-   },
-   {
-    "t": "En haut, « À faire » montre seulement ce qui demande ton attention : démonstrations, coffres incomplets, élèves sans équipe. Touche une ligne pour y aller."
-   },
-   {
-    "t": "Onglet Élèves : un élève par ligne avec ses formations et son coffre. Touche-le pour ouvrir sa fiche et son historique."
-   },
-   {
-    "t": "Réglages du groupe → « Placer les équipes » : touche le numéro de chaque élève. L'équipe 3 a le coffre 3, comme au ménage. Changer d'équipe fait refaire l'inventaire du coffre."
-   },
-   {
-    "t": "Réglages du groupe → « Locaux » (ex. atelier et local d'électricité) et « Partager » avec un collègue. Fin de session : décoche le local, chaque équipe y remet son coffre."
-   },
-   {
-    "t": "Onglet Formations : codes QR des outils, signatures et démonstrations. Onglet Coffres : l'état de chaque coffre."
-   }
-  ],
-  "versions": [
-   "15 nov. : + Groupe, + Élèves et Codes des élèves directement sur la page Élèves de Gestion d'atelier.",
-   "15 nov. : imprimer tout l'historique d'un coffre ou d'un élève.",
-   "15 nov. : à la prise et à la remise d'un coffre, l'élève doit cocher chaque outil avant d'envoyer.",
-   "15 nov. : un groupe dont le local n'a pas de coffre ne voit que les formations (pas de coffres ni d'équipes)."
   ]
  },
  {

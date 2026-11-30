@@ -162,6 +162,7 @@ window.ADMIN_PLUS = (function(){
     if (nDem) faire.push(['profs', nDem + " demande" + (nDem > 1 ? "s" : "") + " d'accès à traiter", "Comptes et accès"]);
     if (sig) faire.push(['site', sig + " signalement" + (sig > 1 ? "s" : "") + " à régler", "Signalements et état"]);
     if (aPub) faire.push(['', "Des changements attendent d'être publiés", "bouton « Publier » en bas"]);
+    { const v = window.SEC_ATELIER && SEC_ATELIER.aValider ? SEC_ATELIER.aValider().n : 0; if (v) faire.push(['classe', v + " inventaire" + (v > 1 ? "s" : "") + " de coffre à valider", "Classe et atelier → Coffres"]); }   /* 29 nov. */
     z.innerHTML = '<div class="as-grille ap-g3">'
       + '<div class="as-carte"><h3>À faire</h3><div id="apFaire">' + (faire.length ? faire.map(f => '<button class="ap-faire" data-go="' + f[0] + '"><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></button>').join("") : '<p class="sous ap-rien">Rien à faire pour l\'instant.</p>') + '</div></div>'
       + '<div class="as-carte"><h3>Santé du site</h3><div id="apSante">' + ligne(null, "Version en ligne", "…", "apVer") + ligne(null, "Supabase", "…", "apSupa") + ligne(null, "Tests après publication", "…", "apTest") + ligne(null, "Surveillance", "…", "apSurv") + ligne(null, "Dernière sauvegarde", "…", "apSauv") + '</div>'
@@ -256,7 +257,7 @@ window.ADMIN_PLUS = (function(){
     /* 25 nov. (Jeremy : « ça ne devrait pas s'ouvrir dans un nouveau lien ») : l'outil s'ouvre dans le panneau, dans un cadre à la hauteur de la page (pas de 2e défilement) */
     const L = (h, t, s) => '<button class="as-lien" data-ouvre="' + h + '" data-t="' + esc(t) + '">' + esc(t) + '<small>' + esc(s) + '</small></button>';
     z.innerHTML = '<div class="ap-tete"><h3>Classe et atelier</h3><p class="sous">Les réglages de chaque outil, ouverts ici même.</p></div><div class="as-grille ap-g3">'
-      + '<div class="as-carte"><h3>Atelier</h3>' + L("outils-atelier.html?gestion=1", "Gestion d'atelier", "Groupes, élèves, équipes, locaux") + L("passeport.html?formations=1&gestion=1", "Formations du registre", "Outils et machines à signer") + L("coffres.html?gestion=1", "Inventaire des coffres", "Coffres, codes QR, listes") + '</div>'
+      + '<div class="as-carte"><h3>Atelier</h3>' + L("outils-atelier.html?gestion=1", "Gestion d'atelier", "Groupes, élèves, équipes, locaux") + L("passeport.html?formations=1&gestion=1", "Formations du registre", "Outils et machines à signer") + L("coffres.html?gestion=1&admin=1", "Coffres", "Attributions, inventaires à valider, contenu") + '</div>'
       + '<div class="as-carte"><h3>Classe</h3>' + L("accueil.html?menage=1", "Locaux et tâches du ménage", "Accueil de classe") + L("horaire.html", "Horaires des groupes", "Planification") + '</div>'
       + '<div class="as-carte"><h3>Labo</h3>' + L("labo.html", "Labo interactif", "Simulateurs et Défi+") + L("quiz.html", "Mes Défi+", "Créer et lancer un Défi+") + '</div>'
       + '<div class="as-carte"><h3>Vérification</h3>' + L("magasin.html?mode=magasin", "Comptoir du magasin", "Écran du magasinier") + L("tests.html", "Pages d'essai", "Navigateur, vitesse, toucher, son, écran") + L("confidentialite.html", "Confidentialité (Loi 25)", "Ce que le site recueille") + '</div>'
@@ -383,11 +384,11 @@ window.ADMIN_PLUS = (function(){
   }
   /* 28 nov. (Jeremy : « on ne devrait JAMAIS quitter le panneau ») : l'outil s'ouvre dans un cadre posé sur la scène du panneau;
      le rail d'icônes et la barre du haut restent visibles (toucher une section ou un onglet ferme le cadre). Ailleurs qu'au panneau : plein écran. */
-  function ouvrirIci(z, url, titre, retour, nomRetour){
+  function ouvrirIci(z, url, titre, retour, nomRetour, isole){   /* isole (29 nov.) : contenu venu d'ailleurs (proposition) → cadre sans script ni accès au site */
     const vieux = document.querySelector(".ap-plein"); if (vieux && vieux.__fermer) vieux.__fermer(true); else if (vieux) vieux.remove();
     const ov = document.getElementById("accesOv"), sc0 = document.querySelector("#accesBox .ad-scene");
     const o = document.createElement("div"); o.className = "ap-plein" + (sc0 ? " ap-ici" : "");
-    o.innerHTML = '<div class="ap-plein-t"><button type="button" class="abtn" id="apRet">‹ Retour' + (nomRetour ? ' à ' + esc(nomRetour) : '') + '</button><b>' + esc(titre) + '</b></div><iframe title="' + esc(titre) + '" src="' + esc(url) + '"></iframe>';
+    o.innerHTML = '<div class="ap-plein-t"><button type="button" class="abtn" id="apRet">‹ Retour' + (nomRetour ? ' à ' + esc(nomRetour) : '') + '</button><b>' + esc(titre) + '</b></div><iframe title="' + esc(titre) + '"' + (isole ? ' sandbox=""' : '') + ' src="' + esc(url) + '"></iframe>';
     const place = () => { const s = document.querySelector("#accesBox .ad-scene"); if (!s){ if (o.classList.contains("ap-ici")) fermer(true); return; } const r = s.getBoundingClientRect();
       Object.assign(o.style, { left:(r.left + 6) + "px", top:(r.top + 14) + "px", width:Math.max(0, r.width - 12) + "px", height:Math.max(0, r.height - 20) + "px" }); };
     const avant = document.documentElement.style.overflow;

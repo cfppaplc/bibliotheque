@@ -303,17 +303,25 @@ window.MESDOCS = (function(){
       for (let i = 0; i < n; i++) await COFFRE.deposer("prop:" + pid + ":" + i, { b:b64(u.subarray(i * MORCEAU, (i + 1) * MORCEAU)) }, pub);
       const meta = { pid, k:x.k, titre:x.titre, prog:x.prog, comp:x.comp, desc:x.desc, ext:x.ext, type:bl.type || "", taille:u.length, n, pages:x.pages, de:S.nom, compte:S.id, t:Date.now() };
       const code = "PROPOSITION-" + b64u(new TextEncoder().encode(JSON.stringify(meta)));
-      await envoyerAvis(code, x.titre);
-      const att = lj("propsEnAttente", {}); att[pid] = { code, envoi:Date.now(), t0:Date.now(), id }; ej("propsEnAttente", att);
+      const v = await envoyerAvis(code, x.titre);
+      const att = lj("propsEnAttente", {}); att[pid] = { code, envoi:Date.now(), t0:Date.now(), id, v:v ? 1 : 0 }; ej("propsEnAttente", att);
       maj(id, { prop:"envoye", pid }); avis("Proposition envoyée à l'administrateur.", 3500);
     } catch(er){ avis("La proposition n'a pas pu partir : " + er.message); } }
+  /* 29 nov. (sécurité, faille 3) : la proposition part au serveur avec la clé d'approbation de l'enseignant (proposition_poster) :
+     le serveur note le vrai compte; personne ne peut proposer au nom d'un collègue. Sans le SQL du 29 nov. (404) : ancienne boîte.
+     Retourne true si vérifiée. */
+  const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", SUPAK = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
+  const rpcP = (f, a) => fetch(SUPA + f, { method:"POST", headers:{ apikey:SUPAK, "Content-Type":"application/json" }, cache:"no-store", body:JSON.stringify(a) });
   async function envoyerAvis(code, titre){
-    await mpBoite.poster(ACCES.outils.BOITE, code, "Proposition : " + titre, "inbox_tray"); }
+    const S = sess(); let j = ""; try { j = S && window.mpCleApprob ? (await mpCleApprob(S.id)).cle || "" : ""; } catch(x){}
+    const r = await rpcP("proposition_poster", { p_ens:S ? S.id : "", p_jeton:j, p_corps:code });
+    if (r.status !== 404){ if (!r.ok || (await r.json()) !== true) throw new Error("ta clé d'approbation n'est pas encore prête (ouvre le Portail une fois, puis réessaie)"); return true; }
+    await mpBoite.poster(ACCES.outils.BOITE, code, "Proposition : " + titre, "inbox_tray"); return false; }
   async function relancerPropositions(){   /* ntfy ne garde les avis que 12 h : renvoyer aux 6 h tant que ce n'est pas publié (14 jours au plus) */
     const att = lj("propsEnAttente", {}), aj = window.REGLAGES_AJOUTS || []; let ch = false;
     for (const pid in att){ const a = att[pid];
       if (aj.some(x => x.pid === pid) || Date.now() - a.t0 > 14 * 864e5){ delete att[pid]; ch = true; continue; }
-      if (Date.now() - a.envoi > 6 * 3600e3) try { await envoyerAvis(a.code, "renvoi"); a.envoi = Date.now(); ch = true; } catch(er){} }
+      if (!a.v && Date.now() - a.envoi > 6 * 3600e3) try { await envoyerAvis(a.code, "renvoi"); a.envoi = Date.now(); ch = true; } catch(er){} }
     if (ch) ej("propsEnAttente", att); }
 
   /* ---- Administration → Propositions ---- */
@@ -322,23 +330,39 @@ window.MESDOCS = (function(){
   async function prendreFichier(p){
     if (CACHE[p.pid]) return CACHE[p.pid]; const parts = [];
     for (let i = 0; i < p.n; i++){ const o = await COFFRE.prendre("prop:" + p.pid + ":" + i); if (!o || !o.b) throw new Error("fichier pas encore arrivé ou déjà retiré"); parts.push(unb64(o.b)); }
-    return CACHE[p.pid] = new Blob(parts, { type:p.type || (p.ext === "pdf" ? "application/pdf" : "") }); }
+    return CACHE[p.pid] = new Blob(parts, { type:TYPES[p.ext] || "application/octet-stream" }); }   /* 29 nov. : jamais le type écrit dans la proposition (text/html → code avec les droits du site) */
+  const TYPES = { pdf:"application/pdf", html:"text/html", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", webp:"image/webp" };
+  /* 29 nov. : champs d'une proposition ramenés à des valeurs sûres (elle peut venir de n'importe qui avant le SQL du 29 nov.) */
+  function propre(p, ens){ const C = (ACCES.data && ACCES.data.comptes) || {}, t = v => String(v == null ? "" : v).slice(0, 200), nb = v => Math.max(0, Math.min(1e9, parseInt(v, 10) || 0));
+    const ext = String(p.ext || "").toLowerCase(), compte = ens || t(p.compte);
+    return { pid:String(p.pid || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40), k:["livre", "act", "plan"].includes(p.k) ? p.k : "livre", titre:t(p.titre), prog:t(p.prog), comp:t(p.comp), desc:String(p.desc || "").slice(0, 2000),
+      ext:TYPES[ext] ? ext : "bin", type:TYPES[ext] || "", taille:nb(p.taille), n:Math.max(1, Math.min(400, nb(p.n))), pages:nb(p.pages),
+      de:ens ? ((C[ens] && C[ens].nom) || ens) : t(p.de), compte, t:nb(p.t) || Date.now(), verifie:!!ens }; }
   async function lirePropositions(){
+    /* 29 nov. : propositions vérifiées par le serveur (expéditeur = compte de la clé d'approbation); la boîte n'est lue que si le SQL manque */
+    try { const ens = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""') || ""; } catch(x){}
+      const r = await rpcP("proposition_lire", { p_ens:ens, p_jeton:j, p_heures:336 });
+      if (r.status !== 404){ const L = r.ok ? await r.json() : null; if (!Array.isArray(L)) throw new Error("Propositions : ta clé d'administrateur n'est pas reconnue sur cet appareil (ouvre le Portail une fois).");
+        const vu = {}, f = FAITES();
+        L.forEach(x => { try { const p = propre(JSON.parse(new TextDecoder().decode(unb64u(String(x.corps).slice(12)))), x.ens); if (p.pid && !vu[p.pid]) vu[p.pid] = p; } catch(y){} });
+        return Object.values(vu).filter(p => !f.includes(p.pid)).sort((a, b) => b.t - a.t); } }
+    catch(x){ if (/clé/.test(x.message)) throw x; }
     const vues = lj("propsVues", {});
     try { const r = await mpBoite.lire(ACCES.outils.BOITE, 336);
       if (r.ok) (await r.text()).split("\n").filter(Boolean).forEach(l => { try { const m = JSON.parse(l); if (m.event !== "message" || !/^PROPOSITION-/.test(m.message || "")) return;
         const p = JSON.parse(new TextDecoder().decode(unb64u(m.message.trim().slice(12)))); if (p && p.pid && !vues[p.pid]) vues[p.pid] = p; } catch(x){} }); } catch(x){}
     ej("propsVues", vues); const f = FAITES();
-    return Object.values(vues).filter(p => !f.includes(p.pid)).sort((a, b) => b.t - a.t); }
+    return Object.values(vues).map(p => propre(p)).filter(p => p.pid && !f.includes(p.pid)).sort((a, b) => b.t - a.t); }
   async function panneau(el){
     if (!el) return; el.innerHTML = '<p class="sous">Chargement…</p>';
-    const L = await lirePropositions(), aj = (typeof REGLAGES !== "undefined" && REGLAGES.ajouts) || [];
+    let L; try { L = await lirePropositions(); } catch(er){ el.innerHTML = '<p class="sous">' + e(er.message) + '</p>'; return; }
+    const aj = (typeof REGLAGES !== "undefined" && REGLAGES.ajouts) || [];
     /* 28 nov. : même style que les sous-pages Livres de l'administration (classes ss- de css/admin-sec-livres.css) */
     const sv = d => '<svg class="ad-i" viewBox="0 0 24 24">' + d + '</svg>', IC = { livre:'<path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/>', act:'<path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m9 13 2 2 4-4"/>', plan:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>' }, PR = '<path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>';
     el.innerHTML = '<div class="ss-page ss-anim"><div class="ss-tete ss-c" style="--i:0"><span class="mg-ic ss-ic">' + sv(PR) + '</span><div class="ss-tt"><h2>Propositions</h2><p>Livres, formatifs et plans proposés par tes collègues. « Publier » les met en ligne pour tous.</p></div>'
       + '<div class="ss-ch"><div' + (L.length ? ' class="acc"' : '') + '><b>' + L.length + '</b><span>en attente</span></div><div><b>' + aj.length + '</b><span>déjà publié' + (aj.length > 1 ? 's' : '') + '</span></div></div></div>'
       + '<p class="ss-note ss-c" style="--i:1">Les enseignants qui ont la permission « Ajouts » (bouton sur leur fiche, onglet Enseignants) peuvent te proposer un livre, un formatif ou un plan. Un livre publié est protégé (seuls les enseignants de son programme l\'ouvrent); un formatif ou un plan est public, comme les tiens.</p>'
-      + (L.length ? '<div class="ss-props">' + L.map((p, i) => '<div class="ss-prop md-pr ss-c" data-pid="' + e(p.pid) + '" style="--i:' + Math.min(i + 2, 12) + '"><span class="mg-ic">' + sv(IC[p.k] || PR) + '</span><div class="ss-pt"><b>' + e(p.titre) + '</b><small>' + NOMS[p.k] + ' · ' + e(p.prog) + (p.comp ? ' · ' + e(p.comp) : '') + ' · ' + mo(p.taille) + (p.pages ? ' · ' + p.pages + ' pages' : '') + '</small><small>Proposé par ' + e(p.de) + ' le ' + new Date(p.t).toLocaleDateString("fr-CA", { day:"numeric", month:"long" }) + '</small></div>'
+      + (L.length ? '<div class="ss-props">' + L.map((p, i) => '<div class="ss-prop md-pr ss-c" data-pid="' + e(p.pid) + '" style="--i:' + Math.min(i + 2, 12) + '"><span class="mg-ic">' + sv(IC[p.k] || PR) + '</span><div class="ss-pt"><b>' + e(p.titre) + '</b><small>' + NOMS[p.k] + ' · ' + e(p.prog) + (p.comp ? ' · ' + e(p.comp) : '') + ' · ' + mo(p.taille) + (p.pages ? ' · ' + p.pages + ' pages' : '') + '</small><small>Proposé par ' + e(p.de) + (p.verifie ? '' : ' <b style="color:#e2483d">(expéditeur non vérifié)</b>') + ' le ' + new Date(p.t).toLocaleDateString("fr-CA", { day:"numeric", month:"long" }) + '</small></div>'
           + '<div class="ss-pact"><button class="abtn" data-prv="voir">Aperçu</button><button class="abtn rouge" data-prv="non">Refuser</button><button class="abtn prim" data-prv="pub">Publier</button></div><p class="sous md-msg" hidden></p></div>').join("") + '</div>'
         : '<div class="as-carte ss-c" style="--i:2"><div class="ss-vide"><span class="mg-ic">' + sv(PR) + '</span><b>Aucune proposition en attente</b><p>Quand un collègue te proposera un livre, un formatif ou un plan, il apparaîtra ici avec un aperçu.</p></div></div>')
       + (aj.length ? '<div class="as-carte ss-deja ss-c" style="--i:' + Math.min(L.length + 3, 13) + '"><h3>Déjà publiés</h3><div class="ss-dl">' + aj.map(a => '<span class="ss-d"><span class="mg-ic">' + sv(IC[a.k] || PR) + '</span><span><b>' + e(a.titre) + '</b><small>' + NOMS[a.k] + ' · ' + e(a.de) + '</small></span></span>').join("") + '</div></div>' : '') + '</div>';
@@ -347,6 +371,13 @@ window.MESDOCS = (function(){
       try {
         if (b.dataset.prv === "voir"){ dire("Téléchargement…"); const bl = await prendreFichier(p); dire(""); msg.hidden = true; await apercuAdmin(p, bl); return; }
         if (b.dataset.prv === "non"){ if (!b.classList.contains("sur")){ b.classList.add("sur"); b.textContent = "Sûr ?"; return; } dire("Retrait…"); await jeter(p); ej("propsFaites", [...FAITES(), p.pid].slice(-300)); c.remove(); return; }
+        /* 29 nov. (sécurité, faille 3) : un livre HTML est nettoyé à la publication (scripts, cadres, attributs on…, liens javascript:);
+           si quelque chose sera retiré, on le dit d'abord et on attend une 2e touche */
+        if (p.ext === "html" && !b.dataset.nettOk){ dire("Vérification du livre…"); const N = livreNettoye(await (await prendreFichier(p)).text());
+          if (N.total){ const R = N.retires, l = [[R.scripts, "script"], [R.cadres, "cadre ou objet intégré"], [R.attributs, "action automatique (attribut on…)"], [R.liens, "lien javascript: ou data:"], [R.autres, "autre balise à risque"]].filter(x => x[0]).map(x => x[0] + " " + x[1] + (x[0] > 1 ? "s" : ""));
+            b.dataset.nettOk = "1"; b.textContent = "Publier (nettoyé)";
+            dire("Avant la publication, Métier+ retirera de ce livre : " + l.join(", ") + ". Le texte, les images et les animations CSS restent. Touche « Publier (nettoyé) » pour confirmer.", true); return; }
+          dire(""); msg.hidden = true; }
         c.querySelectorAll("button").forEach(x => x.disabled = true); dire("Publication… (ça peut prendre une minute pour un gros livre)");
         await publier(p); ej("propsFaites", [...FAITES(), p.pid].slice(-300)); dire("Publié pour tous les enseignants. En ligne dans 1 à 2 minutes.");
       } catch(er){ c.querySelectorAll("button").forEach(x => x.disabled = false); dire("Erreur : " + er.message, true); } }); }
@@ -356,7 +387,7 @@ window.MESDOCS = (function(){
     if (window.ADMIN_PLUS && ADMIN_PLUS.ici && q("#accesBox .ad-scene")){
       let b = bl; if (p.ext === "html") b = new Blob([livreSansScripts(await bl.text())], { type:"text/html" });
       else if (p.k !== "plan" && p.ext !== "pdf"){ try { b = new Blob([await versLivre(bl, p.ext, p.titre)], { type:"text/html" }); } catch(er){} }
-      ADMIN_PLUS.ici(null, URL.createObjectURL(b), "Aperçu : " + p.titre, null, "Propositions"); return; }
+      ADMIN_PLUS.ici(null, URL.createObjectURL(b), "Aperçu : " + p.titre, null, "Propositions", b.type !== "application/pdf"); return; }   /* 29 nov. : cadre isolé (sandbox) sauf PDF (le lecteur PDF de Chrome refuse un cadre isolé) */
     const ov = q("#accesOv"); if (ov) ov.hidden = true;
     if (p.k === "plan"){ q("#planBtn").click(); setTimeout(() => window.__plans.charger({ id:"prop_" + p.pid, name:"Aperçu : " + p.titre, type:p.ext === "pdf" ? "pdf" : "img", blob:bl, used:Date.now() }), 300); return; }
     const l = { titre:"Aperçu : " + p.titre, fichier:"prop-" + p.pid, categorie:p.prog };
@@ -373,7 +404,7 @@ window.MESDOCS = (function(){
     if (p.k === "act"){ files["activites/" + f + ".pdf"] = u; if (jpg) files["activites/" + f + ".jpg"] = jpg; }
     else if (p.k === "plan"){ const fx = p.ext === "pdf" ? "pdf" : (/png/.test(p.type) ? "png" : /webp/.test(p.type) ? "webp" : "jpg"); ent.fx = fx; files["plans/ens-" + f + "." + fx] = u; if (jpg) files["plans/ens-" + f + ".jpg"] = jpg; }
     else {   /* livre : chiffré comme les autres, clé pour les admins et les enseignants de son programme */
-      const h = await versLivre(bl, p.ext, p.titre, true), gz = new Uint8Array(await new Response(new Blob([h]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+      const h0 = await versLivre(bl, p.ext, p.titre, true), h = p.ext === "html" ? livreNettoye(h0).html : h0, gz = new Uint8Array(await new Response(new Blob([h]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
       const brut = crypto.getRandomValues(new Uint8Array(32)), k = await crypto.subtle.importKey("raw", brut, "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
       const c = new Uint8Array(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, k, gz)), out = new Uint8Array(12 + c.length); out.set(iv); out.set(c, 12);
       files["livres/" + f + ".chiffre"] = out;

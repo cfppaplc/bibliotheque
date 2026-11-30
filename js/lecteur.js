@@ -792,20 +792,35 @@ $("#penX").onclick = () => { const w = RD.wb; RD.pen = false; RD.eraser = false;
 /* 28 nov. (sécurité) : livre HTML qui ne vient PAS de la bibliothèque officielle (document perso, livre proposé en aperçu) :
    on retire ce qui pourrait exécuter du code avec les droits du site (script, iframe, attributs on…, liens javascript:).
    Jamais utilisé pour les livres officiels de livres/ (ils gardent leur chargement habituel). */
-function livreSansScripts(html){
+function livreSansScripts(html){ return livreNettoye(html).html; }
+/* 29 nov. (sécurité, faille 3) : même nettoyage, avec le compte de ce qui a été retiré (avertir l'administrateur avant « Publier »).
+   Liste blanche : les livres suivent NORMES_LIVRES.md (animations en CSS, pilotées par le lecteur) : aucun script exécutable n'est
+   attendu; seuls les blocs de données (script type application/json) restent. noscript retiré (piège de double lecture du HTML). */
+function livreNettoye(html){
+  const R = { scripts:0, cadres:0, attributs:0, liens:0, autres:0 };
   try {
-    const d = new DOMParser().parseFromString(String(html || ""), "text/html");
-    d.querySelectorAll("script,iframe,frame,frameset,object,embed,applet,base,portal,meta[http-equiv]").forEach(x => x.remove());
-    const dangereux = v => /^(javascript|vbscript|data:\s*text\/html|data:\s*image\/svg)/i.test(String(v).replace(/[\u0000- ]/g, ""));
-    d.querySelectorAll("*").forEach(x => [...x.attributes].forEach(a => { const n = a.name.toLowerCase();
-      if (n.startsWith("on") || n === "srcdoc" || n === "formaction" || ((n === "href" || n === "src" || n === "action" || n === "xlink:href" || n === "data" || n === "to" || n === "values" || n === "from") && dangereux(a.value))) x.removeAttribute(a.name); }));
-    return "<!doctype html>\n" + d.documentElement.outerHTML;
-  } catch(e){ return "<!doctype html><html><body><p>Ce document n'a pas pu être affiché.</p></body></html>"; }
+    let src = String(html || "");
+    for (let passe = 0; passe < 3; passe++){   /* relu jusqu'à ce que plus rien ne change (HTML qui se reforme autrement à la relecture) */
+      const d = new DOMParser().parseFromString(src, "text/html"); let n = 0;
+      d.querySelectorAll("script").forEach(x => { if (/^application\/(ld\+)?json$/i.test((x.getAttribute("type") || "").trim()) && !x.hasAttribute("src")) return; x.remove(); R.scripts++; n++; });
+      d.querySelectorAll("iframe,frame,frameset,object,embed,applet,portal").forEach(x => { x.remove(); R.cadres++; n++; });
+      d.querySelectorAll("base,meta[http-equiv],noscript,noembed,noframes,template,link[rel~=import i],link[rel~=preload i][as=script i],link[rel~=modulepreload i]").forEach(x => { x.remove(); R.autres++; n++; });
+      const dangereux = v => /^(javascript|vbscript|data:\s*text\/html|data:\s*image\/svg|data:\s*application)/i.test(String(v).replace(/[\u0000- ]/g, ""));
+      d.querySelectorAll("*").forEach(x => [...x.attributes].forEach(a => { const k = a.name.toLowerCase();
+        if (k.startsWith("on") || k === "srcdoc" || k === "formaction") { x.removeAttribute(a.name); R.attributs++; n++; }
+        else if ((k === "href" || k === "src" || k === "action" || k === "xlink:href" || k === "data" || k === "to" || k === "values" || k === "from" || k === "poster" || k === "srcset") && dangereux(a.value)) { x.removeAttribute(a.name); R.liens++; n++; } }));
+      src = "<!doctype html>\n" + d.documentElement.outerHTML;
+      if (!n) break; }
+    return { html:src, retires:R, total:R.scripts + R.cadres + R.attributs + R.liens + R.autres };
+  } catch(e){ return { html:"<!doctype html><html><body><p>Ce document n'a pas pu être affiché.</p></body></html>", retires:R, total:1 }; }
 }
 
 /* ---- Ouvrir et fermer le lecteur ---- */
 function ouvrirLivre(l, brut){
   try {
+    /* 29 nov. (sécurité, faille 3) : un livre proposé par un collègue et publié (« ens-… ») s'ouvre lui aussi sans script :
+       le lecteur doit garder l'accès au livre (même origine) pour le piloter, donc on ne le met pas dans un cadre isolé. */
+    if (l && /^ens-/.test(l.fichier || "")) brut = livreSansScripts(brut);
     const html = avecFormatMp(injectHead(brut, HOSTCSS   /* 16 nov. : plus de LEGERCSS dans les livres en mode léger (livres noirs au TNI SMART, comme le 13 nov.); même chose que l'interface sobre */));
     killExtras(); RD.html = html; marquerVu(l); $("#readerFrame2").hidden = true; $("#readerFrame2").srcdoc = ""; $("#rinner").classList.remove("dbl"); $("#tbDbl").classList.remove("on"); $("#spine").hidden = true; $("#readerFrame").style.left = $("#readerFrame").style.width = $("#readerFrame").style.clipPath = "";
     RD.t0 = Date.now(); RD.retry = 0; RD.first = undefined; RD.armed = false; RD.offered = false; $("#resume").hidden = true; clearTimeout(RD.resT);

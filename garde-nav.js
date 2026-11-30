@@ -9,13 +9,16 @@ window.MP_NAV = [
   ["labo", "Labo", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>'],
   ["accueil", "Accueil de classe", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
   ["tableau", "Tableau blanc", '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>']];
-window.mpNavHTML = ici => '<nav class="mp-nav" aria-label="Outils">' + MP_NAV.map(([k, t, d]) => `<a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-nav="${k}"${k === ici ? ' class="ici" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${t}</a>`).join("") + "</nav>";
+/* 29 nov. (Jeremy : « on peut la retirer du menu principal, Gestion d'atelier est une fonction admin ») : plus dans la barre, le rail ni le pied de page.
+   On y va par Administration → Classe et atelier, ou par le menu du compte (chefs de groupe, groupes partagés). L'adresse outils-atelier.html reste valide. */
+window.MP_NAV_MENU = () => MP_NAV.filter(([k]) => k !== "outils");
+window.mpNavHTML = ici => '<nav class="mp-nav" aria-label="Outils">' + MP_NAV_MENU().map(([k, t, d]) => `<a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-nav="${k}"${k === ici ? ' class="ici" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${t}</a>`).join("") + "</nav>";
 
 
 /* Pied de page commun (8 nov., piste A choisie par Jeremy) : logo + phrase, colonnes Outils et Aide, bande ©, « Né au Pavillon de l'Avenir ».
    Dans la bibliothèque, les liens ouvrent l'outil sans recharger (index.html les intercepte); ailleurs : index.html?ouvrir=… */
 window.mpPiedHTML = () => {
-  const outils = MP_NAV.map(([k, t]) => `<li><a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-pied="${k}">${t}</a></li>`).join("");
+  const outils = MP_NAV_MENU().map(([k, t]) => `<li><a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-pied="${k}">${t}</a></li>`).join("");
   return '<div class="mp-pied-haut"><div class="mp-pied-marque"><img class="lg-b" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="lg-c" src="img/metier-plus.svg" alt="Métier+">'
     + '<p>La plateforme pédagogique des enseignants en formation professionnelle. Livres animés, plans, formatifs, quiz et simulations.</p></div>'
     + '<div><h4>Outils</h4><ul>' + outils + '</ul></div>'
@@ -146,7 +149,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
 (() => {
   const H = document.documentElement, ici = /outils-atelier|passeport|coffres/.test(location.pathname);
   if (!document.getElementById("gaCss")) { const st = document.createElement("style"); st.id = "gaCss";
-    st.textContent = 'html.sansGA [data-nav="outils"],html.sansGA [data-pied="outils"]{display:none!important}'; document.head.appendChild(st); }
+    st.textContent = '[data-nav="outils"]:not([data-plus]),[data-pied="outils"]{display:none!important}'; document.head.appendChild(st); }   /* 29 nov. : retirée du menu principal pour tous (html.sansGA = pas de permission : sert au menu du compte) */
   const vis = v => { H.classList.toggle("sansGA", !v && !ici); if (window.mpNavPlier) try { window.mpNavPlier(); } catch(e) {} };
   /* 15 nov. (« mon compte admin ne voit plus Gestion d'atelier ») : le compte est lu dans la session de la bibliothèque
      (IndexedDB « acces »), pas seulement dans dernierId (absent si la connexion date d'avant le 8 nov.) */
@@ -228,7 +231,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   const LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MCA4MCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIj48dGl0bGU+TcOpdGllcis8L3RpdGxlPjxyZWN0IHdpZHRoPSI4MCIgaGVpZ2h0PSI4MCIgcng9IjIwIiBmaWxsPSIjMUUyQTQ0Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOS43IDIyKSI+PHBhdGggZD0iTTEuNzE4NzUgMzUuMkgxMC40ODQzNzVWMjIuODI1MDAwMDAwMDAwMDAzQzEwLjQ4NDM3NSAyMC43NjI1MDAwMDAwMDAwMDMgMTAuMzEyNSAxNi42NTg5ODQzNzUwMDAwMDMgMTAuMjA1MDc4MTI1IDEyLjcwNTg1OTM3NTAwMDAwM0MxMS4yMzYzMjgxMjUgMTYuNjE2MDE1NjI1MDAwMDAzIDEyLjMxMDU0Njg3NSAyMC42NTUwNzgxMjUwMDAwMDMgMTIuOTc2NTYyNSAyMi44MjUwMDAwMDAwMDAwMDNMMTYuNzU3ODEyNSAzNS4ySDIzLjk3NjU2MjVMMjcuNjkzMzU5Mzc1IDIyLjgyNTAwMDAwMDAwMDAwM0MyOC4zNTkzNzUgMjAuNTY5MTQwNjI1MDAwMDAzIDI5LjQ3NjU2MjUgMTYuMzM2NzE4NzUwMDAwMDAzIDMwLjQ4NjMyODEyNSAxMi4zMTkxNDA2MjUwMDAwMDNDMzAuNDAwMzkwNjI1IDE2LjM3OTY4NzUwMDAwMDAwMyAzMC4yMDcwMzEyNSAyMC42NzY1NjI1MDAwMDAwMDMgMzAuMjA3MDMxMjUgMjIuODI1MDAwMDAwMDAwMDAzVjM1LjJIMzguOTcyNjU2MjVWMy4xODgyODEyNTAwMDAwMDNIMjUuNTg3ODkwNjI1TDIyLjc1MTk1MzEyNSAxMy4yMDAwMDAwMDAwMDAwMDNDMjIuMTI4OTA2MjUgMTUuMzY5OTIxODc1MDAwMDAzIDIxLjE4MzU5Mzc1IDE5LjA4NjcxODc1MDAwMDAwMyAyMC4zNjcxODc1IDIyLjM3MzgyODEyNTAwMDAwM0MxOS41NTA3ODEyNSAxOS4wODY3MTg3NTAwMDAwMDMgMTguNTgzOTg0Mzc1IDE1LjM2OTkyMTg3NTAwMDAwMyAxNy45NjA5Mzc1IDEzLjIwMDAwMDAwMDAwMDAwM0wxNS4wODIwMzEyNSAzLjE4ODI4MTI1MDAwMDAwM0gxLjcxODc1WiIgZmlsbD0iI2ZmZiIvPjwvZz48cmVjdCB4PSI0OSIgeT0iMTMiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjYiIGZpbGw9IiNFQjZBMjIiLz48cGF0aCBkPSJNNTkgMTcuNXYxMU01My41IDIzaDExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=";
   const HREF = { biblio:"./", plans:"./?ouvrir=plans", activites:"./?ouvrir=activites", outils:"outils-atelier.html", labo:"labo.html", accueil:"./?ouvrir=accueil", tableau:"./?ouvrir=tableau" };
   const NOM = { biblio:"Bibliothèque", plans:"Plans", activites:"Formatifs", outils:"Gestion d'atelier", labo:"Labo", accueil:"Accueil de classe", tableau:"Tableau blanc" };
-  const CELL_PLUS = ["outils", "accueil", "tableau"];
+  const CELL_PLUS = ["accueil", "tableau"];   /* 29 nov. : Gestion d'atelier retirée du menu principal */
   const cell = () => innerWidth <= 700;
   const $ = s => document.querySelector(s), clic = id => { const x = document.getElementById(id); if (x){ x.click(); return true; } return false; };
   let ici = BIB && HREF[Q.get("ouvrir")] ? Q.get("ouvrir") : PAGE, verrou = 0, rail = null;
@@ -249,8 +252,8 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     rail = document.createElement("aside"); rail.id = "mpRail"; rail.setAttribute("aria-label", "Navigation");
     rail.innerHTML = `<a class="mc-logo logo-pav" href="./" data-mc="logo" aria-label="Métier+ : bibliothèque"><img src="${LOGO}" alt="" decoding="sync"${/^#[0-9a-f]{6}$/i.test(lire("logoCouleur") || "") ? ' data-m0="img/metier-plus-icone.svg"' : ""}></a>`
       + `<nav class="mc-nav" aria-label="Outils"><i class="mc-pill cache" aria-hidden="true"></i>`
-      + Object.keys(NOM).map(k => `<a href="${HREF[k]}" data-mc="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${CELL_PLUS.includes(k) ? ' class="mc-cacheCell"' : ""} aria-label="${NOM[k]}">${svg(k)}<span class="mc-lib">${NOM[k]}</span><span class="mc-bulle" aria-hidden="true">${NOM[k]}</span></a>`).join("")
-      + `<button type="button" class="mc-seulCell" data-mc="plus" aria-haspopup="menu" aria-expanded="false">${svg("plus")}<span>Plus</span></button></nav>`
+      + Object.keys(NOM).filter(k => k !== "outils").map(k => `<a href="${HREF[k]}" data-mc="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${CELL_PLUS.includes(k) ? ' class="mc-cacheCell"' : ""} aria-label="${NOM[k]}">${svg(k)}<span class="mc-lib">${NOM[k]}</span><span class="mc-bulle" aria-hidden="true">${NOM[k]}</span></a>`).join("")
+      + `</nav>`   /* 29 nov. : plus d'onglet « Plus » au cellulaire : tout est dans le menu de l'avatar (menu unique) */
       + `<div class="mc-bas"><a class="mc-rond" href="./?ouvrir=aide" data-mc="aide" title="Aide" aria-label="Aide">${svg("aide")}</a></div>`;
     document.body.prepend(rail);
     const fond = document.createElement("div"); fond.id = "mcFondRail"; document.body.prepend(fond);
@@ -279,7 +282,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function placer(saut){
     if (!rail || !H.classList.contains("mc")) return;
     const pill = rail.querySelector(".mc-pill"); let b = rail.querySelector(`.mc-nav>[data-mc="${ici}"]`);
-    if (b && !b.offsetParent) b = cell() && CELL_PLUS.includes(ici) ? rail.querySelector('[data-mc="plus"]') : null;
+    if (b && !b.offsetParent) b = null;
     const marquer = () => rail.querySelectorAll(".mc-nav>[data-mc]").forEach(x => { x.classList.toggle("sur", x === b); if (x === b) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
     if (!b || !b.offsetParent){ PIL.anim = null; marquer(); pill.classList.add("cache"); return; }
     if (cell()){ PIL.anim = null; PIL.cur = null; marquer();
@@ -336,7 +339,6 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function surClic(e){
     const a = e.target.closest("[data-mc]"); if (!a) return; const k = a.dataset.mc;
     if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (k === "plus"){ e.preventDefault(); plus(); return; }
     if (k === "aide"){ if (BIB && clic("lienAide")) e.preventDefault(); return; }
     aller(k === "logo" ? "biblio" : k, e, a.getAttribute("href"));
   }
@@ -363,51 +365,155 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function initiales(){ const id = lire("dernierId") || ""; const p = id.split(/[.\-_ @]/).filter(Boolean); return p.length > 1 ? (p[0][0] + p[1][0]).toUpperCase() : (id.slice(0, 2) || "").toUpperCase(); }
   function barre(){
     const ar = (parent, nom) => `<img class="mc-logoCell" src="img/metier-plus-icone.svg" alt=""><span class="mc-ariane"><a href="./">Métier+</a><i>›</i>${parent ? `<a href="${HREF[parent]}">${NOM[parent]}</a><i>›</i>` : ""}<b>${nom}</b></span>`;
-    const neuf = BIB ? `<button type="button" class="mc-bb mc-neuf" aria-label="Quoi de neuf"><span class="pt" hidden></span>${svg("neuf")}<span class="mc-lbl">Quoi de neuf</span></button>` : `<a class="mc-bb mc-neuf" href="./?ouvrir=neuf" aria-label="Quoi de neuf"><span class="pt" hidden></span><span class="mc-lbl">Quoi de neuf</span></a>`;   /* 29 nov. : même contenu partout (même largeur) */
+    /* 29 nov. (Jeremy : retirer les doublons de la barre du haut) : Quoi de neuf, thème et plein écran sont dans le menu de l'avatar seulement.
+       Il ne reste que le fil d'Ariane, la recherche (bibliothèque) et l'avatar. Le point « nouveau » de Quoi de neuf passe sur l'avatar (html.mc-neufPt). */
     const t = $("#topbar");
     if (BIB && t && !t.querySelector(".mc-ariane")){
       t.insertAdjacentHTML("afterbegin", ar("", "Bibliothèque"));
-      const hb = t.querySelector(".hbtns"); (hb || t.lastElementChild).insertAdjacentHTML("beforebegin", `<span class="mc-outils">${neuf}</span>`);
-      t.querySelector(".mc-neuf").onclick = () => clic("quoiNeuf");
       /* 29 nov. : initiales du compte dès la 1re image (avant : bouton vide jusqu'à la vérification de la session, puis « JR » apparaissait) */
       const cb = document.getElementById("compteBtn"); if (cb && !cb.textContent.trim() && lire("etaitConnecte") && initiales()) cb.innerHTML = '<span class="ini">' + initiales() + "</span>";
-      const qp = document.getElementById("qnPoint"), pt = t.querySelector(".mc-neuf .pt");
-      if (qp){ const s = () => { pt.hidden = qp.hidden; }; s(); new MutationObserver(s).observe(qp, { attributes:true, attributeFilter:["hidden"] }); }
+      const qp = document.getElementById("qnPoint");
+      if (qp){ const s = () => H.classList.toggle("mc-neufPt", !qp.hidden); s(); new MutationObserver(s).observe(qp, { attributes:true, attributeFilter:["hidden"] }); }
       return; }
     const tete = $(".mp-tete"); if (!tete || tete.querySelector(".mc-ariane")) return;
     document.body.classList.add("mc-pageTete");
     const nomP = (tete.querySelector(".mp-nom") || {}).textContent || NOM[PAGE];
     tete.insertAdjacentHTML("afterbegin", PROPRE ? ar("", NOM[PROPRE]) : ar("outils", nomP));
     const ini = initiales();
-    tete.insertAdjacentHTML("beforeend", `<span class="mc-outils">${neuf}<button type="button" class="mc-bb ico mc-theme"></button>`
-      + `<a class="mc-av" href="./?ouvrir=compte" title="Mon compte" aria-label="Mon compte">${ini || svg("compte")}</a></span>`);
-    tete.querySelector(".mc-theme").onclick = basculerTheme; majTheme();
+    tete.insertAdjacentHTML("beforeend", `<span class="mc-outils"><a class="mc-av" href="./?ouvrir=compte" title="Menu du compte" aria-label="Menu du compte" aria-haspopup="menu" aria-expanded="false">${ini || svg("compte")}</a></span>`);
+    neufPoint();
+  }
+  /* autres pages : du neuf pas encore vu ? (même règle que js/quoi-de-neuf.js : dernière date de nouveautes.json > localStorage.nouvVu) */
+  function neufPoint(){
+    let vu = ""; try { vu = JSON.parse(lire("nouvVu") || "null") || ""; } catch(e){}
+    fetch("nouveautes.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : []).then(d => {
+      const der = (Array.isArray(d) ? d : []).filter(n => n && !n.cache && n.date).map(n => n.date).sort().pop() || "";
+      H.classList.toggle("mc-neufPt", !!der && der > vu); }).catch(() => {});
   }
 
-  /* ----- menu « Plus » du cellulaire ----- */
-  let menu = null, voile = null;
-  function fermerPlus(){ if (menu){ const m = menu, v = voile; m.classList.add("sort"); v.classList.add("sort"); setTimeout(() => { m.remove(); v.remove(); }, 200); menu = voile = null;   /* 29 nov. : sortie animée */ const b = rail && rail.querySelector('[data-mc="plus"]'); if (b) b.setAttribute("aria-expanded", "false"); } }
-  function plus(){
-    if (menu) return fermerPlus();
-    const L = [];
-    CELL_PLUS.forEach(k => L.push([k, NOM[k], k]));
-    L.push(["-"]); L.push(["neuf", "Quoi de neuf", "neuf"]);
-    if (BIB){ const f = $('#topbar nav a[data-view="fav"]'); if (f && !f.hidden) L.push(["liste", "Ma liste", "liste"]); L.push(["aide", "Aide", "aide"]); if (document.getElementById("grosBtn")) L.push(["gros", "Texte plus gros", "gros"]); }
-    L.push(["theme", theme() ? "Thème foncé" : "Thème clair", theme() ? "lune" : "soleil"]);
-    if (BIB) L.push(["compte", "Mon compte", "compte"]);
-    voile = document.createElement("div"); voile.id = "mcVoile"; voile.onclick = fermerPlus;
-    menu = document.createElement("div"); menu.id = "mcPlus"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Plus");
-    menu.innerHTML = L.map(([k, t, ic]) => k === "-" ? "<hr>" : `<a role="menuitem" href="${HREF[k] || (k === "neuf" || k === "aide" ? "./?ouvrir=" + k : "#")}" data-plus="${k}"${k === "outils" ? ' data-nav="outils"' : ""}${k === ici ? ' class="sur"' : ""}>${svg(ic)}${t}</a>`).join("");
-    menu.addEventListener("click", e => { const a = e.target.closest("[data-plus]"); if (!a) return; const k = a.dataset.plus; fermerPlus();
-      if (NOM[k]) return aller(k, e, a.getAttribute("href"));
-      if (k === "theme"){ e.preventDefault(); basculerTheme(); return; }
-      if (BIB){ const id = { neuf:"quoiNeuf", aide:"lienAide", gros:"grosBtn", compte:"compteBtn" }[k];
-        if (k === "liste"){ e.preventDefault(); const f = $('#topbar nav a[data-view="fav"]'); if (f) f.click(); scrollTo({ top:0 }); return; }
-        if (id && clic(id)) e.preventDefault(); } });
-    document.body.append(voile, menu);
-    rail.querySelector('[data-mc="plus"]').setAttribute("aria-expanded", "true");
+  /* ----- menu unique du compte (29 nov., Jeremy : « il y a comme un double menu : celui du profil et les 3 petits points, tant sur mobile que sur le site. Rassemble ça. »)
+     UNE seule porte d'entrée : l'avatar (rond avec initiales) de la barre du haut, sur toutes les pages de la coquille. L'onglet « Plus » de la barre du bas est retiré.
+     Bibliothèque : js/acces.js remplit #accesMenu (entrées du compte selon le rôle, son propre clic) puis appelle mpMenu.ouvrir(m) : ici on regroupe en sections
+     (compte, outils, affichage, aide, déconnexion) et on ajoute ce qui venait du menu Plus. Autres pages : même menu, entrées du compte reprises de la dernière
+     ouverture à la bibliothèque (localStorage.mpMenuCompte) et ouvertes là-bas (./?ouvrir=compte:<entrée>). Ordinateur / TNI : menu déroulant sous l'avatar;
+     cellulaire (≤ 700 px) : feuille du bas (glisser vers le bas, voile, Échap ou retour = fermer). Styles : css/coquille.css, section « Menu unique ». ----- */
+  Object.assign(I, { prefs:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    changer:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>', sortir:'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"/>',
+    gerer:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', ajout:'<path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+    horaire:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M13 14h3M8 17h3"/>',
+    plein:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', leger:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+    confid:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', connexion:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 16l4-4-4-4M18 12H8"/>',
+    demande:'<path d="M12 5v14M5 12h14"/>' });
+  I.atelier = I.outils; I.horaireEl = I.horaire;
+  const SEC = { gerer:"outils", atelier:"outils", ajout:"outils", horaire:"outils", horaireEl:"outils", neuf:"aide", aide:"aide", signal:"aide", sortir:"sortir" };   /* autre entrée de acces.js (Mon accès, Ma carte…) = section compte */
+  const ORDRE = ["gerer", "atelier", "horaire", "horaireEl", "ajout"];
+  let mOuvert = null, mVoile = null, mPousse = false, mSilence = false;
+  const enFeuille = () => cell();
+  const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  const enFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const ecrire = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e){} };
+  const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+  const ligne = (k, t, ic, x) => `<button type="button" role="menuitem" data-m="${k}" class="mc-ico">${svg(ic || k)}<span>${t}</span>${x || ""}</button>`;
+  const tuile = (k, t, ic, on, x) => `<button type="button" role="menuitem" data-m="${k}" class="mc-tuile${on ? " on" : ""}"${on !== undefined ? ` aria-pressed="${!!on}"` : ""}>${x || ""}${svg(ic || k)}<span>${t}</span></button>`;
+  function lireCache(){ try { const c = JSON.parse(lire("mpMenuCompte") || "null"); return c && c.id && c.id === lire("dernierId") ? c : null; } catch(e){ return null; } }
+  function remplir(m){
+    const S = BIB && window.ACCES ? ACCES.session : null, cache = BIB ? null : lireCache(), connu = !!(S || cache || (!BIB && lire("etaitConnecte")));
+    const qui = S || cache || { nom: lire("etaitConnecte") && lire("etaitConnecte") !== "1" ? lire("etaitConnecte") : (lire("dernierId") || ""), id: lire("dernierId") || "" };
+    const R = { compte:[], outils:[], aide:[], sortir:[] };
+    /* entrées du compte (acces.js) : déplacées telles quelles (leur clic reste celui de acces.js) */
+    if (S) [...m.querySelectorAll(":scope>button[data-a]")].forEach(b => { const k = b.dataset.a; if (k === "neuf" || k === "aide" || k === "signal") return b.remove();
+      if (I[k]) { b.classList.add("mc-ico"); if (!b.querySelector("svg")) b.innerHTML = svg(k) + "<span>" + b.innerHTML + "</span>"; } b.setAttribute("role", "menuitem"); (R[SEC[k] || "compte"]).push(b); });
+    else if (cache) cache.a.forEach(([k, t]) => { if (k === "neuf" || k === "aide" || k === "signal") return; R[SEC[k] || "compte"].push(ligne("a:" + k, esc(t), I[k] ? k : "compte")); });
+    else if (connu) { R.compte.push(ligne("a:", "Mon compte", "compte")); R.sortir.push(ligne("a:sortir", "Se déconnecter", "sortir")); }
+    else { R.compte.push(ligne("connexion", "Se connecter", "connexion")); if (BIB && window.ACCES && ACCES.dlgDemande) R.compte.push(ligne("demande", "Demander un accès", "demande")); }
+    R.outils.sort((a, b) => ORDRE.indexOf(a.dataset ? a.dataset.a : String(a).match(/data-m="a:(\w+)/)[1]) - ORDRE.indexOf(b.dataset ? b.dataset.a : String(b).match(/data-m="a:(\w+)/)[1]));
+    /* ce qui était dans « Plus » au cellulaire : outils du rail cachés à cette taille (enseignant), Ma liste */
+    if (cell() && prof() && connu) CELL_PLUS.forEach(k => R.outils.push(ligne("nav:" + k, NOM[k], k)));
+    if (BIB && cell()){ const f = $('#topbar nav a[data-view="fav"]'); if (f && !f.hidden && connu) R.outils.push(ligne("liste", "Ma liste", "liste")); }
+    const T = [tuile("theme", theme() ? "Thème foncé" : "Thème clair", theme() ? "lune" : "soleil")];
+    if (fsOk()) T.push(tuile("plein", enFs() ? "Quitter le plein écran" : "Plein écran", "plein"));
+    T.push(tuile("leger", "Version allégée", "leger", leger()));
+    if (BIB && document.getElementById("grosBtn")) T.push(tuile("gros", "Texte plus gros", "gros", document.body.classList.contains("gros")));
+    const pt = H.classList.contains("mc-neufPt");
+    const A = [tuile("neuf", "Quoi de neuf", "neuf", undefined, pt ? '<i class="mc-pt" aria-hidden="true"></i>' : ""), tuile("aide", "Aide", "aide"), tuile("confid", "Confidentialité", "confid")];
+    const ini = (qui.nom || qui.id || "").split(/[\s.\-_@]+/).filter(Boolean).map(x => x[0]).join("").slice(0, 2).toUpperCase();
+    const role = qui.admin ? "Administrateur" : qui.eleve ? "Groupe d'élèves" : connu ? "Enseignant" : "";
+    m.innerHTML = `<div class="mc-poignee" aria-hidden="true"></div><div class="qui mc-qui"><span class="mc-qui-av">${connu ? esc(ini) : svg("compte")}</span><span class="mc-qui-tx"><b>${connu ? esc(qui.nom || qui.id) : "Bienvenue"}</b><small>${connu ? esc(role + (qui.id && qui.id !== qui.nom ? " · " + qui.id : "")) : "Livres protégés : connecte-toi"}</small></span></div>`;
+    const sec = (k, L, cls) => { if (!L.length) return; const d = document.createElement("div"); d.className = "mc-sec" + (cls ? " " + cls : ""); d.dataset.s = k; L.forEach(x => typeof x === "string" ? d.insertAdjacentHTML("beforeend", x) : d.append(x)); m.append(d); };
+    sec("compte", R.compte); sec("outils", R.outils); sec("affichage", T, "mc-tuiles"); sec("aide", A, "mc-tuiles"); sec("sortir", R.sortir);
+    m.setAttribute("role", "menu"); m.setAttribute("aria-label", "Menu du compte"); m.classList.add("mc-menu", "acces-menu");
+    if (S && S.id) ecrire("mpMenuCompte", JSON.stringify({ id: S.id, nom: S.nom, admin: !!S.admin, eleve: !!S.eleve, a: R.compte.concat(R.outils, R.sortir).filter(b => b.dataset && b.dataset.a).map(b => [b.dataset.a, b.textContent.trim()]) }));
   }
-  addEventListener("keydown", e => { if (e.key === "Escape") fermerPlus(); });
+  function poser(m){
+    const f = enFeuille(); m.classList.toggle("mc-feuille", f); m.style.cssText = "";
+    if (!f){ const av = [...document.querySelectorAll("#compteBtn, .mc-av")].find(x => x.offsetParent), r = av ? av.getBoundingClientRect() : { bottom: 64, right: innerWidth - 16 };
+      m.style.top = Math.round(r.bottom + 10) + "px"; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + "px";
+      m.style.maxHeight = Math.max(240, innerHeight - r.bottom - 20) + "px"; }
+  }
+  function ouvrirMenu(m){
+    if (!m){ m = document.getElementById("accesMenu"); if (!m){ m = document.createElement("div"); m.id = "accesMenu"; m.hidden = true; document.body.append(m); } }
+    if (mSilence){ remplir(m); m.hidden = true; return; }
+    if (mOuvert && !m.hidden && m.dataset.mcPret) return fermerMenu();
+    remplir(m); m.dataset.mcPret = "1"; poser(m);
+    if (!mVoile){ mVoile = document.createElement("div"); mVoile.id = "mcMenuVoile"; mVoile.hidden = true; mVoile.addEventListener("click", () => fermerMenu()); document.body.append(mVoile); }
+    mVoile.classList.toggle("mc-feuille", enFeuille()); mVoile.hidden = false;
+    m.hidden = false; mOuvert = m;
+    document.querySelectorAll("#compteBtn, .mc-av").forEach(x => x.setAttribute("aria-expanded", "true"));
+    if (enFeuille() && !mPousse){ try { history.pushState(Object.assign({}, history.state, { mpMenu: 1 }), ""); mPousse = true; } catch(e){} }
+    if (!m.dataset.mcEcoute){ m.dataset.mcEcoute = "1"; m.addEventListener("click", clicMenu); glisser(m);
+      new MutationObserver(() => { if (m.hidden && mOuvert === m) apresFermeture(); }).observe(m, { attributes: true, attributeFilter: ["hidden"] }); }
+    requestAnimationFrame(() => { const b = m.querySelector("button"); if (b && !enFeuille()) try { b.focus({ preventScroll: true }); } catch(e){} });
+  }
+  function apresFermeture(){
+    mOuvert = null; if (mVoile) mVoile.hidden = true;
+    document.querySelectorAll("#compteBtn, .mc-av").forEach(x => x.setAttribute("aria-expanded", "false"));
+    /* retour arrière pour retirer l'entrée « menu ouvert », SAUF si l'entrée choisie change de page (ex. Gestion d'atelier) : le retour annulait le départ */
+    if (mPousse){ mPousse = false; setTimeout(() => { if (mPart) return; try { if (history.state && history.state.mpMenu) history.back(); } catch(e){} }, 60); }
+  }
+  let mPart = false; addEventListener("beforeunload", () => { mPart = true; }); addEventListener("pageshow", () => { mPart = false; });
+  try { if (window.navigation) navigation.addEventListener("navigate", e => { if (e.navigationType !== "traverse" && !(e.destination && e.destination.sameDocument)) mPart = true; }); } catch(e){}
+  function fermerMenu(){ const m = mOuvert || document.getElementById("accesMenu"); if (m && !m.hidden) m.hidden = true; else if (mOuvert) apresFermeture(); }
+  addEventListener("popstate", () => { if (mPousse){ mPousse = false; if (mOuvert) mOuvert.hidden = true; } });
+  function clicMenu(e){
+    const b = e.target.closest("[data-m]"); if (!b) return; const k = b.dataset.m;
+    if (k === "theme"){ basculerTheme(); const n = theme(); b.innerHTML = svg(n ? "lune" : "soleil") + "<span>" + (n ? "Thème foncé" : "Thème clair") + "</span>"; return; }   /* affichage : le menu reste ouvert */
+    if (k === "leger"){ const on = !leger(); ecrire("mpLeger", on ? "1" : "0"); document.body.classList.toggle("leger", on); b.classList.toggle("on", leger()); b.setAttribute("aria-pressed", leger()); return; }
+    if (k === "gros"){ clic("grosBtn"); const on = document.body.classList.contains("gros"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); return; }
+    const go = () => {
+      if (k === "plein"){ const f = document.getElementById("fsBtn"); if (f) return f.click(); const D = document.documentElement;
+        if (enFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (D.requestFullscreen || D.webkitRequestFullscreen).call(D); return; }
+      if (k === "neuf" || k === "aide"){ if (BIB && clic(k === "neuf" ? "quoiNeuf" : "lienAide")) return; location.href = "./?ouvrir=" + k; return; }
+      if (k === "confid"){ location.href = "confidentialite.html"; return; }
+      if (k === "connexion"){ if (BIB && window.ACCES) ACCES.dlgConnexion(); else location.href = "./?ouvrir=compte"; return; }
+      if (k === "demande"){ if (window.ACCES) ACCES.dlgDemande(false); return; }
+      if (k === "liste"){ const f = $('#topbar nav a[data-view="fav"]'); if (f) f.click(); scrollTo({ top: 0 }); return; }
+      if (k.startsWith("nav:")){ const n = k.slice(4); if (BIB) return aller(n, null, HREF[n]); try { sessionStorage.setItem("mcDe", ici); } catch(er){} location.href = HREF[n]; return; }
+      if (k.startsWith("a:")) location.href = "./?ouvrir=compte" + (k.length > 2 ? ":" + k.slice(2) : ""); };
+    /* action qui change de page : l'entrée « menu ouvert » de l'historique est remplacée (pas de retour arrière qui se croiserait avec le départ) */
+    if (k === "confid" || k.startsWith("a:") || (!BIB && /^(neuf|aide|connexion|nav:)/.test(k))){ if (mPousse){ mPousse = false; try { const st = Object.assign({}, history.state); delete st.mpMenu; history.replaceState(st, ""); } catch(er){} } }
+    fermerMenu(); go();
+  }
+  /* feuille du bas : glisser vers le bas pour fermer */
+  function glisser(m){
+    let y0 = null, dy = 0;
+    m.addEventListener("touchstart", e => { if (!m.classList.contains("mc-feuille") || m.scrollTop > 0) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    m.addEventListener("touchmove", e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4){ m.style.transition = "none"; m.style.transform = `translateY(${dy}px)`; } }, { passive: true });
+    m.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; m.style.transition = ""; m.style.transform = ""; if (dy > 70) fermerMenu(); dy = 0; });
+  }
+  addEventListener("keydown", e => { if (e.key === "Escape" && mOuvert) fermerMenu(); });
+  /* autres pages : l'avatar ouvre le même menu (au lieu d'aller à la bibliothèque) */
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest(".mc-av"); if (!a || e.button || e.ctrlKey || e.metaKey) return; e.preventDefault(); ouvrirMenu(); });
+  document.addEventListener("pointerdown", e => { if (mOuvert && !enFeuille() && !mOuvert.contains(e.target) && !e.target.closest("#compteBtn, .mc-av")) fermerMenu(); });
+  window.mpMenu = { actif: () => H.classList.contains("mc"), ouvrir: ouvrirMenu, fermer: fermerMenu,
+    silencieux(f){ mSilence = true; try { f(); } finally { mSilence = false; } } };
+  /* bibliothèque : entrées du compte gardées pour les autres pages; ?ouvrir=compte:<entrée> (lien d'une autre page) = cette entrée du menu */
+  if (BIB) addEventListener("load", () => { if (!window.ACCES || !ACCES.pret) return; ACCES.pret.then(() => setTimeout(() => {
+    const s = ACCES.session, m = document.getElementById("accesMenu"); if (!s || !m || !m.hidden) return;
+    window.mpMenu.silencieux(() => ACCES.menu());
+    const q = Q.get("ouvrir") || ""; if (!/^compte:?/.test(q)) return; const k = q.slice(7);
+    try { history.replaceState(history.state, "", location.pathname); } catch(e){}
+    if (!k) return ouvrirMenu();
+    const b = m.querySelector(`[data-a="${k.replace(/[^\w-]/g, "")}"]`); if (b) b.click(); else ouvrirMenu(); }, 350)); }, { once: true });
 
   /* ----- mesure de fluidité (pages autres que la bibliothèque, qui a la sienne) : une fois par semaine, après le chargement ----- */
   function mesurer(){
@@ -434,7 +540,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     if (tete()) barre(); else if (document.readyState === "loading"){ const mo = new MutationObserver(() => { if (tete()){ mo.disconnect(); barre(); } }); mo.observe(document.body, { childList:true, subtree:true }); document.addEventListener("DOMContentLoaded", () => mo.disconnect()); }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fin); else fin();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!enVT) placer(); });   /* sans « saut » : ne coupe pas un glissement en cours */
-    let rt = 0; addEventListener("resize", () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { fermerPlus(); placer(true); }); });
+    let rt = 0; addEventListener("resize", () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(() => { if (mOuvert && mOuvert.classList.contains("mc-feuille") !== enFeuille()) fermerMenu(); else if (mOuvert) poser(mOuvert); placer(true); }); });
     let ga = H.classList.contains("sansGA");   /* Gestion d'atelier montrée ou cachée (html.sansGA) : la pastille se replace */
     new MutationObserver(() => { const v = H.classList.contains("sansGA"); if (v !== ga){ ga = v; placer(true); } }).observe(H, { attributes:true, attributeFilter:["class"] });
     addEventListener("pageshow", e => { if (e.persisted){ H.classList.remove("mc-part"); ici = BIB ? "biblio" : PAGE; placer(true); } });

@@ -171,7 +171,7 @@ html.mc :is(body.leger,html.leger body) .mcg-livre{transition:none}
 
 /* ===== 28 nov. (lot B) : élèves (comptes de groupe), visiteurs et mode classe — html.mc.mc-el (garde-nav.js) =====
    Même langage que la bibliothèque enseignant, SANS les outils d'enseignant : pas de rail, pas de barre du bas;
-   une seule barre du haut : logo Métier+ (étiquette ALPHA réglable) | Bibliothèque, recherche, Quoi de neuf, thème, compte. */
+   une seule barre du haut : logo Métier+ (étiquette ALPHA réglable) | Bibliothèque, recherche, compte (29 nov. : Quoi de neuf et thème dans le menu du compte). */
 /* sans la coquille (mpCoquille = "0") : les pièces de la nouvelle barre ne paraissent pas (avant : en-tête en double) */
 html:not(.mc) #topbar :is(.mc-ariane,.mc-logoCell,.mc-outils){display:none!important}
 #topbar .mc-neuf>svg{display:none}
@@ -183,10 +183,10 @@ html.mc.mc-el #topbar .logo-pav img{height:30px}
 html.mc.mc-el #topbar .logo-t{font:600 16px "DM Sans","Segoe UI",Roboto,system-ui,sans-serif;color:var(--mc-doux);border-left:1px solid var(--mc-bord);padding-left:14px;min-width:0;letter-spacing:0}
 /* visiteur et mode classe : pas de recherche; Quoi de neuf, thème et compte vont à droite */
 html.mc.mc-el body:is(.visiteur,.classe) #topbar .search{display:none!important}
-html.mc.mc-el body:is(.visiteur,.classe) #topbar .mc-outils{margin-left:auto}
-/* compte : visiteur = bouton « Se connecter » orange; élève = rond avec ses initiales (comme l'enseignant) */
-html.mc.mc-el body.visiteur #topbar .hbtns>#compteBtn{width:auto;padding:0 20px!important;display:inline-flex;gap:8px;align-items:center;border-radius:23px!important;font:700 15px "DM Sans","Segoe UI",system-ui,sans-serif;color:var(--mc-acc-txt)!important;background:var(--mc-acc)!important;box-shadow:none}
-html.mc.mc-el body.visiteur #topbar #compteBtn .lbl{display:inline!important}
+html.mc.mc-el body:is(.visiteur,.classe) #topbar .hbtns{margin-left:auto}   /* 29 nov. : Quoi de neuf et thème retirés de la barre (dans le menu) : le compte seul à droite */
+/* compte : élève = rond avec ses initiales (comme l'enseignant); visiteur = rond orange avec une silhouette (29 nov., menu unique : il ouvre le même menu, « Se connecter » en tête) */
+html.mc.mc-el body.visiteur #topbar .hbtns>#compteBtn{width:46px;padding:0!important;display:inline-flex;align-items:center;justify-content:center;border-radius:50%!important;color:var(--mc-acc-txt)!important;background:var(--mc-acc)!important;box-shadow:none}
+html.mc.mc-el body.visiteur #topbar #compteBtn .lbl{display:none!important}
 html.mc.mc-el body.visiteur #topbar #compteBtn svg{width:18px;height:18px}
 /* en-tête de la page */
 html.mc.mc-el #hero.mch h1{font-size:46px;line-height:1.05;letter-spacing:-.02em;margin:0}
@@ -219,13 +219,7 @@ html.mc .mcg-visn b{color:var(--mc-txt)}
   html.mc.mc-el body:not(.visiteur):not(.classe) #topbar .mc-logoCell{display:block!important}
   html.mc.mc-el #topbar .logo-pav img{height:24px}
   html.mc.mc-el #topbar>.logo{padding-left:6px}
-  html.mc.mc-el #topbar .mc-outils .mc-neuf{display:inline-flex!important;width:42px;height:42px;padding:0;justify-content:center;position:relative}
-  html.mc.mc-el #topbar .mc-neuf>svg{display:block}
-  html.mc.mc-el #topbar .mc-neuf .mc-lbl{display:none}
-  html.mc.mc-el #topbar .mc-neuf .pt{position:absolute;top:8px;right:9px}
-  html.mc.mc-el #topbar .hbtns>#themeBtn{display:grid!important;width:42px}
   html.mc.mc-el #topbar .hbtns{gap:8px}
-  html.mc.mc-el #topbar .mc-outils{gap:8px}
   html.mc.mc-el body.visiteur #topbar .hbtns>#compteBtn{width:42px;padding:0!important;justify-content:center;border-radius:50%!important}
   html.mc.mc-el body.visiteur #topbar #compteBtn .lbl{display:none!important}
   html.mc.mc-el #hero.mch h1{font-size:32px}

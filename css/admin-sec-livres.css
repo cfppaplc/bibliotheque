@@ -270,3 +270,37 @@ body.clair .ss-couv{box-shadow:0 22px 44px rgba(30,42,68,.25)}
   .ss-aj{grid-template-columns:1fr 280px}.ss-couv{width:170px}
 }
 @media (max-width:900px){.acces-box.gestion .ss-g,.ss-aj{grid-template-columns:1fr}.acces-box.gestion .ss-apc{position:static}}
+
+/* ---------- Sauvegarde complète (29 nov.) : carte de la vue d'ensemble, bouton « Original » de la liste ---------- */
+.sl-sv{margin-top:18px;padding:26px 30px;display:flex;flex-direction:column;gap:12px}
+.sl-svt{display:flex;gap:16px;align-items:flex-start}
+.sl-svt h3{margin:0 0 4px;font-size:20px}
+.sl-svt .ad-phrase{margin:0;max-width:760px;font-size:16px}
+.sl-svav{margin:0;padding:12px 14px;border-radius:14px;background:var(--ad-acc-doux);font-size:14px;line-height:1.45;border:2px solid transparent;transition:border-color .2s}
+.sl-svav.on{border-color:var(--ad-acc)}
+.sl-sves{margin:0;font-size:14px;color:var(--ad-doux);font-variant-numeric:tabular-nums}
+.sl-svgm{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.sl-svgm input{width:22px;height:22px;accent-color:var(--ad-acc)}
+.sl-sv .ad-actions{margin:0}
+.sl-sv .ad-prim.sl-svb{max-width:100%}
+.sl-svb:disabled{opacity:.5;cursor:default;transform:none}
+.sl-svp{display:flex;flex-direction:column;gap:8px}
+.sl-svl{display:flex;gap:12px;align-items:baseline;font-size:14px;font-weight:600}
+.sl-svl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-svl em{font-style:normal;color:var(--ad-doux);font-variant-numeric:tabular-nums}
+.sl-svp .sl-b{margin-top:0}
+.sl-svp .sl-b i{background:var(--ad-acc);transition:width .25s}
+.sl-svp.fini .sl-b i{background:var(--ad-vert)}
+.sl-sver{font-size:13px;color:var(--ad-doux)}
+.sl-sver b{color:var(--ad-rouge)}
+.sl-sver ul{margin:6px 0 0;padding-left:18px;max-height:none}
+.sl-svp .abtn{align-self:flex-start;min-height:44px}
+.sl-svd{margin:0;font-size:13px}
+.acces-liv .tg.sl-orig svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){
+  .sl-sv{padding:20px 18px}
+  .sl-svt{flex-direction:column;gap:10px}
+  .sl-sv .ad-prim{width:100%;justify-content:center;white-space:normal;height:auto;min-height:48px;padding:10px 16px}
+  .sl-svp .abtn{width:100%}
+  .acces-liv .tg.sl-orig{min-height:44px}
+}

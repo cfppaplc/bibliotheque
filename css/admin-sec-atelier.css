@@ -141,3 +141,9 @@ body.clair .sa-bulle{background:#fff;color:#141b2b;border-color:rgba(30,42,68,.1
 @media (max-width:1250px){.sa-grille{grid-template-columns:1fr}.sa-outils{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:820px){.sa-hero{grid-template-columns:1fr}.sa-g{padding:26px 24px 10px}.sa-d{padding:10px 24px 24px}.sa-outils{grid-template-columns:repeat(2,1fr)}.sa-pastilles{grid-template-columns:repeat(2,1fr)}.sa-hl{grid-template-columns:110px 1fr 44px}}
 @media (prefers-reduced-motion:reduce){.sa-anime i,.sa-rond::after,.sa-rond.sa-anime svg{animation:none}.sa-hbar i,.sa-anneau .sa-arc{transition:none}}
+/* 29 nov. : carte « Inventaires à valider » (coffres) au-dessus des outils */
+.sa-val{display:flex!important;align-items:center;gap:16px;width:100%;text-align:left;margin:0 0 16px;padding:16px 20px!important;border-radius:24px!important;color:inherit;cursor:pointer;border:1px solid rgba(235,106,34,.45)!important;min-height:64px;transition:transform .2s}
+.sa-val:hover{transform:translateY(-2px)}
+.sa-vn{flex:none;min-width:52px;height:52px;padding:0 10px;box-sizing:border-box;border-radius:999px;background:#EB6A22;color:#fff;font-weight:800;font-size:24px;display:grid;place-items:center}
+.sa-vt{flex:1;min-width:0}.sa-vt b{display:block;font-size:17px}.sa-vt small{display:block;opacity:.75;font-size:13.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-val .sa-ofl svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}

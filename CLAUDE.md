@@ -6,7 +6,7 @@
 - Site https://metierplus.app (GitHub Pages, branche `main`, racine, `.nojekyll`). Le dépôt *est* le site : pas de build. HTML + `js/` + `css/` (scripts classiques, variables globales partagées, chargés dans l'ordre de la page; monter `?v=N` après chaque changement).
 - Auteur : Jeremy (Jérémy Raymond), enseignant au Pavillon de l'Avenir. DEP 5211 EGI et DEP 5333 Plomberie et chauffage. Public : enseignants (élèves plus tard, comptes de groupe).
 - Usage : TNI SMART GX Plus V4 (Android, Chrome 157, 1280×720 ×3), ordinateur, cellulaire, iPad des élèves. Au TNI, fluide quand le portable est branché; le navigateur Android du TNI est lent.
-- Scripts communs versionnés `?v=286` dans toutes les pages (garde, garde-nav, plein-ecran, coffre, mesdocs, vieux-navigateur, signaler) : monter le numéro partout quand on en change un. Livres : cache à part `biblio-livres` dans sw.js (ne pas l'effacer).
+- Scripts communs versionnés `?v=290` dans toutes les pages (garde, garde-nav, plein-ecran, coffre, mesdocs, vieux-navigateur, signaler) : monter le numéro partout quand on en change un. Livres : cache à part `biblio-livres` dans sw.js (ne pas l'effacer).
 - Tout en français du Québec (interface, commentaires, commits). Tutoiement. Ton professionnel, pas de familiarités.
 
 ## Règles permanentes de Jeremy
@@ -40,6 +40,7 @@
 
 ## Sécurité (28 nov.)
 - `outils/securite-28nov.sql` exécuté : avis seulement par `mp_avis` (secret `mp_secret` du vault = `MP_SECRET` de la fonction), CORS de panier-avis limité à metierplus.app, comptes enseignants dans la table `enseignants` (ajout par `enseignant_ajouter` à la publication de l'admin), boîte et journal lisibles par l'admin ou la clé `mp_lecture`. Ne plus relancer les anciens fichiers SQL (ils remettraient des avis sans secret).
+- 29 nov. : `outils/securite-29nov.sql` (clés d'approbation créées seulement par l'admin à « Publier », propositions vérifiées). Une fois exécuté, NE PLUS JAMAIS relancer `securite-28nov.sql` ni `magasin.sql` (ils remettraient « premier arrivé » = n'importe qui devient enseignant).
 
 ## En cours (17 nov.)
 - Fluidité : `js/journal-perf.js` tourne pour **tous les enseignants connectés, sur tout appareil** (25 nov.; titre « Journal fluidite TNI / cellulaire / ordinateur / tablette »). Une tâche planifiée (jours de semaine, fin d'après-midi) lit les rapports avec WebFetch : Supabase `https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/journal_lire?p_heures=24&p_ens=lecture&p_jeton=<clé mp_lecture>&apikey=<clé publique de coffre.js>` (table `journal`, `outils/journal.sql`, 30 jours) et la boîte `https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/boite_lire?p_sujet=metierplus-signal-f3ce60fd2f6c0f46&p_heures=24&p_ens=lecture&p_jeton=<clé mp_lecture>&apikey=<clé publique>` (erreurs et signalements), corrige ce qui est clair, teste, publie et note dans l'historique. Avant de corriger : chercher dans l'historique si c'est déjà fait.

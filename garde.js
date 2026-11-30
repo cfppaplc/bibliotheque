@@ -101,7 +101,7 @@ body.inclus .mp-nav{display:none!important}
   const quand = () => { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", poser); else poser(); };
   /* 28 nov. (refonte) : les pages de la coquille (Labo, Gestion d'atelier, Registre, Coffres) chargent garde-nav.js tout de suite dans leur en-tête */
   if (window.mpNavHTML) { quand(); return; }
-  const s = document.createElement("script"); s.src = "garde-nav.js?v=286"; s.onload = quand;
+  const s = document.createElement("script"); s.src = "garde-nav.js?v=290"; s.onload = quand;
   (document.head || document.documentElement).appendChild(s); })();
 
 /* Code QR avec le logo Métier+ au centre (14 nov.) : appeler après new QRCode(el, {…, correctLevel: QRCode.CorrectLevel.H}).
