@@ -1836,7 +1836,10 @@ test("Absences : l'élève signale une absence depuis Ma carte (motif, enseignan
     if (f === "absence_signaler") { sent = a; o = { ok: true, id: "x1" }; } else if (f === "absence_eleve") o = [{ id: "a", genre: "absence", du: "2099-12-01", au: "2099-12-01", part: "j", motif: 2, vu: true }];
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   const p = await c.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=absence"); await attendre(1200);
-  await p.evaluate(() => { window.trouverEleve = async () => [{ ens: "jeremy.raymond", groupe: "2602PLCA1", profs: ["jeremy.raymond", "autre.prof"] }]; return absences(); }); await attendre(600);
+  /* 30 nov. (Jeremy : appareils partagés, « on exige le mot de passe ») : sans le NIP de cette carte, pas de formulaire */
+  await p.evaluate(() => { document.getElementById("cxOv")?.remove(); window.nipVerifie = async () => false; return absences(); }); await attendre(300);
+  vrai(/NIP requis/.test(await p.textContent("#app")) && !(await p.$("#abOk")), "Absences : formulaire montré sans NIP");
+  await p.evaluate(() => { window.nipVerifie = async () => true; window.trouverEleve = async () => [{ ens: "jeremy.raymond", groupe: "2602PLCA1", profs: ["jeremy.raymond", "autre.prof"] }]; return absences(); }); await attendre(600);
   await p.click("#abOk"); await attendre(150); vrai(/motif/.test(await p.textContent("#abE")), "Absences : pas d'erreur sans motif");
   /* 28 nov. : motif « motivée selon le règlement » + le « i » qui affiche le règlement */
   vrai(!!(await p.$('[data-m="7"]')) && !(await p.$('[data-m="2"]')), "Absences : motif « motivée selon le règlement » absent (ou ancien motif encore offert)");
@@ -4031,7 +4034,7 @@ test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : c
   await p.evaluate(async () => { if (!window.QRLib) { const s = document.createElement("script"); s.src = "js/qrcode.js?v=2"; document.head.appendChild(s); await new Promise(r => s.onload = r); }
     await QRLib.logoPret(); const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#MP-12345-ABC123", { logo: true });
     window.__qr = im; window.__qrPret = new Promise(r => im.onload = r);
-    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=9"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=10"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     CARTE_CX.entrer(null, { scan: true }).catch(() => {}); });
   await p.waitForFunction(() => window.jsQR, null, { timeout: 10000 });
   for (let i = 0; i < 40 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);

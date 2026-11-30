@@ -182,7 +182,7 @@ async function connecterCarte(D, scan){
       try { const t = window.CARTE_CX.dernierScan(), h = new URLSearchParams(t.slice(t.indexOf("#") + 1)); g = h.get("g") || ""; pr = (h.get("p") || "").split(/\s+/)[0].slice(0, 30); } catch(e){}
       LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:g || String(c.nom || "").replace(/^Groupe\s+/i, ""), p:pr, t:Date.now() }); }   /* premier scan : l'accès reste sur ce cellulaire */
     await idbSet("session", { id:o.id, priv }); } } };
-  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=9");
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=10");
   const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
 $("#scan").onclick = premierScan;
 async function horaireOuvrir(){

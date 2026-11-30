@@ -1044,3 +1044,4 @@
 - 2026-11-30 09 h 35 : carte.html : après « Ce n'est pas mon accès », la dernière connexion de l'appareil est proposée (Reprendre / Oublier, localStorage mpCarteDern). Test ajouté.
 - 2026-11-30 09 h 30 : NIP : envoi tout seul au 5e caractère s'il respecte la règle, cases qui bondissent puis vague verte (css carte-connexion v4, js v9); Entrée sur un champ vide ignorée.
 - 2026-11-30 09 h 45 : Mon accès : « Changer d'élève » + jusqu'à 4 accès gardés sur l'appareil (mpCartes; équipe de deux sur un iPad). Mes livres (index.html?macarte) : la carte gardée passe directement au NIP (plus de nouveau scan); session déjà ouverte → eleveMoi = cet élève. acces.js v67. Tests ajoutés.
+- 2026-11-30 09 h 50 : Signaler une absence (magasin.html?mode=absence) : NIP de la carte de Mon accès exigé à chaque signalement (nipVerifie, js/carte-connexion.js; la carte vérifiée doit être celle de l'accès). Test Absences complété.

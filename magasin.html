@@ -524,11 +524,21 @@ const REGLEMENT = `<b>Règles de fonctionnement du Pavillon-de-l'Avenir (point 1
 const GENRES = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" };
 const jourTxt = d => new Date(d + "T12:00:00").toLocaleDateString("fr-CA", { weekday:"short", day:"numeric", month:"short" });
 const quandTxt = a => (a.du === a.au ? jourTxt(a.du) : jourTxt(a.du) + " au " + jourTxt(a.au)) + (a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : a.genre === "absence" ? " · journée" : "") + (a.heure ? " · " + hTxt(a.heure) : "");
+async function nipVerifie(code, cle){
+  try { if (!window.CARTE_CX) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/carte-connexion.js?v=10"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+    if (!window.ACCES) { let D = null; try { D = await (await fetch("comptes.json", { cache:"no-cache" })).json(); } catch(e){} window.ACCES = { data:D, _cx:{ async ouvrirGroupe(){} } }; }   /* vérification seulement : rien n'est ouvert ici */
+    let av = null; try { av = localStorage.getItem("cxCode"); localStorage.removeItem("cxCode"); } catch(e){}
+    try { await window.CARTE_CX.entrer({ c:code, k:cle }); } catch(e){ try { if (av && !localStorage.getItem("cxCode")) localStorage.setItem("cxCode", av); } catch(x){} return false; }
+    return localStorage.getItem("cxCode") === code;   /* la carte vérifiée doit être celle de cet accès (pas celle d'un autre élève) */
+  } catch(e){ return false; } }
 async function absences(){
   $("#tTitre").textContent = "Signaler une absence";
   const K = LS.get("mpCarte", null), m = K && String(K.c || "").toUpperCase().match(/^MP-(\d{5})-([A-Z0-9]{4,12})$/);
   if (!m) { $("#app").innerHTML = `<div class="constr"><h1>Ouvre d'abord Mon accès</h1><p class="sous">Pour signaler une absence, ton accès Métier+ doit être sur ce cellulaire.</p><a class="btn p" href="carte.html" style="margin-top:12px">Mon accès</a></div>`; return; }
   const code = m[1], cle = m[2], auj = jourCle(new Date());
+  /* 30 nov. (Jeremy : « vu qu'on partage les appareils, pour éviter que des petits comiques signalent des absences à leurs collègues,
+     on exige le mot de passe ») : le NIP de CETTE carte est vérifié par le serveur (js/carte-connexion.js) à chaque signalement. */
+  if (!(await nipVerifie(code, cle))) { $("#app").innerHTML = `<div class="constr"><h1>NIP requis</h1><p class="sous">Pour signaler une absence, entre le NIP de ${esc(String((K && K.p) || "ta carte").split(/\s+/)[0])}.</p><button class="btn p" id="abNip" style="margin-top:12px">Entrer mon NIP</button><a class="btn" href="carte.html" style="margin-top:8px">‹ Mon accès</a></div>`; $("#abNip").onclick = absences; return; }
   $("#app").innerHTML = `<p class="vide">Recherche de ton groupe…</p>`;
   let L = []; try { L = await trouverEleve(code); } catch(e){}
   if (!L.length) { $("#app").innerHTML = `<div class="constr"><h1>Groupe introuvable</h1><p class="sous">Ton accès n'est dans aucun groupe pour l'instant. Demande à ton enseignant.</p><a class="btn" href="carte.html" style="margin-top:12px">‹ Mon accès</a></div>`; return; }
