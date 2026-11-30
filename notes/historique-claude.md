@@ -1050,3 +1050,4 @@
 - 2026-11-30 11 h 55 : magasin, Préparer : les boutons Boîte 1-4 + Au comptoir débordaient de la colonne (page poussée de côté, plan coupé) : min-width:0, 4 boîtes + comptoir sur sa ligne.
 - 2026-11-30 12 h : magasin, Préparer : boîtes / comptoir offerts tout de suite (plus besoin de cocher); le choix coche tout (demande du magasinier). Test adapté.
 - 2026-11-30 12 h 05 : panier-avis (déployé) : plus d'avis à l'élève quand l'enseignant accepte (« viens chercher » trompeur); seulement « Commande prête · boîte/comptoir » et le refus.
+- 2026-11-30 12 h 15 : magasin (comptoir) : son des nouvelles commandes fiable sur iPad : un AudioContext débloqué au premier toucher + pastille « Toucher ici pour activer le son » tant qu'il est bloqué. Test ajouté.

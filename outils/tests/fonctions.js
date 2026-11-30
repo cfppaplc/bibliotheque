@@ -4116,6 +4116,19 @@ test("Mon accès → Mes livres : la carte gardée sur l'appareil passe directem
   return "NIP demandé avec la carte gardée";
 });
 
+/* 30 nov. (Jeremy : « un son à l'entrée d'une commande », iPad) : le son se débloque au premier toucher; la pastille le rappelle au comptoir */
+test("Magasin (comptoir) : pastille « activer le son », débloquée au toucher; bip sans erreur", async b => {
+  const p = await b.newPage({ viewport: { width: 1080, height: 810 } }); const errs = []; p.on("pageerror", e => errs.push(e.message));
+  await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "[]" }));
+  await p.addInitScript(() => { const A = window.AudioContext; window.AudioContext = function(){ const a = new A(); Object.defineProperty(a, "state", { get: () => window.__debloque ? "running" : "suspended" }); a.resume = async () => {}; return a; }; });
+  await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2200);
+  const avant = !!(await p.$("#sonOff"));
+  await p.evaluate(() => { window.__debloque = true; }); await p.click("#sonOff"); await attendre(400);
+  const apres = !!(await p.$("#sonOff")); await p.evaluate(() => bip()); await p.close();
+  if (!avant || apres || errs.length) throw new Error(JSON.stringify({ avant, apres, errs }));
+  return "pastille puis son actif";
+});
+
 test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {
   const nc = require("crypto"), sub = nc.webcrypto.subtle, enc = new TextEncoder(), b64 = u => Buffer.from(u).toString("base64");
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
