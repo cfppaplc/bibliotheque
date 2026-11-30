@@ -1432,6 +1432,11 @@ test("Magasin : à la fin de la préparation, le magasinier choisit la boîte (1
     localStorage.setItem("magEnvois", JSON.stringify([{ id: "c9", t: Date.now() - 6e4, code: "12345", n: 2, items: [] }])); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
   await p.click('[data-prep="c1"]'); await attendre(500);
+  /* 30 nov. (Jeremy, vidéo iPad en portrait : « la page est boguée, le plan pas besoin d'être gros ») : petit plan, liste visible sous le plan */
+  { const v0 = p.viewportSize(); await p.setViewportSize({ width: 810, height: 1080 }); await attendre(300);
+    const g = await p.evaluate(() => { const sv = document.querySelector(".prep-plan svg").getBoundingClientRect(), i = document.querySelector(".prep-i").getBoundingClientRect(); return { h: sv.height, iTop: i.top, pos: getComputedStyle(document.querySelector(".prep-plan")).position }; });
+    vrai(g.h < 1080 * 0.4 && g.iTop < 1080 && g.pos === "static", "Magasin, Préparer (iPad portrait) : plan trop gros ou liste cachée " + JSON.stringify(g));
+    await p.setViewportSize(v0); await attendre(200); }
   vrai(!(await p.$("[data-lieu]")), "Préparation : le choix de la boîte paraît avant que tout soit coché");
   for (const k of ["x1", "x2"]) { await p.click('#ov [data-k="' + k + '"]'); await attendre(250); }
   vrai((await p.$$("[data-lieu]")).length === 5, "Préparation : il manque les boutons Boîte 1 à 4 et Au comptoir");

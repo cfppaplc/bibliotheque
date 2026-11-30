@@ -97,7 +97,11 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid var(--li
 .mag-code input{flex:1;min-width:240px;font:800 2rem/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.15em;padding:12px 16px;border-radius:14px;border:2px solid var(--acc);background:var(--carte)}
 .qr{display:inline-block;background:#fff;padding:10px;border-radius:10px}
 .prep{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);gap:18px;max-width:1400px;align-items:start}
-@media (max-width:900px){.prep{grid-template-columns:1fr}}
+@media (max-width:900px){.prep{grid-template-columns:1fr}
+  /* 30 nov. (Jeremy, vidéo de l'iPad en portrait : « la page est boguée, le plan pas besoin d'être gros ») : le plan restait collé en haut et cachait la liste */
+  .prep-plan{position:static!important}.prep-plan svg{max-height:34vh}}
+.prep-plan svg{max-height:min(62vh, calc(100vh - 100px))!important}
+@media (max-width:900px){.prep-plan svg{max-height:34vh!important}}
 .prep-plan{background:#fff;border:1px solid var(--ligne);border-radius:16px;padding:8px;position:sticky;top:64px}.prep-plan svg{display:block;width:100%;height:auto;max-height:calc(100vh - 100px)}
 .prep-g{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;margin-bottom:10px;overflow:hidden}.prep-g.fini{border-color:var(--vert)}
 .prep-t{padding:8px 14px;font-weight:800;background:var(--carte2)}.prep-g.fini .prep-t{color:var(--vert)}
