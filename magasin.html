@@ -458,7 +458,7 @@ function bandeauFerme(){ let b = $("#mgFermeBan"); if (!FERME.ferme) { if (b) b.
   if (!b) { b = document.createElement("div"); b.id = "mgFermeBan"; b.className = "mgFermeBan"; b.setAttribute("role", "status"); $("#app").before(b); } b.textContent = "Magasin en ligne fermé pour les élèves : les commandes déjà envoyées restent ici."; }
 /* surveillance : la page élève se ferme (ou se rouvre) d'elle-même, sans recharger à la main */
 function surveillerFermeture(eleve){ setInterval(async () => { const avant = FERME.ferme; await relireFermeture();
-  if (!eleve) return bandeauFerme(); if (FERME.ferme && !essai()) { if (!$("#mgFerme")) ecranFerme(); } else if (avant && !FERME.ferme && $("#mgFerme")) location.reload(); }, navigator.webdriver ? 1500 : 30000); }
+  if (!eleve) return bandeauFerme(); if (FERME.ferme) { if (!$("#mgFerme")) ecranFerme(); } else if (avant && !FERME.ferme && $("#mgFerme")) location.reload(); }, navigator.webdriver ? 1500 : 30000); }
 const hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); }, hTxt = t => { const [h, m] = String(t).split(":"); return (+h) + " h " + (m || "00"); };
 /* 27 nov. (photo de l'horaire du magasin) : fermetures fixes par jour de semaine (coupures), retirées des périodes de cours */
 const plagesDu = (H, wd) => (H.coupures || []).filter(c => (c.j || []).includes(wd)).reduce((P, c) => P.flatMap(([a, b]) => { const A = hm(a), B = hm(b), C = hm(c.de), E = hm(c.a);
@@ -674,7 +674,7 @@ function panier(){
   $("#pF").onclick = fermer; $("#pNote").oninput = e => LS.set("magNote", e.target.value);
   brancherQte($("#pL"), () => { if (!nbPanier()) $("#pEnv").disabled = true; });
   $("#pEnv").onclick = async () => { const b = $("#pEnv"); if (!EDIT && !etatMag().ouvert && !essai()) { majEtat(); return; }
-    if (!essai()) { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : fermeture manuelle (vérifiée au moment d'envoyer) */
+    { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : fermeture manuelle (vérifiée au moment d'envoyer) */
     if (QUI && !avec) { $("#pErr").textContent = "Choisis avec qui tu es avant d'envoyer."; $("#pQui").scrollIntoView({ block:"center", behavior:"smooth" }); return; } b.dataset.envoi = "1"; b.disabled = true; b.textContent = "Envoi…";
     const items = Object.keys(PANIER).map(id => { const a = CAT.find(x => x.id === id); return a && { id, n:a.n, nom:a.nom, q:PANIER[id], r:a.r || "" }; }).filter(Boolean);
     if (EDIT) { try { const r = await rpc("panier_modifier", { p_id:EDIT, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null });   /* 25 nov. : modifier jusqu'à l'approbation */
@@ -690,7 +690,7 @@ function panier(){
       const COR = LS.get("magCorrige", null); let E = LS.get("magEnvois", []); if (COR) E = E.filter(y => y.id !== COR.id); LS.set("magCorrige", null);   /* 26 nov. : le panier corrigé remplace le refusé */
       E.unshift({ id:r.id, t:Date.now(), code:MOI.code, n:items.reduce((s, i) => s + i.q, 0), items:items.map(i => ({ id:i.id, q:i.q })) }); LS.set("magEnvois", E.slice(0, 20)); if (LS.get("magNotifE", false)) aboEleve(r.id).catch(() => {});
       PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier envoyé à ton enseignant.", true); bravo(); fermer(); }   /* 25 nov. : les iPad sont rangés dans les coffres (un par équipe) : on ne vide plus l'écran après l'envoi, seulement après 2 minutes sans toucher */
-    catch(e){ if (!essai() && FERME_SRV) { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : refus du serveur (déclencheur panier_fermeture_bloque) */
+    catch(e){ if (FERME_SRV) { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : refus du serveur (déclencheur panier_fermeture_bloque) */
       $("#pErr").textContent = "Envoi impossible : " + (e.message === "trop de paniers en attente" ? "tu as déjà 2 paniers en attente. Touche « Modifier » sur un panier en attente pour y ajouter des raccords." : e.message); b.disabled = false; b.textContent = "Envoyer à mon enseignant"; } };
 }
 /* suivi des paniers envoyés (sur cet iPad), mis à jour toutes les 10 s */
@@ -779,7 +779,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=17"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=18"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -1250,7 +1250,7 @@ async function remettre(id, oui, lieu){ try { if (lieu) { try { await rpcM("pani
   if (!MAG_PUBLIC && ENS !== "jeremy.raymond" && !LS.get("magEssai", false) && !navigator.webdriver) { $("#app").innerHTML = `<div class="constr"><img src="img/metier-plus-icone.svg" alt=""><h1>Magasin en construction</h1><p class="sous">Le magasin de raccords en ligne arrive bientôt. D'ici là, continue de faire tes demandes comme d'habitude au comptoir, avec ta feuille signée par ton enseignant.</p><button class="lien" id="essaiP" style="margin-top:14px;font-size:.85rem;color:var(--doux)">Accès du personnel</button></div>`;
     /* raccourci de l'écran d'accueil (iPhone) : mémoire séparée du navigateur → l'enseignant entre le NIP du comptoir une fois */
     $("#essaiP").onclick = async () => { if (await nipComptoir()) { LS.set("magEssai", true); location.reload(); } }; return; }
-  if (MODE !== "absence" && MODE !== "codes") { surveillerFermeture(true); if (FERME.ferme && !essai()) return ecranFerme(); }   /* 30 nov. : fermeture manuelle (Administration → Magasin) */
+  if (MODE !== "absence" && MODE !== "codes") { surveillerFermeture(true); if (FERME.ferme) return ecranFerme(); }   /* 30 nov. : fermeture manuelle (Administration → Magasin) */
   if (POSTE) { LS.set("magEleve", null); MOI = null; return eleveEntree(); }
   if (MOI && MOI.code) return eleveCatalogue();
   const K = LS.get("mpCarte", null);   /* « Mon accès Métier+ » sur ce cellulaire : entrée directe */

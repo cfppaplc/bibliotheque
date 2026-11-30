@@ -38,7 +38,7 @@ end $$;
 create or replace function public.panier_fermeture_bloque() returns trigger
 language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if new.groupe is distinct from 'ESSAI' and exists (select 1 from public.magasin_fermeture where id = 1 and ferme) then
+  if exists (select 1 from public.magasin_fermeture where id = 1 and ferme) then   -- 30 nov. : la carte d'essai aussi (Jeremy)
     raise exception 'magasin_ferme' using errcode = 'P0001';
   end if;
   return new;
