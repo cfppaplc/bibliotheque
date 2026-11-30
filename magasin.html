@@ -228,6 +228,9 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 .hL{display:flex;justify-content:space-between;align-items:center;border-radius:12px;padding:10px 14px;margin:5px 0;font-weight:700;font-variant-numeric:tabular-nums}.hL em{font-style:normal;font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}.hL.o{background:#E3F4EA;color:#145c39}.hL.o.cour{background:var(--vert);color:#fff}.hL.f{background:#F1F3F6;color:#7b8494;padding:5px 14px;font-size:.88rem}.mgEtat i{width:10px;height:10px;border-radius:50%;background:currentColor}
 .mgEtat.on{background:#E3F4EA;color:var(--vert)}.mgEtat.on i{animation:etP 1.6s ease-in-out infinite;box-shadow:0 0 0 0 rgba(30,138,85,.4)}.mgEtat.off{background:#FBE9E7;color:var(--rouge)}.mgEtat.bientot{background:#FFF1E0;color:#B2470F}.mgEtat.bientot i{animation:etP 1s ease-in-out infinite}
 .bientotN{background:#FFF1E0!important;color:#8a4a0f!important}.fermeN{background:#FBE9E7;color:#8f2a22;border-radius:12px;padding:10px 12px;font-weight:600;margin:12px 0 0}
+/* 30 nov. : fermeture manuelle (Administration → Magasin) : grand écran clair pour l'élève, petit bandeau pour l'enseignant et le comptoir */
+.mgFerme{text-align:center;max-width:640px;margin:48px auto;padding:42px 28px;background:#fff;border-radius:26px;box-shadow:var(--ombre);border-top:6px solid #EB6A22}.mgFerme img{width:96px}.mgFerme h1{margin:18px 0 12px;font-size:clamp(1.9rem,5.5vw,2.6rem);line-height:1.15;color:#1d1814}.mgFerme p{font-size:clamp(1.2rem,3.6vw,1.5rem);line-height:1.45;color:#3a322b;margin:0}
+.mgFermeBan{margin:10px auto 0;max-width:960px;width:calc(100% - 24px);padding:10px 16px;border-radius:14px;background:#fdeee4;color:#8a3a0d;font-weight:700;text-align:center;border:1px solid #f3c3a3}
 .constr{text-align:center;max-width:520px;margin:60px auto;padding:34px 24px;background:#fff;border-radius:22px;box-shadow:var(--ombre)}.constr img{width:84px;opacity:.9}.constr h1{margin:14px 0 8px}
 /* absences (27 nov.) */
 .abC{padding:14px 16px}.abS{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1F5F8B;margin:4px 0 8px}
@@ -441,7 +444,21 @@ function enTete(){ $("#tQui").innerHTML = MOI.prenom ? `<b>Bonjour ${esc(MOI.pre
 const HEURES_DEF = { jours:[1, 2, 3, 4, 5], plages:[["08:30", "09:30"], ["09:35", "10:35"], ["10:50", "11:50"], ["13:00", "14:00"], ["14:05", "15:05"], ["15:20", "16:20"]], fermes:[], coupures:[{ j:[1, 3], de:"09:30", a:"10:15" }, { j:[2, 5], de:"09:30", a:"11:30" }] };   /* 27 nov. : fermetures de la photo de Jeremy */
 let HEURES = HEURES_DEF;
 let MAG_PUBLIC = false;
-async function chargerHeures(){ try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; } catch(e){} }
+async function chargerHeures(){ try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} await chargerFermeture(); }
+/* 30 nov. (Jeremy : « un switch dans l'onglet Magasin qui permet de le fermer manuellement ») : Administration → Magasin.
+   D'abord le serveur (outils/magasin-fermeture.sql : instantané, sans publication), sinon reglages.json (magasinFerme, magasinFermeMsg, après « Publier »). */
+const FERME_MSG = "Utilise les ordinateurs et fais signer les feuilles par ton enseignant.";
+let FERME = { ferme:false, message:"" }, FERME_SRV = false;
+async function chargerFermeture(){ try { const r = await fetch(SUPA + "/rest/v1/rpc/magasin_fermeture_etat", { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:"{}", cache:"no-store" });
+  if (r.ok) { const o = await r.json(); if (o && typeof o.ferme === "boolean") { FERME_SRV = true; FERME = { ferme:o.ferme, message:o.message || "" }; } } } catch(e){} return FERME; }
+async function relireFermeture(){ if (!FERME_SRV) { try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} } return chargerFermeture(); }
+function ecranFerme(){ $("#app").innerHTML = `<div class="mgFerme" id="mgFerme" role="alert"><img src="img/metier-plus-icone.svg" alt=""><h1>Magasin en ligne en chantier</h1><p>${esc(FERME.message || FERME_MSG)}</p></div>`;
+  const ov = $("#ov"); if (ov) ov.hidden = true; const br = $("#barre"); if (br) br.hidden = true; document.body.style.overflow = ""; }
+function bandeauFerme(){ let b = $("#mgFermeBan"); if (!FERME.ferme) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("div"); b.id = "mgFermeBan"; b.className = "mgFermeBan"; b.setAttribute("role", "status"); $("#app").before(b); } b.textContent = "Magasin en ligne fermé pour les élèves : les commandes déjà envoyées restent ici."; }
+/* surveillance : la page élève se ferme (ou se rouvre) d'elle-même, sans recharger à la main */
+function surveillerFermeture(eleve){ setInterval(async () => { const avant = FERME.ferme; await relireFermeture();
+  if (!eleve) return bandeauFerme(); if (FERME.ferme && !essai()) { if (!$("#mgFerme")) ecranFerme(); } else if (avant && !FERME.ferme && $("#mgFerme")) location.reload(); }, navigator.webdriver ? 1500 : 30000); }
 const hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); }, hTxt = t => { const [h, m] = String(t).split(":"); return (+h) + " h " + (m || "00"); };
 /* 27 nov. (photo de l'horaire du magasin) : fermetures fixes par jour de semaine (coupures), retirées des périodes de cours */
 const plagesDu = (H, wd) => (H.coupures || []).filter(c => (c.j || []).includes(wd)).reduce((P, c) => P.flatMap(([a, b]) => { const A = hm(a), B = hm(b), C = hm(c.de), E = hm(c.a);
@@ -657,6 +674,7 @@ function panier(){
   $("#pF").onclick = fermer; $("#pNote").oninput = e => LS.set("magNote", e.target.value);
   brancherQte($("#pL"), () => { if (!nbPanier()) $("#pEnv").disabled = true; });
   $("#pEnv").onclick = async () => { const b = $("#pEnv"); if (!EDIT && !etatMag().ouvert && !essai()) { majEtat(); return; }
+    if (!essai()) { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : fermeture manuelle (vérifiée au moment d'envoyer) */
     if (QUI && !avec) { $("#pErr").textContent = "Choisis avec qui tu es avant d'envoyer."; $("#pQui").scrollIntoView({ block:"center", behavior:"smooth" }); return; } b.dataset.envoi = "1"; b.disabled = true; b.textContent = "Envoi…";
     const items = Object.keys(PANIER).map(id => { const a = CAT.find(x => x.id === id); return a && { id, n:a.n, nom:a.nom, q:PANIER[id], r:a.r || "" }; }).filter(Boolean);
     if (EDIT) { try { const r = await rpc("panier_modifier", { p_id:EDIT, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null });   /* 25 nov. : modifier jusqu'à l'approbation */
@@ -672,7 +690,8 @@ function panier(){
       const COR = LS.get("magCorrige", null); let E = LS.get("magEnvois", []); if (COR) E = E.filter(y => y.id !== COR.id); LS.set("magCorrige", null);   /* 26 nov. : le panier corrigé remplace le refusé */
       E.unshift({ id:r.id, t:Date.now(), code:MOI.code, n:items.reduce((s, i) => s + i.q, 0), items:items.map(i => ({ id:i.id, q:i.q })) }); LS.set("magEnvois", E.slice(0, 20)); if (LS.get("magNotifE", false)) aboEleve(r.id).catch(() => {});
       PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier envoyé à ton enseignant.", true); bravo(); fermer(); }   /* 25 nov. : les iPad sont rangés dans les coffres (un par équipe) : on ne vide plus l'écran après l'envoi, seulement après 2 minutes sans toucher */
-    catch(e){ $("#pErr").textContent = "Envoi impossible : " + (e.message === "trop de paniers en attente" ? "tu as déjà 2 paniers en attente. Touche « Modifier » sur un panier en attente pour y ajouter des raccords." : e.message); b.disabled = false; b.textContent = "Envoyer à mon enseignant"; } };
+    catch(e){ if (!essai() && FERME_SRV) { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : refus du serveur (déclencheur panier_fermeture_bloque) */
+      $("#pErr").textContent = "Envoi impossible : " + (e.message === "trop de paniers en attente" ? "tu as déjà 2 paniers en attente. Touche « Modifier » sur un panier en attente pour y ajouter des raccords." : e.message); b.disabled = false; b.textContent = "Envoyer à mon enseignant"; } };
 }
 /* suivi des paniers envoyés (sur cet iPad), mis à jour toutes les 10 s */
 let suiviT = 0;
@@ -1223,8 +1242,7 @@ async function remettre(id, oui, lieu){ try { if (lieu) { try { await rpcM("pani
 (async () => {
   await Promise.all([chargerComptes(), chargerCatalogue(), chargerHeures()]);
   setTimeout(() => document.body.classList.add("anim-ok"), 1500);   /* animations d'apparition : premier affichage seulement */
-  if (MODE === "prof") return prof();
-  if (MODE === "magasin") return magasinier();
+  if (MODE === "prof" || MODE === "magasin") { bandeauFerme(); surveillerFermeture(false); return MODE === "prof" ? prof() : magasinier(); }
   if (MODE === "absence") return absences();
   if (MODE === "codes") return codesEleves();
   /* 26 nov. 23 h 20 (Jeremy : « bloque les fonctions de panier pour le moment, écris en construction, juste moi qui peut tester ») :
@@ -1232,6 +1250,7 @@ async function remettre(id, oui, lieu){ try { if (lieu) { try { await rpcM("pani
   if (!MAG_PUBLIC && ENS !== "jeremy.raymond" && !LS.get("magEssai", false) && !navigator.webdriver) { $("#app").innerHTML = `<div class="constr"><img src="img/metier-plus-icone.svg" alt=""><h1>Magasin en construction</h1><p class="sous">Le magasin de raccords en ligne arrive bientôt. D'ici là, continue de faire tes demandes comme d'habitude au comptoir, avec ta feuille signée par ton enseignant.</p><button class="lien" id="essaiP" style="margin-top:14px;font-size:.85rem;color:var(--doux)">Accès du personnel</button></div>`;
     /* raccourci de l'écran d'accueil (iPhone) : mémoire séparée du navigateur → l'enseignant entre le NIP du comptoir une fois */
     $("#essaiP").onclick = async () => { if (await nipComptoir()) { LS.set("magEssai", true); location.reload(); } }; return; }
+  if (MODE !== "absence" && MODE !== "codes") { surveillerFermeture(true); if (FERME.ferme && !essai()) return ecranFerme(); }   /* 30 nov. : fermeture manuelle (Administration → Magasin) */
   if (POSTE) { LS.set("magEleve", null); MOI = null; return eleveEntree(); }
   if (MOI && MOI.code) return eleveCatalogue();
   const K = LS.get("mpCarte", null);   /* « Mon accès Métier+ » sur ce cellulaire : entrée directe */

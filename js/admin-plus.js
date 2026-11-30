@@ -490,11 +490,37 @@ window.ADMIN_PLUS = (function(){
         return '<g><title>' + esc(d.tip) + '</title><rect class="mg-fond" x="' + x + '" y="0" width="' + lb + '" height="' + H + '" rx="' + (lb / 2) + '"/>'
           + '<rect class="mg-b' + (d.auj ? ' auj' : '') + '" style="--i:' + i + '" x="' + x + '" y="' + y + '" width="' + lb + '" height="' + h + '" rx="' + (lb / 2) + '"/>'
           + '<text x="' + (x + lb / 2) + '" y="' + (H + 20) + '" text-anchor="middle" class="mg-t">' + esc(d.l) + '</text></g>'; }).join("") + '</svg>'; }
+  /* 30 nov. (Jeremy : « un switch dans l'onglet Magasin qui permet de le fermer manuellement ») : fermeture du magasin en ligne pour les élèves.
+     Serveur d'abord (outils/magasin-fermeture.sql : magasin_fermeture_etat / _regler, admin_ok + audit, instantané) ET reglages.json
+     (magasinFerme, magasinFermeMsg) préparé pour « Publier » = repli tant que le SQL n'est pas exécuté. magasin.html lit le serveur, sinon reglages.json. */
+  const MG_FERME_DEF = "Utilise les ordinateurs et fais signer les feuilles par ton enseignant.", MGF = { srv:null };
+  const mgfCle = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){} return { p_ens:id, p_jeton:j }; };
+  const mgfRpc = (f, a) => fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a || {}), cache:"no-store" })
+    .then(r => r.status === 404 ? { absent:true } : r.ok ? r.json() : Promise.reject(new Error("Supabase ne répond pas")));
+  function mgFermeEtat(){ const R = A().regl ? A().regl() || {} : {}, S = MGF.srv;
+    return S && typeof S.ferme === "boolean" ? { ferme:!!S.ferme, message:S.message || "", srv:true } : { ferme:!!R.magasinFerme, message:R.magasinFermeMsg || "", srv:false }; }
+  function mgFermeCarte(){ const E = mgFermeEtat(), inst = !!(MGF.srv && typeof MGF.srv.ferme === "boolean");
+    return '<div class="ad-carte ssm-fm' + (E.ferme ? ' ferme' : '') + '" id="mgFm"><div class="ssm-fm-h"><div><h3>Magasin en ligne</h3><p class="sous" id="mgFmS">' + (E.ferme ? 'Fermé : les élèves voient « Magasin en ligne en chantier » et ne peuvent rien envoyer.' : 'Ouvert : les élèves font leur panier et l\'envoient.') + '</p></div>'
+      + '<div class="as-seg ssm-fm-seg" role="group" aria-label="Magasin en ligne"><button type="button" class="abtn' + (E.ferme ? '' : ' prim') + '" data-mgf="0" aria-pressed="' + !E.ferme + '">Ouvert</button><button type="button" class="abtn' + (E.ferme ? ' prim rouge' : '') + '" data-mgf="1" aria-pressed="' + E.ferme + '">Fermé</button></div></div>'
+      + '<label for="mgFmT">Message affiché aux élèves quand c\'est fermé</label><textarea id="mgFmT" class="ap-txt" maxlength="300" rows="2" placeholder="' + esc(MG_FERME_DEF) + '">' + esc(E.message) + '</textarea>'
+      + '<div class="ap-btns"><button type="button" class="abtn" id="mgFmOk">Enregistrer le message</button></div>'
+      + '<p class="sous ssm-fm-n" id="mgFmN">' + (MGF.srv === null || MGF.srv.attente ? 'Vérification du serveur…' : inst ? 'Effet immédiat (serveur). Le Portail des profs et le comptoir restent utilisables.' : 'Effet après « Publier » (le fichier outils/magasin-fermeture.sql n\'est pas encore exécuté dans Supabase).') + '</p></div>'; }
+  function mgFermeBrancher(z){ const C = z.querySelector("#mgFm"); if (!C) return;
+    const redess = () => { const n = document.createElement("div"); n.innerHTML = mgFermeCarte(); const c = z.querySelector("#mgFm"); if (c) { c.replaceWith(n.firstChild); mgFermeBrancher(z); } };
+    if (MGF.srv === null) { MGF.srv = { attente:true }; mgfRpc("magasin_fermeture_etat").then(o => { MGF.srv = o && (o.absent || typeof o.ferme === "boolean") ? o : { absent:true }; if (z.isConnected) redess(); }).catch(() => { MGF.srv = { absent:true }; if (z.isConnected) redess(); }); }
+    const regler = async (ferme, msg) => { const R = A().regl ? A().regl() : null, note = z.querySelector("#mgFmN");
+      if (R) { if (ferme) R.magasinFerme = true; else delete R.magasinFerme; if (msg && msg !== MG_FERME_DEF) R.magasinFermeMsg = msg; else delete R.magasinFermeMsg; }   /* repli : reglages.json au prochain « Publier » */
+      if (MGF.srv && typeof MGF.srv.ferme === "boolean") { const c = mgfCle(); let ok = false; try { ok = c.p_jeton && (await mgfRpc("magasin_fermeture_regler", Object.assign(c, { p_ferme:ferme, p_message:msg || null }))) === true; } catch(e){}
+        if (ok) { MGF.srv = { ferme, message:msg || "" }; A().redessiner({ ok:ferme ? "Magasin en ligne fermé pour les élèves (tout de suite)." : "Magasin en ligne rouvert (tout de suite)." }); return; }
+        A().redessiner({ err:c.p_jeton ? "Pas enregistré sur le serveur (réservé à un administrateur). Touche « Publier » pour l'appliquer par les réglages." : "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), ou touche « Publier »." }); return; }
+      A().redessiner({ ok:(ferme ? "Fermeture prête" : "Réouverture prête") + " : touche « Publier » pour l'appliquer." }); };
+    C.querySelectorAll("[data-mgf]").forEach(b => b.onclick = () => { const f = b.dataset.mgf === "1"; if (f === mgFermeEtat().ferme) return; regler(f, (z.querySelector("#mgFmT").value || "").trim()); });
+    z.querySelector("#mgFmOk").onclick = () => regler(mgFermeEtat().ferme, (z.querySelector("#mgFmT").value || "").trim()); }
   async function mgVue(z){
     if (!MG) { try { await chargerMg(); } catch(e){} }
     const anime = true, aller = k => A().aller(k), nCat = MG ? MG.raccords.length : 0;
     const carte = (go, ic, t, s, id) => '<button type="button" class="ad-carte mg-carte ap-c" data-mgo="' + go + '"' + (id ? ' id="' + id + '"' : '') + '>' + mgIco(ic) + '<span class="tx"><b>' + t + '</b><span>' + s + '</span></span></button>';
-    z.innerHTML = '<div class="mg-vue">'
+    z.innerHTML = '<div class="mg-vue">' + mgFermeCarte()
       + (mgChange() ? '<div class="mg-avis"><i></i>Le catalogue a des changements pas encore publiés.<button type="button" class="abtn" data-mgo="mgcat">Voir le catalogue</button></div>' : '')
       + '<div class="mg-grille"><div class="ad-carte mg-hero ap-c" style="--i:1"><div class="mg-g"><div class="ad-surt">30 derniers jours</div><div class="ad-gros"><b id="mgN">…</b><small id="mgNs">paniers en cours</small></div>'
       + '<p class="ad-phrase" id="mgPh">Chargement des paniers…</p><div class="ad-actions"><button type="button" class="ad-prim" data-mgo="mgapp">Approuver' + SVG(FLE) + '</button></div></div>'
@@ -518,6 +544,7 @@ window.ADMIN_PLUS = (function(){
       if (go === "sort") return window.ADMIN_SORTIES ? aller("mgsort") : tiroirOuvrir("Raccords sortis", el => { el.innerHTML = '<div class="as-carte" id="mgSt"><p class="sous">Chargement…</p></div>'; statsMg(el.querySelector("#mgSt")); }, true);
       aller(go); };
     z.querySelectorAll("[data-mgo]").forEach(b => b.onclick = () => ouvrirDet(b.dataset.mgo));
+    mgFermeBrancher(z);
     const jour = d => d.toLocaleDateString("en-CA"), depuis = jour(new Date(Date.now() - 29 * 864e5));
     const pose = (id, t) => { const e = z.querySelector("#" + id); if (e) e.textContent = t; };
     memo("mgAch", 60000, () => MG_SUPA("panier_achalandage", { p_depuis:depuis, p_groupe:null })).then(Ach => { if (!z.isConnected) return;

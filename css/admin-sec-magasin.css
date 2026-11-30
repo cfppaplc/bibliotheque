@@ -52,3 +52,10 @@ body:not(.clair) .ssm-plan .ap-plan-svg{background:#f4efe9}
 .ssm-csv{margin:18px 0 0;font-size:13.5px;color:var(--ad-faible)}
 
 @media (max-width:1100px){.ssm-pg{grid-template-columns:1fr}}
+
+/* 30 nov. : interrupteur « Magasin en ligne : Ouvert / Fermé » (vue d'ensemble du Magasin, js/admin-plus.js mgFermeCarte) */
+.ssm-fm{display:flex;flex-direction:column;gap:10px;padding:18px 20px;border-left:6px solid #2e9e5b}
+.ssm-fm.ferme{border-left-color:#d64541;background:rgba(214,69,65,.07)}
+.ssm-fm-h{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ssm-fm-h>div:first-child{flex:1;min-width:220px}.ssm-fm h3{margin:0 0 4px}
+.ssm-fm-seg .abtn{min-height:52px;min-width:120px;font-size:1.05rem;font-weight:800}
+.ssm-fm textarea{width:100%;min-height:58px}.ssm-fm-n{margin:0;font-size:.9rem}
