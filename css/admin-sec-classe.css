@@ -113,6 +113,17 @@ html.leger .cl *,body.leger .cl *{animation:none!important;transition:none!impor
 .cl-anime .cl-p .cl-pil i{animation:clPil 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.2s + var(--i,0) * 40ms)}
 .cl-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .cl-lim .cl-act{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* 30 nov. : ménage de la semaine, inventaires à valider, liste des formations (venus de « Classe et atelier », retirée) */
+.cl-act.cl-act2{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+.cl-a[hidden]{display:none!important}
+.cl-fo-l{margin-top:18px}
+.cl-val{border-color:rgba(235,106,34,.45)!important}
+.cl-men+.cl-men{margin-top:18px}
+.cl-rot{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.cl-rl{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--ad-fort);border:1px solid var(--ad-bord)}
+.cl-req{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--ad-acc-doux);color:var(--ad-acc);font-weight:700}
+.cl-req.v{background:var(--ad-fort);color:var(--ad-faible)}
+.cl-rl b{display:block;font-size:15px;font-weight:600}.cl-rl small{display:block;font-size:13px;color:var(--ad-doux)}
 .cl-a{display:flex;align-items:center;gap:14px;min-height:76px;padding:14px 16px!important;border-radius:24px!important;color:inherit;font:inherit;text-align:left;min-width:0;cursor:pointer;transition:transform .2s,border-color .2s}
 .cl-a:hover{transform:translateY(-2px);border-color:var(--ad-acc)!important}
 .cl-a .tx{flex:1;min-width:0}.cl-a b{display:block;font-size:16px;font-weight:600;line-height:1.25}.cl-a .tx>span{display:block;font-size:14px;color:var(--ad-doux);margin-top:3px;line-height:1.3}
@@ -285,7 +296,7 @@ html.cl-fige{overflow:hidden}
   .cl-tuiles,.cl-tuiles.cl-t3{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .cl-tuiles.cl-t3>:first-child{grid-column:1/-1}
   .cl-tu{min-height:96px;padding:14px!important;border-radius:20px!important}.cl-tu b{font-size:26px}
-  .cl-act,.cl-lim .cl-act{grid-template-columns:minmax(0,1fr);gap:10px}.cl-a{min-height:64px;border-radius:20px!important}
+  .cl-act,.cl-lim .cl-act,.cl-act.cl-act2{grid-template-columns:minmax(0,1fr);gap:10px}.cl-a{min-height:64px;border-radius:20px!important}
   .cl-q{flex:1 1 100%}
   .cl-els,.cl-dl,.cl-fl{grid-template-columns:minmax(0,1fr)}
   .cl-dang{max-width:none}

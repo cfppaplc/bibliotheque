@@ -224,13 +224,14 @@
       <p class="rp-tot"><b>Total : ${pl(V.length, "acte signalé", "actes signalés")}</b></p>` : `<p class="rp-vide">Aucun acte de contrevenance signalé pour cette période.</p>`;
     const tabSs = st.sst === null ? `<p class="rp-vide">Signalements santé-sécurité non disponibles sur cet appareil.</p>` : S.length ? `<table class="rp-tab"><thead><tr><th>Date</th><th>Heure</th><th>Manquement</th><th>Note</th><th>Signalé par</th></tr></thead><tbody>${S.map(a => `<tr><td>${esc(fT(a.t, true))}</td><td>${esc(fH(a.t))}</td><td>${esc(SST[a.regle] || "Autre")}</td><td>${esc(a.note || "—")}</td><td>${esc(prenomEns(a.ens))}</td></tr>`).join("")}</tbody></table>
       <p class="rp-tot"><b>Total : ${pl(S.length, "manquement signalé", "manquements signalés")}</b></p>` : `<p class="rp-vide">Aucun manquement santé-sécurité signalé pour cette période.</p>`;
-    return `<header class="rp-t"><img src="img/metier-plus.svg" alt="Métier+"><div><h1>Rapport de l'élève</h1><p>Pavillon de l'Avenir · Gestion d'atelier</p></div><img src="img/pavillon-avenir.png" alt="Pavillon de l'Avenir"></header>
-      <table class="rp-id">${ligneId("Élève", esc(e.p || "—"))}${ligneId("Code", esc(e.c || "—"))}${ligneId("Groupe", esc(e.g || "—") + (o.dep ? " · DEP " + o.dep : ""))}${ligneId("Période", esc(libPer(PERIODE, e.g)))}${ligneId("Imprimé le", esc(now.toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }) + ", " + fH(now)))}</table>
+    /* 30 nov. (Jeremy : « le rapport sort tout croche ») : <div> et non <header>/<footer> : css/biblio.css met tout <header> de la bibliothèque en position fixe (barre du haut) */
+    return `<div class="rp-t"><img src="img/metier-plus.svg" alt="Métier+"><div><h1>Rapport de l'élève</h1><p>Pavillon de l'Avenir · Gestion de classe</p></div><img src="img/pavillon-avenir.png" alt="Pavillon de l'Avenir"></div>
+      <table class="rp-id">${ligneId("Élève", esc(e.p || "—"))}${ligneId("Numéro d'élève", esc(e.c || "—"))}${ligneId("Groupe", esc(e.g || "—") + (o.dep ? " · DEP " + o.dep : ""))}${ligneId("Période", esc(libPer(PERIODE, e.g)))}${ligneId("Imprimé le", esc(now.toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }) + ", " + fH(now)))}</table>
       ${st.inclA ? `<h2>Absences signalées</h2>${tabAbs}` : ""}
       ${st.inclV ? `<h2>Actes de contrevenance signalés par le magasinier</h2>${tabAv}` : ""}
       ${st.inclS !== false ? `<h2>Manquements santé-sécurité signalés</h2>${tabSs}` : ""}
       <div class="rp-sig"><div><span></span>Signature de l'enseignant</div><div><span></span>Date</div><div><span></span>Signature de l'élève</div><div><span></span>Date</div></div>
-      <footer class="rp-pied">Document confidentiel — usage pédagogique · Métier+ · Pavillon de l'Avenir</footer>`;
+      <div class="rp-pied">Document confidentiel — usage pédagogique · Métier+ · Pavillon de l'Avenir</div>`;
   }
   function imprimer(dlg, o, st){
     let R = document.getElementById("mpRapport");

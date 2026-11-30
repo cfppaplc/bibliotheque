@@ -1,6 +1,6 @@
 /* © 2026 Jérémy Raymond. Tous droits réservés.
    Administration complète (25 nov., Jeremy : « un vrai panneau d'admin, complet et simple à utiliser ») :
-   Tableau de bord · Quoi de neuf (éditeur) · Classe et atelier (raccourcis) · Fluidité (journaux Supabase) · Automatisations (GitHub).
+   Tableau de bord · Quoi de neuf (éditeur) · Fluidité (journaux Supabase) · Automatisations (GitHub).
    Branché dans js/acces.js (onglets gPlus_<clé>) et s'appuie sur window.ACCES_ADMIN, ADMIN_SITE et COFFRE. */
 window.ADMIN_PLUS = (function(){
   const DEPOT = "cfppaplc/bibliotheque", GH = "https://api.github.com/repos/" + DEPOT;
@@ -162,7 +162,7 @@ window.ADMIN_PLUS = (function(){
     if (nDem) faire.push(['profs', nDem + " demande" + (nDem > 1 ? "s" : "") + " d'accès à traiter", "Comptes et accès"]);
     if (sig) faire.push(['site', sig + " signalement" + (sig > 1 ? "s" : "") + " à régler", "Signalements et état"]);
     if (aPub) faire.push(['', "Des changements attendent d'être publiés", "bouton « Publier » en bas"]);
-    { const v = window.SEC_ATELIER && SEC_ATELIER.aValider ? SEC_ATELIER.aValider().n : 0; if (v) faire.push(['classe', v + " inventaire" + (v > 1 ? "s" : "") + " de coffre à valider", "Classe et atelier → Coffres"]); }   /* 29 nov. */
+    { const v = window.SEC_ATELIER && SEC_ATELIER.aValider ? SEC_ATELIER.aValider().n : 0; if (v) faire.push(['cfval', v + " inventaire" + (v > 1 ? "s" : "") + " de coffre à valider", "Gestion de classe → Coffre"]); }   /* 29 nov.; 30 nov. : Classe et atelier retirée → Gestion de classe › Coffre › À valider */
     z.innerHTML = '<div class="as-grille ap-g3">'
       + '<div class="as-carte"><h3>À faire</h3><div id="apFaire">' + (faire.length ? faire.map(f => '<button class="ap-faire" data-go="' + f[0] + '"><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></button>').join("") : '<p class="sous ap-rien">Rien à faire pour l\'instant.</p>') + '</div></div>'
       + '<div class="as-carte"><h3>Santé du site</h3><div id="apSante">' + ligne(null, "Version en ligne", "…", "apVer") + ligne(null, "Supabase", "…", "apSupa") + ligne(null, "Tests après publication", "…", "apTest") + ligne(null, "Surveillance", "…", "apSurv") + ligne(null, "Dernière sauvegarde", "…", "apSauv") + '</div>'
@@ -171,11 +171,11 @@ window.ADMIN_PLUS = (function(){
       + '</div><div class="as-grille">'
       + '<div class="as-carte"><h3>Les plus utilisés ce mois-ci</h3><div id="apUtil"><p class="sous">Chargement…</p></div><div class="ap-btns"><button class="abtn" data-go="stats">Toutes les statistiques</button><button class="abtn" id="apRap">Rapport à imprimer (direction)</button></div></div>'
       + '<div class="as-carte"><h3>Raccourcis</h3><div class="ap-rac">'
-      + [["nouv", "Ajouter une nouveauté", "Quoi de neuf"], ["livres", "Cacher, mettre en vedette, « Nouveau »", "Livres"], ["profs", "Donner des livres, inviter un enseignant", "Comptes et accès"], ["classe", "Ménage, formations, coffres, horaires", "Classe et atelier"]]
+      + [["nouv", "Ajouter une nouveauté", "Quoi de neuf"], ["livres", "Cacher, mettre en vedette, « Nouveau »", "Livres"], ["profs", "Donner des livres, inviter un enseignant", "Comptes et accès"], ["groupes", "Groupes, ménage, formations, coffres", "Gestion de classe"]]
           .map(r => '<button class="as-lien" data-go="' + r[0] + '">' + esc(r[1]) + '<small>' + esc(r[2]) + '</small></button>').join("")
       + '</div></div></div>';
     z.querySelector("#apRap").onclick = () => rapport().catch(e => alert("Rapport impossible : " + e.message));
-    z.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go) A().aller(b.dataset.go); else { const p = document.getElementById("gPub"); if (p) p.scrollIntoView({ block:"center" }); } });
+    z.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { if (b.dataset.go === "cfval") ouvrirIci(z, "outils-atelier.html?gestion=1#coffre=valider"); else if (b.dataset.go) A().aller(b.dataset.go); else { const p = document.getElementById("gPub"); if (p) p.scrollIntoView({ block:"center" }); } });
     const pose = (id, e, txt) => { const el = z.querySelector("#" + id); if (!el) return; el.className = "as-l " + (e === true ? "ok" : e === false ? "ko" : "neutre"); el.querySelector("b").textContent = txt; };
     try { const R = await verifsP(); pose("apVer", R.version.ok, R.version.txt); pose("apSupa", R.supa.ok, R.supa.txt); } catch(e){}
     wfP().then(W => { const t = W["test-pages.yml"], s = W["surveillance.yml"], b = W["sauvegarde-supabase.yml"];
@@ -256,18 +256,7 @@ window.ADMIN_PLUS = (function(){
       const d = sessionStorage.getItem("mpDossier"); if (d){ sessionStorage.removeItem("mpDossier"); if (!h) h = "#dossiers=" + d; } } catch(e){}
     if (window.ADMIN_CLASSE) return ADMIN_CLASSE.vue(z, h);
     z.innerHTML = '<p class="acces-err">La Gestion de classe n\'a pas pu se charger. Recharge la page.</p>'; }
-  /* ---------- Classe et atelier ---------- */
-  function classe(z){
-    /* 25 nov. (Jeremy : « ça ne devrait pas s'ouvrir dans un nouveau lien ») : l'outil s'ouvre dans le panneau, dans un cadre à la hauteur de la page (pas de 2e défilement) */
-    const L = (h, t, s) => '<button class="as-lien" data-ouvre="' + h + '" data-t="' + esc(t) + '">' + esc(t) + '<small>' + esc(s) + '</small></button>';
-    z.innerHTML = '<div class="ap-tete"><h3>Classe et atelier</h3><p class="sous">Les réglages de chaque outil, ouverts ici même.</p></div><div class="as-grille ap-g3">'
-      + '<div class="as-carte"><h3>Atelier</h3>' + L("passeport.html?formations=1&gestion=1", "Formations du registre", "Outils et machines à signer") + '</div>'
-      + '<div class="as-carte"><h3>Classe</h3>' + L("accueil.html?menage=1", "Locaux et tâches du ménage", "Accueil de classe") + L("horaire.html", "Horaires des groupes", "Planification") + '</div>'
-      + '<div class="as-carte"><h3>Labo</h3>' + L("labo.html", "Labo interactif", "Simulateurs et Défi+") + L("quiz.html", "Mes Défi+", "Créer et lancer un Défi+") + '</div>'
-      + '<div class="as-carte"><h3>Vérification</h3>' + L("magasin.html?mode=magasin", "Comptoir du magasin", "Écran du magasinier") + L("tests.html", "Pages d'essai", "Navigateur, vitesse, toucher, son, écran") + L("confidentialite.html", "Confidentialité (Loi 25)", "Ce que le site recueille") + '</div>'
-      + '</div>';
-    z.querySelectorAll("[data-ouvre]").forEach(b => b.onclick = () => ouvrirIci(z, b.dataset.ouvre, b.dataset.t));
-  }
+  /* ---------- Classe et atelier : RETIRÉE le 30 nov. (Jeremy). Liens → Gestion de classe (ménage, formations du registre, inventaires), Signalements et état (horaires, pages d'essai), Magasin (comptoir), rail (Labo). ---------- */
   /* 25 nov. (Jeremy : « cette page devrait être en plein écran, dans le panneau c'est comme une page coupée ») :
      l'outil s'ouvre par-dessus tout l'écran, avec une barre « ‹ Retour »; le panneau reste ouvert derrière */
   /* 25 nov. (Jeremy : « une statistique des raccords sortis ») : raccords remis aux élèves, par période et par groupe (données anonymes) */
@@ -928,7 +917,7 @@ window.ADMIN_PLUS = (function(){
   function dessiner(k, z){
     if (!z) return;
     SS_ANIM = 1;   /* cascade des sous-pages : seulement à l'arrivée par l'onglet */
-    try { ({ accueil, auto, journaux:z => window.ADMIN_SUIVI ? ADMIN_SUIVI.fluidite(z) : fluidite(z), classe, groupes, nouv, diff, voir:(window.ADMIN_COMPTES && ADMIN_COMPTES.voir) || voir, defi, ajliv, magasin:mgVue, mgcpt:mgComptoir, mgapp:mgApprob, mgcat:magasin, mgsort:z => window.ADMIN_SORTIES ? ADMIN_SORTIES.vue(z) : statsMg(z) })[k](z); } catch(e){ z.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; }
+    try { ({ accueil, auto, journaux:z => window.ADMIN_SUIVI ? ADMIN_SUIVI.fluidite(z) : fluidite(z), classe:groupes, groupes, nouv, diff, voir:(window.ADMIN_COMPTES && ADMIN_COMPTES.voir) || voir, defi, ajliv, magasin:mgVue, mgcpt:mgComptoir, mgapp:mgApprob, mgcat:magasin, mgsort:z => window.ADMIN_SORTIES ? ADMIN_SORTIES.vue(z) : statsMg(z) })[k](z); } catch(e){ z.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; }
   }
   return { dessiner, rapport, ici:ouvrirIci, tiroir:tiroirOuvrir, journaux };   /* journaux : lu par js/admin-sec-suivi.js (Fluidité) */
 })();

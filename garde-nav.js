@@ -10,7 +10,7 @@ window.MP_NAV = [
   ["accueil", "Accueil de classe", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
   ["tableau", "Tableau blanc", '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>']];
 /* 29 nov. (Jeremy : « on peut la retirer du menu principal, Gestion d'atelier est une fonction admin ») : plus dans la barre, le rail ni le pied de page.
-   On y va par Administration → Classe et atelier, ou par le menu du compte (chefs de groupe, groupes partagés). L'adresse outils-atelier.html reste valide. */
+   On y va par Administration → Comptes → Gestion de classe (30 nov. : Classe et atelier retirée), ou par le menu du compte (chefs de groupe, groupes partagés). L'adresse outils-atelier.html reste valide. */
 window.MP_NAV_MENU = () => MP_NAV.filter(([k]) => k !== "outils");
 window.mpNavHTML = ici => '<nav class="mp-nav" aria-label="Outils">' + MP_NAV_MENU().map(([k, t, d]) => `<a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-nav="${k}"${k === ici ? ' class="ici" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${t}</a>`).join("") + "</nav>";
 

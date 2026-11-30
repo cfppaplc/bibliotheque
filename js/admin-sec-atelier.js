@@ -1,9 +1,9 @@
 /* © 2026 Jérémy Raymond. Tous droits réservés.
-   Administration, nouveau panneau (28 nov.) : vues d'ensemble de trois sections, au même niveau que la vue Magasin.
-   - Classe et atelier (onglet « classe ») : utilisation des outils de classe ce mois-ci, rotation du ménage de la semaine, grandes cartes des outils.
+   Administration, nouveau panneau (28 nov.) : vues d'ensemble de deux sections, au même niveau que la vue Magasin.
+   (30 nov. : la section « Classe et atelier » est retirée; son contenu est dans Gestion de classe, Statistiques et Signalements et état.)
    - Signalements et état (onglet « site ») : anneau « en ligne », vérifications en pastilles, surveillance aux 30 min, signalements réglés.
    - Automatisations (onglet « auto ») : pastilles de chaque exécution GitHub, pourcentage de réussite, prochaine exécution.
-   Données réelles seulement (statistiques anonymes, locaux.json, protocoles.json, GitHub, signalements recopiés sur cet ordinateur).
+   Données réelles seulement (GitHub, signalements recopiés sur cet ordinateur).
    Le détail d'avant (réglages, signalements, boutons « Lancer maintenant », « Dernières exécutions ») est gardé tel quel sous la vue. */
 window.SEC_ATELIER = (function(){
   const GH = "https://api.github.com/repos/cfppaplc/bibliotheque";
@@ -179,27 +179,8 @@ window.SEC_ATELIER = (function(){
     verifier(false);
   }
 
-  /* ---------- Classe et atelier ---------- */
-  const ICO = {
-    atelier:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.8 5.8a1.5 1.5 0 0 0 2.1 2.1l5.8-5.8a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.1-.6-.6-2.1z"/>',
-    registre:'<rect x="5" y="4.5" width="14" height="16.5" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 12.5l2.2 2.2 4.6-4.6"/>',
-    coffre:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M3 13h18M10 13v2.5h4V13"/>',
-    menage:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
-    horaire:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M7.5 14h3M13.5 14h3M7.5 17h3"/>',
-    labo:'<path d="M9 3h6M10 3v6.2L4.6 18.4A1.7 1.7 0 0 0 6.1 21h11.8a1.7 1.7 0 0 0 1.5-2.6L14 9.2V3"/><path d="M7 15.5h10"/>',
-    defi:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
-    comptoir:'<path d="M3 10h18M4 10l1.6-5.5h12.8L20 10M5 10v10h14V10M9.5 20v-5h5v5"/>',
-    essai:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.2-5.2M4 18h16"/>',
-    conf:'<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>' };
-  const OUTILS = [
-    ["Atelier", "passeport.html?formations=1&gestion=1", "Formations du registre", "Outils et machines à signer", "registre"],
-    ["Classe", "accueil.html?menage=1", "Locaux et tâches du ménage", "Accueil de classe", "menage"],
-    ["Classe", "horaire.html", "Horaires des groupes", "Planification", "horaire"],
-    ["Labo", "labo.html", "Labo interactif", "Simulateurs et Défi+", "labo"],
-    ["Labo", "quiz.html", "Mes Défi+", "Créer et lancer un Défi+", "defi"],
-    ["Vérification", "magasin.html?mode=magasin", "Comptoir du magasin", "Écran du magasinier", "comptoir"],
-    ["Vérification", "tests.html", "Pages d'essai", "Navigateur, vitesse, toucher, son, écran", "essai"],
-    ["Vérification", "confidentialite.html", "Confidentialité (Loi 25)", "Ce que le site recueille", "conf"] ];
+  /* ---------- Classe et atelier : section RETIRÉE le 30 nov. (Jeremy). Ménage de la semaine, inventaires à valider, formations du registre → Gestion de classe;
+     outils (Labo, Défi+, comptoir, pages d'essai, confidentialité) déjà ailleurs; ouvertures des outils → Statistiques. Reste ici : inventaires à valider (tableau de bord). ---------- */
   /* 29 nov. : inventaires des coffres à valider (copie de cet appareil, relevée à chaque ouverture de Coffres; même règle que coffres.html etat()) */
   function aValider(){ let K; try { K = JSON.parse(localStorage.getItem("coffresAtelier") || "null"); } catch(e){} if (!K || !K.cf) return { n:0, L:[] };
     const ev = K.ev || {}, dec = new Set(Object.values(ev).filter(e => e.k === "valide" && e.u && !e.x).map(e => e.u)), L = [];
@@ -209,83 +190,14 @@ window.SEC_ATELIER = (function(){
       else if (e.k === "liste" && e.lp && (e.t || 0) > (c.tl || 0)) L.push({ d:e.d, nom:c.nom, t:"Liste proposée" }); }
     for (const id in K.cf){ const c = K.cf[id]; if (vivant(c) && c.prop && !(c.liste || []).length) L.push({ d:c.prop.t || c.t, nom:c.nom, t:"Liste écrite par un élève" }); }
     L.sort((a, b) => a.d - b.d); return { n:L.length, L }; }
-  /* outils comptés par les statistiques anonymes (index.html : COFFRE.stat("outil:…"), quiz:… pour les Défi+) */
-  const USAGE = [["outil:accueil", "Accueil de classe"], ["outil:labo", "Labo interactif"], ["quiz:", "Défi+"], ["outil:tableau", "Tableau blanc"], ["outil:plans", "Plans"], ["outil:activites", "Activités"], ["outil:telecommande", "Télécommande"]];
-  const lundi = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
-  const jsonP = (k, url) => memo(k, 300000, () => fetch(url + "?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : Promise.reject(new Error(r.status))));
-  /* même rotation que js/accueil-menage.js : chaque lundi, chaque équipe passe à la tâche suivante */
-  function rotation(m){
-    const eq = Math.max(0, +m.equipes || 0), n = (m.taches || []).length, slots = Math.max(eq, n);
-    const w = Math.round((lundi(new Date()) - lundi(new Date((m.depart || "2026-11-09") + "T12:00"))) / 6048e5);
-    return { eq, n, slots, w, equipe:s => { if (!eq) return null; const k = ((s - w) % slots + slots) % slots; return k < eq ? k + 1 : null; } };
-  }
-  function classe(z){
-    const V = aValider(), anime = !!z.closest(".ad-go"), ouvrir = (url, t) => P().ici && P().ici(z, url, t);
-    z.innerHTML = '<div class="sa-vue sa-classe"><div class="sa-grille"><div class="ad-carte sa-hero ap-c" style="--i:1"><div class="sa-g">'
-      + '<div class="ad-surt" id="saCs">Ce mois-ci en classe</div><div class="ad-gros"><b id="saCn">…</b><small id="saCns">ouvertures</small></div>'
-      + '<p class="ad-phrase" id="saCph">Lecture des statistiques…</p>'
-      + '<div class="ad-actions"><button type="button" class="ad-prim" data-ouvre="outils-atelier.html?gestion=1" data-t="Gestion de classe">Gestion de classe' + SVG(FLE) + '</button></div></div>'
-      + '<div class="sa-d"><div class="ad-gt">Outils de classe <span>ouvertures ce mois-ci, anonymes</span></div><div class="sa-hb" id="saHb"></div></div></div>'
-      + '<div class="ad-carte ad-cote ap-c" style="--i:2"><h3>Ménage de la semaine</h3><div class="ad-ss" id="saMs">Rotation des équipes</div>'
-      + '<div class="sa-anneau">' + anneau("saMa") + '<div class="val"><b id="saMv">…</b><span id="saMl">semaine</span></div></div>'
-      + '<button type="button" class="sa-lien" id="saMr">Voir la rotation' + SVG(FLE) + '</button>'
-      + '<div class="ad-trois"><div><b id="saM1">…</b><span>équipes</span></div><div><b id="saM2">…</b><span>tâches</span></div><div title="Outils et machines du registre de formation"><b id="saM3">…</b><span>au registre</span></div></div></div></div>'
-      + (V.n ? '<button type="button" class="ad-carte sa-val ap-c" style="--i:3" data-ouvre="outils-atelier.html?gestion=1#coffre=valider" data-t="Gestion de classe"><span class="sa-vn">' + V.n + '</span><span class="sa-vt"><b>' + (V.n > 1 ? "Inventaires à valider" : "Inventaire à valider") + '</b><small>'
-        + esc(V.L.slice(0, 3).map(x => x.nom + " : " + x.t).join(" · ")) + (V.n > 3 ? " · …" : "") + '</small></span><span class="sa-ofl">' + SVG(FLE) + '</span></button>' : '')
-      + '<div class="sa-outils">' + OUTILS.map((o, i) => '<button type="button" class="ad-carte sa-outil ap-c" style="--i:' + (3 + i) + '" data-ouvre="' + esc(o[1]) + '" data-t="' + esc(o[2]) + '" data-k="' + o[4] + '">'
-        + '<span class="sa-oh"><span class="sa-oi">' + SVG(ICO[o[4]], "sa-ois") + '</span><span class="sa-og">' + esc(o[0]) + '</span></span>'
-        + '<span class="sa-ofond">' + SVG(ICO[o[4]], "sa-ofs") + '</span><b>' + esc(o[2]) + '</b><span class="sa-os">' + esc(o[3]) + '</span><span class="sa-od"></span><span class="sa-ofl">' + SVG(FLE) + '</span></button>').join("") + '</div></div>';
-    z.querySelectorAll("[data-ouvre]").forEach(b => b.onclick = () => ouvrir(b.dataset.ouvre, b.dataset.t));
-    const pose = (id, t) => { const e = z.querySelector("#" + id); if (e) e.textContent = t; };
-    const donnee = (k, t) => { const e = z.querySelector('.sa-outil[data-k="' + k + '"] .sa-od'); if (e) e.textContent = t; };
-    /* utilisation ce mois-ci : barres horizontales qui s'allongent */
-    const stats = () => (A().stats && A().stats()) || (window.COFFRE && COFFRE.statsLire ? COFFRE.statsLire() : Promise.reject(new Error("stats")));
-    memo("stats", 600000, stats).then(S => { if (!z.isConnected) return;
-      const d = new Date(), m0 = d.toLocaleDateString("en-CA").slice(0, 7), m1 = new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleDateString("en-CA").slice(0, 7);
-      const nomM1 = new Date(d.getFullYear(), d.getMonth() - 1, 1).toLocaleDateString("fr-CA", { month:"long" });
-      const som = (cle, mois) => (S || []).filter(r => r.mois === mois && (cle.endsWith(":") ? r.cle.startsWith(cle) : r.cle === cle)).reduce((a, r) => a + (+r.n || 0), 0);
-      const D = USAGE.map(([c, l]) => ({ c, l, v:som(c, m0), p:som(c, m1) })).filter(x => x.v || x.p).sort((a, b) => b.v - a.v || b.p - a.p);
-      const tot = D.reduce((a, x) => a + x.v, 0), totP = D.reduce((a, x) => a + x.p, 0);
-      const b = z.querySelector("#saCn"); if (anime) rouler(b, tot); else b.textContent = nf(tot);
-      pose("saCns", tot > 1 ? "ouvertures" : "ouverture");
-      pose("saCph", !D.length ? "Les ouvertures des outils de classe (accueil, labo, Défi+, tableau blanc) apparaîtront ici."
-        : (D[0].v ? D[0].l + " mène ce mois-ci avec " + nf(D[0].v) + " ouverture" + (D[0].v > 1 ? "s" : "") + ". " : "")
-        + (totP ? (tot >= totP ? "Déjà plus qu'en " + nomM1 + " (" + nf(totP) + ")." : nf(tot) + " pour l'instant, contre " + nf(totP) + " en " + nomM1 + ".") : ""));
-      const max = Math.max(1, ...D.map(x => Math.max(x.v, x.p))), hb = z.querySelector("#saHb");
-      hb.innerHTML = D.length ? D.slice(0, 6).map((x, i) => '<div class="sa-hl" data-bulle="' + esc(x.l + " : " + nf(x.v) + " ce mois-ci · " + nf(x.p) + " en " + nomM1) + '"><span>' + esc(x.l) + '</span>'
-          + '<div class="sa-hbar"><i class="p" style="--w:' + (x.p / max * 100).toFixed(1) + '%;--i:' + i + '"></i><i class="v' + (i ? "" : " un") + '" style="--w:' + (x.v / max * 100).toFixed(1) + '%;--i:' + i + '"></i></div><b>' + nf(x.v) + '</b></div>').join("")
-          + '<div class="sa-leg"><span><i class="ok sa-acc"></i>ce mois-ci</span><span><i class="sa-pm"></i>' + esc(nomM1) + '</span></div>'
-        : '<p class="ad-phrase">Pas encore d\'ouvertures comptées pour les outils de classe.</p>';
-      deuxRaf(() => hb.classList.add("sa-on"));
-      const lab = som("outil:labo", m0), qz = som("quiz:", m0);
-      if (lab) donnee("labo", nf(lab) + " ouverture" + (lab > 1 ? "s" : "") + " ce mois-ci");
-      if (qz) donnee("defi", nf(qz) + " ouverture" + (qz > 1 ? "s" : "") + " ce mois-ci"); })
-      .catch(() => { if (!z.isConnected) return; pose("saCn", "?"); pose("saCph", "Statistiques non disponibles pour l'instant."); z.querySelector("#saHb").innerHTML = '<p class="ad-phrase">Statistiques non disponibles pour l\'instant.</p>'; });
-    /* ménage : locaux.json (publié), même calcul que l'accueil de classe */
-    jsonP("locaux", "locaux.json").then(J => { if (!z.isConnected) return;
-      const L = (J.locaux || []).filter(l => l.menage && (l.menage.taches || []).length), l = L[0];
-      if (!l){ pose("saMv", "—"); pose("saMl", "aucun local"); pose("saMs", "Aucun local avec des tâches"); ["saM1", "saM2"].forEach(i => pose(i, 0)); return; }
-      const R = rotation(l.menage), pos = ((R.w % R.slots) + R.slots) % R.slots + 1;
-      pose("saMs", l.nom + (L.length > 1 ? " (et " + (L.length - 1) + " autre" + (L.length > 2 ? "s" : "") + ")" : "") + " · semaine du " + lundi(new Date()).toLocaleDateString("fr-CA", { day:"numeric", month:"long" }));
-      pose("saMv", pos + " / " + R.slots); pose("saMl", "semaine de la rotation"); pose("saM1", R.eq); pose("saM2", R.n); arc(z.querySelector("#saMa"), pos / R.slots * 100);
-      donnee("menage", R.n + " tâche" + (R.n > 1 ? "s" : "") + " · " + R.eq + " équipe" + (R.eq > 1 ? "s" : "") + " · " + l.nom);
-      z.querySelector("#saMr").onclick = () => P().tiroir && P().tiroir("Ménage de la semaine", el => {
-        el.innerHTML = '<p class="sous">' + esc(l.nom) + ' · semaine ' + pos + ' sur ' + R.slots + ' de la rotation. Chaque lundi, chaque équipe passe à la tâche suivante.</p><div class="sa-rot">'
-          + l.menage.taches.map((t, s) => { const e = R.equipe(s); return '<div class="sa-rl"><span class="sa-eq' + (e ? "" : " vide") + '">' + (e ? "É" + e : "—") + '</span><span><b>' + esc(t.t) + '</b><small>' + (e ? "Équipe " + e : "Aucune équipe cette semaine") + '</small></span></div>'; }).join("")
-          + (R.eq > R.n ? Array.from({ length:R.slots - R.n }, (_, k) => { const e = R.equipe(R.n + k); return e ? '<div class="sa-rl"><span class="sa-eq">É' + e + '</span><span><b>Renfort</b><small>Équipe ' + e + '</small></span></div>' : ""; }).join("") : "")
-          + '</div><div class="ap-btns" style="margin-top:14px"><button type="button" class="abtn" id="saMrO">Modifier les tâches du ménage</button></div>';
-        el.querySelector("#saMrO").onclick = () => { const f = document.querySelector(".ad-tiroir .ad-tf"); if (f) f.click(); ouvrir("accueil.html?menage=1", "Locaux et tâches du ménage"); }; }); })
-      .catch(() => { pose("saMv", "?"); pose("saMl", "locaux non disponibles"); });
-    jsonP("protocoles", "protocoles.json").then(J => { const n = (J.outils || []).length; pose("saM3", n); if (n) donnee("registre", n + " outil" + (n > 1 ? "s" : "") + " et machine" + (n > 1 ? "s" : "") + " au registre"); }).catch(() => pose("saM3", "?"));
-  }
 
-  /* Branchement : ADMIN_PLUS (« classe », « auto ») et ADMIN_SITE.dessiner (« site ») sont enveloppés; le détail d'avant est dessiné sous la vue */
+  /* Branchement : ADMIN_PLUS (« auto ») et ADMIN_SITE.dessiner (« site ») sont enveloppés; le détail d'avant est dessiné sous la vue */
   function brancher(){
     bulles();
     if (window.ADMIN_SITE && !ADMIN_SITE.__sa){ const o = ADMIN_SITE.dessiner; ADMIN_SITE.__sa = true;
       ADMIN_SITE.dessiner = (z, REGL, red) => { if (!z) return; try { site(z, REGL, red, o); } catch(e){ o(z, REGL, red); } }; }
     if (window.ADMIN_PLUS && !ADMIN_PLUS.__sa){ const o = ADMIN_PLUS.dessiner; ADMIN_PLUS.__sa = true;
-      ADMIN_PLUS.dessiner = (k, z) => { if (!z) return; if (k === "classe") { try { return classe(z); } catch(e){ return o(k, z); } }
+      ADMIN_PLUS.dessiner = (k, z) => { if (!z) return;
         if (k === "auto") { try { return auto(z, o); } catch(e){ return o(k, z); } } return o(k, z); }; }
   }
   brancher();

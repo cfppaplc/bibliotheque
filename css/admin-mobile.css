@@ -64,7 +64,7 @@
   /* grilles de l'ordinateur (contenu + colonne de droite, héros en deux colonnes) → une colonne */
   #accesBox.gestion :is(.ad-grille,.ad-trois,.mg-grille,.mg-hero,.sa-grille,.sa-hero,.su-grille,.su-hero,.su-bas,.ss-aj,.ssm-pg,.cp-voir,.as-grille,.ap-g3,.ad-tiroir.large .ap-grs){grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
   #accesBox.gestion .ss-g{grid-template-columns:minmax(0,1fr)!important}
-  #accesBox.gestion :is(.ad-bande,.mg-cartes,.sa-outils,.cp-cartes,.su-quatre,.sa-pastilles){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #accesBox.gestion :is(.ad-bande,.mg-cartes,.cp-cartes,.su-quatre,.sa-pastilles){grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #accesBox.gestion .ad-bande{height:auto!important}
   #accesBox.gestion .acces-pane *{min-width:0}
   #accesBox.gestion .acces-pane :is(.ad-carte,.as-carte,.acces-liv,.acces-graph,.acces-fiche){max-width:100%}
@@ -110,7 +110,6 @@
   /* rangées à colonnes fixes → empilées */
   #accesBox.gestion .cp-vli{grid-template-columns:auto minmax(0,1fr) auto!important}
   #accesBox.gestion .cp-vli>:nth-child(n+4){grid-column:1/-1}
-  #accesBox.gestion .sa-hl{grid-template-columns:90px minmax(0,1fr) 40px!important}
   #accesBox.gestion .sr-liste .su-rang.sr-r{grid-template-columns:44px minmax(0,1fr) auto!important}
   #accesBox.gestion .sr-liste .su-rang.sr-r>:nth-child(3){grid-column:2/-1}
   #accesBox.gestion #srRapport .sr-ich{grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -135,7 +134,6 @@
   #accesBox.gestion .mg-app{height:calc(100dvh - 250px - env(safe-area-inset-bottom));min-height:360px;border-radius:18px}
   #accesBox.gestion .mg-app-t{flex-wrap:wrap}
   /* Gestion d'atelier : décor de fond qui dépassait */
-  #accesBox.gestion .sa-outil{overflow:hidden}
   /* tiroirs et fenêtres de l'administration : feuilles du bas */
   #accesBox.gestion .ad-tiroir{left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;max-width:none!important;max-height:88dvh;border-radius:24px 24px 0 0!important;padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}
   #accesBox.gestion .ad-tiroir:not(.on){transform:translateY(105%)}

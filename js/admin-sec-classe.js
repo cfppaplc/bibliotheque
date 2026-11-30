@@ -24,7 +24,8 @@ window.ADMIN_CLASSE = (function(){
     pl:'<rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
     eff:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', fl:'<path d="m9 6 6 6-6 6"/>',
     fo:'<path d="M5 4h11l3 3v13H5z"/><path d="m9 13 2 2 4-4"/>', q:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-    x:'<path d="M6 6l12 12M18 6 6 18"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
+    x:'<path d="M6 6l12 12M18 6 6 18"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
+    cf:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M3 13h18M10 13v2.5h4V13"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
   const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["coffre", "Coffre"]];   /* 30 nov. (Jeremy) : onglet Horaire retiré (#classe=horaire → Groupe) */
   const LIM_SANS = ["dossiers"];
   const cell = () => matchMedia("(max-width:760px)").matches;
@@ -197,9 +198,12 @@ window.ADMIN_CLASSE = (function(){
   /* ---------- Groupe ---------- */
   function tuile(k, ico, titre, n, sous, i){ return '<button type="button" class="ad-carte cl-tu" data-a="' + k + '" style="--i:' + i + '"><span class="cl-tu-h">' + SVG(ICO[ico]) + '<small>' + esc(titre) + '</small></span>' + (n !== "" ? '<b>' + n + '</b>' : '') + '<span class="cl-tu-s">' + sous + '</span></button>'; }
   const action = (k, ico, t, s, cls) => '<button type="button" class="ad-carte cl-a' + (cls ? " " + cls : "") + '" data-a="' + k + '">' + '<span class="cl-ic">' + SVG(ICO[ico]) + '</span><span class="tx"><b>' + esc(t) + '</b><span>' + esc(s) + '</span></span></button>';
+  /* 30 nov. : venus de la section « Classe et atelier » (retirée) : ménage de la semaine et inventaires de coffres à valider (aussi sans groupe : ils suivent les locaux) */
+  const rangee2 = () => '<div class="cl-act cl-act2">' + action("menage", "men", "Ménage de la semaine", menageSous())
+    + action("cfVal", "cf", "Inventaires à valider", "Coffres : prises et remises", "cl-val").replace('class="ad-carte cl-a cl-val"', 'class="ad-carte cl-a cl-val" hidden') + '</div>';
   function pGroupe(){
     const p = panneau("groupe"); if (!p) return;
-    if (!G){ poser(p, vide("Aucun groupe pour l'instant. Touche « Nouveau groupe » pour créer le premier (ex. 2608PLCA1).")); return; }
+    if (!G){ poser(p, vide("Aucun groupe pour l'instant. Touche « Nouveau groupe » pour créer le premier (ex. 2608PLCA1).") + rangee2()); majVal(p); return; }
     const x = grp() || { enseignants:[], locaux:[] }, eqs = new Set(ELS.map(e => e.eq).filter(Boolean)).size, ec = ETAT_C[G];
     if (!LIM && admin() && !(G in ETAT_C)) lireCartes(G);
     const cartes = ec === undefined ? "…" : ec === null ? "" : ec.actif ? String(ec.active) : "0";
@@ -216,10 +220,12 @@ window.ADMIN_CLASSE = (function(){
       + action("ajouter", "nv", "Ajouter des élèves", "Prénom seulement")
       + action("etiquettes", "et", "Étiquettes et Accès étudiant", "Numéros et codes QR à imprimer")
       + action("placer", "pl", "Placer les équipes", "Une équipe par élève") + '</div>'
+      + rangee2()
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
         : vide(ELS.length ? "Aucun élève trouvé." : "Aucun élève dans ce groupe. Touche « Ajouter des élèves ».")) + '</div>'
       + (x.hote ? "" : '<h3 class="cl-h cl-zd">Fin d\'année</h3>' + (admin() ? action("renommer", "et", "Corriger le code du groupe", "Mauvais code : renommer, ou joindre à un groupe existant") : "") + '<button type="button" class="ad-carte cl-a cl-dang" data-a="effacer"><span class="cl-ic">' + SVG(ICO.eff) + '</span><span class="tx"><b>Effacer ce groupe</b><span>Élèves et signatures du groupe effacés</span></span></button>');
+    majVal(p);
     const foc = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q === "el";
     if (poser(p, html) && foc){ const i = p.querySelector('[data-q="el"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
@@ -263,6 +269,8 @@ window.ADMIN_CLASSE = (function(){
       case "effacer": return effacer();
       case "renommer": return renommer();
       case "cfVal": return allerOnglet("coffre", "valider");
+      case "menage": return menage();
+      case "listeFo": return ADMIN_PLUS.ici(Z, "passeport.html?formations=1&gestion=1", "Formations du registre", null, "Gestion de classe");
     }
   }
   function saisie(e){ const k = e.target.dataset && e.target.dataset.q; if (!k) return; Q[k] = e.target.value; if (k === "el") pGroupe(); else pDossiers(); }
@@ -529,14 +537,14 @@ window.ADMIN_CLASSE = (function(){
     if (pret && dispo && tot && !leger()){ z.classList.remove("cl-fr-go"); void z.offsetWidth; z.classList.add("cl-fr-go"); clearTimeout(frise.t); frise.t = setTimeout(() => z.classList.remove("cl-fr-go"), 2600); }
   }
   async function lireApercus(L){ if (APER_EN) return; APER_EN = true;
-    try { await charger("js/dossier-eleve.js?v=6", "css/dossier-eleve.css?v=2"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
+    try { await charger("js/dossier-eleve.js?v=7", "css/dossier-eleve.css?v=3"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
       for (let i = 0; i < L.length; i += 3){ await Promise.all(L.slice(i, i + 3).map(async e => { APER[e.c] = await DOSSIER_EL.apercu(e.c).catch(() => null); })); if (ONGLET === "dossiers") pDossiers(); } }
     finally { APER_EN = false; if (ONGLET === "dossiers") pDossiers(); } }
   /* dossier complet (DOSSIER_EL, js/dossier-eleve.js) dans un tiroir à droite (feuille du bas au cellulaire) */
   async function dossier(id){
     if (LIM) return ficheEleve(id);
     const e = await CL().eleve(id); if (!e) return;
-    await charger("js/dossier-eleve.js?v=6", "css/dossier-eleve.css?v=2");
+    await charger("js/dossier-eleve.js?v=7", "css/dossier-eleve.css?v=3");
     if (!window.DOSSIER_EL) return ficheEleve(id);
     const R = REG && REG.eleves.find(x => x.id === id), O = REG ? REG.outils : [], f = R ? R.f : {};
     const fait = O.filter(o => (f[o.id] || {}).etat === "forme").length, demo = O.filter(o => (f[o.id] || {}).etat === "demo").length;
@@ -575,14 +583,44 @@ window.ADMIN_CLASSE = (function(){
       catch(er){ b.disabled = false; b.textContent = "Carte perdue ou volée : nouvelle carte"; toast("Impossible : " + er.message); } }); };
   }
 
+  /* ---------- Ménage de la semaine (30 nov. : venait de la section « Classe et atelier », retirée) ----------
+     locaux.json (publié), même rotation que js/accueil-menage.js : chaque lundi, chaque équipe passe à la tâche suivante. Locaux du groupe en premier. */
+  const lundi = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  function rotation(m){
+    const eq = Math.max(0, +m.equipes || 0), n = (m.taches || []).length, slots = Math.max(eq, n, 1);
+    const w = Math.round((lundi(new Date()) - lundi(new Date((m.depart || "2026-11-09") + "T12:00"))) / 6048e5);
+    return { eq, n, slots, w, pos:((w % slots) + slots) % slots + 1, equipe:s => { if (!eq) return null; const k = ((s - w) % slots + slots) % slots; return k < eq ? k + 1 : null; } };
+  }
+  const locMenage = () => { const L = (LOCX || []).filter(l => l.menage && (l.menage.taches || []).length), a = (grp() || {}).locaux || [];
+    return L.filter(l => a.includes(l.id)).concat(L.filter(l => !a.includes(l.id))); };
+  function menageSous(){ if (!LOCX) return "Rotation des équipes"; const l = locMenage()[0]; if (!l) return "Aucun local avec des tâches";
+    const R = rotation(l.menage); return l.nom + " · semaine " + R.pos + " sur " + R.slots; }
+  async function menage(){
+    await locaux(); const L = locMenage(), peut = admin() && window.ADMIN_PLUS && ADMIN_PLUS.ici;
+    tiroir("Ménage de la semaine", (z, fermer) => {
+      z.innerHTML = (L.length ? L.map(l => { const R = rotation(l.menage);
+          return '<div class="cl-men"><p class="sous"><b>' + esc(l.nom) + '</b> · semaine du ' + esc(lundi(new Date()).toLocaleDateString("fr-CA", { day:"numeric", month:"long" })) + ' · semaine ' + R.pos + ' sur ' + R.slots + ' de la rotation · ' + pl(R.eq, "équipe") + ', ' + pl(R.n, "tâche") + '. Chaque lundi, chaque équipe passe à la tâche suivante.</p><div class="cl-rot">'
+            + l.menage.taches.map((t, s) => { const e = R.equipe(s); return '<div class="cl-rl"><span class="cl-req' + (e ? "" : " v") + '">' + (e ? "É" + e : "—") + '</span><span><b>' + esc(t.t) + '</b><small>' + (e ? "Équipe " + e : "Aucune équipe cette semaine") + '</small></span></div>'; }).join("")
+            + (R.eq > R.n ? Array.from({ length:R.slots - R.n }, (_, k) => { const e = R.equipe(R.n + k); return e ? '<div class="cl-rl"><span class="cl-req">É' + e + '</span><span><b>Renfort</b><small>Équipe ' + e + '</small></span></div>' : ""; }).join("") : "")
+            + '</div></div>'; }).join("") : vide("Aucun local n'a de tâches de ménage pour l'instant."))
+        + (peut ? '<div class="cl-act cl-act2 cl-men-m">' + action("menMod", "men", "Locaux et tâches du ménage", "Modifier les tâches, les équipes, le mot de passe") + '</div>' : "");
+      const b = z.querySelector('[data-a="menMod"]'); if (b) b.onclick = () => { fermer(); ADMIN_PLUS.ici(Z, "accueil.html?menage=1", "Locaux et tâches du ménage", null, "Gestion de classe"); };
+    });
+  }
+  /* inventaires de coffres à valider (COFFRES.aValider) : carte affichée seulement s'il y en a */
+  async function majVal(p){ let n = 0; await null; try { if (window.COFFRES){ await COFFRES.pret({ releve:false }); n = (await COFFRES.aValider()).length; } } catch(e){}
+    const c = p && p.querySelector(".cl-val"); if (!c) return; c.hidden = !n; if (n){ const t = c.querySelector(".tx b"); if (t) t.textContent = n + " " + (n > 1 ? "inventaires" : "inventaire") + " à valider"; } }
+
   /* ---------- Formations (registre du groupe, en natif) ---------- */
   const court = n => String(n || "").replace(/ \(.*\)$/, "");
   function pFormations(){
     const p = panneau("formations"); if (!p) return;
-    if (!G){ poser(p, vide("Choisis un groupe.")); return; }
-    if (!REG){ poser(p, vide("Chargement du registre…")); return; }
+    /* 30 nov. : « Formations du registre » (liste des outils et machines à signer, pour tous les groupes) venait de Classe et atelier (retirée) */
+    const liste = admin() && window.ADMIN_PLUS && ADMIN_PLUS.ici ? '<div class="cl-act cl-act2 cl-fo-l">' + action("listeFo", "fo", "Liste des formations", "Outils et machines à signer, pour tous les groupes") + '</div>' : "";
+    if (!G){ poser(p, vide("Choisis un groupe.") + liste); return; }
+    if (!REG){ poser(p, vide("Chargement du registre…") + liste); return; }
     const O = REG.outils, E = REG.eleves;
-    if (!O.length){ poser(p, vide("Aucune formation pour l'instant (Administration → Classe et atelier → Formations du registre).")); return; }
+    if (!O.length){ poser(p, vide("Aucune formation pour l'instant." + (liste ? " Touche « Liste des formations » pour en ajouter." : "")) + liste); return; }
     const tot = O.length * E.length, sg = E.reduce((s, e) => s + O.filter(o => e.f[o.id].etat === "forme").length, 0), D = [];
     E.forEach(e => O.forEach(o => { if (e.f[o.id].etat === "demo") D.push([e, o]); }));
     const html = '<div class="cl-tuiles cl-t3"><div class="ad-carte cl-tu cl-tu-f" style="--i:0"><span class="cl-tu-h">' + SVG(ICO.fo) + '<small>Formations</small></span><b>' + O.length + '</b><span class="cl-tu-s">outils et machines à signer</span></div>'
@@ -593,7 +631,7 @@ window.ADMIN_CLASSE = (function(){
       + (E.length ? '<div class="cl-fl">' + E.map((e, i) => { const n = O.filter(o => e.f[o.id].etat === "forme").length;
         return '<div class="ad-carte cl-fe" style="--i:' + Math.min(i, 14) + '"><div class="cl-fe-t"><b>' + esc(e.p) + '</b><small>' + n + ' sur ' + O.length + '</small></div><span class="cl-pil cl-fep' + (n === O.length ? " plein" : "") + '" role="progressbar" aria-label="Formations de ' + esc(e.p) + '" aria-valuemin="0" aria-valuemax="' + O.length + '" aria-valuenow="' + n + '"><i style="--p:' + (n / O.length).toFixed(3) + ';--i:' + Math.min(i, 14) + '"></i></span><div class="cl-fc">'
           + O.map(o => { const v = e.f[o.id]; return '<button type="button" class="' + (v.etat === "forme" ? "f" : v.etat === "demo" ? "d" : "") + '" data-fo="' + esc(e.id + "|" + o.id) + '" aria-label="' + esc(e.p + " · " + o.nom + (v.etat === "forme" ? " (formé)" : v.etat === "demo" ? " (démonstration à faire)" : "")) + '"><i></i>' + esc(court(o.nom)) + '</button>'; }).join("") + '</div></div>'; }).join("") + '</div>'
-        : vide("Aucun élève dans ce groupe."));
+        : vide("Aucun élève dans ce groupe.")) + liste;
     poser(p, html);
   }
   async function formation(eid, oid){

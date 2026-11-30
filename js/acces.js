@@ -110,7 +110,7 @@ window.ACCES = (function(){
   function ouvrirHoraire(el){
     const go = () => (el && hgElPermis() ? window.mpHoraire.ouvrir({ eleve:true, groupe:HG_EL.g, fichier:HG_EL.f }) : window.mpHoraire.ouvrir({ enseignant:true })).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=18"; document.head.appendChild(l);
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=19"; document.head.appendChild(l);
     const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=18"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
@@ -622,7 +622,7 @@ window.ACCES = (function(){
     { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Vue d'ensemble"], ["mgcpt", "Comptoir"], ["mgapp", "Approbation"], ["mgcat", "Catalogue et plan"], ["mgsort", "Raccords sortis"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare.",
       /* 28 nov. (Jeremy : « l'onglet Magasin n'est pas beau ») : vue d'ensemble + 3 sous-onglets, comme la maquette */
       prim:["Ajouter un raccord", () => { montrerOnglet("mgcat"); setTimeout(() => { const b = document.getElementById("mgAj"); if (b) b.click(); }, 700); }] },
-    { k:"atelier", nom:"Classe et atelier", ongs:[["classe", "Classe et atelier"]], desc:"Les cabines, le ménage de la semaine, les coffres et les formations." },
+    /* 30 nov. (Jeremy) : section « Classe et atelier » retirée; son contenu est dans Gestion de classe (ménage, inventaires, formations), Statistiques et Signalements et état. Ancien onglet « classe » → ONG_ANC */
     { k:"stats", nom:"Statistiques", ongs:[["stats", "Statistiques"]], desc:"Combien de fois chaque livre, quiz ou outil est ouvert. Anonyme : jamais par qui.", prim:["Rapport à imprimer", () => { if (window.ADMIN_PLUS) ADMIN_PLUS.rapport().catch(e => alert("Rapport impossible : " + e.message)); }, '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>'] },
     { k:"fluidite", nom:"Fluidité", ongs:[["journaux", "Fluidité"]], desc:"Est-ce que Métier+ répond vite au TNI, au cellulaire, à l'ordinateur et à l'iPad?" },
     { k:"signal", nom:"Signalements et état", ongs:[["site", "Signalements et état"]], desc:"Ce que les enseignants ont signalé, et si le site répond comme il faut." },
@@ -632,12 +632,12 @@ window.ACCES = (function(){
     comptes:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 19.5c.8-3.4 3.2-5.2 6.2-5.2s5.4 1.8 6.2 5.2"/><circle cx="17.2" cy="9.5" r="2.6"/><path d="M17.5 14.5c2.2.2 3.5 1.7 4 4.2"/>',
     livres:'<path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>',
     magasin:'<path d="M3 4h2.2l2.3 11h10.3L20 7.5H6.3"/><circle cx="9.5" cy="19.3" r="1.4"/><circle cx="16.5" cy="19.3" r="1.4"/>',
-    atelier:'<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4 17l3 3 5.5-5.5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.6-.4-.4-2.6z"/>',
     stats:'<path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/>',
     fluidite:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',
     signal:'<path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5"/>',
     auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>' };
   const PLUS = '<path d="M12 5v14M5 12h14"/>';
+  const ONG_ANC = { classe:"groupes" };   /* 30 nov. : anciens onglets → nouvel endroit (Classe et atelier → Gestion de classe) */
   const secDe = k => SECTIONS.find(s => s.ongs.some(o => o[0] === k)) || SECTIONS[0];
   /* 30 nov. (Jeremy) : un sous-onglet peut avoir son propre titre (Gestion de classe affichait « Comptes et accès ») */
   const TITRE_ONG = { groupes:["Gestion de classe", "Tes groupes, leurs élèves, dossiers, formations, horaire et coffres."] };
@@ -721,6 +721,7 @@ window.ACCES = (function(){
   /* Changer d'onglet : même section → volet seulement; autre section → pastille, barre du haut, flou + fondu, cascade */
   let JETON_SEC = 0;
   function montrerOnglet(k){
+    k = ONG_ANC[k] || k;
     const B = box(), avant = PIL.sec || secDe(ONGLET).k, s = secDe(k); ONGLET = k;
     const volet = () => { const B2 = box(); B2.querySelectorAll("[data-ong]").forEach(x => x.classList.toggle("on", x.dataset.ong === ONGLET));
       B2.querySelectorAll(".acces-pane").forEach(p => { p.hidden = p.dataset.pane !== ONGLET; p.classList.toggle("anim", !p.hidden); });
@@ -756,7 +757,6 @@ window.ACCES = (function(){
     nouv:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg>',
     journaux:'<svg viewBox="0 0 24 24"><path d="M3 12h3l2-5 4 10 2-5h7"/></svg>',
     auto:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
-    classe:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>',
     diff:'<svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>',
     voir:'<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     defi:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>',
@@ -867,7 +867,7 @@ window.ACCES = (function(){
       + '<div class="acces-pane"' + vol("stats") + '>' + volStats + '</div>'
       + '<div class="acces-pane"' + vol("hist") + '>' + volHist + '</div>'
       + '<div class="acces-pane"' + vol("site") + '><div id="gSite"></div></div>'
-      + ["accueil", "nouv", "classe", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
+      + ["accueil", "nouv", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
       + (aRech.length ? '<label class="acces-rech"><input type="checkbox" id="gRech" checked><span><b>Couper vraiment l\'accès</b> : nouvelle clé pour ' + aRech.map(f => '« ' + esc(titreDe(f)) + ' »').join(", ") + '. Une vieille copie gardée par quelqu\'un qui n\'a plus l\'accès ne s\'ouvrira plus (un peu plus long à publier).</span></label>' : '')
       + (jeton   /* clé déjà enregistrée : invisible et impossible à changer dans le panneau (demande de Jeremy, 8 nov.); redemandée seulement si GitHub la refuse */
         ? '<input type="hidden" id="gJeton" value="">'
@@ -1167,7 +1167,7 @@ window.ACCES = (function(){
   window.ACCES_ADMIN = {
     jeton: () => { try { return localStorage.getItem("ghJeton") || ""; } catch(e){ return ""; } },
     publier: (fichiers, message) => { let j = ""; try { j = localStorage.getItem("ghJeton") || ""; } catch(e){} if (!j) return Promise.reject(new Error("Cet appareil n'a pas la clé GitHub (Administration → bas de la page).")); return commitGitHub(j, fichiers, message); },
-    aller: k => { const b = document.querySelector('.acces-onglets [data-ong="' + k + '"]'); if (b) b.click(); },
+    aller: k => { k = ONG_ANC[k] || k; const b = document.querySelector('.acces-onglets [data-ong="' + k + '"]'); if (b) b.click(); },
     demandes: () => NB_DEM,
     nbPublier: () => PUB_AVANT,
     aPublier: () => { const e = document.querySelector(".acces-etat"); return !!(e && e.classList.contains("pub")); },
@@ -1265,7 +1265,8 @@ window.ACCES = (function(){
     if (!SESSION || !SESSION.admin) return; try { sessionStorage.setItem("mpDossier", decodeURIComponent(m[1])); } catch(e){} ONGLET = "groupes"; await dlgGerer(); })();
   /* 29 nov. (Jeremy : « tout passe par le panneau d'administration ») : index.html#classe[=onglet[=sous]] → Administration → Comptes → Gestion de classe, bon onglet
      (anciennes adresses : Gestion d'atelier ouverte seule, coffres.html?gestion=1&admin=1) */
-  (async () => { const m = location.hash.match(/^#classe(?:=([\w=-]{1,60}))?$/); if (!m) return; await pret; history.replaceState(null, "", location.pathname + location.search);
+  /* 30 nov. : #classe-atelier (ancienne section « Classe et atelier », retirée) → Gestion de classe aussi */
+  (async () => { const m = location.hash.match(/^#classe(?:-atelier)?(?:=([\w=-]{1,60}))?$/); if (!m) return; await pret; history.replaceState(null, "", location.pathname + location.search);
     if (!SESSION) return;
     /* 30 nov. : chef de groupe (pas de panneau d'administration) : la même section Gestion de classe, limitée, ouverte seule (js/admin-sec-classe.js) */
     if (!SESSION.admin){ if (!(((DATA && DATA.comptes) || {})[SESSION.id] || {}).chef) return; await chargerAdmin(); if (window.ADMIN_CLASSE) ADMIN_CLASSE.seul(m[1] ? "#" + m[1] : ""); return; }

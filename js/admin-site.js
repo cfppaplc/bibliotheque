@@ -99,8 +99,9 @@ window.ADMIN_SITE = (function(){
             + '<div class="as-reg"><span>Jours fermés à venir</span><span><input type="date" id="hFd" aria-label="Jour fermé"> <button class="abtn" id="hFdOk">+ Jour fermé</button></span></div><div class="as-hp">'
             + (H.fermes || []).filter(x => x >= cle).sort().map(x => '<span class="as-hpl">' + new Date(x + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }) + '<button class="abtn" data-fx="' + x + '" aria-label="Retirer ce jour fermé">×</button></span>').join("") + '</div></div>'; })()
       + '<p class="sous">Part en ligne avec « Publier ».</p>'
-      + '<button type="button" class="as-lien" data-ici="accueil.html?menage=1" data-t="Locaux et tâches du ménage">Locaux et tâches du ménage<small>Accueil de classe</small></button>'
-      + '<button type="button" class="as-lien" data-ici="passeport.html?formations=1" data-t="Formations du registre">Formations du registre<small>Gestion d\'atelier</small></button>'
+      /* 30 nov. : « Locaux et tâches du ménage » et « Formations du registre » déménagés dans Gestion de classe (Groupe › Ménage de la semaine; Formations › Liste des formations);
+         « Horaires des groupes » (planification) arrive ici, avec les réglages de l'horaire (venait de Classe et atelier, retirée) */
+      + '<button type="button" class="as-lien" data-ici="horaire.html" data-t="Horaires des groupes">Horaires des groupes<small>Planification</small></button>'
       + '<button type="button" class="as-lien" data-ici="tests.html" data-t="Pages d&#39;essai">Pages d\'essai<small>Navigateur, vitesse, toucher, son, connexion, écran</small></button>'
       + '<button class="as-lien" data-ong-go="livres">Réglages des livres<small>Onglet Livres</small></button></div></div>'
       + '<div class="as-carte"><div class="as-th"><h3>Signalements reçus <span class="as-nb">' + ouverts.length + ' à régler</span></h3>'

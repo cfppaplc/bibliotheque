@@ -37,7 +37,7 @@
   "date": "2026-11-29",
   "type": "ajout",
   "titre": "Coffres : c'est toi qui décides",
-  "texte": "Administration → Classe et atelier → Coffres. Rien ne change tout seul : tu attribues chaque coffre à une équipe ou à des élèves, tu valides les inventaires des élèves (« En attente » jusqu'à ton approbation) et tu définis le contenu de chaque coffre. Chaque action passe par un aperçu, puis Confirmer, et s'annule depuis le Journal."
+  "texte": "Administration → Comptes → Gestion de classe → Coffre. Rien ne change tout seul : tu attribues chaque coffre à une équipe ou à des élèves, tu valides les inventaires des élèves (« En attente » jusqu'à ton approbation) et tu définis le contenu de chaque coffre. Chaque action passe par un aperçu, puis Confirmer, et s'annule depuis le Journal."
  },
  {
   "date": "2026-11-29",

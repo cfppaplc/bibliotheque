@@ -118,9 +118,14 @@ html.leger #fiche.de *,body.leger #fiche.de *{animation-duration:.01s!important}
   html.de-imprime #mpRapport{display:block!important}
   .de-rap{font:11pt/1.4 "Segoe UI",Roboto,Arial,sans-serif;color:#000;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .de-rap *{color:#000!important;box-shadow:none!important;text-shadow:none!important}
+  /* 30 nov. : rapport imprimé depuis la bibliothèque (Administration) : aucune règle de la page (header/footer fixes, dégradés, zoom, animations) ne s'y applique */
+  .de-rap,.de-rap *{opacity:1!important;filter:none!important;animation:none!important;transition:none!important;transform:none!important}
+  html.de-imprime{color-scheme:light!important}   /* sinon Chrome peint les marges de la feuille en foncé (thème foncé) */
+  .de-rap .rp-t{position:static!important;background:#fff!important;zoom:1!important;padding:0 0 10px!important;width:auto!important}
+  .rp-t>div{flex:1 1 auto;min-width:0}.rp-t img{flex:none;max-width:30%}
   .rp-t{display:flex;align-items:center;gap:14px;padding-bottom:10px;border-bottom:2px solid #000;margin-bottom:12px}
-  .rp-t img{height:34px;width:auto;filter:grayscale(1)}
-  .rp-t img:last-child{margin-left:auto;height:40px}
+  .rp-t img{height:34px;width:auto}
+  .rp-t img:last-child{height:40px}
   .rp-t h1{margin:0;font-size:20pt;line-height:1.1}.rp-t p{margin:2px 0 0;font-size:10pt}
   .rp-id{border-collapse:collapse;margin:0 0 6px;font-size:10.5pt}
   .rp-id th{text-align:left;font-weight:700;padding:2px 16px 2px 0;white-space:nowrap}.rp-id td{padding:2px 0}

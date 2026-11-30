@@ -496,8 +496,10 @@ test("Administration : on ne quitte jamais le panneau; magasin lisible", async b
     if (await p.$(".ap-plein")) { await p.click("#apRet"); await attendre(300); } }
   vrai(!sorties.length, "Liens qui sortent du panneau : " + sorties.join(" | "));
   /* un outil d'une autre page s'ouvre sur la scène : le rail reste visible et cliquable */
-  /* 30 nov. : « Gestion de classe » n'est plus un outil dans un cadre (section du panneau) : on prend un outil d'une autre page (Labo) */
-  await p.onglet("classe"); await p.click('.sa-outil[data-k="labo"]'); await attendre(500);
+  /* 30 nov. : « Gestion de classe » n'est plus un outil dans un cadre (section du panneau) : on prend un outil d'une autre page.
+     30 nov. (bis) : section « Classe et atelier » retirée : Pages d'essai, dans Signalements et état */
+  vrai(!tabs.includes("classe"), "Onglet « Classe et atelier » encore présent");
+  await p.onglet("site"); await p.click('#saDet [data-ici="tests.html"]'); await attendre(500);
   const ici = await p.evaluate(() => { const o = document.querySelector(".ap-plein"), r = document.querySelector(".ad-rail").getBoundingClientRect(); if (!o) return null; const b = o.getBoundingClientRect();
     return { dans: !!o.closest("#accesOv") && o.classList.contains("ap-ici"), apresRail: b.left > r.right, retour: !!o.querySelector("#apRet"), cadre: !!o.querySelector("iframe") }; });
   vrai(ici && ici.dans && ici.apresRail && ici.retour && ici.cadre, "Outil : pas ouvert dans la scène du panneau (" + JSON.stringify(ici) + ")");
@@ -695,16 +697,26 @@ test("Coffres : attribution manuelle, inventaire à valider, contenu", async b =
   vrai(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Cellulaire : la page déborde");
   if (process.env.CAPTURES) { await m.screenshot({ path: process.env.CAPTURES + "/cell-fonce.png" }); await m.click('[data-act="chg"]'); await attendre(400); await m.screenshot({ path: process.env.CAPTURES + "/cell-feuille.png" }); }
   vrai(!m.errs.length, m.errs.join(" | ")); await m.context().close(); await p.context().close();
-  /* Administration → Classe et atelier : carte « Inventaires à valider » avec compteur, et « À faire » du tableau de bord */
+  /* Administration : inventaires à valider. 30 nov. : section « Classe et atelier » retirée → carte dans Gestion de classe › Groupe, et « À faire » du tableau de bord */
   const ad = await pageAdmin(b); await ad.evaluate(k => { localStorage.coffresAtelier = k; if (window.COFFRES) COFFRES._.recharger(); }, JSON.stringify(K));   /* 30 nov. : COFFRES est chargé avec l'Administration (section Gestion de classe) */ await ad.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });
-  await ad.onglet("classe"); await attendre(400);
-  vrai(await ad.evaluate(() => (document.querySelector(".sa-val .sa-vn") || {}).textContent === "2" && SEC_ATELIER.aValider().n === 2), "Administration : compteur « Inventaires à valider » absent");
-  await ad.click(".sa-val"); await attendre(600);
-  /* 29 nov. (Jeremy : une seule entrée) : la carte mène à Gestion de classe › Coffre (onglet À valider), plus à l'ancienne page Coffres */
+  vrai(await ad.evaluate(() => SEC_ATELIER.aValider().n === 2), "Administration : compteur des inventaires à valider faux");
+  /* tableau de bord (tiroir) : « 2 inventaires de coffre à valider » → Gestion de classe › Coffre › À valider */
+  await ad.onglet("accueil"); await ad.click("#acTout"); await attendre(700);
+  vrai(await ad.evaluate(() => { const f = document.querySelector('.ad-tiroir .ap-faire[data-go="cfval"]'); return !!f && /2 inventaires de coffre à valider/.test(f.textContent) && /Gestion de classe/.test(f.textContent) && !document.querySelector('.ad-tiroir [data-go="classe"]'); }), "Tableau de bord : « Inventaires à valider » absent ou mène encore à Classe et atelier");
+  await ad.click('.ad-tiroir .ap-faire[data-go="cfval"]'); await attendre(800);
+  /* 29 nov. (Jeremy : une seule entrée) : mène à Gestion de classe › Coffre (onglet À valider), plus à l'ancienne page Coffres */
   /* 30 nov. : Gestion de classe = section du panneau (js/admin-sec-classe.js), aucun cadre */
+  const valOk = () => ad.evaluate(() => !document.querySelector(".ap-plein, .cl iframe") && window.ADMIN_CLASSE && ADMIN_CLASSE.onglet === "coffre" && !!document.querySelector('.cl-cf .cfa-ong [data-ong="valider"].on') && !!document.querySelector('.ad-onglets [data-ong="groupes"].on, [data-ong="groupes"].on'));
   await ad.waitForFunction(() => document.querySelector('.cl-cf .cfa-ong [data-ong="valider"].on'), null, { timeout: 15000 }).catch(() => {});
-  vrai(await ad.evaluate(() => !document.querySelector(".ap-plein, .cl iframe") && window.ADMIN_CLASSE && ADMIN_CLASSE.onglet === "coffre" && !!document.querySelector('.cl-cf .cfa-ong [data-ong="valider"].on') && document.querySelector('.ad-onglets [data-ong="groupes"].on, [data-ong="groupes"].on')), "Administration : la carte n'ouvre pas Gestion de classe › Coffre › À valider");
-  vrai(await ad.evaluate(() => !document.querySelector('[data-ouvre^="coffres.html?gestion=1&admin=1"], [data-ouvre="outils-atelier.html?gestion=1"][data-k]')), "Administration : ancienne entrée Coffres / Gestion d'atelier encore dans Classe et atelier");
+  vrai(await valOk(), "Tableau de bord : « Inventaires à valider » n'ouvre pas Gestion de classe › Coffre › À valider");
+  /* Gestion de classe › Groupe : carte « 2 inventaires à valider » → même endroit */
+  await ad.evaluate(() => ADMIN_CLASSE.aller("groupe")); await attendre(600);
+  await ad.waitForFunction(() => { const c = document.querySelector('.cl-p[data-p="groupe"] .cl-val'); return c && !c.hidden; }, null, { timeout: 8000 }).catch(() => {});
+  vrai(await ad.evaluate(() => { const c = document.querySelector('.cl-p[data-p="groupe"] .cl-val'); return !!c && !c.hidden && /2 inventaires à valider/.test(c.textContent); }), "Gestion de classe : carte « Inventaires à valider » absente");
+  await ad.click('.cl-p[data-p="groupe"] .cl-val'); await attendre(800);
+  await ad.waitForFunction(() => document.querySelector('.cl-cf .cfa-ong [data-ong="valider"].on'), null, { timeout: 15000 }).catch(() => {});
+  vrai(await valOk(), "Gestion de classe : la carte n'ouvre pas Coffre › À valider");
+  vrai(await ad.evaluate(() => !document.querySelector('[data-ouvre^="coffres.html?gestion=1&admin=1"], [data-ouvre="outils-atelier.html?gestion=1"][data-k]')), "Administration : ancienne entrée Coffres / Gestion d'atelier encore présente");
   vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
 });
 
@@ -734,32 +746,59 @@ test("Coffres : module de données COFFRES (hors de coffres.html) : aperçu, con
   vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
 });
 
-/* 28 nov. (nouveau panneau) : vues d'ensemble Classe et atelier, Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous */
-test("Administration : vues Classe et atelier, Signalements et état, Automatisations", async b => {
+/* 28 nov. (nouveau panneau) : vues d'ensemble Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous.
+   30 nov. (Jeremy) : section « Classe et atelier » SUPPRIMÉE : chaque élément est trouvable à son nouvel endroit, les anciennes adresses mènent à Gestion de classe */
+test("Administration : Classe et atelier retirée (contenu déplacé, anciennes adresses), Signalements et état, Automatisations", async b => {
   const p = await pageAdmin(b);
   await p.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });   /* 29 nov. : fichiers de l'admin chargés à la demande */
   vrai(await p.evaluate(() => { const f = SEC_ATELIER.prochaine; return f("41 7 * * 0", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-11-29T07:41:00.000Z"
     && f("17 9 */3 * *", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-12-01T09:17:00.000Z" && f("7,37 * * * *", new Date("2026-11-28T12:10:00Z")).toISOString() === "2026-11-28T12:37:00.000Z"; }), "Automatisations : prochaine exécution mal calculée");
-  await p.onglet("classe"); await attendre(600);
-  /* 30 nov. : « Gestion d'atelier » et « Coffres » retirés des outils (tout est dans la section Gestion de classe) : 8 outils + le bouton Gestion de classe */
-  let e = await p.evaluate(() => ({ n: document.querySelectorAll(".sa-outil[data-ouvre]").length, k: [...document.querySelectorAll(".sa-outil[data-k]")].map(x => x.dataset.k).join(","),
-    gc: !!document.querySelector('[data-ouvre^="outils-atelier.html?gestion=1"][data-t="Gestion de classe"]'), vieux: !!document.querySelector('.sa-outil[data-k="atelier"], .sa-outil[data-k="coffre"]'), hb: !!document.getElementById("saHb"), ma: !!document.getElementById("saMa") }));
-  vrai(e.n === 8 && e.gc && !e.vieux && e.hb && e.ma && /registre/.test(e.k) && /menage/.test(e.k) && /horaire/.test(e.k), "Classe : vue incomplète (8 outils, Gestion de classe, barres, ménage) " + JSON.stringify(e));
-  /* le bouton Gestion de classe ouvre la section du panneau (aucun cadre), avec son propre titre */
-  await p.click('[data-ouvre^="outils-atelier.html?gestion=1"][data-t="Gestion de classe"]'); await attendre(1500);
-  e = await p.evaluate(() => ({ cl: !!document.querySelector(".cl .cl-hero"), cadre: !!document.querySelector(".ap-plein, .cl iframe"), titre: document.getElementById("adTitre").textContent }));
-  vrai(e.cl && !e.cadre && e.titre === "Gestion de classe", "Classe : « Gestion de classe » n'ouvre pas la section " + JSON.stringify(e));
-  await p.onglet("classe"); await attendre(600);
-  await p.waitForFunction(() => /\d+ \/ \d+/.test(document.getElementById("saMv").textContent), null, { timeout: 8000 }).catch(() => {});
-  vrai(/\d+ \/ \d+/.test(await p.textContent("#saMv")), "Classe : semaine de la rotation du ménage absente");
-  await p.click('.sa-outil[data-k="labo"]'); await attendre(500);
-  vrai(await p.evaluate(() => { const o = document.querySelector(".ap-plein"); return !!o && /labo\.html/.test(o.querySelector("iframe").src); }), "Classe : l'outil ne s'ouvre pas dans le panneau");
-  await p.click("#apRet"); await attendre(300);
+  /* la section n'existe plus (rail, sous-onglets, volet) */
+  let e = await p.evaluate(() => ({ rail: [...document.querySelectorAll(".ad-nav [data-sec]")].map(b => b.dataset.sec).join(","), ong: !!document.querySelector('[data-ong="classe"]'), pane: !!document.getElementById("gPlus_classe"), vue: !!document.querySelector(".sa-classe, .sa-outil") }));
+  vrai(!/atelier/.test(e.rail) && !e.ong && !e.pane && !e.vue, "Classe et atelier : la section existe encore " + JSON.stringify(e));
+  /* ancien onglet « classe » → Gestion de classe */
+  await p.onglet("classe"); await attendre(1200);
+  e = await p.evaluate(() => ({ cl: !!document.querySelector(".cl .cl-hero"), cadre: !!document.querySelector(".ap-plein, .cl iframe"), titre: document.getElementById("adTitre").textContent, on: !!document.querySelector('.ad-onglets [data-ong="groupes"].on') }));
+  vrai(e.cl && !e.cadre && e.on && e.titre === "Gestion de classe", "Ancien onglet « classe » : pas redirigé vers Gestion de classe " + JSON.stringify(e));
+  /* Gestion de classe › Groupe : Ménage de la semaine (rotation, comme l'accueil) → tiroir; « Locaux et tâches du ménage » s'ouvre dans le panneau */
+  await p.evaluate(() => ADMIN_CLASSE.aller("groupe")); await attendre(800);
+  await p.waitForFunction(() => /semaine \d+ sur \d+|Aucun local/.test((document.querySelector('.cl-p[data-p="groupe"] [data-a="menage"]') || {}).textContent || ""), null, { timeout: 8000 }).catch(() => {});
+  vrai(/semaine \d+ sur \d+/.test(await p.evaluate(() => (document.querySelector('.cl-p[data-p="groupe"] [data-a="menage"]') || {}).textContent || "")), "Gestion de classe : carte « Ménage de la semaine » absente ou sans semaine de rotation");
+  await p.click('.cl-p[data-p="groupe"] [data-a="menage"]'); await attendre(800);
+  vrai(await p.evaluate(() => document.querySelectorAll(".ad-tiroir.on .cl-rl").length >= 2 && /Équipe \d/.test(document.querySelector(".ad-tiroir.on").textContent) && !!document.querySelector('.ad-tiroir.on [data-a="menMod"]')), "Ménage de la semaine : rotation ou « Locaux et tâches du ménage » absents du tiroir");
+  await p.click('.ad-tiroir.on [data-a="menMod"]'); await attendre(800);
+  vrai(await p.evaluate(() => { const o = document.querySelector(".ap-plein"); return !!o && /accueil\.html\?menage=1/.test(o.querySelector("iframe").src) && !!document.querySelector(".ad-rail"); }), "Locaux et tâches du ménage : ne s'ouvre pas dans le panneau");
+  await p.click("#apRet"); await attendre(400);
+  /* Gestion de classe › Formations : « Liste des formations » (ancien « Formations du registre ») */
+  await p.evaluate(() => ADMIN_CLASSE.aller("formations")); await attendre(1000);
+  await p.waitForFunction(() => document.querySelector('.cl-p[data-p="formations"] [data-a="listeFo"]'), null, { timeout: 8000 }).catch(() => {});
+  await p.click('.cl-p[data-p="formations"] [data-a="listeFo"]'); await attendre(800);
+  vrai(await p.evaluate(() => { const o = document.querySelector(".ap-plein"); return !!o && /passeport\.html\?formations=1&gestion=1/.test(o.querySelector("iframe").src); }), "Gestion de classe › Formations : « Liste des formations » ne s'ouvre pas");
+  await p.click("#apRet"); await attendre(400);
+  /* Signalements et état : Horaires des groupes et Pages d'essai; ménage et formations plus en double */
+  await p.onglet("site"); await attendre(600);
+  e = await p.evaluate(() => ({ hor: !!document.querySelector('#saDet [data-ici="horaire.html"]'), ess: !!document.querySelector('#saDet [data-ici="tests.html"]'), dbl: !!document.querySelector('#saDet [data-ici^="accueil.html?menage"], #saDet [data-ici^="passeport.html?formations"]') }));
+  vrai(e.hor && e.ess && !e.dbl, "Signalements et état : Horaires des groupes / Pages d'essai absents, ou ménage/formations en double " + JSON.stringify(e));
+  /* Comptoir du magasin (Magasin › Comptoir), Labo dans le rail du site, Défi+ (Livres), Confidentialité (menu et pied de page), ouvertures des outils (Statistiques) */
+  await p.onglet("mgcpt"); await attendre(600);
+  e = await p.evaluate(() => ({ cpt: /mode=magasin/.test(document.getElementById("gPlus_mgcpt").innerHTML), labo: (window.MP_NAV_MENU ? MP_NAV_MENU() : []).some(x => x[0] === "labo"),
+    defi: !!document.querySelector('.ad-onglets [data-ong="defi"]'), stats: !!document.querySelector('.ad-onglets [data-ong="stats"]'), conf: !!document.querySelector('a[href="confidentialite.html"]') }));
+  vrai(e.cpt && e.labo && e.defi && e.stats && e.conf, "Liens de l'ancienne section introuvables ailleurs " + JSON.stringify(e));
+  /* tableau de bord : le raccourci mène à Gestion de classe */
+  await p.onglet("accueil"); await p.click("#acTout"); await attendre(700);
+  vrai(await p.evaluate(() => !!document.querySelector('.ad-tiroir [data-go="groupes"]') && !document.querySelector('.ad-tiroir [data-go="classe"]')), "Tableau de bord : raccourci vers Classe et atelier encore là");
+  await p.click('.ad-tiroir [data-go="groupes"]'); await attendre(1200);
+  vrai(await p.evaluate(() => document.getElementById("adTitre").textContent === "Gestion de classe"), "Tableau de bord : le raccourci n'ouvre pas Gestion de classe");
   await p.onglet("site"); await attendre(600);
   vrai(await p.$$eval(".sa-pa", L => L.length) === 6 && !!(await p.$("#saRond")) && !!(await p.$("#saDet #asVer")) && (await p.$$(".as-hm [data-hp$=\"|0\"]")).length === 6, "Signalements et état : vue ou détail incomplet");
   await p.onglet("auto");
   await p.waitForFunction(() => document.querySelectorAll("#saDet [data-runs]").length === 4, null, { timeout: 15000 }).catch(() => {});
   vrai(await p.$$eval(".sa-tr", L => L.length) === 4 && await p.$$eval("#saDet [data-runs]", L => L.length) === 4 && !!(await p.$("#saNa")), "Automatisations : pistes ou détail (« Dernières exécutions ») absents");
+  vrai(!p.errs.length, p.errs.join(" | "));
+  /* ancienne adresse index.html#classe-atelier → Administration → Gestion de classe */
+  await p.goto(BASE + "index.html?r=1#classe-atelier");
+  await p.waitForFunction(() => document.querySelector("#accesBox .cl .cl-hero") && document.getElementById("adTitre") && document.getElementById("adTitre").textContent === "Gestion de classe", null, { timeout: 20000 }).catch(() => {});
+  vrai(await p.evaluate(() => !!document.querySelector("#accesBox .cl .cl-hero") && document.getElementById("adTitre").textContent === "Gestion de classe" && !/classe-atelier/.test(location.hash)), "Ancienne adresse #classe-atelier : pas redirigée vers Gestion de classe");
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
@@ -770,6 +809,7 @@ test("Administration : pastille du rail et barre « à publier »", async b => {
   const pos = () => p.evaluate(() => { const pl = document.querySelector(".ad-pill"), bt = document.querySelector('.ad-nav [data-sec="livres"]'), m = new DOMMatrix(getComputedStyle(pl).transform);
     return { top: m.m42, h: pl.offsetHeight * m.d, cible: bt.offsetTop, bh: bt.offsetHeight, mise: !!(pl.style.top || pl.style.height || pl.style.width) }; });
   vrai(await p.evaluate(() => document.querySelector("#adPubBar").classList.contains("parti")), "Barre « à publier » visible sans changement");
+  vrai(await p.evaluate(() => [...document.querySelectorAll(".ad-nav [data-sec]")].map(b => b.dataset.sec).join() === "accueil,comptes,livres,magasin,stats,fluidite,signal,auto"), "Rail : sections inattendues (Classe et atelier retirée le 30 nov.)");
   await p.evaluate(() => ACCES_ADMIN.aller("livres")); await attendre(140);
   const mi = await pos(); vrai(!mi.mise, "Pastille de l'administration : top / height / width encore animés (saccades)"); vrai(mi.h > mi.bh + 4, "La pastille ne s'étire pas en glissant (" + mi.h + " px)");
   await attendre(700); const fin = await pos(); vrai(Math.abs(fin.top - fin.cible) < 1 && Math.abs(fin.h - fin.bh) < 1, "La pastille n'arrive pas sur « Livres »");
@@ -809,6 +849,7 @@ test("Administration au cellulaire : sections sans débordement, demandes, Publi
       return e ? e.tagName.toLowerCase() + "." + [...e.classList].join(".") + " → " + Math.round(e.getBoundingClientRect().right) : ""; }, W);
     const onglets = await p.evaluate(() => [...document.querySelectorAll(".ad-onglets [data-ong]")].map(b => b.dataset.ong));
     vrai(onglets.length > 10, ici + "sous-onglets introuvables");
+    vrai(!onglets.includes("classe") && !(await p.$('.ad-nav [data-sec="atelier"]')), ici + "section « Classe et atelier » (retirée le 30 nov.) encore présente");
     for (const k of onglets) { await p.evaluate(k => ACCES_ADMIN.aller(k), k); await attendre(900); const d = await deborde(); vrai(!d, ici + "« " + k + " » déborde : " + d); }
     /* pastille : glisse à l'horizontale, transform seulement */
     await p.evaluate(() => ACCES_ADMIN.aller("livres")); await attendre(800);
@@ -1630,6 +1671,54 @@ test("Magasin : la carte d'essai de l'administrateur peut envoyer une commande m
   vrai(ENV.length === 1 && ENV[0].p_code === "69696", "Carte d'essai : la commande n'est pas envoyée quand le magasin est fermé");
   await ctx.close();
 });
+test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en chantier » pour l'élève, envoi bloqué, réouverture; repli reglages.json sans SQL", async b => {   /* 30 nov. */
+  const ok = { "access-control-allow-origin": "*" }, D = process.env.CAPTURES;
+  /* (a) serveur installé (outils/magasin-fermeture.sql) */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), ENV = [], errs = []; let SRV = { ferme: true, message: null };
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
+    if (f === "magasin_fermeture_etat") o = SRV;
+    if (f === "panier_envoyer") { if (SRV.ferme) return r.fulfill({ status: 400, body: JSON.stringify({ message: "magasin_ferme" }), contentType: "application/json", headers: ok }); ENV.push(1); o = { ok: true, id: "e1" }; }
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: ok }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1");
+    localStorage.setItem("magEleve", JSON.stringify({ code: "48213", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLCA1", profs: ["jeremy.raymond"], prenom: "" })); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html"); await attendre(1500);
+  const txt = () => p.evaluate(() => (document.querySelector("#mgFerme") || {}).textContent || "");
+  vrai(/Magasin en ligne en chantier/.test(await txt()) && /Utilise les ordinateurs et fais signer les feuilles par ton enseignant/.test(await txt()), "Fermé : l'écran « en chantier » n'est pas affiché");
+  vrai(!(await p.$("#pEnv")) && !(await p.$(".art")) && await p.$eval("#barre", e => e.hidden), "Fermé : le panier ou le catalogue reste accessible");
+  vrai(await p.$eval("#mgFerme h1", h => parseFloat(getComputedStyle(h).fontSize) >= 28), "Fermé : le titre n'est pas assez gros");
+  if (D) await p.screenshot({ path: D + "/eleve-cellulaire-ferme.png" });
+  SRV = { ferme: false, message: null }; await attendre(3500);
+  vrai(!(await p.$("#mgFerme")) && await p.$(".art"), "Réouvert : la page de l'élève ne revient pas toute seule au catalogue");
+  await p.evaluate(() => { HEURES = { jours: [0, 1, 2, 3, 4, 5, 6], plages: [["00:00", "23:59"]], fermes: [] }; PANIER = { [CAT[0].id]: 1 }; LS.set("magPanier", PANIER); panier(); }); await attendre(600);
+  SRV = { ferme: true, message: "Fermé pour l'inventaire." };
+  if (await p.$("#pEnv")) { await p.click("#pEnv"); await attendre(1200); }
+  vrai(!ENV.length && /Fermé pour l'inventaire/.test(await txt()), "Fermé pendant le panier : l'envoi passe ou le message modifié n'est pas affiché");
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+  /* (b) sans SQL : repli reglages.json (magasinFerme, magasinFermeMsg); bandeau discret au Portail des profs */
+  const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  await c2.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.request().url().includes("magasin_fermeture_etat") ? r.fulfill({ status: 404, body: "{}", headers: ok }) : r.fulfill({ body: "null", contentType: "application/json", headers: ok }));
+  await c2.route(/reglages\.json/, r => r.fulfill({ body: JSON.stringify({ magasinPublic: true, magasinFerme: true, magasinFermeMsg: "Message du repli." }), contentType: "application/json" }));
+  await c2.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magEleve", JSON.stringify({ code: "48213", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLCA1", profs: ["jeremy.raymond"], prenom: "" })); });
+  const q = await c2.newPage(); await q.goto(BASE + "magasin.html"); await attendre(1500);
+  vrai(/Magasin en ligne en chantier/.test(await q.evaluate(() => document.body.textContent)) && /Message du repli/.test(await q.evaluate(() => document.body.textContent)), "Repli reglages.json : l'écran « en chantier » n'est pas affiché");
+  await q.goto(BASE + "magasin.html?mode=prof"); await attendre(1500);
+  vrai(await q.$("#mgFermeBan") && !(await q.$("#mgFerme")), "Portail des profs : pas de bandeau « fermé » (ou bloqué à tort)");
+  await c2.close();
+  /* (c) Administration → Magasin : interrupteur Ouvert / Fermé (serveur + reglages.json pour « Publier ») */
+  const a = await pageAdmin(b), REG = []; let S2 = { ferme: false, message: null };
+  await a.context().route(/supabase\.co\/rest\/v1\/rpc\/magasin_fermeture_(\w+)/, r => { const f = r.request().url().match(/fermeture_(\w+)/)[1], d = JSON.parse(r.request().postData() || "{}");
+    if (f === "regler") { REG.push(d); S2 = { ferme: d.p_ferme, message: d.p_message }; } r.fulfill({ body: JSON.stringify(f === "regler" ? true : S2), contentType: "application/json", headers: ok }); });
+  await a.evaluate(() => localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")));
+  await a.onglet("magasin"); await attendre(1200);
+  vrai(await a.$("#mgFm") && /Effet immédiat/.test(await a.textContent("#mgFmN")), "Admin : l'interrupteur du magasin en ligne est absent ou le serveur n'est pas lu");
+  await a.click('#mgFm [data-mgf="1"]'); await attendre(1200);
+  vrai(REG.length === 1 && REG[0].p_ferme === true && REG[0].p_ens === "jeremy.raymond" && await a.evaluate(() => ACCES_ADMIN.regl().magasinFerme === true) && await a.$eval("#mgFm", e => e.classList.contains("ferme")), "Admin : « Fermé » n'est pas enregistré (serveur + réglages)");
+  if (D) await (await a.$("#mgFm")).screenshot({ path: D + "/admin-ferme.png" });
+  if (D) await a.screenshot({ path: D + "/admin-vue.png" });
+  await a.click('#mgFm [data-mgf="0"]'); await attendre(1200);
+  vrai(REG.length === 2 && REG[1].p_ferme === false && await a.evaluate(() => !("magasinFerme" in ACCES_ADMIN.regl())), "Admin : « Ouvert » ne rouvre pas");
+  vrai(!a.errs.length, a.errs.join(" | "));
+});
 test("Magasin : l'élève choisit avec quel enseignant il est; seul cet enseignant reçoit l'avis (p_avis); pas de question avec un seul enseignant", async b => {   /* 28 nov. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), ENV = [], errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
@@ -2324,6 +2413,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     vrai(/Santé sécurité[\s\S]*Sylvain/.test(t) && /Soudage/.test(t) && /Plage verte/.test(t) && /Cette semaine/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : semaine du 30 nov. incomplète : " + t.slice(0, 200));
     vrai(await p.evaluate(() => { const e = [...document.querySelectorAll("#hgOv .hg-c")].find(x => /Soudage/.test(x.textContent)); return !!e && getComputedStyle(e.closest(".hg-cel")).gridRowStart === "4"; }), tag + " : Soudage pas dans la rangée Soir");
     vrai(await p.evaluate(() => { const e = [...document.querySelectorAll("#hgOv .hg-c.t-plage")][0]; return !!e && e.closest(".hg-cel").querySelectorAll(".hg-c").length === 2; }), tag + " : la plage verte ne partage pas la case PM du jeudi");
+    /* 30 nov. (Jeremy : « La PM est plus grosse que le AM ») : rangées AM et PM de même hauteur, sans débordement */
+    const hs = await p.evaluate(() => { const H = r => Math.max(...[...document.querySelectorAll("#hgOv .hg-sem .hg-cel")].filter(c => getComputedStyle(c).gridRowStart === String(r) && getComputedStyle(c).gridRowEnd !== "span 2").map(c => c.getBoundingClientRect().height));
+      const deb = [...document.querySelectorAll("#hgOv .hg-sem .hg-cel")].filter(c => c.scrollHeight > c.clientHeight + 1).length; return { am: H(2), pm: H(3), deb }; });
+    vrai(Math.abs(hs.am - hs.pm) <= 2 && !hs.deb, tag + " : AM et PM pas de même hauteur (ou débordement) " + JSON.stringify(hs));
     if (CAP && w === 768) await p.screenshot({ path: CAP + "/mobile-ipad-768.png" });
     await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
     vrai(/Non assigné/.test(await texte(p)) && await p.locator("#hgOv .hg-c.na").count() === 1, tag + " : « Non assigné » absent la semaine du 23 nov.");
@@ -2355,6 +2448,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
         interdits: [...B.querySelectorAll('[data-vue], [data-prof], .hg-ici, [data-dir], .hg-flt')].filter(e => e.getClientRects().length).length }; });
     vrai(z.titre === "Horaire des groupes" && z.vis >= 2 && z.centre && z.large && z.rl && /30 nov\. – 4 déc\./.test(z.sem) && z.ajd && !z.petits && !z.interdits, tag + " : bande des jours " + JSON.stringify(z));
     let t = await col("2026-11-30"); vrai(/Santé sécurité/.test(t) && /Sylvain/.test(t) && /R-1024/.test(t) && /Composantes électriques[\s\S]*Jérémy/.test(t), tag + " : lundi 30 nov. : " + t);
+    const hb = await p.evaluate(() => { const c = document.querySelector('#hgOv .hg-dc[data-d="2026-12-03"]'), h = s => c.querySelector(s).getBoundingClientRect().height;
+      const deb = [...document.querySelectorAll("#hgOv .hg-dc[data-ok] .hg-dz")].filter(z => [...z.children].some(x => x.getBoundingClientRect().bottom > z.getBoundingClientRect().bottom + 1)).length;
+      return { am: h(".z-am"), pm: h(".z-pm"), lam: document.querySelector("#hgOv .hg-rl3 .z-am").getBoundingClientRect().height, lpm: document.querySelector("#hgOv .hg-rl3 .z-pm").getBoundingClientRect().height, deb }; });
+    vrai(Math.abs(hb.am - hb.pm) <= 2 && Math.abs(hb.lam - hb.lpm) <= 2 && !hb.deb, tag + " : bande, AM et PM pas de même hauteur (ou débordement) " + JSON.stringify(hb));   /* 30 nov. */
     await cap("lundi");
     await aller("2026-12-02"); t = await col("2026-12-02");
     vrai(/Soudage/.test(t) && /Jean-René/.test(t) && await p.evaluate(() => { const b = document.querySelector("#hgOv .hg-band"), c = b.querySelector('.hg-dc[data-d="2026-12-02"] .z-soir').getBoundingClientRect(), r = b.getBoundingClientRect(); return c.left >= r.left - 1 && c.right <= r.right + 1; }), tag + " : mercredi, Soudage le soir visible : " + t);
@@ -2598,7 +2695,7 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
     F["groupe-2608PLC1.chiffre.json"] = await prot(el("2608PLC1"), ["michel.beauchesne", "2608plca1"]); F["groupe-2508PLC1.chiffre.json"] = await prot(el("2508PLC1"), ["michel.beauchesne", "2508plca1"]);
     F["eleves.json"] = JSON.stringify({ v: 1, maj: "2026-11-29", groupes: { "2508PLC1": { nom: "DEP 3", f: "horaires/groupe-2508PLC1.chiffre.json" }, "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json" } } }); }
   /* fichiers : qui a une enveloppe; contenu du groupe déchiffré avec la clé du compte de groupe (Node) */
-  const P = k => JSON.parse(F[k]), cles = k => Object.keys(P(k).cles).filter(i => i !== "jeremy.raymond").sort().join(",");   /* jeremy.raymond : vrai compte enseignant de comptes.json */
+  const P = k => JSON.parse(F[k]), cles = k => Object.keys(P(k).cles).filter(i => i !== "jeremy.raymond" && !/^\d{4}plc\d$/.test(i)).sort().join(",");   /* 30 nov. : les vrais comptes de groupe de comptes.json (ex. 2608plc1, activé par les cartes) sont ignorés */   /* jeremy.raymond : vrai compte enseignant de comptes.json */
   vrai(cles("groupes.chiffre.json") === "michel.beauchesne", "Fichier enseignants : enveloppes " + cles("groupes.chiffre.json"));
   vrai(cles("groupe-2608PLC1.chiffre.json") === "2608plca1,michel.beauchesne" && cles("groupe-2508PLC1.chiffre.json") === "2508plca1,michel.beauchesne", "Fichiers de groupe : enveloppes " + cles("groupe-2608PLC1.chiffre.json") + " / " + cles("groupe-2508PLC1.chiffre.json"));
   vrai(!/Santé|Radiant|SECRET|R-10/.test(F["eleves.json"]), "horaires/eleves.json contient des cours");
@@ -2851,7 +2948,20 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
     vrai(/Manquements santé-sécurité signalés/.test(r.t) && /Lunettes de sécurité/.test(r.t) && /J[ée]r[ée]my/.test(r.t) && !/Raymond/.test(r.t), "Rapport : section santé-sécurité (prénom de l'enseignant seulement) " + r.t.slice(-400));
     vrai(JSON.stringify(r.tabs) === JSON.stringify([attendu.session[0], attendu.session[1], attendu.session[3]]) && r.sig === 4 && /Commande du/.test(r.t) && /Total/.test(r.t), "Rapport : tableaux " + JSON.stringify(r.tabs));
     vrai(!req.length, "Rapport : requêtes réseau pendant l'impression " + req.join(", "));
-    if (nom === "tni") { await p.pdf({ path: "/tmp/dossier-agent/rapport.pdf", format: "Letter", printBackground: true }); }
+    /* 30 nov. (Jeremy : « le rapport sort tout croche ») : css/biblio.css mettait l'en-tête <header> du rapport en position fixe par-dessus Élève/Code; marges foncées (color-scheme) */
+    const geo = await p.evaluate(() => { const R = document.getElementById("mpRapport"), t = R.querySelector(".rp-t"), id = R.querySelector(".rp-id"), it = id.getBoundingClientRect(), H = document.documentElement;
+      const sup = [...t.querySelectorAll("*")].concat(t).filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > it.top + 0.5 && r.top < it.bottom && r.right > it.left && r.left < it.right; }).map(e => e.tagName);
+      const pale = [t, id, ...t.querySelectorAll("img,h1,p"), ...id.querySelectorAll("th,td")].filter(e => { const c = getComputedStyle(e); let o = 1; for (let x = e; x; x = x.parentElement) o *= +getComputedStyle(x).opacity; return o < 1 || c.filter !== "none" || (e.tagName !== "IMG" && c.color !== "rgb(0, 0, 0)"); }).map(e => e.tagName);
+      return { sup, pale, pos: getComputedStyle(t).position, cs: getComputedStyle(H).colorScheme, deb: R.scrollWidth <= R.clientWidth + 1, sous: t.textContent, ths: [...id.querySelectorAll("th")].map(x => x.textContent) }; });
+    vrai(!geo.sup.length && geo.pos === "static" && !geo.pale.length && geo.cs === "light", "Rapport (" + nom + ") : en-tête par-dessus l'identité ou texte pâle " + JSON.stringify(geo));
+    vrai(/Gestion de classe/.test(geo.sous) && !/Gestion d'atelier/.test(geo.sous) && geo.ths.includes("Numéro d'élève") && !geo.ths.includes("Code"), "Rapport : sous-titre ou « Numéro d'élève » " + JSON.stringify(geo));
+    if (nom === "tni") { await p.pdf({ path: "/tmp/dossier-agent/rapport.pdf", format: "Letter", printBackground: true });
+      /* PDF : la marge de la feuille reste blanche (pixel du coin), une seule page */
+      const pdf = require("fs").readFileSync("/tmp/dossier-agent/rapport.pdf", "latin1"); vrai((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length === 1, "Rapport : plus d'une page");
+      const { execFileSync } = require("child_process"); try { execFileSync("pdftoppm", ["-r", "20", "-png", "-f", "1", "-l", "1", "-singlefile", "/tmp/dossier-agent/rapport.pdf", "/tmp/dossier-agent/rapport"]);
+        const pp = await p.context().newPage(); await pp.setContent('<img id="i" src="data:image/png;base64,' + require("fs").readFileSync("/tmp/dossier-agent/rapport.png").toString("base64") + '">');
+        const px = await pp.evaluate(() => { const i = document.getElementById("i"), c = document.createElement("canvas"); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext("2d"); x.drawImage(i, 0, 0); return [...x.getImageData(1, 1, 1, 1).data].slice(0, 3); }); await pp.close();
+        vrai(px.every(v => v > 240), "Rapport : marge de la feuille foncée " + px); } catch (x) { if (/foncée/.test(x.message)) throw x; } }
     await p.emulateMedia({ media: "screen" }); await p.evaluate(() => dispatchEvent(new Event("afterprint")));
     await p.uncheck('[data-incl="a"]'); await p.click(".de-imp [data-go]"); await attendre(300);
     const h2 = await p.evaluate(() => [...document.querySelectorAll("#mpRapport h2")].map(h => h.textContent));
@@ -3067,6 +3177,11 @@ test("Gestion de classe : module de données CLASSE (groupes, élèves, équipes
   vrai(!("eq" in r.a) && !r.a.cfa && JSON.stringify(r.g.ats) === '["at1","at2"]' && !("at" in r.g), "Équipe ou locaux mal enregistrés : " + JSON.stringify([r.a, r.g]));
   vrai(r.G.some(x => x.g === "2608PLC1" && x.nb === 1 && x.prog === "plomberie" && x.locaux.length === 2), "groupes() : " + JSON.stringify(r.G));
   vrai(r.ef.ok && r.efface.x && !r.restes, "Effacer le groupe : " + JSON.stringify(r.ef));
+  /* 30 nov. : code du groupe corrigé, sans fusion (nouveau code libre) */
+  const rn = await p.evaluate(async () => { const ap = await CLASSE.apercuRenommer("2608PLC1", " 2607plc1 "), r = await CLASSE.renommerGroupe("2608PLC1", "2607plc1"), S = JSON.parse(localStorage.passeportOutils);
+    return { ap, r, a: S.el.a, g7: S.grp["2607PLC1"], g8: S.grp["2608PLC1"], G: (await CLASSE.groupes()).map(x => x.g), mauvais: await CLASSE.apercuRenommer("2607PLC1", "2607!") }; });
+  vrai(rn.ap.ok && !rn.ap.fusion && rn.ap.nouveau === "2607PLC1" && rn.r.ok && rn.a.g === "2607PLC1" && JSON.stringify(rn.g7.ats) === '["at1","at2"]' && rn.g8.x && rn.g8.vers === "2607PLC1"
+    && !rn.G.includes("2608PLC1") && rn.G.includes("2607PLC1") && !rn.mauvais.ok, "Renommer sans fusion : " + JSON.stringify(rn));
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
@@ -3390,7 +3505,7 @@ test("Barre du haut sans doublons : Quoi de neuf, thème et plein écran dans le
    js/admin-sec-classe.js + css/admin-sec-classe.css. Aucun cadre dans la section; chaque onglet affiche ses données d'essai; nouveau groupe + élèves
    → cartes prêtes (serveur des cartes simulé : CARTE_CX d'essai) → une publication (simulée); dossier en tiroir à droite; formation validée (démonstration);
    horaire intégré (mpHoraire dans la section); coffre : inventaire approuvé (COFFRES + CF_ADMIN); cellulaire 390 / 360 sans débordement; une seule zone de défilement. Prénoms fictifs. */
-test("Administration : Gestion de classe, vraie section du panneau (aucun cadre) : onglets, nouveau groupe → cartes prêtes → publication, dossier en tiroir, formations, horaire, coffre, cellulaire", async b => {
+test("Administration : Gestion de classe, vraie section du panneau (aucun cadre) : 4 onglets (Horaire retiré), nouveau groupe → cartes prêtes → publication, dossier en tiroir, formations, coffre, cellulaire", async b => {
   const t0 = Date.now() - 3600e3;
   const D = { el: { a: { p: "Kaleb", c: "41000", k: "K7Q9X2", g: "2608PLCA1", eq: 1 }, b: { p: "Noé", c: "41037", k: "QW12ER", g: "2608PLCA1", eq: 2 }, d: { p: "Zoé", c: "42001", k: "ZZ12ER", g: "2602PLCA2" } },
     val: { "a|escabeau": { d: t0, s: [[[10, 50], [80, 20], [150, 60]]], n: 5, t: t0 }, "b|meuleuse": { d: t0, m: t0, t: t0 } }, grp: { "2608PLCA1": { t: 1, ats: ["at1"] }, "2602PLCA2": { t: 1 } } };
@@ -3434,7 +3549,7 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   const p = await ouvrir(1280, 800, "clair");
   let e = await p.evaluate(() => ({ ong: [...document.querySelectorAll(".cl-ong [data-o]")].map(x => x.textContent).join(","), tu: document.querySelectorAll(".cl-tu").length, el: [...document.querySelectorAll(".cl-el b")].map(x => x.textContent).join(","),
     seg: [...document.querySelectorAll(".cl-seg [data-g]")].map(x => x.textContent).join(","), ancien: !!document.querySelector("#gcCo, .gc-ong, iframe[src*='outils-atelier'], iframe[src*='coffres.html']"), hash: location.hash, n: document.getElementById("clN").textContent }));
-  vrai(e.ong === "Groupe,Dossiers,Formations,Horaire,Coffre" && e.tu === 4 && e.el === "Kaleb,Noé" && /2608PLCA1/.test(e.seg) && !e.ancien && e.hash === "#classe=groupe", "Groupe : présentation " + JSON.stringify(e));
+  vrai(e.ong === "Groupe,Dossiers,Formations,Coffre" && e.tu === 4 && e.el === "Kaleb,Noé" && /2608PLCA1/.test(e.seg) && !e.ancien && e.hash === "#classe=groupe", "Groupe : présentation " + JSON.stringify(e));
   ok(await verifier(p, "1280 groupe"), "1280 Groupe");
   /* 30 nov. (« un petit graphique ou une animation ») : titre propre au sous-onglet, anneau « Cartes », mini-barre « Formations signées » */
   await p.waitForFunction(() => /^\d+\/\d+$/.test(document.getElementById("clCa").textContent), null, { timeout: 10000 }).catch(() => {}); await attendre(1300);
@@ -3474,10 +3589,9 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").click()); await attendre(900);
   e = await p.evaluate(() => { const v = JSON.parse(localStorage.passeportOutils).val["a|escabeau"]; return { m: !!v.m, s: !!v.s, f: document.querySelectorAll(".cl-fc button.f").length, af: document.querySelectorAll(".cl-af").length }; });
   vrai(e.m && e.s && e.f === 2 && e.af === 0, "Démonstration validée : registre pas à jour " + JSON.stringify(e));
-  /* Horaire : intégré dans la section (même composant que le Portail) + horaire donné aux élèves */
-  await aller(p, "horaire"); await p.waitForFunction(() => window.__hor && /Horaire donné aux élèves|Aucun horaire/.test(document.querySelector(".cl-hetat").textContent), null, { timeout: 15000 });
-  e = await p.evaluate(() => Object.assign({ txt: document.querySelector(".cl-hetat").textContent.slice(0, 60), vu: !!document.querySelector(".cl .cl-hor .hg-essai") }, window.__hor));
-  vrai(e.dansCl && /cl-hor/.test(e.dans) && e.g === "2608PLCA1" && e.ens && e.vu, "Horaire : pas intégré dans la section " + JSON.stringify(e));
+  /* 30 nov. (Jeremy : « Enlève l'onglet Horaire des groupes dans l'admin ») : plus d'onglet Horaire; l'ancienne adresse #classe=horaire mène à Groupe */
+  e = await p.evaluate(async () => { ADMIN_CLASSE.aller("horaire"); await new Promise(r => setTimeout(r, 300)); return { o: ADMIN_CLASSE.onglet, h: location.hash, b: !!document.querySelector('.cl-ong [data-o="horaire"], .cl-p[data-p="horaire"]') }; });
+  vrai(e.o === "groupe" && e.h === "#classe=groupe" && !e.b, "Onglet Horaire encore là ou adresse pas redirigée " + JSON.stringify(e));
   /* Coffre : le composant des coffres (CF_ADMIN), atelier du groupe; inventaire approuvé */
   await aller(p, "coffre"); await p.waitForFunction(() => document.querySelector('.cl-cf .cfa-v [data-vok="s1"]'), null, { timeout: 15000 });
   vrai(await p.evaluate(() => CF_ADMIN.atelier === "at1" && location.hash === "#classe=coffre" && !document.querySelector(".cl iframe")), "Coffre : pas l'atelier du groupe ou cadre présent");
@@ -3519,13 +3633,144 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
     const q = await ouvrir(W, 844, "fonce", true);
     e = await q.evaluate(() => ({ sel: !!document.querySelector(".cl-sel").offsetParent, seg: !!document.querySelector(".cl-seg").offsetParent, col: getComputedStyle(document.querySelector(".cl-els")).gridTemplateColumns.split(" ").length }));
     vrai(e.sel && !e.seg && e.col === 1, W + " : menu des groupes ou une colonne " + JSON.stringify(e));
-    for (const k of ["groupe", "dossiers", "formations", "horaire", "coffre"]) { await aller(q, k); if (k === "coffre") await q.waitForSelector(".cl-cf .cfa-t", { timeout: 15000 }); await attendre(400); ok(await verifier(q, W + " " + k), W + " " + k); }
+    for (const k of ["groupe", "dossiers", "formations", "coffre"]) { await aller(q, k); if (k === "coffre") await q.waitForSelector(".cl-cf .cfa-t", { timeout: 15000 }); await attendre(400); ok(await verifier(q, W + " " + k), W + " " + k); }
     await aller(q, "dossiers"); await q.evaluate(() => document.querySelector('.cl-d[data-dos="a"]').click()); await q.waitForFunction(() => document.querySelector(".ad-tiroir.cl-tir.on .cl-dlg.de"), null, { timeout: 15000 }); await attendre(600);
     e = await q.evaluate(() => { const r = document.querySelector(".ad-tiroir.cl-tir").getBoundingClientRect(); return { b: Math.round(r.bottom), l: Math.round(r.left), h: innerHeight, deb: [...document.querySelectorAll(".ad-tiroir *")].filter(x => x.offsetParent && x.getBoundingClientRect().right > innerWidth + 1).length }; });
     vrai(e.l <= 1 && e.b >= e.h - 2 && !e.deb, W + " : le dossier n'est pas une feuille du bas " + JSON.stringify(e));
     vrai(!q.errs.length, W + " : " + q.errs.join(" | "));
     await q.context().close();
   }
+});
+/* 30 nov. (Jeremy : groupe « 2609… » créé par erreur, c'est le 2608 = DEP 1, horaire 2608PLC1) : Gestion de classe › Groupe › « Corriger le code du groupe ».
+   A) interface + données : aperçu (rien d'écrit), fusion dans 2608PLC1 existant, prénom en double signalé (pas fusionné), équipes et coffres gardés,
+      signatures intactes, aucune donnée orpheline, enseignants partagés suivis, ancien code → nouveau groupe (signature tardive), cartes déplacées (1 publication).
+   B) vrai js/carte-connexion.js, serveur des cartes simulé : cartes de 2609plc1 déplacées vers 2608plc1 (NIP à rechoisir), carte d'un élève absent
+      désactivée, ancien compte retiré, horaire 2608PLC1 au nouveau compte (retiré de l'ancien), élève entre ensuite avec sa carte → compte 2608plc1. */
+test("Gestion de classe : renommer / fusionner un groupe (2609PLC1 → 2608PLC1 existant : élèves fusionnés, équipes gardées, cartes suivent, horaire OK)", async b => {
+  const nc = require("crypto"), t0 = Date.now() - 3600e3;
+  const D = { el: { a: { p: "Kaleb", c: "41000", k: "K7Q9X2", g: "2609PLC1", eq: 1, t: 1 }, b: { p: "Noé", c: "41037", k: "QW12ER", g: "2609PLC1", eq: 2, cfa: { at1: 3 }, t: 1 },
+      l: { p: "Léa", c: "42001", k: "ZZ12ER", g: "2608PLC1", eq: 1, t: 1 }, n: { p: "Noé", c: "42002", k: "ZZ34ER", g: "2608PLC1", t: 1 }, z: { p: "Zoé", c: "43001", k: "ZZ56ER", g: "2602PLCA2", t: 1 } },
+    val: { "a|escabeau": { d: t0, s: [[[10, 50], [80, 20]]], n: 5, t: t0 }, "l|meuleuse": { d: t0, m: t0, t: t0 } },
+    grp: { "2609PLC1": { t: 1, ats: ["at1"] }, "2608PLC1": { t: 1, ats: ["at2"] }, "2602PLCA2": { t: 1 } }, vus: {}, mv: { m1: { e: "b", o: "fileteuse", k: "sortie", d: t0, t: t0 } } };
+  const S = {}, idPart = "" + nc.createHash("sha256").update("metier+|partage-passeport|jeremy.raymond").digest("hex");
+  S[idPart] = JSON.stringify({ grp: ["2602PLCA2", "2608PLC1", "2609PLC1"], part: { "2609PLC1": ["michel.beauchesne"] } });
+  const CX = `window.CARTE_CX = (() => { window.__pub = 0;
+    return { aActiver: async () => [], activerTous: async () => ({ faits: [] }), etatGroupe: async (g, el) => ({ active: el.length, attente: 0, bloquee: 0, sans: 0, actif: true }),
+      etatDeplacer: async (g, el) => ({ cartes: el.length, nip: 1, compte: true }),
+      deplacerGroupe: async (g0, g1, el, o) => { window.__dep = { g0, g1, c: el.map(e => e.c).sort() }; if (o && o.etape) o.etape("Cartes…"); const pub = await ACCES._cx.publier(); return { deplacees: 2, nip: 1, pub }; },
+      oublierEtat: () => {}, hpCle: g => String(g).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(\\d{4}PLC).*/, "$1"), idGroupe: g => String(g).toLowerCase().replace(/[^a-z0-9]/g, ""),
+      admin: async dlg => { dlg.innerHTML = "<button data-x>Fermer</button>"; return true; } }; })();`;
+  const p = await page(b, { viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(d => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2609PLC1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+  await p.route(/js\/carte-connexion\.js/, r => r.fulfill({ body: CX, contentType: "application/javascript" }));
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); let o = null;
+    if (f === "coffre_lire") o = S[a.p_id] ? [{ data: S[a.p_id] }] : []; else if (f === "coffre_ecrire") { S[a.p_id] = a.p_data; o = true; } else o = /lire|liste|dossier|eleve|avis/.test(f) ? [] : true;
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+  await p.goto(BASE + "confidentialite.html"); await attendre(200);
+  await p.evaluate(async () => { const k = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])).privateKey;
+    await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: k }, "session"); t.oncomplete = ok; }; }); });
+  await p.goto(BASE + "index.html#classe=groupe");
+  await p.waitForFunction(() => window.ADMIN_CLASSE && document.querySelector(".cl .cl-el") && ADMIN_CLASSE.groupe === "2609PLC1", null, { timeout: 25000 });
+  await p.evaluate(() => { ACCES._cx.publier = async () => { window.__pub++; return "publie"; }; }); await attendre(1500);
+  const avant = await p.evaluate(() => localStorage.passeportOutils);
+  await p.evaluate(() => document.querySelector('.cl [data-a="renommer"]').click()); await p.waitForSelector(".ad-tiroir.on #clRn");
+  await p.fill("#clRn", "2609PLC1"); await p.waitForFunction(() => /déjà le code/.test(document.querySelector(".cl-rn-ap").textContent), null, { timeout: 5000 });
+  await p.fill("#clRn", "2608plc1"); await p.waitForFunction(() => /existe déjà/.test(document.querySelector(".cl-rn-ap").textContent) && /NIP/.test(document.querySelector(".cl-rn-ap").textContent), null, { timeout: 8000 });
+  let e = await p.evaluate(() => ({ t: document.querySelector(".cl-rn-ap").textContent, ok: !document.querySelector(".ad-tiroir [data-ok]").disabled }));
+  vrai(e.ok && /2 élèves de 2609PLC1 le rejoignent/.test(e.t) && /Même prénom[^.]*Noé/.test(e.t) && /Équipe 1 déjà utilisée/.test(e.t) && /1 élève a déjà choisi un NIP/.test(e.t) && /nouveau/.test(e.t), "Aperçu : " + e.t);
+  vrai(await p.evaluate(() => localStorage.passeportOutils) === avant, "L'aperçu a écrit dans le registre");
+  const pub0 = await p.evaluate(() => window.__pub);
+  await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").click());
+  await p.waitForFunction(() => window.__dep && /prêtes/.test(document.querySelector(".cl-ban").textContent), null, { timeout: 15000 }); await attendre(2500);
+  e = await p.evaluate(async () => { const S2 = JSON.parse(localStorage.passeportOutils);
+    return { S2, G: ADMIN_CLASSE.groupe, gr: await CLASSE.groupes(), dep: window.__dep, pub: window.__pub, grpDe: CLASSE._.groupeDe("2609 plc1", "Inconnu"), choisi: localStorage.passeportGroupe,
+      els: [...document.querySelectorAll(".cl-el b")].map(x => x.textContent).sort().join(), seg: [...document.querySelectorAll(".cl-seg [data-g]")].map(x => x.dataset.g).join() }; });
+  const S2 = e.S2, A0 = JSON.parse(avant);
+  vrai(["a", "b", "l", "n", "z"].every(i => S2.el[i] && !S2.el[i].x) && Object.keys(S2.el).length === 5, "Élève perdu ou ajouté " + JSON.stringify(Object.keys(S2.el)));
+  vrai(S2.el.a.g === "2608PLC1" && S2.el.b.g === "2608PLC1" && S2.el.z.g === "2602PLCA2" && S2.el.a.eq === 1 && S2.el.b.eq === 2 && S2.el.b.cfa.at1 === 3 && S2.el.a.c === "41000" && S2.el.a.k === "K7Q9X2", "Élèves mal déplacés " + JSON.stringify(S2.el));
+  vrai(S2.el.n.p === "Noé" && S2.el.b.p === "Noé" && S2.el.n.c !== S2.el.b.c, "Prénom en double fusionné");
+  vrai(JSON.stringify(S2.val) === JSON.stringify(A0.val) && JSON.stringify(S2.mv) === JSON.stringify(A0.mv), "Signatures ou sorties changées");
+  vrai(Object.keys(S2.val).every(k => S2.el[k.split("|")[0]]) && Object.values(S2.mv).every(m => S2.el[m.e]) && !Object.values(S2.el).some(x => !x.x && x.g === "2609PLC1"), "Donnée orpheline");
+  vrai(S2.grp["2609PLC1"].x && S2.grp["2609PLC1"].vers === "2608PLC1" && S2.grp["2608PLC1"].ats.slice().sort().join() === "at1,at2" && !S2.grp["2608PLC1"].x, "Fiches des groupes " + JSON.stringify(S2.grp));
+  vrai(!e.gr.some(x => x.g === "2609PLC1") && e.gr.find(x => x.g === "2608PLC1").nb === 4 && e.G === "2608PLC1" && e.choisi === "2608PLC1" && e.els === "Kaleb,Léa,Noé,Noé" && !/2609/.test(e.seg), "Groupes après fusion " + JSON.stringify([e.gr, e.G, e.els, e.seg]));
+  vrai(e.grpDe === "2608PLC1", "Signature tardive avec l'ancien code : " + e.grpDe);
+  vrai(e.dep && e.dep.g0 === "2609PLC1" && e.dep.g1 === "2608PLC1" && e.dep.c.join() === "41000,41037,42001,42002" && e.pub === pub0 + 1, "Cartes pas déplacées " + JSON.stringify([e.dep, e.pub, pub0]));
+  const P = JSON.parse(S[idPart]).part; vrai(JSON.stringify(P) === '{"2608PLC1":["michel.beauchesne"]}', "Enseignants partagés : " + JSON.stringify(P));
+  vrai(!p.errs.length, p.errs.join(" | "));
+  await p.context().close();
+
+  /* ---------- B) vraies cartes (js/carte-connexion.js), serveur simulé ---------- */
+  const sub = crypto.subtle, enc = new TextEncoder(), B = x => Buffer.from(x).toString("base64"), zlib = require("zlib");
+  const EC = { name: "ECDH", namedCurve: "P-256" };
+  const paire = async () => { const kp = await sub.generateKey(EC, true, ["deriveBits"]); return { jwk: await sub.exportKey("jwk", kp.privateKey), raw: new Uint8Array(await sub.exportKey("raw", kp.publicKey)) }; };
+  const A = await paire(), sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const envPour = async (brut, raw) => { const x = await sub.generateKey(EC, true, ["deriveBits"]), pub = await sub.importKey("raw", raw, EC, false, []);
+    const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: pub }, x.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
+    const i = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: i }, k, brut)), ep = new Uint8Array(await sub.exportKey("raw", x.publicKey));
+    return "E" + B(Buffer.concat([ep, i, c])); };
+  const chiffrerGz = async (brut, txt) => { const k = await sub.importKey("raw", brut, "AES-GCM", false, ["encrypt"]), i = crypto.getRandomValues(new Uint8Array(12));
+    return Buffer.concat([i, Buffer.from(await sub.encrypt({ name: "AES-GCM", iv: i }, k, zlib.gzipSync(Buffer.from(txt))))]); };
+  const HOR = {}; for (const g of ["2608PLC1", "2609PLC1"]) { const k = crypto.getRandomValues(new Uint8Array(32)); HOR["horaires/groupe-" + g + ".chiffre.json"] = JSON.stringify({ v: 1, cles: { "essai.admin": await envPour(k, A.raw) }, d: B(await chiffrerGz(k, JSON.stringify({ groupe: g }))) }); }
+  const C = comptesEssai(); let C2 = null; const HOR2 = {};
+  C.comptes["essai.admin"] = { nom: "Essai admin", admin: true, pub: { kty: "EC", crv: "P-256", x: A.jwk.x, y: A.jwk.y }, priv: { s: B(sel), i: B(iv), c: B(new Uint8Array(48)) }, prog: [] };
+  const T = { groupe: {}, carte: {}, audit: [] }, adm = a => a.p_ens === "essai.admin" && a.p_jeton === "bon";
+  const parCode = h => Object.entries(T.carte).find(([, c]) => c.code_h === h) || [null, null];
+  const SIM = {
+    carte_acces_debut: a => { const [id, c] = parCode(a.p_code_h); if (!c || c.etat === "desactivee" || (a.p_id && a.p_id !== id)) return { r: "non" };
+      if (c.etat === "attente") return a.p_id === id && c.attente ? { r: "choisir", a: c.attente } : { r: "activation", compte: c.compte }; return { r: "nip", sel: c.sel, compte: c.compte }; },
+    carte_acces_activer: a => { const [id, c] = parCode(a.p_code_h); if (!c || c.etat !== "attente" || !(a.p_preuve === id && c.attente)) return { r: "non" };
+      Object.assign(c, { etat: "active", attente: null, sel: a.p_sel, nip: a.p_verif, env: a.p_env, echecs: 0 }); return { r: "ok", env: a.p_env, g: T.groupe[c.compte].g }; },
+    carte_groupe_lire: a => adm(a) ? { groupes: Object.entries(T.groupe).map(([compte, g]) => ({ compte, env: g.env, g: g.g, emp: g.emp, cartes: Object.entries(T.carte).filter(([, c]) => c.compte === compte).map(([id, c]) => ({ id, etat: c.etat, bloquee: false, echecs: 0 })) })) } : null,
+    carte_groupe_ecrire: a => { if (!adm(a)) return false; T.groupe[a.p_compte] = { env: a.p_env, g: a.p_g, emp: a.p_emp }; return true; },
+    carte_acces_preparer: a => { if (!adm(a) || !T.groupe[a.p_compte]) return -1; let n = 0;
+      for (const x of a.p_cartes) { const neuve = { code_h: x.code_h, compte: a.p_compte, etat: "attente", attente: x.a, echecs: 0 };
+        if (a.p_forcer) { for (const [i, c] of Object.entries(T.carte)) if (c.code_h === x.code_h && i !== x.id) delete T.carte[i]; T.carte[x.id] = neuve; n++; }
+        else if (!T.carte[x.id] && !parCode(x.code_h)[0]) { T.carte[x.id] = neuve; n++; } }
+      return n; },
+    carte_acces_desactiver: a => { if (!adm(a)) return -1; let n = 0; for (const [id, c] of Object.entries(T.carte)) if (c.etat !== "desactivee" && ((a.p_ids || []).includes(id) || (!a.p_ids && c.compte === a.p_compte))) { Object.assign(c, { etat: "desactivee", attente: null, nip: null, env: null }); n++; } return n; },
+    carte_noter: a => { if (!adm(a)) return false; T.audit.push(a.p_action + " " + a.p_cible); return true; } };
+  const prep = async (pg, comptes) => {
+    await pg.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(comptes()), contentType: "application/json" }));
+    await pg.route(/horaires\/eleves\.json/, r => r.fulfill({ body: JSON.stringify({ groupes: { "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json" }, "2609PLC1": { nom: "Erreur", f: "horaires/groupe-2609PLC1.chiffre.json" } } }), contentType: "application/json" }));
+    await pg.route(/horaires\/groupe-\w+\.chiffre\.json/, r => { const f = r.request().url().match(/horaires\/groupe-\w+\.chiffre\.json/)[0]; r.fulfill({ body: HOR2[f] || HOR[f], contentType: "application/json" }); });
+    await pg.route(/api\.github\.com/, r => r.abort());
+    await pg.route(/\/coffre\.js/, r => r.fulfill({ body: "", contentType: "application/javascript" }));
+    await pg.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"), h = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (!SIM[f]) return r.fulfill({ status: 200, body: /lire|liste/.test(f) ? "[]" : "true", contentType: "application/json", headers: h });
+      r.fulfill({ body: JSON.stringify(SIM[f](a)), contentType: "application/json", headers: h }); }); };
+  const q = await page(b, { serviceWorkers: "block", viewport: { width: 1280, height: 800 } }, "essai.admin"); await prep(q, () => C); q.setDefaultNavigationTimeout(90000);
+  await q.context().addInitScript(() => { localStorage["magJeton|essai.admin"] = JSON.stringify("bon"); });
+  await q.goto(BASE + "index.html"); await attendre(400);
+  await q.evaluate(async jwk => { const priv = await crypto.subtle.importKey("jwk", Object.assign({}, jwk, { ext: false }), { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+    await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "essai.admin", priv }, "session"); t.oncomplete = ok; }; }); }, A.jwk);
+  await q.goto(BASE + "index.html?essai=1#dossier=rien"); await q.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.admin && ACCES._cx.brouillon(), null, { timeout: 30000 }); await attendre(1200);
+  await q.evaluate(async () => { await ACCES._cx.charger(); window.__pub = 0; ACCES._cx.publier = async () => { window.__pub++; return "publie"; }; });
+  const K = { c: "12345", k: "K7Q9X2", p: "Kaleb" }, N = { c: "23456", k: "QW12ER", p: "Noé" }, L = { c: "34567", k: "ZZ12ER", p: "Léa" }, X = { c: "45678", k: "XX12ER", p: "Parti" };
+  await q.evaluate(async ([K, N, L, X]) => { await CARTE_CX.activerTous([{ g: "2609PLC1", eleves: [K, N, X] }, { g: "2608PLC1", eleves: [L] }]); }, [K, N, L, X]);
+  const idDe = o => q.evaluate(o => CARTE_CX._t.idDe(o), o), iK = await idDe(K), iN = await idDe(N), iL = await idDe(L), iX = await idDe(X);
+  vrai(T.carte[iK].compte === "2609plc1" && T.carte[iL].compte === "2608plc1", "Préparation des cartes d'essai");
+  Object.assign(T.carte[iK], { etat: "active", attente: null, nip: "x", env: "x" });   /* Kaleb avait déjà choisi son NIP dans 2609 */
+  const r = await q.evaluate(async E => { const p0 = window.__pub, r = await CARTE_CX.deplacerGroupe("2609PLC1", "2608PLC1", E); const br = ACCES._cx.brouillon(), X = ACCES._cx.extra();
+    const cles = f => Object.keys(JSON.parse(X[f] || "{}").cles || {});
+    return { r, pub: window.__pub - p0, ancien: !!br.comptes["2609plc1"], neuf: !!(br.comptes["2608plc1"] && br.comptes["2608plc1"].eleve), h8: cles("horaires/groupe-2608PLC1.chiffre.json"), h9: cles("horaires/groupe-2609PLC1.chiffre.json"),
+      livres: Object.values(br.livres).some(l => l.cles && l.cles["2609plc1"]) }; }, [K, N, L]);
+  vrai(r.r.nip === 1 && r.r.deplacees === 2 && r.r.ancienRetire && !r.r.err && r.pub === 1, "deplacerGroupe : " + JSON.stringify(r));
+  vrai(["2608plc1"].every(c => [iK, iN, iL].every(i => T.carte[i].compte === c)) && T.carte[iK].etat === "attente" && T.carte[iN].etat === "attente" && T.carte[iX].etat === "desactivee", "Cartes : " + JSON.stringify(T.carte));
+  vrai(!r.ancien && r.neuf && !r.livres && r.h8.includes("2608plc1") && !r.h9.includes("2609plc1"), "Ancien compte, horaire : " + JSON.stringify(r));
+  vrai(T.audit.some(x => /groupe_renomme 2609plc1>2608plc1/.test(x)), "Journal : " + T.audit);
+  C2 = await q.evaluate(() => JSON.parse(JSON.stringify(ACCES._cx.brouillon()))); Object.assign(HOR2, await q.evaluate(() => ACCES._cx.extra()));
+  vrai(!q.errs.length, q.errs.join(" | "));
+  await q.context().close();
+  /* l'élève (Kaleb) entre avec sa carte : il rechoisit son NIP, puis il est dans le compte du groupe 2608plc1 */
+  const s = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await prep(s, () => C2); s.setDefaultNavigationTimeout(90000);
+  await s.goto(BASE + "index.html"); await s.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 }); await attendre(400);
+  await s.evaluate(() => { ACCES.connexionCarte("MP-12345-K7Q9X2").catch(e => { window.__e = e.message; }); });
+  for (let i = 0; i < 2; i++) { await s.waitForFunction(i => document.querySelector("#cxOv #cxNip") && (i === 0 ? /Choisis ton NIP/ : /Confirme ton NIP/).test(document.getElementById("cxOv").textContent), i, { timeout: 30000 });
+    await s.fill("#cxOv #cxNip", "TRW86"); await s.press("#cxOv #cxNip", "Enter"); await attendre(300); }
+  await s.waitForFunction(() => ACCES.session && ACCES.session.id, null, { timeout: 30000 });
+  vrai(await s.evaluate(() => ACCES.session.id) === "2608plc1", "Élève : compte " + await s.evaluate(() => ACCES.session.id));
+  vrai(!s.errs.length, s.errs.join(" | "));
+  await s.context().close();
 });
 test("Connexion élève par carte : groupe de l'atelier activé, élève de vendredi (Mon accès) → NIP, numéro d'élève seul refusé sur un nouvel appareil, carte + NIP, code d'activation, blocage à 10, Débloquer, limite par appareil, NIP remis à zéro, désactivée, horaire DEP 1 seulement, carte d'essai, aucun prénom envoyé, mot de passe de groupe coupé ou retiré", async b => {
   const sub = crypto.subtle, enc = new TextEncoder(), B = x => Buffer.from(x).toString("base64"), zlib = require("zlib"), CAP = process.env.CAPTURES;
