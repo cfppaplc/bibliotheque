@@ -144,3 +144,4 @@ html.leger #fiche.de *,body.leger #fiche.de *{animation-duration:.01s!important}
   .rp-sig span{display:block;height:26px;border-bottom:1px solid #000;margin-bottom:3px}
   .rp-pied{position:fixed;left:0;right:0;bottom:0;text-align:center;font-size:8.5pt;border-top:.5px solid #000;padding-top:3px;background:#fff}
 }
+.de-act .de-bt span{white-space:nowrap}
