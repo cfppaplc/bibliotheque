@@ -4037,6 +4037,23 @@ test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : c
   return "jsQR chargé, carte lue";
 });
 
+/* 30 nov. (Jeremy, capture de « Mon accès » sur iPhone : « c'est écrit scanne la carte, aucun moyen de la scanner ») : bouton « Scanner ma carte » sur carte.html */
+test("Mon accès (carte.html) : bouton « Scanner ma carte » : caméra dans la page, carte lue, puis demande au serveur (NIP)", async b => {
+  const p = await b.newPage(); const req = [];
+  await p.route("**/rpc/**", r => { req.push(r.request().url()); r.fulfill({ status: 400, body: '{"message":"essai"}' }); });
+  await p.addInitScript(() => { delete window.BarcodeDetector;
+    navigator.mediaDevices.getUserMedia = async () => { const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#c=MP-12345-ABC123", { logo: true }); await new Promise(r => im.onload = r);
+      const c = document.createElement("canvas"); c.width = c.height = 480; const x = c.getContext("2d");
+      const dessine = () => { x.fillStyle = "#cfc8b8"; x.fillRect(0, 0, 480, 480); x.drawImage(im, 90, 90, 300, 300); }; dessine(); setInterval(dessine, 100); return c.captureStream(10); }; });
+  await p.goto(BASE + "carte.html"); await p.evaluate(() => QRLib.logoPret());
+  const vis = await p.evaluate(() => { const s = document.getElementById("scan"); return !!s && !document.getElementById("vide").hidden && s.offsetHeight > 30; });
+  await p.click("#scan");
+  for (let i = 0; i < 60 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);
+  const ok = req.some(u => /carte_acces_debut/.test(u)); await p.close();
+  if (!vis || !ok) throw new Error(JSON.stringify({ vis, ok, req }));
+  return "bouton visible, carte lue";
+});
+
 test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {
   const nc = require("crypto"), sub = nc.webcrypto.subtle, enc = new TextEncoder(), b64 = u => Buffer.from(u).toString("base64");
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };

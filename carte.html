@@ -56,8 +56,10 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
   <div class="tete"><img src="img/metier-plus-icone.svg" alt="Métier+"><b>Mon accès</b><span>Élève</span></div>
   <div id="vide" hidden>
     <h1 style="font-size:1.4rem">Mon accès Métier+</h1>
-    <p class="sous">Scanne le code QR de ta fiche « Mon accès » avec l'appareil photo de ton cellulaire. Tu n'as à le faire qu'une fois : ton accès reste ensuite sur ton cellulaire.</p>
-    <p class="sous">Tu n'as pas ta fiche ? Demande-la à ton enseignant.</p>
+    <p class="sous">Touche le bouton, vise le code QR de ta carte « Accès étudiant », puis choisis ton NIP. Tu n'as à le faire qu'une fois : ton accès, tes livres et ton horaire restent ensuite sur ton cellulaire.</p>
+    <button class="btn" id="scan" style="width:100%;font-size:1.15rem;margin:6px 0 4px">Scanner ma carte</button>
+    <p class="err" id="errScan"></p>
+    <p class="sous">Tu n'as pas ta carte ? Demande-la à ton enseignant.</p>
     <details style="margin-top:14px"><summary style="font-size:.95rem;list-style:none">J'ai le code complet de mon accès</summary>
     <div class="boite"><input class="cache-code code" id="cle" autocomplete="off" autocapitalize="characters" placeholder="MP-00000-XXXX" aria-label="Code complet de ton accès">
     <p class="err" id="err"></p>
@@ -146,14 +148,25 @@ const idbSet = async (k, v) => { const d = await idb(); return new Promise(ok =>
 const charger = (src, css) => new Promise((ok, ko) => { if (css) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = css; document.head.appendChild(l); }
   const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("Internet ne répond pas. Réessaie dans un moment.")); document.head.appendChild(s); });
 /* connexion carte + NIP sans la bibliothèque : js/carte-connexion.js n'a besoin que de ACCES._cx.ouvrirGroupe (même session que js/acces.js) */
-async function connecterCarte(D){
+/* 30 nov. (Jeremy : « c'est écrit scanne ta carte, aucun moyen de la scanner »; « le mot de passe devrait être demandé au premier scan,
+   ça regrouperait toutes les fonctions d'un coup ») : bouton « Scanner ma carte » : caméra dans la page (js/carte-connexion.js, jsQR sur iPhone),
+   puis NIP, puis l'accès est gardé sur ce cellulaire avec la session du groupe (livres et horaire sans autre connexion). */
+async function premierScan(){
+  const b = $("#scan"), t0 = b.textContent; $("#errScan").textContent = ""; b.textContent = "Ouverture…"; b.disabled = true;
+  try { let D; try { D = await (await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" })).json(); } catch(e){ throw new Error("Internet ne répond pas. Réessaie dans un moment."); }
+    await connecterCarte(D, true); }
+  catch(e){ if (!/^(annulé|remplacé)$/.test(e && e.message)) $("#errScan").textContent = (e && e.message) || "La carte n'a pas pu être lue."; }
+  b.textContent = t0; b.disabled = false; }
+async function connecterCarte(D, scan){
   if (!window.ACCES) window.ACCES = { data:D, _cx:{ async ouvrirGroupe(o, ca){
     const c = D && D.comptes && D.comptes[o.id]; if (!c || !c.eleve || !c.pub || c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver les cartes.");
     const priv = await crypto.subtle.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]);
     if (ca && ca.k) try { sessionStorage.setItem("eleveMoi", JSON.stringify({ c:ca.c, k:ca.k })); } catch(e){}
+    if (ca && ca.k && !LS.get("mpCarte")) LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:c.nom || "", p:"", t:Date.now() });   /* premier scan : l'accès reste sur ce cellulaire */
     await idbSet("session", { id:o.id, priv }); } } };
   if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=7");
-  const K = LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null); }
+  const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
+$("#scan").onclick = premierScan;
 async function horaireOuvrir(){
   if (!HOR) return;
   const sub = crypto.subtle, EC = { name:"ECDH", namedCurve:"P-256" }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
