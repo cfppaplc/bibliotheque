@@ -61,8 +61,10 @@ test("Coquille : pastille du rail sur la bonne page, absente du lecteur et du ma
     if (getComputedStyle(r).display === "none") return "cache"; const s = r.querySelector(".mc-nav>.sur"), pill = r.querySelector(".mc-pill");
     if (!s) return "aucune"; const a = s.getBoundingClientRect(), b = pill.getBoundingClientRect(); return Math.abs(a.top - b.top) < 3 && !pill.classList.contains("cache") ? s.dataset.mc : "decalee:" + s.dataset.mc; });
   /* 29 nov. : Gestion d'atelier retirée du menu principal (fonction d'administration) : aucune entrée du rail sur ses pages */
-  for (const [u, k] of [["index.html", "biblio"], ["labo.html", "labo"], ["outils-atelier.html", "aucune"], ["passeport.html", "aucune"]]) {
-    await p.goto(BASE + u); await attendre(2500); const v = await pastille(); vrai(v === k, u + " : pastille attendue sur « " + k + " », obtenu « " + v + " »"); }
+  /* 30 nov. : outils-atelier.html (administrateur) redirige vers la Gestion de classe du panneau (index.html#classe) : pastille sur la bibliothèque */
+  for (const [u, k, dest] of [["index.html", "biblio"], ["labo.html", "labo"], ["outils-atelier.html", "biblio", /index\.html#classe/], ["passeport.html", "aucune"]]) {
+    await p.goto(BASE + u); await attendre(2500); const v = await pastille(); vrai(v === k, u + " : pastille attendue sur « " + k + " », obtenu « " + v + " »");
+    if (dest) vrai(dest.test(p.url()), u + " : pas redirigé vers la Gestion de classe (" + p.url() + ")"); }
   /* bibliothèque : Plans ouvert par le rail, la pastille suit; le lecteur (tableau blanc) cache le rail */
   await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.session && window.mpAller, null, { timeout: 15000 }); await attendre(1200);
   await p.click('#mpRail [data-mc="plans"]'); await attendre(1500);
@@ -494,7 +496,8 @@ test("Administration : on ne quitte jamais le panneau; magasin lisible", async b
     if (await p.$(".ap-plein")) { await p.click("#apRet"); await attendre(300); } }
   vrai(!sorties.length, "Liens qui sortent du panneau : " + sorties.join(" | "));
   /* un outil d'une autre page s'ouvre sur la scène : le rail reste visible et cliquable */
-  await p.onglet("classe"); await p.click("[data-ouvre]"); await attendre(500);
+  /* 30 nov. : « Gestion de classe » n'est plus un outil dans un cadre (section du panneau) : on prend un outil d'une autre page (Labo) */
+  await p.onglet("classe"); await p.click('.sa-outil[data-k="labo"]'); await attendre(500);
   const ici = await p.evaluate(() => { const o = document.querySelector(".ap-plein"), r = document.querySelector(".ad-rail").getBoundingClientRect(); if (!o) return null; const b = o.getBoundingClientRect();
     return { dans: !!o.closest("#accesOv") && o.classList.contains("ap-ici"), apresRail: b.left > r.right, retour: !!o.querySelector("#apRet"), cadre: !!o.querySelector("iframe") }; });
   vrai(ici && ici.dans && ici.apresRail && ici.retour && ici.cadre, "Outil : pas ouvert dans la scène du panneau (" + JSON.stringify(ici) + ")");
@@ -738,7 +741,15 @@ test("Administration : vues Classe et atelier, Signalements et état, Automatisa
   vrai(await p.evaluate(() => { const f = SEC_ATELIER.prochaine; return f("41 7 * * 0", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-11-29T07:41:00.000Z"
     && f("17 9 */3 * *", new Date("2026-11-28T12:00:00Z")).toISOString() === "2026-12-01T09:17:00.000Z" && f("7,37 * * * *", new Date("2026-11-28T12:10:00Z")).toISOString() === "2026-11-28T12:37:00.000Z"; }), "Automatisations : prochaine exécution mal calculée");
   await p.onglet("classe"); await attendre(600);
-  vrai(await p.$$eval(".sa-outil[data-ouvre]", L => L.length) === 10 && !!(await p.$("#saHb")) && !!(await p.$("#saMa")), "Classe : vue incomplète (10 outils, barres, ménage)");
+  /* 30 nov. : « Gestion d'atelier » et « Coffres » retirés des outils (tout est dans la section Gestion de classe) : 8 outils + le bouton Gestion de classe */
+  let e = await p.evaluate(() => ({ n: document.querySelectorAll(".sa-outil[data-ouvre]").length, k: [...document.querySelectorAll(".sa-outil[data-k]")].map(x => x.dataset.k).join(","),
+    gc: !!document.querySelector('[data-ouvre^="outils-atelier.html?gestion=1"][data-t="Gestion de classe"]'), vieux: !!document.querySelector('.sa-outil[data-k="atelier"], .sa-outil[data-k="coffre"]'), hb: !!document.getElementById("saHb"), ma: !!document.getElementById("saMa") }));
+  vrai(e.n === 8 && e.gc && !e.vieux && e.hb && e.ma && /registre/.test(e.k) && /menage/.test(e.k) && /horaire/.test(e.k), "Classe : vue incomplète (8 outils, Gestion de classe, barres, ménage) " + JSON.stringify(e));
+  /* le bouton Gestion de classe ouvre la section du panneau (aucun cadre), avec son propre titre */
+  await p.click('[data-ouvre^="outils-atelier.html?gestion=1"][data-t="Gestion de classe"]'); await attendre(1500);
+  e = await p.evaluate(() => ({ cl: !!document.querySelector(".cl .cl-hero"), cadre: !!document.querySelector(".ap-plein, .cl iframe"), titre: document.getElementById("adTitre").textContent }));
+  vrai(e.cl && !e.cadre && e.titre === "Gestion de classe", "Classe : « Gestion de classe » n'ouvre pas la section " + JSON.stringify(e));
+  await p.onglet("classe"); await attendre(600);
   await p.waitForFunction(() => /\d+ \/ \d+/.test(document.getElementById("saMv").textContent), null, { timeout: 8000 }).catch(() => {});
   vrai(/\d+ \/ \d+/.test(await p.textContent("#saMv")), "Classe : semaine de la rotation du ménage absente");
   await p.click('.sa-outil[data-k="labo"]'); await attendre(500);
@@ -3425,9 +3436,18 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
     seg: [...document.querySelectorAll(".cl-seg [data-g]")].map(x => x.textContent).join(","), ancien: !!document.querySelector("#gcCo, .gc-ong, iframe[src*='outils-atelier'], iframe[src*='coffres.html']"), hash: location.hash, n: document.getElementById("clN").textContent }));
   vrai(e.ong === "Groupe,Dossiers,Formations,Horaire,Coffre" && e.tu === 4 && e.el === "Kaleb,Noé" && /2608PLCA1/.test(e.seg) && !e.ancien && e.hash === "#classe=groupe", "Groupe : présentation " + JSON.stringify(e));
   ok(await verifier(p, "1280 groupe"), "1280 Groupe");
+  /* 30 nov. (« un petit graphique ou une animation ») : titre propre au sous-onglet, anneau « Cartes », mini-barre « Formations signées » */
+  await p.waitForFunction(() => /^\d+\/\d+$/.test(document.getElementById("clCa").textContent), null, { timeout: 10000 }).catch(() => {}); await attendre(1300);
+  e = await p.evaluate(() => ({ titre: document.getElementById("adTitre").textContent, desc: document.getElementById("adDesc").textContent, arcs: document.querySelectorAll(".cl-hero .cl-ann .cl-arc").length,
+    a: document.querySelector(".cl-ann .cl-arc.a").getAttribute("stroke-dasharray"), ca: document.getElementById("clCa").textContent, la: document.getElementById("clLa").textContent, fo: document.getElementById("clFo").textContent,
+    bar: getComputedStyle(document.getElementById("clFoBar")).clipPath, w: document.querySelector(".cl-ann svg").getBoundingClientRect().width }));
+  vrai(e.titre === "Gestion de classe" && /groupes, leurs élèves/.test(e.desc) && e.arcs === 3 && parseFloat(e.a) > 50 && /^\d+\/\d+$/.test(e.ca) && /^\d+$/.test(e.la) && /^\d+ %$/.test(e.fo) && /inset/.test(e.bar) && e.w > 80,
+    "Graphiques du groupe (titre, anneau, barre) " + JSON.stringify(e));
   /* Dossiers : liste, puis le dossier dans un tiroir à droite */
   await aller(p, "dossiers");
   vrai(await p.evaluate(() => location.hash === "#classe=dossiers" && /Kaleb/.test(document.querySelector('.cl-p[data-p="dossiers"]').textContent)), "Dossiers : liste absente");
+  e = await p.evaluate(() => { const f = document.querySelector('.cl-p[data-p="dossiers"] .cl-fr svg.cl-frs'); return { f: !!f, n: f ? f.querySelectorAll(".cl-fpi").length : 0, w: f ? Math.round(f.getBoundingClientRect().width) : 0 }; });
+  vrai(e.f && e.n === 30 && e.w > 600, "Dossiers : frise des 30 jours absente " + JSON.stringify(e));
   ok(await verifier(p, "1280 dossiers"), "1280 Dossiers");
   await p.evaluate(() => document.querySelector('.cl-d[data-dos="a"]').click());
   await p.waitForFunction(() => document.querySelector(".ad-tiroir.cl-tir.on .cl-dlg.de h3"), null, { timeout: 15000 }); await attendre(600);
@@ -3439,6 +3459,14 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   await aller(p, "formations");
   e = await p.evaluate(() => ({ n: document.querySelectorAll(".cl-fe").length, ch: document.querySelectorAll(".cl-fc button").length, f: document.querySelectorAll(".cl-fc button.f").length, d: document.querySelectorAll(".cl-fc button.d").length, af: document.querySelectorAll(".cl-af").length }));
   vrai(e.n === 2 && e.ch > 2 && e.f === 1 && e.d === 1 && e.af === 1, "Formations : registre " + JSON.stringify(e));
+  vrai(await p.evaluate(() => document.querySelectorAll(".cl-fe .cl-fep[role=progressbar] i").length === 2), "Formations : barre de progression par élève absente");
+  /* version allégée : changement de groupe et d'onglet sans aucune animation, valeurs finales tout de suite */
+  e = await p.evaluate(async () => { document.body.classList.add("leger"); ADMIN_CLASSE.choisir("2602PLCA2"); await new Promise(r => setTimeout(r, 400));
+    document.querySelector('.cl-ong [data-o="groupe"]').click(); await new Promise(r => setTimeout(r, 120));
+    const an = document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".cl")).length, r = { an, n: document.getElementById("clN").textContent, roule: !!document.querySelector(".cl .mp-roule") };
+    document.body.classList.remove("leger"); ADMIN_CLASSE.choisir("2608PLCA1"); document.querySelector('.cl-ong [data-o="formations"]').click(); return r; });
+  await attendre(1500);
+  vrai(e.an === 0 && e.n === "1" && !e.roule, "Version allégée : animations dans la Gestion de classe " + JSON.stringify(e));
   ok(await verifier(p, "1280 formations"), "1280 Formations");
   await p.evaluate(() => document.querySelector('.cl-af[data-fo="a|escabeau"]').click()); await p.waitForSelector(".ad-tiroir.on .cl-dm input", { timeout: 8000 });
   vrai(await p.evaluate(() => !!document.querySelector(".ad-tiroir .cl-sig path") && document.querySelector(".ad-tiroir [data-ok]").disabled), "Démonstration : signature absente ou bouton actif avant les cases");

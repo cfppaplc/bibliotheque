@@ -32,6 +32,56 @@
 .cl-hero .ad-gros{margin-top:8px}.cl-hero .ad-gros b{font-size:72px}
 .cl-hero .ad-phrase{margin:10px 0 0;color:var(--ad-doux);font-size:16px;line-height:1.45;overflow-wrap:anywhere}
 .cl-hd b{font-variant-numeric:tabular-nums}
+/* 30 nov. : anneau « Cartes » + mini-barre « Formations signées » (CARTE_CX.etatGroupe, registre) */
+.cl-hero{grid-template-columns:minmax(0,1fr) minmax(340px,460px)}
+.cl-hd{display:flex;flex-direction:column;gap:12px;min-width:0}
+.cl-viz,.cl-fob{background:var(--ad-fort);border:1px solid var(--ad-bord);border-radius:22px;min-width:0}
+.cl-viz{display:flex;align-items:center;gap:18px;padding:14px 18px}
+.cl-ann{position:relative;width:112px;height:112px;flex:none}
+.cl-ann svg,.acces-box.gestion .cl .cl-ann svg{width:112px;height:112px;display:block}
+.cl-ann circle{fill:none;stroke-width:11}
+.cl-ann .cl-afd{stroke:var(--ad-carte)}
+.cl-ann .cl-arc{stroke-linecap:round;transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1),stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.cl-ann .cl-arc.nul{stroke:transparent!important}
+.cl-ann .cl-arc.a{stroke:var(--ad-vert)}.cl-ann .cl-arc.t{stroke:var(--ad-acc);transition-delay:.12s}.cl-ann .cl-arc.b{stroke:var(--ad-rouge);transition-delay:.24s}
+.cl-ann .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.cl-ann .val b{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+.cl-ann .val span{font-size:11.5px;color:var(--ad-doux);margin-top:3px;line-height:1.15;max-width:76px}
+.cl-lg{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.cl-lg div{display:flex;align-items:center;gap:9px;font-size:14.5px;color:var(--ad-doux)}
+.cl-lg span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl-lg b{color:var(--ad-txt);font-weight:700;font-variant-numeric:tabular-nums;font-size:16px}
+.cl-lg i{width:10px;height:10px;border-radius:50%;flex:none}.cl-lg i.a{background:var(--ad-vert)}.cl-lg i.t{background:var(--ad-acc)}.cl-lg i.b{background:var(--ad-rouge)}
+.cl-fob{padding:14px 18px 12px}
+.cl-fob-t{display:flex;align-items:baseline;gap:10px}.cl-fob-t span{flex:1;font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ad-doux)}
+.cl-fob-t b{font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cl-fob .cl-pil{margin:8px 0 6px}
+.cl-fob small{font-size:13px;color:var(--ad-doux)}
+.cl-chips{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cl-chips span{display:inline-flex;align-items:baseline;gap:6px;padding:6px 14px;border-radius:20px;background:var(--ad-acc-doux);color:var(--ad-acc);font-size:14px;font-weight:600}
+.cl-chips b{font-size:16px;font-variant-numeric:tabular-nums}
+@keyframes clFondu2{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+.cl-hero.cl-fondu2{animation:clFondu2 .4s cubic-bezier(.2,.8,.2,1) both}
+/* frise des 30 jours (onglet Dossiers) : barres pilules empilées qui montent en cascade */
+.cl-fr{padding:16px 20px 10px!important;border-radius:24px!important}
+.cl-fr-t{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}.cl-fr-t>div{flex:1 1 auto}
+.cl-fr-t h3{margin:0;font-size:16px;font-weight:700}.cl-fr-t>div>span{font-size:13.5px;color:var(--ad-doux)}
+.cl-frs,.acces-box.gestion .cl svg.cl-frs{display:block;width:100%;height:auto;overflow:visible;stroke:none}
+.cl-frs text{font-size:12px;fill:var(--ad-doux);font-family:inherit}
+.cl-frs .cl-fpi{fill:var(--ad-fort);opacity:.8}
+.cl-frs .abs{fill:var(--ad-acc)}.cl-frs .avis{fill:#4C82D6}.cl-frs .sst{fill:var(--ad-rouge)}
+.cl-frs .cl-fb{transform-box:fill-box;transform-origin:50% 100%}
+.cl-fr-go .cl-fb{animation:suMonteCl .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.1s + var(--i) * 28ms)}
+@keyframes suMonteCl{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.cl-frs .auj text{fill:var(--ad-acc);font-weight:700}
+.cl-lgi{display:inline-flex;align-items:center;gap:14px;white-space:nowrap}
+.cl-leg i.abs{background:var(--ad-acc);border-color:var(--ad-acc)}.cl-leg i.avis{background:#4C82D6;border-color:#4C82D6}.cl-leg i.sst{background:var(--ad-rouge);border-color:var(--ad-rouge)}
+body.clair .cl-frs .cl-fpi{fill:rgba(30,42,68,.07);opacity:1}
+/* barre de chaque élève (onglet Formations) */
+.cl-fep{height:8px;margin:-2px 0 12px}.cl-fep.plein i{background:var(--ad-vert)}
+.cl-fep i{background:var(--ad-acc)}
+/* version allégée (TNI) : valeurs finales, rien n'anime */
+html.leger .cl *,body.leger .cl *{animation:none!important;transition:none!important}
 
 /* ---------- onglets : pastille qui glisse (transform seulement) ---------- */
 .cl-ong{position:relative;display:flex;gap:4px;padding:5px;border-radius:26px;background:var(--ad-carte);border:1px solid var(--ad-bord);overflow:hidden}
@@ -56,9 +106,11 @@
 .cl-tu b{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
 .cl-tu-s{font-size:14px;color:var(--ad-doux);overflow-wrap:anywhere;line-height:1.35}
 .cl-tu.chaud b{color:var(--ad-acc)}
-.cl-barre{display:block;width:100%;height:8px;border-radius:4px;background:var(--ad-fort);border:1px solid var(--ad-bord);overflow:hidden;margin-top:4px}
-.cl-barre i{display:block;height:100%;width:var(--w);border-radius:4px;background:var(--ad-vert);animation:clBarre 1s cubic-bezier(.2,.8,.2,1) both}
-@keyframes clBarre{from{width:0}}
+/* barre pilule : découpe animée (clip-path, rien ne bouge dans la page; le bout reste rond) */
+.cl-pil{position:relative;display:block;width:100%;height:10px;border-radius:5px;background:var(--ad-fort);box-shadow:inset 0 0 0 1px var(--ad-bord);overflow:hidden;margin-top:4px}
+.cl-pil i{position:absolute;inset:0;border-radius:5px;background:var(--ad-vert);clip-path:inset(0 calc((1 - var(--p,0)) * 100%) 0 0 round 5px);transition:clip-path .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes clPil{from{clip-path:inset(0 100% 0 0 round 5px)}}
+.cl-anime .cl-p .cl-pil i{animation:clPil 1s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.2s + var(--i,0) * 40ms)}
 .cl-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .cl-lim .cl-act{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cl-a{display:flex;align-items:center;gap:14px;min-height:76px;padding:14px 16px!important;border-radius:24px!important;color:inherit;font:inherit;text-align:left;min-width:0;cursor:pointer;transition:transform .2s,border-color .2s}
@@ -225,7 +277,8 @@ html.cl-fige{overflow:hidden}
   .cl-seg{display:none}.cl-sel{display:block}
   .cl-grp{flex:1 1 100%}.cl-nv{margin-left:0;flex:1 1 100%;justify-content:center}
   .cl-hero{padding:20px 18px!important;gap:14px}.cl-hero .ad-gros b{font-size:58px}
-  #accesBox.gestion .cl .cl-hero .ad-trois.cl-hd,.cl-seul .cl .cl-hero .ad-trois.cl-hd{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .cl-viz{padding:12px 14px;gap:14px}.cl-ann,.cl-ann svg,.acces-box.gestion .cl .cl-ann svg{width:96px;height:96px}.cl-ann .val b{font-size:20px}
+  .cl-fr{padding:14px 14px 8px!important}
   #accesBox.gestion .cl-tuiles,.cl-seul .cl-tuiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   .cl-hero .ad-trois b{font-size:19px}.cl-hero .ad-trois span{font-size:12.5px}
   .cl-ong{border-radius:22px;gap:2px;padding:4px}.cl-ong button{font-size:14px;min-height:44px;padding:0 4px;border-radius:18px}.cl-pas{border-radius:18px}
@@ -247,4 +300,4 @@ html.cl-fige{overflow:hidden}
 @media (max-width:440px){ .cl-ong{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))} .cl-ong button{grid-column:span 2} .cl-ong button:nth-of-type(4),.cl-ong button:nth-of-type(5){grid-column:span 3} .cl-lim .cl-ong button{grid-column:span 2!important} }
 @media (max-width:380px){ .cl-tu b{font-size:23px} .cl-eq{display:none} }
 @media (prefers-reduced-motion:reduce){ .cl-pas,.cl-segp{transition:none} .cl-p.cl-fondu,.cl-anime .cl-el,.cl-anime .cl-d,.cl-anime .cl-fe{animation:none} }
-.cl-lim .cl-hca{display:none}.cl-lim .cl-hero .ad-trois.cl-hd{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.cl-lim .cl-hca{display:none}

@@ -639,7 +639,11 @@ window.ACCES = (function(){
     auto:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>' };
   const PLUS = '<path d="M12 5v14M5 12h14"/>';
   const secDe = k => SECTIONS.find(s => s.ongs.some(o => o[0] === k)) || SECTIONS[0];
-  const titreSec = s => s.k === "accueil" ? "Bonjour " + (String((SESSION && SESSION.nom) || "").trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()) || "") : (s.titre || s.nom);
+  /* 30 nov. (Jeremy) : un sous-onglet peut avoir son propre titre (Gestion de classe affichait « Comptes et accès ») */
+  const TITRE_ONG = { groupes:["Gestion de classe", "Tes groupes, leurs élèves, dossiers, formations, horaire et coffres."] };
+  const ongPropre = s => TITRE_ONG[ONGLET] && s.ongs.some(o => o[0] === ONGLET) ? TITRE_ONG[ONGLET] : null;
+  const descSec = s => (ongPropre(s) || [0, s.desc])[1];
+  const titreSec = s => ongPropre(s) ? ongPropre(s)[0] : s.k === "accueil" ? "Bonjour " + (String((SESSION && SESSION.nom) || "").trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()) || "") : (s.titre || s.nom);
   let PUB_AVANT = 0, ANIM_OUV = false, PUB_ETAPE = null, PUB_FN = null;
   /* 29 nov. : étape de la publication en cours, dans la barre « à publier » (texte + petite barre qui avance); null = fini */
   function etapePub(txt, frac){
@@ -719,7 +723,8 @@ window.ACCES = (function(){
   function montrerOnglet(k){
     const B = box(), avant = PIL.sec || secDe(ONGLET).k, s = secDe(k); ONGLET = k;
     const volet = () => { const B2 = box(); B2.querySelectorAll("[data-ong]").forEach(x => x.classList.toggle("on", x.dataset.ong === ONGLET));
-      B2.querySelectorAll(".acces-pane").forEach(p => { p.hidden = p.dataset.pane !== ONGLET; p.classList.toggle("anim", !p.hidden); }); voletCharge(); };
+      B2.querySelectorAll(".acces-pane").forEach(p => { p.hidden = p.dataset.pane !== ONGLET; p.classList.toggle("anim", !p.hidden); });
+      const sT = secDe(ONGLET), hT = B2.querySelector("#adTitre"), hD = B2.querySelector("#adDesc"); if (hT && hT.textContent !== titreSec(sT)){ hT.textContent = titreSec(sT); if (hD) hD.textContent = descSec(sT); } voletCharge(); };
     const sc = B.querySelector(".ad-scene");
     if (s.k === avant || !sc){ volet(); return; }
     const jt = ++JETON_SEC; pastilleGlisser(avant, s.k);
@@ -732,7 +737,7 @@ window.ACCES = (function(){
     setTimeout(() => { if (jt !== JETON_SEC) return; const B2 = box(), sc2 = B2.querySelector(".ad-scene"), og2 = B2.querySelector(".ad-onglets"); if (!sc2) return;
       og2.querySelectorAll("[data-ong]").forEach(b => b.classList.toggle("ailleurs", !s.ongs.some(o => o[0] === b.dataset.ong)));
       og2.classList.toggle("cache", s.ongs.length < 2); requestAnimationFrame(() => og2.classList.remove("change"));
-      B2.querySelector("#adTitre").textContent = titreSec(s); B2.querySelector("#adDesc").textContent = s.desc;
+      B2.querySelector("#adTitre").textContent = titreSec(s); B2.querySelector("#adDesc").textContent = descSec(s);
       sc2.classList.remove("sortie"); sc2.classList.add("entree", "ad-go"); volet(); sc2.scrollTop = 0; void sc2.offsetWidth; sc2.classList.remove("entree"); }, 200); }
   const ICO = {
     groupes:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h4M7 13h10M7 17h7"/></svg>',
@@ -837,7 +842,7 @@ window.ACCES = (function(){
       + '<div class="acces-onglets ad-onglets' + (SEC.ongs.length > 1 ? '' : ' cache') + '" role="tablist">' + SECTIONS.map(s => s.ongs.map(o => '<button type="button" class="' + (ONGLET === o[0] ? 'on' : '') + (s.k === SEC.k ? '' : ' ailleurs') + '" data-ong="' + o[0] + '">' + esc(o[1]) + '</button>').join("")).join("") + '</div>'
       + '<div class="ad-esp"></div><button type="button" class="ad-prim' + (SEC.prim ? '' : ' cache') + '" id="adPrim"><svg viewBox="0 0 24 24">' + ((SEC.prim && SEC.prim[2]) || PLUS) + '</svg><span>' + esc(SEC.prim ? SEC.prim[0] : '') + '</span></button>'
       + '<button type="button" class="ad-fermer" id="adFerme" title="Fermer l\'administration" aria-label="Fermer l\'administration"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
-      + '<section class="ad-scene' + (ANIM_OUV ? ' ad-go' : '') + '"><div class="ad-tete"><div><h1 id="adTitre">' + esc(titreSec(SEC)) + '</h1><p id="adDesc">' + esc(SEC.desc) + '</p></div>'
+      + '<section class="ad-scene' + (ANIM_OUV ? ' ad-go' : '') + '"><div class="ad-tete"><div><h1 id="adTitre">' + esc(titreSec(SEC)) + '</h1><p id="adDesc">' + esc(descSec(SEC)) + '</p></div>'
       + '<div class="ad-pubbar' + (pubAvant ? '' : ' parti') + '" id="adPubBar"><i></i><span id="adPubN">' + (nPub || pubAvant) + ' changement' + ((nPub || pubAvant) > 1 ? 's' : '') + ' à publier</span><button type="button" class="ad-prim" id="adPub">' + (jeton ? 'Publier' : 'Activer la publication') + '</button></div></div>'
       + '<div class="acces-stats"><div><b>' + nProf + '</b><span>enseignant' + (nProf > 1 ? 's' : '') + '</span></div><div><b>' + nGr + '</b><span>groupe' + (nGr > 1 ? 's' : '') + ' d\'élèves</span></div>'
       + '<div><b>' + livres.length + '</b><span>livres protégés</span></div><div class="dem"><b id="gStatDem">…</b><span>demandes</span></div>'

@@ -28,7 +28,13 @@ window.ADMIN_CLASSE = (function(){
   const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["horaire", "Horaire"], ["coffre", "Coffre"]];
   const LIM_SANS = ["dossiers", "horaire"];
   const cell = () => matchMedia("(max-width:760px)").matches;
-  const rouler = (el, n) => { if (!el) return; if (window.mpPremium && mpPremium.rouler && Z && Z.classList.contains("cl-anime")) mpPremium.rouler(el, n, { de:0 }); else el.textContent = n; };
+  /* 30 nov. (Jeremy : « il manquerait un petit graphique ou une animation ») : version allégée = valeurs finales, aucune animation */
+  const leger = () => document.documentElement.classList.contains("leger") || !!(document.body && document.body.classList.contains("leger"));
+  /* nombre qui roule (mpPremium.rouler) seulement s'il change; ap = texte après (« % », « /12 ») */
+  const rouler = (el, n, ap) => { if (!el) return; const t = n + (ap || ""); if (el.dataset.v === t) return; const de = el.dataset.v == null ? 0 : null; el.dataset.v = t;
+    if (window.mpPremium && mpPremium.rouler && !leger() && /^\d+$/.test(String(n))) mpPremium.rouler(el, n, Object.assign({ apres:ap || "" }, de === 0 ? { de:0 } : {})); else el.textContent = t; };
+  /* relance la cascade et les graphiques (ouverture, changement d'onglet ou de groupe) : 1,6 s, puis plus rien ne bouge */
+  const relancer = () => { if (!Z || leger()) return; Z.classList.remove("cl-anime"); void Z.offsetWidth; Z.classList.add("cl-anime"); clearTimeout(relancer.t); relancer.t = setTimeout(() => Z && Z.classList.remove("cl-anime"), 1600); };
   const CL = () => window.CLASSE;
 
   let Z = null, LIM = false, SEUL = null, G = "", ONGLET = "groupe", SOUS = "", GRS = [], ELS = [], REG = null, COMPTES = {}, LOCX = null;
@@ -85,14 +91,20 @@ window.ADMIN_CLASSE = (function(){
       + '<div class="cl-tete ap-c" style="--i:0"><div class="cl-grp"><span class="cl-etq">Groupe</span><div class="cl-seg" role="tablist" aria-label="Groupe"><i class="cl-segp" aria-hidden="true"></i></div><select class="cl-sel" aria-label="Groupe"></select></div>'
       + '<button type="button" class="ad-prim cl-nv" data-a="nouveau">' + SVG(ICO.nv) + '<span>Nouveau groupe</span></button></div>'
       + '<div class="cl-ban" role="status" hidden></div>'
-      + '<div class="ad-carte cl-hero ap-c" style="--i:1"><div class="cl-hg"><div class="ad-surt" id="clSurt">Groupe</div><div class="ad-gros"><b id="clN">0</b><small id="clNs">élèves</small></div><p class="ad-phrase" id="clPh"></p></div>'
-      + '<div class="ad-trois cl-hd"><div><b id="clEq">–</b><span>équipes</span></div><div><b id="clFo">–</b><span>formations signées</span></div><div class="cl-hca"><b id="clCa">–</b><span>cartes actives</span></div></div></div>'
+      + '<div class="ad-carte cl-hero ap-c" style="--i:1"><div class="cl-hg"><div class="ad-surt" id="clSurt">Groupe</div><div class="ad-gros"><b id="clN">0</b><small id="clNs">élèves</small></div><p class="ad-phrase" id="clPh"></p>'
+      + '<div class="cl-chips"><span><b id="clEq">–</b> équipes</span></div></div>'
+      /* anneau « Cartes » (NIP choisi / en attente / bloquées, CARTE_CX.etatGroupe) + mini-barre « Formations signées » */
+      + '<div class="cl-hd"><div class="cl-viz cl-hca"><div class="cl-ann"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="cl-afd" cx="60" cy="60" r="48"/>'
+      + ["a", "t", "b"].map(k => '<circle class="cl-arc ' + k + '" cx="60" cy="60" r="48" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 60 60)"/>').join("") + '</svg>'
+      + '<div class="val"><b id="clCa">–</b><span>actives</span></div></div>'
+      + '<div class="cl-lg" role="list" aria-label="Cartes des élèves"><div role="listitem"><i class="a"></i><span>NIP choisi</span><b id="clLa">–</b></div><div role="listitem"><i class="t"></i><span>En attente</span><b id="clLt">–</b></div><div role="listitem"><i class="b"></i><span>Bloquées</span><b id="clLb">–</b></div></div></div>'
+      + '<div class="cl-fob"><div class="cl-fob-t"><span>Formations signées</span><b id="clFo">–</b></div><span class="cl-pil" role="progressbar" aria-label="Formations signées" aria-valuemin="0" aria-valuemax="100"><i id="clFoBar"></i></span><small id="clFoS"></small></div></div></div>'
       + '<nav class="cl-ong ap-c" style="--i:2" role="tablist" aria-label="Gestion de classe"><i class="cl-pas" aria-hidden="true"></i>'
       + ONG.filter(([k]) => !(LIM && LIM_SANS.includes(k))).map(([k, t]) => '<button type="button" role="tab" data-o="' + k + '" aria-selected="false">' + t + '</button>').join("") + '</nav>'
       + ONG.map(([k]) => '<section class="cl-p ap-c" style="--i:3" data-p="' + k + '" hidden></section>').join("") + '</div>';
     const c = z.firstChild;
     c.addEventListener("click", clic); c.addEventListener("input", saisie); c.addEventListener("change", e => { if (e.target.classList.contains("cl-sel")) choisir(e.target.value); });
-    setTimeout(() => c.classList.remove("cl-anime"), 1600);
+    if (leger()) c.classList.remove("cl-anime"); else setTimeout(() => c.classList.remove("cl-anime"), 1600);
     return c;
   }
   /* entrée : Administration (ADMIN_PLUS.dessiner("groupes", z)) ou ADMIN_CLASSE.seul() (chef de groupe) */
@@ -117,14 +129,18 @@ window.ADMIN_CLASSE = (function(){
       document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".ad-nav [data-sec], .ad-onglets [data-ong]:not([data-ong=groupes]), #adFerme, #gNon") && /^#classe/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); }, true);
       addEventListener("resize", () => { pastille(false); segPastille(false); }); }
   }
-  function choisir(g){ if (!g || g === G) return; G = g; try { localStorage.setItem("passeportGroupe", g); } catch(e){} APER = {}; HOR_G = null; lire().then(() => { dessiner(); if (ONGLET === "coffre") coffre(true); }); }
+  function choisir(g){ if (!g || g === G) return; G = g; try { localStorage.setItem("passeportGroupe", g); } catch(e){} APER = {}; HOR_G = null;
+    lire().then(() => { relancer(); dessiner(); fondu(panneau(ONGLET)); fondu(Z.querySelector(".cl-hero"), "cl-fondu2"); if (ONGLET === "coffre") coffre(true); }); }
+  /* fondu + léger glissé (transform et opacité seulement) */
+  const fondu = (el, c) => { if (!el || leger()) return; c = c || "cl-fondu"; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
   function adresse(){ if (SEUL) return; const h = "#classe=" + ONGLET + (SOUS ? "=" + SOUS : ""); if (location.hash !== h) history.replaceState(history.state, "", location.pathname + location.search + h); }
   function allerOnglet(k, sous, sansDessin){
     if (LIM && LIM_SANS.includes(k)) k = "groupe";
     if (!ONG.some(x => x[0] === k)) k = "groupe";
     const change = k !== ONGLET; ONGLET = k; SOUS = sous || "";
     Z.querySelectorAll(".cl-ong [data-o]").forEach(b => { const on = b.dataset.o === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
-    Z.querySelectorAll(".cl-p").forEach(p => { const on = p.dataset.p === k; if (on && p.hidden){ p.hidden = false; p.classList.remove("cl-fondu"); void p.offsetWidth; p.classList.add("cl-fondu"); } else if (!on) p.hidden = true; });
+    if (change && !sansDessin) relancer();
+    Z.querySelectorAll(".cl-p").forEach(p => { const on = p.dataset.p === k; if (on && p.hidden){ p.hidden = false; fondu(p); } else if (!on) p.hidden = true; });
     pastille(!sansDessin || change); adresse();
     if (!sansDessin) dessinerOnglet();
   }
@@ -146,19 +162,31 @@ window.ADMIN_CLASSE = (function(){
     /* grand chiffre du groupe */
     const x = grp(), n = ELS.length, eqs = new Set(ELS.map(e => e.eq).filter(Boolean)).size;
     Z.querySelector("#clSurt").textContent = G ? G + (x && x.dep ? " · DEP " + x.dep : "") : "Gestion de classe";
-    const N = Z.querySelector("#clN"); if (N.dataset.v !== String(n)){ N.dataset.v = n; rouler(N, n); }
+    rouler(Z.querySelector("#clN"), n);
     Z.querySelector("#clNs").textContent = n > 1 ? "élèves" : "élève";
     Z.querySelector("#clPh").textContent = !G ? "Aucun groupe. Crée le premier avec « Nouveau groupe »." : [x && x.prog ? (x.prog === "egi" ? "Entretien général d'immeubles" : "Plomberie et chauffage") : "",
       x && x.enseignants.length ? "avec " + x.enseignants.map(prenomEns).join(", ") : "toi seulement", x && x.hote ? "partagé par " + prenomEns(x.hote) : "",
       x && x.locaux.length ? (LOCX ? x.locaux.map(nomLocal).join(" + ") : pl(x.locaux.length, "local", "locaux")) : "aucun local"].filter(Boolean).join(" · ") + ".";
-    Z.querySelector("#clEq").textContent = eqs;
-    const tot = REG ? REG.outils.length * REG.eleves.length : 0, sg = REG ? REG.eleves.reduce((s, e) => s + Object.values(e.f).filter(v => v.etat === "forme").length, 0) : 0;
-    Z.querySelector("#clFo").textContent = tot ? Math.round(sg / tot * 100) + " %" : "–";
-    const ec = ETAT_C[G]; Z.querySelector("#clCa").textContent = ec === undefined || ec === null ? "–" : ec.actif ? ec.active + "/" + n : "0";
+    rouler(Z.querySelector("#clEq"), eqs);
+    const tot = REG ? REG.outils.length * REG.eleves.length : 0, sg = REG ? REG.eleves.reduce((s, e) => s + Object.values(e.f).filter(v => v.etat === "forme").length, 0) : 0, pc = tot ? Math.round(sg / tot * 100) : 0;
+    if (tot) rouler(Z.querySelector("#clFo"), pc, " %"); else { const f = Z.querySelector("#clFo"); f.textContent = "–"; delete f.dataset.v; }
+    Z.querySelector("#clFoS").textContent = tot ? sg + " sur " + tot + " · " + pl(REG.outils.length, "outil") : "Aucune formation à signer";
+    const pb = Z.querySelector(".cl-pil"); pb.setAttribute("aria-valuenow", pc); poserGraph(() => Z.querySelector("#clFoBar").style.setProperty("--p", tot ? sg / tot : 0));
+    const ec = ETAT_C[G], ok = ec && ec.actif, ca = Z.querySelector("#clCa");
+    if (ec === undefined || ec === null){ ca.textContent = "–"; delete ca.dataset.v; } else if (ok) rouler(ca, ec.active, "/" + n); else rouler(ca, 0);
+    [["#clLa", "active"], ["#clLt", "attente"], ["#clLb", "bloquee"]].forEach(([s, k]) => { const b = Z.querySelector(s); if (ok) rouler(b, ec[k]); else { b.textContent = "–"; delete b.dataset.v; } });
+    anneau(ok ? ec : null, n);
     Z.querySelector(".cl-nv").hidden = !admin() && !LIM;
     if (!LOCX) locaux().then(() => { if (Z && Z.isConnected) dessiner(); });
     dessinerOnglet();
   }
+  /* les graphiques partent de zéro à l'ouverture (2 images plus tard, pour que la transition se voie); ensuite ils glissent d'une valeur à l'autre */
+  function poserGraph(f){ if (!Z) return; if (leger() || Z.dataset.gv){ f(); return; } requestAnimationFrame(() => requestAnimationFrame(() => { if (Z){ Z.dataset.gv = "1"; f(); } })); }
+  /* anneau « Cartes » : NIP choisi (vert), en attente (orange), bloquées (rouge); le reste = sans carte (piste) */
+  function anneau(ec, n){ const t = ec ? Math.max(n, ec.active + ec.attente + ec.bloquee + (ec.sans || 0)) : 0, A = Z.querySelectorAll(".cl-ann .cl-arc");
+    const v = ec && t ? [ec.active, ec.attente, ec.bloquee].map(x => x / t * 100) : [0, 0, 0], esp = v.filter(x => x > 0).length > 1 ? 2.5 : 0;
+    poserGraph(() => { let o = 0; v.forEach((x, i) => { const l = x > 0 ? Math.max(.8, x - esp) : 0; A[i].setAttribute("stroke-dasharray", l + " 100"); A[i].setAttribute("stroke-dashoffset", -o); A[i].classList.toggle("nul", !l); o += x; }); });
+    Z.querySelector(".cl-ann").setAttribute("aria-label", ec ? ec.active + " cartes actives, " + ec.attente + " en attente, " + ec.bloquee + " bloquées" : "Cartes : pas encore lues"); }
   function dessinerOnglet(){ if (!Z) return; ({ groupe:pGroupe, dossiers:pDossiers, formations:pFormations, horaire:pHoraire, coffre:() => coffre(false) })[ONGLET](); }
   const panneau = k => Z.querySelector('.cl-p[data-p="' + k + '"]');
   const poser = (p, html) => { if (p.dataset.h === html) return false; p.dataset.h = html; p.innerHTML = html; return true; };
@@ -194,7 +222,8 @@ window.ADMIN_CLASSE = (function(){
     if (poser(p, html) && foc){ const i = p.querySelector('[data-q="el"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
   async function lireCartes(g){ ETAT_C[g] = undefined;
-    let r = null; try { if (window.ACCES && ACCES._cx && window.CARTE_CX && CARTE_CX.etatGroupe){ await ACCES._cx.charger(); r = await CARTE_CX.etatGroupe(g, await CL().elevesCartes(g)); } } catch(e){ r = null; }
+    let r = null; try { if (window.ACCES && ACCES._cx){ await ACCES._cx.charger(); }   /* charger() d'abord : il charge CARTE_CX (sinon « – » jusqu'à une autre action) */
+      if (window.CARTE_CX && CARTE_CX.etatGroupe){ r = await CARTE_CX.etatGroupe(g, await CL().elevesCartes(g)); } } catch(e){ r = null; }
     ETAT_C[g] = r; if (g === G) dessiner(); }
 
   /* cartes activées toutes seules (Jeremy, 29 nov. : « plus d'étape Activer les cartes ») : groupes dont un élève n'a pas de carte, puis UNE publication */
@@ -405,8 +434,12 @@ window.ADMIN_CLASSE = (function(){
 
   /* ---------- Dossiers ---------- */
   function pDossiers(){
-    const p = panneau("dossiers"); if (!p || LIM) return;
-    if (!G){ poser(p, vide("Choisis un groupe.")); return; }
+    const p0 = panneau("dossiers"); if (!p0 || LIM) return;
+    /* deux parties : la frise des 30 jours (redessinée seulement si ses données changent) et le reste (liste, recherche) */
+    if (!p0.querySelector(":scope>.cl-dc")){ p0.innerHTML = '<div class="ad-carte cl-fr"></div><div class="cl-dc"></div>'; delete p0.dataset.h; }
+    const p = p0.querySelector(":scope>.cl-dc"), zf = p0.querySelector(":scope>.cl-fr");
+    zf.hidden = !G; if (!G){ poser(p, vide("Choisis un groupe.")); return; }
+    frise(zf);
     const q = sansAcc(Q.dos), L = ELS.filter(e => !q || sansAcc(e.p).includes(q) || String(e.c || "").includes(q));
     const pt = (n, t, cls) => n ? '<span class="cl-pt ' + cls + '">' + n + " " + t + '</span>' : "";
     const tot = { abs:0, avis:0, sst:0 }; ELS.forEach(e => { const a = APER[e.c]; if (a) for (const k in tot) tot[k] += a[k]; });
@@ -421,15 +454,41 @@ window.ADMIN_CLASSE = (function(){
     const manque = ELS.filter(e => e.c && !(e.c in APER)); if (manque.length) lireApercus(manque);
     if (SOUS && ELS.some(e => e.id === SOUS)){ const id = SOUS; SOUS = ""; adresse(); dossier(id); }
   }
+  /* frise des 30 derniers jours : absences + avis + santé-sécurité du groupe, une barre par jour (empilée), barres qui montent */
+  const FR_C = [["abs", "Absences"], ["avis", "Avis du magasinier"], ["sst", "Santé-sécurité"]];
+  function frise(z){
+    const L = ELS.filter(e => e.c), pret = L.every(e => e.c in APER), dispo = L.some(e => APER[e.c]);
+    const j0 = new Date(); j0.setHours(0, 0, 0, 0); const J = Array.from({ length:30 }, (_, i) => ({ d:new Date(j0.getTime() - (29 - i) * 864e5), abs:0, avis:0, sst:0 }));
+    if (pret) L.forEach(e => { const a = APER[e.c]; if (!a || !a.t) return; FR_C.forEach(([k]) => (a.t[k] || []).forEach(t => { const d = new Date(t); d.setHours(0, 0, 0, 0); const i = 29 - Math.round((j0 - d) / 864e5); if (i >= 0 && i < 30) J[i][k]++; })); });
+    const sig = G + "|" + (pret ? (dispo ? J.map(x => x.abs + "." + x.avis + "." + x.sst).join(",") : "nd") : "lecture");
+    if (z.dataset.s === sig) return; z.dataset.s = sig;
+    const tot = J.reduce((s, x) => s + x.abs + x.avis + x.sst, 0), max = Math.max(3, ...J.map(x => x.abs + x.avis + x.sst));
+    const W = Math.round(Math.max(300, Math.min(1400, (z.clientWidth || 1000) - 40))), H = 96, pas = W / 30, lb = Math.min(14, pas * .58), r = lb / 2, jr = d => d.toLocaleDateString("fr-CA", { day:"numeric", month:"short" });
+    let svg = '<svg class="cl-frs" viewBox="0 0 ' + W + ' ' + (H + 22) + '" role="img" aria-label="Événements par jour, 30 derniers jours"><defs>';
+    J.forEach((x, i) => { const v = x.abs + x.avis + x.sst; if (v) svg += '<clipPath id="clFc' + i + '"><rect x="' + (i * pas + (pas - lb) / 2).toFixed(1) + '" y="' + (H - Math.max(lb, v / max * (H - 6))).toFixed(1) + '" width="' + lb.toFixed(1) + '" height="' + Math.max(lb, v / max * (H - 6)).toFixed(1) + '" rx="' + r.toFixed(1) + '"/></clipPath>'; });
+    svg += '</defs>';
+    J.forEach((x, i) => { const v = x.abs + x.avis + x.sst, X = i * pas + (pas - lb) / 2, h = v ? Math.max(lb, v / max * (H - 6)) : 0, auj = i === 29;
+      svg += '<g class="cl-fj' + (auj ? " auj" : "") + '"><title>' + esc(jr(x.d) + " : " + (v ? FR_C.filter(([k]) => x[k]).map(([k, t]) => x[k] + " " + t.toLowerCase()).join(", ") : "rien")) + '</title>'
+        + '<rect class="cl-fpi" x="' + X.toFixed(1) + '" y="6" width="' + lb.toFixed(1) + '" height="' + (H - 6) + '" rx="' + r.toFixed(1) + '"/>';
+      if (v){ let y = H; svg += '<g class="cl-fb" style="--i:' + i + '" clip-path="url(#clFc' + i + ')">';
+        FR_C.forEach(([k]) => { if (!x[k]) return; const hk = x[k] / v * h; y -= hk; svg += '<rect class="' + k + '" x="' + X.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + lb.toFixed(1) + '" height="' + (hk + .5).toFixed(1) + '"/>'; }); svg += '</g>'; }
+      if (i % 7 === 1 || auj) svg += '<text x="' + (X + lb / 2).toFixed(1) + '" y="' + (H + 17) + '" text-anchor="middle">' + (auj ? "auj." : esc(jr(x.d))) + '</text>';
+      svg += '</g>'; });
+    svg += '</svg>';
+    z.innerHTML = '<div class="cl-fr-t"><div><h3>30 derniers jours</h3><span>' + (!pret ? "Lecture des dossiers…" : !dispo ? "Aperçu non disponible sur cet appareil" : tot ? pl(tot, "événement") + " dans le groupe" : "Rien à signaler dans le groupe") + '</span></div>'
+      + '<span class="cl-leg">' + FR_C.map(([k, t]) => '<span class="cl-lgi"><i class="' + k + '"></i>' + t + '</span>').join("") + '</span></div>' + svg;
+    /* les barres montent quand les données arrivent (pas en version allégée, pas pour un simple redessin identique) */
+    if (pret && dispo && tot && !leger()){ z.classList.remove("cl-fr-go"); void z.offsetWidth; z.classList.add("cl-fr-go"); clearTimeout(frise.t); frise.t = setTimeout(() => z.classList.remove("cl-fr-go"), 2600); }
+  }
   async function lireApercus(L){ if (APER_EN) return; APER_EN = true;
-    try { await charger("js/dossier-eleve.js?v=5", "css/dossier-eleve.css?v=2"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
+    try { await charger("js/dossier-eleve.js?v=6", "css/dossier-eleve.css?v=2"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
       for (let i = 0; i < L.length; i += 3){ await Promise.all(L.slice(i, i + 3).map(async e => { APER[e.c] = await DOSSIER_EL.apercu(e.c).catch(() => null); })); if (ONGLET === "dossiers") pDossiers(); } }
     finally { APER_EN = false; if (ONGLET === "dossiers") pDossiers(); } }
   /* dossier complet (DOSSIER_EL, js/dossier-eleve.js) dans un tiroir à droite (feuille du bas au cellulaire) */
   async function dossier(id){
     if (LIM) return ficheEleve(id);
     const e = await CL().eleve(id); if (!e) return;
-    await charger("js/dossier-eleve.js?v=5", "css/dossier-eleve.css?v=2");
+    await charger("js/dossier-eleve.js?v=6", "css/dossier-eleve.css?v=2");
     if (!window.DOSSIER_EL) return ficheEleve(id);
     const R = REG && REG.eleves.find(x => x.id === id), O = REG ? REG.outils : [], f = R ? R.f : {};
     const fait = O.filter(o => (f[o.id] || {}).etat === "forme").length, demo = O.filter(o => (f[o.id] || {}).etat === "demo").length;
@@ -479,12 +538,12 @@ window.ADMIN_CLASSE = (function(){
     const tot = O.length * E.length, sg = E.reduce((s, e) => s + O.filter(o => e.f[o.id].etat === "forme").length, 0), D = [];
     E.forEach(e => O.forEach(o => { if (e.f[o.id].etat === "demo") D.push([e, o]); }));
     const html = '<div class="cl-tuiles cl-t3"><div class="ad-carte cl-tu cl-tu-f" style="--i:0"><span class="cl-tu-h">' + SVG(ICO.fo) + '<small>Formations</small></span><b>' + O.length + '</b><span class="cl-tu-s">outils et machines à signer</span></div>'
-      + '<div class="ad-carte cl-tu cl-tu-f" style="--i:1"><span class="cl-tu-h"><small>Signées</small></span><b>' + (tot ? Math.round(sg / tot * 100) : 0) + ' %</b><span class="cl-tu-s">' + sg + ' sur ' + tot + '</span><span class="cl-barre"><i style="--w:' + (tot ? (sg / tot * 100).toFixed(1) : 0) + '%"></i></span></div>'
+      + '<div class="ad-carte cl-tu cl-tu-f" style="--i:1"><span class="cl-tu-h"><small>Signées</small></span><b>' + (tot ? Math.round(sg / tot * 100) : 0) + ' %</b><span class="cl-tu-s">' + sg + ' sur ' + tot + '</span><span class="cl-pil"><i style="--p:' + (tot ? (sg / tot).toFixed(3) : 0) + '"></i></span></div>'
       + '<div class="ad-carte cl-tu cl-tu-f' + (D.length ? " chaud" : "") + '" style="--i:2"><span class="cl-tu-h"><small>Démonstrations à faire</small></span><b>' + D.length + '</b><span class="cl-tu-s">' + (D.length ? "L'élève montre qu'il sait faire" : "Rien en attente") + '</span></div></div>'
       + (D.length ? '<div class="ad-carte cl-afaire"><h3>À valider devant toi</h3>' + D.map(([e, o]) => '<button type="button" class="cl-af" data-fo="' + esc(e.id + "|" + o.id) + '"><b>' + esc(e.p) + '</b><span>' + esc(court(o.nom)) + '</span><em>Démonstration</em>' + SVG(ICO.fl) + '</button>').join("") + '</div>' : "")
       + '<div class="cl-h"><h3>Registre · ' + esc(G) + '</h3><span class="cl-leg"><i class="f"></i>Formé <i class="d"></i>Démonstration à faire <i></i>Pas encore</span></div>'
       + (E.length ? '<div class="cl-fl">' + E.map((e, i) => { const n = O.filter(o => e.f[o.id].etat === "forme").length;
-        return '<div class="ad-carte cl-fe" style="--i:' + Math.min(i, 14) + '"><div class="cl-fe-t"><b>' + esc(e.p) + '</b><small>' + n + ' sur ' + O.length + '</small></div><div class="cl-fc">'
+        return '<div class="ad-carte cl-fe" style="--i:' + Math.min(i, 14) + '"><div class="cl-fe-t"><b>' + esc(e.p) + '</b><small>' + n + ' sur ' + O.length + '</small></div><span class="cl-pil cl-fep' + (n === O.length ? " plein" : "") + '" role="progressbar" aria-label="Formations de ' + esc(e.p) + '" aria-valuemin="0" aria-valuemax="' + O.length + '" aria-valuenow="' + n + '"><i style="--p:' + (n / O.length).toFixed(3) + ';--i:' + Math.min(i, 14) + '"></i></span><div class="cl-fc">'
           + O.map(o => { const v = e.f[o.id]; return '<button type="button" class="' + (v.etat === "forme" ? "f" : v.etat === "demo" ? "d" : "") + '" data-fo="' + esc(e.id + "|" + o.id) + '" aria-label="' + esc(e.p + " · " + o.nom + (v.etat === "forme" ? " (formé)" : v.etat === "demo" ? " (démonstration à faire)" : "")) + '"><i></i>' + esc(court(o.nom)) + '</button>'; }).join("") + '</div></div>'; }).join("") + '</div>'
         : vide("Aucun élève dans ce groupe."));
     poser(p, html);

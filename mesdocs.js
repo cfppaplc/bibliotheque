@@ -354,8 +354,11 @@ window.MESDOCS = (function(){
     ej("propsVues", vues); const f = FAITES();
     return Object.values(vues).map(p => propre(p)).filter(p => p.pid && !f.includes(p.pid)).sort((a, b) => b.t - a.t); }
   async function panneau(el){
-    if (!el) return; el.innerHTML = '<p class="sous">Chargement…</p>';
-    let L; try { L = await lirePropositions(); } catch(er){ el.innerHTML = '<p class="sous">' + e(er.message) + '</p>'; return; }
+    if (!el) return;
+    /* 30 nov. : l'en-tête reste aussi pendant le chargement et en cas d'erreur (réseau lent ou GitHub indisponible : la sous-page n'était plus qu'une ligne de texte) */
+    const tete0 = m => '<div class="ss-page"><div class="ss-tete ss-c" style="--i:0"><span class="mg-ic ss-ic"><svg class="ad-i" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span><div class="ss-tt"><h2>Propositions</h2><p>Livres, formatifs et plans proposés par tes collègues. « Publier » les met en ligne pour tous.</p></div></div><p class="sous">' + m + '</p></div>';
+    el.innerHTML = tete0("Chargement…");
+    let L; try { L = await lirePropositions(); } catch(er){ el.innerHTML = tete0(e(er.message)); return; }
     const aj = (typeof REGLAGES !== "undefined" && REGLAGES.ajouts) || [];
     /* 28 nov. : même style que les sous-pages Livres de l'administration (classes ss- de css/admin-sec-livres.css) */
     const sv = d => '<svg class="ad-i" viewBox="0 0 24 24">' + d + '</svg>', IC = { livre:'<path d="M4 4.5h6a2 2 0 0 1 2 2V20a2 2 0 0 0-2-2H4zM20 4.5h-6a2 2 0 0 0-2 2V20a2 2 0 0 1 2-2h6z"/>', act:'<path d="M9 4h6v3H9zM7 5.5H5.5v15h13v-15H17"/><path d="m9 13 2 2 4-4"/>', plan:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/>' }, PR = '<path d="M12 15V4M7 9l5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>';
