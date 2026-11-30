@@ -679,6 +679,10 @@ let barreN = 0;   /* 28 nov. : le compteur roule de l'ancien nombre au nouveau *
 function barre(){ const n = nbPanier(), b = $("#barre"), n0 = barreN; barreN = n; b.hidden = !n; if (!n) return;
   b.innerHTML = `<b>Panier : <span id="bN">${n0 && window.mpPremium ? n0 : n}</span> article${n > 1 ? "s" : ""}</b><span class="sp"></span><button class="btn p" id="bVoir">${LS.get("magEdit", "") ? "Voir le panier modifié" : "Voir le panier et envoyer"}</button>`; $("#bVoir").onclick = panier; if (n0 && n0 !== n && window.mpPremium) mpPremium.rouler($("#bN"), n, { de:n0 }); }
 function panier(){
+  /* 30 nov. (Jeremy : « un élève a fait une nouvelle commande et le panier la prend comme une modification ») : une modification commencée
+     et jamais envoyée restait en mémoire. Elle n'est gardée que si la commande existe encore, est du jour et attend toujours son enseignant. */
+  { const id = LS.get("magEdit", ""); if (id) { const x = LS.get("magEnvois", []).find(y => y.id === id), et = LS.get("magEtats", {})[id];
+      if (!x || (et && et !== "attente") || (x.t && jourCle(new Date(x.t)) !== jourCle(new Date()))) { LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); } } }
   const EDIT = LS.get("magEdit", ""), ov = $("#ov"), ids = Object.keys(PANIER).filter(id => CAT.find(a => a.id === id));
   /* 28 nov. (Jeremy : « jusqu'à 3 enseignants; tannant de recevoir les avis quand on n'est pas à l'horaire ») : l'élève choisit avec qui il est;
      seul cet enseignant reçoit l'avis et le rappel (les autres voient quand même la commande). Choix retenu pour la journée. */
@@ -690,9 +694,10 @@ function panier(){
     <div class="carte" style="padding:0" id="pL">${ids.length ? ids.map(id => ligneArt(CAT.find(a => a.id === id))).join("") : `<p class="vide">Ton panier est vide.</p>`}</div>
     ${ids.length && !EDIT ? `<button class="lien vider" id="pVid">Vider le panier</button>` : ""}
     <label for="pNote"><b>Pour quel travail ?</b> <span class="sous">(facultatif : cabine, projet… Aucun nom ni renseignement personnel.)</span></label><textarea id="pNote" maxlength="120">${esc(LS.get("magNote", ""))}</textarea>
-    <p class="sous" style="margin-top:12px">Ton enseignant reçoit ton panier sur son cellulaire. Quand il l'approuve, va au comptoir du magasin avec ta carte étudiante.</p>
+    <p class="sous" style="margin-top:12px">Ton enseignant reçoit ton panier sur son cellulaire. Quand il l'approuve, le magasinier la prépare : tu reçois un avis quand elle est prête (boîte ou comptoir).</p>
     ${!EDIT && etatMag().bientot ? `<p class="fermeN bientotN">Le magasin ferme dans ${etatMag().reste} min. Envoie ton panier maintenant.</p>` : ""}${!EDIT && !etatMag().ouvert && !essai() ? `<p class="fermeN">Le magasin est fermé. Ton panier reste gardé : tu pourras l'envoyer quand il rouvre.</p>` : ""}${QUI ? `<div class="carte abC" id="pQui" style="margin-top:12px"><div class="abS">Avec qui es-tu ?</div><div class="abP">${PROFS.map(id => `<button data-e="${esc(id)}" class="${avec === id ? "on" : ""}"><span class="av">${esc(nomEns(id).charAt(0))}</span>${esc(nomEns(id))}</button>`).join("")}</div><p class="sous" style="margin:8px 0 0">Seul cet enseignant reçoit l'avis sur son cellulaire.</p></div>` : ""}<p class="err" id="pErr"></p><button class="btn p" id="pEnv" ${ids.length ? "" : "disabled"}>${EDIT ? "Enregistrer les changements" : "Envoyer à mon enseignant"}</button>
-    ${EDIT ? `<button class="btn" id="pEdX" style="margin-top:10px">Laisser mon panier comme il était</button>` : ""}</main>`;
+    ${EDIT ? `<button class="btn" id="pEdX" style="margin-top:10px">Laisser ma commande comme elle était</button><button class="lien" id="pEdN" style="display:block;margin:10px auto 0">Faire plutôt une nouvelle commande</button>` : ""}</main>`;
+  if (EDIT) $("#pEdN").onclick = () => { LS.set("magEdit", ""); panier(); };   /* garde le contenu, l'envoie comme nouvelle commande */
   if (EDIT) $("#pEdX").onclick = () => { LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); fermer(); };
   const fermer = () => { ov.hidden = true; document.body.style.overflow = ""; eleveCatalogue(); };
   /* 26 nov. (Jeremy : « supprimer son panier rapidement ») : deux touches pour éviter un accident */
@@ -710,7 +715,7 @@ function panier(){
         if (!r || !r.ok) throw new Error(r && r.err || "refus");
         const E = LS.get("magEnvois", []), x = E.find(y => y.id === EDIT); if (x) { x.n = items.reduce((s, i) => s + i.q, 0); x.items = items.map(i => ({ id:i.id, q:i.q })); } LS.set("magEnvois", E);
         LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier modifié.", true); bravo(); fermer(); }
-      catch(e){ $("#pErr").textContent = "Modification impossible : " + e.message; b.disabled = false; b.textContent = "Enregistrer les changements"; }
+      catch(e){ LS.set("magEdit", ""); panier(); $("#pErr").textContent = "Ta commande ne peut plus être modifiée (déjà acceptée). Ton panier est gardé : envoie-le comme nouvelle commande.";   /* 30 nov. */ }
       return; }
     try { const A = { p_ens:MOI.ens, p_groupe:MOI.groupe, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null, p_prenom:null,   /* 27 nov. (Loi 25) : aucun prénom sur le serveur */ p_profs:MOI.profs && MOI.profs.length ? MOI.profs : null };
       if (QUI && avec) A.p_avis = avec;   /* 28 nov. : outils/magasin-avis-prof.sql; repli sans p_avis si le serveur ne le connaît pas encore */

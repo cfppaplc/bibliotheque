@@ -1052,3 +1052,4 @@
 - 2026-11-30 12 h 05 : panier-avis (déployé) : plus d'avis à l'élève quand l'enseignant accepte (« viens chercher » trompeur); seulement « Commande prête · boîte/comptoir » et le refus.
 - 2026-11-30 12 h 15 : magasin (comptoir) : son des nouvelles commandes fiable sur iPad : un AudioContext débloqué au premier toucher + pastille « Toucher ici pour activer le son » tant qu'il est bloqué. Test ajouté.
 - 2026-11-30 14 h 50 : magasin élève : étiquette « Accepté · en préparation au magasin » (au lieu de « viens chercher ta commande »). Test ajouté.
+- 2026-11-30 15 h : magasin élève : une modification commencée d'une commande déjà acceptée (magEdit) n'empêche plus une nouvelle commande (nettoyée à l'ouverture du panier; en cas de refus du serveur, le panier passe en nouvelle commande); bouton « Faire plutôt une nouvelle commande »; texte du panier à jour. Test ajouté.

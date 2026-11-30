@@ -4118,6 +4118,23 @@ test("Mon accès → Mes livres : la carte gardée sur l'appareil passe directem
 
 /* 30 nov. (Jeremy : « un son à l'entrée d'une commande », iPad) : le son se débloque au premier toucher; la pastille le rappelle au comptoir */
 /* 30 nov. (Jeremy : « côté élève, il écrit encore va chercher ta commande ») : une commande acceptée n'est pas encore prête */
+/* 30 nov. (Jeremy : « un élève a fait une nouvelle commande et le panier la prend comme une modification ») */
+test("Magasin (élève) : une modification restée en mémoire d'une commande déjà acceptée n'empêche pas une nouvelle commande", async b => {
+  const p = await b.newPage();
+  await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "null" }));
+  await p.addInitScript(() => { if (sessionStorage.fait) return; sessionStorage.fait = 1; const J = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    J("magEleve", { code: "12345", cle: "ABC123", ens: "jeremy.raymond", groupe: "2608PLC1", prenom: "Kaleb" });
+    J("magEnvois", [{ id: "x1", t: Date.now(), code: "12345", n: 1, items: [] }, { id: "x2", t: Date.now(), code: "12345", n: 1, items: [] }]);
+    J("magEtats", { x1: "approuve", x2: "attente" }); J("magEdit", "x1"); });
+  await p.goto(BASE + "magasin.html"); await attendre(1200);
+  const a = await p.evaluate(() => { panier(); return { edX: !!document.getElementById("pEdX"), edit: JSON.parse(localStorage.magEdit || '""') }; });
+  /* une commande qui attend encore son enseignant reste modifiable, avec « Faire plutôt une nouvelle commande » */
+  const c = await p.evaluate(() => { localStorage.magEdit = JSON.stringify("x2"); panier(); const n = document.getElementById("pEdN"); const avant = !!document.getElementById("pEdX"); n && n.click(); return { avant, n: !!n, edit: JSON.parse(localStorage.magEdit || '""'), edX: !!document.getElementById("pEdX") }; });
+  await p.close();
+  if (a.edX || a.edit || !c.avant || !c.n || c.edit || c.edX) throw new Error(JSON.stringify({ a, c }));
+  return "nouvelle commande possible";
+});
+
 test("Magasin (élève) : commande acceptée = « en préparation », jamais « viens chercher »", async b => {
   const p = await b.newPage(); await p.goto(BASE + "magasin.html"); await attendre(300);
   const t = await p.evaluate(async () => ((await (await fetch("magasin.html", { cache: "no-store" })).text()).match(/approuve:"([^"]*)"/) || [])[1] || ""); await p.close();
