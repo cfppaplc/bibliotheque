@@ -2947,6 +2947,9 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
     await p.evaluate(() => { if (document.documentElement.classList.contains("mc")) { localStorage.accueilClair = "1"; document.documentElement.classList.add("clair"); } }); await attendre(700);   /* 29 nov. : plus de bouton thème dans la barre (menu de l'avatar) : version claire posée comme le fait le menu (la fiche ouverte reste ouverte) */
     await p.screenshot({ path: `/tmp/dossier-agent/dossier-${nom}-clair.png` });
     if (nom === "cell") { await p.evaluate(() => document.querySelector(".ad-tiroir .ad-tl").scrollTop = 600); await attendre(400); await p.screenshot({ path: `/tmp/dossier-agent/dossier-cell-clair-bas.png` }); }
+    /* 30 nov. : code QR de la carte de l'élève dans son dossier (bouton « Code QR ») */
+    if (await p.$("[data-qr]")) { await p.click("[data-qr]"); await p.waitForFunction(() => { const i = document.querySelector(".de-qr img"); return i && i.complete && i.naturalWidth > 0 && /^data:image\/svg/.test(i.src) && /Numéro d'élève \d{5}/.test(document.querySelector(".de-qr").textContent); }, null, { timeout: 8000 }); await p.click("[data-qr]"); }
+    else throw new Error("Dossier : bouton « Code QR » absent");
     /* rapport : rien n'est envoyé, seul le rapport s'imprime */
     await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; });
     await p.click("[data-rap]"); await attendre(400);

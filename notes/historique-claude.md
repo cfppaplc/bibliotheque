@@ -1038,3 +1038,4 @@
 - 2026-11-30 09 h : connexion élève : « Scanner ma carte » ouvre la caméra même sans BarcodeDetector (iPad/iPhone Safari, Firefox) : lecture du code QR par jsQR (js/jsqr.js, Apache 2.0, chargé au besoin), carte-connexion.js v7, acces.js v64. Test « sans BarcodeDetector » ajouté. Bibliothèque élève : vedette et recherche filtrées aussi (biblio.js v8).
 - 2026-11-30 09 h 15 : carte.html (Mon accès) : bouton « Scanner ma carte » (caméra dans la page) + NIP au premier scan : l'accès est gardé et la session du groupe ouverte d'un coup (livres, horaire). Test ajouté.
 - 2026-11-30 09 h 15 : magasin, comptoir : le champ du numéro d'élève ouvre le clavier à chiffres (inputmode numeric; le lecteur de codes-barres écrit encore MP-…).
+- 2026-11-30 09 h 25 : dossier de l'élève : bouton « Code QR » (même code que la carte Accès étudiant, carte.html#c=…), dossier-eleve.js v8 / css v4. Test Dossier élève complété.

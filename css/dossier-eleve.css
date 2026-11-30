@@ -20,6 +20,11 @@
 .de-x{flex:none}
 
 /* options du rapport */
+.de-qr{display:flex;align-items:center;gap:16px 22px;flex-wrap:wrap;margin:0 0 14px;padding:14px 16px;border-radius:18px;border:1px solid var(--ligne,#d9dee8);background:#fff}
+.de-qr img{width:200px;height:200px;image-rendering:pixelated}
+.de-qr div{display:flex;flex-direction:column;gap:4px;flex:1 1 200px}
+.de-qr span{font-weight:600}
+.de-qr small{color:var(--gris)}
 .de-imp{margin:0 0 14px;padding:14px 16px;border-radius:18px;border:1px solid var(--mc-acc,#EB6A22);background:var(--mc-acc-doux,rgba(235,106,34,.1))}
 .de-imp-i{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap}
 .de-imp-p{color:var(--gris);font-size:13.5px;flex:1 1 220px}

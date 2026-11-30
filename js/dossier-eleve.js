@@ -86,8 +86,9 @@
     const st = { abs:undefined, cmd:undefined, avis:undefined, sst:undefined, inclA:true, inclV:true, inclS:true };
     dlg.classList.add("de");
     dlg.innerHTML = `<div class="fi-t de-t"><div class="fi-av">${esc(ini)}</div><div class="de-qui"><h3>${esc(e.p)}</h3><small>${[e.g ? "Groupe " + esc(e.g) : "", o.dep ? "DEP " + o.dep : "", e.c ? "code " + esc(e.c) : ""].filter(Boolean).join(" · ")}</small></div>
-      <div class="de-act">${o.adm ? `<button data-mod class="de-lien">Modifier</button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer le rapport</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
+      <div class="de-act">${o.adm ? `<button data-mod class="de-lien">Modifier</button>` : ""}${e.c && e.k ? `<button data-qr class="de-bt" aria-expanded="false"><span>Code QR</span></button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer le rapport</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
       <div class="fi-b de-b">
+        <div class="de-qr" hidden></div>
         <div class="de-imp" hidden><div class="de-imp-i"><b>Rapport de l'élève</b><span class="de-imp-p"></span>
           <label><input type="checkbox" data-incl="a" checked> Absences</label><label><input type="checkbox" data-incl="v" checked> Avis du magasinier</label><label><input type="checkbox" data-incl="s" checked> Santé-sécurité</label>
           <button data-go class="de-bt plein">${svg("imp")}<span>Imprimer</span></button></div><small>Le rapport est préparé sur cet appareil : rien n'est envoyé.</small></div>
@@ -115,6 +116,13 @@
     $("[data-x]").onclick = () => dlg.close();
     if ($("[data-mod]")) $("[data-mod]").onclick = () => o.modifier();
     $("[data-imp]").onclick = () => o.imprimerTout();
+    /* 30 nov. (Jeremy : « sur le dossier de l'élève, je devrais voir son code QR ») : même code que sa carte « Accès étudiant » et que la distribution des cartes */
+    { const bQr = $("[data-qr]"), zq = $(".de-qr"); if (bQr) bQr.onclick = async () => {
+      const ouvert = zq.hidden; zq.hidden = !ouvert; bQr.setAttribute("aria-expanded", ouvert); if (!ouvert) return;
+      if (!window.QRLib) await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/qrcode.js?v=2"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
+      try { if (window.QRLib && QRLib.logoPret) await QRLib.logoPret(); } catch(x){}
+      const lien = location.origin + location.pathname.replace(/[^/]*$/, "") + "carte.html#c=" + encodeURIComponent("MP-" + e.c + "-" + e.k) + "&g=" + encodeURIComponent(e.g || "") + "&p=" + encodeURIComponent((e.p || "").split(/\s+/)[0]);
+      zq.innerHTML = window.QRLib ? '<img src="' + QRLib.url(lien, { logo:true }) + '" alt="Code QR de la carte de ' + esc((e.p || "").split(/\s+/)[0]) + '"><div><b>Accès étudiant</b><span>Numéro d\'élève ' + esc(e.c) + '</span><small>L\'élève le scanne avec « Scanner ma carte » (Mon accès), puis choisit son NIP. Ne le montre qu\'à cet élève.</small></div>' : "<small>Le code QR n'a pas pu se préparer.</small>"; }; }
     const imp = $(".de-imp"), bRap = $("[data-rap]");
     bRap.onclick = () => { const ouvert = imp.hidden; imp.hidden = !ouvert; bRap.setAttribute("aria-expanded", String(ouvert)); if (ouvert){ majImp(); imp.classList.remove("de-in2"); void imp.offsetWidth; imp.classList.add("de-in2"); } };
     $$("[data-incl]").forEach(c => c.onchange = () => { st.inclA = $('[data-incl="a"]').checked; st.inclV = $('[data-incl="v"]').checked; st.inclS = $('[data-incl="s"]').checked; majImp(); });
