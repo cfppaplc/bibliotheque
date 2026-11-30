@@ -4136,6 +4136,18 @@ test("Magasin (élève) : une modification restée en mémoire d'une commande d�
   return "nouvelle commande possible";
 });
 
+/* 30 nov. (capture d'un élève : page ouverte depuis le matin = ancienne version) */
+test("Magasin : la page revenue à l'écran se recharge si le site a été publié depuis", async b => {
+  const p = await b.newPage(); let v = "A";
+  await p.route("**/version.json*", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ v }) }));
+  await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "null" }));
+  await p.goto(BASE + "magasin.html"); await attendre(1200); await p.evaluate(() => { window.__marque = 1; });
+  v = "B"; await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await attendre(1500);
+  const recharge = await p.evaluate(() => !window.__marque); await p.close();
+  if (!recharge) throw new Error("pas rechargée");
+  return "rechargée";
+});
+
 test("Magasin (élève) : commande acceptée = « en préparation », jamais « viens chercher »", async b => {
   const p = await b.newPage(); await p.goto(BASE + "magasin.html"); await attendre(300);
   const t = await p.evaluate(async () => ((await (await fetch("magasin.html", { cache: "no-store" })).text()).match(/approuve:"([^"]*)"/) || [])[1] || ""); await p.close();

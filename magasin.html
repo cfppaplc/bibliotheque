@@ -1304,6 +1304,16 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   h.classList.toggle("ec-colle", !!c && scrollY > 2 && c.getBoundingClientRect().top <= parseFloat(getComputedStyle(c).top) + 1); };
   addEventListener("scroll", () => { if (!f) f = requestAnimationFrame(maj); }, { passive: true }); addEventListener("resize", maj); maj(); })();
 </script>
+<script>
+/* 30 nov. (Jeremy, capture d'un élève : la page restée ouverte depuis le matin montrait encore l'ancienne version) :
+   quand la page revient à l'écran, on regarde version.json; si le site a été publié depuis, la page se recharge
+   (pas pendant un panier ouvert ni une préparation : on attend la prochaine fois). */
+(() => { let V0 = null; const lire = () => fetch("version.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.json()).then(j => j.v).catch(() => null);
+  lire().then(v => V0 = v);
+  document.addEventListener("visibilitychange", async () => { if (document.hidden || !V0) return; const v = await lire();
+    const a = document.activeElement, occupe = !document.getElementById("ov")?.hidden || !!(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value);
+    if (v && v !== V0 && !occupe) location.reload(); }); })();
+</script>
 <script src="js/journal-perf.js?v=10"></script>
 </body>
 </html>
