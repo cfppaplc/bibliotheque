@@ -4117,6 +4117,14 @@ test("Mon accès → Mes livres : la carte gardée sur l'appareil passe directem
 });
 
 /* 30 nov. (Jeremy : « un son à l'entrée d'une commande », iPad) : le son se débloque au premier toucher; la pastille le rappelle au comptoir */
+/* 30 nov. (Jeremy : « côté élève, il écrit encore va chercher ta commande ») : une commande acceptée n'est pas encore prête */
+test("Magasin (élève) : commande acceptée = « en préparation », jamais « viens chercher »", async b => {
+  const p = await b.newPage(); await p.goto(BASE + "magasin.html"); await attendre(800);
+  const t = await p.evaluate(() => LBL.approuve); await p.close();
+  if (/chercher/i.test(t) || !/préparation/.test(t)) throw new Error(t);
+  return t;
+});
+
 test("Magasin (comptoir) : pastille « activer le son », débloquée au toucher; bip sans erreur", async b => {
   const p = await b.newPage({ viewport: { width: 1080, height: 810 } }); const errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "[]" }));

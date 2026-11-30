@@ -1051,3 +1051,4 @@
 - 2026-11-30 12 h : magasin, Préparer : boîtes / comptoir offerts tout de suite (plus besoin de cocher); le choix coche tout (demande du magasinier). Test adapté.
 - 2026-11-30 12 h 05 : panier-avis (déployé) : plus d'avis à l'élève quand l'enseignant accepte (« viens chercher » trompeur); seulement « Commande prête · boîte/comptoir » et le refus.
 - 2026-11-30 12 h 15 : magasin (comptoir) : son des nouvelles commandes fiable sur iPad : un AudioContext débloqué au premier toucher + pastille « Toucher ici pour activer le son » tant qu'il est bloqué. Test ajouté.
+- 2026-11-30 14 h 50 : magasin élève : étiquette « Accepté · en préparation au magasin » (au lieu de « viens chercher ta commande »). Test ajouté.

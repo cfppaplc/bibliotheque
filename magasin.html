@@ -751,7 +751,7 @@ async function suivi(){
   clearTimeout(suiviT); notifEleve(); const z = $("#mesEnvois"); if (!z || !MOI) return;
   const E = LS.get("magEnvois", []).filter(x => x.code === MOI.code && Date.now() - x.t < 7 * 864e5).sort((a, b) => b.t - a.t).slice(0, 3); if (!E.length)   /* 27 nov. (Jeremy) : seulement les 3 dernières commandes */ { z.innerHTML = ""; return; }
   const S = await Promise.all(E.map(x => rpc("panier_etat", { p_id:x.id }).catch(() => null)));
-const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · viens chercher ta commande", refuse:"Refusé", remis:"Remis" };
+const LBL = { attente:"En attente de ton enseignant", approuve:"Accepté · en préparation au magasin", refuse:"Refusé", remis:"Remis" };
   const cpt = {}; S.forEach(s => { if (s) cpt[s.etat] = (cpt[s.etat] || 0) + 1; });   /* 26 nov. (Jeremy) : paniers envoyés repliés dans une barre */
   const resume = [["approuve", "approuvé"], ["attente", "en attente"], ["refuse", "refusé"], ["remis", "remis"]].filter(([k]) => cpt[k]).map(([k, t]) => `<span class="rp ${k}"><i></i>${cpt[k]} ${t}${cpt[k] > 1 && !/s$/.test(t) ? "s" : ""}</span>`).join("");
   z.innerHTML = `<details class="mesP"${LS.get("magSuiviOuv", false) || S.some(s => s && s.etat === "remis" && /^[1-4]$/.test(s.lieu || "") && !s.t_recupere && Date.now() - Date.parse(s.t_remis) < 864e5) ? " open" : ""}><summary><b>Mes paniers envoyés</b>${resume}</summary>` + E.map((x, k) => { const s = S[k] || { etat:"?" };
