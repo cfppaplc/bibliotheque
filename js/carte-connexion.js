@@ -1,5 +1,5 @@
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — carte-connexion.js (29 nov. 2026)
-   Connexion de l'élève avec SA carte (MP-<code>-<clé>) + un NIP de 4 à 6 chiffres. Chargé à la demande par acces.js.
+   Connexion de l'élève avec SA carte (MP-<code>-<clé>) + un NIP de 5 lettres et chiffres (au moins 2 lettres; 30 nov.). Chargé à la demande par acces.js.
    Mécanisme (outils/carte-connexion.sql) :
    - id de la carte au serveur = SHA-256("metier+|carte-acces|code|clé") : le serveur ne voit ni le code, ni la clé, ni le prénom.
    - Kg = clé (32 octets) propre à chaque compte de groupe. Au serveur : « g » = AES-GCM(Kg, clé privée du compte de groupe).
@@ -39,13 +39,16 @@ window.CARTE_CX = (function(){
   const NON = "Cette carte n'ouvre pas Métier+. Demande à ton enseignant.";
 
   /* ================= Élève : écran de connexion ================= */
-  /* 29 nov. (Jeremy : « comment faire pour qu'il ne se trompe pas ») : « Code d'élève » = 5 chiffres visibles (icône carte);
-     « NIP » = 4 chiffres masqués (icône cadenas). Jamais l'un pour l'autre. Le code d'élève est retenu sur l'appareil. */
+  /* 29 nov. (Jeremy : « comment faire pour qu'il ne se trompe pas ») : « Numéro d'élève » = 5 chiffres visibles (icône carte);
+     « NIP » = 5 lettres et chiffres masqués (icône cadenas; 30 nov. : plus 4 chiffres). Jamais l'un pour l'autre. Le numéro d'élève est retenu sur l'appareil. */
   let OV = null, FIN = null;
   const ICO_CARTE = '<svg class="cx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h4M14 13h3"/></svg>';
   const ICO_CADENAS = '<svg class="cx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-  const DEJA_CODE = "Ça, c'est ton code d'élève. Ton NIP a 4 chiffres.";
-  function css(){ if (document.getElementById("cxCss")) return; const l = document.createElement("link"); l.id = "cxCss"; l.rel = "stylesheet"; l.href = "css/carte-connexion.css?v=2"; document.head.appendChild(l); }
+  const DEJA_CODE = "Ça, c'est ton numéro d'élève.";
+  /* 29 nov. (Jeremy) : NIP = 5 caractères, lettres ET chiffres, au moins 2 lettres; en majuscules avant l'empreinte (insensible à la casse) */
+  const REGLE_NIP = "Ton NIP : 5 lettres et chiffres, au moins 2 lettres.";
+  const nipNorm = v => String(v || "").toUpperCase();
+  function css(){ if (document.getElementById("cxCss")) return; const l = document.createElement("link"); l.id = "cxCss"; l.rel = "stylesheet"; l.href = "css/carte-connexion.css?v=3"; document.head.appendChild(l); }
   function fermer(raison){ arreterCam(); if (OV) { OV.remove(); OV = null; } const f = FIN; FIN = null; if (f) f.ko(new Error(raison || "annulé")); }
   function cadre(html){
     css(); if (!OV || !OV.isConnected) { OV = document.createElement("div"); OV.id = "cxOv"; OV.setAttribute("role", "dialog"); OV.setAttribute("aria-modal", "true"); document.body.appendChild(OV); }
@@ -54,25 +57,28 @@ window.CARTE_CX = (function(){
   const erreur = t => { const e = OV && OV.querySelector(".cx-err"); if (e) { e.textContent = t || ""; e.hidden = !t; } };
   const attente = (on, t) => { const p = OV && OV.querySelector(".cx-prog"); if (p) { p.hidden = !on; if (t) p.querySelector("span").textContent = t; } OV && OV.querySelectorAll(".cx-pave button, .cx-prim").forEach(b => b.disabled = !!on); };
   const secoue = () => { const b = OV && OV.querySelector(".cx-box"); if (b) { b.classList.remove("tremble"); void b.offsetWidth; b.classList.add("tremble"); } };
-  /* code d'élève retenu sur cet appareil : Mon accès (mpCarte) ou la dernière entrée (cxCode); « Pas toi ? » l'oublie pour cette visite */
+  /* numéro d'élève retenu sur cet appareil : Mon accès (mpCarte) ou la dernière entrée (cxCode); « Pas toi ? » l'oublie pour cette visite */
+  /* 29 nov. (Jeremy : carte obligatoire) : numéro d'élève déjà utilisé sur cet appareil (seul cas où le code tapé + NIP suffit) */
+  const connu = c => { try { const x = localStorage.getItem("cxCode") || "", K = JSON.parse(localStorage.getItem("mpCarte") || "null"), m = K && lire(K.c); return c ? x === c || !!(m && m.c === c) : !!(x || m); } catch(e){ return false; } };
+  const NOUVEL = "Sur un nouvel appareil, scanne ta carte. Sans ta carte : ton enseignant te montre ton code QR (Portail) ou te donne un code d'activation.";
   const memo = () => { try { if (sessionStorage.getItem("cxPasMoi")) return null; const K = JSON.parse(localStorage.getItem("mpCarte") || "null"), m = K && lire(K.c); if (m) return m;
     const c = localStorage.getItem("cxCode") || ""; return /^\d{5}$/.test(c) ? { c } : null; } catch(e){ return null; } };
   const prenomLocal = c => { try { const K = JSON.parse(localStorage.getItem("mpCarte") || "null"), m = K && lire(K.c); return m && m.c === c && K.p ? String(K.p).split(/\s+/)[0] : ""; } catch(e){ return ""; } };
   const nomGroupe = compte => { const c = compte && ACCES.data && ACCES.data.comptes[compte]; return c ? String(c.nom || compte).replace(/^Groupe\s+/i, "Groupe ") : compte ? "Groupe " + compte.toUpperCase() : ""; };
 
-  /* écran « Entrer avec ma carte » : scanner (caméra si le navigateur sait lire les codes QR, sinon lecteur ou appareil photo de l'iPad), ou code d'élève */
+  /* écran « Entrer avec ma carte » : scanner (caméra si le navigateur sait lire les codes QR, sinon lecteur ou appareil photo de l'iPad), ou numéro d'élève */
   function ecranCarte(opt){
-    cadre(ICO_CARTE + '<h2>Entrer avec ma carte</h2><p class="cx-sous">Scanne le code QR de ta carte étudiante, ou entre ton code d\'élève. Ensuite : ton NIP.</p>'
+    cadre(ICO_CARTE + '<h2>Entrer avec ma carte</h2><p class="cx-sous">Scanne ta carte (code QR ou code-barres). Ensuite : ton NIP.</p>'
       + '<button type="button" class="cx-prim" id="cxScan">Scanner ma carte</button>'
       + '<div class="cx-cam" id="cxCam" hidden><video id="cxVid" playsinline muted></video><p>Place le code QR de ta carte devant la caméra.</p></div>'
       + '<p class="cx-note" id="cxNote" hidden>Avec l\'iPad : ouvre l\'appareil photo et vise le code QR de ta carte, puis touche le lien Métier+. Avec un lecteur de codes : scanne ta carte maintenant.</p>'
       + '<div id="cxCodeB" hidden><label for="cxCode">Code complet sous le code QR</label><input id="cxCode" class="cx-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="MP-12345-ABC123"></div>'
-      + '<button type="button" class="cx-sec" id="cxCodeL">Entrer mon code d\'élève</button>'
+      + '<button type="button" class="cx-sec" id="cxCodeL">Je n\'ai pas ma carte</button>'
       + '<p class="cx-err" hidden></p>');
     const code = OV.querySelector("#cxCode"), go = v => { const ca = lire(v); if (!ca) return erreur("Ça ressemble à MP-12345-ABC123 (sous le code QR de ta carte)."); arreterCam(); debut(ca, {}); };
     code.onkeydown = e => { if (e.key === "Enter") go(code.value); };
     code.oninput = () => { if (/MP-?\d{5}-?[A-Z0-9]{6}$/i.test(code.value.trim())) go(code.value); };
-    OV.querySelector("#cxCodeL").onclick = () => { arreterCam(); ecranCode(); };
+    OV.querySelector("#cxCodeL").onclick = () => { arreterCam(); ecranCode(); };   /* sans la carte : code d'activation seulement (ou le code QR montré par l'enseignant) */
     OV.querySelector("#cxScan").onclick = () => scanner(go, code);
     if (opt && opt.scan) scanner(go, code);
   }
@@ -101,9 +107,29 @@ window.CARTE_CX = (function(){
     if (o.lien) OV.querySelector("#cxLien").onclick = o.lien[1];
     OV.onkeydown = e => { if (/^\d$/.test(e.key)) touche(e.key); else if (e.key === "Backspace") touche("x"); else if (e.key === "Enter") touche("ok"); else if (e.key === "Escape") fermer(); };
     OV.tabIndex = -1; OV.focus(); maj(); }
-  /* (a) « Ton code d'élève » : 5 cases visibles, envoi tout seul au 5e chiffre */
+  /* NIP : clavier normal (lettres et chiffres), 5 cases visibles qui se remplissent, masqué avec un œil pour le montrer */
+  function ecranNipTxt(o){
+    cadre(ICO_CADENAS + '<h2>' + esc(o.titre) + '</h2><p class="cx-sous">' + o.sous + '</p>'
+      + '<label class="cx-nipz"><span class="cx-cases masque cx-nipc" aria-hidden="true"></span><input id="cxNip" class="cx-nipi" type="password" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" aria-label="NIP"></label>'
+      + '<div class="cx-nipb"><button type="button" class="cx-sec" id="cxOeil" aria-pressed="false">Montrer</button><button type="button" class="cx-prim" id="cxNipOk">OK</button></div>'
+      + '<div class="cx-prog" hidden><i></i><span>Vérification…</span></div><p class="cx-err" hidden></p>'
+      + (o.lien ? '<button type="button" class="cx-lien" id="cxLien">' + esc(o.lien[0]) + '</button>' : ''));
+    const i = OV.querySelector("#cxNip"), cs = OV.querySelector(".cx-nipc"), oe = OV.querySelector("#cxOeil"); let vu = false;
+    const maj = () => { const v = nipNorm(i.value); cs.classList.toggle("masque", !vu); cs.innerHTML = Array.from({ length:Math.max(5, v.length) }, (_, k) => '<i class="' + (k < v.length ? "on" : "") + '">' + (vu && k < v.length ? esc(v[k]) : "") + '</i>').join(""); };
+    const envoyer = () => { const v = nipNorm(i.value.trim()); i.value = ""; maj();
+      if (/^\d{5}$/.test(v) && o.code && v === o.code) { erreur(DEJA_CODE); secoue(); return; }
+      if (/[^A-Z0-9]/.test(v)) { erreur("Seulement des lettres (sans accent) et des chiffres."); secoue(); return; }
+      if (!o.valide(v)) { erreur(REGLE_NIP); secoue(); return; }
+      erreur(""); o.ok(v); };
+    i.oninput = () => { erreur(""); maj(); };
+    i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); envoyer(); } else if (e.key === "Escape") fermer(); };
+    oe.onclick = () => { vu = !vu; i.type = vu ? "text" : "password"; oe.textContent = vu ? "Cacher" : "Montrer"; oe.setAttribute("aria-pressed", vu); maj(); i.focus(); };
+    OV.querySelector("#cxNipOk").onclick = envoyer;
+    if (o.lien) OV.querySelector("#cxLien").onclick = o.lien[1];
+    maj(); setTimeout(() => { try { i.focus({ preventScroll:true }); } catch(e){} }, 50); }
+  /* (a) « Ton numéro d'élève » : 5 cases visibles, envoi tout seul au 5e chiffre */
   function ecranCode(msg){
-    ecranPave({ ico:ICO_CARTE, titre:"Ton code d'élève", sous:"Les 5 chiffres sous ton nom sur ta carte (aussi dans Mon accès).", n:5, auto:true, manque:"Ton code d'élève a 5 chiffres.",
+    ecranPave({ ico:ICO_CARTE, titre:"Ton numéro d'élève", sous:connu() ? "Les 5 chiffres sous ton nom sur ta carte." : "Sans ta carte : ton numéro d'élève, puis le code d'activation de ton enseignant.", n:5, auto:true, manque:"Ton numéro d'élève a 5 chiffres.",
       ok:c => debut({ c }, { confirmer:true }), lien:["J'ai ma carte : la scanner", () => ecranCarte({ scan:true })] });
     if (msg) { erreur(msg); secoue(); } }
   /* « c'est bien toi ? » : prénom seulement s'il est déjà sur cet appareil (Mon accès); sinon le groupe et les 2 derniers chiffres */
@@ -115,26 +141,25 @@ window.CARTE_CX = (function(){
     OV.querySelector("#cxNon").onclick = () => ecranCode(); }
   /* (b) « Ton NIP » : 4 points masqués */
   function ecranNip(ca, r, msg){
-    ecranPave({ ico:ICO_CADENAS, titre:"Ton NIP", sous:"Les 4 chiffres que tu as choisis." + (prenomLocal(ca.c) ? " (" + esc(prenomLocal(ca.c)) + ")" : "") , n:4, max:5, masque:true, manque:"Ton NIP a 4 chiffres.", trop:DEJA_CODE,
+    /* NIP déjà choisis avant la nouvelle règle (4 chiffres) : encore acceptés jusqu'au prochain « NIP à zéro » */
+    ecranNipTxt({ titre:"Ton NIP", sous:"Les 5 lettres et chiffres que tu as choisis." + (prenomLocal(ca.c) ? " (" + esc(prenomLocal(ca.c)) + ")" : ""), code:ca.c,
+      valide:v => /^[A-Z0-9]{5}$/.test(v) || /^\d{4}$/.test(v),
       ok:nip => ouvrir(ca, nip, r.sel), lien:["Pas toi ?", () => { try { sessionStorage.setItem("cxPasMoi", "1"); localStorage.removeItem("cxCode"); } catch(e){} ecranCarte(); }] });
     if (msg) { erreur(msg); secoue(); } }
 
   async function debut(ca, o){
-    o = o || {}; cadre('<h2>Un instant…</h2><div class="cx-prog"><i></i><span>Lecture de ton code d\'élève…</span></div><p class="cx-err" hidden></p>');
+    o = o || {}; cadre('<h2>Un instant…</h2><div class="cx-prog"><i></i><span>Lecture de ton numéro d\'élève…</span></div><p class="cx-err" hidden></p>');
     let r; try { r = await rpc("carte_acces_debut", { p_code_h:await codeH(ca.c), p_id:ca.k ? await idDe(ca) : null, p_app:appareil() }); }
-    catch(e){ if (e.absent && ca.k) return ancienne(ca); return retour(e.absent ? NON : e.message, o); }
+    catch(e){ return retour(e.absent ? NON : e.message, o); }
     if (r.r === "pause") return retour(pauseTxt(r.s), o);
     if (r.r === "bloquee") return retour(BLOQUEE, o);
     if (r.r === "choisir") { let kg; try { kg = await deaes(await cleCarte(ca), r.a); } catch(e){ return retour(NON, o); } return choisir(ca, kg, await idDe(ca), ""); }
+    if (r.r === "nip" && !ca.k && !connu(ca.c)) return retour(NOUVEL, o);   /* code tapé sans la carte, appareil inconnu : refusé */
     if (r.r === "nip" || r.r === "activation") return o.confirmer ? ecranConfirme(ca, r) : suite(ca, r);
-    if (!ca.k) return retour(o.confirmer ? "Code d'élève inconnu ou carte pas encore activée. Vérifie les 5 chiffres, ou demande à ton enseignant." : NON, o);
-    /* transition : carte pas encore activée avec un NIP, mais ouverte avant le 29 nov. (carte seule) : elle marche encore tant que la transition dure */
-    if (await ACCES._cx.mdpPermis()) { try { await ACCES._cx.ancienne(ca); return finir(); } catch(e){} }
+    if (!ca.k) return retour(o.confirmer ? "Numéro d'élève inconnu ou carte pas encore activée. Vérifie les 5 chiffres, ou demande à ton enseignant." : NON, o);
     return retour(NON, o); }
   const suite = (ca, r) => r.r === "activation" ? activation(ca, "") : ecranNip(ca, r, "");
   function retour(msg, o){ (o && o.confirmer) ? ecranCode(msg) : (ecranCarte(), erreur(msg), secoue()); }
-  async function ancienne(ca){   /* SQL pas encore installé : ancienne entrée par la carte seule (25 nov.) */
-    try { await ACCES._cx.ancienne(ca); finir(); } catch(e){ retour(e.message); } }
   /* sans sa carte : code d'activation à usage unique (8 chiffres, 15 min) donné par l'enseignant */
   function activation(ca, msg){
     ecranPave({ ico:ICO_CARTE, titre:"Code d'activation", sous:"Première fois sans ta carte : demande à ton enseignant le code d'activation (8 chiffres).", n:8, manque:"Le code d'activation a 8 chiffres.", ok:async a => {
@@ -145,12 +170,20 @@ window.CARTE_CX = (function(){
         choisir(ca, await deaes(await actCle(ca.c, a), r.a), v, ""); }
       catch(e){ attente(false); erreur(e.message); } } });
     if (msg) { erreur(msg); secoue(); } }
-  /* NIP trop simple : 4 fois le même chiffre, suite (1234, 9876…), ou 4 premiers / derniers chiffres du code d'élève */
-  const tropSimple = (n, c) => /^(\d)\1{3}$/.test(n) || "01234567890".includes(n) || "09876543210".includes(n) || n === c.slice(0, 4) || n === c.slice(-4);
+  /* NIP trop simple : 4 fois le même chiffre, suite (1234, 9876…), ou 4 premiers / derniers chiffres du numéro d'élève */
+  const SUITES = ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "0123456789"].flatMap(x => [x, [...x].reverse().join("")]);
+  const nipValide = v => /^[A-Z0-9]{5}$/.test(v) && (v.match(/[A-Z]/g) || []).length >= 2 && /\d/.test(v);
+  /* trop simple : même caractère répété, suite de 4 (ABCD, 1234…), « NIP », le début du prénom connu sur cet appareil, 3 chiffres de suite du numéro d'élève */
+  const tropSimple = (n, c) => { const P = prenomLocal(c).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z]/g, "");
+    if (/^(.)\1+$/.test(n) || /(.)\1\1/.test(n) || n.includes("NIP")) return true;
+    for (let k = 0; k + 4 <= n.length; k++) if (SUITES.some(x => x.includes(n.slice(k, k + 4)))) return true;
+    if (P.length >= 3 && n.includes(P.slice(0, 3))) return true;
+    for (let k = 0; k + 3 <= c.length; k++) if (n.includes(c.slice(k, k + 3))) return true;
+    return false; };
   function choisir(ca, kg, preuve, msg){
-    ecranPave({ ico:ICO_CADENAS, titre:"Choisis ton NIP", sous:"Ton code d'élève est reconnu. Choisis un NIP de <b>4 chiffres</b> (une seule fois). Garde-le pour toi.", n:4, max:5, masque:true, manque:"Ton NIP a 4 chiffres.", trop:DEJA_CODE, ok:n1 => {
+    ecranNipTxt({ titre:"Choisis ton NIP", sous:"Choisis un NIP de <b>5 lettres et chiffres</b>, au moins 2 lettres (une seule fois). Garde-le pour toi.", code:ca.c, valide:nipValide, ok:n1 => {
       if (tropSimple(n1, ca.c)) return choisir(ca, kg, preuve, "Ce NIP est trop facile à deviner. Choisis-en un autre.");
-      ecranPave({ ico:ICO_CADENAS, titre:"Confirme ton NIP", sous:"Entre le même NIP une deuxième fois.", n:4, max:5, masque:true, manque:"Ton NIP a 4 chiffres.", trop:DEJA_CODE, ok:async n2 => {
+      ecranNipTxt({ titre:"Confirme ton NIP", sous:"Entre le même NIP une deuxième fois.", code:ca.c, valide:nipValide, ok:async n2 => {
         if (n1 !== n2) return choisir(ca, kg, preuve, "Les deux NIP ne sont pas pareils. Recommence.");
         attente(true, "Enregistrement de ton NIP…");
         try { const sel = crypto.getRandomValues(new Uint8Array(16)), { kw, verif } = await nipCles(ca, n1, sel);
@@ -163,7 +196,7 @@ window.CARTE_CX = (function(){
     attente(true, "Vérification de ton NIP…");
     try { const { kw, verif } = await nipCles(ca, nip, unb64(sel));
       const r = await rpc("carte_acces_ouvrir", { p_code_h:await codeH(ca.c), p_verif:verif, p_app:appareil() });
-      if (r.r === "mauvais") { attente(false); erreur("Code d'élève ou NIP incorrect."); secoue(); return; }
+      if (r.r === "mauvais") { attente(false); erreur("Numéro d'élève ou NIP incorrect."); secoue(); return; }
       if (r.r === "bloquee") return retour(BLOQUEE);
       if (r.r === "pause") { attente(false); erreur(pauseTxt(r.s)); secoue(); return; }
       if (r.r !== "ok") return retour(NON);
@@ -175,12 +208,12 @@ window.CARTE_CX = (function(){
     await ACCES._cx.ouvrirGroupe(o, ca); try { localStorage.setItem("cxCode", ca.c); sessionStorage.removeItem("cxPasMoi"); } catch(e){} finir(); }
   function finir(){ arreterCam(); if (OV) { OV.remove(); OV = null; } const f = FIN; FIN = null; if (f) f.ok(); }
   /* entrée : promesse résolue quand la session du compte de groupe est ouverte.
-     ca (carte scannée) → directement; sinon code d'élève retenu → écran du NIP; sinon écran de la carte (opt.scan) ou du code d'élève (opt.code) */
+     ca (carte scannée) → directement; sinon numéro d'élève retenu → écran du NIP; sinon écran de la carte (opt.scan) ou du numéro d'élève (opt.code) */
   function entrer(ca, opt){ if (FIN) fermer("remplacé"); opt = opt || {};
     return new Promise((ok, ko) => { FIN = { ok, ko }; const m = memo();
-      if (ca) debut(ca, {}); else if (opt.scan) ecranCarte(opt); else if (m && !opt.code) debut(m, {}); else ecranCode(); }); }
+      if (ca) debut(ca, {}); else if (opt.scan) ecranCarte(opt); else if (m && !opt.code) debut(m, {}); else if (opt.code) ecranCode(); else ecranCarte(opt); }); }
 
-  /* ================= Administration → Groupes et élèves → Cartes ================= */
+  /* ================= Administration → Gestion de classe → Cartes ================= */
   const jeton = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || '""') || ""; } catch(e){} return { p_ens:id, p_jeton:j }; };
   const noter = (action, cible) => rpc("carte_noter", Object.assign(jeton(), { p_action:action, p_cible:cible })).catch(() => false);
   const quand = t => t ? new Date(t).toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) : "jamais";
@@ -192,87 +225,136 @@ window.CARTE_CX = (function(){
   /* Même règle que hp_cle (outils/horaire-avis.sql) : 2608PLCA1, 2608plc1 → 2608PLC; sinon le code tel quel */
   const hpCle = g => { const a = String(g || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
   const idGroupe = g => String(g || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
-  /* o = { g:code du groupe de l'atelier, eleves:[{c,k,p}], compte?:identifiant imposé (ancien compte de groupe), toast } */
+  /* 29 nov. : styles de la fenêtre (elle vit dans le document du cadre de la Gestion de classe) */
+  function stylerAdmin(d){ if (d.getElementById("cxaCss")) return; const st = d.createElement("style"); st.id = "cxaCss"; st.textContent = `
+    dialog .cxa-int{margin:0 0 14px}
+    dialog .cxa-prim{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:64px;padding:12px 18px;border:0;border-radius:14px;background:#EB6A22;color:#fff;font:inherit;text-align:left;cursor:pointer}
+    dialog .cxa-prim b{font-size:17px}dialog .cxa-prim small{font-size:13.5px;opacity:.92}dialog .cxa-prim:disabled{opacity:.6}
+    dialog .cxa-fait{font-weight:600;color:#15803d}dialog .cxa-ok{color:#15803d;font-weight:600}
+    dialog details{margin:12px 0 0}dialog summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+    dialog .cxa-pl{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}dialog .cxa-pl label{display:inline-flex;gap:8px;align-items:center;min-height:44px}dialog .cxa-pl input{width:20px;height:20px}
+    dialog .cxa-nb{margin:14px 0 6px}
+    dialog .cxa-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-top:1px solid var(--ligne,#e2ddd3)}dialog .cxa-r.bloq b{color:#dc2626}
+    dialog .cxa-n{flex:1 1 220px;min-width:0}dialog .cxa-n b{display:block}dialog .cxa-n small{font-weight:400;opacity:.7}dialog .cxa-n span{font-size:13.5px;color:var(--gris,#6b665e)}
+    dialog .cxa-b{display:flex;flex-wrap:wrap;gap:6px}
+    dialog .cxa-r button,dialog .agR button,dialog .cxa-essai button,dialog .cxa-pl button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--ligne,#d9d2c5);background:var(--carte,#fff);color:inherit;font:inherit;font-weight:600;cursor:pointer}
+    dialog .cxa-r button.on{background:#EB6A22;border-color:#EB6A22;color:#fff}
+    dialog .cxa-essai{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--ligne,#e2ddd3)}dialog .cxa-essai span{font-weight:600;flex:1 0 100%}
+    dialog .cxa-essai input{flex:1 1 180px;min-width:0;min-height:44px}
+    dialog .agR{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 0;border-top:1px solid var(--ligne,#e2ddd3)}dialog .agR b{min-width:120px}dialog .agR span{flex:1 1 200px}
+    dialog label.agR{min-height:44px}dialog label.agR input{width:22px;height:22px}dialog #cxH{min-height:44px;max-width:100%}
+    dialog .pd-a{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}dialog .pd-a button{min-height:44px}
+    dialog details.cxa-m{margin:0;position:relative}dialog .cxa-m summary{list-style:none;justify-content:center;min-width:44px;padding:0 12px;border:1px solid var(--ligne,#d9d2c5);border-radius:10px;font-size:20px;line-height:1}
+    dialog .cxa-m summary::-webkit-details-marker{display:none}dialog .cxa-m[open] summary{background:var(--ligne,#e2ddd3)}dialog .cxa-m button{margin-top:6px}
+    dialog .cxa-fin{border-top:1px solid var(--ligne,#e2ddd3);margin-top:14px;padding-top:4px}dialog .cxa-fin .cxa-b{flex-direction:column;align-items:stretch}dialog .cxa-fin p{font-size:13.5px;color:var(--gris,#6b665e);margin:8px 0 0}
+    dialog .cxa-r button.dang,dialog .cxa-fin button.dang{border-color:#dc2626;color:#dc2626}`; (d.head || d.documentElement).append(st); }
+  /* 29 nov. : état des cartes d'un groupe pour la vue d'ensemble de la Gestion de classe (une lecture, gardée 60 s) */
+  let ETAT = null;
+  async function etatGroupe(g, eleves){
+    if (!ETAT || Date.now() - ETAT.t > 60000) ETAT = { t:Date.now(), p:rpc("carte_groupe_lire", jeton()) };
+    let S; try { S = await ETAT.p; } catch(e){ ETAT = null; return null; } if (!S || !S.groupes) return null;
+    const G = S.groupes.find(x => x.compte === idGroupe(g)); if (!G) return { active:0, attente:0, bloquee:0, sans:(eleves || []).length, actif:false };
+    const ids = new Set(); for (const e of eleves || []) ids.add(await idDe(e)); const C = (G.cartes || []).filter(c => ids.has(c.id));
+    return { active:C.filter(c => c.etat === "active" && !c.bloquee).length, attente:C.filter(c => c.etat === "attente").length, bloquee:C.filter(c => c.bloquee).length, sans:Math.max(0, ids.size - C.length), actif:true }; }
+  const oublierEtat = () => { ETAT = null; };
+  /* ---------- 29 nov. (Jeremy : « je veux ça simple, mon Dieu ») : plus d'étape « Activer les cartes » ----------
+     activer() : le compte du groupe (programme déduit du code), les cartes des élèves et l'horaire du groupe (règle hp_cle), sans fenêtre.
+     activerTous() : plusieurs groupes, puis UNE publication (même publication que « Publier » de l'Administration).
+     Appelés par la Gestion de classe (groupe créé, élèves ajoutés, 1re ouverture) et par « Activer ma carte d'essai ». */
+  let HOR_C = null;
+  const horaires = async () => { if (!HOR_C) try { HOR_C = ((await (await fetch("horaires/eleves.json", { cache:"no-cache" })).json()) || {}).groupes || {}; } catch(e){ HOR_C = {}; } return HOR_C; };
+  const progsDe = g => ACCES._cx.progs().filter(p => /PLC/i.test(g) ? /plomberie/i.test(p) : /EGI/i.test(g) ? /entretien/i.test(p) : false);
+  const horDe = (g, HOR) => /^ESSAI$/i.test(g) ? (HOR["2608PLC1"] ? "2608PLC1" : Object.keys(HOR)[0]) : Object.keys(HOR).find(k => hpCle(k) === hpCle(g));   /* carte d'essai : DEP 1 (Jeremy) */
+  const normEl = L => (L || []).filter(e => e && /^\d{5}$/.test(String(e.c)) && e.k).map(e => ({ c:String(e.c), k:String(e.k).toUpperCase(), p:e.p || "" }));
+  async function lireGroupes(){ let S; try { S = await rpc("carte_groupe_lire", jeton()); } catch(e){ throw new Error(e.absent ? "Le serveur des cartes n'est pas installé." : e.message); }
+    if (!S) throw new Error("Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens."); return S; }
+  async function activer(g, eleves, S){
+    if (!ACCES._cx.brouillon()) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
+    S = S || await lireGroupes(); const el = normEl(eleves), compte = idGroupe(g), HOR = await horaires(), br = ACCES._cx.brouillon();
+    let gg = (S.groupes || []).find(x => x.compte === compte), kg = await kgDe(gg), cp = br.comptes[compte], neuf = false;
+    if (!kg){   /* 1re fois : compte neuf (sans mot de passe); un ancien compte (mot de passe de groupe) est remplacé */
+      if (cp){ const avaitMdp = !!cp.priv; ACCES._cx.remplacerGroupe(compte); if (avaitMdp) await noter("mdp_groupe_retire", compte); }
+      const d = await ACCES._cx.creerGroupe(compte, "Groupe " + g, progsDe(g)); kg = crypto.getRandomValues(new Uint8Array(32)); neuf = true;
+      if (await rpc("carte_groupe_ecrire", Object.assign(jeton(), { p_compte:compte, p_env:await ACCES._cx.envPourMoi(kg), p_g:await aes(await kgCle(kg), enc.encode(JSON.stringify(d))), p_emp:d.x.slice(0, 20) })) !== true) throw new Error("Le serveur a refusé (clé d'approbation de cet appareil ?)."); }
+    else if (!cp){ const d = JSON.parse(dec.decode(await deaes(await kgCle(kg), gg.g))); await ACCES._cx.creerGroupe(compte, "Groupe " + g, progsDe(g), d); neuf = true; }
+    else if (cp.priv){ ACCES._cx.retirerMdp(compte); await noter("mdp_groupe_retire", compte); }   /* ancien mot de passe de groupe : retiré */
+    const n = el.length ? await preparerCartes(compte, kg, el, false) : 0; if (n < 0) throw new Error("Le serveur a refusé.");
+    const hg = horDe(g, HOR); let hor = "";
+    if (hg && HOR[hg] && (neuf || !(await ACCES._cx.horaireDe(compte, HOR[hg].f)))){ await ACCES._cx.donnerHoraire(compte, hg, HOR); await noter("horaire_donne", compte + ">" + hg); hor = HOR[hg].nom || hg; }
+    ETAT = null; return { g, compte, n, hor }; }
+  /* groupes = [{ g, eleves }] : ceux dont un élève n'a pas encore de carte; une seule publication à la fin */
+  async function activerTous(groupes, o){
+    o = o || {}; const S = await lireGroupes(), faits = [];
+    for (const x of groupes){ o.etape && o.etape("Cartes du groupe " + x.g + "…"); faits.push(await activer(x.g, x.eleves, S)); }
+    if (!faits.length) return { faits, pub:"rien" };
+    o.etape && o.etape("Publication…"); let pub, err = null; try { pub = await ACCES._cx.publier(); } catch(e){ err = e.message; }
+    return { faits, pub, err }; }
+  /* groupes qui ont des élèves sans carte (une lecture) */
+  async function aActiver(groupes){ const S = await lireGroupes(), R = [];
+    for (const x of groupes){ const el = normEl(x.eleves); if (!el.length) continue; const G = (S.groupes || []).find(y => y.compte === idGroupe(x.g)), br = ACCES._cx.brouillon();
+      if (!G || !br || !br.comptes[idGroupe(x.g)]){ R.push(x); continue; }
+      const ids = new Set((G.cartes || []).map(c => c.id)); for (const e of el) if (!ids.has(await idDe(e))){ R.push(x); break; } }
+    return R; }
+
+  /* ---------- fenêtre « Cartes » : la liste des élèves et, par élève, Débloquer · Code d'activation · NIP à zéro; ma carte d'essai en bas ---------- */
   async function admin(dlg, o){
-    const W = dlg.ownerDocument.defaultView, $ = s => dlg.querySelector(s);
-    const el = (o.eleves || []).filter(e => e && /^\d{5}$/.test(String(e.c)) && e.k).map(e => ({ c:String(e.c), k:String(e.k).toUpperCase(), p:e.p || "" }));
-    const ids = {}; for (const e of el) ids[await idDe(e)] = e;
-    let S; try { S = await rpc("carte_groupe_lire", jeton()); } catch(e){ if (e.absent) return false; S = { err:e.message }; }   /* SQL pas encore installé : l'ancienne fenêtre (25 nov.) reste */
-    const fin = t => { dlg.innerHTML = '<h3>Cartes du groupe ' + esc(o.g) + '</h3><p>' + esc(t) + '</p><div class="pd-a"><button data-x>Fermer</button></div>'; dlg.querySelector("[data-x]").onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); return true; };
-    if (S === null || (S && S.err)) return fin(S ? S.err : "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens.");
-    if (!ACCES._cx.brouillon()) return fin("Ouvre les cartes depuis Administration → Comptes → Groupes et élèves.");
-    let HOR = {}; try { HOR = ((await (await fetch("horaires/eleves.json", { cache:"no-cache" })).json()) || {}).groupes || {}; } catch(e){}
-    const G = S.groupes || [], deCompte = id => G.find(x => x.compte === id), essai = /^ESSAI$/i.test(o.g);
-    const compte = o.compte || idGroupe(o.g), progsTous = ACCES._cx.progs();
-    const devine = progsTous.filter(p => /PLC/i.test(o.g) ? /plomberie/i.test(p) : /EGI/i.test(o.g) ? /entretien/i.test(p) : false);
-    const horDefaut = essai ? (HOR["2608PLC1"] ? "2608PLC1" : Object.keys(HOR)[0]) : Object.keys(HOR).find(g => hpCle(g) === hpCle(o.g));   /* carte d'essai : DEP 1 par défaut (Jeremy) */
-    let horChoix = null;
-    const relire = async m => { S = await rpc("carte_groupe_lire", jeton()); G.length = 0; (S.groupes || []).forEach(x => G.push(x)); await dessin(m); };
+    const $ = s => dlg.querySelector(s), el = normEl(o.eleves), ids = {}; for (const e of el) ids[await idDe(e)] = e;
+    const compte = idGroupe(o.g), ADM = !!(ACCES.session && ACCES.session.admin); stylerAdmin(dlg.ownerDocument); dlg.style.maxWidth = "600px";
+    const fin = t => { dlg.innerHTML = '<h3>Cartes · ' + esc(o.g) + '</h3><p>' + esc(t) + '</p><div class="pd-a"><button data-x>Fermer</button></div>'; dlg.querySelector("[data-x]").onclick = () => dlg.close(); if (!dlg.open) dlg.showModal(); return true; };
+    let S; try { S = await lireGroupes(); } catch(e){ return fin(e.message); }
+    if (!ACCES._cx.brouillon()) return fin("Ouvre la Gestion de classe depuis l'Administration.");
+    const relire = async m => { ETAT = null; S = await rpc("carte_groupe_lire", jeton()); await dessin(m); };
+    const etat = c => c.bloquee ? "Bloquée" : c.etat === "active" ? "NIP choisi" : c.etat === "attente" ? (c.expiree ? "Expirée" : "NIP pas encore choisi") : "Désactivée";
     const dessin = async (msg, err) => {
-      const g = deCompte(compte), C = g ? g.cartes.filter(c => ids[c.id]) : [], cpt = ACCES._cx.brouillon().comptes[compte];
-      const pret = !!(g && cpt), nb = e => C.filter(c => c.etat === e).length, sans = el.filter(e => !C.some(c => ids[c.id] === e)).length;
-      const avecHor = {}; for (const [hg, e] of Object.entries(HOR)) avecHor[hg] = cpt ? await ACCES._cx.horaireDe(compte, e.f) : false;
-      const horActuel = Object.keys(avecHor).find(k => avecHor[k]); if (!horChoix) horChoix = horActuel || horDefaut || "";
-      const etat = c => c.bloquee ? "bloquée (10 erreurs de NIP)" : c.etat === "active" ? "active" + (c.echecs ? " · " + c.echecs + " erreur" + (c.echecs > 1 ? "s" : "") : "") : c.etat === "attente" ? (c.expiree ? "expirée" : "NIP pas encore choisi") : "désactivée";
-      const lig = c => { const e = ids[c.id]; return '<div class="agR" style="gap:8px;flex-wrap:wrap"><b>' + esc((e.p || "").split(/\s+/)[0] || "Élève") + ' <small style="font-weight:400;opacity:.7">' + esc(e.c) + '</small></b><span>' + etat(c) + ' · dernière entrée : ' + quand(c.derniere) + '</span>'
-        + (c.etat === "desactivee" ? '<button data-re="' + c.id + '">Réactiver</button>' : (c.etat === "attente" ? '<button data-act="' + c.id + '" title="Pour l\'élève qui n\'a pas sa carte : 8 chiffres, 15 minutes, une seule fois">Code d\'activation</button>' : (c.bloquee ? '<button data-deb="' + c.id + '" class="on">Débloquer</button>' : '') + '<button data-zero="' + c.id + '">Remettre le NIP à zéro</button>') + '<button data-off="' + c.id + '">Désactiver</button>') + '</div>'; };
-      const progsCpt = cpt ? (cpt.prog || []) : devine;
-      dlg.style.maxWidth = "680px";
-      dlg.innerHTML = '<h3>Cartes du groupe ' + esc(o.g) + '</h3><p>Chaque élève entre dans Métier+ avec sa carte (ou son code d\'élève) et un NIP de 4 chiffres qu\'il choisit. Il voit les livres des programmes cochés et l\'horaire de son groupe. Aucun prénom n\'est envoyé au serveur.</p>'
-        + (cpt && cpt.priv && !g ? '<label>Mot de passe de l\'ancien compte de groupe « ' + esc(compte) + ' » (une seule fois)</label><input id="cxM" type="password" style="width:100%;min-height:44px;margin:6px 0 10px" autocomplete="off">' : '')
-        + '<div class="agR" style="flex-wrap:wrap"><b>Livres</b><span>' + progsTous.map(p => '<label style="display:inline-flex;gap:6px;align-items:center;min-height:44px;margin-right:12px"><input type="checkbox" class="cxP" value="' + esc(p) + '"' + (progsCpt.includes(p) ? " checked" : "") + ' style="width:20px;height:20px">' + esc(p) + '</label>').join("") + '</span>' + (pret ? '<button data-progs>Appliquer</button>' : '') + '</div>'
-        + (Object.keys(HOR).length ? '<div class="agR" style="flex-wrap:wrap"><b>' + (essai ? 'Horaire montré à la carte d\'essai' : 'Horaire du groupe') + '</b><span><select id="cxH" style="min-height:44px">' + Object.entries(HOR).map(([hg, e]) => '<option value="' + esc(hg) + '"' + (hg === horChoix ? " selected" : "") + '>' + esc(hg + (e.nom ? " (" + e.nom + ")" : "")) + '</option>').join("") + '</select> '
-          + (horActuel ? 'donné : ' + esc(horActuel) : 'pas encore donné') + '</span><button data-hor' + (pret ? '' : ' disabled title="Active d\'abord les cartes"') + '>Donner l\'horaire à ce groupe</button></div>' : '')
-        + '<p style="margin:4px 0 10px"><b>' + nb("active") + '</b> active' + (nb("active") > 1 ? 's' : '') + ' · <b>' + nb("attente") + '</b> en attente du NIP · <b>' + nb("desactivee") + '</b> désactivée' + (nb("desactivee") > 1 ? 's' : '') + (sans ? ' · <b>' + sans + '</b> élève' + (sans > 1 ? 's' : '') + ' sans carte activée' : '') + '</p>'
-        + C.map(lig).join("")
-        + '<p class="pd-er"' + (err ? '' : ' hidden') + '>' + esc(err || "") + '</p>' + (msg ? '<p style="color:#15803d;font-weight:600">' + esc(msg) + '</p>' : '')
-        + '<div class="pd-a" style="flex-wrap:wrap;gap:8px"><button data-x>Fermer</button>' + (C.some(c => c.etat !== "desactivee") ? '<button data-tout>Désactiver toutes les cartes du groupe</button>' : '') + '<button data-ok class="on">' + (sans ? 'Activer ' + sans + ' carte' + (sans > 1 ? 's' : '') : 'Activer les cartes') + '</button></div>'
-        + '<details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Transition, carte d\'essai et effacement</summary>'
-        + '<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="cxT"' + (S.mdp_groupe ? " checked" : "") + ' style="width:22px;height:22px"> Connexion par mot de passe de groupe encore permise (anciens comptes de groupe)</label>'
-        + (cpt && cpt.priv ? '<div class="agR"><b>Mot de passe du groupe</b><span>Ce compte a encore un mot de passe. Le retirer : un mot de passe qui a circulé ne sert plus à rien (les livres ne changent pas).</span><button data-retmdp' + (g ? '' : ' disabled') + '>Retirer le mot de passe de groupe</button></div>'
-          : g && cpt && o.compte ? '<div class="agR"><b>Mot de passe du groupe</b><span>Retiré : on entre seulement avec la carte.</span><button data-remdp>Remettre un mot de passe</button></div>' : '')
-        + (essai ? '' : '<div class="agR" style="flex-wrap:wrap"><b>Carte d\'essai</b><span>Ta carte du groupe ESSAI (avis aux administrateurs seulement)</span><input id="cxX" placeholder="MP-12345-ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false" style="min-height:44px"><button data-essai>Ouvrir</button></div>')
-        + '<div class="agR"><b>Effacement</b><span>Efface pour de bon les cartes désactivées depuis plus de 30 jours (Loi 25).</span><button data-purge>Effacer</button></div></details>';
-      dlg.querySelector("[data-x]").onclick = () => dlg.close();
-      const occupe = async (b, f) => { const t = b.textContent; b.disabled = true; b.textContent = "Un instant…"; try { await f(); } catch(e){ await dessin("", e.message); } finally { b.disabled = false; b.textContent = t; } };
-      const progsCoches = () => [...dlg.querySelectorAll(".cxP:checked")].map(x => x.value);
-      if ($("#cxH")) $("#cxH").onchange = e => { horChoix = e.target.value; };
-      dlg.querySelector("[data-ok]").onclick = ev => occupe(ev.target, async () => {
-        let gg = deCompte(compte), kg = await kgDe(gg), cp = ACCES._cx.brouillon().comptes[compte];
-        if (!kg){   /* 1re fois : la clé du groupe (Kg) et, s'il le faut, le compte de groupe */
-          let d; if (cp && cp.priv){ const m = $("#cxM") && $("#cxM").value; if (!m) throw new Error("Entre le mot de passe de l'ancien compte de groupe (une seule fois)."); d = await ACCES._cx.grpD(compte, m); }
-          else if (cp) throw new Error("Le compte « " + compte + " » existe sans clé connue : retire-le dans Comptes et accès, puis recommence.");
-          else d = await ACCES._cx.creerGroupe(compte, "Groupe " + o.g, progsCoches());
-          kg = crypto.getRandomValues(new Uint8Array(32));
-          if (await rpc("carte_groupe_ecrire", Object.assign(jeton(), { p_compte:compte, p_env:await ACCES._cx.envPourMoi(kg), p_g:await aes(await kgCle(kg), enc.encode(JSON.stringify(d))), p_emp:d.x.slice(0, 20) })) !== true) throw new Error("Le serveur a refusé (clé d'approbation de cet appareil ?)."); }
-        else if (!cp){ const d = JSON.parse(dec.decode(await deaes(await kgCle(kg), gg.g))); await ACCES._cx.creerGroupe(compte, "Groupe " + o.g, progsCoches(), d); }   /* compte pas publié la dernière fois : refait avec la même clé */
-        const n = await preparerCartes(compte, kg, el, false); if (n < 0) throw new Error("Le serveur a refusé.");
-        await relire(n + " carte" + (n > 1 ? "s" : "") + " prête" + (n > 1 ? "s" : "") + ". Chaque élève choisit son NIP à sa première entrée (30 jours)." + (ACCES._cx.brouillon().comptes[compte] && !(ACCES.data.comptes || {})[compte] ? " Touche « Publier » pour que les cartes ouvrent les livres." : "")); });
-      const bp = dlg.querySelector("[data-progs]"); if (bp) bp.onclick = () => occupe(bp, async () => { await ACCES._cx.programmes(compte, progsCoches()); await dessin("Livres changés dans le brouillon. Touche « Publier »."); });
-      const bh = dlg.querySelector("[data-hor]"); if (bh) bh.onclick = () => occupe(bh, async () => { const hg = $("#cxH").value; await ACCES._cx.donnerHoraire(compte, hg, HOR);
-        await noter("horaire_donne", compte + ">" + hg); await dessin("Horaire " + hg + " donné à ce groupe (seulement celui-là). Touche « Publier »."); });
-      const tout = dlg.querySelector("[data-tout]"); if (tout) tout.onclick = ev => { if (!W.confirm("Désactiver toutes les cartes du groupe " + o.g + " (fin de formation) ? Leurs NIP et leurs clés sont effacés tout de suite.")) return;
-        occupe(ev.target, async () => { const n = await rpc("carte_acces_desactiver", Object.assign(jeton(), { p_ids:null, p_compte:compte })); await relire(n + " carte(s) désactivée(s)."); }); };
-      dlg.querySelectorAll("[data-act]").forEach(b => b.onclick = () => occupe(b, async () => { const kg = await kgDe(deCompte(compte)), e = ids[b.dataset.act]; if (!kg) throw new Error("Clé du groupe introuvable.");
+      const G = (S.groupes || []).find(x => x.compte === compte), C = G ? (G.cartes || []).filter(c => ids[c.id]) : [], sans = el.filter(e => !C.some(c => ids[c.id] === e));
+      const lig = c => { const e = ids[c.id]; return '<div class="cxa-r' + (c.bloquee ? ' bloq' : '') + '"><div class="cxa-n"><b>' + esc((e.p || "").split(/\s+/)[0] || "Élève") + ' <small>' + esc(e.c) + '</small></b><span>' + etat(c) + '</span></div><div class="cxa-b">'
+        + (c.bloquee ? '<button data-deb="' + c.id + '" class="on">Débloquer</button>' : '')
+        + (c.etat === "attente" ? '<button data-act="' + c.id + '">Code d\'activation</button>' : '')
+        + (c.etat === "active" ? '<button data-zero="' + c.id + '">NIP à zéro</button>' : '')
+        + (ADM && c.etat !== "desactivee" ? '<details class="cxa-m"><summary aria-label="Autres actions">…</summary><button data-des="' + c.id + '">Désactiver la carte</button></details>' : '') + '</div></div>'; };
+      dlg.innerHTML = '<h3>Cartes · ' + esc(o.g) + '</h3>'
+        + '<div class="cxa-l">' + C.map(lig).join("") + sans.map(e => '<div class="cxa-r"><div class="cxa-n"><b>' + esc((e.p || "").split(/\s+/)[0] || "Élève") + ' <small>' + esc(e.c) + '</small></b><span>Carte en préparation</span></div></div>').join("")
+        + (!C.length && !sans.length ? '<p class="cxa-int">Aucun élève avec un code dans ce groupe.</p>' : '') + '</div>'
+        + '<p class="pd-er"' + (err ? '' : ' hidden') + '>' + esc(err || "") + '</p>' + (msg ? '<p class="cxa-ok">' + esc(msg) + '</p>' : '')
+        + (ADM && C.length ? '<details class="cxa-fin"><summary>Fin de formation</summary><div class="cxa-b"><button data-destous>Désactiver toutes les cartes du groupe (fin de formation)</button>'
+          + '<button data-purger>Effacer les cartes désactivées depuis 30 jours</button></div><p>Une carte désactivée n\'ouvre plus rien. Après 30 jours, « Effacer » la retire du serveur pour de bon (Loi 25).</p></details>' : '')
+        + '<div class="cxa-essai"><input id="cxX" placeholder="Ma carte d\'essai : MP-12345-ABC123" aria-label="Ma carte d\'essai" autocomplete="off" autocapitalize="characters" spellcheck="false"><button data-essai>Activer ma carte d\'essai</button></div>'
+        + '<div class="pd-a"><button data-x>Fermer</button></div>';
+      $("[data-x]").onclick = () => dlg.close();
+      const occupe = async (b, f) => { b.disabled = true; b.textContent = "Un instant…"; try { await f(); } catch(e){ await dessin("", e.message); } };
+      const kgG = async () => { const kg = await kgDe((S.groupes || []).find(x => x.compte === compte)); if (!kg) throw new Error("Cartes pas encore prêtes : rouvre la Gestion de classe."); return kg; };
+      dlg.querySelectorAll("[data-act]").forEach(b => b.onclick = () => occupe(b, async () => { const kg = await kgG(), e = ids[b.dataset.act];
         const a = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000000).padStart(8, "0");
         if (await rpc("carte_acces_activation", Object.assign(jeton(), { p_id:b.dataset.act, p_act:await actV(e.c, a), p_blob:await aes(await actCle(e.c, a), kg) })) !== true) throw new Error("Le serveur a refusé.");
-        await relire("Code d'activation de " + ((e.p || "").split(/\s+/)[0] || e.c) + " : " + a.slice(0, 4) + " " + a.slice(4) + " (code " + e.c + "; 15 minutes, une seule fois)."); }));
-      dlg.querySelectorAll("[data-deb]").forEach(b => b.onclick = () => occupe(b, async () => { if (await rpc("carte_acces_debloquer", Object.assign(jeton(), { p_id:b.dataset.deb })) !== true) throw new Error("Le serveur a refusé."); await relire("Carte débloquée : l'élève entre avec son NIP habituel."); }));
-      dlg.querySelectorAll("[data-off]").forEach(b => b.onclick = () => occupe(b, async () => { await rpc("carte_acces_desactiver", Object.assign(jeton(), { p_ids:[b.dataset.off], p_compte:null })); await relire("Carte désactivée."); }));
-      dlg.querySelectorAll("[data-zero],[data-re]").forEach(b => b.onclick = () => occupe(b, async () => { const kg = await kgDe(deCompte(compte)); if (!kg) throw new Error("Clé du groupe introuvable : touche d'abord « Activer les cartes ».");
-        await preparerCartes(compte, kg, [ids[b.dataset.zero || b.dataset.re]], true); await relire(b.dataset.zero ? "NIP remis à zéro : l'élève en choisit un nouveau à sa prochaine entrée." : "Carte réactivée : l'élève choisit un NIP à sa prochaine entrée."); }));
-      $("#cxT").onchange = e => occupe(e.target, async () => { if (await rpc("carte_mdp_groupe_regler", Object.assign(jeton(), { p_on:e.target.checked })) !== true) throw new Error("Le serveur a refusé."); try { localStorage.setItem("cxMdpGroupe", e.target.checked ? "1" : "0"); } catch(x){} S.mdp_groupe = e.target.checked;
-        await dessin(e.target.checked ? "Les élèves peuvent encore entrer avec le mot de passe du groupe." : "Le mot de passe de groupe ne fonctionne plus pour les élèves : seulement la carte et le NIP."); });
-      const rm = dlg.querySelector("[data-retmdp]"); if (rm) rm.onclick = () => { if (!W.confirm("Retirer le mot de passe du compte « " + compte + " » ?\n\nAperçu : la clé du groupe protégée par ce mot de passe sera retirée de la liste des comptes à la publication. Les cartes actives continuent de fonctionner; les livres ne changent pas. Tu pourras remettre un nouveau mot de passe.\n\nConfirmer, puis toucher « Publier »."))
-        return; occupe(rm, async () => { ACCES._cx.retirerMdp(compte); await noter("mdp_groupe_retire", compte); await dessin("Mot de passe retiré du brouillon. Touche « Publier » pour l'appliquer."); }); };
-      const rp = dlg.querySelector("[data-remdp]"); if (rp) rp.onclick = () => { const m = W.prompt("Nouveau mot de passe du compte « " + compte + " » (au moins 10 caractères) :"); if (!m) return; if (m.length < 10) return dessin("", "Au moins 10 caractères.");
-        occupe(rp, async () => { const g = deCompte(compte), kg = await kgDe(g); if (!kg || !g.g) throw new Error("Clé du groupe introuvable.");
-          await ACCES._cx.remettreMdp(compte, JSON.parse(dec.decode(await deaes(await kgCle(kg), g.g))), m); await noter("mdp_groupe_remis", compte); await dessin("Nouveau mot de passe dans le brouillon. Touche « Publier »."); }); };
-      const be = dlg.querySelector("[data-essai]"); if (be) be.onclick = () => { const ca = lire($("#cxX").value); if (!ca) return dessin("", "Carte d'essai : ça ressemble à MP-12345-ABC123.");
-        admin(dlg, { g:"ESSAI", eleves:[{ c:ca.c, k:ca.k, p:"Essai" }] }); };
-      dlg.querySelector("[data-purge]").onclick = ev => occupe(ev.target, async () => { const n = await rpc("carte_acces_purger", Object.assign(jeton(), { p_jours:30 })); await relire(n + " carte(s) effacée(s) pour de bon."); });
+        await relire("Code d'activation de " + ((e.p || "").split(/\s+/)[0] || e.c) + " : " + a.slice(0, 4) + " " + a.slice(4) + " (15 minutes, une seule fois)."); }));
+      dlg.querySelectorAll("[data-deb]").forEach(b => b.onclick = () => occupe(b, async () => { if (await rpc("carte_acces_debloquer", Object.assign(jeton(), { p_id:b.dataset.deb })) !== true) throw new Error("Le serveur a refusé."); await relire("Carte débloquée."); }));
+      dlg.querySelectorAll("[data-zero]").forEach(b => b.onclick = () => occupe(b, async () => { await preparerCartes(compte, await kgG(), [ids[b.dataset.zero]], true); await relire("NIP remis à zéro : l'élève en choisit un nouveau."); }));
+      /* 30 nov. : élève qui quitte le groupe, fin de formation, effacement (Loi 25); administrateur seulement, confirmation au 2e toucher */
+      const confirmer = (b, t, f) => { if (!b.dataset.sur) { b.dataset.sur = "1"; b.classList.add("dang"); b.textContent = t; return; } occupe(b, f); };
+      dlg.querySelectorAll("[data-des]").forEach(b => b.onclick = () => { const e = ids[b.dataset.des], p = (e.p || "").split(/\s+/)[0] || e.c;
+        confirmer(b, "Confirmer : " + p + " ne pourra plus entrer", async () => { if (await desactiver([b.dataset.des]) !== 1) throw new Error("Le serveur a refusé."); await noter("carte_desactivee", compte); await relire("Carte de " + p + " désactivée."); }); });
+      { const b = $("[data-destous]"); if (b) b.onclick = () => confirmer(b, "Confirmer : plus aucun élève du groupe ne pourra entrer", async () => {
+        const n = await rpc("carte_acces_desactiver", Object.assign(jeton(), { p_ids:null, p_compte:compte })); if (n < 0) throw new Error("Le serveur a refusé."); await relire(n + " carte" + (n > 1 ? "s" : "") + " désactivée" + (n > 1 ? "s" : "") + "."); }); }
+      { const b = $("[data-purger]"); if (b) b.onclick = () => confirmer(b, "Confirmer : effacer pour de bon", async () => {
+        const n = await rpc("carte_acces_purger", Object.assign(jeton(), { p_jours:30 })); if (n < 0) throw new Error("Le serveur a refusé."); await relire(n ? n + " carte" + (n > 1 ? "s" : "") + " effacée" + (n > 1 ? "s" : "") + " du serveur." : "Aucune carte désactivée depuis plus de 30 jours."); }); }
+      $("[data-essai]").onclick = () => { const ca = lire($("#cxX").value); if (!ca) return dessin("", "Carte d'essai : MP-12345-ABC123 (sous le code-barres).");
+        occupe($("[data-essai]"), async () => { const r = await activerTous([{ g:"ESSAI", eleves:[{ c:ca.c, k:ca.k, p:"Essai" }] }]), h = r.faits[0].hor;
+          await dessin("Carte d'essai prête" + (h ? " · horaire " + h : "") + (r.err ? ". Touche « Publier » dans l'Administration (" + r.err + ")." : r.pub === "publie" ? ". Publié." : ".")); }); };
     };
     await dessin(); if (!dlg.open) dlg.showModal(); return true;
   }
-  return { entrer, admin, lire, hpCle, idGroupe, _t:{ idDe, nipCles } };
+  /* élève retiré du groupe (ou fin de formation) : sa carte n'ouvre plus rien */
+  const desactiver = ids => rpc("carte_acces_desactiver", Object.assign(jeton(), { p_ids:ids, p_compte:null }));
+  /* 30 nov. : carte perdue ou volée (fiche de l'élève, js/eleve-cartes.js) : la nouvelle carte est préparée au serveur pour le groupe de l'ancienne,
+     et l'ancienne est retirée (carte_acces_preparer avec p_forcer efface les autres cartes du même numéro). L'élève choisit un nouveau NIP.
+     Retour : "faite", "deja" (nouvelle déjà prête) ou "aucune" (l'ancienne n'était dans aucun groupe : préparée à la prochaine ouverture de la Gestion de classe). */
+  async function nouvelleCarte(c, k0, k1){
+    const S = await lireGroupes(), a = await idDe({ c, k:String(k0).toUpperCase() }), b = await idDe({ c, k:String(k1).toUpperCase() });
+    const G = (S.groupes || []).find(x => (x.cartes || []).some(y => y.id === a || y.id === b)); if (!G) return "aucune";
+    if ((G.cartes || []).some(y => y.id === b) && !(G.cartes || []).some(y => y.id === a && y.etat !== "desactivee")) return "deja";
+    const kg = await kgDe(G); if (!kg) throw new Error("Cartes pas encore prêtes : rouvre la Gestion de classe.");
+    if (await preparerCartes(G.compte, kg, [{ c, k:String(k1).toUpperCase() }], true) !== 1) throw new Error("Le serveur a refusé la nouvelle carte.");
+    if ((G.cartes || []).some(y => y.id === a && y.etat !== "desactivee")) await desactiver([a]).catch(() => 0);   /* au cas où l'ancienne serait encore là */
+    ETAT = null; await noter("carte_remplacee", G.compte); return "faite"; }
+  return { entrer, admin, activer, activerTous, aActiver, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
 })();

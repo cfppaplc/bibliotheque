@@ -661,14 +661,19 @@
     if (EL && (!H.horaire || !H.horaire[o.groupe] || Object.keys(H.horaire).length !== 1)) return false;
     const G = Object.keys(H.groupes);
     let g = o.groupe && H.groupes[o.groupe] ? o.groupe : null;
+    /* 29 nov. (Gestion de classe) : code du registre (2608PLCA1) → groupe de l'horaire (2608PLC1), même règle que hp_cle */
+    const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
+    if (!g && o.groupe && o.seul) g = G.find(k => hp(k) === hp(o.groupe)) || null;
+    if (!g && o.seul) return false;
     if (!g && !EL) g = H.groupes[lire("hgGroupe")] ? lire("hgGroupe") : G[0];
     if (!g) return false;
     const a = aujourdhui(), we = a.getDay() === 0 || a.getDay() === 6;
     ST = { groupe:g, ens:!EL, el:EL, prof:!EL && H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
     if (EL) ST.groupes = [g];
     else try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
+    if (o.seul) { ST.groupes = [g]; ST.mode = "groupes"; }   /* un seul groupe imposé (Gestion de classe) : préférences de l'appareil inchangées */
     ST.groupe = ST.groupes[0];
-    ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgMode") === "groupes" ? "groupes" : "moi"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
+    ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgMode") === "groupes" ? "groupes" : "moi"; if (o.seul) ST.mode = "groupes"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Horaire de mon groupe" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
     if (o.dans) { OV.classList.add("hg-dans"); o.dans.appendChild(OV); }
@@ -700,7 +705,8 @@
       const gr = t.closest("[data-grp]"); if (gr) { const k = gr.dataset.grp, on = ST.groupes.includes(k);
         if (on && ST.groupes.length === 1) { if (gr.animate) gr.animate([{ transform:"translateX(0)" }, { transform:"translateX(-4px)" }, { transform:"translateX(4px)" }, { transform:"none" }], { duration:240 }); return; }   /* au moins un groupe */
         ST.groupes = on ? ST.groupes.filter(x => x !== k) : Object.keys(H.groupes).filter(x => x === k || ST.groupes.includes(x));
-        ST.groupe = ST.groupes[0]; ecrire("hgGroupe", ST.groupe); ecrire("hgGroupes", JSON.stringify(ST.groupes)); dessiner(); return; }
+        if (o.seul) { ST.groupes = [g]; ST.mode = "groupes"; }   /* un seul groupe imposé (Gestion de classe) : préférences de l'appareil inchangées */
+    ST.groupe = ST.groupes[0]; ecrire("hgGroupe", ST.groupe); ecrire("hgGroupes", JSON.stringify(ST.groupes)); dessiner(); return; }
       const p = t.closest("[data-prof]"); if (p) { ST.prof = p.dataset.prof; ecrire("hgProf", ST.prof); dessiner(); return; }
     });
     OV._k = e => { if (dans() && (!OV.offsetParent || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ""))) return;   /* onglet caché ou saisie en cours */

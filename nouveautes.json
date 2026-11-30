@@ -3,31 +3,29 @@
   "date": "2026-11-29",
   "type": "ajout",
   "titre": "Élèves : connexion avec la carte et un NIP",
-  "texte": "Chaque élève entre avec sa carte étudiante (ou son code d'élève) et un NIP de 4 chiffres qu'il choisit lui-même : fini le mot de passe de groupe partagé. Administration → Comptes → Groupes et élèves → Cartes « Gérer » : Activer les cartes d'un groupe, Donner l'horaire, Débloquer, Code d'activation, Remettre le NIP à zéro. Après 10 erreurs, la carte se bloque. Le serveur ne garde aucun prénom."
+  "texte": "Chaque élève entre en scannant sa carte, puis un NIP de 5 lettres et chiffres (au moins 2 lettres) qu'il choisit lui-même : plus de mot de passe de groupe. Les cartes s'activent seules (groupe créé, élèves ajoutés), avec le programme et l'horaire du groupe. Administration → Comptes → Gestion de classe → Cartes et NIP : Débloquer, Code d'activation, NIP à zéro. Après 10 erreurs, la carte se bloque. Le serveur ne garde aucun prénom."
  },
  {
-  "date": "2026-11-29",
-  "titre": "Gestion d'atelier réorganisée",
-  "texte": "La Gestion d'atelier se lit comme l'Administration : en haut, ton groupe et sa vue d'ensemble (élèves, formations, coffres, À faire), puis quatre sections : Élèves, Formations, Coffres et Groupe. Elle n'est plus dans le menu principal : ouvre-la par Administration → Classe et atelier, ou par le menu de ton compte (chef de groupe, groupe partagé).",
+  "date": "2026-11-30",
+  "titre": "Gestion de classe",
+  "texte": "Une seule place pour gérer tes groupes : Administration → Comptes → Gestion de classe. En haut, le groupe choisi; cinq onglets : Groupe, Dossiers, Formations, Horaire et Coffre. Les cartes des élèves s'activent seules. L'ancienne Gestion d'atelier et l'ancienne page Coffres de l'administration mènent ici.",
   "formation": [
    {
-    "t": "En haut : choisis le groupe. Les tuiles et « À faire » (démonstrations, coffres incomplets, élèves sans équipe) mènent au bon endroit.",
-    "img": "nouveautes/gestion-atelier-sections.jpg"
+    "t": "Groupe : élèves, cartes, enseignants et locaux en tuiles; Cartes et NIP, Ajouter des élèves, Étiquettes et Accès étudiant, Placer les équipes. Effacer le groupe est à part (fin d'année).",
+    "img": "nouveautes/gestion-classe.jpg"
    },
    {
-    "t": "Élèves : touche un élève. Son dossier s'ouvre en tiroir à droite (feuille du bas au cellulaire); la liste reste derrière. Retour ou glisser vers le bas pour fermer."
+    "t": "Dossiers : touche un élève, son dossier s'ouvre en tiroir à droite (feuille du bas au cellulaire)."
    },
    {
-    "t": "Formations : codes QR des outils, signatures et démonstrations. Coffres : l'état de chaque coffre."
+    "t": "Horaire : l'horaire du groupe et s'il est donné aux élèves. Coffre : état, À valider, Attributions (aperçu puis Confirmer), Contenu, Journal."
    },
    {
-    "t": "Groupe (administrateur ou chef de groupe) : placer les équipes, locaux, enseignants, nouveau groupe et, en fin d'année, effacer le groupe. Les coffres s'attribuent dans Administration → Coffres."
-   },
-   {
-    "t": "Au cellulaire, les sections sont dans la barre du bas."
+    "t": "Chef de groupe : la même page, limitée à ses groupes, par le menu de son compte."
    }
   ],
   "versions": [
+   "30 nov. : Gestion de classe (5 onglets), une seule entrée dans l'Administration, cartes activées seules.",
    "29 nov. : vue d'ensemble du groupe, sections, dossier en tiroir; retirée du menu principal.",
    "15 nov. : + Groupe, + Élèves et Codes des élèves directement sur la page Élèves de Gestion d'atelier.",
    "15 nov. : imprimer tout l'historique d'un coffre ou d'un élève.",
@@ -69,7 +67,7 @@
   "date": "2026-11-29",
   "type": "ajout",
   "titre": "Dossier de l'élève en tableau de bord, avec rapport à imprimer",
-  "texte": "Administration → Comptes → Groupes et élèves : touche un élève (ou cherche-le par son prénom). Son dossier montre ses absences, les avis du magasinier, la santé-sécurité, ses commandes et ses formations, avec une frise et le choix de la période (Cette session, 30 jours, Tout). « Imprimer le rapport » prépare une feuille Lettre, imprimée sur ton appareil seulement. Dans la Gestion d'atelier, la fiche montre seulement la partie atelier.",
+  "texte": "Administration → Comptes → Gestion de classe : touche un élève (ou cherche-le par son prénom). Son dossier montre ses absences, les avis du magasinier, la santé-sécurité, ses commandes et ses formations, avec une frise et le choix de la période (Cette session, 30 jours, Tout). « Imprimer le rapport » prépare une feuille Lettre, imprimée sur ton appareil seulement. Dans la Gestion d'atelier, la fiche montre seulement la partie atelier.",
   "formation": [
    {
     "t": "Choisis la période, puis « Imprimer le rapport » : coche les absences, les avis du magasinier et la santé-sécurité.",

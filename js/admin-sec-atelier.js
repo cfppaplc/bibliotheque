@@ -192,9 +192,7 @@ window.SEC_ATELIER = (function(){
     essai:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4.2-5.2M4 18h16"/>',
     conf:'<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>' };
   const OUTILS = [
-    ["Atelier", "outils-atelier.html?gestion=1", "Gestion d'atelier", "Groupes, élèves, équipes, locaux", "atelier"],
     ["Atelier", "passeport.html?formations=1&gestion=1", "Formations du registre", "Outils et machines à signer", "registre"],
-    ["Atelier", "coffres.html?gestion=1&admin=1", "Coffres", "Attributions, inventaires à valider, contenu", "coffre"],
     ["Classe", "accueil.html?menage=1", "Locaux et tâches du ménage", "Accueil de classe", "menage"],
     ["Classe", "horaire.html", "Horaires des groupes", "Planification", "horaire"],
     ["Labo", "labo.html", "Labo interactif", "Simulateurs et Défi+", "labo"],
@@ -226,13 +224,13 @@ window.SEC_ATELIER = (function(){
     z.innerHTML = '<div class="sa-vue sa-classe"><div class="sa-grille"><div class="ad-carte sa-hero ap-c" style="--i:1"><div class="sa-g">'
       + '<div class="ad-surt" id="saCs">Ce mois-ci en classe</div><div class="ad-gros"><b id="saCn">…</b><small id="saCns">ouvertures</small></div>'
       + '<p class="ad-phrase" id="saCph">Lecture des statistiques…</p>'
-      + '<div class="ad-actions"><button type="button" class="ad-prim" data-ouvre="outils-atelier.html?gestion=1" data-t="Gestion d\'atelier">Gestion d\'atelier' + SVG(FLE) + '</button></div></div>'
+      + '<div class="ad-actions"><button type="button" class="ad-prim" data-ouvre="outils-atelier.html?gestion=1" data-t="Gestion de classe">Gestion de classe' + SVG(FLE) + '</button></div></div>'
       + '<div class="sa-d"><div class="ad-gt">Outils de classe <span>ouvertures ce mois-ci, anonymes</span></div><div class="sa-hb" id="saHb"></div></div></div>'
       + '<div class="ad-carte ad-cote ap-c" style="--i:2"><h3>Ménage de la semaine</h3><div class="ad-ss" id="saMs">Rotation des équipes</div>'
       + '<div class="sa-anneau">' + anneau("saMa") + '<div class="val"><b id="saMv">…</b><span id="saMl">semaine</span></div></div>'
       + '<button type="button" class="sa-lien" id="saMr">Voir la rotation' + SVG(FLE) + '</button>'
       + '<div class="ad-trois"><div><b id="saM1">…</b><span>équipes</span></div><div><b id="saM2">…</b><span>tâches</span></div><div title="Outils et machines du registre de formation"><b id="saM3">…</b><span>au registre</span></div></div></div></div>'
-      + (V.n ? '<button type="button" class="ad-carte sa-val ap-c" style="--i:3" data-ouvre="coffres.html?gestion=1&admin=1&ong=valider" data-t="Coffres"><span class="sa-vn">' + V.n + '</span><span class="sa-vt"><b>' + (V.n > 1 ? "Inventaires à valider" : "Inventaire à valider") + '</b><small>'
+      + (V.n ? '<button type="button" class="ad-carte sa-val ap-c" style="--i:3" data-ouvre="outils-atelier.html?gestion=1#coffre=valider" data-t="Gestion de classe"><span class="sa-vn">' + V.n + '</span><span class="sa-vt"><b>' + (V.n > 1 ? "Inventaires à valider" : "Inventaire à valider") + '</b><small>'
         + esc(V.L.slice(0, 3).map(x => x.nom + " : " + x.t).join(" · ")) + (V.n > 3 ? " · …" : "") + '</small></span><span class="sa-ofl">' + SVG(FLE) + '</span></button>' : '')
       + '<div class="sa-outils">' + OUTILS.map((o, i) => '<button type="button" class="ad-carte sa-outil ap-c" style="--i:' + (3 + i) + '" data-ouvre="' + esc(o[1]) + '" data-t="' + esc(o[2]) + '" data-k="' + o[4] + '">'
         + '<span class="sa-oh"><span class="sa-oi">' + SVG(ICO[o[4]], "sa-ois") + '</span><span class="sa-og">' + esc(o[0]) + '</span></span>'
@@ -240,7 +238,6 @@ window.SEC_ATELIER = (function(){
     z.querySelectorAll("[data-ouvre]").forEach(b => b.onclick = () => ouvrir(b.dataset.ouvre, b.dataset.t));
     const pose = (id, t) => { const e = z.querySelector("#" + id); if (e) e.textContent = t; };
     const donnee = (k, t) => { const e = z.querySelector('.sa-outil[data-k="' + k + '"] .sa-od'); if (e) e.textContent = t; };
-    if (V.n) donnee("coffre", V.n + " à valider");
     /* utilisation ce mois-ci : barres horizontales qui s'allongent */
     const stats = () => (A().stats && A().stats()) || (window.COFFRE && COFFRE.statsLire ? COFFRE.statsLire() : Promise.reject(new Error("stats")));
     memo("stats", 600000, stats).then(S => { if (!z.isConnected) return;

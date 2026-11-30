@@ -693,12 +693,42 @@ test("Coffres : attribution manuelle, inventaire à valider, contenu", async b =
   if (process.env.CAPTURES) { await m.screenshot({ path: process.env.CAPTURES + "/cell-fonce.png" }); await m.click('[data-act="chg"]'); await attendre(400); await m.screenshot({ path: process.env.CAPTURES + "/cell-feuille.png" }); }
   vrai(!m.errs.length, m.errs.join(" | ")); await m.context().close(); await p.context().close();
   /* Administration → Classe et atelier : carte « Inventaires à valider » avec compteur, et « À faire » du tableau de bord */
-  const ad = await pageAdmin(b); await ad.evaluate(k => { localStorage.coffresAtelier = k; }, JSON.stringify(K)); await ad.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });
+  const ad = await pageAdmin(b); await ad.evaluate(k => { localStorage.coffresAtelier = k; if (window.COFFRES) COFFRES._.recharger(); }, JSON.stringify(K));   /* 30 nov. : COFFRES est chargé avec l'Administration (section Gestion de classe) */ await ad.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });
   await ad.onglet("classe"); await attendre(400);
   vrai(await ad.evaluate(() => (document.querySelector(".sa-val .sa-vn") || {}).textContent === "2" && SEC_ATELIER.aValider().n === 2), "Administration : compteur « Inventaires à valider » absent");
   await ad.click(".sa-val"); await attendre(600);
-  vrai(await ad.evaluate(() => { const o = document.querySelector(".ap-plein iframe"); return !!o && /coffres\.html\?gestion=1&admin=1/.test(o.src); }), "Administration : la carte n'ouvre pas Coffres dans le panneau");
+  /* 29 nov. (Jeremy : une seule entrée) : la carte mène à Gestion de classe › Coffre (onglet À valider), plus à l'ancienne page Coffres */
+  /* 30 nov. : Gestion de classe = section du panneau (js/admin-sec-classe.js), aucun cadre */
+  await ad.waitForFunction(() => document.querySelector('.cl-cf .cfa-ong [data-ong="valider"].on'), null, { timeout: 15000 }).catch(() => {});
+  vrai(await ad.evaluate(() => !document.querySelector(".ap-plein, .cl iframe") && window.ADMIN_CLASSE && ADMIN_CLASSE.onglet === "coffre" && !!document.querySelector('.cl-cf .cfa-ong [data-ong="valider"].on') && document.querySelector('.ad-onglets [data-ong="groupes"].on, [data-ong="groupes"].on')), "Administration : la carte n'ouvre pas Gestion de classe › Coffre › À valider");
+  vrai(await ad.evaluate(() => !document.querySelector('[data-ouvre^="coffres.html?gestion=1&admin=1"], [data-ouvre="outils-atelier.html?gestion=1"][data-k]')), "Administration : ancienne entrée Coffres / Gestion d'atelier encore dans Classe et atelier");
   vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
+});
+
+/* 30 nov. : données des coffres extraites dans js/coffres-donnees.js (window.COFFRES), pour la section Gestion de classe du panneau.
+   API asynchrone utilisable hors de coffres.html : attribution avec aperçu, validation, changement d'équipe, journal et annulation. Prénoms fictifs. */
+test("Coffres : module de données COFFRES (hors de coffres.html) : aperçu, confirmer, valider, journal, annuler", async b => {
+  const S = {}, R = { el: { a: { p: "Alex", c: "41000", g: "G1", eq: 1 }, z: { p: "Zoé", c: "41111", g: "G1", eq: 4 } }, grp: { G1: { t: 1 } } }, L = [{ q: 1, n: "Coupe-tube" }];
+  const K = { at: { at1: { nom: "Atelier", t: 1 } }, cf: { c1: { nom: "Coffre 1", at: "at1", liste: L, t: 1 }, c4: { nom: "Coffre 4", at: "at1", liste: L, af: { t: 1 }, t: 1 } }, part: {}, vus: {}, reg: {}, ev: { s1: { cf: "c1", k: "ok", d: 5, t: 5, va: 1, c: "41000" } } };
+  const p = await page(b, { serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().route(/supabase\.co\/rest\/v1\/rpc\/(coffre_lire|coffre_ecrire)/, r => { const a = JSON.parse(r.request().postData() || "{}"), f = /coffre_ecrire/.test(r.request().url()); let o = [];
+    if (f) { S[a.p_id] = a.p_data; o = true; } else o = S[a.p_id] ? [{ data: S[a.p_id] }] : [];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+  await p.context().addInitScript(([r, k]) => { localStorage.etaitConnecte = "1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = r; if (!localStorage.coffresAtelier) localStorage.coffresAtelier = k; }, [JSON.stringify(R), JSON.stringify(K)]);
+  await p.goto(BASE + "confidentialite.html"); await attendre(200);
+  await p.evaluate(async () => { const k = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])).privateKey;
+    await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: k }, "session"); t.oncomplete = ok; }; }); });
+  await p.addScriptTag({ url: BASE + "js/coffres-donnees.js?v=1" });
+  const o = await p.evaluate(async () => { const o = {}; o.pret = await COFFRES.pret(); let C = await COFFRES.coffres("at1");
+    o.att = C[0].attente.length; o.v = (await COFFRES.aValider()).map(x => x.id).join(); await COFFRES.approuver("s1"); o.resp = ((await COFFRES.coffres("at1"))[0].etat.responsable || {}).c;
+    const b1 = COFFRES.attribuer("c4", { equipe: 4 }); o.ap = b1.apercu.map(x => x.texte).join(); o.avant = (await COFFRES.coffres("at1"))[1].attribution.codes.join(); await b1.confirmer(); o.apres = (await COFFRES.coffres("at1"))[1].attribution.codes.join();
+    await COFFRES.changementEquipe(["c1"], "rem").confirmer(); o.chg = (await COFFRES.coffres("at1"))[0].etat.changement;
+    const J = await COFFRES.journal(); await COFFRES.annuler(J[0].id).confirmer(); o.chg2 = (await COFFRES.coffres("at1"))[0].etat.changement;
+    o.stocke = JSON.parse(localStorage.coffresAtelier).cf.c4.af.eq.join(); return o; });
+  vrai(o.pret.admin && o.att === 1 && o.v === "s1" && o.resp === "41000", "COFFRES : validation " + JSON.stringify(o));
+  vrai(o.ap === "Personne → Équipe 4" && o.avant === "" && o.apres === "41111" && o.stocke === "4", "COFFRES : attribution (aperçu puis confirmer) " + JSON.stringify(o));
+  vrai(o.chg === "chg" && o.chg2 === "", "COFFRES : changement d'équipe ou annulation " + JSON.stringify(o));
+  vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
 });
 
 /* 28 nov. (nouveau panneau) : vues d'ensemble Classe et atelier, Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous */
@@ -900,7 +930,7 @@ test("Élève : écrire sur une ligne, dans une case de tableau, dans une zone d
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
-test("Élève : entrer avec sa carte (sans mot de passe) une fois les cartes du groupe activées par l'administrateur", async b => {
+test("Ancien système des élèves retiré (29 nov.) : mot de passe de groupe refusé, carte seule (sans NIP) refusée, plus d'activation par mot de passe", async b => {
   const sub = crypto.subtle, enc = new TextEncoder();
   const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey);
   const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -916,17 +946,16 @@ test("Élève : entrer avec sa carte (sans mot de passe) une fois les cartes du 
   await p.goto(BASE + "index.html"); await attendre(400);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
   await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session, null, { timeout: 15000 }); await attendre(800);
-  let n = await p.evaluate(async () => { try { return await ACCES.activerCartes("essai.groupe", "mauvais", [{ c: "12345", k: "K7Q9X2" }]); } catch(e){ return e.message; } });
-  vrai(/incorrect/.test(n), "Mauvais mot de passe accepté : " + n);
-  n = await p.evaluate(() => ACCES.activerCartes("essai.groupe", "motdepasse1", [{ c: "12345", k: "K7Q9X2" }]));
-  vrai(n === 1 && Object.keys(SAV).length === 1 && !/essai\.groupe/.test(Object.values(SAV)[0]), "Activation : " + n + " " + JSON.stringify(SAV).slice(0, 100));
+  vrai(await p.evaluate(() => typeof ACCES.activerCartes === "undefined" && !ACCES._cx.ancienne && !ACCES._cx.mdpPermis), "L'ancienne activation (mot de passe du groupe) existe encore");
   const q = await page(b, { serviceWorkers: "block" }); await prep(q);
+  /* ancienne copie « carte seule » encore au coffre : elle ne doit plus ouvrir de session */
+  SAV.x = "y"; const LUS = []; await q.route(/supabase\.co\/rest\/v1\/rpc\/coffre_lire/, r => { LUS.push(1); r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await q.goto(BASE + "index.html"); await q.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 }); await attendre(600);
+  const m = await q.evaluate(async () => { try { await ACCES.connexion("essai.groupe", "motdepasse1"); return "ok"; } catch(e){ return e.message; } });
+  vrai(m !== "ok" && /carte/.test(m) && !(await q.evaluate(() => ACCES.session)), "Le mot de passe du groupe ouvre encore une session : " + m);
   await q.evaluate(() => ACCES.dlgConnexion()); await attendre(400);
-  await q.evaluate(() => { ACCES.connexionCarte("MP-12345-K7Q9X2").catch(() => {}); }); await q.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.id === "essai.groupe", null, { timeout: 15000 });
-  vrai(await q.evaluate(() => ACCES.eleve && ELEVE_REP.moi && ELEVE_REP.moi.c === "12345"), "Carte : session ou identité de l'élève manquante");
-  await q.evaluate(() => { ACCES.connexionCarte("MP-12345-ZZZZZZ").catch(() => {}); }); await q.waitForSelector("#cxOv .cx-err:not([hidden])", { timeout: 15000 });
-  vrai(/non reconnue|n'ouvre pas/.test(await q.textContent("#cxOv .cx-err")), "Une mauvaise carte : pas de refus");
+  await q.evaluate(() => { ACCES.connexionCarte("MP-12345-K7Q9X2").catch(() => {}); }); await q.waitForSelector("#cxOv .cx-err:not([hidden])", { timeout: 15000 });
+  vrai(!(await q.evaluate(() => ACCES.session)) && !LUS.length, "La carte seule (sans NIP) ouvre encore une session ou lit l'ancienne copie");
   vrai(!p.errs.length && !q.errs.length, p.errs.concat(q.errs).join(" | ")); await p.context().close(); await q.context().close();
 });
 
@@ -1110,20 +1139,64 @@ test("Magasin : page Codes des élèves (raccourci Commandes, cellulaire) : pré
     if (f === "coffre_lire") o = [{ data: JSON.stringify({ grp: ["2608 EGI"], codes: { "2608 EGI": ["12345", "45678"] } }) }];
     else if (f === "panier_prof_lire") o = [{ code: "45678", prenom: "Zoé", etat: "remis", t: new Date().toISOString() }];
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { a: { p: "Alex", c: "12345", g: "2608 EGI", k: "K7Q9X2" } } })); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { a: { p: "Alex", c: "12345", g: "2608 EGI", k: "K7Q9X2" }, z: { p: "Zoé", c: "45678", g: "2608 EGI", k: "B2C3D4" } } })); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
   await p.goto(BASE + "magasin.html?mode=prof"); await attendre(1500);
-  vrai(/Codes des élèves/.test(await p.textContent("#app")), "Page Commandes : bouton « Codes des élèves » absent");
-  await p.click("text=Codes des élèves"); await attendre(1800);
+  vrai(/Numéros des élèves/.test(await p.textContent("#app")), "Page Commandes : bouton « Numéros des élèves » absent");
+  await p.click("text=Numéros des élèves"); await attendre(1800);
   const t = await p.textContent("#cdL");
   vrai(/Alex/.test(t) && /12345/.test(t) && /Zoé/.test(t) && /45678/.test(t), "Codes des élèves : prénoms ou codes manquants (" + t + ")");
   await p.fill("#cdQ", "zoe"); await attendre(300); const t2 = await p.textContent("#cdL");
   vrai(/45678/.test(t2) && !/12345/.test(t2), "Codes des élèves : la recherche ne filtre pas (" + t2 + ")");
   /* 28 nov. : toucher un élève montre le code QR de sa fiche */
-  await p.fill("#cdQ", ""); await attendre(300); await p.click("[data-qr='12345']"); await attendre(300);
-  vrai(await p.evaluate(() => !!document.querySelector("body > div svg rect[width='1']") && /Alex/.test(document.body.lastElementChild.innerText)), "Codes des élèves : le code QR ne s'affiche pas");
+  await p.fill("#cdQ", ""); await attendre(300); await p.click("[data-qr='12345']"); await attendre(500);
+  vrai(await p.evaluate(() => !!document.querySelector("#cdQr svg path") && /Alex/.test(document.querySelector("#cdQr h2").textContent) && /12345/.test(document.querySelector("#cdQr .cqC").textContent)), "Codes des élèves : le code QR ne s'affiche pas");
+  vrai(await p.evaluate(() => !!document.querySelector("#cdQr svg image") && document.querySelector("#cdQr .cqN").textContent === "1 / 2"), "Codes des élèves : logo au centre ou « 1 / 2 » absent");
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/codes-eleves.png" });
+  /* 30 nov. : glisser vers la gauche = élève suivant du même groupe; flèches du clavier; Échap ferme */
+  const bx = await (await p.$("#cdQr .cqQ")).boundingBox(), cy = bx.y + bx.height / 2;
+  await p.mouse.move(bx.x + bx.width * .8, cy); await p.mouse.down(); await p.mouse.move(bx.x + bx.width * .5, cy, { steps: 5 }); await p.mouse.move(bx.x + bx.width * .15, cy, { steps: 5 }); await p.mouse.up(); await attendre(400);
+  vrai(await p.evaluate(() => /Zoé/.test(document.querySelector("#cdQr h2").textContent) && document.querySelector("#cdQr .cqN").textContent === "2 / 2"), "Codes des élèves : glisser ne passe pas à l'élève suivant");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/codes-eleves-glisser.png" });
+  await p.keyboard.press("ArrowRight"); await attendre(300);
+  vrai(await p.evaluate(() => /Alex/.test(document.querySelector("#cdQr h2").textContent)), "Codes des élèves : la flèche droite ne passe pas à l'élève suivant");
+  await p.click("#cdQr .cqP"); await attendre(300);
+  vrai(await p.evaluate(() => /Zoé/.test(document.querySelector("#cdQr h2").textContent)), "Codes des élèves : le bouton ‹ ne revient pas à l'élève précédent");
+  await p.keyboard.press("Escape"); await attendre(200); vrai(!(await p.$("#cdQr")), "Codes des élèves : Échap ne ferme pas");
   vrai(!errs.length, "Codes des élèves : erreurs " + errs.join(" | ")); await ctx.close();
+});
+/* 30 nov. : étiquettes Avery 5160 et « Accès étudiant » : code QR de la carte (logo au centre) lu dans le PDF téléchargé (300 ppp, OpenCV si présent) */
+test("Étiquettes : code QR avec logo lisible (Avery 5160 et Accès étudiant, PDF)", async b => {
+  const fs = require("fs"), cp = require("child_process"), os = require("os"), T = fs.mkdtempSync(os.tmpdir() + "/etq-");
+  const ctx = await b.newContext({ serviceWorkers: "block", acceptDownloads: true }), errs = [];
+  await ctx.route(/supabase\.co/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
+  await p.goto(BASE + "passeport.html"); await attendre(1200);
+  const attendu = BASE + "carte.html#c=MP-41000-K7Q9X2&g=2608%20EGI&p=Alexandrine";
+  let cv = true; try { cp.execFileSync("python3", ["-I", "-c", "import cv2"], { stdio: "pipe" }); cp.execFileSync("pdftoppm", ["-v"], { stdio: "pipe" }); } catch (e) { cv = false; }
+  for (const [fmt, n, w, h] of [["5160", 3, 2.625, 1], ["carte", 2, 3.25, 2]]) {
+    await p.evaluate(f => { D.el = { a: { p: "Alexandrine Tremblay-Gagnon", c: "41000", k: "K7Q9X2", g: "2608 EGI" }, b: { p: "Zoé", c: "41001", k: "B2C3D4", g: "2608 EGI" }, c: { p: "Sam", c: "41002", g: "2608 EGI" } }; GRP = "2608 EGI"; localStorage.setItem("passEtqFormat", f); dlgCodes(); }, fmt);
+    await attendre(300); if (fmt === "carte") vrai(await p.evaluate(() => document.querySelector("#bx [name=fmt]").value === "carte"), "Accès étudiant : pas le premier format");
+    await p.evaluate(f => { document.querySelector(`#bx [name=fmt][value="${f}"]`).checked = true; }, fmt);   /* garde enseignant par-dessus : clic par script */
+    const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 20000 }), p.evaluate(() => document.querySelector("#aOk").click())]);
+    const pdf = T + "/" + fmt + ".pdf"; await dl.saveAs(pdf);
+    /* dimensions : rien ne dépasse l'étiquette (texte, logo, code QR) */
+    await p.emulateMedia({ media: "print" }); const deb = await p.evaluate(() => [...document.querySelectorAll("#qrs .ce2, #qrs .ce4")].map(c => { const r = c.getBoundingClientRect(); return { w: r.width / 96, h: r.height / 96, hors: [...c.querySelectorAll("img:not(.tc), b, small, span, i")].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.right > r.right + .5 || q.bottom > r.bottom + .5 || q.left < r.left - .5); }).map(x => x.className || x.tagName).concat((() => { const q = c.querySelector("img.q"), Q = q && q.getBoundingClientRect(), out = [], w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT), rg = document.createRange(); let n;   /* le PDF dessine chaque mot, même caché par « … » */
+      while ((n = w.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(n.nodeValue))) { rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const b = rg.getBoundingClientRect(); if (!b.width) continue;
+        if (b.right > r.right + .5 || b.bottom > r.bottom + .5 || (Q && b.right > Q.left && b.left < Q.right && b.bottom > Q.top && b.top < Q.bottom)) out.push(m[0]); } } return out; })()) }; })); await p.emulateMedia({ media: "screen" });
+    vrai(deb.length === 3 && deb.every(d => Math.abs(d.w - w) < .01 && Math.abs(d.h - h) < .01), fmt + " : dimensions inexactes " + JSON.stringify(deb));
+    vrai(deb.every(d => !d.hors.length), fmt + " : déborde de l'étiquette " + JSON.stringify(deb));
+    vrai(await p.evaluate(() => document.querySelectorAll("#qrs img.q").length === 2), fmt + " : il faut un code QR par élève qui a une carte (2)");
+    if (!cv) { console.log("     (" + fmt + " : lecture du code QR non vérifiée : python3 + cv2 ou pdftoppm absent)"); continue; }
+    cp.execFileSync("pdftoppm", ["-r", "300", "-png", "-f", "1", "-l", "1", pdf, T + "/" + fmt]);
+    const png = fs.readdirSync(T).filter(f => f.startsWith(fmt + "-") && f.endsWith(".png")).map(f => T + "/" + f)[0];
+    if (process.env.CAPTURES) fs.copyFileSync(png, process.env.CAPTURES + "/etiquettes-" + fmt + ".png");
+    const lu = cp.execFileSync("python3", ["-I", "-c", "import cv2,sys,json\nim=cv2.imread(sys.argv[1])\nL=set()\nfor D in [cv2.QRCodeDetector()]+([cv2.QRCodeDetectorAruco()] if hasattr(cv2,'QRCodeDetectorAruco') else []):\n  ok,t,_,_=D.detectAndDecodeMulti(im)\n  L|=set(x for x in (t if ok else []) if x)\nprint(json.dumps(sorted(L)))", png]).toString().trim();
+    const L = JSON.parse(lu);
+    vrai(L.includes(attendu) && L.some(x => /MP-41001-B2C3D4/.test(x)), fmt + " : code QR illisible ou mauvais contenu (" + lu + ")");
+  }
+  vrai(!errs.length, "Étiquettes : erreurs " + errs.join(" | ")); await ctx.close();
 });
 test("Registre : les codes des élèves ne sont publiés qu'après la synchronisation du coffre, jamais vides, avec les prénoms chiffrés", async b => {   /* 27 nov. : « Code inconnu » au magasin */
   const ctx = await b.newContext({ serviceWorkers: "block" }), W = [];
@@ -1592,13 +1665,13 @@ test("Carte : s'ouvre seulement par le code QR de la fiche ou le code complet; l
 test("Mon accès : le code QR mène aux livres (index.html#livres=…), l'iPad qui le scanne tente l'entrée et efface le #", async b => {   /* 28 nov. */
   const ctx = await b.newContext(), L = []; await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; });
   await ctx.route(/rpc\/coffre_lire/, r => { L.push(r.request().postData()); r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-  /* 29 nov. : l'entrée passe d'abord par la carte + NIP (carte_acces_debut); sans outils/carte-connexion.sql (404) → ancienne entrée par coffre_lire */
+  /* 29 nov. : l'entrée passe par la carte + NIP (carte_acces_debut); plus d'ancienne entrée par coffre_lire (carte seule retirée) */
   const D = []; await ctx.route(/rpc\/carte_/, r => { D.push(r.request().url().match(/rpc\/(\w+)/)[1]); r.fulfill({ status: 404, body: "{}", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   const p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.goto(BASE + "index.html#livres=MP-12345-K7Q9X2");
   await p.waitForSelector("#cxOv .cx-err:not([hidden])", { timeout: 15000 }).catch(() => {});
   const msg = await p.evaluate(() => (document.querySelector("#cxOv .cx-err:not([hidden])") || {}).textContent || "");
-  vrai(D[0] === "carte_acces_debut" && L.length === 1 && !/#/.test(p.url()) && /n'ouvre pas encore/.test(msg), "Le lien du code QR ne tente pas l'entrée (" + D.join(",") + " / " + L.length + ", " + p.url() + ", « " + msg + " »)");
+  vrai(D[0] === "carte_acces_debut" && L.length === 0 && !/#/.test(p.url()) && /n'ouvre pas/.test(msg), "Le lien du code QR ne tente pas l'entrée (ou lit l'ancienne copie « carte seule ») (" + D.join(",") + " / " + L.length + ", " + p.url() + ", « " + msg + " »)");
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 test("metierplus.app/acces : ouvre Mon accès; sur iPhone, le guide « écran d'accueil » s'affiche et l'adresse garde la carte pour l'icône", async b => {   /* 28 nov. */
@@ -1810,33 +1883,21 @@ test("Sécurité (28 nov.) : avis seulement par mp_avis (secret partagé), la fo
 });
 
 /* 28 nov. (refonte, étape 4b) : Gestion d'atelier, Registre et Coffres sous la coquille (js/atelier-mc.js, css/atelier-mc.css) */
-test("Coquille (étape 4b) : Gestion d'atelier, Registre et Coffres refaits; élève, ancienne présentation et Administration inchangés", async b => {
+test("Coquille (étape 4b) : Registre et Coffres refaits; élève, ancienne présentation et Administration inchangés", async b => {
   const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLCA1", eq: 1 }, b: { p: "Léa", c: "41037", g: "2608PLCA1", eq: 2 }, z: { p: "Zoé", c: "41074", g: "2606PLC1" }, x: { p: "", g: "2606PLC1", x: 1 } },
     val: { "a|meuleuse": { d: 5, s: "x", m: 6, t: 5 } }, grp: { "2608PLCA1": { t: 1 }, "2606PLC1": { t: 1 } } };
   const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
   await p.context().addInitScript(d => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLCA1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
   await p.goto(BASE + "index.html"); await attendre(300);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
-  await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => document.querySelectorAll(".am-chif").length >= 2 && document.querySelectorAll(".am-seg button").length === 2, null, { timeout: 15000 });
-  const g = await p.evaluate(() => ({ mc: document.documentElement.classList.contains("mc"), el: document.querySelectorAll(".am-chif b")[1].textContent, ong: ["el", "fo", "co"].filter(t => document.querySelector(`.ga-ong>button[data-t="${t}"]`)).length,   /* 29 nov. : + section Groupe (atelier-sections.js) */ sp: !!document.querySelector(".ga-ong>.am-sp"),
-    fonctions: ["#peG", "#peReg", "#mPl", "#peLoc", "#peShare", "#mEff", "#peQ", "#gaCodes", "#fiche", "#gaAide", "#fFo", "#fCo"].filter(s => !document.querySelector(s)), noms: document.querySelector(".am-chifs").textContent }));
-  vrai(g.mc && g.el === "3" && g.ong === 3 && g.sp, "Gestion d'atelier : en-tête, chiffres ou onglets absents " + JSON.stringify(g));
-  vrai(!g.fonctions.length, "Gestion d'atelier : fonctions disparues " + g.fonctions.join(", "));
-  vrai(!/Alex|Léa|Zoé/.test(g.noms), "Loi 25 : un prénom dans les chiffres de l'en-tête");
-  await p.click('.am-seg button[data-g="2606PLC1"]'); await attendre(500);
-  vrai(await p.evaluate(() => document.getElementById("peG").value === "2606PLC1" && localStorage.passeportGroupe === "2606PLC1" && document.querySelector('.am-seg button.on').dataset.g === "2606PLC1"), "Le sélecteur de groupes ne change pas le groupe");
-  await p.waitForFunction(() => { const f = document.getElementById("fFo").contentDocument; return f && f.documentElement.classList.contains("mcc"); }, null, { timeout: 10000 });
-  await p.click(".mc-av"); await attendre(300); await p.click('#accesMenu [data-m="theme"]'); await p.keyboard.press("Escape"); await attendre(300);   /* 29 nov. : thème dans le menu */
-  vrai(await p.evaluate(() => document.getElementById("fFo").contentDocument.documentElement.classList.contains("clair") === document.documentElement.classList.contains("clair")), "Onglet Formations : le thème ne suit pas la page");
+  /* 29 nov. : la Gestion d'atelier seule de l'administrateur est retirée (redirigée vers Gestion de classe) : partie du test retirée avec elle */
   for (const u of ["passeport.html", "coffres.html"]) { await p.goto(BASE + u); await p.waitForFunction(() => document.querySelectorAll(".hero .am-ico, .hero .am-chif").length >= 3, null, { timeout: 15000 }).catch(() => {});
     vrai(await p.evaluate(() => document.querySelectorAll(".hero .am-ico").length === 1 && document.querySelectorAll(".hero .am-chif").length === 3), u + " : en-tête de la coquille absent"); }
   /* élève (QR d'un outil ou d'un coffre) et ancienne présentation : rien ne change */
   for (const u of ["passeport.html?o=meuleuse", "coffres.html?c=c1"]) { await p.goto(BASE + u); await attendre(1500);
     vrai(await p.evaluate(() => !document.documentElement.classList.contains("mc") && !document.querySelector(".am-chifs,.am-ico") && !document.body.classList.contains("am-page")), u + " : la version élève a changé"); }
-  await p.evaluate(() => { localStorage.mpCoquille = "0"; }); await p.goto(BASE + "outils-atelier.html"); await attendre(2500);
-  vrai(await p.evaluate(() => !document.querySelector(".am-chifs,.am-seg,.am-sp") && getComputedStyle(document.getElementById("peG")).display !== "none"), "mpCoquille = 0 : l'ancienne Gestion d'atelier a changé");
   await p.evaluate(() => { localStorage.removeItem("mpCoquille"); });
-  /* Administration → Groupes et élèves (cadre ?gestion=1) : pas de coquille dans le cadre */
+  /* Administration → Gestion de classe (cadre ?gestion=1) : pas de coquille dans le cadre */
   await p.goto(BASE + "confidentialite.html?gestion=1"); await attendre(300);
   await p.evaluate(() => { const f = document.createElement("iframe"); f.id = "essai"; f.src = "outils-atelier.html"; f.style.cssText = "width:1100px;height:600px"; document.body.append(f); }); await attendre(3500);
   vrai(await p.evaluate(() => { const d = document.getElementById("essai").contentDocument; return !!d.getElementById("peG") && !d.documentElement.classList.contains("mc") && !d.querySelector(".am-chifs,.am-seg"); }), "Administration : la Gestion d'atelier du cadre a changé");
@@ -2550,7 +2611,13 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   const biblio = async (w, h, qui, regl) => {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); await servir(p, regl);
     await p.goto(BASE + "index.html?jour=2026-11-30&heure=09:15"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
-    if (qui) { await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), qui); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, qui, { timeout: 15000 }); }
+    /* 30 nov. : un compte de groupe n'entre plus par mot de passe (carte + NIP) : sa session est posée dans IndexedDB, comme après le NIP */
+    if (qui && C.comptes[qui].eleve) { await p.evaluate(async ([id, jwk]) => { const priv = await crypto.subtle.importKey("jwk", Object.assign({}, jwk, { ext: false }), { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+        await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id, priv }, "session"); t.oncomplete = ok; }; }); },
+        [qui, { kty: "EC", crv: "P-256", x: C.comptes[qui].pub.x, y: C.comptes[qui].pub.y, d: qui === "2608plca1" ? G1.d : G3.d }]);
+      await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 }); }
+    else if (qui) await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), qui);
+    if (qui) await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, qui, { timeout: 15000 });
     await attendre(1200); return p; };
   const menuA = async p => { await p.click("#compteBtn"); await attendre(350); return p.evaluate(() => [...document.querySelectorAll("#accesMenu [data-a]")].map(x => x.dataset.a)); };
   /* bibliothèque, compte du groupe DEP 1 : cellulaire, iPad, ordinateur */
@@ -2575,14 +2642,19 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
     await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(400);
     vrai(!(await p.evaluate(() => document.getElementById("hgOv").classList.contains("hg-el"))) && await p.locator("#hgOv .hg-flt [data-prof]").count() > 1, "Enseignant : vue enseignant changée"); await p.context().close(); }
   { const p = await biblio(1280, 800, ""); vrai(!(await p.locator('[data-a="horaireEl"],[data-a="horaire"],#hgOv').count()), "Visiteur : horaire offert"); await p.context().close(); }
-  /* Mon accès (carte.html) : la carte du groupe 2608PLCA1 ouvre la clé de son compte de groupe (coffre) puis son horaire */
-  const carte = { c: "MP-48213-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 }, kc = await sub.importKey("raw", await sub.digest("SHA-256", enc.encode("metier+|carte-livres-cle|48213|K7Q9X2")), "AES-GCM", false, ["encrypt"]);
-  const ivc = nc.randomBytes(12), row = JSON.stringify({ v: 1, d: B(Buffer.concat([ivc, new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: ivc }, kc, enc.encode(JSON.stringify({ id: "2608plca1", d: G1.d }))))])) });
-  const acces = async (w, h, K, regl) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); const errs = [];
+  /* Mon accès (carte.html) : 30 nov. : l'horaire s'ouvre avec la session du compte de groupe obtenue par carte + NIP (IndexedDB « acces », comme la bibliothèque);
+     l'ancienne copie « carte seule » du coffre n'est plus lue */
+  const carte = { c: "MP-48213-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 }, COFFRE_LU = [];
+  const acces = async (w, h, K, regl, sansSession) => { const c = await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); const errs = [];
     await c.addInitScript(k => { localStorage.bienvenueVu = "1"; if (k) localStorage.mpCarte = JSON.stringify(k); }, K);
-    await c.route(/rpc\/coffre_lire/, r => r.fulfill({ body: JSON.stringify([{ data: row }]), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+    await c.route(/rpc\/coffre_lire/, r => { COFFRE_LU.push(1); r.fulfill({ body: "[]", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    await c.route(/rpc\/carte_acces_debut/, r => r.fulfill({ body: JSON.stringify({ r: "nip", sel: "AAAAAAAAAAAAAAAAAAAAAA==", compte: "2608plca1" }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
     const p = await c.newPage(); p.errs = errs; p.on("pageerror", e => errs.push(e.message)); p.on("dialog", d => { errs.push("alerte : " + d.message()); d.dismiss(); }); await servir(p, regl);
-    await p.goto(BASE + "carte.html?jour=2026-11-30&heure=09:15"); await attendre(1500); return p; };
+    await p.goto(BASE + "carte.html?jour=2026-11-30&heure=09:15");
+    if (!sansSession) await p.evaluate(async ([jwk]) => { const priv = await crypto.subtle.importKey("jwk", Object.assign({}, jwk, { ext: false }), { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]);
+      await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "2608plca1", priv }, "session"); t.oncomplete = ok; }; }); },
+      [{ kty: "EC", crv: "P-256", x: G1.c.pub.x, y: G1.c.pub.y, d: G1.d }]);
+    await attendre(1500); return p; };
   for (const [w, h, nom] of [[390, 844, "cellulaire-390"], [820, 1180, "ipad-820"], [1280, 800, "ordinateur-1280"]]) {
     const p = await acces(w, h, carte); vrai(await p.locator("#bHor").isVisible(), nom + " : « Horaire de mon groupe » absent de Mon accès");
     if (w === 390) await p.screenshot({ path: CAP + "/acces-" + nom + "-menu.png", fullPage: true });
@@ -2594,6 +2666,10 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   { const p = await acces(390, 844, carte, { horaireEleves: false }); vrai(!(await p.locator("#bHor").isVisible()), "Mon accès : entrée offerte malgré le réglage désactivé"); await p.context().close(); }
   { const p = await acces(390, 844, Object.assign({}, carte, { g: "2608EGI1" })); vrai(!(await p.locator("#bHor").isVisible()), "Mon accès : entrée offerte à un groupe sans horaire"); await p.context().close(); }
   { const p = await acces(390, 844, null); vrai(!(await p.locator("#bHor").isVisible()) && !(await p.locator("#hgOv").count()), "Mon accès sans carte : horaire offert"); await p.context().close(); }
+  /* pas connecté sur cet appareil : la ligne mène à la connexion (carte de Mon accès → « Ton NIP »), pas à l'ancienne copie du coffre */
+  { const p = await acces(390, 844, carte, null, true); await p.click("#bHor"); await p.waitForFunction(() => /Ton NIP/.test(document.querySelector("#cxOv h2")?.textContent || ""), null, { timeout: 15000 });
+    vrai(!(await p.locator("#hgOv").count()) && !p.errs.length, "Mon accès sans session : " + p.errs.join(" | ")); await p.context().close(); }
+  vrai(!COFFRE_LU.length, "Mon accès lit encore l'ancienne copie « carte seule » du coffre");
   /* Administration → Site : interrupteur (activé par défaut) */
   const ad = await pageAdmin(b); await ad.onglet("site"); await attendre(1200);
   vrai(await ad.locator('#asHor [data-hel="1"].prim').count() === 1, "Administration : interrupteur élèves pas activé par défaut");
@@ -2726,11 +2802,10 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
       r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: JSON.stringify(f === "absence_prof_eleve" ? ABS : f === "panier_eleve" ? CMD : f === "sst_dossier" ? SS : AVIS) }); });
     await p.goto(BASE + "index.html"); await attendre(300);
     await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
-    /* 29 nov. (Jeremy : « les dossiers d'élèves ne doivent pas être dans Gestion d'atelier ») : le dossier s'ouvre dans Administration → Comptes → Groupes et élèves (?gestion=1) */
-    await p.goto(BASE + "outils-atelier.html?gestion=1"); await p.waitForFunction(() => window.DOSSIER_EL && document.querySelector('[data-el="a"]'), null, { timeout: 15000 });
-    await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS; }, null, { timeout: 15000 }); await attendre(1500);   /* chef de groupe ou Administration : accès de l'élève et Modifier */
-    await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; document.querySelector('[data-el="a"]').click(); });
-    await p.waitForFunction(() => document.querySelector("#fiche.de[open] .de-frise li:not(.de-vide)"), null, { timeout: 10000 }); await attendre(1200);
+    /* 30 nov. : le dossier s'ouvre dans Administration → Comptes → Gestion de classe › Dossiers (section du panneau, js/admin-sec-classe.js), dans un tiroir;
+       index.html#dossier=<id> (« Dossier complet ») y mène directement */
+    await p.goto(BASE + "index.html?d=1#dossier=a");
+    await p.waitForFunction(() => document.querySelector(".ad-tiroir.cl-tir.on .cl-dlg.de .de-frise li:not(.de-vide)"), null, { timeout: 20000 }); await attendre(1200);
     const chif = () => p.evaluate(() => ["abs", "avis", "cmd", "sst"].map(k => +document.querySelector(`[data-tu="${k}"] [data-n]`).textContent.replace(/\D/g, "")));
     for (const per of ["session", "30", "tout"]) {
       if (per !== "session") { await p.click(`[data-per="${per}"]`); await attendre(1100); }
@@ -2739,9 +2814,9 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
       vrai(fr === Math.min(8, attendu[per][0] + attendu[per][1] + attendu[per][3]), `Dossier (${nom}, ${per}) : frise ${fr} entrées`);
       vrai(await p.evaluate(() => document.querySelectorAll(".de-frise li.ss").length) === Math.min(attendu[per][3], 8), `Dossier (${nom}, ${per}) : santé-sécurité absent de la frise`);
     }
-    const g = await p.evaluate(() => ({ h: document.querySelector("#fiche h3").textContent, s: document.querySelector("#fiche .de-qui small").textContent, fo: document.querySelector('[data-tu="fo"]').textContent,
+    const g = await p.evaluate(() => ({ h: document.querySelector(".cl-dlg .de-qui h3").textContent, s: document.querySelector(".cl-dlg .de-qui small").textContent, fo: document.querySelector('[data-tu="fo"]').textContent,
       acces: !document.querySelector('[data-slot="acces"]').hidden, hist: !!document.querySelector("[data-imp]"), mod: !!document.querySelector("[data-mod]"), vus: document.querySelector('[data-tu="avis"] [data-s]').textContent,
-      motifs: document.querySelector(".de-motifs").textContent, deb: document.querySelector("#fiche .de-b").scrollWidth <= document.querySelector("#fiche .de-b").clientWidth + 1 }));
+      motifs: document.querySelector(".de-motifs").textContent, deb: document.querySelector(".cl-dlg .de-b").scrollWidth <= document.querySelector(".cl-dlg .de-b").clientWidth + 1 }));
     vrai(g.h === "Kaleb" && /2608PLCA1/.test(g.s) && /DEP \d/.test(g.s) && /41000/.test(g.s), "Dossier : en-tête " + JSON.stringify(g));
     vrai(g.acces && g.mod && g.hist && /1/.test(g.fo), "Dossier : accès de l'élève, historique ou formations disparus " + JSON.stringify(g));
     vrai(/1 vu · 2 non vus/.test(g.vus) && /Motivée selon le règlement/.test(g.motifs) && g.deb, "Dossier : vus/non vus, motifs ou débordement " + JSON.stringify(g));
@@ -2749,7 +2824,7 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
     await p.click('[data-per="session"]'); await attendre(300);
     await p.evaluate(() => { if (document.documentElement.classList.contains("mc")) { localStorage.accueilClair = "1"; document.documentElement.classList.add("clair"); } }); await attendre(700);   /* 29 nov. : plus de bouton thème dans la barre (menu de l'avatar) : version claire posée comme le fait le menu (la fiche ouverte reste ouverte) */
     await p.screenshot({ path: `/tmp/dossier-agent/dossier-${nom}-clair.png` });
-    if (nom === "cell") { await p.evaluate(() => document.querySelector("#fiche .de-b").scrollTop = 600); await attendre(400); await p.screenshot({ path: `/tmp/dossier-agent/dossier-cell-clair-bas.png` }); }
+    if (nom === "cell") { await p.evaluate(() => document.querySelector(".ad-tiroir .ad-tl").scrollTop = 600); await attendre(400); await p.screenshot({ path: `/tmp/dossier-agent/dossier-cell-clair-bas.png` }); }
     /* rapport : rien n'est envoyé, seul le rapport s'imprime */
     await p.evaluate(() => { window.__imp = 0; window.print = () => { window.__imp++; }; });
     await p.click("[data-rap]"); await attendre(400);
@@ -2758,7 +2833,7 @@ test("Dossier élève : tableau de bord et rapport imprimable", async b => {
     await p.click(".de-imp [data-go]"); await attendre(400);
     await p.emulateMedia({ media: "print" }); await attendre(300);
     const r = await p.evaluate(() => { const R = document.getElementById("mpRapport"), vis = el => !!el && getComputedStyle(el).display !== "none" && el.getClientRects().length > 0;
-      return { imp: window.__imp, rap: vis(R), fiche: vis(document.getElementById("fiche")), main: vis(document.querySelector("main")), autres: [...document.body.children].filter(x => x !== R && vis(x)).map(x => x.tagName + "#" + x.id),
+      return { imp: window.__imp, rap: vis(R), fiche: vis(document.querySelector(".cl-dlg")), main: vis(document.querySelector("main")), autres: [...document.body.children].filter(x => x !== R && vis(x)).map(x => x.tagName + "#" + x.id),
         t: R.textContent, tabs: [...R.querySelectorAll(".rp-tab")].map(t => t.tBodies[0].rows.length), h2: [...R.querySelectorAll("h2")].map(h => h.textContent), sig: R.querySelectorAll(".rp-sig span").length }; });
     vrai(r.imp === 1 && r.rap && !r.fiche && !r.main && !r.autres.length, "Rapport : autre chose que le rapport s'imprime " + JSON.stringify(r).slice(0, 300));
     vrai(/Rapport de l'élève/.test(r.t) && /Kaleb/.test(r.t) && /41000/.test(r.t) && /2608PLCA1/.test(r.t) && /Document confidentiel — usage pédagogique/.test(r.t) && /Imprimé le/.test(r.t) && /Cette session/.test(r.t), "Rapport : contenu " + r.t.slice(0, 200));
@@ -2827,7 +2902,7 @@ test("Administration : Raccords sortis (tableau de bord et rapport)", async b =>
   const nL = stats({ p_depuis: jr(auj[2] - 1) }).length;
   vrai(r.lignes === nL && r.svg && r.logos === 2, "Rapport : tableau, graphique ou logos incomplets (" + r.lignes + "/" + nL + ", logos " + r.logos + ")");
   vrai(/Rapport des raccords sortis/.test(r.t) && /Imprimé le/.test(r.t) && /Ce mois/.test(r.t) && /Total/.test(r.t) && r.t.includes(String(mois.q + 7).replace(/\B(?=(\d{3})+(?!\d))/g, " ")), "Rapport : contenu " + r.t.slice(0, 200));
-  vrai(!/\b\d{5}\b/.test(r.t.replace(/\d{4}-\d{2}-\d{2}/g, "")), "Rapport : un nombre de 5 chiffres (code d'élève ?) apparaît");
+  vrai(!/\b\d{5}\b/.test(r.t.replace(/\d{4}-\d{2}-\d{2}/g, "")), "Rapport : un nombre de 5 chiffres (numéro d'élève ?) apparaît");
   require("fs").mkdirSync("/tmp/sorties-agent", { recursive: true }); await p.pdf({ path: "/tmp/sorties-agent/rapport.pdf", format: "Letter", printBackground: true });
   vrai(!req.length, "Impression : requêtes pendant l'impression " + req.join(", "));
   suivre = false; await p.emulateMedia({ media: "screen" });
@@ -2943,100 +3018,83 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
 });
 
 /* 29 nov. (Jeremy : « il me bloque pour effacer un groupe » : groupe 2608 de 4 élèves, sans fiche dans D.grp) */
-test("Gestion d'atelier : effacer un groupe qui n'existe que par ses élèves (sans fiche de groupe)", async b => {
+test("Gestion de classe : effacer un groupe qui n'existe que par ses élèves (sans fiche de groupe)", async b => {
   const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLC1" }, b: { p: "Léa", c: "41037", g: "2608PLC1" }, z: { p: "Zoé", c: "41074", g: "2606PLC1" } },
     val: {}, grp: { "2606PLC1": { t: 1 } } };
   const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
   await p.context().addInitScript(d => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLC1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
   await p.goto(BASE + "index.html"); await attendre(300);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
-  await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => { const f = document.getElementById("fFo"); return f && f.contentWindow && f.contentWindow.PASS && f.contentWindow.PASS.effacer && [...document.querySelectorAll("#peG option")].some(o => o.value === "2608PLC1"); }, null, { timeout: 15000 });
-  await p.evaluate(() => { const s = document.getElementById("peG"); s.value = "2608PLC1"; s.dispatchEvent(new Event("change")); });
-  await p.evaluate(() => { const m = document.getElementById("mEff"); m.click(); m.click(); });
-  await p.waitForFunction(() => ![...document.querySelectorAll("#peG option")].some(o => o.value === "2608PLC1"), null, { timeout: 6000 }).catch(() => {});
-  const r = await p.evaluate(() => ({ opts: [...document.querySelectorAll("#peG option")].map(o => o.value), toast: (document.querySelector(".ga-toast") || {}).textContent || "" }));
-  vrai(!r.opts.includes("2608PLC1"), "Le groupe 2608PLC1 n'a pas été effacé : " + JSON.stringify(r));
-  vrai(r.opts.includes("2606PLC1"), "Un autre groupe a été effacé : " + JSON.stringify(r));
-  vrai(!/Impossible/.test(r.toast), "Message de blocage : " + r.toast);
+  /* 30 nov. : Administration → Gestion de classe (section du panneau, js/admin-sec-classe.js) : « Effacer ce groupe » sous Fin d'année, code du groupe à écrire */
+  await p.goto(BASE + "index.html?e=1#classe=groupe");
+  await p.waitForFunction(() => window.ADMIN_CLASSE && ADMIN_CLASSE.groupe === "2608PLC1" && document.querySelector('.cl [data-a="effacer"]'), null, { timeout: 20000 });
+  await p.evaluate(() => document.querySelector('.cl [data-a="effacer"]').click()); await p.waitForSelector(".ad-tiroir.on #clEf");
+  vrai(await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").disabled), "Effacer : actif avant d'écrire le code du groupe");
+  await p.fill("#clEf", "2608plc1"); await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").click());
+  await p.waitForFunction(() => !document.querySelector('.cl-seg [data-g="2608PLC1"]'), null, { timeout: 6000 }).catch(() => {});
+  const r = await p.evaluate(async () => ({ gr: (await CLASSE.groupes()).map(x => x.g), seg: [...document.querySelectorAll(".cl-seg [data-g]")].map(x => x.dataset.g), toast: (document.querySelector(".cl-toast") || {}).textContent || "" }));
+  vrai(!r.gr.includes("2608PLC1") && !r.seg.includes("2608PLC1"), "Le groupe 2608PLC1 n'a pas été effacé : " + JSON.stringify(r));
+  vrai(r.gr.includes("2606PLC1"), "Un autre groupe a été effacé : " + JSON.stringify(r));
+  vrai(/effacé/.test(r.toast) && !/Impossible/.test(r.toast), "Message : " + r.toast);
+});
+test("Gestion de classe : module de données CLASSE (groupes, élèves, équipes, locaux, effacer), même stockage que le registre", async b => {
+  const D = { el: { a: { p: "Alex", c: "41000", k: "AAAAAA", g: "2608PLC1", t: 1, eq: 2, cfa: { at1: 4 } } }, val: {}, grp: { "2608PLC1": { t: 1, at: "at0" } }, vus: {}, mv: {} };
+  const p = await page(b, { serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(d => { if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+  await p.goto(BASE + "passeport.html"); await p.waitForFunction(() => window.CLASSE && window.PASS, null, { timeout: 15000 }); await attendre(800);
+  const r = await p.evaluate(async () => {
+    const c = await CLASSE.creerGroupe(' 2611<PLC1> '), aj = await CLASSE.ajouterEleves("2611PLC1", "Zoé Tremblay\nx\nMarc B.");
+    const L = await CLASSE.eleves("2611PLC1"), memeCopie = PASS.D === CLASSE._.D;
+    await CLASSE.placerEquipes("2608PLC1", { a: 0 }); await CLASSE.reglerLocaux("2608PLC1", ["at1", "at2"]);
+    const S = JSON.parse(localStorage.passeportOutils), G = await CLASSE.groupes();
+    const ef = await CLASSE.effacerGroupe("2611PLC1"), S2 = JSON.parse(localStorage.passeportOutils);
+    return { c, aj, L, memeCopie, a: S.el.a, g: S.grp["2608PLC1"], G, ef, efface: S2.grp["2611PLC1"], restes: Object.values(S2.el).filter(e => e.g === "2611PLC1" && !e.x).length };
+  });
+  vrai(r.c.ok && r.c.g === "2611PLC1", "Création du groupe : " + JSON.stringify(r.c));
+  vrai(r.aj.ids.length === 2 && r.L.map(e => e.p).join() === "Marc B.,Zoé" && r.L.every(e => /^\d{5}$/.test(e.c) && /^[A-Z0-9]{6}$/.test(e.k)), "Ajout des élèves (prénom seulement, code, clé) : " + JSON.stringify(r.L));
+  vrai(r.memeCopie, "Le registre de la page et CLASSE ne sont pas la même copie");
+  vrai(!("eq" in r.a) && !r.a.cfa && JSON.stringify(r.g.ats) === '["at1","at2"]' && !("at" in r.g), "Équipe ou locaux mal enregistrés : " + JSON.stringify([r.a, r.g]));
+  vrai(r.G.some(x => x.g === "2608PLC1" && x.nb === 1 && x.prog === "plomberie" && x.locaux.length === 2), "groupes() : " + JSON.stringify(r.G));
+  vrai(r.ef.ok && r.efface.x && !r.restes, "Effacer le groupe : " + JSON.stringify(r.ef));
+  vrai(!p.errs.length, p.errs.join(" | "));
 });
 
 /* 29 nov. (Jeremy : « je trouve juste ça bizarre comment Gestion d'atelier est fait », « c'est comme une autre page qui s'ouvre ») :
    vue d'ensemble du groupe + sections (js/atelier-sections.js, css/atelier-sections.css); fiche de l'élève en tiroir / feuille du bas */
-test("Gestion d'atelier : navigation par sections (ordinateur et cellulaire)", async b => {
-  const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLCA1", eq: 1 }, b: { p: "Léa", c: "41037", g: "2608PLCA1", eq: 2 }, c: { p: "Noé", c: "41074", g: "2608PLCA1" }, z: { p: "Zoé", c: "41111", g: "2606PLC1" } },
-    val: { "a|meuleuse": { d: 5, s: "x", m: 6, t: 5 }, "b|meuleuse": { d: 5, s: "x", t: 5 } }, grp: { "2608PLCA1": { t: 1, ats: ["a1"] }, "2606PLC1": { t: 1 } } };
-  const K = { at: { a1: { nom: "Atelier" } }, cf: { c1: { nom: "Coffre 1", at: "a1", liste: [{ n: "Pince" }] }, c2: { nom: "Coffre 2", at: "a1", liste: [{ n: "Pince" }] } }, ev: { v: { cf: "c2", k: "manque", d: Date.now(), items: [{ n: "Pince" }] } } };
-  for (const [vp, nom] of [[{ width: 1280, height: 720 }, "ordinateur"], [{ width: 390, height: 844 }, "cellulaire"], [{ width: 360, height: 740 }, "cellulaire 360"]]) {
-    const mob = vp.width < 700, p = await page(b, Object.assign({ viewport: vp, serviceWorkers: "block" }, mob ? { isMobile: true, hasTouch: true } : {}), "jeremy.raymond");
-    await p.context().addInitScript(([d, k]) => { localStorage.etaitConnecte = "1"; localStorage.passeportGroupe = "2608PLCA1"; localStorage.removeItem("gestionOnglet");
-      if (!localStorage.passeportOutils) localStorage.passeportOutils = d; if (!localStorage.coffresAtelier) localStorage.coffresAtelier = k; }, [JSON.stringify(D), JSON.stringify(K)]);
-    await p.goto(BASE + "index.html"); await attendre(300);
-    await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
-    await p.goto(BASE + "outils-atelier.html"); await p.waitForFunction(() => document.documentElement.classList.contains("ga-sx") && document.querySelector('[data-el="a"]') && document.querySelector(".gs-tu"), null, { timeout: 15000 });
-    await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS; }, null, { timeout: 15000 });
-    /* chef de groupe (ou ouvert depuis l'Administration) : la section Groupe apparaît (après la lecture des droits, sinon le registre les remet) */
-    await p.waitForFunction(() => GA.droitsConnus(), null, { timeout: 15000 }); await attendre(800);
-    await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; GA.redessiner(); }); await attendre(400);
-    const v = await p.evaluate(() => ({ tu: [...document.querySelectorAll(".gs-tu [data-n]")].map(x => x.textContent), af: document.querySelectorAll(".gs-af #afaire [data-o]").length,
-      ids: ["#peG", "#mPl", "#peLoc", "#peShare", "#mEff", "#gaGrpN", "#peQ", "#gaCodes", "#gaEl", "#fiche", "#gaAide", "#fFo", "#fCo", "#afaire", "#plBan", "#peL"].filter(s => !document.querySelector(s)),
-      grp: [...document.querySelectorAll("#t-gr .gs-c")].filter(c => c.offsetParent).map(c => c.querySelector("b").textContent) }));
-    vrai(v.tu[0] === "3" && v.tu[1] === "1" && v.af >= 2, `${nom} : vue d'ensemble du groupe incorrecte ${JSON.stringify(v)}`);
-    vrai(!v.ids.length, `${nom} : fonctions disparues ${v.ids.join(", ")}`);
-    vrai(["Placer les équipes", "Locaux", "Enseignants", "Nouveau groupe", "Effacer ce groupe"].every(x => v.grp.includes(x)), `${nom} : section Groupe incomplète ${v.grp}`);
-    for (const [t, h] of [["el", "eleves"], ["fo", "formations"], ["co", "coffres"], ["gr", "groupe"], ["el", "eleves"]]) {
-      await p.click(`.gs-nav [data-t="${t}"]`); await attendre(700);
-      const r = await p.evaluate(t => { const bt = document.querySelector(`.gs-nav [data-t="${t}"]`), sp = document.querySelector(".gs-nav .am-sp"), cs = getComputedStyle(sp), nav = document.querySelector(".gs-nav").getBoundingClientRect();
-        const x = parseFloat(cs.getPropertyValue("--pl-x")), w = parseFloat(cs.getPropertyValue("--pl-d")) + parseFloat(cs.getPropertyValue("--pl-h"));
-        const rail = document.getElementById("mpRail"), rr = rail ? rail.getBoundingClientRect() : null;
-        return { vis: [...document.querySelectorAll(".ga-t")].filter(s => !s.hidden).map(s => s.id), on: bt.classList.contains("on"), dx: Math.abs(x - bt.offsetLeft), dw: Math.abs(w - bt.offsetWidth),
-          h: bt.getBoundingClientRect().height, hash: location.hash, deb: document.documentElement.scrollWidth - innerWidth, navBas: Math.round(nav.bottom), railHaut: rr ? Math.round(rr.top) : 9999, fixe: getComputedStyle(document.querySelector(".gs-nav")).position }; }, t);
-      vrai(r.vis.length === 1 && r.vis[0] === "t-" + t && r.on, `${nom} : la section ${t} ne s'ouvre pas ${JSON.stringify(r)}`);
-      vrai(r.dx <= 2 && r.dw <= 3, `${nom} : pastille mal placée sous ${t} ${JSON.stringify(r)}`);
-      vrai(r.hash === "#" + h, `${nom} : adresse ${r.hash} au lieu de #${h}`);
-      vrai(r.deb <= 0, `${nom} : débordement horizontal de ${r.deb} px (section ${t})`);
-      vrai(r.h >= 44, `${nom} : onglet trop petit (${r.h} px)`);
-      if (mob) vrai(r.fixe === "fixed" && r.navBas <= r.railHaut, `${nom} : barre des sections pas en bas ou sur la barre du site ${JSON.stringify(r)}`);
-    }
-    /* Formations : le cadre prend la hauteur de son contenu (une seule zone de défilement) */
-    await p.click('.gs-nav [data-t="fo"]'); await attendre(900);
-    const cad = await p.evaluate(() => { const f = document.getElementById("fFo"), d = f.contentDocument; return { f: f.getBoundingClientRect().height, sh: d.documentElement.scrollHeight, cl: d.documentElement.clientHeight, ov: getComputedStyle(d.documentElement).overflowY }; });
-    vrai(cad.sh <= cad.cl + 2 && cad.ov === "hidden", `${nom} : le cadre des formations défile à l'intérieur de la page ${JSON.stringify(cad)}`);
-    /* Placer les équipes (section Groupe) : plus de « coffre par local »; lien vers les attributions des coffres (Administration → Coffres) */
-    await p.click('.gs-nav [data-t="gr"]'); await attendre(400); await p.click("#mPl"); await attendre(700);
-    const pl = await p.evaluate(() => ({ el: !document.getElementById("t-el").hidden, cols: document.querySelectorAll(".pb-col").length, cfa: document.querySelectorAll("select[data-cfa]").length,
-      lien: (document.querySelector("#plBan:not([hidden]) #plAttr") || {}).href || "" }));
-    vrai(pl.el && pl.cols > 1 && !pl.cfa && /coffres\.html\?gestion=1&admin=1$/.test(pl.lien), `${nom} : Placer les équipes ${JSON.stringify(pl)}`);
-    await p.click("#plFin"); await attendre(400);
-    await p.click('.gs-nav [data-t="el"]'); await attendre(500);
-    /* fiche de l'élève : tiroir à droite (ordinateur) / feuille du bas (cellulaire), liste visible derrière; retour du navigateur = fermer */
-    await p.click('#peL [data-el="a"]'); await p.waitForFunction(() => document.querySelector("#fiche[open]"), null, { timeout: 8000 }); await attendre(700);
-    const f = await p.evaluate(() => { const r = document.getElementById("fiche").getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top), b: Math.round(r.bottom), w: innerWidth, h: innerHeight, nom: document.querySelector("#fiche h3").textContent }; });
-    vrai(f.nom === "Alex", `${nom} : la fiche de l'élève ne s'ouvre pas`);
-    const fa = await p.evaluate(() => { const d = document.getElementById("fiche"); return { de: d.classList.contains("de"), rap: !!d.querySelector("[data-rap]"), acces: !!d.querySelector("[data-voircle]"), dos: (d.querySelector("[data-dos]") || {}).href || "", eq: /Équipe/.test(d.textContent) }; });
-    vrai(!fa.de && !fa.rap && !fa.acces && fa.eq, `${nom} : la Gestion d'atelier montre le dossier complet (absences, rapport, carte) ${JSON.stringify(fa)}`);
-    vrai(/#dossier=a$/.test(fa.dos), `${nom} : lien « Dossier complet » absent pour l'administrateur ${JSON.stringify(fa)}`);
-    if (mob) vrai(Math.abs(f.b - f.h) <= 2 && f.t > 10 && f.l <= 1, `${nom} : la fiche n'est pas une feuille du bas ${JSON.stringify(f)}`);
-    else vrai(Math.abs(f.r - f.w) <= 2 && f.l > 250 && f.t <= 1, `${nom} : la fiche n'est pas un tiroir à droite ${JSON.stringify(f)}`);
-    await p.goBack(); await attendre(800);
-    const ap = await p.evaluate(() => ({ ouvert: document.getElementById("fiche").open, url: location.pathname + location.hash }));
-    vrai(!ap.ouvert && /outils-atelier\.html#eleves$/.test(ap.url), `${nom} : le retour du navigateur ne ferme pas la fiche ${JSON.stringify(ap)}`);
-    /* « Dossier complet » : Administration → Comptes → Groupes et élèves (cadre ?gestion=1) ouvre la fiche demandée, en tiroir */
-    if (!mob) { await p.evaluate(() => sessionStorage.setItem("mpDossier", "b")); await p.goto(BASE + "outils-atelier.html?gestion=1");
-      await p.waitForFunction(() => { const w = document.getElementById("fFo").contentWindow; return w && w.PASS && GA.droitsConnus(); }, null, { timeout: 15000 });
-      await p.evaluate(() => { const w = document.getElementById("fFo").contentWindow; w.ADMIN = true; w.GERE = true; GA.redessiner(); });
-      /* 29 nov. : la page essaie d'ouvrir la fiche pendant 20 s (outils-atelier.html, mpDossier) : sous la charge de la suite complète, 10 s ne suffisaient pas */
-      await p.waitForFunction(() => document.querySelector("#fiche.de[open]") && !sessionStorage.getItem("mpDossier"), null, { timeout: 22000 }).catch(() => {}); await attendre(600);
-      const d = await p.evaluate(() => { const f = document.getElementById("fiche"), r = f.getBoundingClientRect(); return { open: f.open, de: f.classList.contains("de"), h: (f.querySelector("h3") || {}).textContent, droite: Math.abs(r.right - innerWidth) <= 2, reste: sessionStorage.getItem("mpDossier") }; });
-      vrai(d.open && d.de && d.h === "Léa" && d.droite && !d.reste, "Groupes et élèves : la fiche demandée (Dossier complet) ne s'ouvre pas en tiroir " + JSON.stringify(d)); }
-    /* adresse directe d'une section */
-    if (!mob) { await p.goto(BASE + "outils-atelier.html#coffres"); await p.waitForFunction(() => document.documentElement.classList.contains("ga-sx"), null, { timeout: 15000 }); await attendre(600);
-      vrai(await p.evaluate(() => !document.getElementById("t-co").hidden && document.getElementById("t-el").hidden), "#coffres n'ouvre pas la section Coffres"); }
-    vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
-  }
+/* 29 nov. (Jeremy : « pas de duplicata d'interface, tout passe par le panneau d'administration ») : la Gestion d'atelier ouverte seule (sections Élèves /
+   Formations / Coffres / Groupe, test « navigation par sections » retiré avec elle) mène l'administrateur à Administration → Gestion de classe (bon onglet),
+   le chef de groupe à la Gestion de classe limitée; coffres.html?gestion=1&admin=1 → Gestion de classe › Coffre; l'élève (coffres.html?c=) ne change pas. */
+test("Anciennes adresses → Gestion de classe : Gestion d'atelier seule, Coffres en mode gestion (administrateur, chef de groupe); élève inchangé", async b => {
+  const essai = async (id, url, attendu) => { const p = await page(b, { serviceWorkers: "block" }, id);
+    await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; });
+    await p.goto(BASE + "index.html"); await p.waitForFunction(() => localStorage.accesCopie, null, { timeout: 15000 });
+    if (id === "chef.essai") await p.evaluate(() => { const C = JSON.parse(localStorage.accesCopie); C.comptes["chef.essai"] = { nom: "Chef Essai", chef: true, pub: {} }; localStorage.accesCopie = JSON.stringify(C); });
+    await p.goto(BASE + url).catch(() => {}); await attendre(1500);
+    const u = p.url(); await p.context().close(); vrai(attendu.test(u), id + " : " + url + " → " + u); };
+  await essai("jeremy.raymond", "outils-atelier.html#coffres", /index\.html(#classe=coffre)?$/);
+  await essai("jeremy.raymond", "outils-atelier.html#eleve-a", /index\.html(#classe=dossiers=a)?$/);
+  await essai("jeremy.raymond", "coffres.html?gestion=1&admin=1&ong=valider", /index\.html(#classe=coffre=valider)?$/);
+  /* 30 nov. : la Gestion de classe est une section du panneau (js/admin-sec-classe.js) : outils-atelier.html?gestion=1 seule redirige aussi;
+     chef de groupe → index.html#classe (la même section, limitée, ouverte seule) */
+  await essai("jeremy.raymond", "outils-atelier.html?gestion=1#coffre", /index\.html(#classe=coffre)?$/);
+  await essai("chef.essai", "outils-atelier.html#formations", /index\.html(#classe=formations)?$/);
+  await essai("chef.essai", "coffres.html?gestion=1&admin=1", /index\.html(#classe=coffre)?$/);
+  await essai("jeremy.raymond", "coffres.html?c=c1", /coffres\.html\?c=c1$/);
+  /* chef de groupe : la section Gestion de classe limitée (sans Dossiers, Horaire ni cartes), sans panneau d'administration, sans cadre */
+  const C = comptesEssai(); C.comptes["chef.essai"] = { nom: "Chef Essai", chef: true, prog: ["Plomberie et chauffage"], pub: C.comptes["jeremy.raymond"].pub };
+  const p = await page(b, { serviceWorkers: "block", viewport: { width: 1280, height: 800 } }, "chef.essai");
+  await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: /lire|liste/.test(r.request().url()) ? "[]" : "true", contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }));
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = JSON.stringify({ el: { a: { p: "Kaleb", c: "41000", k: "K7Q9X2", g: "2608PLCA1", eq: 1 } }, val: {}, grp: { "2608PLCA1": { t: 1 } } }); });
+  await p.goto(BASE + "confidentialite.html"); await attendre(200);
+  await p.evaluate(async () => { const k = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])).privateKey;
+    await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "chef.essai", priv: k }, "session"); t.oncomplete = ok; }; }); });
+  await p.goto(BASE + "index.html#classe=coffre"); await p.waitForFunction(() => document.querySelector(".cl-seul .cl.cl-lim .cl-ong .on"), null, { timeout: 25000 }); await attendre(800);
+  const e = await p.evaluate(() => ({ ong: [...document.querySelectorAll(".cl-seul .cl-ong [data-o]")].map(x => x.textContent).join(","), panneau: !!document.querySelector("#accesBox.gestion"), cadre: document.querySelectorAll(".cl-seul iframe").length,
+    cartes: !!document.querySelector('.cl-seul [data-a="cartes"]'), on: (document.querySelector(".cl-seul .cl-ong .on") || {}).textContent }));
+  vrai(e.ong === "Groupe,Formations,Coffre" && !e.panneau && !e.cadre && !e.cartes && e.on === "Coffre", "Chef de groupe : Gestion de classe limitée " + JSON.stringify(e));
+  vrai(!p.errs.length, "Chef de groupe : " + p.errs.join(" | "));
 });
-
-/* 29 nov. (Jeremy : « on peut la retirer du menu principal, Gestion d'atelier est une fonction admin ») : ni rail, ni barre du bas, ni pied de page;
-   les chefs de groupe et les enseignants d'un groupe partagé la gardent dans le menu de leur compte; l'administrateur passe par l'Administration */
 test("Gestion d'atelier : retirée du menu principal, gardée dans le menu du compte (chef de groupe)", async b => {
   for (const [id, v, attendu] of [["michel.beauchesne", true, true], ["michel.beauchesne", false, false], ["jeremy.raymond", true, false]]) {
     const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, id);
@@ -3189,7 +3247,7 @@ print(json.dumps(out))`, zp], { maxBuffer: 512 << 20 }).toString();
   vrai(/absent\/rien\.txt/.test(Z.lis), "Fichier du site introuvable : pas signalé dans LISEZMOI");
   /* balayage : aucune clé, aucun jeton, aucun mot de passe, aucune donnée d'élève */
   const secrets = { "mot de passe": "motdepasse-orig-7Q", "clé privée": jwk.d, "clé du livre": B(kL), "clé du livre (hex)": kL.toString("hex"), "clé du PDF": B(kP), "clé de l'horaire": B(kH), "clé du coffre": B(brut),
-    "jeton GitHub": GH, "jeton du magasin": MJ, "prénom d'élève": ELEVE, "code d'élève": CODE };
+    "jeton GitHub": GH, "jeton du magasin": MJ, "prénom d'élève": ELEVE, "numéro d'élève": CODE };
   const fuites = Object.keys(secrets).filter(k => Z.tout.includes(secrets[k]));
   vrai(!fuites.length, "Le .zip contient : " + fuites.join(", "));
   /* rien du contenu déchiffré ne sort; aucune écriture vers un autre site que ceux déjà utilisés par la page */
@@ -3314,10 +3372,134 @@ test("Barre du haut sans doublons : Quoi de neuf, thème et plein écran dans le
   }
 });
 
-/* 29 nov. (Jeremy : chaque élève entre avec SA carte ou son code d'élève + un NIP de 4 chiffres; outils/carte-connexion.sql).
+/* 29 nov. (Jeremy : chaque élève entre avec SA carte ou son numéro d'élève + un NIP de 4 chiffres; outils/carte-connexion.sql).
    Serveur simulé ici (mêmes règles que le SQL : 10 erreurs de suite = carte bloquée, 20 erreurs / heure par appareil = pause, code d'activation
    à usage unique). CARTE_PG="<dossier>:<port>" : vrai Postgres local (psql) avec outils/carte-connexion.sql. */
-test("Connexion élève par carte : groupe de l'atelier activé, élève de vendredi (Mon accès) → NIP, code d'élève + NIP, code d'activation, blocage à 10, Débloquer, limite par appareil, NIP remis à zéro, désactivée, horaire DEP 1 seulement, carte d'essai, aucun prénom envoyé, mot de passe de groupe coupé ou retiré", async b => {
+/* 30 nov. (Jeremy : « Gestion de classe » = VRAIE section du panneau, « pas outils-atelier.html dans un cadre », « pas de duplicata d'interface ») :
+   js/admin-sec-classe.js + css/admin-sec-classe.css. Aucun cadre dans la section; chaque onglet affiche ses données d'essai; nouveau groupe + élèves
+   → cartes prêtes (serveur des cartes simulé : CARTE_CX d'essai) → une publication (simulée); dossier en tiroir à droite; formation validée (démonstration);
+   horaire intégré (mpHoraire dans la section); coffre : inventaire approuvé (COFFRES + CF_ADMIN); cellulaire 390 / 360 sans débordement; une seule zone de défilement. Prénoms fictifs. */
+test("Administration : Gestion de classe, vraie section du panneau (aucun cadre) : onglets, nouveau groupe → cartes prêtes → publication, dossier en tiroir, formations, horaire, coffre, cellulaire", async b => {
+  const t0 = Date.now() - 3600e3;
+  const D = { el: { a: { p: "Kaleb", c: "41000", k: "K7Q9X2", g: "2608PLCA1", eq: 1 }, b: { p: "Noé", c: "41037", k: "QW12ER", g: "2608PLCA1", eq: 2 }, d: { p: "Zoé", c: "42001", k: "ZZ12ER", g: "2602PLCA2" } },
+    val: { "a|escabeau": { d: t0, s: [[[10, 50], [80, 20], [150, 60]]], n: 5, t: t0 }, "b|meuleuse": { d: t0, m: t0, t: t0 } }, grp: { "2608PLCA1": { t: 1, ats: ["at1"] }, "2602PLCA2": { t: 1 } } };
+  const K = { at: { at1: { nom: "Atelier DEP1", t: 1 } }, cf: { c1: { nom: "Coffre 1", at: "at1", liste: [{ q: 1, n: "Coupe-tube" }], af: { eq: [1] }, t: 1 } }, part: {}, vus: {}, reg: {},
+    ev: { s1: { cf: "c1", k: "ok", d: t0, t: t0, va: 1, c: "41000" } } };
+  /* serveur des cartes simulé : groupes activés, une publication par activation */
+  const CX = `window.CARTE_CX = (() => { const fait = new Set(); window.__pub = 0; window.__act = [];
+    const pas = L => L.filter(x => x.eleves.some(e => !fait.has(x.g + "|" + e.c)));
+    return { aActiver: async L => pas(L), activerTous: async (A, o) => { if (o && o.etape) o.etape("Préparation des cartes…"); A.forEach(x => { window.__act.push(x.g); x.eleves.forEach(e => fait.add(x.g + "|" + e.c)); });
+        const pub = await ACCES._cx.publier(); return { faits: A.map(x => ({ g: x.g, n: x.eleves.length })), pub }; },
+      etatGroupe: async (g, el) => ({ active: el.filter(e => fait.has(g + "|" + e.c)).length, attente: 0, bloquee: 0, sans: el.filter(e => !fait.has(g + "|" + e.c)).length, actif: el.some(e => fait.has(g + "|" + e.c)) }),
+      oublierEtat: () => {}, hpCle: g => String(g).toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^(\\d{4}PLC).*/, "$1"), idGroupe: g => String(g).toLowerCase().replace(/[^a-z0-9]/g, ""),
+      admin: async (dlg, o) => { dlg.innerHTML = "<h3>Cartes · " + o.g + "</h3><p>" + o.eleves.length + " élèves</p><button data-x>Fermer</button>"; dlg.querySelector("[data-x]").onclick = () => dlg.close(); return true; } }; })();`;
+  const ouvrir = async (W, H, th, mob) => {
+    const S = {}, p = await page(b, Object.assign({ viewport: { width: W, height: H }, serviceWorkers: "block" }, mob ? { isMobile: true, hasTouch: true } : {}), "jeremy.raymond");
+    await p.context().addInitScript(([th, d, k]) => { localStorage.etaitConnecte = "1"; localStorage.accueilClair = th === "clair" ? "1" : "0"; localStorage.passeportGroupe = "2608PLCA1";
+      if (!localStorage.passeportOutils) localStorage.passeportOutils = d; if (!localStorage.coffresAtelier) localStorage.coffresAtelier = k;
+      if (window !== top) Object.defineProperty(window, "mpImprimerQrs", { configurable: true, get() { return n => { top.__imp = { n, nb: document.querySelectorAll("#qrs .ce2, #qrs .ce4, #qrs .qc").length }; }; }, set(v) {} });   /* impression (cadre caché) : comptée, pas de PDF */
+      window.mpHoraire = { ouvrir: async o => { window.__hor = { dans: o.dans.className, g: o.groupe, ens: o.enseignant, dansCl: !!o.dans.closest(".cl") }; o.dans.insertAdjacentHTML("beforeend", "<div class='hg-essai'>Horaire d'essai</div>"); return true; } }; },
+      [th, JSON.stringify(D), JSON.stringify(K)]);
+    await p.route(/js\/carte-connexion\.js/, r => r.fulfill({ body: CX, contentType: "application/javascript" }));
+    await p.route(/horaires\/eleves\.json/, r => r.fulfill({ body: JSON.stringify({ groupes: { "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json" } } }), contentType: "application/json" }));
+    await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); let o = null;
+      if (f === "coffre_lire") o = S[a.p_id] ? [{ data: S[a.p_id] }] : []; else if (f === "coffre_ecrire") { S[a.p_id] = a.p_data; o = true; } else o = /lire|liste|dossier|eleve|avis/.test(f) ? [] : true;
+      r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
+    await p.goto(BASE + "confidentialite.html"); await attendre(200);
+    await p.evaluate(async () => { const k = (await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"])).privateKey;
+      await new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: k }, "session"); t.oncomplete = ok; }; }); });
+    await p.goto(BASE + "index.html#classe=groupe");
+    await p.waitForFunction(() => window.ADMIN_CLASSE && document.querySelector(".cl .cl-el"), null, { timeout: 25000 });
+    await p.evaluate(() => { ACCES._cx.publier = async () => { window.__pub++; return "publie"; }; }); await attendre(1200);
+    return p; };
+  const aller = async (p, k) => { await p.evaluate(k => document.querySelector('.cl-ong [data-o="' + k + '"]').click(), k); await attendre(900); };
+  const verifier = (p, ici) => p.evaluate(ici => { const vis = x => !!x && !!x.offsetParent;
+    const scr = [...document.querySelectorAll("*")].filter(x => { const o = getComputedStyle(x).overflowY; return (o === "auto" || o === "scroll") && x.scrollHeight > x.clientHeight + 2 && vis(x); }).map(x => x.tagName + "." + x.className);
+    const deb = [...document.querySelectorAll(".cl *")].filter(vis).filter(x => x.getBoundingClientRect().right > innerWidth + 1 || x.getBoundingClientRect().left < -1).map(x => x.tagName + "." + x.className).slice(0, 4);
+    const petits = [...document.querySelectorAll(".cl-ong button,.cl-a,.cl-tu,.cl-nv,.cl-seg button,.cl-sel,.cl-el,.cl-d,.cl-fc button,.cl-q input,.cfa-a,.cl .btn")].filter(vis).filter(x => x.getBoundingClientRect().height < 43.5).map(x => x.className || x.tagName).slice(0, 4);
+    return { ici, cadre: document.querySelectorAll(".cl iframe, .ap-plein").length, scr, deb, petits, larg: document.scrollingElement.scrollWidth - innerWidth }; }, ici);
+  const ok = (e, m) => vrai(!e.cadre && e.scr.every(s => /ad-scene/.test(s)) && !e.deb.length && !e.petits.length && e.larg <= 0, m + " : cadre, 2e zone de défilement, débordement ou bouton < 44 px " + JSON.stringify(e));
+  /* ---------- ordinateur, clair ---------- */
+  const p = await ouvrir(1280, 800, "clair");
+  let e = await p.evaluate(() => ({ ong: [...document.querySelectorAll(".cl-ong [data-o]")].map(x => x.textContent).join(","), tu: document.querySelectorAll(".cl-tu").length, el: [...document.querySelectorAll(".cl-el b")].map(x => x.textContent).join(","),
+    seg: [...document.querySelectorAll(".cl-seg [data-g]")].map(x => x.textContent).join(","), ancien: !!document.querySelector("#gcCo, .gc-ong, iframe[src*='outils-atelier'], iframe[src*='coffres.html']"), hash: location.hash, n: document.getElementById("clN").textContent }));
+  vrai(e.ong === "Groupe,Dossiers,Formations,Horaire,Coffre" && e.tu === 4 && e.el === "Kaleb,Noé" && /2608PLCA1/.test(e.seg) && !e.ancien && e.hash === "#classe=groupe", "Groupe : présentation " + JSON.stringify(e));
+  ok(await verifier(p, "1280 groupe"), "1280 Groupe");
+  /* Dossiers : liste, puis le dossier dans un tiroir à droite */
+  await aller(p, "dossiers");
+  vrai(await p.evaluate(() => location.hash === "#classe=dossiers" && /Kaleb/.test(document.querySelector('.cl-p[data-p="dossiers"]').textContent)), "Dossiers : liste absente");
+  ok(await verifier(p, "1280 dossiers"), "1280 Dossiers");
+  await p.evaluate(() => document.querySelector('.cl-d[data-dos="a"]').click());
+  await p.waitForFunction(() => document.querySelector(".ad-tiroir.cl-tir.on .cl-dlg.de h3"), null, { timeout: 15000 }); await attendre(600);
+  e = await p.evaluate(() => { const t = document.querySelector(".ad-tiroir.cl-tir"), r = t.getBoundingClientRect(); return { nom: t.querySelector(".de-qui h3").textContent, r: Math.round(r.right), l: Math.round(r.left), w: innerWidth, fo: /1/.test(t.querySelector('[data-tu="fo"]').textContent), cle: !!t.querySelector("[data-cle]") }; });
+  vrai(e.nom === "Kaleb" && e.r >= e.w - 40 && e.l > 300 && e.fo && e.cle, "Dossier : pas en tiroir à droite " + JSON.stringify(e));
+  await p.evaluate(() => document.querySelector(".ad-tiroir.cl-tir [data-x]").click()); await attendre(700);
+  vrai(!(await p.$(".ad-tiroir")), "Dossier : le tiroir ne se ferme pas");
+  /* Formations : registre du groupe; démonstration validée (même écriture que le registre) */
+  await aller(p, "formations");
+  e = await p.evaluate(() => ({ n: document.querySelectorAll(".cl-fe").length, ch: document.querySelectorAll(".cl-fc button").length, f: document.querySelectorAll(".cl-fc button.f").length, d: document.querySelectorAll(".cl-fc button.d").length, af: document.querySelectorAll(".cl-af").length }));
+  vrai(e.n === 2 && e.ch > 2 && e.f === 1 && e.d === 1 && e.af === 1, "Formations : registre " + JSON.stringify(e));
+  ok(await verifier(p, "1280 formations"), "1280 Formations");
+  await p.evaluate(() => document.querySelector('.cl-af[data-fo="a|escabeau"]').click()); await p.waitForSelector(".ad-tiroir.on .cl-dm input", { timeout: 8000 });
+  vrai(await p.evaluate(() => !!document.querySelector(".ad-tiroir .cl-sig path") && document.querySelector(".ad-tiroir [data-ok]").disabled), "Démonstration : signature absente ou bouton actif avant les cases");
+  await p.evaluate(() => document.querySelectorAll(".ad-tiroir .cl-dm input").forEach(c => { c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }));
+  await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").click()); await attendre(900);
+  e = await p.evaluate(() => { const v = JSON.parse(localStorage.passeportOutils).val["a|escabeau"]; return { m: !!v.m, s: !!v.s, f: document.querySelectorAll(".cl-fc button.f").length, af: document.querySelectorAll(".cl-af").length }; });
+  vrai(e.m && e.s && e.f === 2 && e.af === 0, "Démonstration validée : registre pas à jour " + JSON.stringify(e));
+  /* Horaire : intégré dans la section (même composant que le Portail) + horaire donné aux élèves */
+  await aller(p, "horaire"); await p.waitForFunction(() => window.__hor && /Horaire donné aux élèves|Aucun horaire/.test(document.querySelector(".cl-hetat").textContent), null, { timeout: 15000 });
+  e = await p.evaluate(() => Object.assign({ txt: document.querySelector(".cl-hetat").textContent.slice(0, 60), vu: !!document.querySelector(".cl .cl-hor .hg-essai") }, window.__hor));
+  vrai(e.dansCl && /cl-hor/.test(e.dans) && e.g === "2608PLCA1" && e.ens && e.vu, "Horaire : pas intégré dans la section " + JSON.stringify(e));
+  /* Coffre : le composant des coffres (CF_ADMIN), atelier du groupe; inventaire approuvé */
+  await aller(p, "coffre"); await p.waitForFunction(() => document.querySelector('.cl-cf .cfa-v [data-vok="s1"]'), null, { timeout: 15000 });
+  vrai(await p.evaluate(() => CF_ADMIN.atelier === "at1" && location.hash === "#classe=coffre" && !document.querySelector(".cl iframe")), "Coffre : pas l'atelier du groupe ou cadre présent");
+  ok(await verifier(p, "1280 coffre"), "1280 Coffre");
+  await p.evaluate(() => document.querySelector('.cl-cf [data-vok="s1"]').click()); await attendre(500);
+  e = await p.evaluate(() => { const s = COFFRES._.etat(COFFRES._.cfDe("c1")); return { der: s.der && s.der.c, att: s.attente.length, v: document.querySelectorAll(".cl-cf .cfa-v").length }; });
+  vrai(e.der === "41000" && !e.att && !e.v, "Coffre : inventaire pas approuvé " + JSON.stringify(e));
+  /* codes QR des coffres : impression par coffres.html chargée cachée (même COFFRES), hors de la section */
+  await p.evaluate(() => document.querySelector('.cl-cf [data-act="qr"]').click()); await p.waitForSelector(".cfa-fo.cl-pal [data-f=ok]"); await p.evaluate(() => document.querySelector('.cfa-fo [data-f="ok"]').click());
+  await p.waitForFunction(() => window.__imp, null, { timeout: 20000 });
+  e = await p.evaluate(() => ({ imp: window.__imp, cadre: document.querySelectorAll(".cl iframe").length, meme: (() => { const f = document.querySelector("iframe.cl-cache"); try { return f.contentWindow.COFFRES === window.COFFRES; } catch (x) { return false; } })() }));
+  vrai(e.imp.n === "metierplus-codes-coffres" && e.imp.nb === 1 && !e.cadre && e.meme, "Codes QR des coffres : " + JSON.stringify(e)); await p.evaluate(() => { window.__imp = null; });
+  /* Nouveau groupe + élèves → cartes prêtes toutes seules → une publication; puis + Ajouter des élèves → nouvelle publication */
+  await aller(p, "groupe");
+  const pub0 = await p.evaluate(() => window.__pub);
+  await p.evaluate(() => document.querySelector('.cl [data-a="nouveau"]').click()); await p.waitForSelector(".ad-tiroir.on #clNg");
+  await p.fill("#clNg", "2610plca9"); await p.fill("#clNe", "Léa Tremblay\nSam B."); await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").click());
+  await p.waitForFunction(() => /Cartes prêtes pour 1 groupe/.test(document.querySelector(".cl-ban").textContent), null, { timeout: 15000 });
+  e = await p.evaluate(async () => ({ g: ADMIN_CLASSE.groupe, gr: (await CLASSE.groupes()).find(x => x.g === "2610PLCA9"), el: (await CLASSE.eleves("2610PLCA9")).map(x => x.p).join(","), act: window.__act.slice(), pub: window.__pub, seg: !!document.querySelector('.cl-seg [data-g="2610PLCA9"].on') }));
+  vrai(e.g === "2610PLCA9" && e.gr && e.gr.nb === 2 && e.el === "Léa,Sam B." && e.act.includes("2610PLCA9") && e.pub === pub0 + 1 && e.seg, "Nouveau groupe → cartes prêtes → publication " + JSON.stringify(e));
+  await p.evaluate(() => document.querySelector('.cl [data-a="ajouter"]').click()); await p.waitForSelector(".ad-tiroir.on #clAe");
+  await p.fill("#clAe", "Tom"); await p.evaluate(() => document.querySelector(".ad-tiroir [data-ok]").click());
+  await p.waitForFunction(p0 => window.__pub === p0 + 2, pub0, { timeout: 15000 }).catch(() => {});
+  e = await p.evaluate(async () => ({ n: (await CLASSE.eleves("2610PLCA9")).length, pub: window.__pub, ca: document.getElementById("clCa").textContent }));
+  vrai(e.n === 3 && e.pub === pub0 + 2 && e.ca === "3/3", "Ajouter des élèves → cartes → publication " + JSON.stringify(e));
+  /* Étiquettes : choix ici (format, élèves), impression du registre (passeport.html caché, même CLASSE) */
+  await p.evaluate(() => document.querySelector('.cl [data-a="etiquettes"]').click()); await p.waitForSelector(".ad-tiroir.on [name=clFmt]");
+  await p.evaluate(() => { document.querySelector('.ad-tiroir [name=clFmt][value="5160"]').click(); document.querySelector(".ad-tiroir .cl-ck input").click(); document.querySelector(".ad-tiroir [data-ok]").click(); });
+  await p.waitForFunction(() => window.__imp, null, { timeout: 20000 });
+  e = await p.evaluate(() => ({ imp: window.__imp, cadre: document.querySelectorAll(".cl iframe").length, meme: (() => { const f = [...document.querySelectorAll("iframe.cl-cache")].find(x => /passeport/.test(x.src)); try { return f.contentWindow.CLASSE === window.CLASSE; } catch (x) { return false; } })() }));
+  vrai(e.imp.n === "metierplus-codes-eleves" && e.imp.nb === 2 && !e.cadre && e.meme, "Étiquettes : " + JSON.stringify(e));
+  /* Cartes et NIP : la fenêtre de js/carte-connexion.js dans un tiroir */
+  await p.evaluate(() => document.querySelector('.cl-a[data-a="cartes"]').click()); await p.waitForFunction(() => /Cartes · 2610PLCA9/.test((document.querySelector(".ad-tiroir.on .cl-dlg") || {}).textContent || ""), null, { timeout: 8000 });
+  await p.evaluate(() => document.querySelector(".ad-tiroir .cl-dlg [data-x]").click()); await attendre(600);
+  vrai(!p.errs.length, "1280 : " + p.errs.join(" | "));
+  await p.context().close();
+  /* ---------- cellulaire foncé (390 et 360) : une colonne, menu des groupes, aucun débordement ---------- */
+  for (const W of [390, 360]) {
+    const q = await ouvrir(W, 844, "fonce", true);
+    e = await q.evaluate(() => ({ sel: !!document.querySelector(".cl-sel").offsetParent, seg: !!document.querySelector(".cl-seg").offsetParent, col: getComputedStyle(document.querySelector(".cl-els")).gridTemplateColumns.split(" ").length }));
+    vrai(e.sel && !e.seg && e.col === 1, W + " : menu des groupes ou une colonne " + JSON.stringify(e));
+    for (const k of ["groupe", "dossiers", "formations", "horaire", "coffre"]) { await aller(q, k); if (k === "coffre") await q.waitForSelector(".cl-cf .cfa-t", { timeout: 15000 }); await attendre(400); ok(await verifier(q, W + " " + k), W + " " + k); }
+    await aller(q, "dossiers"); await q.evaluate(() => document.querySelector('.cl-d[data-dos="a"]').click()); await q.waitForFunction(() => document.querySelector(".ad-tiroir.cl-tir.on .cl-dlg.de"), null, { timeout: 15000 }); await attendre(600);
+    e = await q.evaluate(() => { const r = document.querySelector(".ad-tiroir.cl-tir").getBoundingClientRect(); return { b: Math.round(r.bottom), l: Math.round(r.left), h: innerHeight, deb: [...document.querySelectorAll(".ad-tiroir *")].filter(x => x.offsetParent && x.getBoundingClientRect().right > innerWidth + 1).length }; });
+    vrai(e.l <= 1 && e.b >= e.h - 2 && !e.deb, W + " : le dossier n'est pas une feuille du bas " + JSON.stringify(e));
+    vrai(!q.errs.length, W + " : " + q.errs.join(" | "));
+    await q.context().close();
+  }
+});
+test("Connexion élève par carte : groupe de l'atelier activé, élève de vendredi (Mon accès) → NIP, numéro d'élève seul refusé sur un nouvel appareil, carte + NIP, code d'activation, blocage à 10, Débloquer, limite par appareil, NIP remis à zéro, désactivée, horaire DEP 1 seulement, carte d'essai, aucun prénom envoyé, mot de passe de groupe coupé ou retiré", async b => {
   const sub = crypto.subtle, enc = new TextEncoder(), B = x => Buffer.from(x).toString("base64"), zlib = require("zlib"), CAP = process.env.CAPTURES;
   const EC = { name: "ECDH", namedCurve: "P-256" };
   const paire = async () => { const kp = await sub.generateKey(EC, true, ["deriveBits"]); return { jwk: await sub.exportKey("jwk", kp.privateKey), raw: new Uint8Array(await sub.exportKey("raw", kp.publicKey)) }; };
@@ -3335,6 +3517,7 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
   const HOR = {}; for (const g of ["2608PLC1", "2508PLC1"]) { const k = crypto.getRandomValues(new Uint8Array(32)); HOR["horaires/groupe-" + g + ".chiffre.json"] = JSON.stringify({ v: 1, cles: { "essai.admin": await envPour(k, A.raw) }, d: B(await chiffrerGz(k, JSON.stringify({ groupe: g }))) }); }
   const C = comptesEssai(); let C2 = null; const HOR2 = {};
   C.comptes["essai.groupe"] = { nom: "Essai groupe", eleve: true, pub: { kty: "EC", crv: "P-256", x: L.jwk.x, y: L.jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
+  C.comptes["2602egi1"] = Object.assign({}, C.comptes["essai.groupe"], { nom: "Groupe 2602EGI1 (ancien, mot de passe)" });   /* 29 nov. : ancien compte de groupe à remplacer */
   C.comptes["essai.admin"] = { nom: "Essai admin", admin: true, pub: { kty: "EC", crv: "P-256", x: A.jwk.x, y: A.jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: [] };
   C.livres["essai-carte"] = { cles: { "essai.admin": await envPour(kLivre, A.raw) } };
   /* ---- serveur simulé (mêmes règles que outils/carte-connexion.sql) ou vrai Postgres ---- */
@@ -3405,17 +3588,19 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
   const ouvrirAdmin = async o => { await p.evaluate(async o => { let d = document.getElementById("cxEssaiDlg"); if (!d) { d = document.createElement("dialog"); d.id = "cxEssaiDlg"; document.body.appendChild(d); }
     await ACCES._cx.charger(); await CARTE_CX.admin(d, Object.assign({ toast: t => { window._toast = t; } }, o)); }, o); await attendre(300); };
   const ADM1 = { g: "2608PLCA1", eleves: EL };
+  /* 29 nov. (Jeremy : « plus d'étape Activer les cartes ») : activation automatique en une action (compte du groupe, programme du code, cartes, horaire, UNE publication) */
+  await p.evaluate(async () => { await ACCES._cx.charger(); window.__pub = 0; ACCES._cx.publier = async () => { window.__pub++; return "publie"; }; });
+  vrai(JSON.stringify(await p.evaluate(async E => (await CARTE_CX.aActiver([{ g: "2608PLCA1", eleves: E }])).map(x => x.g), EL)) === '["2608PLCA1"]', "Groupe pas encore activé : pas repéré");
+  const ra = await p.evaluate(async E => { const r = await CARTE_CX.activerTous([{ g: "2608PLCA1", eleves: E }]); return { n: r.faits[0].n, hor: r.faits[0].hor, pub: r.pub, err: r.err, nPub: window.__pub }; }, EL);
+  vrai(ra.n === 2 && ra.hor === "DEP 1" && ra.pub === "publie" && !ra.err && ra.nPub === 1, "Activation en un clic (cartes + horaire + 1 publication) : " + JSON.stringify(ra));
+  vrai(await p.evaluate(() => { const c = ACCES._cx.brouillon().comptes["2608plca1"]; return !!(c && c.eleve && !c.priv && c.prog.length && c.prog.every(x => /plomberie/i.test(x))); }), "Compte de groupe 2608plca1 pas créé, avec un mot de passe ou sans le programme déduit du code");
+  vrai(!(await p.evaluate(async E => (await CARTE_CX.aActiver([{ g: "2608PLCA1", eleves: E }])).length, EL)), "Groupe déjà activé : activé de nouveau");
+  /* fenêtre des cartes : la liste et les actions par élève seulement (plus d'Activer, de mot de passe de groupe ni d'interrupteur) */
   await ouvrirAdmin(ADM1);
-  vrai(!(await p.$("#cxEssaiDlg #cxM")), "Groupe de l'atelier : ne doit pas demander de mot de passe");
-  await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("2 cartes prêtes.*Publier");
-  vrai(await p.evaluate(() => { const c = ACCES._cx.brouillon().comptes["2608plca1"]; return !!(c && c.eleve && !c.priv); }), "Compte de groupe 2608plca1 pas créé (ou avec un mot de passe)");
-  vrai(await p.$eval("#cxEssaiDlg #cxH", s => s.value) === "2608PLC1", "Horaire proposé pour 2608PLCA1 : pas 2608PLC1 (règle hp_cle)");
-  await cliquer("#cxEssaiDlg [data-hor]"); await attendreDlg("Horaire 2608PLC1 donné");
+  vrai(/Kaleb[\s\S]*NIP pas encore choisi/.test(await dlgTxt()) && !(await p.$("#cxEssaiDlg [data-ok], #cxEssaiDlg #cxT, #cxEssaiDlg #cxM, #cxEssaiDlg [data-retmdp], #cxEssaiDlg [data-off]")), "Fenêtre des cartes : liste ou anciens réglages " + (await dlgTxt()).slice(0, 200));
   if (CAP) await p.screenshot({ path: CAP + "/admin-cartes.png" });
-  /* carte d'essai (groupe ESSAI) : horaire DEP 1 par défaut */
-  await ouvrirAdmin({ g: "ESSAI", eleves: [{ c: "69696", k: "ESS4I9", p: "Essai" }] }); await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("1 carte prête");
-  vrai(/carte d'essai/i.test(await dlgTxt()) && await p.$eval("#cxEssaiDlg #cxH", s => s.value) === "2608PLC1", "Carte d'essai : horaire par défaut pas 2608PLC1");
-  await cliquer("#cxEssaiDlg [data-hor]"); await attendreDlg("Horaire 2608PLC1 donné");
+  /* carte d'essai : « Activer ma carte d'essai » en bas (horaire DEP 1 par défaut) */
+  await p.fill("#cxEssaiDlg #cxX", "MP-69696-ESS4I9"); await cliquer("#cxEssaiDlg [data-essai]"); await attendreDlg("Carte d'essai prête · horaire DEP 1");
   /* « Publier » simulé : comptes.json = brouillon (+ livre d'essai pour les groupes), fichiers d'horaire joints */
   const publier = async () => { const D = await p.evaluate(() => JSON.parse(JSON.stringify(ACCES._cx.brouillon()))), X = await p.evaluate(() => ACCES._cx.extra());
     for (const id of ["2608plca1", "essai"]) if (D.comptes[id]) D.livres["essai-carte"].cles[id] = await envPour(kLivre, rawDe(D.comptes[id].pub));
@@ -3430,76 +3615,108 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
   let q = await eleve({ c: "MP-12345-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 });
   const touche = (pg, x) => pg.waitForFunction(x => { const b = document.querySelector('#cxOv [data-n="' + x + '"]'); if (!b || b.disabled) return false; b.click(); return true; }, x, { timeout: 30000 });
   const pave = async (pg, n) => { for (const x of n) await touche(pg, x); if (n.length !== 5) await touche(pg, "ok"); };
+  /* 30 nov. : NIP de 5 lettres et chiffres (clavier normal, champ #cxNip, Entrée) */
+  const nip = async (pg, v) => { await pg.waitForSelector("#cxOv #cxNip", { timeout: 30000 }); await pg.fill("#cxOv #cxNip", v); await pg.press("#cxOv #cxNip", "Enter"); };
   const titre = (pg, re) => pg.waitForFunction(r => { const h = document.querySelector("#cxOv h2"); return h && new RegExp(r).test(h.textContent); }, re, { timeout: 30000 });
-  const err = (pg, re) => pg.waitForFunction(r => new RegExp(r).test(document.querySelector("#cxOv .cx-err:not([hidden])")?.textContent || ""), re, { timeout: 30000 });
+  const err = (pg, re) => pg.waitForFunction(r => new RegExp(r).test(document.querySelector("#cxOv .cx-err:not([hidden])")?.textContent || ""), re, { timeout: 30000 }).catch(async x => { throw new Error("attendu « " + re + " », vu « " + await pg.evaluate(() => (document.querySelector("#cxOv h2")?.textContent || "") + " / " + (document.querySelector("#cxOv .cx-err")?.textContent || "")) + " »"); });
   const session = (pg, id) => pg.waitForFunction(i => ACCES.session && ACCES.session.id === i, id, { timeout: 30000 });
   const stable = async pg => { await attendre(3500); await pg.waitForLoadState("load"); await pg.waitForFunction(() => window.ACCES && ACCES.estPret && document.getElementById("accesOv").hidden, null, { timeout: 30000 }).catch(() => {}); };
   const dlg = async pg => { await stable(pg); if (await pg.evaluate(async () => { document.getElementById("cxOv")?.remove(); if (!ACCES.session) return false; await ACCES.deconnexion(); return true; })) await stable(pg);   /* la déconnexion peut aussi recharger */
     await pg.evaluate(() => { document.getElementById("cxOv")?.remove(); ACCES.dlgConnexion(); }); await attendre(300); };
   await dlg(q); vrai(/Kaleb/.test(await q.textContent("#acMaCarte")), "Mon accès : bouton « Entrer avec Mon accès (Kaleb) » absent");
   await q.evaluate(() => document.getElementById("acMaCarte").click()); await titre(q, "Choisis ton NIP");
-  await pave(q, "1234"); await err(q, "trop facile");
-  await pave(q, "2345"); await err(q, "trop facile");   /* 4 derniers chiffres du code d'élève */
-  await pave(q, "12345"); await err(q, "c'est ton code d'élève");
-  await pave(q, "1472"); await titre(q, "Confirme"); await pave(q, "1473"); await titre(q, "Choisis ton NIP"); await err(q, "pas pareils");
-  await pave(q, "1472"); await titre(q, "Confirme"); if (CAP) await q.screenshot({ path: CAP + "/cellulaire-nip.png" }); await pave(q, "1472");
+  /* 30 nov. (Jeremy) : 5 lettres et chiffres, au moins 2 lettres; 4 ou 5 chiffres refusés; trop simples refusés; minuscules = majuscules */
+  await nip(q, "1472"); await err(q, "5 lettres et chiffres, au moins 2 lettres");
+  await nip(q, "14725"); await err(q, "5 lettres et chiffres, au moins 2 lettres");
+  await nip(q, "A1472"); await err(q, "au moins 2 lettres");
+  await nip(q, "ÉB147"); await err(q, "sans accent");
+  await nip(q, "ABCD7"); await err(q, "trop facile");
+  await nip(q, "KAL47"); await err(q, "trop facile");   /* début du prénom (Kaleb, Mon accès) */
+  await nip(q, "QW234"); await err(q, "trop facile");   /* 3 chiffres du numéro d'élève (12345) */
+  await nip(q, "AB123"); await err(q, "trop facile");   /* « 123 » est dans 12345 (AB123 est accepté pour Léa, 23456, plus bas) */
+  await nip(q, "12345"); await err(q, "c'est ton numéro d'élève");
+  await nip(q, "KQ741"); await titre(q, "Confirme"); await nip(q, "KQ742"); await titre(q, "Choisis ton NIP"); await err(q, "pas pareils");
+  await nip(q, "kq741"); await titre(q, "Confirme"); if (CAP) await q.screenshot({ path: CAP + "/cellulaire-nip.png" }); await nip(q, "KQ741");
   await session(q, "2608plca1");
   const lire = pg => pg.evaluate(async () => { try { const h = await ACCES.ouvrir({ fichier: "essai-carte" }); const o = await ACCES.lireProtege("horaires/groupe-2608PLC1.chiffre.json");
     let d3 = "refusé"; try { await ACCES.lireProtege("horaires/groupe-2508PLC1.chiffre.json"); d3 = "ouvert"; } catch (e) {}
     return /Livre d'essai/.test(h) && o.groupe === "2608PLC1" && d3 === "refusé" ? "ok" : "contenu " + d3; } catch (e) { return e.message; } });
   vrai(await lire(q) === "ok", "Kaleb : livre, horaire DEP 1 (et pas DEP 3) : " + await lire(q));
-  /* ---- même appareil : code d'élève retenu → seulement « Ton NIP »; 9 erreurs + bon = ok; 10 = bloquée; Débloquer ---- */
+  /* 30 nov. : Mon accès (carte.html) → « Horaire de mon groupe » s'ouvre avec la session carte + NIP (horaire-groupe.js remplacé par un témoin) */
+  const monAcces = async pg => { await pg.addInitScript(() => { window.mpHoraire = { async ouvrir(o){ window.__hg = { g: o.groupe, f: o.fichier, el: o.eleve, d: await o.acces.lireProtege(o.fichier) }; return true; } }; });
+    await pg.goto(BASE + "carte.html"); await pg.waitForSelector("#bHor:not([hidden])", { timeout: 15000 }); await pg.click("#bHor");
+    await pg.waitForFunction(() => window.__hg, null, { timeout: 15000 }); return pg.evaluate(() => window.__hg); };
+  { const h = await monAcces(q); vrai(h.g === "2608PLC1" && h.el && h.d.groupe === "2608PLC1", "Mon accès (élève activé par NIP) : horaire " + JSON.stringify(h)); }
+  await q.goto(BASE + "index.html"); await q.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 });
+  /* ---- même appareil : numéro d'élève retenu → seulement « Ton NIP »; 9 erreurs + bon = ok; 10 = bloquée; Débloquer ---- */
   await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await titre(q, "Ton NIP"); vrai(await q.$("#cxOv #cxLien"), "« Pas toi ? » absent");
-  for (let i = 0; i < 9; i++) { await pave(q, "9999"); await err(q, "Code d'élève ou NIP incorrect"); await q.evaluate(() => { const e = document.querySelector("#cxOv .cx-err"); e.hidden = true; e.textContent = ""; }); }
-  await pave(q, "1472"); await session(q, "2608plca1");
+  for (let i = 0; i < 9; i++) { await nip(q, "ZZ999"); await err(q, "Numéro d'élève ou NIP incorrect"); await q.evaluate(() => { const e = document.querySelector("#cxOv .cx-err"); e.hidden = true; e.textContent = ""; }); }
+  await nip(q, "kq741"); await session(q, "2608plca1");   /* minuscules = majuscules */
   await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await titre(q, "Ton NIP");
-  for (let i = 0; i < 10; i++) { await pave(q, "9999"); await err(q, i < 9 ? "incorrect" : "bloquée"); if (i < 9) await q.evaluate(() => { const e = document.querySelector("#cxOv .cx-err"); e.hidden = true; e.textContent = ""; }); }
+  for (let i = 0; i < 10; i++) { await nip(q, "ZZ999"); await err(q, i < 9 ? "incorrect" : "bloquée"); if (i < 9) await q.evaluate(() => { const e = document.querySelector("#cxOv .cx-err"); e.hidden = true; e.textContent = ""; }); }
   if (CAP) await q.screenshot({ path: CAP + "/cellulaire-bloquee.png" });
   await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await err(q, "bloquée");
   vrai(T.boite.length === 1 || PG, "Pas d'avis « Carte bloquée » dans la boîte");
   const idDe = async ca => Buffer.from(await sub.digest("SHA-256", enc.encode("metier+|carte-acces|" + ca.c + "|" + ca.k))).toString("hex"), id1 = await idDe(EL[0]), id2 = await idDe(EL[1]);
-  await ouvrirAdmin(ADM1); vrai(/bloquée/.test(await dlgTxt()), "Admin : carte bloquée pas affichée");
+  await ouvrirAdmin(ADM1); vrai(/bloquée/i.test(await dlgTxt()), "Admin : carte bloquée pas affichée");
   await cliquer('#cxEssaiDlg [data-deb="' + id1 + '"]'); await attendreDlg("débloquée");
   await dlg(q); await q.evaluate(() => document.getElementById("acCode").click()); await titre(q, "Ton NIP");
   /* 19 erreurs sur cet appareil jusqu'ici : la 20e → pause d'une heure pour l'appareil, même avec le bon NIP */
-  await pave(q, "9999"); await err(q, "Trop d'essais sur cet appareil");
-  await pave(q, "1472"); await err(q, "Trop d'essais sur cet appareil");
+  await nip(q, "ZZ999"); await err(q, "Trop d'essais sur cet appareil");
+  await nip(q, "KQ741"); await err(q, "Trop d'essais sur cet appareil");
   vrai(!(await q.evaluate(() => ACCES.session)), "Appareil en pause : NIP accepté");
-  /* ---- nouvel appareil, sans carte : code d'élève + « c'est bien toi ? » + NIP ---- */
-  const r2 = await eleve(null); await dlg(r2); await r2.evaluate(() => document.getElementById("acCode").click()); await titre(r2, "Ton code d'élève");
-  await pave(r2, "99999"); await err(r2, "Code d'élève inconnu");
-  await pave(r2, "12345"); await titre(r2, "bien toi"); vrai(/2608PLCA1.*…45|code …45/.test(await r2.textContent("#cxOv")) && !/Kaleb/.test(await r2.textContent("#cxOv")), "Confirmation sans prénom : " + await r2.textContent("#cxOv .cx-qui"));
-  if (CAP) await r2.screenshot({ path: CAP + "/cellulaire-cest-toi.png" });
-  await r2.click("#cxOui"); await titre(r2, "Ton NIP"); await pave(r2, "12345"); await err(r2, "c'est ton code d'élève");
-  await pave(r2, "1472"); await session(r2, "2608plca1");
+  /* ---- nouvel appareil : le numéro d'élève seul est refusé; la carte scannée + NIP passe ---- */
+  const r2 = await eleve(null); await dlg(r2); await r2.evaluate(() => document.getElementById("acCode").click()); await titre(r2, "Ton numéro d'élève");
+  await pave(r2, "99999"); await err(r2, "Numéro d'élève inconnu");
+  /* 29 nov. (Jeremy : carte obligatoire) : numéro d'élève tapé sur un nouvel appareil = refusé (le code n'est pas secret); la carte scannée passe */
+  await pave(r2, "12345"); await err(r2, "nouvel appareil, scanne ta carte"); vrai(!(await r2.evaluate(() => ACCES.session)), "Nouvel appareil : numéro d'élève seul accepté");
+  if (CAP) await r2.screenshot({ path: CAP + "/cellulaire-nouvel-appareil.png" });
+  await r2.evaluate(() => { document.getElementById("cxOv")?.remove(); ACCES.connexionCarte("MP-12345-K7Q9X2").catch(() => {}); }); await titre(r2, "Ton NIP"); await nip(r2, "12345"); await err(r2, "c'est ton numéro d'élève");
+  await nip(r2, "KQ741"); await session(r2, "2608plca1");
   /* ---- Léa n'a pas sa carte : code d'activation (8 chiffres, usage unique) puis NIP ---- */
-  await dlg(r2); await r2.evaluate(() => { localStorage.removeItem("cxCode"); }); await r2.evaluate(() => document.getElementById("acCode").click()); await titre(r2, "Ton code d'élève"); await pave(r2, "23456"); await titre(r2, "bien toi"); await r2.click("#cxOui"); await titre(r2, "Code d'activation");
+  await dlg(r2); await r2.evaluate(() => { localStorage.removeItem("cxCode"); }); await r2.evaluate(() => document.getElementById("acCode").click()); await titre(r2, "Ton numéro d'élève"); await pave(r2, "23456"); await titre(r2, "bien toi"); await r2.click("#cxOui"); await titre(r2, "Code d'activation");
   await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-act="' + id2 + '"]'); await attendreDlg("Code d'activation de Léa : \\d{4} \\d{4}");
   const act = (await dlgTxt()).match(/Code d'activation de Léa : (\d{4}) (\d{4})/).slice(1).join("");
   await pave(r2, act.replace(/^(.)/, d => String((+d + 1) % 10))); await err(r2, "incorrect");
-  await pave(r2, act); await titre(r2, "Choisis ton NIP"); await pave(r2, "3690"); await titre(r2, "Confirme"); await pave(r2, "3690"); await session(r2, "2608plca1");
+  await pave(r2, act); await titre(r2, "Choisis ton NIP"); await nip(r2, "AB123"); await titre(r2, "Confirme"); await nip(r2, "AB123"); await session(r2, "2608plca1");
   /* ---- NIP remis à zéro (Kaleb) puis carte désactivée ---- */
   const r3 = await eleve({ c: "MP-12345-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 });
   await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-zero="' + id1 + '"]'); await attendreDlg("remis à zéro");
-  await dlg(r3); await r3.evaluate(() => document.getElementById("acMaCarte").click()); await titre(r3, "Choisis ton NIP"); await pave(r3, "2580"); await titre(r3, "Confirme"); await pave(r3, "2580"); await session(r3, "2608plca1");
-  await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-off="' + id1 + '"]'); await attendreDlg("Carte désactivée");
+  await dlg(r3); await r3.evaluate(() => document.getElementById("acMaCarte").click()); await titre(r3, "Choisis ton NIP"); await nip(r3, "PQ258"); await titre(r3, "Confirme"); await nip(r3, "PQ258"); await session(r3, "2608plca1");
+  /* 30 nov. : « … » → « Désactiver la carte » (confirmation au 2e toucher) dans la fenêtre des cartes */
+  await ouvrirAdmin(ADM1); vrai(await p.locator('#cxEssaiDlg details.cxa-fin').count() === 1, "Fin de formation absente de la fenêtre des cartes");
+  await p.evaluate(id => document.querySelector('#cxEssaiDlg details.cxa-m:has([data-des="' + id + '"]) summary').click(), id1);
+  await cliquer('#cxEssaiDlg [data-des="' + id1 + '"]'); vrai(/Confirmer : Kaleb/.test(await dlgTxt()) && (PG || T.carte[id1].etat === "active"), "Désactiver sans confirmation");
+  await cliquer('#cxEssaiDlg [data-des="' + id1 + '"]'); await attendreDlg("Carte de Kaleb désactivée");
+  vrai(!(await p.$('#cxEssaiDlg [data-des="' + id1 + '"]')) && /Désactivée/.test(await dlgTxt()), "Carte désactivée : encore un menu ou état absent");
   await dlg(r3); await r3.evaluate(() => document.getElementById("acMaCarte").click()); await err(r3, "n'ouvre pas");
+  /* 30 nov. : carte perdue (fiche de l'élève) : nouvelle carte préparée, ancienne refusée; plus de copie « carte seule » au coffre */
+  await p.addScriptTag({ url: BASE + "js/eleve-cartes.js" }); const avant = ENVOIS.length;
+  vrai(await p.evaluate(() => ELEVE_CARTES.transferer("23456", "QW12ER", "NV23LE")) === 0, "Nouvelle carte : transfert");
+  const idN = await idDe({ c: "23456", k: "NV23LE" }), nouv = ENVOIS.slice(avant);
+  vrai(PG || (!T.carte[id2] && T.carte[idN] && T.carte[idN].etat === "attente"), "Nouvelle carte : ancienne pas retirée ou nouvelle pas préparée");
+  vrai(!nouv.some(x => /^coffre_ecrire/.test(x)) && nouv.some(x => /^carte_acces_preparer/.test(x)), "Nouvelle carte : ancienne copie « carte seule » encore transférée");
+  const lb = await eleve({ c: "MP-23456-QW12ER", g: "2608PLCA1", p: "Léa", t: 1 }); await dlg(lb); await lb.evaluate(() => document.getElementById("acMaCarte").click()); await err(lb, "n'ouvre pas");
+  await lb.evaluate(() => { document.getElementById("cxOv")?.remove(); ACCES.connexionCarte("MP-23456-NV23LE").catch(() => {}); }); await titre(lb, "Choisis ton NIP"); await lb.context().close();
   /* ---- carte d'essai : horaire DEP 1 seulement ---- */
   const e = await eleve({ c: "MP-69696-ESS4I9", g: "ESSAI", p: "Essai", t: 1 }); await dlg(e); await e.evaluate(() => document.getElementById("acMaCarte").click()); await titre(e, "Choisis ton NIP");
-  await pave(e, "5821"); await titre(e, "Confirme"); await pave(e, "5821"); await session(e, "essai");
+  await nip(e, "XY582"); await titre(e, "Confirme"); await nip(e, "XY582"); await session(e, "essai");
   vrai(await lire(e) === "ok", "Carte d'essai : horaire DEP 1 (et pas DEP 3) : " + await lire(e));
-  /* ---- transition : mot de passe d'un ancien compte de groupe; interrupteur coupé; mot de passe retiré ---- */
-  const parMdp = pg => pg.evaluate(async () => { document.getElementById("cxOv")?.remove(); if (ACCES.session) await ACCES.deconnexion(); try { await ACCES.connexion("essai.groupe", "motdepasse1"); return "ok"; } catch (e) { return e.message; } });
-  vrai(await parMdp(e) === "ok", "Transition : le mot de passe de groupe devrait encore marcher");
-  const ADM2 = { g: "ESSAI1", compte: "essai.groupe", eleves: [{ c: "34567", k: "ZZ34AB", p: "Zoé" }] };
-  await ouvrirAdmin(ADM2); await p.fill("#cxEssaiDlg #cxM", "mauvais"); await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("incorrect");
-  await p.fill("#cxEssaiDlg #cxM", "motdepasse1"); await cliquer("#cxEssaiDlg [data-ok]"); await attendreDlg("1 carte prête");
-  await cliquer("#cxEssaiDlg summary"); await cliquer("#cxEssaiDlg #cxT"); await attendreDlg("ne fonctionne plus");
-  let r = await parMdp(e); vrai(/carte/.test(r), "Interrupteur coupé : mot de passe de groupe accepté (" + r + ")");
-  await cliquer("#cxEssaiDlg summary"); await cliquer("#cxEssaiDlg #cxT"); await attendreDlg("peuvent encore");
-  await ouvrirAdmin(ADM2); await cliquer("#cxEssaiDlg summary"); p.once("dialog", d => d.accept()); await cliquer("#cxEssaiDlg [data-retmdp]"); await attendreDlg("Touche « Publier »");
-  await publier(); vrai(!C2.comptes["essai.groupe"].priv, "Mot de passe pas retiré du brouillon");
-  r = await parMdp(e); vrai(/carte/.test(r), "Mot de passe retiré : connexion par mot de passe acceptée (" + r + ")");
+  { const h = await monAcces(e); vrai(h.g === "2608PLC1" && h.d.groupe === "2608PLC1", "Mon accès (carte d'essai) : horaire DEP 1 " + JSON.stringify(h)); }
+  await e.goto(BASE + "index.html"); await e.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 30000 });
+  /* 30 nov. : Fin de formation : toutes les cartes du groupe désactivées; effacement (Loi 25) */
+  await ouvrirAdmin(ADM1); await p.evaluate(() => { document.querySelector("#cxEssaiDlg details.cxa-fin").open = true; });
+  await cliquer("#cxEssaiDlg [data-destous]"); await cliquer("#cxEssaiDlg [data-destous]"); await attendreDlg("désactivée");
+  vrai(PG || Object.values(T.carte).filter(c => c.compte === "2608plca1").every(c => c.etat === "desactivee"), "Fin de formation : carte encore active");
+  await p.evaluate(() => { document.querySelector("#cxEssaiDlg details.cxa-fin").open = true; }); await cliquer("#cxEssaiDlg [data-purger]"); await cliquer("#cxEssaiDlg [data-purger]"); await attendreDlg("30 jours|effacée");
+  /* ---- ancien système retiré : le mot de passe de groupe ne marche plus; l'ancien compte est remplacé sans demander son mot de passe ---- */
+  const parMdp = pg => pg.evaluate(async () => { document.getElementById("cxOv")?.remove(); if (ACCES.session) await ACCES.deconnexion(); try { await ACCES.connexion("2602egi1", "motdepasse1"); return "ok"; } catch (e) { return e.message; } });
+  let r = await parMdp(e); vrai(/carte/.test(r), "Mot de passe de groupe accepté (" + r + ")");
+  const vieux = C.comptes["2602egi1"].pub.x;
+  const r2b = await p.evaluate(async () => { const r = await CARTE_CX.activerTous([{ g: "2602EGI1", eleves: [{ c: "34567", k: "ZZ34AB", p: "Zoé" }] }]); return { n: r.faits[0].n, err: r.err }; });
+  vrai(r2b.n === 1 && !r2b.err, "Ancien compte : activation " + JSON.stringify(r2b));
+  await publier(); vrai(!C2.comptes["2602egi1"].priv && C2.comptes["2602egi1"].pub.x !== vieux && /entretien/i.test(C2.comptes["2602egi1"].prog.join()), "Ancien compte pas remplacé (mot de passe, clé ou programme)");
+  r = await parMdp(e); vrai(/carte/.test(r), "Ancien compte remplacé : connexion par mot de passe acceptée (" + r + ")");
   /* ---- iPad : écrans ---- */
   if (CAP) { const ip = await eleve(null, { width: 820, height: 1180 }); await dlg(ip); await ip.screenshot({ path: CAP + "/ipad-connexion.png" }); await ip.evaluate(() => document.getElementById("acCode").click()); await attendre(400); await pave(ip, "123"); await ip.screenshot({ path: CAP + "/ipad-code-eleve.png" }); await ip.context().close(); }
   /* ---- aucun prénom ni code de carte en clair au serveur ---- */

@@ -32,7 +32,7 @@
     fl:'<path d="m9 6 6 6-6 6"/>' };
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
   let fait = false;
-  /* Administration → Comptes → Groupes et élèves (cadre ?gestion=1) : seulement le dossier de l'élève en tiroir / feuille du bas */
+  /* Administration → Comptes → Gestion de classe (cadre ?gestion=1) : seulement le dossier de l'élève en tiroir / feuille du bas */
   const ADMIN_GR = (() => { try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.search)) return true; if (w === w.parent) return false; } } catch(e){ return false; } })();
   if (ADMIN_GR){ const go = () => { if (!$("#fiche")) return; H.classList.add("ga-tir"); tiroir(); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); return; }

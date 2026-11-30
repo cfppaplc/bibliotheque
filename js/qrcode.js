@@ -1255,4 +1255,18 @@ module.exports = QRCode;
 
 }};var cache={};function req(p){var n=p.replace(/^\.\//,'').replace(/\.js$/,'');if(n==='.'||n==='')n='index';if(cache[n])return cache[n].exports;var m={exports:{}};cache[n]=m;defs[n](m,m.exports,req);return m.exports;}
 var QRCode=req('index'),L=req('QRErrorCorrectLevel');
-return {matrice:function(texte){var q=new QRCode(-1,L.H);q.addData(texte);q.make();return q.modules;}};})();
+/* niveau : "L", "M", "Q" ou "H" (défaut H, comme avant) */
+function matrice(texte,niveau){var q=new QRCode(-1,L[niveau]!==undefined?L[niveau]:L.H);q.addData(texte);q.make();return q.modules;}
+/* 30 nov. (Jeremy : « le logo Métier+ au centre des codes QR de carte ») : logo img/metier-plus-icone.svg (icône carrée = norme QR Métier+, Jeremy) en data: (une seule lecture),
+   pour qu'il s'affiche aussi dans un <img src="data:image/svg+xml…"> et à l'impression */
+var LOGO=null,LOGO_P=null;
+function logoPret(){if(!LOGO_P)LOGO_P=fetch("img/metier-plus-icone.svg").then(function(r){return r.ok?r.text():"";}).then(function(t){if(t)LOGO="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(t)));return LOGO;}).catch(function(){return null;});return LOGO_P;}
+/* code QR en SVG (texte) : correction H, marge de 4 modules; o.logo = logo au centre sur fond blanc arrondi (≤ 20 % de la largeur du code) */
+function svg(texte,o){o=o||{};var M=matrice(texte,o.niveau||"H"),n=M.length,t=n+8,d="";
+  for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(M[y][x])d+="M"+(x+4)+" "+(y+4)+"h1v1h-1z";
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+t+' '+t+'" shape-rendering="crispEdges"'+(o.attr?" "+o.attr:"")+'><rect width="'+t+'" height="'+t+'" fill="#fff"/><path d="'+d+'" fill="#000"/>';
+  if(o.logo&&LOGO){var lw=n*(o.taille||.19),pad=n*.02,lh=(lw-2*pad)*72/273.5+2*pad,lx=(t-lw)/2,ly=(t-lh)/2;
+    s+='<rect x="'+lx.toFixed(2)+'" y="'+ly.toFixed(2)+'" width="'+lw.toFixed(2)+'" height="'+lh.toFixed(2)+'" rx="'+(lh*.3).toFixed(2)+'" fill="#fff" shape-rendering="geometricPrecision"/><image href="'+LOGO+'" x="'+(lx+pad).toFixed(2)+'" y="'+(ly+pad).toFixed(2)+'" width="'+(lw-2*pad).toFixed(2)+'" height="'+(lh-2*pad).toFixed(2)+'"/>';}
+  return s+'</svg>';}
+function url(texte,o){return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg(texte,o));}
+return {matrice:matrice,svg:svg,url:url,logoPret:logoPret};})();

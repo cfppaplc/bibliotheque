@@ -252,5 +252,12 @@
     f.onload = go; setTimeout(go, 1200);
   }
 
-  window.DOSSIER_EL = { ouvrir, debutSession, rapportHTML };
+  /* 29 nov. (Jeremy : « un onglet Dossier élève ») : aperçu court pour la liste de la Gestion de classe → Dossiers : nombres des 30 derniers jours
+     (absences, avis du magasinier, santé-sécurité), sans rien déchiffrer; null = pas disponible sur cet appareil */
+  async function apercu(c){ const { ens, j } = jeton(); if (!ens || !j || !c) return null; const d30 = Date.now() - 30 * 864e5;
+    const n = async (f, b, date) => { try { const r = await rpc(f, b); if (!r.ok) return null; const A = await r.json(); return Array.isArray(A) ? A.filter(x => new Date(date(x)).getTime() >= d30).length : 0; } catch(x){ return null; } };
+    const b = { p_ens:ens, p_jeton:j, p_code:String(c) };
+    const [abs, av, ss] = await Promise.all([n("absence_prof_eleve", b, x => x.du ? x.du + "T12:00:00" : x.t), n("panier_dossier_avis", b, x => x.t), n("sst_dossier", b, x => x.t)]);
+    return abs === null && av === null && ss === null ? null : { abs:abs || 0, avis:av || 0, sst:ss || 0 }; }
+  window.DOSSIER_EL = { ouvrir, debutSession, rapportHTML, apercu };
 })();

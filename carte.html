@@ -70,7 +70,7 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
     <button class="btn s" id="oublier">Ce n'est pas mon accès</button>
   </div>
 </main>
-<script src="js/qrcode.js?v=1"></script>
+<script src="js/qrcode.js?v=2"></script>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), LS = { get:k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
@@ -115,7 +115,7 @@ function afficher(){
   /* 26 nov. (Jeremy : « caché pour tous; quand on clique, ça le montre 10 s ») : numéro, code-barres et QR masqués; un toucher les montre 10 secondes */
   cacher(code);
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), installe = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  $("#aide").innerHTML = installe ? `<b>Au magasin :</b> donne ton code d'élève (5 chiffres) au magasinier.`
+  $("#aide").innerHTML = installe ? `<b>Au magasin :</b> donne ton numéro d'élève (5 chiffres) au magasinier.`
     : `<b>Garde ton accès sur ton cellulaire</b> : il s'ouvrira d'un toucher, même sans Internet.<button class="btn" id="inst" style="margin-top:12px;width:100%;font-size:1.1rem">Ajouter à l'écran d'accueil</button>`;
   const ib = $("#inst"); if (ib) ib.onclick = async () => {
     if (INSTALLER) { const ev = INSTALLER; INSTALLER = null; ev.prompt(); try { await ev.userChoice; } catch(e){} afficher(); return; }
@@ -126,43 +126,61 @@ function afficher(){
 }
 /* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : horaire de SON groupe, en lecture (js/horaire-groupe.js, mode élève).
    Ligne offerte si Administration → Site le permet (reglages.horaireEleves) et si horaires/eleves.json a un fichier pour le groupe de la carte
-   (2608PLCA1 = 2608PLC1, même règle que outils/horaire-outlook.py). Au toucher : la carte ouvre la clé du compte de son groupe (coffre, comme
-   « Mes livres »), qui ouvre seulement horaires/groupe-<GROUPE>.chiffre.json (sans notes des enseignants). Rien n'est gardé sur l'appareil. */
+   (2608PLCA1 = 2608PLC1, même règle que outils/horaire-outlook.py; carte d'essai = DEP 1, comme js/carte-connexion.js).
+   30 nov. : ouvert avec la session du compte de groupe obtenue par carte + NIP (même session que la bibliothèque, IndexedDB « acces »).
+   Pas connecté sur cet appareil (ou session d'un autre groupe) : écran de connexion de js/carte-connexion.js (carte de Mon accès → NIP), puis l'horaire.
+   Rien d'autre n'est gardé sur l'appareil. */
 const cleG = t => { const a = String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), m = /(\d{4}PLC)/.exec(a); return m ? m[1] : a; };
 const FICH_G = /^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/;
 let HOR = null;   /* { g, f } du groupe de la carte */
 async function horaireOffert(K){
-  const b = $("#bHor"); b.hidden = true; HOR = null; if (!K || !K.g || K.g === "ESSAI") return;
+  const b = $("#bHor"); b.hidden = true; HOR = null; if (!K || !K.g) return;
   try { const [R, L] = await Promise.all(["reglages.json", "horaires/eleves.json"].map(u => fetch(u, { cache:"no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null)));
     if (!L || (R && R.horaireEleves === false)) return;
-    const e = Object.entries(L.groupes || {}).find(([g, o]) => cleG(g) === cleG(K.g) && FICH_G.test(o.f || "")); if (!e) return;
+    const G = Object.entries(L.groupes || {}).filter(([, o]) => FICH_G.test(o.f || ""));
+    const e = K.g === "ESSAI" ? (G.find(([g]) => g === "2608PLC1") || G[0]) : G.find(([g]) => cleG(g) === cleG(K.g)); if (!e) return;
     HOR = { g:e[0], f:e[1].f }; b.hidden = false; } catch(e){} }
+const idb = () => new Promise((ok, ko) => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const idbGet = async k => { const d = await idb(); return new Promise(ok => { const t = d.transaction("s").objectStore("s").get(k); t.onsuccess = () => ok(t.result); t.onerror = () => ok(null); }); };
+const idbSet = async (k, v) => { const d = await idb(); return new Promise(ok => { const t = d.transaction("s", "readwrite"); t.objectStore("s").put(v, k); t.oncomplete = () => ok(); t.onerror = () => ok(); }); };
+const charger = (src, css) => new Promise((ok, ko) => { if (css) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = css; document.head.appendChild(l); }
+  const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("Internet ne répond pas. Réessaie dans un moment.")); document.head.appendChild(s); });
+/* connexion carte + NIP sans la bibliothèque : js/carte-connexion.js n'a besoin que de ACCES._cx.ouvrirGroupe (même session que js/acces.js) */
+async function connecterCarte(D){
+  if (!window.ACCES) window.ACCES = { data:D, _cx:{ async ouvrirGroupe(o, ca){
+    const c = D && D.comptes && D.comptes[o.id]; if (!c || !c.eleve || !c.pub || c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver les cartes.");
+    const priv = await crypto.subtle.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]);
+    if (ca && ca.k) try { sessionStorage.setItem("eleveMoi", JSON.stringify({ c:ca.c, k:ca.k })); } catch(e){}
+    await idbSet("session", { id:o.id, priv }); } } };
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=5");
+  const K = LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null); }
 async function horaireOuvrir(){
-  const K = LS.get("mpCarte"), m = K && /^MP-(\d{5})-([A-Z0-9]+)$/.exec(K.c); if (!HOR || !m) return;
-  const sub = crypto.subtle, enc = new TextEncoder(), EC = { name:"ECDH", namedCurve:"P-256" }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
-  const hex = async t => [...new Uint8Array(await sub.digest("SHA-256", enc.encode(t)))].map(x => x.toString(16).padStart(2, "0")).join("");
+  if (!HOR) return;
+  const sub = crypto.subtle, EC = { name:"ECDH", namedCurve:"P-256" }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   const b = $("#bHor"), t0 = b.textContent; b.textContent = "Ouverture…";
   try {
-    const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/coffre_lire", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_id:await hex("metier+|carte-livres|" + m[1] + "|" + m[2]) }), cache:"no-store" });
-    if (!r.ok) throw new Error("Internet ne répond pas. Réessaie dans un moment.");
-    const row = (await r.json())[0]; if (!row || !row.data) throw new Error("Ton accès n'ouvre pas encore l'horaire. Demande à ton enseignant d'activer ton accès (comme pour tes livres).");
-    const kc = await sub.importKey("raw", await sub.digest("SHA-256", enc.encode("metier+|carte-livres-cle|" + m[1] + "|" + m[2])), "AES-GCM", false, ["decrypt"]), x = u8(JSON.parse(row.data).d);
-    const o = JSON.parse(new TextDecoder().decode(await sub.decrypt({ name:"AES-GCM", iv:x.subarray(0, 12) }, kc, x.subarray(12))));
-    const D = await (await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" })).json(), c = D && D.comptes && D.comptes[o.id];
-    if (!c || !c.eleve || !c.pub || c.pub.kty !== "EC") throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver ton accès.");
-    const priv = await sub.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, EC, false, ["deriveBits"]);
-    const AC = { session:{ id:o.id, nom:c.nom }, eleve:true, async lireProtege(url){
+    let D; try { D = await (await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" })).json(); } catch(e){ throw new Error("Internet ne répond pas. Réessaie dans un moment."); }
+    const P = await (await fetch(HOR.f, { cache:"no-cache" })).json();
+    /* session de cet appareil : utilisable si son compte a une enveloppe pour ce fichier; sinon connexion avec la carte (élève seulement) */
+    const ok = s => s && s.id && s.priv && D.comptes && D.comptes[s.id] && P && P.cles && P.cles[s.id];
+    let s = await idbGet("session").catch(() => null);
+    if (!ok(s)) {
+      if (s && s.id && D.comptes && D.comptes[s.id] && !D.comptes[s.id].eleve) throw new Error("Ce compte n'ouvre pas l'horaire de ce groupe.");   /* enseignant connecté : sa session n'est pas remplacée */
+      b.textContent = t0; try { await connecterCarte(D); } catch(e){ if (/^(annulé|remplacé)$/.test(e.message)) return; throw e; }
+      b.textContent = "Ouverture…"; s = await idbGet("session").catch(() => null);
+      if (!ok(s)) throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès. Demande à ton enseignant."); }
+    const id = s.id, priv = s.priv, eleve = !!D.comptes[id].eleve;
+    const AC = { session:{ id, nom:D.comptes[id].nom, eleve }, eleve, async lireProtege(url){
       if (!FICH_G.test(url)) throw new Error("réservé aux enseignants");
-      const P = await (await fetch(url, { cache:"no-cache" })).json(), env = P && P.cles && P.cles[o.id];
+      const Q = url === HOR.f ? P : await (await fetch(url, { cache:"no-cache" })).json(), env = Q && Q.cles && Q.cles[id];
       if (!env || env[0] !== "E") throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès.");
       const e = u8(env.slice(1)), bits = await sub.deriveBits({ name:"ECDH", public:await sub.importKey("raw", e.subarray(0, 65), EC, false, []) }, priv, 256);
       const k = await sub.importKey("raw", await sub.decrypt({ name:"AES-GCM", iv:e.subarray(65, 77) }, await sub.importKey("raw", await sub.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]), e.subarray(77)), "AES-GCM", false, ["decrypt"]);
-      const dd = u8(P.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
+      const dd = u8(Q.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
       return JSON.parse(new TextDecoder().decode(await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())); } };
-    if (!window.mpHoraire) await new Promise((ok, ko) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=18"; document.head.appendChild(l);
-      const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=17"; s.onload = ok; s.onerror = () => ko(new Error("L'horaire n'a pas pu s'ouvrir (réseau).")); document.head.appendChild(s); });
+    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=18", "css/horaire-groupe.css?v=18");
     if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
-  } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }
+  } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError|InvalidAccessError|DataError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }
   b.textContent = t0; }
 $("#bHor").onclick = e => { e.preventDefault(); horaireOuvrir(); };
 $("#ok").onclick = async () => { const c = $("#cle").value.trim().toUpperCase().replace(/\s+/g, "");

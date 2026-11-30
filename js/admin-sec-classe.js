@@ -1,0 +1,571 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-sec-classe.js (30 nov.)
+   Administration → Comptes → « Gestion de classe » : VRAIE section du panneau (Jeremy : « pas outils-atelier.html dans un cadre »,
+   « qu'il ne réutilise pas l'ancienne Gestion d'atelier et qu'il s'adapte comme les beaux autres onglets », « pas de duplicata d'interface »).
+   Même langage que les sections refaites (admin-sec-comptes, -magasin, -sorties, -livres) : cartes, tuiles, grand chiffre, tiroirs,
+   pastille qui glisse (transform seulement), version claire et foncée, cellulaire en une colonne (css/admin-mobile.css + css/admin-sec-classe.css).
+   Données : window.CLASSE (js/classe-donnees.js) et window.COFFRES (js/coffres-donnees.js), chargés avant ce fichier (une seule copie par onglet).
+   - en haut : groupe choisi (segmenté à l'ordinateur, menu au cellulaire) + « Nouveau groupe » (cartes activées toutes seules, une publication);
+   - onglets Groupe · Dossiers · Formations · Horaire · Coffre (adresse index.html#classe=<onglet>[=<sous>]);
+   - Coffre : le composant de js/coffres-admin.js (CF_ADMIN.monter), par l'API COFFRES.
+   Chef de groupe (pas de panneau) : la même section, limitée (sans Dossiers, Horaire ni cartes), ouverte seule par ADMIN_CLASSE.seul().
+   Loi 25 : prénoms et numéros d'élèves seulement, lus sur cet appareil (registre chiffré); rien de nouveau n'est recueilli. */
+window.ADMIN_CLASSE = (function(){
+  "use strict";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const sansAcc = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  const pl = (n, s, p) => n + " " + (n > 1 ? (p || s + "s") : s);
+  const SVG = d => '<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const ICO = {
+    el:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.4-.3 4.2 1.2 4.7 4"/>',
+    ca:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    ens:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/>',
+    loc:'<path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/>',
+    nv:'<path d="M12 5v14M5 12h14"/>', et:'<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/>',
+    pl:'<rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
+    eff:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', fl:'<path d="m9 6 6 6-6 6"/>',
+    fo:'<path d="M5 4h11l3 3v13H5z"/><path d="m9 13 2 2 4-4"/>', q:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+    x:'<path d="M6 6l12 12M18 6 6 18"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
+  const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["horaire", "Horaire"], ["coffre", "Coffre"]];
+  const LIM_SANS = ["dossiers", "horaire"];
+  const cell = () => matchMedia("(max-width:760px)").matches;
+  const rouler = (el, n) => { if (!el) return; if (window.mpPremium && mpPremium.rouler && Z && Z.classList.contains("cl-anime")) mpPremium.rouler(el, n, { de:0 }); else el.textContent = n; };
+  const CL = () => window.CLASSE;
+
+  let Z = null, LIM = false, SEUL = null, G = "", ONGLET = "groupe", SOUS = "", GRS = [], ELS = [], REG = null, COMPTES = {}, LOCX = null;
+  let ETAT_C = {}, APER = {}, APER_EN = false, Q = { el:"", dos:"" }, OFF = null, OFF_CF = null, RAF = 0, HOR = null, HOR_G = null, AUTO_SIG = "", AUTO_EN = false, PRET = null;
+
+  /* ---------- outils communs ---------- */
+  const racine = () => (SEUL && SEUL.isConnected) ? SEUL : document.getElementById("accesBox") || document.body;
+  const admin = () => { try { return !LIM && !!(window.ACCES && ACCES.session && ACCES.session.admin); } catch(e){ return false; } };
+  const admHaut = () => { try { return admin() && ACCES._cx && ACCES._cx.brouillon(); } catch(e){ return false; } };
+  function toast(t){ const r = racine(); let d = r.querySelector(":scope>.cl-toast"); if (!d){ d = document.createElement("div"); d.className = "cl-toast"; d.setAttribute("role", "status"); r.appendChild(d); }
+    d.textContent = t; d.classList.remove("on"); void d.offsetWidth; d.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => d.classList.remove("on"), 4200); }
+  const CHARGES = {};   /* une promesse par fichier : un 2e appel attend la fin du même chargement */
+  const charger = (src, css) => CHARGES[src] || (CHARGES[src] = new Promise(ok => { if (css && !document.querySelector('link[href^="' + css.split("?")[0] + '"]')){ const l = document.createElement("link"); l.rel = "stylesheet"; l.href = css; document.head.appendChild(l); }
+    const deja = document.querySelector('script[src^="' + src.split("?")[0] + '"]'); if (deja && (window.DOSSIER_EL || window.mpHoraire || deja.dataset.fait)) return setTimeout(ok, 0);
+    const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => { s.dataset.fait = "1"; ok(); }; document.head.appendChild(s); }));
+  /* tiroir à droite (feuille du bas au cellulaire) : mêmes classes que les tiroirs du panneau (.ad-voile / .ad-tiroir) */
+  function tiroir(titre, remplir, o){ o = o || {}; const B = racine(); B.querySelectorAll(":scope>.ad-voile,:scope>.ad-tiroir").forEach(e => e.remove());
+    B.insertAdjacentHTML("beforeend", '<div class="ad-voile"></div><aside class="ad-tiroir cl-tir' + (o.large ? ' large' : '') + (o.sansTete ? ' cl-nu' : '') + '" role="dialog" aria-label="' + esc(titre) + '">'
+      + (o.sansTete ? '' : '<div class="ad-th"><h2>' + esc(titre) + '</h2><button type="button" class="ad-tf" aria-label="Fermer">' + SVG(ICO.x) + '</button></div>') + '<div class="ad-tl"></div></aside>');
+    const v = B.querySelector(":scope>.ad-voile"), t = B.querySelector(":scope>.ad-tiroir");
+    const fermer = () => { if (!t.isConnected || t.dataset.ferme) return; t.dataset.ferme = "1"; v.classList.remove("on"); t.classList.remove("on"); setTimeout(() => { v.remove(); t.remove(); }, 450); if (o.apres) o.apres(); };
+    v.onclick = fermer; const x = t.querySelector(".ad-tf"); if (x) x.onclick = fermer;
+    const esc2 = e => { if (e.key === "Escape" && t.isConnected){ e.stopPropagation(); fermer(); } }; addEventListener("keydown", esc2, true);
+    new MutationObserver((m, ob) => { if (!t.isConnected){ removeEventListener("keydown", esc2, true); ob.disconnect(); } }).observe(B, { childList:true });
+    remplir(t.querySelector(".ad-tl"), fermer, t);
+    requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.add("on"); t.classList.add("on"); }));
+    return fermer; }
+  /* boîte « dialog » ouverte DANS un tiroir (CARTE_CX.admin et DOSSIER_EL.ouvrir écrivent dans un <dialog> et appellent close()) */
+  function dlgTiroir(titre, f, o){ let dlg = null;
+    const fermer = tiroir(titre, (z, fe) => { dlg = document.createElement("dialog"); dlg.className = "cl-dlg"; dlg.setAttribute("open", ""); z.appendChild(dlg); dlg.addEventListener("close", fe); }, Object.assign({ sansTete:true, large:true }, o || {}));
+    return { dlg, fermer, pret:Promise.resolve().then(() => f(dlg)) }; }
+  /* confirmation au 2e toucher (même règle que le reste du site) */
+  const confirmer = (b, t, f) => { if (!b.dataset.sur){ b.dataset.sur = "1"; b.dataset.av = b.innerHTML; b.classList.add("cl-rouge"); b.textContent = t; setTimeout(() => { if (b.isConnected && b.dataset.sur){ delete b.dataset.sur; b.innerHTML = b.dataset.av; b.classList.remove("cl-rouge"); } }, 5000); return; } delete b.dataset.sur; f(); };
+
+  /* ---------- données ---------- */
+  async function lire(){
+    if (!CL()) return;
+    try { if (!window.__moi && window.ACCES && ACCES.session) window.__moi = ACCES.session.id; } catch(e){}   /* compte du panneau */
+    await (PRET || (PRET = CL().pret().catch(() => {})));
+    GRS = await CL().groupes(); COMPTES = await CL().comptes() || {};
+    if (!GRS.some(x => x.g === G)){ let g0 = ""; try { g0 = localStorage.getItem("passeportGroupe") || ""; } catch(e){} G = GRS.some(x => x.g === g0) ? g0 : (GRS[0] || {}).g || ""; }
+    ELS = G ? await CL().eleves(G) : []; REG = G ? await CL().registre(G) : null;
+  }
+  const grp = () => GRS.find(x => x.g === G) || null;
+  const prenomEns = id => String(((COMPTES[id] || {}).nom || id || "")).split(/\s+/)[0];
+  async function locaux(){ if (LOCX) return LOCX; let L = []; try { L = (await (await fetch("locaux.json", { cache:"no-store" })).json()).locaux || []; } catch(e){}
+    try { await COFFRES.pret({ releve:false }); const A = await COFFRES.ateliers(); A.filter(a => !a.partage).forEach(a => { if (!L.some(l => l.id === a.id)) L.push({ id:a.id, nom:a.nom }); }); } catch(e){}
+    return LOCX = L; }
+  const nomLocal = id => ((LOCX || []).find(l => l.id === id) || {}).nom || id;
+
+  /* ---------- section ---------- */
+  function squelette(z){
+    z.innerHTML = '<div class="cl cl-anime' + (LIM ? ' cl-lim' : '') + '">'
+      + '<div class="cl-tete ap-c" style="--i:0"><div class="cl-grp"><span class="cl-etq">Groupe</span><div class="cl-seg" role="tablist" aria-label="Groupe"><i class="cl-segp" aria-hidden="true"></i></div><select class="cl-sel" aria-label="Groupe"></select></div>'
+      + '<button type="button" class="ad-prim cl-nv" data-a="nouveau">' + SVG(ICO.nv) + '<span>Nouveau groupe</span></button></div>'
+      + '<div class="cl-ban" role="status" hidden></div>'
+      + '<div class="ad-carte cl-hero ap-c" style="--i:1"><div class="cl-hg"><div class="ad-surt" id="clSurt">Groupe</div><div class="ad-gros"><b id="clN">0</b><small id="clNs">élèves</small></div><p class="ad-phrase" id="clPh"></p></div>'
+      + '<div class="ad-trois cl-hd"><div><b id="clEq">–</b><span>équipes</span></div><div><b id="clFo">–</b><span>formations signées</span></div><div class="cl-hca"><b id="clCa">–</b><span>cartes actives</span></div></div></div>'
+      + '<nav class="cl-ong ap-c" style="--i:2" role="tablist" aria-label="Gestion de classe"><i class="cl-pas" aria-hidden="true"></i>'
+      + ONG.filter(([k]) => !(LIM && LIM_SANS.includes(k))).map(([k, t]) => '<button type="button" role="tab" data-o="' + k + '" aria-selected="false">' + t + '</button>').join("") + '</nav>'
+      + ONG.map(([k]) => '<section class="cl-p ap-c" style="--i:3" data-p="' + k + '" hidden></section>').join("") + '</div>';
+    const c = z.firstChild;
+    c.addEventListener("click", clic); c.addEventListener("input", saisie); c.addEventListener("change", e => { if (e.target.classList.contains("cl-sel")) choisir(e.target.value); });
+    setTimeout(() => c.classList.remove("cl-anime"), 1600);
+    return c;
+  }
+  /* entrée : Administration (ADMIN_PLUS.dessiner("groupes", z)) ou ADMIN_CLASSE.seul() (chef de groupe) */
+  async function vue(z, hash, o){
+    if (!z) return; o = o || {}; LIM = !!o.lim;
+    if (!CL()){ z.innerHTML = '<p class="acces-err">La Gestion de classe n\'a pas pu se charger (données). Recharge la page.</p>'; return; }
+    const neuf = !Z || !Z.isConnected || Z.parentNode !== z;
+    if (neuf){ Z = squelette(z); ecouter(); }
+    const m = String(hash || "").replace(/^#/, "").replace(/^classe=?/, "").match(/^(groupe|dossiers|formations|horaire|coffre)(?:=([\w-]{1,80}))?$/);
+    if (m){ ONGLET = m[1]; SOUS = m[2] || ""; }
+    if (neuf && !hash) ONGLET = ONGLET || "groupe";
+    if (neuf) Z.querySelectorAll(".cl-p").forEach(p => p.innerHTML = '<p class="cl-vide">Chargement…</p>');
+    allerOnglet(ONGLET, SOUS, true);
+    await lire(); dessiner();
+    if (!LIM) setTimeout(autoCartes, neuf ? 900 : 0);
+  }
+  function ecouter(){
+    if (OFF) OFF(); OFF = CL().surChangement(ev => { if (!Z || !Z.isConnected){ OFF && OFF(); OFF = null; return; }
+      if (ev.quoi === "sauver" || ev.quoi === "hotes" || ev.quoi === "sync" || ev.quoi === "droits" || ev.quoi === "partage" || ev.quoi === "formation"){ cancelAnimationFrame(RAF); RAF = requestAnimationFrame(() => lire().then(dessiner)); } });
+    if (!ecouter.fait){ ecouter.fait = 1;
+      /* quitter la section (rail, onglets, fermer) : l'adresse #classe=… est retirée */
+      document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".ad-nav [data-sec], .ad-onglets [data-ong]:not([data-ong=groupes]), #adFerme, #gNon") && /^#classe/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); }, true);
+      addEventListener("resize", () => { pastille(false); segPastille(false); }); }
+  }
+  function choisir(g){ if (!g || g === G) return; G = g; try { localStorage.setItem("passeportGroupe", g); } catch(e){} APER = {}; HOR_G = null; lire().then(() => { dessiner(); if (ONGLET === "coffre") coffre(true); }); }
+  function adresse(){ if (SEUL) return; const h = "#classe=" + ONGLET + (SOUS ? "=" + SOUS : ""); if (location.hash !== h) history.replaceState(history.state, "", location.pathname + location.search + h); }
+  function allerOnglet(k, sous, sansDessin){
+    if (LIM && LIM_SANS.includes(k)) k = "groupe";
+    if (!ONG.some(x => x[0] === k)) k = "groupe";
+    const change = k !== ONGLET; ONGLET = k; SOUS = sous || "";
+    Z.querySelectorAll(".cl-ong [data-o]").forEach(b => { const on = b.dataset.o === k; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+    Z.querySelectorAll(".cl-p").forEach(p => { const on = p.dataset.p === k; if (on && p.hidden){ p.hidden = false; p.classList.remove("cl-fondu"); void p.offsetWidth; p.classList.add("cl-fondu"); } else if (!on) p.hidden = true; });
+    pastille(!sansDessin || change); adresse();
+    if (!sansDessin) dessinerOnglet();
+  }
+  /* pastille de l'onglet (transform seulement) */
+  function pastille(anim){ const n = Z && Z.querySelector(".cl-ong"), b = n && n.querySelector("[data-o].on"), p = n && n.querySelector(".cl-pas"); if (!b || !p || !b.offsetWidth) return;
+    if (!anim) p.style.transition = "none"; p.style.width = b.offsetWidth + "px"; p.style.height = b.offsetHeight + "px"; p.style.transform = "translate(" + b.offsetLeft + "px," + b.offsetTop + "px)"; if (!anim){ void p.offsetWidth; p.style.transition = ""; } }
+  function segPastille(anim){ const n = Z && Z.querySelector(".cl-seg"), b = n && n.querySelector("[data-g].on"), p = n && n.querySelector(".cl-segp"); if (!p) return; if (!b || !b.offsetWidth){ p.style.opacity = 0; return; }
+    if (!anim) p.style.transition = "none"; p.style.opacity = 1; p.style.width = b.offsetWidth + "px"; p.style.height = b.offsetHeight + "px"; p.style.transform = "translate(" + b.offsetLeft + "px," + b.offsetTop + "px)"; if (!anim){ void p.offsetWidth; p.style.transition = ""; } }
+
+  function dessiner(){
+    if (!Z || !Z.isConnected) return;
+    /* groupes : segmenté (ordinateur) ou menu (cellulaire, beaucoup de groupes) */
+    const seg = Z.querySelector(".cl-seg"), sig = GRS.map(x => x.g + ":" + x.nb).join("|") + "/" + G;
+    if (seg.dataset.s !== sig){ const anc = seg.dataset.s; seg.dataset.s = sig;
+      seg.querySelectorAll("[data-g]").forEach(b => b.remove());
+      seg.insertAdjacentHTML("beforeend", GRS.map(x => '<button type="button" role="tab" data-g="' + esc(x.g) + '" class="' + (x.g === G ? "on" : "") + '" aria-selected="' + (x.g === G) + '">' + esc(x.g) + '<i>' + x.nb + '</i></button>').join(""));
+      Z.querySelector(".cl-sel").innerHTML = GRS.length ? GRS.map(x => '<option value="' + esc(x.g) + '"' + (x.g === G ? " selected" : "") + '>' + esc(x.g) + " (" + pl(x.nb, "élève") + ")</option>").join("") : '<option value="">Aucun groupe</option>';
+      Z.classList.toggle("cl-beaucoup", GRS.length > 6); requestAnimationFrame(() => segPastille(!!anc)); }
+    /* grand chiffre du groupe */
+    const x = grp(), n = ELS.length, eqs = new Set(ELS.map(e => e.eq).filter(Boolean)).size;
+    Z.querySelector("#clSurt").textContent = G ? G + (x && x.dep ? " · DEP " + x.dep : "") : "Gestion de classe";
+    const N = Z.querySelector("#clN"); if (N.dataset.v !== String(n)){ N.dataset.v = n; rouler(N, n); }
+    Z.querySelector("#clNs").textContent = n > 1 ? "élèves" : "élève";
+    Z.querySelector("#clPh").textContent = !G ? "Aucun groupe. Crée le premier avec « Nouveau groupe »." : [x && x.prog ? (x.prog === "egi" ? "Entretien général d'immeubles" : "Plomberie et chauffage") : "",
+      x && x.enseignants.length ? "avec " + x.enseignants.map(prenomEns).join(", ") : "toi seulement", x && x.hote ? "partagé par " + prenomEns(x.hote) : "",
+      x && x.locaux.length ? (LOCX ? x.locaux.map(nomLocal).join(" + ") : pl(x.locaux.length, "local", "locaux")) : "aucun local"].filter(Boolean).join(" · ") + ".";
+    Z.querySelector("#clEq").textContent = eqs;
+    const tot = REG ? REG.outils.length * REG.eleves.length : 0, sg = REG ? REG.eleves.reduce((s, e) => s + Object.values(e.f).filter(v => v.etat === "forme").length, 0) : 0;
+    Z.querySelector("#clFo").textContent = tot ? Math.round(sg / tot * 100) + " %" : "–";
+    const ec = ETAT_C[G]; Z.querySelector("#clCa").textContent = ec === undefined || ec === null ? "–" : ec.actif ? ec.active + "/" + n : "0";
+    Z.querySelector(".cl-nv").hidden = !admin() && !LIM;
+    if (!LOCX) locaux().then(() => { if (Z && Z.isConnected) dessiner(); });
+    dessinerOnglet();
+  }
+  function dessinerOnglet(){ if (!Z) return; ({ groupe:pGroupe, dossiers:pDossiers, formations:pFormations, horaire:pHoraire, coffre:() => coffre(false) })[ONGLET](); }
+  const panneau = k => Z.querySelector('.cl-p[data-p="' + k + '"]');
+  const poser = (p, html) => { if (p.dataset.h === html) return false; p.dataset.h = html; p.innerHTML = html; return true; };
+  const vide = t => '<p class="cl-vide">' + t + '</p>';
+
+  /* ---------- Groupe ---------- */
+  function tuile(k, ico, titre, n, sous, i){ return '<button type="button" class="ad-carte cl-tu" data-a="' + k + '" style="--i:' + i + '"><span class="cl-tu-h">' + SVG(ICO[ico]) + '<small>' + esc(titre) + '</small></span>' + (n !== "" ? '<b>' + n + '</b>' : '') + '<span class="cl-tu-s">' + sous + '</span></button>'; }
+  const action = (k, ico, t, s, cls) => '<button type="button" class="ad-carte cl-a' + (cls ? " " + cls : "") + '" data-a="' + k + '">' + '<span class="cl-ic">' + SVG(ICO[ico]) + '</span><span class="tx"><b>' + esc(t) + '</b><span>' + esc(s) + '</span></span></button>';
+  function pGroupe(){
+    const p = panneau("groupe"); if (!p) return;
+    if (!G){ poser(p, vide("Aucun groupe pour l'instant. Touche « Nouveau groupe » pour créer le premier (ex. 2608PLCA1).")); return; }
+    const x = grp() || { enseignants:[], locaux:[] }, eqs = new Set(ELS.map(e => e.eq).filter(Boolean)).size, ec = ETAT_C[G];
+    if (!LIM && admin() && !(G in ETAT_C)) lireCartes(G);
+    const cartes = ec === undefined ? "…" : ec === null ? "" : ec.actif ? String(ec.active) : "0";
+    const csous = ec === undefined ? "Lecture…" : ec === null ? "Cartes et NIP des élèves" : !ec.actif ? "En préparation"
+      : [ec.attente ? ec.attente + " NIP pas choisi" + (ec.attente > 1 ? "s" : "") : "", ec.bloquee ? '<span class="cl-r">' + pl(ec.bloquee, "bloquée") + '</span>' : "", ec.sans ? ec.sans + " sans carte" : ""].filter(Boolean).join(" · ") || "Toutes actives";
+    const q = sansAcc(Q.el), L = ELS.filter(e => !q || sansAcc(e.p).includes(q) || String(e.c || "").includes(q));
+    const html = '<div class="cl-tuiles">'
+      + tuile("voirEl", "el", "Élèves", ELS.length, ELS.length ? (eqs ? pl(eqs, "équipe") : "Aucune équipe") : "Aucun élève", 0)
+      + (LIM ? "" : tuile("cartes", "ca", "Cartes actives", cartes, csous, 1))
+      + tuile("ens", "ens", "Enseignants", "", esc(x.enseignants.length ? "Toi et " + x.enseignants.map(prenomEns).join(", ") : "Toi seulement") + (x.hote ? " · partagé par " + esc(prenomEns(x.hote)) : ""), 2)
+      + tuile("loc", "loc", "Locaux", "", esc(x.locaux.length ? x.locaux.map(nomLocal).join(" + ") : "Aucun local choisi"), 3) + '</div>'
+      + '<div class="cl-act">'
+      + (LIM ? "" : action("cartes", "ca", "Cartes et NIP", "Débloquer, code d'activation, NIP à zéro", "prim"))
+      + action("ajouter", "nv", "Ajouter des élèves", "Prénom seulement")
+      + action("etiquettes", "et", "Étiquettes et Accès étudiant", "Numéros et codes QR à imprimer")
+      + action("placer", "pl", "Placer les équipes", "Une équipe par élève") + '</div>'
+      + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
+      + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
+        : vide(ELS.length ? "Aucun élève trouvé." : "Aucun élève dans ce groupe. Touche « Ajouter des élèves ».")) + '</div>'
+      + (x.hote ? "" : '<h3 class="cl-h cl-zd">Fin d\'année</h3><button type="button" class="ad-carte cl-a cl-dang" data-a="effacer"><span class="cl-ic">' + SVG(ICO.eff) + '</span><span class="tx"><b>Effacer ce groupe</b><span>Élèves et signatures du groupe effacés</span></span></button>');
+    const foc = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q === "el";
+    if (poser(p, html) && foc){ const i = p.querySelector('[data-q="el"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  }
+  async function lireCartes(g){ ETAT_C[g] = undefined;
+    let r = null; try { if (window.ACCES && ACCES._cx && window.CARTE_CX && CARTE_CX.etatGroupe){ await ACCES._cx.charger(); r = await CARTE_CX.etatGroupe(g, await CL().elevesCartes(g)); } } catch(e){ r = null; }
+    ETAT_C[g] = r; if (g === G) dessiner(); }
+
+  /* cartes activées toutes seules (Jeremy, 29 nov. : « plus d'étape Activer les cartes ») : groupes dont un élève n'a pas de carte, puis UNE publication */
+  function ban(t, cls, btn, f){ const b = Z && Z.querySelector(".cl-ban"); if (!b) return; if (!t){ b.hidden = true; return; } b.hidden = false; b.className = "cl-ban " + (cls || "");
+    b.innerHTML = '<span>' + esc(t) + '</span>' + (btn ? '<button type="button" class="cl-b">' + esc(btn) + '</button>' : ""); const k = b.querySelector("button"); if (k) k.onclick = f; }
+  async function republier(){ ban("Publication…", "en"); try { await ACCES._cx.publier(); ban("Cartes publiées", "ok"); setTimeout(() => ban(""), 6000); } catch(e){ ban("Pas encore publié : " + e.message, "err", "Réessayer", republier); } }
+  async function autoCartes(force){
+    if (!Z || !Z.isConnected || AUTO_EN || LIM || !admHaut()) return;
+    const L = []; for (const x of GRS) L.push([x.g, (await CL().elevesCartes(x.g)).map(e => e.c).sort()]);
+    const sig = JSON.stringify(L.filter(x => x[1].length)); if ((!force && sig === AUTO_SIG) || sig === "[]") return; AUTO_SIG = sig; AUTO_EN = true;
+    try { await ACCES._cx.charger(); const r = await CL().activerCartes(null, { etape:t => ban(t, "en") }), n = r.faits.length; if (!n) return;
+      ETAT_C = {}; if (window.CARTE_CX && CARTE_CX.oublierEtat) CARTE_CX.oublierEtat(); dessiner();
+      if (r.err) ban("Cartes prêtes, pas encore publiées : " + r.err, "err", "Réessayer", republier);
+      else { ban("Cartes prêtes pour " + pl(n, "groupe"), "ok"); setTimeout(() => ban(""), 6000); } }
+    catch(e){ ban("Cartes pas encore prêtes : " + (/crypto|decrypt|CryptoKey|administrateur/i.test(e.message) ? "ouvre d'abord une session d'administrateur complète sur cet appareil (mot de passe)." : e.message), "err", "Réessayer", () => { AUTO_SIG = ""; autoCartes(true); }); }
+    finally { AUTO_EN = false; } }
+
+  /* ---------- actions ---------- */
+  function clic(e){
+    const t = e.target.closest("button, [data-a]"); if (!t || !Z.contains(t) || t.disabled) return; const d = t.dataset;
+    if (d.o) return allerOnglet(d.o, "");
+    if (d.g) return choisir(d.g);
+    if (d.el) return LIM ? ficheEleve(d.el) : dossier(d.el);
+    if (d.dos) return dossier(d.dos);
+    if (d.fo){ const [eid, oid] = d.fo.split("|"); return formation(eid, oid); }
+    switch (d.a){
+      case "nouveau": return nouveauGroupe();
+      case "voirEl": { const l = Z.querySelector(".cl-els"); if (l) l.scrollIntoView({ block:"start", behavior:"smooth" }); return; }
+      case "cartes": return cartes();
+      case "ajouter": return ajouter();
+      case "etiquettes": return etiquettes();
+      case "placer": return placer();
+      case "ens": return enseignants();
+      case "loc": return dlgLocaux();
+      case "effacer": return effacer();
+      case "cfVal": return allerOnglet("coffre", "valider");
+    }
+  }
+  function saisie(e){ const k = e.target.dataset && e.target.dataset.q; if (!k) return; Q[k] = e.target.value; if (k === "el") pGroupe(); else pDossiers(); }
+
+  function nouveauGroupe(){
+    tiroir("Nouveau groupe", (z, fermer) => {
+      const P = Object.entries(COMPTES).filter(([id, c]) => !c.eleve && id !== CL().moi() && id !== "claude.assistant").sort((a, b) => String(a[1].nom || a[0]).localeCompare(String(b[1].nom || b[0]), "fr"));
+      z.innerHTML = '<p class="sous">Le code du groupe donne le programme et la session (ex. 2608PLCA1 : août 2026, plomberie). Les cartes des élèves se préparent toutes seules.</p>'
+        + '<label class="cl-chp"><span>Code du groupe</span><input id="clNg" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="2608PLCA1"></label>'
+        + (P.length ? '<div class="cl-chp"><span>Enseignants du groupe (en plus de toi)</span><div class="cl-ck">' + P.map(([id, c]) => '<label><input type="checkbox" value="' + esc(id) + '"><span>' + esc(c.nom || id) + '</span></label>').join("") + '</div></div>' : "")
+        + '<label class="cl-chp"><span>Élèves (facultatif) : un prénom par ligne</span><textarea id="clNe" rows="6" placeholder="Alex&#10;Zoé B."></textarea></label>'
+        + '<p class="cl-err" hidden></p><div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Créer le groupe</button></div>';
+      const er = z.querySelector(".cl-err"); z.querySelector("[data-x]").onclick = fermer; setTimeout(() => z.querySelector("#clNg").focus(), 400);
+      z.querySelector("[data-ok]").onclick = async ev => { const g = z.querySelector("#clNg").value.trim().toUpperCase().replace(/\s+/g, ""), b = ev.currentTarget;
+        if (!/^[A-Z0-9-]{3,20}$/.test(g)){ er.hidden = false; er.textContent = "Écris le code du groupe (lettres et chiffres, ex. 2608PLCA1)."; return; }
+        if (GRS.some(x => x.g === g)){ er.hidden = false; er.textContent = "Ce groupe existe déjà."; return; }
+        b.disabled = true; b.textContent = "Création…";
+        const ens = [...z.querySelectorAll(".cl-ck input:checked")].map(i => i.value), r = await CL().creerGroupe(g, { enseignants:ens, choisir:true });
+        if (!r.ok){ b.disabled = false; b.textContent = "Créer le groupe"; er.hidden = false; er.textContent = "Le groupe n'a pas été créé."; return; }
+        const t = z.querySelector("#clNe").value; let n = 0; if (t.trim()){ const a = await CL().ajouterEleves(r.g, t); n = a.ids.length; }
+        G = r.g; try { localStorage.setItem("passeportGroupe", G); } catch(e){} fermer(); await lire(); dessiner();
+        toast("Groupe « " + r.g + " » créé" + (n ? " avec " + pl(n, "élève") : "") + (r.partage === false ? ". Le partage n'a pas fonctionné : réessaie avec « Enseignants »." : "."));
+        partagerAteliers(); if (n) autoCartes(true); };
+    });
+  }
+  function ajouter(){
+    if (!G) return;
+    tiroir("Ajouter des élèves · " + G, (z, fermer) => {
+      z.innerHTML = '<p class="sous">Un prénom par ligne (une initiale au besoin : « Zoé B. »). Le nom de famille n\'est jamais gardé (Loi 25). Chaque élève reçoit un numéro et sa carte.</p>'
+        + '<label class="cl-chp"><span>Prénoms</span><textarea id="clAe" rows="10" placeholder="Alex&#10;Zoé B."></textarea></label><p class="cl-err" hidden></p>'
+        + '<div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Ajouter</button></div>';
+      z.querySelector("[data-x]").onclick = fermer; setTimeout(() => z.querySelector("#clAe").focus(), 400);
+      z.querySelector("[data-ok]").onclick = async () => { const t = z.querySelector("#clAe").value; if (!t.trim()) return;
+        const r = await CL().ajouterEleves(G, t); fermer(); await lire(); dessiner();
+        toast(pl(r.ids.length, "élève ajouté", "élèves ajoutés") + (r.ignores.length ? " · " + pl(r.ignores.length, "ligne ignorée", "lignes ignorées") + " (trop court)" : "") + ".");
+        if (r.ids.length) autoCartes(true); };
+    });
+  }
+  function cartes(){
+    if (!G || LIM) return;
+    dlgTiroir("Cartes et NIP · " + G, async dlg => {
+      dlg.innerHTML = '<p class="cl-vide">Lecture des cartes…</p>';
+      try { if (!window.ACCES || !ACCES._cx || !window.CARTE_CX) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
+        await ACCES._cx.charger(); await CARTE_CX.admin(dlg, { g:G, eleves:await CL().elevesCartes(G), toast }); }
+      catch(e){ dlg.innerHTML = '<p class="cl-err">' + esc(e.message) + '</p>'; } },
+      { apres:() => { ETAT_C = {}; try { CARTE_CX.oublierEtat(); } catch(e){} dessiner(); if (ONGLET === "horaire"){ HOR_G = null; pHoraire(); } } });
+  }
+  /* Étiquettes : choix ici; l'impression est celle du registre (passeport.html chargé caché, même CLASSE), « À l'écran » : ici même */
+  const FORMATS = [["carte", "Accès étudiant (à coller, 3,25 x 2 po)", "8 par feuille autocollante"], ["5160", "Avery 5160 / 8160", "30 par feuille (2⅝ x 1 po)"], ["5163", "Avery 5163 / 8163", "10 par feuille (4 x 2 po)"],
+    ["main", "Feuille ordinaire", "À découper"], ["tel", "Fiches « Mon accès »", "Pour le cellulaire (l'élève scanne le code QR)"], ["ecran", "À l'écran", "Un code QR à la fois, les élèves viennent le scanner"]];
+  function etiquettes(){
+    if (!G) return; const L = ELS.filter(e => e.c); if (!L.length) return toast("Aucun élève avec un numéro dans ce groupe.");
+    let f0 = "carte"; try { f0 = localStorage.getItem("passEtqFormat") || "carte"; } catch(e){}
+    tiroir("Étiquettes et Accès étudiant · " + G, (z, fermer) => {
+      z.innerHTML = '<p class="sous">À l\'impression, garde l\'échelle à 100 % (pas « Ajuster à la page »).</p><div class="cl-rad">'
+        + FORMATS.map(([k, t, s]) => '<label><input type="radio" name="clFmt" value="' + k + '"' + (k === f0 ? " checked" : "") + '><span><b>' + esc(t) + '</b><small>' + esc(s) + '</small></span></label>').join("") + '</div>'
+        + '<div class="cl-chp"><span>Élèves</span><div class="cl-ck cl-ck2">' + L.map(e => '<label><input type="checkbox" value="' + esc(e.id) + '" checked><span>' + esc(e.p) + ' <small>' + esc(e.c) + '</small></span></label>').join("") + '</div></div>'
+        + '<label class="cl-chp" id="clPosL"><span>Commencer à l\'étiquette n° (pour finir une feuille entamée)</span><input type="number" id="clPos" min="1" max="30" value="1" inputmode="numeric"></label>'
+        + '<p class="cl-err" hidden></p><div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Imprimer</button></div>';
+      const fmt = () => z.querySelector("[name=clFmt]:checked").value, maj = () => { z.querySelector("#clPosL").hidden = /^(main|tel|ecran)$/.test(fmt()); z.querySelector("[data-ok]").textContent = fmt() === "ecran" ? "Afficher" : "Imprimer"; };
+      z.querySelectorAll("[name=clFmt]").forEach(r => r.onchange = maj); maj(); z.querySelector("[data-x]").onclick = fermer;
+      z.querySelector("[data-ok]").onclick = async ev => { const k = fmt(), ids = [...z.querySelectorAll(".cl-ck input:checked")].map(i => i.value), er = z.querySelector(".cl-err");
+        if (!ids.length){ er.hidden = false; er.textContent = "Coche au moins un élève."; return; } try { localStorage.setItem("passEtqFormat", k); } catch(e){}
+        if (k === "ecran"){ fermer(); return distribuer(ELS.filter(e => ids.includes(e.id) && e.c && e.k)); }
+        const b = ev.currentTarget; b.disabled = true; b.textContent = "Préparation…";
+        const ok = await imprimeur().then(() => CL().etiquettes(G, k, { ids, pos:+z.querySelector("#clPos").value || 1 })).catch(() => false);
+        if (ok){ fermer(); toast("Préparation du PDF…"); } else { b.disabled = false; b.textContent = "Imprimer"; er.hidden = false; er.textContent = "L'impression n'a pas pu se préparer. Réessaie dans un instant."; } };
+    });
+  }
+  /* cadre caché d'impression (hors de la section, retiré après) : la page du registre, qui réutilise la même CLASSE */
+  function cadreCache(url, pret){
+    let f = document.getElementById("clImp" + url.length); if (f && f.dataset.url === url) return f.__p;
+    if (f) f.remove(); f = document.createElement("iframe"); f.id = "clImp" + url.length; f.dataset.url = url; f.className = "cl-cache"; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; f.src = url; document.body.appendChild(f);
+    f.__p = new Promise((ok, ko) => { const t0 = Date.now(), iv = setInterval(() => { let w = null; try { w = f.contentWindow; } catch(e){} if (w && pret(w)){ clearInterval(iv); ok(w); } else if (Date.now() - t0 > 20000){ clearInterval(iv); f.remove(); ko(new Error("délai")); } }, 150); });
+    clearTimeout(f.__t); f.__t = setTimeout(() => f.remove(), 10 * 60000); return f.__p; }
+  const imprimeur = () => cadreCache("passeport.html?imp=1", w => !!(w.CLASSE && w.CLASSE._imprimeur));
+  function distribuer(L){
+    if (!L.length) return toast("Aucune carte à distribuer dans ce groupe.");
+    const fait = new Set(), o = document.createElement("div"); o.className = "cl-dist"; let minu = 0;
+    const base = location.origin + location.pathname.replace(/[^/]*$/, ""), lien = e => base + "carte.html#c=" + encodeURIComponent("MP-" + e.c + "-" + e.k) + "&g=" + encodeURIComponent(G) + "&p=" + encodeURIComponent((e.p || "").split(/\s+/)[0]);
+    const fin = () => { clearTimeout(minu); o.remove(); };
+    const liste = () => { clearTimeout(minu);
+      o.innerHTML = '<div class="cl-dl-i"><div class="cl-dl-t"><h2>Distribuer les cartes · ' + esc(G) + '</h2><button type="button" class="cl-b" data-fin>Terminer</button></div><p>Touche le prénom de l\'élève qui se présente. Il scanne le code avec l\'appareil photo de son cellulaire. ' + fait.size + ' sur ' + L.length + '.</p>'
+        + '<div class="cl-dl-g">' + L.map((e, i) => '<button type="button" class="cl-b' + (fait.has(e.id) ? "" : " prim") + '" data-i="' + i + '">' + (fait.has(e.id) ? "✓ " : "") + esc((e.p || "").split(/\s+/)[0]) + '</button>').join("") + '</div></div>';
+      o.querySelector("[data-fin]").onclick = fin; o.querySelectorAll("[data-i]").forEach(b => b.onclick = () => montrer(+b.dataset.i)); };
+    const montrer = i => { const e = L[i]; clearTimeout(minu); minu = setTimeout(liste, 60000);
+      const src = window.QRLib ? QRLib.url(lien(e), { logo:true }) : "";
+      o.innerHTML = '<div class="cl-dl-i cl-dl-c"><h2>' + esc((e.p || "").split(/\s+/)[0]) + '</h2><p>Scanne ce code avec l\'appareil photo de ton cellulaire</p><img src="' + src + '" alt="">'
+        + '<div class="cl-dl-b"><button type="button" class="cl-b prim" data-ok>C\'est fait</button><button type="button" class="cl-b" data-l>Liste</button></div></div>';
+      o.querySelector("[data-ok]").onclick = () => { fait.add(e.id); liste(); }; o.querySelector("[data-l]").onclick = liste; };
+    (async () => { try { if (window.QRLib && QRLib.logoPret) await QRLib.logoPret(); } catch(e){} document.body.appendChild(o); liste(); })();
+  }
+  /* placer les équipes : chaque élève reçoit son numéro d'équipe (l'inventaire des coffres se déclenche ensuite dans l'onglet Coffre) */
+  function placer(){
+    if (!G || !ELS.length) return toast("Aucun élève dans ce groupe.");
+    const plan = {}; let plus = 0; ELS.forEach(e => plan[e.id] = e.eq || 0);
+    const max = () => Math.max(6, ...ELS.map(e => +plan[e.id] || 0)) + plus;
+    tiroir("Placer les équipes · " + G, (z, fermer) => {
+      const enr = async () => { const r = await CL().placerEquipes(G, plan); await lire(); dessiner(); return r.changes.length; };
+      const peindre = () => { const N = max();
+        z.innerHTML = '<p class="sous">Touche le numéro d\'équipe de chaque élève (le même numéro = la même équipe). Rien ne change pour les coffres : ensuite, « Attribuer les coffres ».</p>'
+          + '<div class="cl-pl">' + ELS.map(e => '<div class="cl-plr"><b>' + esc(e.p) + '</b><div class="cl-pls" role="group" aria-label="Équipe de ' + esc(e.p) + '">'
+            + [0, ...Array.from({ length:N }, (_, i) => i + 1)].map(n => '<button type="button" data-pe="' + esc(e.id) + '" data-n="' + n + '" class="' + ((plan[e.id] || 0) === n ? "on" : "") + '" aria-pressed="' + ((plan[e.id] || 0) === n) + '">' + (n || "Aucune") + '</button>').join("")
+            + '</div></div>').join("") + '</div>'
+          + '<div class="cl-pied"><button type="button" class="cl-lien" data-plus>+ Une équipe de plus</button><button type="button" class="cl-lien" data-attr>Attribuer les coffres</button><span class="cl-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Enregistrer</button></div>';
+        z.querySelector("[data-x]").onclick = fermer;
+        z.querySelector("[data-plus]").onclick = () => { plus++; peindre(); };
+        z.querySelector("[data-attr]").onclick = async () => { await enr(); fermer(); allerOnglet("coffre", "attrib"); };
+        z.querySelector("[data-ok]").onclick = async () => { const n = await enr(); fermer(); toast(n ? pl(n, "élève placé", "élèves placés") + ". Coffres : onglet Coffre › Attributions, puis « Changement d'équipe… »." : "Aucun changement."); }; };
+      z.addEventListener("click", e => { const b = e.target.closest("[data-pe]"); if (!b) return; plan[b.dataset.pe] = +b.dataset.n;
+        b.parentNode.querySelectorAll("[data-pe]").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); }); });
+      peindre();
+    }, { large:true });
+  }
+  /* enseignants du groupe (CLASSE.partager) : les ateliers des locaux du groupe suivent (comme avant) */
+  function enseignants(){
+    if (!G) return; const x = grp() || { enseignants:[] };
+    if (x.hote) return toast("Ce groupe t'est partagé par " + prenomEns(x.hote) + " : lui seul choisit ses enseignants.");
+    tiroir("Enseignants · " + G, (z, fermer) => {
+      const P = Object.entries(COMPTES).filter(([id, c]) => !c.eleve && id !== CL().moi() && id !== "claude.assistant").sort((a, b) => String(a[1].nom || a[0]).localeCompare(String(b[1].nom || b[0]), "fr"));
+      z.innerHTML = '<p class="sous">Toi, et les collègues cochés. Ils voient les élèves de ce groupe, leurs formations et les coffres de ses locaux, et reçoivent les paniers du magasin.</p>'
+        + (P.length ? '<div class="cl-ck">' + P.map(([id, c]) => '<label><input type="checkbox" value="' + esc(id) + '"' + (x.enseignants.includes(id) ? " checked" : "") + '><span>' + esc(c.nom || id) + '</span></label>').join("") + '</div>' : vide("Aucun autre enseignant n'a de compte pour l'instant."))
+        + '<p class="cl-err" hidden></p><div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Enregistrer</button></div>';
+      z.querySelector("[data-x]").onclick = fermer;
+      z.querySelector("[data-ok]").onclick = async ev => { const L = [...z.querySelectorAll(".cl-ck input:checked")].map(i => i.value), b = ev.currentTarget; b.disabled = true;
+        try { await CL().partager(G, L); fermer(); await lire(); dessiner(); partagerAteliers(); toast(L.length ? "Partage enregistré" : "Ce groupe n'est plus partagé"); }
+        catch(e){ b.disabled = false; const er = z.querySelector(".cl-err"); er.hidden = false; er.textContent = "L'enregistrement n'a pas fonctionné. Vérifie la connexion Internet et réessaie."; } };
+    });
+  }
+  /* ateliers de coffres : partagés avec tous les collègues des groupes qui ont ce local (règle d'outils-atelier.html, partagerAteliers) */
+  async function partagerAteliers(){ try { if (!admin() && !LIM) return; await COFFRES.pret({ releve:false }); const A = {};
+    for (const x of await CL().groupes()){ if (x.hote) continue; x.locaux.forEach(at => { A[at] = A[at] || new Set(); x.enseignants.forEach(id => A[at].add(id)); }); }
+    for (const a of await COFFRES.ateliers()) if (!a.partage) await COFFRES.partager(a.id, [...(A[a.id] || [])]); } catch(e){} }
+  function dlgLocaux(){
+    if (!G) return;
+    tiroir("Locaux · " + G, async (z, fermer) => {
+      z.innerHTML = vide("Chargement…"); LOCX = null; const L = await locaux(), on = (grp() || { locaux:[] }).locaux;
+      z.innerHTML = '<p class="sous">Coche les locaux où le groupe a des coffres. Fin de session : décoche le local, puis lance la remise dans l\'onglet Coffre (« Changement d\'équipe… »).</p>'
+        + (L.length ? '<div class="cl-ck">' + L.map(l => '<label><input type="checkbox" value="' + esc(l.id) + '"' + (on.includes(l.id) ? " checked" : "") + '><span>' + esc(l.nom) + '</span></label>').join("") + '</div>' : vide("Aucun local pour l'instant (Administration → Classe et atelier → Locaux)."))
+        + '<div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Enregistrer</button></div>';
+      z.querySelector("[data-x]").onclick = fermer;
+      z.querySelector("[data-ok]").onclick = async () => { const neuf = [...z.querySelectorAll(".cl-ck input:checked")].map(i => i.value); await CL().reglerLocaux(G, neuf); fermer(); await lire(); dessiner(); partagerAteliers(); toast("Locaux enregistrés"); };
+    });
+  }
+  function effacer(){
+    if (!G) return; const g = G;
+    tiroir("Effacer le groupe " + g, (z, fermer) => {
+      z.innerHTML = '<div class="cl-alerte"><b>Fin d\'année seulement.</b> Les ' + pl(ELS.length, "élève") + ' du groupe, leurs signatures et leurs équipes seront effacés sur tous tes appareils. Ce n\'est pas réversible.</div>'
+        + '<label class="cl-chp"><span>Pour confirmer, écris le code du groupe : <b>' + esc(g) + '</b></span><input id="clEf" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>'
+        + '<div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b rouge" data-ok disabled>Effacer le groupe</button></div>';
+      const i = z.querySelector("#clEf"), ok = z.querySelector("[data-ok]"); z.querySelector("[data-x]").onclick = fermer;
+      i.oninput = () => ok.disabled = i.value.trim().toUpperCase() !== g.toUpperCase();
+      ok.onclick = async () => { const r = await CL().effacerGroupe(g); fermer();
+        if (!r.ok) return toast(r.raison === "partage" ? "Ce groupe t'est partagé par " + prenomEns(r.hote) + " : seul lui peut l'effacer." : "Impossible d'effacer ce groupe.");
+        G = ""; await lire(); dessiner(); toast("Groupe « " + g + " » effacé."); };
+    });
+  }
+  /* fiche courte de l'élève (prénom, groupe, retirer) : « Modifier » du dossier, et le chef de groupe */
+  async function ficheEleve(id){
+    const e = await CL().eleve(id); if (!e) return;
+    tiroir(e.p, (z, fermer) => {
+      z.innerHTML = '<p class="sous">Numéro d\'élève : <b class="cl-num">' + esc(e.c || "–") + '</b></p>'
+        + '<label class="cl-chp"><span>Prénom</span><input id="clEp" maxlength="22" value="' + esc(e.p) + '"></label>'
+        + '<label class="cl-chp"><span>Groupe</span><select id="clEg">' + GRS.map(x => '<option' + (x.g === e.g ? " selected" : "") + '>' + esc(x.g) + '</option>').join("") + '</select></label>'
+        + '<div class="cl-pied"><button type="button" class="cl-lien rouge" data-ret>Retirer du groupe</button><span class="cl-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Enregistrer</button></div>';
+      z.querySelector("[data-x]").onclick = fermer;
+      z.querySelector("[data-ok]").onclick = async () => { const r = await CL().modifierEleve(id, { p:z.querySelector("#clEp").value, g:z.querySelector("#clEg").value }); if (!r.ok && r.raison === "prenom") return toast("Prénom trop court.");
+        fermer(); await lire(); dessiner(); toast("Élève modifié"); };
+      z.querySelector("[data-ret]").onclick = ev => confirmer(ev.currentTarget, "Sûr ? Touche encore", async () => { await CL().retirerEleve(id); fermer(); await lire(); dessiner(); toast(e.p + " retiré du groupe"); });
+    });
+  }
+
+  /* ---------- Dossiers ---------- */
+  function pDossiers(){
+    const p = panneau("dossiers"); if (!p || LIM) return;
+    if (!G){ poser(p, vide("Choisis un groupe.")); return; }
+    const q = sansAcc(Q.dos), L = ELS.filter(e => !q || sansAcc(e.p).includes(q) || String(e.c || "").includes(q));
+    const pt = (n, t, cls) => n ? '<span class="cl-pt ' + cls + '">' + n + " " + t + '</span>' : "";
+    const tot = { abs:0, avis:0, sst:0 }; ELS.forEach(e => { const a = APER[e.c]; if (a) for (const k in tot) tot[k] += a[k]; });
+    const html = '<div class="cl-tuiles cl-t3">' + [["abs", "Absences", "30 derniers jours"], ["avis", "Avis du magasinier", "30 derniers jours"], ["sst", "Santé-sécurité", "30 derniers jours"]].map(([k, t, s], i) => '<div class="ad-carte cl-tu cl-tu-f" style="--i:' + i + '"><span class="cl-tu-h"><small>' + t + '</small></span><b>' + tot[k] + '</b><span class="cl-tu-s">' + s + '</span></div>').join("") + '</div>'
+      + '<div class="cl-h"><h3>Dossiers <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="dos" placeholder="Chercher un élève" aria-label="Chercher un élève" value="' + esc(Q.dos) + '"></label></div>'
+      + '<div class="cl-dl">' + (L.length ? L.map((e, i) => { const a = APER[e.c];
+        const s = !e.c ? '<span class="cl-pt">sans numéro</span>' : a === undefined ? '<span class="cl-pt">…</span>' : a === null ? '<span class="cl-pt">Aperçu non disponible</span>' : (pt(a.abs, a.abs > 1 ? "absences" : "absence", "a") + pt(a.avis, "avis", "v") + pt(a.sst, "santé-sécurité", "s")) || '<span class="cl-pt ok">Rien en 30 jours</span>';
+        return '<button type="button" class="ad-carte cl-d" data-dos="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "") + (e.eq ? " · équipe " + e.eq : "") + '</span></span><span class="cl-dp">' + s + '</span>' + SVG(ICO.fl) + '</button>'; }).join("")
+        : vide(ELS.length ? "Aucun élève trouvé." : "Aucun élève dans ce groupe.")) + '</div>';
+    const foc = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q === "dos";
+    if (poser(p, html) && foc){ const i = p.querySelector('[data-q="dos"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    const manque = ELS.filter(e => e.c && !(e.c in APER)); if (manque.length) lireApercus(manque);
+    if (SOUS && ELS.some(e => e.id === SOUS)){ const id = SOUS; SOUS = ""; adresse(); dossier(id); }
+  }
+  async function lireApercus(L){ if (APER_EN) return; APER_EN = true;
+    try { await charger("js/dossier-eleve.js?v=5", "css/dossier-eleve.css?v=2"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
+      for (let i = 0; i < L.length; i += 3){ await Promise.all(L.slice(i, i + 3).map(async e => { APER[e.c] = await DOSSIER_EL.apercu(e.c).catch(() => null); })); if (ONGLET === "dossiers") pDossiers(); } }
+    finally { APER_EN = false; if (ONGLET === "dossiers") pDossiers(); } }
+  /* dossier complet (DOSSIER_EL, js/dossier-eleve.js) dans un tiroir à droite (feuille du bas au cellulaire) */
+  async function dossier(id){
+    if (LIM) return ficheEleve(id);
+    const e = await CL().eleve(id); if (!e) return;
+    await charger("js/dossier-eleve.js?v=5", "css/dossier-eleve.css?v=2");
+    if (!window.DOSSIER_EL) return ficheEleve(id);
+    const R = REG && REG.eleves.find(x => x.id === id), O = REG ? REG.outils : [], f = R ? R.f : {};
+    const fait = O.filter(o => (f[o.id] || {}).etat === "forme").length, demo = O.filter(o => (f[o.id] || {}).etat === "demo").length;
+    const jr = t => new Date(t).toLocaleDateString("fr-CA", { day:"numeric", month:"short" });
+    const foHtml = O.map(o => { const v = f[o.id] || {}; return v.etat === "forme" ? '<div><span class="s ok">✓</span>' + esc(o.nom) + '<small>' + jr(v.m || v.d) + '</small></div>' : v.etat === "demo" ? '<div><span class="s dm">◐</span>' + esc(o.nom) + '<small>démonstration à faire</small></div>' : ""; }).join("");
+    const H = []; O.forEach(o => { const v = f[o.id] || {}; if (v.d) H.push([v.d, "Signe la formation " + o.nom]); if (v.m && v.sig) H.push([v.m, "Démonstration réussie : " + o.nom]); }); H.sort((a, b) => b[0] - a[0]);
+    let cfs = []; try { await COFFRES.pret({ releve:false }); cfs = (await COFFRES.coffres()).filter(c => (c.attribution.eleves || []).includes(id)); } catch(x){}
+    const cf = cfs.length ? cfs.map(c => { const mq = c.etat.manques || []; return '<div><span class="s ' + (mq.length ? "r" : "ok") + '">' + (mq.length ? "!" : "✓") + '</span>' + esc(c.nom) + '<small>' + esc(c.etat.libelle || "") + '</small></div>'; }).join("")
+      : '<div><span class="s">–</span>' + (e.eq ? "Aucun coffre attribué à son équipe" : "Choisis son équipe pour lui donner un coffre") + '</div>';
+    const T = dlgTiroir("Dossier · " + e.p, dlg => {
+      const z = DOSSIER_EL.ouvrir(dlg, { e, dep:(grp() || {}).dep || 0, adm:admin(), formations:{ fait, total:O.length, demo, html:foHtml }, equipe:'<div>' + (e.eq ? "Équipe " + esc(e.eq) : "Aucune équipe") + '</div>', coffres:cf, coffresN:cfs.length, histo:H,
+        modifier:() => { dlg.close(); setTimeout(() => ficheEleve(id), 460); },
+        imprimerTout:() => window.mpImprimer && mpImprimer("Historique · " + e.p, [e.g, e.c ? "numéro " + e.c : "", e.eq ? "équipe " + e.eq : ""].filter(Boolean).join(" · "), ["Date et heure", "Action"], H.map(([t, x]) => [window.mpDateHeure ? mpDateHeure(t) : new Date(t).toLocaleString("fr-CA"), x])) });
+      dlg.classList.add("cl-dos"); if (admin()) acces(dlg, e, z && z.acces); }, { large:true });
+    return T;
+  }
+  /* accès de l'élève (carte) dans son dossier : clé, réponses dans ses livres, carte perdue (administrateur) */
+  function acces(dlg, e, slot){
+    if (!slot || !e.c || !e.k) return;
+    slot.innerHTML = '<h4>Accès de l\'élève</h4><div class="fi-l"><div><span class="s">▦</span>Clé : <b data-cle class="cl-num">MP-' + esc(e.c) + '-••••••</b><button type="button" class="de-lien" data-voircle>Afficher</button></div>'
+      + '<div><button type="button" class="de-lien" data-rep>Voir ses réponses dans ses livres</button></div><div data-repl hidden></div>'
+      + '<div><button type="button" class="de-lien rouge" data-nouv>Carte perdue ou volée : nouvelle carte</button></div></div>'; slot.hidden = false;
+    let k = e.k; const $ = s => slot.querySelector(s);
+    $("[data-voircle]").onclick = ev => { $("[data-cle]").textContent = "MP-" + e.c + "-" + k; ev.currentTarget.remove(); };
+    $("[data-rep]").onclick = async () => { const L = $("[data-repl]"); L.hidden = false; L.innerHTML = '<small>Chargement…</small>';
+      const livres = window.ELEVE_CARTES ? await ELEVE_CARTES.livres(e.c, k) : [], nom = f => { try { const l = LIVRES.find(y => y.fichier === f); return l ? l.titre : f; } catch(x){ return f; } };
+      L.innerHTML = livres.length ? livres.map(f => '<button type="button" class="de-lien" data-ouv="' + esc(f) + '">' + esc(nom(f)) + '</button>').join("") + '<small>Ce que tu écris dans son livre (corrections) va dans le sien.</small>' : '<small>Aucune réponse enregistrée pour l\'instant.</small>';
+      L.querySelectorAll("[data-ouv]").forEach(o => o.onclick = async () => { if (!window.ELEVE_REP) return toast("Réponses non disponibles ici.");
+        dlg.close(); try { const ov = document.getElementById("accesOv"); if (ov) ov.hidden = true; document.documentElement.style.overflow = ""; } catch(x){} await ELEVE_REP.voir(e.c, k, o.dataset.ouv); }); };
+    $("[data-nouv]").onclick = ev => { const b = ev.currentTarget; confirmer(b, "Confirmer : l'ancienne carte ne marchera plus", async () => {
+      b.disabled = true; b.textContent = "Transfert de ses réponses…";
+      try { const k1 = await CL().cleCarte(), k0 = k, n = window.ELEVE_CARTES ? await ELEVE_CARTES.transferer(e.c, k0, k1) : 0; await CL().modifierEleve(e.id, { k:k1 }); k = k1;
+        if (window.ELEVE_CARTES) ELEVE_CARTES.publierCode(Object.assign({}, e, { k:k1 }), k0).catch(() => {});
+        $("[data-cle]").textContent = "MP-" + e.c + "-" + k1; b.textContent = "Nouvelle carte faite";
+        toast("Nouvelle carte : " + pl(n, "livre transféré", "livres transférés") + ". Imprime-la : Étiquettes et Accès étudiant, coche seulement cet élève. L'élève choisira un nouveau NIP avec sa nouvelle carte."); }
+      catch(er){ b.disabled = false; b.textContent = "Carte perdue ou volée : nouvelle carte"; toast("Impossible : " + er.message); } }); };
+  }
+
+  /* ---------- Formations (registre du groupe, en natif) ---------- */
+  const court = n => String(n || "").replace(/ \(.*\)$/, "");
+  function pFormations(){
+    const p = panneau("formations"); if (!p) return;
+    if (!G){ poser(p, vide("Choisis un groupe.")); return; }
+    if (!REG){ poser(p, vide("Chargement du registre…")); return; }
+    const O = REG.outils, E = REG.eleves;
+    if (!O.length){ poser(p, vide("Aucune formation pour l'instant (Administration → Classe et atelier → Formations du registre).")); return; }
+    const tot = O.length * E.length, sg = E.reduce((s, e) => s + O.filter(o => e.f[o.id].etat === "forme").length, 0), D = [];
+    E.forEach(e => O.forEach(o => { if (e.f[o.id].etat === "demo") D.push([e, o]); }));
+    const html = '<div class="cl-tuiles cl-t3"><div class="ad-carte cl-tu cl-tu-f" style="--i:0"><span class="cl-tu-h">' + SVG(ICO.fo) + '<small>Formations</small></span><b>' + O.length + '</b><span class="cl-tu-s">outils et machines à signer</span></div>'
+      + '<div class="ad-carte cl-tu cl-tu-f" style="--i:1"><span class="cl-tu-h"><small>Signées</small></span><b>' + (tot ? Math.round(sg / tot * 100) : 0) + ' %</b><span class="cl-tu-s">' + sg + ' sur ' + tot + '</span><span class="cl-barre"><i style="--w:' + (tot ? (sg / tot * 100).toFixed(1) : 0) + '%"></i></span></div>'
+      + '<div class="ad-carte cl-tu cl-tu-f' + (D.length ? " chaud" : "") + '" style="--i:2"><span class="cl-tu-h"><small>Démonstrations à faire</small></span><b>' + D.length + '</b><span class="cl-tu-s">' + (D.length ? "L'élève montre qu'il sait faire" : "Rien en attente") + '</span></div></div>'
+      + (D.length ? '<div class="ad-carte cl-afaire"><h3>À valider devant toi</h3>' + D.map(([e, o]) => '<button type="button" class="cl-af" data-fo="' + esc(e.id + "|" + o.id) + '"><b>' + esc(e.p) + '</b><span>' + esc(court(o.nom)) + '</span><em>Démonstration</em>' + SVG(ICO.fl) + '</button>').join("") + '</div>' : "")
+      + '<div class="cl-h"><h3>Registre · ' + esc(G) + '</h3><span class="cl-leg"><i class="f"></i>Formé <i class="d"></i>Démonstration à faire <i></i>Pas encore</span></div>'
+      + (E.length ? '<div class="cl-fl">' + E.map((e, i) => { const n = O.filter(o => e.f[o.id].etat === "forme").length;
+        return '<div class="ad-carte cl-fe" style="--i:' + Math.min(i, 14) + '"><div class="cl-fe-t"><b>' + esc(e.p) + '</b><small>' + n + ' sur ' + O.length + '</small></div><div class="cl-fc">'
+          + O.map(o => { const v = e.f[o.id]; return '<button type="button" class="' + (v.etat === "forme" ? "f" : v.etat === "demo" ? "d" : "") + '" data-fo="' + esc(e.id + "|" + o.id) + '" aria-label="' + esc(e.p + " · " + o.nom + (v.etat === "forme" ? " (formé)" : v.etat === "demo" ? " (démonstration à faire)" : "")) + '"><i></i>' + esc(court(o.nom)) + '</button>'; }).join("") + '</div></div>'; }).join("") + '</div>'
+        : vide("Aucun élève dans ce groupe."));
+    poser(p, html);
+  }
+  async function formation(eid, oid){
+    const e = REG && REG.eleves.find(x => x.id === eid), o = REG && REG.outils.find(x => x.id === oid); if (!e || !o) return; const v = e.f[oid];
+    const jour = t => new Date(t).toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" });
+    const sig = v.etat ? await CL().signature(eid, oid) : null;
+    const svg = s => !s ? "" : '<svg class="cl-sig" viewBox="0 0 300 100" aria-label="Signature de l\'élève"><path d="' + s.map(tr => "M" + tr.map(p => (+p[0] || 0) + " " + (+p[1] || 0)).join("L")).join("") + '"/></svg>';
+    tiroir(e.p + " · " + court(o.nom), (z, fermer) => {
+      const fin = async (q, t) => { await CL().formation(eid, oid, q); fermer(); REG = await CL().registre(G); dessiner(); toast(t); };
+      if (v.etat === "demo"){
+        z.innerHTML = '<p class="sous">Théorie signée le ' + jour(v.d) + '. <b>Il reste la démonstration :</b> l\'élève fait ces manipulations devant toi. Coche celles qui sont réussies.</p>' + svg(sig)
+          + '<div class="cl-ck cl-dm">' + o.demo.map((x, i) => '<label><input type="checkbox" data-i="' + i + '"><span>' + esc(x) + '</span></label>').join("") + '</div>'
+          + '<div class="cl-pied"><button type="button" class="cl-lien rouge" data-ret>Retirer</button><span class="cl-esp"></span><button type="button" class="cl-b" data-x>Plus tard</button><button type="button" class="cl-b prim" data-ok disabled>Compétence démontrée</button></div>';
+        const cs = [...z.querySelectorAll(".cl-dm input")], ok = z.querySelector("[data-ok]"); cs.forEach(c => c.onchange = () => ok.disabled = !cs.every(x => x.checked));
+        ok.onclick = () => fin("demo", e.p + " est formé : " + court(o.nom));
+      } else if (v.etat === "forme"){
+        z.innerHTML = '<p class="sous">' + (v.sig ? "Formation théorique signée par l'élève" : "Validé par toi") + " le " + jour(v.d) + (v.sig && v.n ? " (" + v.n + " étapes cochées)" : "") + "." + (v.m && v.sig ? " Compétence démontrée devant toi le " + jour(v.m) + "." : "") + '</p>' + svg(sig)
+          + '<div class="cl-pied"><button type="button" class="cl-lien rouge" data-ret>Retirer</button><span class="cl-esp"></span><button type="button" class="cl-b prim" data-x>Fermer</button></div>';
+      } else {
+        z.innerHTML = '<p class="sous">Pas encore signé. L\'élève scanne le code QR de l\'outil, suit la formation et signe. Tu peux aussi le valider toi-même (sans signature).</p>'
+          + '<div class="cl-pied"><span class="cl-esp"></span><button type="button" class="cl-b" data-x>Fermer</button><button type="button" class="cl-b prim" data-val>Valider moi-même</button></div>';
+        z.querySelector("[data-val]").onclick = () => fin("valider", court(o.nom) + " validé pour " + e.p);
+      }
+      z.querySelector("[data-x]").onclick = fermer;
+      const r = z.querySelector("[data-ret]"); if (r) r.onclick = ev => confirmer(ev.currentTarget, "Sûr ? Touche encore pour retirer", () => fin("retirer", "Formation retirée"));
+    });
+  }
+
+  /* ---------- Horaire : celui du groupe choisi + horaire donné aux élèves (oui / non) ---------- */
+  async function pHoraire(){
+    const p = panneau("horaire"); if (!p || LIM) return;
+    if (HOR_G === G && p.querySelector(".cl-hor")) return; HOR_G = G; delete p.dataset.h;
+    p.innerHTML = '<div class="cl-hetat"></div><div class="ad-carte cl-hor"></div>';
+    const zE = p.querySelector(".cl-hetat"), zH = p.querySelector(".cl-hor"), g = G;
+    if (!g){ zH.innerHTML = vide("Choisis un groupe."); return; }
+    const AC = window.ACCES; if (!AC || !AC._cx){ zH.innerHTML = vide("Ouvre la Gestion de classe depuis l'Administration."); return; }
+    try { await AC._cx.charger(); } catch(e){}
+    if (!HOR) try { HOR = ((await (await fetch("horaires/eleves.json", { cache:"no-cache" })).json()) || {}).groupes || {}; } catch(e){ HOR = {}; }
+    const CX = window.CARTE_CX, cle = CX ? CX.hpCle(g) : g, hg = Object.keys(HOR).find(k => (CX ? CX.hpCle(k) : k) === cle), compte = CX ? CX.idGroupe(g) : g.toLowerCase();
+    const etat = async () => { if (!hg){ zE.innerHTML = '<div class="ad-carte cl-he"><b>Aucun horaire pour ce groupe</b><span>Les horaires viennent de Outlook (Administration → Site).</span></div>'; return; }
+      const br = AC._cx.brouillon(), a = br && br.comptes[compte], donne = a ? await AC._cx.horaireDe(compte, HOR[hg].f) : false;
+      zE.innerHTML = '<div class="ad-carte cl-he' + (donne ? " ok" : "") + '"><b>Horaire donné aux élèves : ' + (donne ? "oui" : "non") + '</b><span>' + esc(hg + (HOR[hg].nom ? " · " + HOR[hg].nom : "")) + (!a ? " · cartes du groupe en préparation" : "") + '</span>'
+        + (donne ? "" : a ? '<button type="button" class="cl-b prim" id="clHDon">Donner l\'horaire</button>' : "") + '</div><p class="cl-err" hidden></p>';
+      const bd = zE.querySelector("#clHDon"); if (bd) bd.onclick = async () => { const er = zE.querySelector(".cl-err"); bd.disabled = true; bd.textContent = "Un instant…";
+        try { await AC._cx.donnerHoraire(compte, hg, HOR); let m = "Horaire donné."; try { const r = await AC._cx.publier(); m += r === "publie" ? " Publié : en ligne d'ici environ une minute." : ""; } catch(e){ m += " Touche « Publier ». (" + e.message + ")"; }
+          toast(m); await etat(); } catch(e){ er.hidden = false; er.textContent = e.message; bd.disabled = false; bd.textContent = "Donner l'horaire"; } }; };
+    await etat();
+    zH.innerHTML = vide("Chargement de l'horaire…");
+    await charger("js/horaire-groupe.js?v=18", "css/horaire-groupe.css?v=18");
+    if (!window.mpHoraire){ HOR_G = null; zH.innerHTML = '<p class="cl-err">L\'horaire n\'a pas pu s\'ouvrir (réseau).</p>'; return; }
+    try { const ok = await mpHoraire.ouvrir({ enseignant:true, dans:zH, acces:AC, groupe:g, seul:true }); const v = zH.querySelector(":scope>p.cl-vide"); if (v) v.remove();
+      if (!ok) zH.innerHTML = vide(hg ? "L'horaire de ce groupe n'a pas pu s'ouvrir." : "Pas d'horaire pour ce groupe."); }
+    catch(e){ HOR_G = null; zH.innerHTML = '<p class="cl-err">L\'horaire n\'a pas pu s\'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>'; }
+  }
+
+  /* ---------- Coffre : le composant de js/coffres-admin.js (CF_ADMIN.monter), par l'API COFFRES ---------- */
+  async function coffre(force){
+    const p = panneau("coffre"); if (!p) return;
+    if (!window.COFFRES || !window.CF_ADMIN){ poser(p, vide("Les coffres n'ont pas pu se charger. Recharge la page.")); return; }
+    let z = p.querySelector(":scope>.cl-cf"); if (!z){ p.innerHTML = '<div class="cl-cf">' + vide("Chargement des coffres…") + '</div>'; delete p.dataset.h; z = p.firstChild; }
+    await COFFRES.pret({ releve:true }).catch(() => {});
+    if (!OFF_CF) OFF_CF = COFFRES.surChangement(r => { if (r === "sauver") return; if (Z && Z.isConnected && ONGLET === "coffre") CF_ADMIN.maj(); });
+    let at = ""; try { const A = await COFFRES.ateliers(), L = (grp() || { locaux:[] }).locaux; at = (L.find(l => A.some(a => a.id === l && !a.partage)) || ""); } catch(e){}
+    const ong = SOUS || ""; SOUS = ""; adresse();
+    CF_ADMIN.monter(z, { toast, racine, at:force || !z.dataset.m ? at : "", ong, maj:() => { if (ONGLET === "coffre") CF_ADMIN.maj(); },
+      imprimerQr:(at, ids) => { toast("Préparation du PDF…"); cadreCache("coffres.html?imp=1", w => typeof w.cfImprimerQr === "function" && w.COFFRES === window.COFFRES).then(w => w.cfImprimerQr(at, ids)).catch(() => toast("L'impression n'a pas pu se préparer. Réessaie dans un instant.")); } });
+    z.dataset.m = "1";
+  }
+
+  /* ---------- chef de groupe : la même section, ouverte seule (pas de panneau d'administration) ---------- */
+  function seul(hash){
+    if (SEUL && SEUL.isConnected) SEUL.remove();
+    SEUL = document.createElement("div"); SEUL.className = "acces-box gestion cl-seul"; SEUL.setAttribute("role", "dialog"); SEUL.setAttribute("aria-label", "Gestion de classe");
+    SEUL.innerHTML = '<div class="cl-seul-b"><b>Gestion de classe</b><span>Chef de groupe</span><button type="button" class="ad-tf cl-seul-x" aria-label="Fermer">' + SVG(ICO.x) + '</button></div><div class="ad-scene cl-seul-s"><div class="cl-seul-z"></div></div>';
+    document.body.appendChild(SEUL); document.documentElement.classList.add("cl-fige");
+    SEUL.querySelector(".cl-seul-x").onclick = () => { SEUL.remove(); SEUL = null; document.documentElement.classList.remove("cl-fige"); };
+    if (document.body.classList.contains("clair")) SEUL.classList.add("clair");
+    return vue(SEUL.querySelector(".cl-seul-z"), hash, { lim:true });
+  }
+
+  return { vue, seul, aller:(k, s) => { if (Z && Z.isConnected) allerOnglet(k, s); }, get onglet(){ return ONGLET; }, get groupe(){ return G; }, choisir, _etat:() => ({ G, ONGLET, ELS, REG, ETAT_C }) };
+})();

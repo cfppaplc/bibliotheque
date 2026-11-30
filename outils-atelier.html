@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>/* 29 nov. (Jeremy : « pas de duplicata d'interface, tout passe par le panneau d'administration ») : la Gestion d'atelier ouverte seule par l'administrateur → Administration → Gestion de classe; chef de groupe → Gestion de classe limitée (?gestion=1, ses groupes). Les autres enseignants (groupe partagé) gardent la consultation */
+(function(){ try { if (window !== window.top) return; if (/[?&](o|c)=/.test(location.search)) return;   /* 30 nov. : ?gestion=1 seule aussi (la Gestion de classe est une section du panneau, js/admin-sec-classe.js) */
+  const h = location.hash, H = { "#eleves":"#groupe", "#groupe":"#groupe", "#formations":"#formations", "#coffres":"#coffre" }[h] || (/^#eleve-/.test(h) ? "#dossiers=" + h.slice(7) : "");
+  const id = localStorage.getItem("dernierId"), C = (JSON.parse(localStorage.getItem("accesCopie") || "null") || {}).comptes || {}, c = id && localStorage.getItem("etaitConnecte") === "1" && C[id];
+  if (!c) return; if (c.admin || c.chef) location.replace("index.html#classe" + (H ? "=" + H.slice(1) : ""));   /* chef de groupe : la même section, limitée (ADMIN_CLASSE.seul) */
+} catch(e){} })();</script>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -173,23 +179,9 @@ main{max-width:1500px}
 #peRegM[hidden]{display:none}
 #peRegM button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;background:none;color:var(--txt);border-radius:10px;padding:10px 12px;min-height:52px;cursor:pointer;font:inherit}
 #peRegM button:hover{background:var(--carte2)}#peRegM b{font-size:15px}#peRegM small{color:var(--gris);font-size:12.5px}
-/* 25 nov. (Jeremy : « l'interface Groupes et élèves ne doit pas être la même que la Gestion d'atelier ») :
-   ouverte depuis Administration (?gestion=1), la page devient une fenêtre d'administration : groupes à gauche, fiche du groupe à droite */
+/* Administration → Gestion de classe (?gestion=1) : plus utilisé depuis le 30 nov. (section du panneau, js/admin-sec-classe.js; ?gestion=1 seule redirige vers index.html#classe) */
 html.admin-gr .ga-hero,html.admin-gr .ga-ong,html.admin-gr #peG,html.admin-gr #gaGrpN,html.admin-gr #gaQ,html.admin-gr #afaire,html.admin-gr #gaEl,html.admin-gr #gaCodes{display:none!important}
 html.admin-gr #mPl,html.admin-gr #peLoc,html.admin-gr #peShare{display:none!important}
-html.admin-gr main{display:grid;grid-template-columns:240px 1fr;gap:18px;align-items:start}
-html.admin-gr main>*{grid-column:2}html.admin-gr #agL{grid-column:1;grid-row:1/span 20;position:sticky;top:10px}
-html.admin-gr .ga-bar{justify-content:flex-end;min-height:0;margin:0}
-#agL{background:var(--carte,#fff);border:1px solid var(--ligne,#e5ddd0);border-radius:16px;padding:12px}
-#agL h3{margin:2px 4px 10px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--gris,#6b7280)}
-#agL .agN{width:100%;min-height:46px;border-radius:12px;border:2px dashed #EB6A22;background:none;color:#EB6A22;font-family:inherit;font-weight:700;font-size:15px;margin-bottom:10px;cursor:pointer}
-#agL .agG{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;padding:0 12px;border:0;border-radius:12px;background:none;font-family:inherit;font-weight:600;font-size:16px;color:inherit;text-align:left;cursor:pointer}
-#agL .agG.on{background:#1E2A44;color:#fff}#agL .agG span{font-size:13px;opacity:.7}
-#agT{background:var(--carte,#fff);border:1px solid var(--ligne,#e5ddd0);border-radius:16px;padding:16px 18px;margin-bottom:12px}
-#agT h2{margin:0 0 10px;font-size:26px}#agT .agR{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--ligne,#e5ddd0)}
-#agT .agR b{min-width:110px}#agT .agR span{flex:1}#agT button{min-height:42px;padding:0 16px;border-radius:10px;border:1px solid var(--ligne,#d9d2c5);background:var(--carte,#fff);font-family:inherit;font-weight:600;font-size:15px;color:inherit;cursor:pointer}
-#agT .agA{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#agT .agA .p{background:#EB6A22;border-color:#EB6A22;color:#fff}
-@media (max-width:760px){html.admin-gr main{grid-template-columns:1fr}html.admin-gr #agL{grid-column:1;grid-row:auto;position:static}}
 </style>
 <script>
 /* Même thème que la bibliothèque : choix gardé dans localStorage.accueilClair, sinon l'ordinateur */
@@ -201,14 +193,14 @@ html.admin-gr .ga-bar{justify-content:flex-end;min-height:0;margin:0}
 try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.search)) { document.documentElement.classList.add("admin-gr"); break; } if (w === w.parent) break; } } catch(e){}</script>
 <style>html.admin-gr #peL,html.admin-gr .pe-bar{visibility:hidden}html.admin-gr.agPret #peL,html.admin-gr.agPret .pe-bar{visibility:visible}</style>
 <link rel="stylesheet" href="css/premium.css?v=8"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" defer></script>
-<link rel="stylesheet" href="css/dossier-eleve.css?v=2"><script src="js/dossier-eleve.js?v=4" defer></script>
-<link rel="stylesheet" href="css/atelier-sections.css?v=2"><script src="js/atelier-sections.js?v=2" defer></script>
+<link rel="stylesheet" href="css/dossier-eleve.css?v=2"><script src="js/dossier-eleve.js?v=5" defer></script>
+<link rel="stylesheet" href="css/atelier-sections.css?v=2"><script src="js/atelier-sections.js?v=3" defer></script>
 </head>
 <body>
 <div class="mp-tete"><img class="lg-b" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="lg-c" src="img/metier-plus.svg" alt="Métier+"><a class="mp-retour" href="./">‹ Bibliothèque</a><h1 class="mp-nom">Gestion</h1><span class="mp-sous">Formations et inventaires de l'atelier</span><nav class="mp-nav" aria-label="Outils"><a href="./" data-nav="biblio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/></svg>Bibliothèque</a><a href="./?ouvrir=plans" data-nav="plans"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>Plans</a><a href="./?ouvrir=activites" data-nav="activites"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/></svg>Formatifs</a><a href="outils-atelier.html" data-nav="outils" class="ici" aria-current="page"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Gestion d'atelier</a><a href="labo.html" data-nav="labo"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/></svg>Labo</a><a href="./?ouvrir=accueil" data-nav="accueil"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Accueil de classe</a><a href="./?ouvrir=tableau" data-nav="tableau"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Tableau blanc</a></nav><span class="mp-esp"></span></div>
 <main>
 <div class="ga-hero"><div class="lb-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#EB6A22" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div><h1>Gestion d'atelier</h1></div>
-<aside id="agL" hidden></aside><div id="agT" hidden></div><div class="ga-bar"><select id="peG" aria-label="Groupe"></select><button id="gaGrpN" class="pe-plb" hidden>+ Groupe</button><div class="ga-reg"><button id="peReg" class="pe-plb" hidden aria-haspopup="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages du groupe</button>
+<div class="ga-bar"><select id="peG" aria-label="Groupe"></select><button id="gaGrpN" class="pe-plb" hidden>+ Groupe</button><div class="ga-reg"><button id="peReg" class="pe-plb" hidden aria-haspopup="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages du groupe</button>
 <div id="peRegM" hidden><button id="mPl"><b>Placer les équipes</b><small>Un toucher par élève</small></button><button id="peLoc"><b>Locaux</b><small>Choisir les locaux</small></button><button id="peShare"><b>Enseignants</b><small>Qui enseigne au groupe</small></button><button id="mEff"><b>Effacer ce groupe</b><small>Fin d'année : signatures du groupe effacées</small></button></div></div>
 <div class="ga-ong" role="tablist"><button data-t="el" class="on">Élèves</button><button data-t="fo">Formations</button><button data-t="co">Coffres</button></div>
 <button class="lb-q" id="gaQ" aria-label="Aide">?</button></div>
@@ -237,7 +229,9 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   const $ = q => document.querySelector(q), esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const sansAcc = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   const lire = k => { try { return JSON.parse(localStorage.getItem(k) || "null") || {}; } catch(e) { return {}; } };
-  const fFo = $("#fFo"), fCo = $("#fCo"), ADM = () => !!(fFo.contentWindow && fFo.contentWindow.ADMIN && fFo.contentWindow.GERE !== false), PASS = () => fFo.contentWindow && fFo.contentWindow.PASS, CF = () => fCo.contentWindow && fCo.contentWindow.CF;
+  const fFo = $("#fFo"), fCo = $("#fCo"), ADM = () => !!(fFo.contentWindow && fFo.contentWindow.ADMIN && fFo.contentWindow.GERE !== false), PASS = () => fFo.contentWindow && fFo.contentWindow.PASS,
+    /* 30 nov. : données des groupes et des élèves = js/classe-donnees.js (CLASSE), chargé par le cadre Formations (une seule copie du registre) */
+    CLA = () => fFo.contentWindow && fFo.contentWindow.CLASSE, CF = () => fCo.contentWindow && fCo.contentWindow.CF;
   let O = []; try { O = (await (await fetch("protocoles.json", { cache:"no-cache" })).json()).outils || []; } catch(e) {}
   const forme = v => !!(v && v.d && (v.m || !v.s)), aDemo = v => !!(v && v.d && v.s && !v.m);
   const quand = t => { const j = Math.floor((Date.now() - t) / 864e5); return j <= 0 ? "aujourd'hui" : j === 1 ? "hier" : "il y a " + j + " jours"; };
@@ -273,13 +267,12 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
      (CF.elevesCoffre / CF.codesCoffre); le numéro du coffre ne sert plus qu'aux coffres pas encore attribués (ancienne règle) */
   let MB = {};
   const membres = c => { if (c.id in MB) return MB[c.id]; let L = null; try { const C = CF(); if (C && C.elevesCoffre) L = C.elevesCoffre(c.id); } catch(e){} return MB[c.id] = L; };
-  const codesDu = cid => { try { const C = CF(); if (C && C.codesCoffre) return C.codesCoffre(cid) || []; } catch(e){} const c = (K.cf || {})[cid] || {}; return codesEq(numC(c.nom), c.at); };
-  /* coffres de l'équipe n du groupe affiché : ceux de ses élèves (sinon, équipe vide : coffre du même numéro pas encore attribué) */
-  const coffresDe = n => { if (!n) return []; const g = groupe(), M = E.filter(e => e.g === g && e.eq === n); if (!M.length) return COg().filter(c => !membres(c) && c.n === n);
+  const codesDu = cid => { try { const C = CF(); if (C && C.codesCoffre) return C.codesCoffre(cid) || []; } catch(e){} return []; };   /* 29 nov. : plus d'attribution par le numéro du coffre (Administration → Coffres → Attributions seulement) */
+  /* coffres de l'équipe n du groupe affiché : ceux de ses élèves (attribués dans Coffres → Attributions; 29 nov. : plus de coffre deviné par son numéro) */
+  const coffresDe = n => { if (!n) return []; const g = groupe(), M = E.filter(e => e.g === g && e.eq === n); if (!M.length) return [];
     const S = new Set(); M.forEach(e => coffresEl(e).forEach(c => S.add(c))); return [...S]; };
-  /* coffre d'un élève dans un local : son équipe, sauf s'il a un autre numéro dans ce local (cfa, 15 nov.) */
-  const cn = (e, at) => ((e.cfa || {})[at]) || e.eq || 0;
-  const coffresEl = e => COg().filter(c => { const L = membres(c); return L ? L.includes(e.id) : (c.n && c.n === cn(e, c.at)); });
+  /* coffres d'un élève : ceux qui lui sont attribués (29 nov. : un coffre sans attribution n'est à personne) */
+  const coffresEl = e => COg().filter(c => { const L = membres(c); return !!L && L.includes(e.id); });
   const nomAt = a => ((K.at || {})[a] || {}).nom || "";
   /* groupe sans local coché = formations seulement (15 nov.) : pas d'onglet Coffres, pas d'équipes, pas de colonne coffre */
   const avecCoffres = () => grpAts().length > 0 && COg().length > 0;
@@ -311,53 +304,25 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     const c = L2.length ? L2.map(cf => { const pt = cf.s.mq.length ? "r" : cf.s.att || !cf.s.der ? "g" : "";
       return `<div><span class="pt ${pt}"></span><b>${esc(cf.nom)}</b>${plus ? ` <small style="display:inline">· ${esc(nomAt(cf.at))}</small>` : ""}<small>${cf.s.mq.length ? "Manque : " + esc(cf.s.mq.join(", ")) : cf.s.att ? "Changement d'équipe en cours" : cf.s.der ? "" : "Pas encore scanné"}</small></div>`; }).join("") : (avecCoffres() ? `<small>${e.eq ? "Pas de coffre " + e.eq : "Aucune équipe"}</small>` : `<small>${e.eq ? "Équipe " + esc(e.eq) : "Aucune équipe"}</small>`);
     const pl = PLACE ? `<div class="pe-pl">${Array.from({ length:nbEq() }, (_, i) => `<button data-pl="${i + 1}" class="${e.eq === i + 1 ? "on" : ""}">${i + 1}</button>`).join("")}</div>` : "";
-    return `<div class="pe-r${PLACE ? " place" : ""}" role="button" tabindex="0" data-el="${esc(e.id)}"><div class="pe-n"><b>${esc(e.p)}</b><small>${[e.c ? "code " + esc(e.c) : "", e.eq && ($("#peQ").value.trim() || PLACE) ? "équipe " + esc(e.eq) : ""].filter(Boolean).join(" · ")}</small></div><div class="pe-f"><em>${n} sur ${O.length}</em>${f}</div><div class="pe-c">${c}</div>${pl}</div>`;
+    return `<div class="pe-r${PLACE ? " place" : ""}" role="button" tabindex="0" data-el="${esc(e.id)}"><div class="pe-n"><b>${esc(e.p)}</b><small>${[e.c ? "n° " + esc(e.c) : "", e.eq && ($("#peQ").value.trim() || PLACE) ? "équipe " + esc(e.eq) : ""].filter(Boolean).join(" · ")}</small></div><div class="pe-f"><em>${n} sur ${O.length}</em>${f}</div><div class="pe-c">${c}</div>${pl}</div>`;
   }
   const T0_GR = Date.now(); setTimeout(() => dessiner(), 15500);
   { const iv = setInterval(() => { let g; try { g = fFo.contentWindow.GERE; } catch(e){} if (g !== undefined || Date.now() - T0_GR > 15000) { clearInterval(iv); dessiner(); } }, 300); }   /* redessine dès que les droits sont connus */
   const ADMIN_GR = (() => { try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.search)) return true; if (w === w.parent) return false; } } catch(e){ return false; } })();
+  /* 29 nov. (Jeremy : « on détruit l'ancienne ») : Administration → Comptes → Gestion de classe (?gestion=1) = js/admin-sec-classe.js (30 nov., section du panneau; cette page n y est plus ouverte).
+     Ici : seulement la classe admin-gr (administrateur du registre, droits pas encore lus, ou panneau d'administration ouvert au-dessus = administrateur du site) */
+  const ADM_HAUT = () => { try { const T = window.top; return T !== window && !!(T.ACCES && T.ACCES.session && T.ACCES.session.admin); } catch(e){ return false; } };
   function dessinerAdmin(){
     const inconnu = (() => { try { return fFo.contentWindow.GERE === undefined && Date.now() - T0_GR < 15000; } catch(e){ return false; } })();   /* droits pas encore lus */
-    const on = ADMIN_GR && (ADM() || inconnu); document.documentElement.classList.toggle("admin-gr", on); $("#agL").hidden = $("#agT").hidden = !on; if (!on) return;
-    document.documentElement.classList.toggle("agPret", ADM());
-    if (!ADM()) { $("#agL").innerHTML = `<h3>Groupes</h3><p class="sous">Chargement…</p>`; $("#agT").innerHTML = `<p class="sous">Chargement des groupes…</p>`; return; }
-    const g = groupe(), G2 = [...$("#peG").options].map(o => o.value).filter(Boolean), nb = x => E.filter(e => e.g === x).length;
-    $("#agL").innerHTML = `<h3>Groupes</h3><button class="agN" id="agN">+ Nouveau groupe</button>` + G2.map(x => `<button class="agG${x === g ? " on" : ""}" data-g="${esc(x)}">${esc(x)}<span>${nb(x)}</span></button>`).join("");
-    $("#agN").onclick = () => $("#gaGrpN").click();
-    $("#agL").querySelectorAll("[data-g]").forEach(b => b.onclick = () => { $("#peG").value = b.dataset.g; $("#peG").onchange(); });
-    if (!g){ $("#agT").innerHTML = `<h2>Aucun groupe</h2><p>Crée ton premier groupe avec « + Nouveau groupe ».</p>`; return; }
-    const txt = id => { const b = $(id + " small"); return b ? b.textContent : ""; };
-    $("#agT").innerHTML = `<h2>${esc(g)}</h2>
-      <div class="agR"><b>Enseignants</b><span>${esc(txt("#peShare"))}</span><button data-c="#peShare">Modifier</button></div>
-      <div class="agR"><b>Locaux</b><span>${esc(txt("#peLoc"))}</span><button data-c="#peLoc">Modifier</button></div>
-      <div class="agR"><b>Élèves</b><span>${nb(g)} élève${nb(g) > 1 ? "s" : ""} · touche un élève pour sa fiche (code, équipe, retirer)</span></div>
-      <div class="agR"><b>Cartes</b><span>Chaque élève entre dans Métier+ avec sa carte et son NIP</span><button data-cartes>Gérer</button></div>
-      <div class="agA"><button class="p" data-c="#gaEl">+ Ajouter des élèves</button><button data-c="#gaCodes">Étiquettes et fiches « Mon accès »</button><button data-c="#mPl">Placer les équipes</button></div>`;
-    $("#agT").querySelectorAll("[data-c]").forEach(b => b.onclick = ev => { ev.stopPropagation(); $(b.dataset.c).click(); });
-    $("#agT").querySelector("[data-cartes]").onclick = () => activerCartes(g);
+    const on = ADMIN_GR && (ADM() || inconnu || ADM_HAUT()); document.documentElement.classList.toggle("admin-gr", on); if (!on) return;
+    document.documentElement.classList.toggle("agPret", ADM() || ADM_HAUT());
   }
-  /* 25 nov. : chaque carte du groupe reçoit la clé du compte de groupe (chiffrée avec la clé de la carte) */
+  /* 29 nov. (Jeremy : « je veux ça simple ») : fenêtre des cartes du groupe (js/carte-connexion.js) : état de chaque élève, Débloquer, Code d'activation, NIP à zéro.
+     L'activation se fait seule (js/admin-sec-classe.js, CLASSE.activerCartes); l'ancienne activation avec le mot de passe du groupe est retirée. */
   async function activerCartes(g){
-    const T = window.top, P = PASS(); if (!T.ACCES || !T.ACCES.activerCartes) { toast("Ouvre Groupes et élèves depuis l'Administration."); return; }
-    let C = {}; try { C = (await (await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" })).json()).comptes || {}; } catch(e){}
-    const grp = Object.entries(C).filter(([, c]) => c.eleve), el = Object.values(P.D.el).filter(e => !e.x && e.g === g && e.c && e.k);
-    const dlg = $("#partDlg");
-    /* 29 nov. : carte + NIP (js/carte-connexion.js) : prénoms du dossier gardés dans ce navigateur; ancienne fenêtre si le SQL n'est pas installé */
-    if (T.ACCES._cx) try { await T.ACCES._cx.charger(); if (await T.CARTE_CX.admin(dlg, { g, eleves:el.map(e => ({ c:e.c, k:e.k, p:e.p })), toast })) return; } catch(e){ toast(e.message); return; }
-    dlg.innerHTML = `<h3>Cartes du groupe ${esc(g)}</h3><p>Les ${el.length} élèves de ce groupe pourront entrer dans Métier+ en scannant leur carte (ou avec « Mon accès » sur leur cellulaire), sans mot de passe. Ils auront les livres du compte choisi.</p>
-      <label>Compte de groupe</label><select id="acG" style="width:100%;min-height:44px;margin:6px 0 10px">${grp.map(([id, c]) => `<option value="${esc(id)}">${esc(c.nom || id)}</option>`).join("")}</select>
-      <label>Mot de passe de ce compte</label><input id="acM" type="password" style="width:100%;min-height:44px;margin-top:6px" autocomplete="off">
-      <label style="margin-top:10px;display:block">Ajouter aussi une carte d'essai <span style="font-weight:400;opacity:.7">(facultatif)</span></label><input id="acX" class="cache-code" style="width:100%;min-height:44px;margin-top:6px" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Scanne la carte : MP-12345-ABC123">
-      <p class="pd-er" hidden></p><div class="pd-a"><button data-x>Annuler</button><button data-ok class="on">Activer les cartes</button></div>`;
-    dlg.querySelector("[data-x]").onclick = () => dlg.close();
-    dlg.querySelector("[data-ok]").onclick = async ev => { const er = dlg.querySelector(".pd-er"); er.hidden = true; ev.target.disabled = true; ev.target.textContent = "Activation…";
-      /* 26 nov. (Jeremy : « ajoute mon compte 69696 ») : une carte hors du groupe (carte d'essai de l'enseignant) */
-      const L = el.map(e => ({ c:String(e.c), k:e.k })), x = ($("#acX").value || "").trim().toUpperCase().replace(/\s/g, ""), mx = x.match(/^MP-?(\d{5})-?([A-Z0-9]{4,12})$/);
-      if (x && !mx) { er.hidden = false; er.textContent = "Carte d'essai : ça ressemble à MP-12345-ABC123 (sous le code-barres)."; ev.target.disabled = false; ev.target.textContent = "Activer les cartes"; return; }
-      if (mx && !L.some(e => e.c === mx[1])) L.push({ c:mx[1], k:mx[2] });
-      try { const n = await T.ACCES.activerCartes($("#acG").value, $("#acM").value, L); dlg.close(); toast(n + " carte" + (n > 1 ? "s" : "") + " activée" + (n > 1 ? "s" : "") + ". Refais-le quand tu ajoutes des élèves ou changes le mot de passe du groupe."); }
-      catch(e){ er.hidden = false; er.textContent = e.message; ev.target.disabled = false; ev.target.textContent = "Activer les cartes"; } };
-    dlg.showModal(); }
+    const T = window.top, P = PASS(); if (!T.ACCES || !T.ACCES._cx || !P) { toast("Ouvre la Gestion de classe depuis l'Administration."); return; }
+    const el = await CLA().elevesCartes(g);
+    try { await T.ACCES._cx.charger(); await T.CARTE_CX.admin($("#partDlg"), { g, eleves:el, toast }); } catch(e){ toast(e.message); } }
   let RES = {};
   function dessiner(){
     document.documentElement.classList.toggle("ga-adm", ADM());
@@ -382,12 +347,6 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     L.innerHTML = eqs.map(n => { const cfs = coffresDe(n);
       return `<div class="pe-eq">${n ? "Équipe " + n : "Sans équipe"}${n && cfs.length === 1 ? `<span>· ${esc(cfs[0].nom)}</span>` : ""}</div>` + R.filter(e => (e.eq || 0) === n).map(ligne).join(""); }).join("");
   }
-  /* coffre de l'équipe n dans chaque local (déplacé de la fiche de l'élève, 15 nov.).
-     29 nov. : plus affiché (l'attribution des coffres se fait dans Administration → Coffres → Attributions; e.cfa n'a plus d'effet) */
-  function cfaSel(n, M){ if (!avecCoffres()) return ""; const e = M[0] || {};
-    return grpAts().map(a => { const N = [...new Set(COg().filter(c => c.at === a && c.n).map(c => c.n))].sort((x, y) => x - y); if (!N.length) return "";
-      const v = (e.cfa || {})[a] || 0;
-      return `<div class="pb-s">${grpAts().length > 1 ? esc(nomAt(a)) + " : " : ""}<select data-cfa="${esc(a)}" data-n="${n}" ${M.length ? "" : "disabled"} style="font:inherit;font-size:12px;border-radius:6px;max-width:100%"><option value="0">Coffre ${n}</option>${N.filter(x => x !== n).map(x => `<option value="${x}" ${v === x ? "selected" : ""}>Coffre ${x}</option>`).join("")}<option value="-1" ${v === -1 ? "selected" : ""}>Aucun coffre</option></select></div>`; }).join(""); }
   /* fiche de l'élève */
   /* 27 nov. (Jeremy : « le DEP doit être ajouté à son dossier et changer selon le mois ») : même calcul que js/session-dep.js
      (code du groupe = année et mois du début; août à janvier = DEP 1, février à juin = DEP 2, puis DEP 3 et 4) */
@@ -406,9 +365,9 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     /* 29 nov. (Jeremy : « le dossier des élèves plus sous forme de tableau de bord » + rapport imprimable) : js/dossier-eleve.js, css/dossier-eleve.css.
        Mêmes champs et actions qu'avant (équipe, coffres, formations, historique + Imprimer tout, Modifier, accès de l'élève, commandes, absences, avis) */
     /* 29 nov. (Jeremy : « les dossiers d'élèves ne doivent pas être dans Gestion d'atelier, car les élèves ne sont pas juste en atelier ») :
-       le dossier complet (absences, avis, commandes, santé-sécurité, rapport, accès de l'élève) seulement dans Administration → Comptes → Groupes et élèves (?gestion=1).
+       le dossier complet (absences, avis, commandes, santé-sécurité, rapport, accès de l'élève) seulement dans Administration → Comptes → Gestion de classe (?gestion=1).
        Ici : la partie atelier (équipe et ménage, coffre, formations, historique) + « Dossier complet » pour l'administrateur. */
-    if (window.DOSSIER_EL && ADMIN_GR){
+    if (window.DOSSIER_EL && ADMIN_GR && (vraiAdmin() || ADM_HAUT())){   /* 29 nov. : chef de groupe (Gestion de classe limitée) = partie atelier seulement */
       const cf = cfs.length ? cfs.map(cf => `<div><span class="s ${cf.s.mq.length ? "r" : "ok"}">${cf.s.mq.length ? "!" : "✓"}</span>${esc(cf.nom)}${grpAts().length > 1 ? " · " + esc(nomAt(cf.at)) : ""}<small>${cf.s.mq.length ? "Manque : " + esc(cf.s.mq.join(", ")) : cf.s.att ? "changement d'équipe en cours" : cf.s.der ? "" : "pas encore scanné"}</small></div>`).join("") : `<div><span class="s">–</span>${e.eq ? "Aucun coffre numéro " + e.eq : "Choisis son équipe pour lui donner un coffre"}</div>`;
       const demo = O.filter(o => { const v = D.val[e.id + "|" + o.id]; return !forme(v) && aDemo(v); }).length;
       dlg.classList.remove("ga-fa");
@@ -435,7 +394,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   }
   /* administrateur du site (comptes.json), pas seulement les droits de gestion (chef de groupe) */
   function vraiAdmin(){ try { const P = PASS(), w = fFo.contentWindow, c = P && (P.COMPTES || {})[w.__moi || localStorage.getItem("dernierId")]; return !!(c && c.admin); } catch(e){ return false; } }   /* lien seulement : l'Administration vérifie elle-même le compte */
-  /* 29 nov. : « Dossier complet » depuis la Gestion d'atelier ou le Portail (index.html#dossier=<id> → Administration → Comptes → Groupes et élèves) :
+  /* 29 nov. : « Dossier complet » depuis la Gestion d'atelier ou le Portail (index.html#dossier=<id> → Administration → Comptes → Gestion de classe) :
      la fiche de l'élève s'ouvre ici dès que le registre et les droits sont lus */
   if (ADMIN_GR){ let dos = null; try { dos = sessionStorage.getItem("mpDossier"); } catch(e){}
     if (dos){ const t0 = Date.now(), iv = setInterval(() => { const e = E.find(x => x.id === dos);
@@ -456,15 +415,15 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
       const T = window.top, livres = await ELEVE_CARTES.livres(x.c, x.k), nom = f => { try { const l = T.LIVRES.find(y => y.fichier === f); return l ? l.titre : f; } catch(er){ return f; } };
       L.innerHTML = livres.length ? livres.map(f => `<button data-ouv="${esc(f)}" style="display:block;font:inherit;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:4px 0">${esc(nom(f))}</button>`).join("")
         + `<small>Ce que tu écris dans son livre (corrections) va dans le sien.</small>` : `<small>Aucune réponse enregistrée pour l'instant.</small>`;
-      L.querySelectorAll("[data-ouv]").forEach(o => o.onclick = async () => { const T = window.top; if (!T.ELEVE_REP) { toast("Ouvre Groupes et élèves depuis l'Administration pour voir ses réponses."); return; }
+      L.querySelectorAll("[data-ouv]").forEach(o => o.onclick = async () => { const T = window.top; if (!T.ELEVE_REP) { toast("Ouvre la Gestion de classe depuis l'Administration pour voir ses réponses."); return; }
         dlg.close(); try { const pl = T.document.querySelector(".ap-plein"); if (pl) pl.remove(); T.document.documentElement.style.overflow = ""; const ov = T.document.getElementById("accesOv"); if (ov) ov.hidden = true; } catch(er){}
         await T.ELEVE_REP.voir(x.c, x.k, o.dataset.ouv); }); };
     dlg.querySelector("[data-nouv]").onclick = async ev => { const bt = ev.target;
       if (!bt.dataset.sur) { bt.dataset.sur = "1"; bt.textContent = "Confirmer : l'ancienne carte ne marchera plus"; return; }
       bt.disabled = true; bt.textContent = "Transfert de ses réponses…";
-      try { const k1 = fFo.contentWindow.cleCarte(), k0 = x.k, n = await ELEVE_CARTES.transferer(x.c, x.k, k1); x.k = k1; x.t = Date.now(); P.sauver(); ELEVE_CARTES.publierCode(x, k0).catch(() => {});
+      try { const k1 = fFo.contentWindow.cleCarte(), k0 = x.k, n = await ELEVE_CARTES.transferer(x.c, x.k, k1); CLA().modifierEleve(e.id, { k:k1 }); ELEVE_CARTES.publierCode(x, k0).catch(() => {});
         dlg.querySelector("[data-cle]").textContent = "MP-" + x.c + "-" + k1; bt.textContent = "Nouvelle carte faite";
-        toast("Nouvelle carte : " + n + " livre" + (n > 1 ? "s" : "") + " transféré" + (n > 1 ? "s" : "") + ". Imprime-la : Étiquettes et fiches « Mon accès », coche seulement cet élève."); }
+        toast("Nouvelle carte : " + n + " livre" + (n > 1 ? "s" : "") + " transféré" + (n > 1 ? "s" : "") + ". Imprime-la : Étiquettes et fiches « Mon accès », coche seulement cet élève. L'élève choisira un nouveau NIP avec sa nouvelle carte."); }
       catch(er){ bt.disabled = false; delete bt.dataset.sur; bt.textContent = "Carte perdue ou volée : nouvelle carte"; toast("Impossible : " + er.message); } };
   }
   /* 28 nov. (Jeremy : « une absence signalée, une fois vue, tombe archivée dans le dossier de l'élève ») : absences vues de cet élève
@@ -505,10 +464,6 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
         d.innerHTML = A.map(a => `<div><span class="s r">!</span>${esc(RG[a.regle] || "?")}<small>${date(new Date(a.t).getTime())}</small></div>`).join(""); b.appendChild(h); b.appendChild(d); }
     } catch(x){ L.innerHTML = `<div><span class="s">!</span>Commandes non disponibles</div>`; }
   }
-  /* codes des élèves de l'équipe n dans le local at (même règle que coffres.html) */
-  function codesEq(n, at){ const P = PASS(); if (!P) return [];
-    return Object.values(P.D.el).filter(e => { if (e.x || cn(e, at) !== n || !e.c) return false; const A = atsDe(P.D.grp, e.g); return !A.length || A.includes(at); }).map(e => String(e.c)).sort(); }
-  const coffresNum = (C, x, A) => Object.entries(C.K.cf).filter(([, c]) => !c.x && numC(c.nom) === x && (!A.length || A.includes(c.at)));
   /* lance la remise et note l'équipe d'avant, pour pouvoir annuler (15 nov.) */
   function lancer(C, ids, avant){
     if (!ids.length) return; C.nouvelInventaire(ids);
@@ -528,16 +483,16 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   /* changer d'équipe : registre (prénom → équipe) puis inventaire des coffres touchés, ou annulation si on revient en arrière */
   function changerEquipe(id, n, sansFiche){
     const P = PASS(); if (!ADM() || !P || !P.D.el[id]) return; if ((P.D.el[id].eq || 0) === n) return;
-    changerCoffre(id, x => { x.eq = n || undefined; if (!n) delete x.cfa; }, sansFiche);
+    changerCoffre(id, n, sansFiche);
   }
-  /* applique un changement à l'élève (équipe ou coffre d'un local), puis inventaire des coffres dont l'équipe change */
-  function changerCoffre(ids, modif, sansFiche){
+  /* applique l'équipe n aux élèves (CLASSE.placerEquipes; 0 = aucune), puis inventaire des coffres dont l'équipe change */
+  function changerCoffre(ids, n, sansFiche){
     const P = PASS(); ids = [].concat(ids).filter(i => P && P.D.el[i]); if (!ADM() || !ids.length) return; const id = ids[0];
     const g = P.D.el[id].g, A = atsDe(P.D.grp, g), C = CF(), avant = {};
-    /* 29 nov. : coffres touchés = ceux dont les codes d'élèves changent (attribution par équipe de coffres.html, ou ancienne règle du numéro) */
+    /* 29 nov. : coffres touchés = ceux dont les numéros d'élèves changent (attribution par équipe de coffres.html, ou ancienne règle du numéro) */
     const cfs = C ? Object.entries(C.K.cf).filter(([, c]) => !c.x && (!A.length || A.includes(c.at))) : [], av = {};
     cfs.forEach(([cid]) => av[cid] = codesDu(cid).slice());
-    ids.forEach(i => { modif(P.D.el[i]); P.D.el[i].t = Date.now(); }); P.sauver();
+    const plan = {}; ids.forEach(i => plan[i] = n); CLA().placerEquipes(g, plan);
     const touches = cfs.filter(([cid]) => codesDu(cid).join() !== av[cid].join());
     touches.forEach(([cid, c]) => avant[cid] = { eqAvant:av[cid], atAvant:A.length ? c.at : "", g });
     if (C){ const ann = annuler(C);
@@ -578,7 +533,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     S.forEach(x => $("#t-" + x).hidden = x !== t); localStorage.setItem("gestionOnglet", t); taille();
     document.dispatchEvent(new CustomEvent("ga:onglet", { detail:t }));
   }
-  function taille(){ if (document.documentElement.classList.contains("ga-sx")) return;   /* sections : les cadres prennent la hauteur de leur contenu (js/atelier-sections.js) */ [fFo, fCo].forEach(f => { if (f.parentNode.hidden) return; const top = f.getBoundingClientRect().top; f.style.height = Math.max(420, innerHeight - top - 12) + "px"; }); }
+  function taille(){ if (document.documentElement.classList.contains("ga-sx") || document.documentElement.classList.contains("gc")) return;   /* sections : les cadres prennent la hauteur de leur contenu (js/atelier-sections.js) */ [fFo, fCo].forEach(f => { if (f.parentNode.hidden) return; const top = f.getBoundingClientRect().top; f.style.height = Math.max(420, innerHeight - top - 12) + "px"; }); }
   addEventListener("resize", taille);
   document.querySelectorAll(".ga-ong button").forEach(b => b.onclick = () => onglet(b.dataset.t));
   $("#afaire").onclick = ev => { const b = ev.target.closest("[data-o]"); if (b) onglet(b.dataset.o); };
@@ -586,8 +541,6 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     L.addEventListener("dragstart", ev => { const c = ev.target.closest(".pb-c"); if (!c) return; id = c.dataset.el; c.classList.add("glisse"); ev.dataTransfer.effectAllowed = "move"; try { ev.dataTransfer.setData("text/plain", id); } catch(e) {} });
     L.addEventListener("dragend", ev => { const c = ev.target.closest(".pb-c"); if (c) c.classList.remove("glisse"); L.querySelectorAll(".pb-col.sur").forEach(x => x.classList.remove("sur")); });
     L.addEventListener("dragover", ev => { const col = ev.target.closest(".pb-col"); if (!col || !id) return; ev.preventDefault(); L.querySelectorAll(".pb-col.sur").forEach(x => x !== col && x.classList.remove("sur")); col.classList.add("sur"); });
-    L.addEventListener("change", ev => { const sel = ev.target.closest("select[data-cfa]"); if (!sel) return; const n = +sel.dataset.n, g = groupe();
-      changerCoffre(E.filter(z => z.g === g && z.eq === n).map(z => z.id), x => { x.cfa = Object.assign({}, x.cfa); const v = +sel.value; if (v) x.cfa[sel.dataset.cfa] = v; else delete x.cfa[sel.dataset.cfa]; if (!Object.keys(x.cfa).length) delete x.cfa; }); });
     L.addEventListener("drop", ev => { const col = ev.target.closest(".pb-col"); if (!col || !id) return; ev.preventDefault(); const n = +col.dataset.col, e = E.find(z => z.id === id); const i = id; id = null;
       if (e && (e.eq || 0) !== n) changerEquipe(i, n, true); else dessiner(); }); }
   $("#peL").onclick = ev => { const p = ev.target.closest("[data-pl]"), r = ev.target.closest("[data-el]"); if (!r) return;
@@ -675,7 +628,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
       const ids = C ? Object.entries(C.K.cf).filter(([id, c]) => !c.x && retires.includes(c.at) && codesDu(id).some(x => codesG.has(x))).filter(([id, c]) => { const st = C.etat(Object.assign({ id }, c)); return st.der && !st.att; }).map(([id]) => id) : [];
       if (ids.length && !confirm(`Fin de session dans ${retires.map(nomAt).join(" et ")} : les équipes du groupe ${g} feront la remise de ${ids.length} coffre${ids.length > 1 ? "s" : ""}. Continuer ?`)) return;
       const avant = {}; ids.forEach(id => { const c = C.K.cf[id]; avant[id] = { eqAvant:codesDu(id), atAvant:c.at, g }; });
-      const x = Object.assign({}, P.D.grp[g] || {}, { ats:neuf, t:Date.now() }); delete x.at; P.D.grp[g] = x; P.sauver();
+      CLA().reglerLocaux(g, neuf);
       if (C){ const ann = annuler(C); lancer(C, ids.filter(id => !ann.includes(id)), avant); if (ann.length) toast("Fin de session annulée : les coffres reviennent comme avant."); partagerAteliers(); setTimeout(() => C.publier(), 300); }
       dlg.close(); charger(); dessiner(); };
     dlg.showModal(); };
@@ -688,7 +641,8 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   let fin = 0; addEventListener("storage", ev => { if (!ev.key || /^(passeportOutils|coffresAtelier|passeportGroupe|passVisibles)$/.test(ev.key)){ clearTimeout(fin); fin = setTimeout(() => { charger(); dessiner(); const dl = $("#fiche"); if (dl.open && dl.dataset.id) fiche(dl.dataset.id); }, 300); } });
   const fo = fiche; fiche = id => { $("#fiche").dataset.id = id; fo(id); };
   /* 29 nov. (Jeremy : « on s'y retrouve mal ») : ce que js/atelier-sections.js lit pour la vue d'ensemble du groupe (nombres seulement) */
-  window.GA = { onglet, fiche:id => fiche(id), groupe, ADM, droitsConnus:() => { try { return fFo.contentWindow.GERE !== undefined; } catch(e){ return false; } }, redessiner:() => { charger(); dessiner(); },
+  window.GA = { cartes:g => activerCartes(g), toast:t => toast(t), place:() => PLACE, ADMIN_GR, nbDe:g => E.filter(e => e.g === g).length, eleves:g => E.filter(e => e.g === g).sort((a, b) => a.p.localeCompare(b.p, "fr")).map(e => ({ id:e.id, p:e.p, c:e.c ? String(e.c) : "", eq:e.eq || 0 })),
+    elevesCartes:g => { const C = CLA(); return C ? Object.values(C._.D.el).filter(e => !e.x && e.g === g && e.c && e.k).map(e => ({ c:String(e.c), k:e.k, p:e.p })) : []; }, onglet, fiche:id => fiche(id), groupe, ADM, droitsConnus:() => { try { return fFo.contentWindow.GERE !== undefined; } catch(e){ return false; } }, redessiner:() => { charger(); dessiner(); },
     resume(){ const g = groupe(), L = E.filter(e => e.g === g), ac = avecCoffres(), C = ac ? COg() : [], eqs = [...new Set(L.map(e => e.eq).filter(Boolean))].sort((a, b) => a - b);
       let signe = 0; L.forEach(e => O.forEach(o => { if (forme(D.val[e.id + "|" + o.id])) signe++; }));
       return { g, groupes:G.length, eleves:L.length, ids:L.map(e => e.id), outils:O.length, signe, possibles:L.length * O.length, demos:RES.dm || 0, avecCoffres:ac,
@@ -699,6 +653,6 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
   $("#fiche").addEventListener("close", () => delete $("#fiche").dataset.id);
 })();
 </script>
-<script src="js/eleve-cartes.js?v=7"></script><script src="js/journal-perf.js?v=10"></script>
+<script src="js/eleve-cartes.js?v=8"></script><script src="js/journal-perf.js?v=10"></script>
 </body>
 </html>

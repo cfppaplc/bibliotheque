@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>/* 29 nov. (Jeremy : « pas de duplicata d'interface, tout passe par le panneau d'administration ») : gestion des coffres ouverte seule (coffres.html?gestion=1&admin=1) → Gestion de classe › Coffre. Dans le cadre de la Gestion de classe : rien ne change */
+(function(){ try { if (window !== window.top) return; const q = new URLSearchParams(location.search); if (!(q.get("gestion") === "1" && q.get("admin") === "1")) return;
+  const H = "#coffre" + (q.get("ong") ? "=" + q.get("ong") : "");
+  const id = localStorage.getItem("dernierId"), C = (JSON.parse(localStorage.getItem("accesCopie") || "null") || {}).comptes || {}, c = id && localStorage.getItem("etaitConnecte") === "1" && C[id];
+  if (!c) return; if (c.admin || c.chef) location.replace("index.html#classe" + (H ? "=" + H.slice(1) : ""));   /* 30 nov. : chef de groupe = même section, limitée */
+} catch(e){} })();</script>
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -14,7 +20,7 @@
 </script>
 <script src="garde.js?v=290"></script><script src="garde-nav.js?v=290"></script><link rel="stylesheet" href="css/coquille.css?v=8"><link rel="stylesheet" href="css/atelier-mc.css?v=2"><script src="js/atelier-mc.js?v=2" defer></script>
 <script src="coffre.js?v=290"></script>
-<script src="sync-partage.js"></script>
+<script src="sync-partage.js"></script><script src="js/coffres-donnees.js?v=2"></script>
 <script src="lib/qrcode/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -241,9 +247,9 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const Q = new URLSearchParams(location.search);
 const LOGO = document.documentElement.classList.contains("clair") ? "img/metier-plus.svg" : "img/metier-plus-blanc.svg";
-const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-function prenom(v){ const m = String(v || "").trim().split(/\s+/); let p = (m[0] || "").replace(/[^\p{L}'-]/gu, "").slice(0, 16);
-  if (m[1] && /^\p{L}\.?$/u.test(m[1])) p += " " + m[1][0].toUpperCase() + "."; return p; }
+/* 30 nov. : données des coffres dans js/coffres-donnees.js (window.COFFRES); ici l'interface seulement */
+const C_ = COFFRES._;
+const { nid, prenom, lireListe, ecrireListe, hx, rpc, lirePub, PUB, VERROU, mesVerrous } = C_;
 const heure = t => { const x = new Date(t), h = x.toLocaleTimeString("fr-CA", { hour:"2-digit", minute:"2-digit" }).replace(":", " h ");
   return new Date().toDateString() === x.toDateString() ? "aujourd'hui " + h : x.toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) + ", " + h; };
 function toast(t){ document.querySelectorAll("body>.toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
@@ -260,29 +266,6 @@ function brancherChoix(btn, mot){
 const choisis = () => new Set([...$("#bx").querySelectorAll(".chq:checked")].map(c => c.value));
 
 $("#ov").onclick = e => { if (e.target.id === "ov") fermer(); };
-/* « 2 x clé à tuyau 14 po » → { q:2, n:"clé à tuyau 14 po" } */
-const lireListe = t => String(t || "").split("\n").map(l => l.trim()).filter(Boolean).slice(0, 80).map(l => { const m = l.match(/^(\d{1,3})\s*[x×]?\s+(.+)$/i); return m ? { q:+m[1], n:m[2].slice(0, 60) } : { q:1, n:l.slice(0, 60) }; });
-const ecrireListe = L => (L || []).map(x => (x.q > 1 ? x.q + " x " : "") + x.n).join("\n");
-
-/* rangées publiques (aucune donnée d'élève) : coffres de l'enseignant + codes des élèves du passeport */
-const API = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", CLEAPI = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
-const hx = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, "0")).join("");
-const rpc = async (f, a) => { const r = await fetch(API + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined, headers:{ apikey:CLEAPI, "Content-Type":"application/json" }, body:JSON.stringify(a) }); if (!r.ok) throw new Error("coffre " + r.status); return r.json(); };
-async function lirePub(cle){ try { const r = await rpc("coffre_lire", { p_id:await hx(cle) }), row = r && r[0]; return row && row.data ? JSON.parse(row.data) : null; } catch(e){ return null; } }
-const PUB = { lire:ens => lirePub("metier+|coffres-pub|" + ens),
-  async ecrire(ens, o){ let j = localStorage.getItem("coffresJeton");
-    if (!j){ j = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))); localStorage.setItem("coffresJeton", j); }
-    if (await rpc("coffre_ecrire", { p_id:await hx("metier+|coffres-pub|" + ens), p_jeton:j, p_env:"public", p_data:JSON.stringify(o) }) !== true) throw new Error("refus"); } };
-
-/* verrou de session (14 nov., « personne ne peut refaire l'inventaire tant qu'une est active, sauf l'enseignant ») :
-   rangée publique par coffre et par session (date + matin / après-midi / soir); le 1er qui l'écrit la garde (jeton);
-   le jeton est envoyé chiffré à l'enseignant, qui peut libérer le coffre. Contenu : codes des élèves et heure seulement. */
-/* 14 nov. (soir) : le verrou ne dépend plus de l'heure : un coffre reste à la même équipe toute la session de cours; « tour » = numéro d'inventaire, augmenté par l'enseignant (changement d'équipe, fin de session) */
-const VERROU = { id:(cid, ses) => hx("metier+|coffre-pris|" + cid + "|" + ses),
-  async lire(cid, ses){ try { const r = await rpc("coffre_lire", { p_id:await this.id(cid, ses) }), row = r && r[0]; return row ? JSON.parse(row.data || "{}") : null; } catch(e){ return null; } },
-  async prendre(cid, ses, jeton, o){ return (await rpc("coffre_ecrire", { p_id:await this.id(cid, ses), p_jeton:jeton, p_env:"public", p_data:JSON.stringify(o) })) === true; },
-  async liberer(cid, ses, jeton){ try { return (await rpc("coffre_effacer", { p_id:await this.id(cid, ses), p_jeton:jeton })) === true; } catch(e){ return false; } } };
-const mesVerrous = () => { try { return JSON.parse(localStorage.getItem("coffresMesVerrous") || "{}"); } catch(e){ return {}; } };
 
 /* ================= Élève ================= */
 async function vueEleve(){
@@ -323,10 +306,7 @@ async function vueEleve(){
             if (!(parCode && MODE === "prise" && (cf.eqc || []).includes(w.c))){ pris(await VERROU.lire(cid, ses)); return false; } j = ""; }
           if (j){ for (const k in M) if (k.startsWith(cid + "|")) delete M[k]; M[cle] = j; localStorage.setItem("coffresMesVerrous", JSON.stringify(M)); } }
         obj.lj = j; obj.ses = ses; }
-      const d = await (await fetch("comptes.json", { cache:"no-store" })).json(), C = d.comptes || {};
-      const dep = async (id, pub) => { for (let n = 0; n < 400; n++){ try { await COFFRE.deposer("coffres|" + id + "|" + n, obj, pub); return true; } catch(e){ if (!/refus/.test(e.message)) throw e; } } return false; };
-      if (!C[ens] || !(await dep(ens, C[ens].pub))) throw new Error("x");
-      for (const id of ((P.part || {})[cf.at] || [])) if (id !== ens && C[id] && C[id].pub && !C[id].eleve){ try { await dep(id, C[id].pub); } catch(e) {} }
+      await C_.deposerEleve(ens, obj, P);
       try { if (w.c) localStorage.setItem("passCode", w.c); if (w.p) localStorage.setItem("passPrenom", w.p); } catch(e) {}
       return true;
     } catch(e){ b.disabled = false; b.textContent = txt; er.hidden = false; er.textContent = "L'envoi n'a pas fonctionné. Vérifie Internet et réessaie."; return false; }
@@ -399,124 +379,25 @@ async function vueEleve(){
 }
 
 /* ================= Enseignant ================= */
-const CLE = "coffresAtelier";
-const vide = () => ({ at:{}, cf:{}, ev:{}, vus:{}, part:{}, reg:{} });   /* reg (29 nov.) : réglages de l'administrateur (qui valide, modèle de contenu par atelier) */
-function lireK(){ try { const d = JSON.parse(localStorage.getItem(CLE) || "null"); if (d && d.cf) return Object.assign(vide(), d); } catch(e) {} return vide(); }
-let K = lireK(), AT = localStorage.getItem("coffresAtelierChoisi") || "", COMPTES = {}, PARTAGES = {};
-const sauver = () => { localStorage.setItem(CLE, JSON.stringify(K)); clearTimeout(sauver.p); sauver.p = setTimeout(() => { publier(); envoyerSync(); }, 1200); };
+const CLE = C_.CLE;
+const K = C_.K, COMPTES = C_.COMPTES, PARTAGES = C_.PARTAGES;   /* objets stables du module (rechargés sur place) */
+let AT = localStorage.getItem("coffresAtelierChoisi") || "";
+if (window === window.top) C_.fournirAtelier(() => AT);   /* journal : atelier choisi ici (cadre caché d'impression : celui de la page du haut) */
+const { sauver, envoyerSync, appliquerSync, fusion, numCf, nouveauCoffre, ateliers, coffresDe, listeProf, avecListe, cfDe, cfDeSeul, UID, regVal, proprio, decisions, statutScan, etat, valider, peutValider,
+  registre, atsGroupe, ancienneRegle, elevesCoffre, codesEquipe, figerAttributions, publier, lirePartages } = C_;
+const journal = (txt, und) => C_.journal(txt, und);
+const nouvelInventaire = ids => C_.nouvelInventaire(ids);   /* redessine par surChangement("inventaire") */
 const parQui = e => !e.par || e.par === window.__moi ? "toi" : esc(((COMPTES[e.par] || {}).nom || e.par).split(" ")[0]);
-/* historique partagé (15 nov., « ça doit être pareil ») : les événements des coffres d'un atelier partagé (scans, remises en ordre,
-   nouveaux inventaires) partent, signés, chez chaque collègue de l'atelier, y compris ceux d'avant le partage */
-const SY = SYNC("coffres"), ENV = "coffresSyncEnv";
-const lireEnv = () => { try { return JSON.parse(localStorage.getItem(ENV) || "{}"); } catch(e){ return {}; } };
-function amisCoffres(){ const A = {}, moi = window.__moi;
-  for (const a in K.part) if (K.at[a] && !K.at[a].x) (K.part[a].l || []).forEach(id => { if (id !== moi) (A[id] = A[id] || new Set()); Object.entries(K.cf).forEach(([c, x]) => { if (!x.x && x.at === a && id !== moi) A[id].add(c); }); });
-  for (const a in PARTAGES){ const id = PARTAGES[a].de; (A[id] = A[id] || new Set()); Object.keys(PARTAGES[a].cf).forEach(c => A[id].add(c)); }
-  return A; }
-let SYNC_EN = false;
-async function envoyerSync(){
-  const moi = window.__moi; if (!moi || SYNC_EN) return; SYNC_EN = true;
-  try { const E = lireEnv(), A = amisCoffres();
-    for (const a in A){ if (!COMPTES[a] || !COMPTES[a].pub) continue; const e = E[a] = E[a] || {}, lot = Object.entries(K.ev).filter(([u, v]) => A[a].has(v.cf) && (v.t || 0) > (e[u] || 0));
-      for (let i = 0; i < lot.length; i += 40){ const m = lot.slice(i, i + 40); if (!await SY.envoyer(moi, a, COMPTES[a].pub, { ev:Object.fromEntries(m) })) break;
-        m.forEach(([u, v]) => e[u] = v.t || 0); localStorage.setItem(ENV, JSON.stringify(E)); } }
-  } catch(e) {} finally { SYNC_EN = false; }
-}
-function appliquerSync(P, de){ const E = lireEnv(), e = E[de] = E[de] || {}; let n = 0;
-  for (const u in P.ev || {}){ const v = P.ev[u], x = K.ev[u]; if (!x || (v.t || 0) > (x.t || 0)){ K.ev[u] = v; if (!x) n++; } e[u] = v.t || 0; }
-  /* 29 nov. (Jeremy : « plus de contrôle, pas trop d'automatismes ») : la liste changée par un collègue n'est plus appliquée toute seule;
-     c'est une proposition « à valider » dans Administration → Coffres (approuverListe). */
-  localStorage.setItem(ENV, JSON.stringify(E)); return n; }
-function fusion(a, b){ const A = Object.assign(vide(), JSON.parse(a || "null") || {}), B = JSON.parse(b || "null") || {};
-  for (const k of ["at", "cf", "ev", "vus", "part", "reg"]){ const y = B[k] || {}; for (const i in y){ const x = A[k][i]; if (!x || (typeof y[i] === "object" ? (y[i].t || 0) > (x.t || 0) : y[i] > x)) A[k][i] = y[i]; } }
-  return JSON.stringify(A); }
-/* Coffre retiré puis recréé (même atelier, même numéro ou même nom) = même identifiant : son code QR remarche. */
-const numCf = n => (String(n || "").match(/\d+/) || [""])[0];
-function nouveauCoffre(at, nom){ const k = numCf(nom), bas = nom.toLowerCase();
-  const id = Object.keys(K.cf).find(c => K.cf[c].x && K.cf[c].at === at && (k ? numCf(K.cf[c].nom) === k : (K.cf[c].nom || "").toLowerCase() === bas)) || "c" + nid();
-  K.cf[id] = Object.assign({ liste:[], af:{ t:Date.now() } }, K.cf[id], { at, nom, t:Date.now() }); delete K.cf[id].x; return id; }   /* 29 nov. : un coffre neuf n'est attribué à personne */
 /* 25 nov. (Jeremy : « tout ce qui est administratif se gère dans le panneau d'administration ») : les boutons de gestion
    (groupes, élèves, codes, partage, ateliers, coffres) paraissent seulement quand la page est ouverte depuis Administration (?gestion=1).
    Un chef de groupe n'a pas de panneau d'administration : il garde la gestion ici. */
 function pageGestion(){ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.search)) return true; if (w === w.parent) return false; } } catch(e){ return false; } }
 function majAtX(){ const b = $("#bAtX"); if (b) b.hidden = !(window.ADMIN && window.GERE !== false && K.at[AT] && !K.at[AT].x); }
-const ateliers = () => Object.entries(K.at).filter(([, a]) => !a.x).sort((a, b) => a[1].nom.localeCompare(b[1].nom, "fr"));
-/* coffres affichés : les miens + ceux des ateliers que des collègues partagent avec moi (lecture seule) */
-const coffresDe = at => { const M = Object.entries(K.cf).filter(([, c]) => !c.x && c.at === at).map(([id, c]) => Object.assign({ id, moi:true }, c));
-  const S = PARTAGES[at] ? Object.entries(PARTAGES[at].cf).map(([id, c]) => Object.assign({ id, de:PARTAGES[at].de }, avecListe(id, c))) : [];
-  return M.concat(S).sort((a, b) => a.nom.localeCompare(b.nom, "fr", { numeric:true })); };
-/* 15 nov. (« modifier l'inventaire à tout moment est permis à tous les profs ») : un collègue change la liste par un événement
-   { k:"liste", lp:1, liste } envoyé par la synchro; le propriétaire l'applique et republie. */
-const listeProf = (id, cf) => { let m = null; const D = decisions(); for (const u in K.ev){ const e = K.ev[u]; if (e.cf === id && e.k === "liste" && e.lp && (e.t || 0) > (cf.tl || cf.t || 0) && D[u] && D[u].ok && (!m || e.t > m.t)) m = e; } return m; };
-const avecListe = (id, cf) => { const m = listeProf(id, cf); return m ? Object.assign({}, cf, { liste:m.liste, prop:undefined }) : cf; };
-const cfDe = id => { if (K.cf[id] && !K.cf[id].x) return Object.assign({ id, moi:true }, K.cf[id]); for (const a in PARTAGES) if (PARTAGES[a].cf[id]) return Object.assign({ id, de:PARTAGES[a].de }, avecListe(id, PARTAGES[a].cf[id])); return null; };
 /* nom de l'élève : code → prénom grâce au passeport de cet appareil */
 function nomDe(w){ if (!w) return "?"; if (w.c2 || w.p2) return nom1({ c:w.c, p:w.p }) + " et " + nom1({ c:w.c2, p:w.p2 }); return nom1(w); }
 function nom1(w){ if (w.p) return esc(w.p);
   try { const D = JSON.parse(localStorage.getItem("passeportOutils") || "{}"), e = Object.values(D.el || {}).find(e => !e.x && e.c === w.c); if (e) return `${esc(e.p)} <span class="cd">${esc(w.c)}</span>`; } catch(e) {}
   return "Code " + esc(w.c); }
-/* état d'un coffre : événements depuis la dernière remise en ordre */
-/* 29 nov. : validation des inventaires. Un scan d'élève reçu (va:1) reste « En attente » tant que l'administrateur (ou, si le réglage le permet,
-   un enseignant de l'atelier) ne l'a pas approuvé : décision = événement { k:"valide", u:<scan>, ok:1|0, note }. L'état officiel n'utilise que les scans approuvés
-   (et les anciens scans, d'avant le 29 nov., sans va). Une action annulée (x:1) ne compte plus. */
-const UID = new WeakMap();
-const regVal = at => { if (PARTAGES[at]) return PARTAGES[at].rv || "ens"; return ((K.reg || {}).val || {}).v || "ens"; };   /* "admin" ou "ens" (admin + enseignants de l'atelier) */
-const proprio = cf => cf && !cf.moi && cf.de ? cf.de : window.__moi;
-function decisions(){ const D = {};
-  for (const u in K.ev){ const e = K.ev[u]; if (e.k !== "valide" || !e.u || e.x) continue; const c = K.cf[e.cf] ? Object.assign({ moi:true, at:K.cf[e.cf].at }, K.cf[e.cf]) : cfDeSeul(e.cf);
-    if (c && e.par && e.par !== proprio(c) && (e.lp || regVal(c.at) !== "ens")) continue;   /* réglage « administrateur seulement » (et toujours pour une liste) : la décision d'un collègue est ignorée */
-    if (!D[e.u] || (e.d || 0) > (D[e.u].d || 0)) D[e.u] = Object.assign({ id:u }, e); }
-  return D; }
-const cfDeSeul = id => { for (const a in PARTAGES) if (PARTAGES[a].cf[id]) return Object.assign({ id, de:PARTAGES[a].de, at:a }, PARTAGES[a].cf[id]); return null; };
-const statutScan = (e, D) => !e.va ? "ok" : (d => !d ? "att" : d.ok ? "ok" : "ref")(D[UID.get(e)]);
-function etat(cf){
-  const D = decisions(), T = [];
-  for (const u in K.ev){ const e = K.ev[u]; if (e.cf !== cf.id || e.k === "valide" || e.k === "adm") continue; UID.set(e, u); T.push(e); }
-  T.sort((a, b) => a.d - b.d);
-  const E = T.filter(e => !e.x && (e.k !== "ok" && e.k !== "manque" || statutScan(e, D) === "ok"));
-  let dr = 0; E.forEach(e => { if (e.k === "regle") dr = e.d; });
-  const mq = {}; E.filter(e => e.k === "manque" && e.d >= dr).forEach(e => e.items.forEach(x => { if (!mq[x.n]) mq[x.n] = { e:x.e, par:e }; }));
-  const pr = E.filter(e => e.k === "ok" || e.k === "manque"), der = pr[pr.length - 1], dn = E.filter(e => e.k === "nouveau").pop(), apres = dn ? pr.filter(e => e.d > dn.d) : [], rem = apres.find(e => e.r), att = !!dn && !apres.some(e => !e.r) ? (rem ? "rem" : "chg") : "";
-  const c = !cf.liste || !cf.liste.length ? (cf.prop ? "o" : "") : Object.keys(mq).length ? "r" : "v";
-  const attente = T.filter(e => (e.k === "ok" || e.k === "manque") && statutScan(e, D) === "att"), refus = T.filter(e => (e.k === "ok" || e.k === "manque") && statutScan(e, D) === "ref");
-  const props = T.filter(e => e.k === "liste" && e.lp && !D[UID.get(e)] && (e.t || 0) > (cf.tl || 0));
-  return { E, T, D, mq, der, c, att, rem, attente, refus, props };
-}
-/* décisions de l'administrateur (ou d'un enseignant de l'atelier si le réglage le permet) */
-function valider(cid, u, ok, note){ const t = Date.now(), e = K.ev[u]; if (!e) return;
-  K.ev["v" + nid()] = { cf:cid, k:"valide", u, ok:ok ? 1 : 0, note:note ? String(note).trim().slice(0, 140) : undefined, d:t, t, par:window.__moi, lp:e.lp ? 1 : undefined };
-  if (ok && e.k === "liste" && e.lp && K.cf[cid]){ const c = K.cf[cid]; c.liste = lireListe(ecrireListe(e.liste)); delete c.prop; c.tl = c.t = t; }
-  sauver(); }
-const peutValider = cf => !!cf && (cf.moi ? !!window.ADMIN : regVal(cf.at) === "ens");
-/* journal des actions de l'administrateur : { k:"adm", txt, d, t, par, und:{…} } (annulable si und), jamais de donnée d'élève */
-function journal(txt, und){ const t = Date.now(), id = "j" + nid(); K.ev[id] = { k:"adm", txt:String(txt).slice(0, 200), d:t, t, par:window.__moi, at:AT, und:und || undefined }; return id; }
-function nouvelInventaire(ids){ const t = Date.now(), N = []; ids.forEach(id => { const c = K.cf[id]; if (!c) return; c.tour = (c.tour || 0) + 1; c.chg = !!etat(Object.assign({ id }, c)).der; c.t = t; const u = "n" + nid(); N.push(u); K.ev[u] = { cf:id, k:"nouveau", d:t, t, par:window.__moi }; }); sauver(); dessiner(); return N; }
-/* Attribution des coffres (29 nov., Jeremy : « attribuer moi-même ») : l'administrateur choisit l'équipe ou les élèves de chaque coffre.
-   c.af = { eq:[numéros d'équipe], el:[identifiants d'élèves du registre], t } ; af vide = coffre sans attribution (fermé aux élèves).
-   Avant le 29 nov., le coffre allait tout seul à l'équipe du même numéro que son nom (et au « coffre par local » cfa) : ancienneRegle(),
-   utilisée une seule fois par figerAttributions() pour garder les attributions actuelles telles quelles. */
-const registre = () => { try { return JSON.parse(localStorage.getItem("passeportOutils") || "{}"); } catch(e){ return {}; } };
-const atsGroupe = (P, g) => { const x = (P.grp || {})[g] || {}; return x.ats || (x.at ? [x.at] : []); };
-function ancienneRegle(nom, at){ const n = +((String(nom || "").match(/\d+/) || [])[0] || 0), P = registre(); if (!n) return [];
-  return Object.entries(P.el || {}).filter(([, e]) => !e.x && ((e.cfa || {})[at] || e.eq) === n && e.c && (!atsGroupe(P, e.g).length || atsGroupe(P, e.g).includes(at))).map(([id]) => id); }
-function elevesCoffre(id){ const c = K.cf[id]; if (!c || !c.af) return null; const P = registre(), af = c.af, eq = af.eq || [], el = af.el || [];
-  return Object.entries(P.el || {}).filter(([i, e]) => !e.x && (el.includes(i) || (e.eq && eq.includes(e.eq) && (!atsGroupe(P, e.g).length || atsGroupe(P, e.g).includes(c.at))))).map(([i]) => i); }
-function codesEquipe(id){ const c = K.cf[id]; if (!c) return undefined; const P = registre();
-  const L = (c.af ? elevesCoffre(id) : ancienneRegle(c.nom, c.at)).map(i => (P.el || {})[i]).filter(e => e && e.c).map(e => String(e.c)); return L.length ? [...new Set(L)].sort() : undefined; }
-function figerAttributions(){ if (!window.ADMIN) return 0; const P = registre(); if (!P.el || !Object.keys(P.el).length) return 0; let n = 0;
-  for (const [id, c] of Object.entries(K.cf)){ if (c.x || c.af) continue; const L = ancienneRegle(c.nom, c.at), k = +((String(c.nom || "").match(/\d+/) || [])[0] || 0);
-    const equipe = k ? Object.entries(P.el).filter(([, e]) => !e.x && e.eq === k && e.c && (!atsGroupe(P, e.g).length || atsGroupe(P, e.g).includes(c.at))).map(([i]) => i).sort() : [];
-    c.af = L.length && L.slice().sort().join() === equipe.join() ? { eq:[k], t:Date.now(), fige:1 } : { el:L, t:Date.now(), fige:1 }; c.t = Date.now(); n++; }
-  if (n){ journal(n + " attribution" + (n > 1 ? "s" : "") + " actuelle" + (n > 1 ? "s" : "") + " gardée" + (n > 1 ? "s" : "") + " telle" + (n > 1 ? "s" : "") + " quelle" + (n > 1 ? "s" : "") + " (fin de l'attribution automatique par numéro)"); sauver(); }
-  return n; }
-async function publier(){
-  if (!window.__moi) return;
-  const at = {}, cf = {}; ateliers().forEach(([id, a]) => at[id] = a.nom);
-  for (const [id, c] of Object.entries(K.cf)) if (!c.x && at[c.at]) cf[id] = { nom:c.nom, at:c.at, tour:c.tour || 0, chg:c.chg ? 1 : 0, liste:c.liste || [], tl:c.tl || 0, eqc:codesEquipe(id), rc:c.chg ? (d => d ? [d.c, d.c2].filter(Boolean).map(String) : undefined)(etat(Object.assign({ id }, c)).der) : undefined, mq:Object.keys(etat(Object.assign({ id }, c)).mq) };
-  const part = {}; for (const a in K.part) if (at[a] && K.part[a].l && K.part[a].l.length) part[a] = K.part[a].l;
-  const o = { at, cf, part, rv:regVal("") }, k = JSON.stringify(o); if (localStorage.getItem("coffresPub") === k) return;
-  try { await PUB.ecrire(window.__moi, o); localStorage.setItem("coffresPub", k); } catch(e) {}
-}
 function dessiner(){
   if (window.CF_ADMIN && CF_ADMIN.actif){ clearTimeout(dessiner.a); dessiner.a = setTimeout(CF_ADMIN.maj, 30); }
   const A = ateliers(); if (!K.at[AT] && !PARTAGES[AT]) AT = (A[0] || [])[0] || Object.keys(PARTAGES)[0] || "";
@@ -589,16 +470,11 @@ function coffreOuvrir(id){
     mpImprimer("Historique · " + cf.nom, (K.at[cf.at] || {}).nom || "", ["Date et heure", "Élève ou enseignant", "Action", "Détails"], R); };
   if ($("#aMod")){ if (!liste.length) $("#aMod").hidden = true; $("#aMod").onclick = () => { lst.classList.add("ed"); peindre(); }; }
   if ($("#aCp")) $("#aCp").onchange = e => { const c = K.cf[e.target.value]; if (!c) return; L = c.liste.map(x => ({ q:x.q, n:x.n, on:true })); peindre.cat = 0; lst.classList.add("ed"); peindre(); };
-  $("#aOk").onclick = () => { const nl = L.filter(x => x.on !== false).map(x => ({ q:x.q, n:String(x.n).trim().slice(0, 60) })).filter(x => x.n), c = K.cf[id];
-    if (!c){ const t = Date.now(); K.ev["l" + nid()] = { cf:id, k:"liste", lp:1, liste:nl, d:t, t, par:window.__moi }; sauver(); fermer(); dessiner(); toast("Proposition envoyée à l'administrateur"); return; }
-    c.liste = nl; delete c.prop; c.t = c.tl = Date.now(); sauver(); fermer(); dessiner(); toast(prop ? "Liste approuvée" : "Liste enregistrée"); };
+  $("#aOk").onclick = () => { const nl = L.filter(x => x.on !== false).map(x => ({ q:x.q, n:String(x.n).trim().slice(0, 60) })).filter(x => x.n);
+    const r = C_.contenuFait(id, nl); fermer(); dessiner(); toast(r === "propose" ? "Proposition envoyée à l'administrateur" : prop ? "Liste approuvée" : "Liste enregistrée"); };
   if ($("#aLib")) $("#aLib").onclick = () => { nouvelInventaire([id]); fermer(); toast("L'équipe qui quitte fait la remise en scannant le coffre"); };
   if ($("#aSaut")) $("#aSaut").onclick = () => { const c = K.cf[id]; c.chg = false; c.t = Date.now(); sauver(); fermer(); dessiner(); toast("La nouvelle équipe peut prendre le coffre"); };
   /* un seul bouton pour régler un bogue (15 nov.) : manques effacés, changement d'équipe terminé, équipe actuelle responsable */
-  const confirmer = () => { const t = Date.now(), q = codesEquipe(id) || [], d0 = s.der || {};
-    K.ev["r" + nid()] = { cf:id, k:"regle", d:t, t, par:window.__moi };
-    K.ev["c" + nid()] = { cf:id, k:"ok", conf:1, d:t + 1, t, par:window.__moi, c:q[0] || d0.c, c2:q[1] || (q.length ? undefined : d0.c2), p:q.length ? undefined : d0.p };
-    const c = K.cf[id]; if (c){ c.chg = false; c.t = t; } };
   if ($("#aEtat")) $("#aEtat").onclick = () => {
     ouvrir(`<h2>État du coffre · ${esc(cf.nom)}</h2><p>Pour régler un bogue. Rien n'est effacé : le changement est noté dans l'historique.</p>
       <div class="etats" style="display:grid;gap:10px;margin:12px 0">
@@ -608,45 +484,16 @@ function coffreOuvrir(id){
       </div><div class="act"><button class="btn" id="aF">Annuler</button></div>`);
     $("#aF").onclick = () => { fermer(); coffreOuvrir(id); };
     document.querySelectorAll("[data-et]").forEach(b => b.onclick = () => { const k = b.dataset.et;
-      if (k === "ok") confirmer();
-      else { nouvelInventaire([id]); const c = K.cf[id]; if (c){ c.chg = k === "rem"; c.t = Date.now(); } }
-      sauver(); setTimeout(() => publier(), 300); fermer(); dessiner();
+      C_.etatFait(id, k, s.der || null); fermer(); dessiner();
       toast(k === "ok" ? "Le coffre est en fonctionnement normal" : k === "rem" ? "Remise à faire par l'équipe qui l'avait" : "En attente de la nouvelle équipe"); }); };
-  if ($("#aRg")) $("#aRg").onclick = () => { K.ev["r" + nid()] = { cf:id, k:"regle", d:Date.now(), t:Date.now(), par:window.__moi }; sauver(); fermer(); dessiner(); toast("Coffre remis en ordre"); };
+  if ($("#aRg")) $("#aRg").onclick = () => { C_.regleUn(id); fermer(); dessiner(); toast("Coffre remis en ordre"); };
   if ($("#aRn")) $("#aRn").onclick = () => { const n = prompt("Nouveau nom du coffre", K.cf[id].nom); if (n && n.trim()){ K.cf[id].nom = n.trim().slice(0, 40); K.cf[id].t = Date.now(); sauver(); fermer(); dessiner(); } };
   let sur = 0; if ($("#aX")) $("#aX").onclick = e => { if (!sur++){ e.target.textContent = "Son code QR sera en pause jusqu'à ce que tu recrées ce coffre. Touche encore pour retirer"; e.target.classList.add("danger"); return; } K.cf[id] = Object.assign({}, K.cf[id], { x:1, t:Date.now() }); sauver(); fermer(); dessiner(); };
 }
-/* dépôts des élèves (chiffrés pour ma clé) : coffres|<moi>|0, 1, 2… */
-let RELEVE = false;
-async function releve(manuel){
-  if (RELEVE) return; RELEVE = true; let vides = 0, neufs = 0;
-  try {
-    const s = await COFFRE.session(); if (!s) return;
-    for (let i = 0; i < 400 && vides < 6; i++){
-      const nom = "coffres|" + s.id + "|" + i; let x = null;
-      try { x = await COFFRE.prendre(nom); } catch(e) { x = null; }
-      if (!x){ vides++; continue; } vides = 0;
-      if (x.k === "cle" || x.k === "sync"){ const R = await SY.recevoir(s.id, x); if (R.garder) continue; if (R.ok) neufs += appliquerSync(R.ok, x.de); try { await COFFRE.jeter(nom); } catch(e) {} continue; }
-      if (!K.vus[x.uid]){
-        const w = x.c ? { c:x.c } : { p:prenom(x.p) }; if (x.c2) w.c2 = String(x.c2).slice(0, 5); if (x.p2) w.p2 = prenom(x.p2);
-        if (x.k === "liste"){ const c = K.cf[x.cf]; if (c && !c.x && !(c.liste || []).length){ c.prop = { liste:lireListe(ecrireListe(x.liste)), w, t:x.t }; c.t = Date.now(); neufs++; } }
-        else if (x.k === "ok" || x.k === "manque"){ K.ev[x.uid] = Object.assign({ cf:x.cf, k:x.k, d:x.t, t:Date.now(), items:x.k === "manque" ? (x.items || []).slice(0, 80) : undefined, r:x.r ? 1 : undefined, note:x.note || undefined, lj:x.lj, ses:x.ses, va:1 }, w); neufs++; }   /* va:1 = à valider (29 nov.) */
-        K.vus[x.uid] = Date.now();
-      }
-      try { await COFFRE.jeter(nom); } catch(e) {}
-    }
-    if (neufs){ sauver(); dessiner(); toast(neufs === 1 ? "1 inventaire à valider" : neufs + " inventaires à valider"); } else if (manuel) toast("Rien de nouveau");
-    $("#etat").textContent = "Vérifié à " + new Date().toLocaleTimeString("fr-CA", { hour:"2-digit", minute:"2-digit" });
-  } finally { RELEVE = false; }
-}
-/* ateliers que des collègues partagent avec moi */
-async function lirePartages(){
-  const moi = window.__moi; if (!moi) return; const N = {};
-  await Promise.all(Object.keys(COMPTES).filter(id => id !== moi && !COMPTES[id].eleve).map(async id => { const P = await PUB.lire(id); if (!P || !P.part) return;
-    for (const a in P.part) if (P.part[a].includes(moi) && P.at[a]){ const cf = {}; for (const c in P.cf) if (P.cf[c].at === a) cf[c] = P.cf[c];
-      N[a] = { nom:P.at[a], de:id, deNom:(COMPTES[id].nom || id).split(" ")[0], cf, rv:P.rv || "ens" }; } }));
-  PARTAGES = N; dessiner(); envoyerSync();
-}
+/* relève des dépôts des élèves (module) : toast et heure de la vérification ici */
+async function releve(manuel){ const n = await C_.releve(); if (n === null) return;
+  if (n){ dessiner(); toast(n === 1 ? "1 inventaire à valider" : n + " inventaires à valider"); } else if (manuel) toast("Rien de nouveau");
+  $("#etat").textContent = "Vérifié à " + new Date().toLocaleTimeString("fr-CA", { hour:"2-digit", minute:"2-digit" }); }
 function imprimerQr(){
   if (!window.__moi) return toast("Connecte-toi d'abord à la bibliothèque.");
   const L = coffresDe(AT).filter(c => c.moi); if (!L.length) return toast("Aucun coffre dans cet atelier.");
@@ -655,6 +502,8 @@ function imprimerQr(){
   $("#aF").onclick = fermer; brancherChoix($("#aOk"), "code");
   $("#aOk").onclick = () => { const S = choisis(); fermer(); imprimerQrChoix(S); };
 }
+/* 30 nov. : Administration → Gestion de classe › Coffre imprime les codes QR par cette page, chargée cachée (même COFFRES que le panneau) */
+window.cfImprimerQr = (at, ids) => { AT = at; imprimerQrChoix(new Set(ids)); };
 function imprimerQrChoix(S){
   const s = window.__moi; if (!s) return toast("Connecte-toi d'abord à la bibliothèque.");
   const base = location.href.replace(/[^/]*$/, "") + "coffres.html", Z = $("#qrs"); Z.innerHTML = ""; let n6 = 0, pg = null;
@@ -683,7 +532,8 @@ async function vueProf(){
   $("#vueProf").hidden = false;
   /* premiers ateliers : les locaux déjà créés pour le ménage */
   /* 14 nov. : seul l'administrateur crée les ateliers et les coffres; les collègues voient ceux qu'il partage avec eux */
-  const s0 = await COFFRE.session(); try { COMPTES = (await (await fetch("comptes.json", { cache:"no-store" })).json()).comptes || {}; } catch(e) {}
+  COFFRES.surChangement(r => { if (r === "inventaire" || r === "partages" || r === "sync") dessiner(); });
+  const s0 = await C_.chargerComptes();
   window.ADMIN = !!(s0 && COMPTES[s0.id] && (COMPTES[s0.id].admin || COMPTES[s0.id].chef));   /* 25 nov. : chef de groupe */
   if (!ADMIN) document.body.classList.add("lecteur");
   { const c = COMPTES[s0 && s0.id] || {}; window.GERE = !!ADMIN && (pageGestion() || !c.admin); if (!window.GERE) document.body.classList.add("sansgestion"); majAtX(); }
@@ -707,11 +557,8 @@ async function vueProf(){
       <p style="font-size:14px;opacity:.8">Rien n'est effacé : l'historique de chaque coffre est gardé.</p>
       <div class="act"><button class="btn" id="iNon">Annuler</button><button class="btn p" id="iOui" style="background:#C0392B;border-color:#C0392B">Oui, lancer l'inventaire</button></div>`);
     $("#iNon").onclick = fermer; $("#iOui").onclick = () => { fermer(); nouvelInventaire(ids); toast("Chaque équipe fait la remise de son coffre, puis la nouvelle équipe vérifie"); }; }; $("#bMaj").onclick = () => { releve(true); lirePartages(); }; $("#bPart").onclick = dlgPartage;
-  const s = await COFFRE.session(); window.__moi = s && s.id;
-  try { COMPTES = (await (await fetch("comptes.json", { cache:"no-store" })).json()).comptes || {}; } catch(e) {}
-  majPart(); sauver();
-  figerAttributions();
-  COFFRE.demarrer("coffres", { cles:[CLE, "coffresJeton", SY.cle], fusion:{ [CLE]:fusion }, apres:() => { K = lireK(); figerAttributions(); dessiner(); } });
+  await COFFRES.pret({ releve:false }); window.__moi = C_.moi();   /* session, comptes, sauver, attributions figées, synchro « coffres » */
+  majPart();
   if (window.CF_ADMIN) CF_ADMIN.demarrer();
   releve(); lirePartages();
   setInterval(() => { if (document.visibilityState === "visible" && $("#ov").hidden) releve(); }, 30000);
@@ -721,13 +568,13 @@ if (Q.get("c")) vueEleve(); else (window.gardeOk || Promise.resolve(true)).then(
 <script>
 /* Gestion d'atelier (15 nov.) : cette page tourne dans l'onglet Coffres; petite porte pour la page parente */
 try { if (window.top !== window && /outils-atelier/.test(parent.location.pathname)) document.documentElement.classList.add("dansGestion"); } catch(e) {}
-window.CF = { get K(){ return K; }, partager(at, L){ const v = (K.part[at] && K.part[at].l) || []; if ([...v].sort().join() === [...L].sort().join()) return; K.part[at] = { l:L, t:Date.now() }; sauver(); dessiner(); }, etat, nouvelInventaire, publier, sauver(){ sauver(); dessiner(); },
+window.CF = { get K(){ return K; }, partager(at, L){ if (C_.partagerFait(at, L)) dessiner(); }, etat, nouvelInventaire, publier, sauver(){ sauver(); dessiner(); },
   /* 29 nov. : attribution manuelle (Administration → Coffres); la Gestion d'atelier devrait lire ces deux fonctions au lieu du numéro du coffre */
   codesCoffre:codesEquipe, elevesCoffre };
 </script>
 <style>html.dansGestion .mp-tete,html.dansGestion .hero,html.dansGestion #bPart,html.dansGestion .mp-pied,html.dansGestion #bAtN,html.dansGestion #bAtX{display:none!important}
 html.dansGestion main{padding:6px 0 30px;max-width:none}html.dansGestion #bMaj,html.dansGestion #etat{display:none!important}.lgd{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--muted,#6b6b6b)}.lgd span{display:inline-flex;align-items:center;gap:6px}.lgd i{width:14px;height:14px;border-radius:4px;display:inline-block}</style>
-<link rel="stylesheet" href="css/coffres-admin.css?v=1"><script src="js/coffres-admin.js?v=1"></script>
+<link rel="stylesheet" href="css/coffres-admin.css?v=1"><script src="js/coffres-admin.js?v=4"></script>
 <script src="js/journal-perf.js?v=10"></script>
 </body>
 </html>

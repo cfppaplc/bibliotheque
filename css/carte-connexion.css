@@ -38,3 +38,9 @@
 #cxOv .cx-cases.masque i{width:22px;height:22px;border-radius:50%;margin:15px 6px}
 #cxOv .cx-cases.masque i.on{background:#1c2433;border-color:#1c2433}
 #cxOv .cx-qui{font-size:1.3rem;font-weight:700;margin:6px 0 18px}
+/* 30 nov. : NIP de 5 lettres et chiffres (clavier normal) : 5 cases visibles, le champ est posé par-dessus (toucher les cases = clavier) */
+#cxOv .cx-nipz{position:relative;display:block;margin:4px 0 12px;cursor:text}
+#cxOv .cx-nipz .cx-cases{margin:0;min-height:52px;align-items:center}
+#cxOv .cx-nipi{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;color:transparent;background:transparent;caret-color:transparent}
+#cxOv .cx-nipz:focus-within .cx-cases i:not(.on){border-color:#9aa6ba}
+#cxOv .cx-nipb{display:flex;gap:10px;margin-bottom:6px}#cxOv .cx-nipb button{flex:1;min-height:52px;margin:0}

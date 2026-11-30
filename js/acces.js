@@ -111,7 +111,7 @@ window.ACCES = (function(){
     const go = () => (el && hgElPermis() ? window.mpHoraire.ouvrir({ eleve:true, groupe:HG_EL.g, fichier:HG_EL.f }) : window.mpHoraire.ouvrir({ enseignant:true })).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=18"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=17"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=18"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
@@ -155,8 +155,8 @@ window.ACCES = (function(){
     try { const r = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (r.ok){ DATA = await r.json(); try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} } } catch(e){}   /* compte accepté ou mot de passe changé depuis l'ouverture de la page : pas besoin de la recharger */
     const c = DATA && DATA.comptes[id];
     if (!c) throw new Error("Identifiant inconnu. Si tu viens de faire ta demande, attends que Jeremy l'accepte.");
-    /* 29 nov. (Jeremy : chaque élève entre avec SA carte) : mot de passe de groupe retiré, ou interrupteur de transition coupé */
-    if (c.eleve && (!c.priv || !(await mdpGroupePermis()))) throw new Error("Ton groupe entre maintenant avec la carte étudiante : touche « Scanner ma carte ».");
+    /* 29 nov. (Jeremy : « je veux ça simple ») : plus de mot de passe de groupe; un seul chemin pour les élèves : carte ou numéro d'élève + NIP */
+    if (c.eleve) throw new Error("Ton groupe entre maintenant avec la carte étudiante : touche « Scanner ma carte ».");
     let pk8, cm = null;
     if (!c.priv && c.cx && !c.eleve) pk8 = (await ouvrirAuServeur(id, mdp)).pk8;   /* 29 nov. : clé gardée au serveur (outils/comptes-serveur.sql) */
     else { if (!c.priv) throw new Error(MSG_GEN);
@@ -252,46 +252,18 @@ window.ACCES = (function(){
   /* ---- 25 nov. (Jeremy : « l'élève entre avec sa carte ») : la carte MP-<code>-<clé> ouvre le compte de son groupe ----
      L'administrateur remet à chaque carte une copie de la clé du compte de groupe, chiffrée avec la clé de la carte (table coffre).
      Seul celui qui a la carte peut l'ouvrir; une nouvelle carte efface l'ancienne copie. */
-  const hexC = async t => [...new Uint8Array(await sub.digest("SHA-256", enc.encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
-  const cleCarteL = (c, k) => sub.digest("SHA-256", enc.encode("metier+|carte-livres-cle|" + c + "|" + k)).then(h => sub.importKey("raw", h, "AES-GCM", false, ["encrypt", "decrypt"]));
   const RPC = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", RPCK = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
   const rpcC = async (f, a) => { const r = await fetch(RPC + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(15000) : undefined, headers:{ apikey:RPCK, "Content-Type":"application/json" }, body:JSON.stringify(a), cache:"no-store" }); if (!r.ok) throw new Error("Internet ne répond pas"); return r.json(); };
   const lireCarteTxt = v => { const m = String(v || "").toUpperCase().replace(/\s+/g, "").match(/MP-?(\d{5})-?([A-Z0-9]{6})/); return m ? { c:m[1], k:m[2] } : null; };
   /* 29 nov. : carte + NIP (js/carte-connexion.js, chargé à la demande; outils/carte-connexion.sql). Sans ce SQL (404) : ancienne entrée ci-dessous. */
   let CX_CHARGE = null;
-  const chargerCx = () => window.CARTE_CX ? Promise.resolve() : CX_CHARGE || (CX_CHARGE = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=1"; s.onload = ok; s.onerror = () => { CX_CHARGE = null; ko(new Error("Internet ne répond pas")); }; document.head.appendChild(s); }));
+  const chargerCx = () => window.CARTE_CX ? Promise.resolve() : CX_CHARGE || (CX_CHARGE = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=5"; s.onload = ok; s.onerror = () => { CX_CHARGE = null; ko(new Error("Internet ne répond pas")); }; document.head.appendChild(s); }));
   async function connexionCarte(txt){ const ca = typeof txt === "string" ? lireCarteTxt(txt) : txt; await chargerCx(); await window.CARTE_CX.entrer(ca || null); return SESSION && SESSION.id; }
-  /* transition : connexion par le mot de passe du groupe encore permise ? (réglage du serveur; dernière valeur connue hors ligne) */
-  async function mdpGroupePermis(){ let v = true; try { v = localStorage.getItem("cxMdpGroupe") !== "0"; } catch(e){}
-    try { const r = await fetch(RPC + "carte_mdp_groupe", { method:"POST", headers:{ apikey:RPCK, "Content-Type":"application/json" }, body:"{}", cache:"no-store" });
-      if (r.ok){ v = (await r.json()) !== false; try { localStorage.setItem("cxMdpGroupe", v ? "1" : "0"); } catch(e){} } } catch(e){}
-    return v; }
-  async function connexionCarteAncienne(txt){
-    const ca = typeof txt === "string" ? lireCarteTxt(txt) : txt; if (!ca) throw new Error("Ça ressemble à MP-12345-ABC123 (sous le code-barres de ta carte).");
-    const r = await rpcC("coffre_lire", { p_id:await hexC("metier+|carte-livres|" + ca.c + "|" + ca.k) }), row = r && r[0];
-    if (!row || !row.data) throw new Error("Cette carte n'ouvre pas encore les livres. Demande à ton enseignant.");
-    let o; try { const b = unb64(JSON.parse(row.data).d); o = JSON.parse(new TextDecoder().decode(await sub.decrypt({ name:"AES-GCM", iv:b.subarray(0, 12) }, await cleCarteL(ca.c, ca.k), b.subarray(12)))); }
-    catch(e){ throw new Error("Carte non reconnue."); }
-    try { const rr = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (rr.ok) DATA = await rr.json(); } catch(e){}
-    const c = DATA && DATA.comptes[o.id]; if (!c || !c.eleve) throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver les cartes.");
-    let priv; try { priv = await sub.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, EC, false, ["deriveBits"]); } catch(e){ throw new Error("Le mot de passe du groupe a changé. Demande à ton enseignant de réactiver les cartes."); }
-    try { sessionStorage.setItem("eleveMoi", JSON.stringify({ c:ca.c, k:ca.k })); if (window.ELEVE_REP) ELEVE_REP.definir(ca.c, ca.k); } catch(e){}
-    await ouvrirSession(o.id, priv); return o.id; }
-  /* administrateur : avec le mot de passe du compte de groupe, chaque carte reçoit sa copie (cartes = [{ c, k }]) */
-  async function activerCartes(id, mdp, cartes){
-    if (!SESSION || !SESSION.admin) throw new Error("Réservé à l'administrateur.");
-    const c = DATA.comptes[id]; if (!c || !c.eleve) throw new Error("Choisis un compte de groupe d'élèves."); if (c.pub.kty !== "EC") throw new Error("Ce compte est trop ancien : refais-le dans Comptes et accès.");
-    let pk8; try { pk8 = await sub.decrypt({ name:"AES-GCM", iv:unb64(c.priv.i) }, await cleMdp(mdp, unb64(c.priv.s)), unb64(c.priv.c)); } catch(e){ throw new Error("Mot de passe du groupe incorrect."); }
-    const d = b64u(new Uint8Array(pk8)); let n = 0;
-    for (const ca of cartes){ if (!ca || !/^\d{5}$/.test(ca.c) || !ca.k) continue;
-      const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv }, await cleCarteL(ca.c, ca.k), enc.encode(JSON.stringify({ id, d })))), u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12);
-      if (await rpcC("coffre_ecrire", { p_id:await hexC("metier+|carte-livres|" + ca.c + "|" + ca.k), p_jeton:await hexC("metier+|carte-livres-jeton|" + ca.c + "|" + ca.k), p_env:"public", p_data:JSON.stringify({ v:1, d:b64(u) }) }) === true) n++; }
-    return n; }
+  /* 29 nov. (Jeremy : « je veux ça simple ») : ancien système retiré (mot de passe de groupe, interrupteur de transition, entrée par la carte seule,
+     activation des cartes avec le mot de passe du groupe). Il ne reste que carte ou numéro d'élève + NIP (js/carte-connexion.js). */
   /* 29 nov. : outils internes pour js/carte-connexion.js (carte + NIP) */
   const CX = {
-    ancienne:ca => connexionCarteAncienne(ca),
     charger:() => chargerCx(),
-    mdpPermis:() => mdpGroupePermis(),
     async ouvrirGroupe(o, ca){   /* o = { id, d, x, y } : clé privée du compte de groupe, ouverte avec Kg */
       try { const rr = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (rr.ok) DATA = await rr.json(); } catch(e){}
       const c = DATA && DATA.comptes[o.id]; if (!c || !c.eleve || c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver les cartes.");
@@ -306,9 +278,9 @@ window.ACCES = (function(){
       let pk8; try { pk8 = await sub.decrypt({ name:"AES-GCM", iv:unb64(c.priv.i) }, await cleMdp(mdp, unb64(c.priv.s)), unb64(c.priv.c)); } catch(e){ throw new Error("Mot de passe du groupe incorrect."); }
       return { id, d:b64u(new Uint8Array(pk8)), x:c.pub.x, y:c.pub.y }; },
     /* « Retirer le mot de passe de groupe » : la clé privée protégée par le mot de passe quitte comptes.json (à « Publier »); les livres ne changent pas */
-    retirerMdp(id){ if (!SESSION || !SESSION.admin || !BROUILLON || !BROUILLON.comptes[id] || !BROUILLON.comptes[id].eleve) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+    retirerMdp(id){ if (!SESSION || !SESSION.admin || !BROUILLON || !BROUILLON.comptes[id] || !BROUILLON.comptes[id].eleve) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
       delete BROUILLON.comptes[id].priv; CX.marquer(); },
-    async remettreMdp(id, o, mdp){ if (!SESSION || !SESSION.admin || !BROUILLON || !BROUILLON.comptes[id]) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+    async remettreMdp(id, o, mdp){ if (!SESSION || !SESSION.admin || !BROUILLON || !BROUILLON.comptes[id]) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
       const c = BROUILLON.comptes[id]; if (c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("La clé du groupe ne correspond plus au compte.");
       const s = crypto.getRandomValues(new Uint8Array(16)), i = crypto.getRandomValues(new Uint8Array(12));
       const ct = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv:i }, await cleMdp(mdp, s), unb64u(o.d)));
@@ -316,9 +288,16 @@ window.ACCES = (function(){
     /* 29 nov. (Jeremy : les groupes sont créés dans la Gestion d'atelier) : compte de groupe fait par le navigateur de l'admin, SANS mot de passe
        (sa clé privée est seulement chiffrée avec Kg, au serveur), livres des programmes choisis; publié par « Publier » */
     brouillon:() => BROUILLON,
+    /* 29 nov. : ancien compte de groupe (avec mot de passe, ou clé inconnue) remplacé par un compte neuf sans mot de passe (les livres sont redonnés à « Publier ») */
+    remplacerGroupe(id){ if (!SESSION || !SESSION.admin || !BROUILLON) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
+      const c = BROUILLON.comptes[id]; if (!c) return; if (!c.eleve) throw new Error("L'identifiant « " + id + " » est déjà pris par un autre compte.");
+      delete BROUILLON.comptes[id]; for (const f in BROUILLON.livres) if (BROUILLON.livres[f].cles) delete BROUILLON.livres[f].cles[id]; CX.marquer(); },
+    /* 29 nov. : « Activer les cartes » publie tout de suite (même publication que « Publier », étapes dans la barre du panneau) */
+    publier(){ if (!SESSION || !SESSION.admin) return Promise.reject(new Error("Réservé à l'administrateur."));
+      if (!PUB_FN) return Promise.reject(new Error("Publication impossible d'ici : ajoute d'abord ta clé GitHub (Administration, bouton Publier).")); return PUB_FN(true); },
     progs:() => PROGS(),
     async creerGroupe(id, nom, progs, o){   /* o = { d, x, y } connu (compte à refaire) ou rien (nouvelle paire de clés) */
-      if (!SESSION || !SESSION.admin || !BROUILLON) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+      if (!SESSION || !SESSION.admin || !BROUILLON) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
       if (!o){ const kp = await sub.generateKey(EC, true, ["deriveBits"]), j = await sub.exportKey("jwk", kp.privateKey); o = { id, d:j.d, x:j.x, y:j.y }; }
       const anc = BROUILLON.comptes[id]; if (anc && (!anc.eleve || anc.pub.x !== o.x)) throw new Error("L'identifiant « " + id + " » est déjà pris par un autre compte.");
       BROUILLON.comptes[id] = { nom, pub:{ kty:"EC", crv:"P-256", x:o.x, y:o.y }, admin:false, eleve:true, prog:progs.slice() };
@@ -333,7 +312,7 @@ window.ACCES = (function(){
     /* « Donner l'horaire à ce groupe » : la clé du fichier horaires/groupe-<G>.chiffre.json (ouverte avec la clé de l'admin) est enveloppée
        pour le compte de groupe; retirée des autres fichiers; reglages.horaireComptes garde le lien (outils/horaire-outlook.py le suit) */
     async donnerHoraire(id, G, liste){
-      if (!SESSION || !SESSION.admin || !BROUILLON || !REGL) throw new Error("Ouvre Groupes et élèves depuis l'Administration.");
+      if (!SESSION || !SESSION.admin || !BROUILLON || !REGL) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
       const c = BROUILLON.comptes[id]; if (!c) throw new Error("Compte du groupe introuvable : touche d'abord « Activer les cartes ».");
       REGL.horaireComptes = Object.assign({}, REGL.horaireComptes || {});
       for (const [g, e] of Object.entries(liste)){ const f = e.f; if (!/^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/.test(f || "")) continue;
@@ -351,7 +330,7 @@ window.ACCES = (function(){
       if (pb){ pb.classList.remove("parti"); if (n) n.textContent = k + " changement" + (k > 1 ? "s" : "") + " à publier"; } } catch(e){} }
   };
   async function basculer(id){          /* compte déjà ouvert sur cet appareil : vrai si l'ouverture s'est faite sans mot de passe */
-    try { if (DATA && DATA.comptes[id] && DATA.comptes[id].eleve && localStorage.getItem("cxMdpGroupe") === "0") return false;   /* 29 nov. : transition terminée */
+    try { if (DATA && DATA.comptes[id] && DATA.comptes[id].eleve) return false;   /* 29 nov. : plus de mot de passe de groupe (carte + NIP seulement) */
       const M = (await idbGet("memo")) || {}, m = M[id], c = DATA && DATA.comptes[id];
       if (!m || !c || m.emp !== empreinte(c)){ if (m){ delete M[id]; await idbSet("memo", M); memoIds(Object.keys(M)); } return false; }
       await ouvrirSession(id, m.priv); return true; } catch(e){ return false; }
@@ -532,7 +511,7 @@ window.ACCES = (function(){
       + '<div class="acces-err" id="acErr" hidden></div>'
       + '<div class="co-prog" id="acProg" hidden><i></i><span>Déverrouillage de tes livres…</span></div>'
       + '<div class="acces-btns"><button id="acNon">Annuler</button><button class="prim" id="acOui">Se connecter</button></div>'
-      + '<div class="co-carte"><span>Élève ?</span><button type="button" class="prim" id="acScan">Scanner ma carte</button><button type="button" class="acces-lien" id="acCode">Entrer avec mon code d\'élève</button>'
+      + '<div class="co-carte"><span>Élève ?</span><button type="button" class="prim" id="acScan">Scanner ma carte</button><button type="button" class="acces-lien" id="acCode">Je n\'ai pas ma carte</button>'
       + (() => { try { const K = JSON.parse(localStorage.getItem("mpCarte") || "null"); return K && K.c ? '<button type="button" class="prim" id="acMaCarte" data-c="' + esc(K.c) + '">Entrer avec Mon accès' + (K.p ? ' (' + esc(String(K.p).split(/\s+/)[0]) + ')' : '') + '</button>' : ''; } catch(e){ return ""; } })() + '</div>'
       + '<button class="acces-lien" id="acDem">Pas encore de compte ? Demander un accès</button><br><button class="acces-lien" id="acOubli" style="margin-top:8px">Mot de passe oublié ?</button></div>';
     ov().hidden = false; setTimeout(() => document.getElementById(id0 ? "acMdp" : "acId")?.focus(), 50);
@@ -552,7 +531,7 @@ window.ACCES = (function(){
     { /* 29 nov. : carte + NIP (js/carte-connexion.js) : « Scanner ma carte », « Code de la carte », ou « Mon accès » du cellulaire */
       const carte = async (v, opt) => { const er = document.getElementById("acErr"); er.hidden = true;
         try { await chargerCx(); await window.CARTE_CX.entrer(v ? lireCarteTxt(v) : null, opt); box().classList.remove("co2"); bienvenue(apres); } catch(e){ if (!/^(annulé|remplacé)$/.test(e.message)) { er.textContent = e.message; er.hidden = false; } } };
-      document.getElementById("acScan").onclick = () => carte(null, { scan:true }); document.getElementById("acCode").onclick = () => carte(null, {});   /* code d'élève retenu sur l'appareil → écran du NIP; sinon écran du code d'élève */
+      document.getElementById("acScan").onclick = () => carte(null, { scan:true }); document.getElementById("acCode").onclick = () => carte(null, { code:!(function(){ try { return localStorage.getItem("cxCode") || localStorage.getItem("mpCarte"); } catch(e){ return null; } })() });   /* numéro d'élève retenu sur l'appareil → écran du NIP; sinon écran du numéro d'élève */
       const mc = document.getElementById("acMaCarte"); if (mc) mc.onclick = () => carte(mc.dataset.c); }
     document.getElementById("acId").onkeydown = e => { if (e.key === "Enter") mdp.focus(); };
     document.getElementById("acNon").onclick = fermer; document.getElementById("acDem").onclick = () => { box().classList.remove("co2"); dlgDemande(false); }; document.getElementById("acOubli").onclick = () => { box().classList.remove("co2"); dlgDemande(true); };
@@ -637,7 +616,7 @@ window.ACCES = (function(){
   /* ---------- 28 nov. : nouveau panneau, étape 1 (coquille). 29 nov. : aussi au cellulaire et sur iPad (css/admin-mobile.css). ---------- */
   const SECTIONS = [
     { k:"accueil", nom:"Accueil", ongs:[["accueil", "Tableau de bord"], ["diff", "Message et mise à jour"]], desc:"Tout Métier+ en un coup d'œil : ce qui demande ton attention aujourd'hui." },
-    { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Groupes et élèves"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche une personne pour choisir ses livres.",
+    { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Gestion de classe"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche une personne pour choisir ses livres.",
       prim:["Inviter un enseignant", () => { montrerOnglet("profs"); setTimeout(() => { const g = document.getElementById("gInv"); if (g) g.scrollIntoView({ block:"center", behavior:"smooth" }); }, 450); }] },
     { k:"livres", nom:"Livres", ongs:[["livvue", "Vue d'ensemble"], ["livres", "Livres"], ["ajliv", "Ajouter"], ["defi", "Défi+"], ["nouv", "Quoi de neuf"], ["props", "Propositions"]], desc:"Ce que les enseignants voient dans la bibliothèque : visible, nouveau, en vedette.", prim:["Ajouter un livre", () => montrerOnglet("ajliv")] },
     { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Vue d'ensemble"], ["mgcpt", "Comptoir"], ["mgapp", "Approbation"], ["mgcat", "Catalogue et plan"], ["mgsort", "Raccords sortis"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare.",
@@ -661,7 +640,7 @@ window.ACCES = (function(){
   const PLUS = '<path d="M12 5v14M5 12h14"/>';
   const secDe = k => SECTIONS.find(s => s.ongs.some(o => o[0] === k)) || SECTIONS[0];
   const titreSec = s => s.k === "accueil" ? "Bonjour " + (String((SESSION && SESSION.nom) || "").trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()) || "") : (s.titre || s.nom);
-  let PUB_AVANT = 0, ANIM_OUV = false, PUB_ETAPE = null;
+  let PUB_AVANT = 0, ANIM_OUV = false, PUB_ETAPE = null, PUB_FN = null;
   /* 29 nov. : étape de la publication en cours, dans la barre « à publier » (texte + petite barre qui avance); null = fini */
   function etapePub(txt, frac){
     PUB_ETAPE = txt ? { txt, frac } : null;
@@ -983,10 +962,14 @@ window.ACCES = (function(){
     const gAct = document.getElementById("gAct"); if (gAct){ gAct.onclick = e => { e.preventDefault(); document.getElementById("gActZone").hidden = false; document.getElementById("gJeton").focus(); };
       document.getElementById("gActOk").onclick = () => { const v = document.getElementById("gJeton").value.trim(); if (!/^(github_pat_|ghp_)/.test(v)) return dessinerGerer({ err:"Ce n'est pas une clé GitHub (elle commence par github_pat_)." });
         try { localStorage.setItem("ghJeton", v); } catch(x){} dessinerGerer({ ok:"Clé enregistrée sur cet appareil. Tu peux maintenant publier d'ici." }); }; }
-    if (document.getElementById("gPub")) document.getElementById("gPub").onclick = async () => {
-      let jt = document.getElementById("gJeton").value.trim(); if (!jt) jt = jeton; if (!jt) return dessinerGerer({ err:"Colle d'abord ta clé GitHub (ou utilise « Télécharger comptes.json »)." });
+    /* 29 nov. (cartes en un clic) : discret = publié depuis une fenêtre de la Gestion de classe (CX.publier) : mêmes étapes dans la barre « à publier »,
+       mais le panneau n'est pas redessiné (le cadre ouvert serait rechargé); erreur rendue à l'appelant */
+    if (document.getElementById("gPub")) document.getElementById("gPub").onclick = () => PUB_FN();
+    PUB_FN = !document.getElementById("gPub") ? null : async discret => {
+      const dg = o => { if (discret){ if (o && o.err) throw new Error(o.err); return "rien"; } return dessinerGerer(o); };
+      let jt = document.getElementById("gJeton").value.trim(); if (!jt) jt = jeton; if (!jt) return dg({ err:"Colle d'abord ta clé GitHub (ou utilise « Télécharger comptes.json »)." });
       try { localStorage.setItem("ghJeton", jt); } catch(e){}
-      const bt = document.getElementById("gPub"); if (PUB_ETAPE) return; bt.disabled = true;
+      const bt = document.getElementById("gPub"); if (PUB_ETAPE) { if (discret) throw new Error("Une publication est déjà en cours."); return; } bt.disabled = true;
       etapePub("Vérification de la version en ligne…", 0.12);   /* 29 nov. : étapes visibles dans la barre « à publier » (le bouton du pied est caché) */
       try { const frais = await enLigne(), shaLu = SHA_LU;   /* quelqu'un (ou un autre appareil) a publié depuis l'ouverture du panneau : ne pas écraser son travail */
         if (frais && JSON.stringify(frais) !== JSON.stringify(DATA)){   /* fusion : mes changements (DATA → BROUILLON) posés sur la version en ligne, celle des autres est gardée */
@@ -1008,7 +991,7 @@ window.ACCES = (function(){
         if (JSON.stringify(D2) !== JSON.stringify(DATA)) fichiers["comptes.json"] = JSON.stringify(D2, null, 1);   /* seulement les fichiers qui ont changé */
         if (JSON.stringify(REGL) !== JSON.stringify(REGLAGES)) fichiers["reglages.json"] = JSON.stringify(REGL, null, 1);
         Object.assign(fichiers, EXTRA);
-        if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); etapePub(null); return dessinerGerer(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
+        if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); etapePub(null); return dg(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
         if (Object.keys(SRV.ecrire).length || SRV.retirer.size || SRV.migrer.length) etapePub("Clés des comptes au serveur…", 0.42); await srvEnvoyer(D2);   /* 29 nov. (faille 2) : avant comptes.json, sinon un compte sans clé publique ne pourrait plus entrer */
         etapePub("Envoi des fichiers…", 0.45);
         await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)"].filter(Boolean).join(", "),
@@ -1016,6 +999,8 @@ window.ACCES = (function(){
         BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
         try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){}
         etapePub(null);
+        if (discret){ const pb = document.getElementById("adPubBar"); if (pb) pb.classList.add("parti"); const et = document.querySelector("#accesBox .acces-etat"); if (et){ et.classList.remove("pub"); et.textContent = "Tout est publié"; }
+          inscrireEnseignants(D2).catch(() => {}); return "publie"; }
         /* 29 nov. : confirmation tout de suite (le commit est fait); la mise en ligne par GitHub Pages et l'inscription au serveur du magasin continuent sans bloquer */
         box().classList.remove("large", "gestion"); box().innerHTML = succes('Publié !', '<p class="sous">En ligne d\'ici environ une minute.</p><div class="acces-enl" id="gEnL"><div class="acces-enl-b"><i></i></div><span id="gEnLt">Mise en ligne…</span></div><p class="acces-err" id="gInsErr" hidden></p><div class="acces-btns" style="justify-content:center"><button id="gRet">Retour aux accès</button><button class="prim" id="gFin2">Fermer</button></div>');
         document.getElementById("gRet").onclick = () => { box().classList.add("large", "gestion"); dessinerGerer(); }; document.getElementById("gFin2").onclick = fermer;
@@ -1023,7 +1008,8 @@ window.ACCES = (function(){
         suivreEnLigne(fichiers);
         setTimeout(() => { try { render(); } catch(e){} compterDemandes().catch(() => {}); }, 60); }   /* après l'affichage de la confirmation */
       catch(e){ etapePub(null); const refusee = /401|403|Bad credentials|refusée/i.test(e.message);   /* la clé reste enregistrée : personne ne peut la changer d'ici */
-        dessinerGerer({ err:refusee ? "GitHub a refusé la clé enregistrée (elle a peut-être expiré). Demande à Claude de la remplacer." : "Publication impossible : " + e.message}); } };
+        if (discret) throw new Error(refusee ? "GitHub a refusé la clé enregistrée (elle a peut-être expiré)." : "Publication impossible : " + e.message);
+        dg({ err:refusee ? "GitHub a refusé la clé enregistrée (elle a peut-être expiré). Demande à Claude de la remplacer." : "Publication impossible : " + e.message}); } };
   }
   let STATS = null, HIST = null;
   function voletCharge(){ if (ONGLET === "profs" && window.ADMIN_COMPTES) ADMIN_COMPTES.vue(document.querySelector('.acces-pane[data-pane="profs"]')); if (ONGLET === "profs") clesCarte(document.querySelector('.acces-pane[data-pane="profs"]')); if (ONGLET === "props" && window.MESDOCS) MESDOCS.panneau(document.getElementById("gProps")); if (ONGLET === "livvue" && window.ADMIN_SEC_LIVRES) ADMIN_SEC_LIVRES.vue(document.getElementById("gLivVue")); if (ONGLET === "livres" && window.ADMIN_SEC_LIVRES && ADMIN_SEC_LIVRES.liste) ADMIN_SEC_LIVRES.liste(document.querySelector('.acces-pane[data-pane="livres"]')); if (ONGLET === "stats") chargerStats(); if (ONGLET === "hist") chargerHist(); if (ONGLET === "site" && window.ADMIN_SITE) ADMIN_SITE.dessiner(document.getElementById("gSite"), REGL, () => dessinerGerer());
@@ -1269,9 +1255,16 @@ window.ACCES = (function(){
   }
   setTimeout(() => { const b = document.getElementById("compteBtn"); if (b) b.onclick = menu; charger(); accepterDepuisLien(); invitationDepuisLien(); }, 0);
   /* 29 nov. (Jeremy : les dossiers d'élèves seulement dans l'Administration) : index.html#dossier=<id> (« Dossier complet » de la Gestion d'atelier)
-     → Administration → Comptes → Groupes et élèves; la page du cadre (outils-atelier.html?gestion=1) ouvre la fiche (sessionStorage.mpDossier) */
+     → Administration → Comptes → Gestion de classe; la page du cadre (outils-atelier.html?gestion=1) ouvre la fiche (sessionStorage.mpDossier) */
   (async () => { const m = location.hash.match(/^#dossier=([^&]{1,120})$/); if (!m) return; await pret; history.replaceState(null, "", location.pathname + location.search);
     if (!SESSION || !SESSION.admin) return; try { sessionStorage.setItem("mpDossier", decodeURIComponent(m[1])); } catch(e){} ONGLET = "groupes"; await dlgGerer(); })();
-  return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, original, pdfLire, pdfListe, recherche, connexion, changerMdp, dlgMdp, connexionCarte, activerCartes, _cx:CX, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
+  /* 29 nov. (Jeremy : « tout passe par le panneau d'administration ») : index.html#classe[=onglet[=sous]] → Administration → Comptes → Gestion de classe, bon onglet
+     (anciennes adresses : Gestion d'atelier ouverte seule, coffres.html?gestion=1&admin=1) */
+  (async () => { const m = location.hash.match(/^#classe(?:=([\w=-]{1,60}))?$/); if (!m) return; await pret; history.replaceState(null, "", location.pathname + location.search);
+    if (!SESSION) return;
+    /* 30 nov. : chef de groupe (pas de panneau d'administration) : la même section Gestion de classe, limitée, ouverte seule (js/admin-sec-classe.js) */
+    if (!SESSION.admin){ if (!(((DATA && DATA.comptes) || {})[SESSION.id] || {}).chef) return; await chargerAdmin(); if (window.ADMIN_CLASSE) ADMIN_CLASSE.seul(m[1] ? "#" + m[1] : ""); return; }
+    try { sessionStorage.setItem("mpClasse", m[1] ? "#" + m[1] : ""); } catch(e){} ONGLET = "groupes"; await dlgGerer(); })();
+  return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, original, pdfLire, pdfListe, recherche, connexion, changerMdp, dlgMdp, connexionCarte, _cx:CX, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
     integrer(f, livre, ajouts){ if (f && livre){ DATA.livres[f] = JSON.parse(JSON.stringify(livre)); if (BROUILLON) BROUILLON.livres[f] = JSON.parse(JSON.stringify(livre)); } if (REGL) REGL.ajouts = JSON.parse(JSON.stringify(ajouts || [])); } } };
 })();
