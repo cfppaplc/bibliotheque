@@ -17,5 +17,10 @@
  "facture": [
   2
  ],
- "magasinPublic": true
+ "magasinPublic": true,
+ "horaireComptes": {
+  "2508PLC1": [
+   "2508plc1"
+  ]
+ }
 }
