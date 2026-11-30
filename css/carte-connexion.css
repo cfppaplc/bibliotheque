@@ -44,3 +44,11 @@
 #cxOv .cx-nipi{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;font-size:16px;color:transparent;background:transparent;caret-color:transparent}
 #cxOv .cx-nipz:focus-within .cx-cases i:not(.on){border-color:#9aa6ba}
 #cxOv .cx-nipb{display:flex;gap:10px;margin-bottom:6px}#cxOv .cx-nipb button{flex:1;min-height:52px;margin:0}
+/* 30 nov. (Jeremy : « anime ça un peu ») : chaque case remplie fait un petit bond; NIP complet : les cases deviennent vertes en vague avant l'envoi */
+#cxOv .cx-cases i.on{transition:border-color .15s,background .2s}
+#cxOv .cx-cases i.nv{animation:cxPop .22s cubic-bezier(.3,1.6,.5,1)}
+@keyframes cxPop{0%{transform:scale(.82)}100%{transform:scale(1)}}
+#cxOv .cx-cases.pret i{background:#22a35a;border-color:#22a35a;color:#fff;animation:cxVague .45s ease both}
+#cxOv .cx-cases.pret i:nth-child(2){animation-delay:.05s}#cxOv .cx-cases.pret i:nth-child(3){animation-delay:.1s}#cxOv .cx-cases.pret i:nth-child(4){animation-delay:.15s}#cxOv .cx-cases.pret i:nth-child(5){animation-delay:.2s}
+@keyframes cxVague{0%{transform:translateY(0)}40%{transform:translateY(-8px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){#cxOv .cx-cases i.nv,#cxOv .cx-cases.pret i{animation:none}}

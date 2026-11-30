@@ -48,7 +48,7 @@ window.CARTE_CX = (function(){
   /* 29 nov. (Jeremy) : NIP = 5 caractères, lettres ET chiffres, au moins 2 lettres; en majuscules avant l'empreinte (insensible à la casse) */
   const REGLE_NIP = "Ton NIP : 5 lettres et chiffres, au moins 2 lettres.";
   const nipNorm = v => String(v || "").toUpperCase();
-  function css(){ if (document.getElementById("cxCss")) return; const l = document.createElement("link"); l.id = "cxCss"; l.rel = "stylesheet"; l.href = "css/carte-connexion.css?v=3"; document.head.appendChild(l); }
+  function css(){ if (document.getElementById("cxCss")) return; const l = document.createElement("link"); l.id = "cxCss"; l.rel = "stylesheet"; l.href = "css/carte-connexion.css?v=4"; document.head.appendChild(l); }
   function fermer(raison){ arreterCam(); if (OV) { OV.remove(); OV = null; } const f = FIN; FIN = null; if (f) f.ko(new Error(raison || "annulé")); }
   function cadre(html){
     css(); if (!OV || !OV.isConnected) { OV = document.createElement("div"); OV.id = "cxOv"; OV.setAttribute("role", "dialog"); OV.setAttribute("aria-modal", "true"); document.body.appendChild(OV); }
@@ -123,14 +123,15 @@ window.CARTE_CX = (function(){
       + '<div class="cx-prog" hidden><i></i><span>Vérification…</span></div><p class="cx-err" hidden></p>'
       + (o.lien ? '<button type="button" class="cx-lien" id="cxLien">' + esc(o.lien[0]) + '</button>' : ''));
     const i = OV.querySelector("#cxNip"), cs = OV.querySelector(".cx-nipc"), oe = OV.querySelector("#cxOeil"); let vu = false;
-    const maj = () => { const v = nipNorm(i.value); cs.classList.toggle("masque", !vu); cs.innerHTML = Array.from({ length:Math.max(5, v.length) }, (_, k) => '<i class="' + (k < v.length ? "on" : "") + '">' + (vu && k < v.length ? esc(v[k]) : "") + '</i>').join(""); };
+    let avant = 0; const maj = () => { const v = nipNorm(i.value); cs.classList.toggle("masque", !vu); cs.classList.remove("pret"); cs.innerHTML = Array.from({ length:Math.max(5, v.length) }, (_, k) => '<i class="' + (k < v.length ? "on" : "") + (k === v.length - 1 && v.length > avant ? " nv" : "") + '">' + (vu && k < v.length ? esc(v[k]) : "") + '</i>').join(""); avant = v.length; };
     const envoyer = () => { const v = nipNorm(i.value.trim()); i.value = ""; maj();
       if (/^\d{5}$/.test(v) && o.code && v === o.code) { erreur(DEJA_CODE); secoue(); return; }
       if (/[^A-Z0-9]/.test(v)) { erreur("Seulement des lettres (sans accent) et des chiffres."); secoue(); return; }
       if (!o.valide(v)) { erreur(REGLE_NIP); secoue(); return; }
       erreur(""); o.ok(v); };
-    i.oninput = () => { erreur(""); maj(); };
-    i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); envoyer(); } else if (e.key === "Escape") fermer(); };
+    /* 30 nov. (Jeremy : « quand on écrit un mot de passe, ça devrait s'envoyer tout seul ») : au 5e caractère, si le NIP respecte la règle, il part sans OK */
+    i.oninput = () => { erreur(""); maj(); const v = nipNorm(i.value.trim()); if (v.length === 5 && /^[A-Z0-9]{5}$/.test(v) && o.valide(v)) { i.disabled = true; cs.classList.add("pret"); setTimeout(() => { i.disabled = false; envoyer(); }, matchMedia("(prefers-reduced-motion:reduce)").matches ? 0 : 450); } };
+    i.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); if (i.value.trim() && !cs.classList.contains("pret")) envoyer(); } else if (e.key === "Escape") fermer(); };
     oe.onclick = () => { vu = !vu; i.type = vu ? "text" : "password"; oe.textContent = vu ? "Cacher" : "Montrer"; oe.setAttribute("aria-pressed", vu); maj(); i.focus(); };
     OV.querySelector("#cxNipOk").onclick = envoyer;
     if (o.lien) OV.querySelector("#cxLien").onclick = o.lien[1];
