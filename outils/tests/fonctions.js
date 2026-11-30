@@ -4058,6 +4058,23 @@ test("Mon accès (carte.html) : bouton « Scanner ma carte » : caméra dans la 
   return "bouton visible, carte lue";
 });
 
+/* 30 nov. (Jeremy : « si je modifie le nom de l'élève, ça se modifie sur sa carte ? » / « Mon accès devrait être relié ») */
+test("Mon accès (carte.html) : prénom et groupe repris du registre de l'enseignant (prénom chiffré avec la clé de la carte)", async b => {
+  const nc = require("crypto"), te = new TextEncoder();
+  const k = nc.createHash("sha256").update("metier+|carte|12345|ABC123").digest(), iv = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", k, iv);
+  const enc = Buffer.concat([iv, ci.update("Mathis"), ci.final(), ci.getAuthTag()]).toString("base64");
+  const p = await b.newPage();
+  await p.route("**/comptes.json*", r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ comptes: { "essai.prof": { nom: "Prof" }, "2608plc1": { nom: "Groupe 2608PLC1", eleve: true } } }) }));
+  await p.route("**/rpc/coffre_lire", r => r.fulfill({ contentType: "application/json", body: JSON.stringify([{ data: JSON.stringify({ codes: { "2608PLC1": ["12345"] }, noms: { "12345": enc } }) }]) }));
+  await p.route("**/rpc/**", r => r.fallback ? r.fallback() : r.continue());
+  await p.addInitScript(() => { if (!sessionStorage.fait) { sessionStorage.fait = 1; localStorage.mpCarte = JSON.stringify({ c: "MP-12345-ABC123", g: "Groupe 2608PLC1", p: "Ancien", t: 1 }); } });
+  await p.goto(BASE + "carte.html");
+  await p.waitForFunction(() => document.getElementById("vP").textContent === "Mathis", null, { timeout: 10000 }).catch(() => {});
+  const r = await p.evaluate(() => ({ p: document.getElementById("vP").textContent, g: document.getElementById("vG").textContent, L: JSON.parse(localStorage.mpCarte) })); await p.close();
+  if (r.p !== "Mathis" || r.g !== "2608PLC1" || r.L.p !== "Mathis") throw new Error(JSON.stringify(r));
+  return "prénom mis à jour";
+});
+
 test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {
   const nc = require("crypto"), sub = nc.webcrypto.subtle, enc = new TextEncoder(), b64 = u => Buffer.from(u).toString("base64");
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };

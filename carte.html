@@ -99,7 +99,22 @@ function guideIos(){ const o = document.createElement("div");
   o.querySelector("button").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.appendChild(o); }
 /* carte sans prénom (entrée avec l'ancienne clé complète) : le prénom vient de la fiche de l'élève, publiée par le registre */
 let PRENOM_FAIT = false;
-async function completerPrenom(K){ PRENOM_FAIT = true; }   /* 27 nov. : la carte ne se lit plus sans le prénom; le prénom vient du magasin (registre) */
+/* 30 nov. (Jeremy : « Mon accès devrait être relié ») : le prénom et le groupe suivent le registre de l'enseignant (Gestion de classe).
+   Le prénom y est publié CHIFFRÉ avec la clé de la carte (même lecture que magasin.html, prenomDeCarte) : seul ce cellulaire peut le lire. */
+async function completerPrenom(K){
+  if (PRENOM_FAIT || !K || !valide(K.c) || K.g === "ESSAI") return; PRENOM_FAIT = true;
+  const [, code, cle] = K.c.split("-"), SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLEP = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", te = new TextEncoder();
+  const hex = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  try { const C = (await (await fetch("comptes.json", { cache:"no-cache" })).json()).comptes || {};
+    const R = await Promise.all(Object.keys(C).filter(id => !C[id].eleve).map(async ens => { try {
+      const r = await fetch(SUPA + "/rest/v1/rpc/coffre_lire", { method:"POST", headers:{ apikey:CLEP, "Content-Type":"application/json" }, body:JSON.stringify({ p_id:await hex("metier+|partage-passeport|" + ens) }), cache:"no-store" });
+      const row = r.ok ? (await r.json())[0] : null, v = row && row.data ? JSON.parse(row.data) : {};
+      for (const g in (v.codes || {})) if ((v.codes[g] || []).includes(code)) return { g, enc:(v.noms || {})[code] || "" }; } catch(e){} return null; }));
+    const x = R.find(y => y && y.enc) || R.find(Boolean); if (!x) return;
+    let p = K.p; if (x.enc) try { const b = Uint8Array.from(atob(x.enc), c => c.charCodeAt(0)), k = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", te.encode("metier+|carte|" + code + "|" + cle)), "AES-GCM", false, ["decrypt"]);
+      p = new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:b.slice(0, 12) }, k, b.slice(12))) || p; } catch(e){}
+    const A = LS.get("mpCarte"); if (!A || A.c !== K.c || (A.p === p && A.g === x.g)) return;
+    A.p = p; A.g = x.g; LS.set("mpCarte", A); afficher(); } catch(e){} }
 let montreT = 0;
 function cacher(code){ clearTimeout(montreT); const v = $("#vue .carte"); v.classList.add("cachee"); $("#vN").textContent = "•••••";
   v.onclick = () => { if (!v.classList.contains("cachee")) return; v.classList.remove("cachee"); $("#vN").textContent = code; montreT = setTimeout(() => cacher(code), 10000); }; }
