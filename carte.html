@@ -162,9 +162,11 @@ async function connecterCarte(D, scan){
     const c = D && D.comptes && D.comptes[o.id]; if (!c || !c.eleve || !c.pub || c.pub.x !== o.x || c.pub.y !== o.y) throw new Error("Le compte de ton groupe a changé. Demande à ton enseignant de réactiver les cartes.");
     const priv = await crypto.subtle.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]);
     if (ca && ca.k) try { sessionStorage.setItem("eleveMoi", JSON.stringify({ c:ca.c, k:ca.k })); } catch(e){}
-    if (ca && ca.k && !LS.get("mpCarte")) LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:c.nom || "", p:"", t:Date.now() });   /* premier scan : l'accès reste sur ce cellulaire */
+    if (ca && ca.k && !LS.get("mpCarte")) { let g = "", pr = "";   /* prénom et groupe : ceux écrits dans le code QR de la carte (#c=…&g=…&p=…) */
+      try { const t = window.CARTE_CX.dernierScan(), h = new URLSearchParams(t.slice(t.indexOf("#") + 1)); g = h.get("g") || ""; pr = (h.get("p") || "").split(/\s+/)[0].slice(0, 30); } catch(e){}
+      LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:g || String(c.nom || "").replace(/^Groupe\s+/i, ""), p:pr, t:Date.now() }); }   /* premier scan : l'accès reste sur ce cellulaire */
     await idbSet("session", { id:o.id, priv }); } } };
-  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=7");
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=8");
   const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
 $("#scan").onclick = premierScan;
 async function horaireOuvrir(){

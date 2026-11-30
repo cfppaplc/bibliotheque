@@ -4031,7 +4031,7 @@ test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : c
   await p.evaluate(async () => { if (!window.QRLib) { const s = document.createElement("script"); s.src = "js/qrcode.js?v=2"; document.head.appendChild(s); await new Promise(r => s.onload = r); }
     await QRLib.logoPret(); const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#MP-12345-ABC123", { logo: true });
     window.__qr = im; window.__qrPret = new Promise(r => im.onload = r);
-    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=7"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=8"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     CARTE_CX.entrer(null, { scan: true }).catch(() => {}); });
   await p.waitForFunction(() => window.jsQR, null, { timeout: 10000 });
   for (let i = 0; i < 40 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);
@@ -4045,15 +4045,16 @@ test("Mon accès (carte.html) : bouton « Scanner ma carte » : caméra dans la 
   const p = await b.newPage(); const req = [];
   await p.route("**/rpc/**", r => { req.push(r.request().url()); r.fulfill({ status: 400, body: '{"message":"essai"}' }); });
   await p.addInitScript(() => { delete window.BarcodeDetector;
-    navigator.mediaDevices.getUserMedia = async () => { const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#c=MP-12345-ABC123", { logo: true }); await new Promise(r => im.onload = r);
+    navigator.mediaDevices.getUserMedia = async () => { const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#c=MP-12345-ABC123&g=2608PLC1&p=Kaleb", { logo: true }); await new Promise(r => im.onload = r);
       const c = document.createElement("canvas"); c.width = c.height = 480; const x = c.getContext("2d");
       const dessine = () => { x.fillStyle = "#cfc8b8"; x.fillRect(0, 0, 480, 480); x.drawImage(im, 90, 90, 300, 300); }; dessine(); setInterval(dessine, 100); return c.captureStream(10); }; });
   await p.goto(BASE + "carte.html"); await p.evaluate(() => QRLib.logoPret());
   const vis = await p.evaluate(() => { const s = document.getElementById("scan"); return !!s && !document.getElementById("vide").hidden && s.offsetHeight > 30; });
   await p.click("#scan");
   for (let i = 0; i < 60 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);
-  const ok = req.some(u => /carte_acces_debut/.test(u)); await p.close();
-  if (!vis || !ok) throw new Error(JSON.stringify({ vis, ok, req }));
+  const ok = req.some(u => /carte_acces_debut/.test(u)), brut = await p.evaluate(() => window.CARTE_CX.dernierScan()); await p.close();
+  /* 30 nov. (Jeremy : « pourquoi il écrit le nom du groupe à la place du nom de l'élève ») : le prénom du code QR est gardé */
+  if (!vis || !ok || !/&p=Kaleb/.test(brut)) throw new Error(JSON.stringify({ vis, ok, brut, req }));
   return "bouton visible, carte lue";
 });
 

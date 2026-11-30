@@ -257,7 +257,7 @@ window.ACCES = (function(){
   const lireCarteTxt = v => { const m = String(v || "").toUpperCase().replace(/\s+/g, "").match(/MP-?(\d{5})-?([A-Z0-9]{6})/); return m ? { c:m[1], k:m[2] } : null; };
   /* 29 nov. : carte + NIP (js/carte-connexion.js, chargé à la demande; outils/carte-connexion.sql). Sans ce SQL (404) : ancienne entrée ci-dessous. */
   let CX_CHARGE = null;
-  const chargerCx = () => window.CARTE_CX ? Promise.resolve() : CX_CHARGE || (CX_CHARGE = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=7"; s.onload = ok; s.onerror = () => { CX_CHARGE = null; ko(new Error("Internet ne répond pas")); }; document.head.appendChild(s); }));
+  const chargerCx = () => window.CARTE_CX ? Promise.resolve() : CX_CHARGE || (CX_CHARGE = new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=8"; s.onload = ok; s.onerror = () => { CX_CHARGE = null; ko(new Error("Internet ne répond pas")); }; document.head.appendChild(s); }));
   async function connexionCarte(txt){ const ca = typeof txt === "string" ? lireCarteTxt(txt) : txt; await chargerCx(); await window.CARTE_CX.entrer(ca || null); return SESSION && SESSION.id; }
   /* 29 nov. (Jeremy : « je veux ça simple ») : ancien système retiré (mot de passe de groupe, interrupteur de transition, entrée par la carte seule,
      activation des cartes avec le mot de passe du groupe). Il ne reste que carte ou numéro d'élève + NIP (js/carte-connexion.js). */

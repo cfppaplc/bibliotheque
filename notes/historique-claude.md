@@ -1039,3 +1039,4 @@
 - 2026-11-30 09 h 15 : carte.html (Mon accès) : bouton « Scanner ma carte » (caméra dans la page) + NIP au premier scan : l'accès est gardé et la session du groupe ouverte d'un coup (livres, horaire). Test ajouté.
 - 2026-11-30 09 h 15 : magasin, comptoir : le champ du numéro d'élève ouvre le clavier à chiffres (inputmode numeric; le lecteur de codes-barres écrit encore MP-…).
 - 2026-11-30 09 h 25 : dossier de l'élève : bouton « Code QR » (même code que la carte Accès étudiant, carte.html#c=…), dossier-eleve.js v8 / css v4. Test Dossier élève complété.
+- 2026-11-30 09 h 25 : carte.html, premier scan : le prénom et le groupe sont repris du code QR de la carte (CARTE_CX.dernierScan), carte-connexion.js v8, acces.js v65. Test complété.

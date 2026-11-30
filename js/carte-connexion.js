@@ -82,7 +82,7 @@ window.CARTE_CX = (function(){
     OV.querySelector("#cxScan").onclick = () => scanner(go, code);
     if (opt && opt.scan) scanner(go, code);
   }
-  let CAM = null;
+  let CAM = null, BRUT = "";   /* BRUT : texte complet du dernier code scanné (carte.html y reprend le prénom et le groupe, #…&g=…&p=…) */
   function chargerJsqr(){ return window.jsQR ? Promise.resolve() : new Promise((ok, non) => { const sc = document.createElement("script"); sc.src = "js/jsqr.js?v=1"; sc.onload = ok; sc.onerror = non; document.head.appendChild(sc); }); }
   function arreterCam(){ if (CAM) { try { CAM.getTracks().forEach(t => t.stop()); } catch(e){} CAM = null; } }
   async function scanner(go, code){
@@ -97,7 +97,7 @@ window.CARTE_CX = (function(){
           cx.drawImage(v, 0, 0, cv.width, cv.height); const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts:"dontInvert" }); return r ? [r.data] : []; }; }
       CAM = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" } });
       const v = OV.querySelector("#cxVid"); v.srcObject = CAM; v.setAttribute("playsinline", ""); await v.play(); OV.querySelector("#cxCam").hidden = false;
-      const boucle = async () => { if (!CAM || !OV) return; try { const t = (await lit(v)).find(x => lire(x)); if (t) { arreterCam(); return go(t); } } catch(e){} setTimeout(boucle, 250); };
+      const boucle = async () => { if (!CAM || !OV) return; try { const t = (await lit(v)).find(x => lire(x)); if (t) { arreterCam(); BRUT = t; return go(t); } } catch(e){} setTimeout(boucle, 250); };
       boucle(); }
     catch(e){ arreterCam(); OV.querySelector("#cxNote").hidden = false; } }
 
@@ -391,5 +391,5 @@ window.CARTE_CX = (function(){
     if (await preparerCartes(G.compte, kg, [{ c, k:String(k1).toUpperCase() }], true) !== 1) throw new Error("Le serveur a refusé la nouvelle carte.");
     if ((G.cartes || []).some(y => y.id === a && y.etat !== "desactivee")) await desactiver([a]).catch(() => 0);   /* au cas où l'ancienne serait encore là */
     ETAT = null; await noter("carte_remplacee", G.compte); return "faite"; }
-  return { entrer, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
+  return { dernierScan:() => BRUT, entrer, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
 })();
