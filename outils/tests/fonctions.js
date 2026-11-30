@@ -16,7 +16,7 @@ async function page(b, opt = {}, prep) {
   return p;
 }
 const vrai = (c, m) => { if (!c) throw new Error(m); };
-/* 29 nov. : le compte de groupe 2608egi1 a été retiré de comptes.json (Administration, 29 nov.) : les tests élèves l'ajoutent eux-mêmes (aucune clé de livre, donc tous les livres protégés ont un cadenas) */
+/* 29 nov. : le compte de groupe 2608egi1 a été retiré de comptes.json (Administration, 29 nov.) : les tests élèves l'ajoutent eux-mêmes (aucune clé de livre; le test « lot B » lui donne 3 livres EGI par sa propre route comptes.json) */
 function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirname.endsWith("tests") ? __dirname + "/../../comptes.json" : "comptes.json", "utf8"));
   if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
   return C; }
@@ -2050,17 +2050,31 @@ test("Bibliothèque élève et visiteur (lot B) : un seul en-tête, nouveau styl
     h1: (document.querySelector("#hero.mch h1") || {}).textContent || "", seg: document.querySelectorAll("#filtres .mc-seg [data-seg]").length, cartes: document.querySelectorAll("#rows .mcg-livre").length,
     vieux: !!document.querySelector("#rows .row, #hero .hero-stack, .fchip"),
     outils: ["#planBtn", "#actBtn", "#simBtn", "#accueilBtn", "#wbBtn", ".mp-nav-tete", '[data-hp="preparer"]', '.mp-pied [data-pied="plans"]', '.mp-pied [data-pied="accueil"]'].filter(s => { const e = document.querySelector(s); return e && e.getClientRects().length > 0; }),
-    permis: LIVRES.filter(l => !l.essai && !l.perso && l.fichier && l.fichier !== "tableau-blanc" && !ACCES.verrouille(l.fichier)).length, verrouilles: [...document.querySelectorAll("#rows .mcg-cv")].some(c => ACCES.verrouille(c.dataset.f)), cadenas: [...document.querySelectorAll("#rows .mcg-cv")].every(c => !!c.querySelector(".cadenas") === ACCES.verrouille(c.dataset.f)) })`);
+    permis: LIVRES.filter(l => !l.essai && !l.perso && l.fichier && l.fichier !== "tableau-blanc" && !ACCES.verrouille(l.fichier)).map(l => l.fichier).sort().join(","),
+    vus: [...document.querySelectorAll("#rows .mcg-cv")].map(c => c.dataset.f).sort().join(","), verrouilles: [...document.querySelectorAll("#rows .mcg-cv")].some(c => ACCES.verrouille(c.dataset.f)),
+    cadenas: [...document.querySelectorAll("#rows .mcg-cv")].every(c => !!c.querySelector(".cadenas") === ACCES.verrouille(c.dataset.f)), nbCadenas: document.querySelectorAll("#rows .cadenas, #mcVed .cadenas").length,
+    ved: [...document.querySelectorAll("#mcVed [data-mcp]")].map(x => (LIVRES.find(l => l.titre === x.title) || {}).fichier || "?").concat(((document.getElementById("mcVed") || {}).dataset || {}).f || []),
+    plc: [...document.querySelectorAll("#rows .mcg-cv")].filter(c => (LIVRES.find(l => l.fichier === c.dataset.f) || {}).categorie === "Plomberie et chauffage").length })`);
+  /* 30 nov. : l'élève d'essai (groupe EGI) a la clé de 3 livres EGI seulement (aucun de plomberie) : il ne doit voir que ces 3 livres (grille, vedette, recherche) */
+  const PERMIS = ["communiquer", "entretien-menager-egi", "travaux-mineurs-egi"];
+  const comptesEleve = () => { const C = comptesEssai(); PERMIS.forEach(f => { vrai(C.livres[f], "Livre d'essai " + f + " absent de comptes.json"); C.livres[f].cles["2608egi1"] = "cle-essai"; }); return C; };
   /* élève : compte de groupe, TNI puis cellulaire */
   for (const [w, h] of [[1280, 720], [390, 844]]) {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500 }, "2608egi1");
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(comptesEleve()), contentType: "application/json" }));   /* clés de livres de l'élève (remplace la route de page()) */
     await p.goto(BASE + "index.html"); await attendre(400);
     await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "2608egi1", priv: null }, "session"); t.oncomplete = ok; }; }));
     await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.eleve && /Bonjour/.test((document.querySelector("h1") || {}).textContent || ""), null, { timeout: 15000 }); await attendre(1000);
     const e = await etat(p), tel = w < 500;
     vrai(e.mc && e.el && !e.rail && !e.tabbar && !e.ariane && (tel ? e.carre && !e.logo : e.logo && !e.carre) && e.cherche && !e.neuf && !e.theme, "Élève " + w + " px : en-tête (un seul, sans rail ni barre du bas) " + JSON.stringify(e));
-    vrai(/^Bonjour, 2608egi1 !$/.test(e.h1) && e.seg >= 1 && e.cartes === e.permis && !e.verrouilles && !e.vieux && e.cadenas, "Élève " + w + " px : bonjour, filtres, cartes ou cadenas " + JSON.stringify(e));
+    vrai(/^Bonjour, 2608egi1 !$/.test(e.h1) && e.seg >= 2 && e.permis === PERMIS.join(",") && e.vus === e.permis && e.cartes === PERMIS.length && !e.verrouilles && !e.nbCadenas && !e.plc && !e.vieux && e.cadenas
+      && e.ved.length && e.ved.every(f => PERMIS.includes(f)), "Élève " + w + " px : bonjour, filtres, cartes ou cadenas " + JSON.stringify(e));
     vrai(!e.outils.length, "Élève " + w + " px : outils d'enseignant visibles : " + e.outils.join(", "));
+    if (!tel) { /* recherche plein texte : un index qui contient TOUS les livres ne doit donner des pages que des livres permis */
+      const H = await p.evaluate(async () => { INDEX_TEXTE = Promise.resolve(Object.fromEntries(LIVRES.filter(l => l.fichier).map(l => [l.fichier, [{ t: "mot témoin", n: "mot temoin" }]])));
+        await chercherDansLivres("mot temoin"); const t = [...document.querySelectorAll("#hits .hit-t")].map(x => x.textContent.replace(/ · page.*/, "")); document.getElementById("hits")?.remove(); INDEX_TEXTE = null; return t; });
+      const titres = await p.evaluate(P => P.map(f => LIVRES.find(l => l.fichier === f).titre), PERMIS);
+      vrai(H.length === PERMIS.length && H.every(t => titres.includes(t)), "Élève : la recherche montre des livres verrouillés " + JSON.stringify(H)); }
     if (!tel) { /* Ma liste depuis la vedette, puis filtre « Ma liste »; thème clair */
       await p.click('#mcVed [data-mcv="liste"]'); await attendre(500);
       vrai(!!(await p.$('#filtres [data-seg="fav"]')), "Élève : « Ma liste » absente des filtres après l'ajout");
@@ -4003,6 +4017,26 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
 /* 29 nov. (sécurité, faille 2) : clés des enseignants au serveur (outils/comptes-serveur.sql, simulé ici). Avant la migration : ancienne connexion +
    inscription automatique; Administration → Comptes : aperçu → Confirmer → Publier (comptes.json sans sel ni enveloppe); ensuite connexion par le serveur,
    pause après 5 erreurs, session hors ligne gardée, 1re connexion hors ligne refusée avec un message clair, changement de mot de passe (ancienne preuve). */
+/* 30 nov. (Jeremy : « ça dit scanne ta carte, pas moyen d'ouvrir l'appareil photo ») : sans BarcodeDetector (iPad), la caméra s'ouvre quand même et jsQR lit le code QR (avec le logo) */
+test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : caméra ouverte, code QR avec logo lu par jsQR", async b => {
+  const p = await b.newPage(); const req = [];
+  await p.route("**/rpc/**", r => { req.push(r.request().url()); r.fulfill({ status: 400, body: '{"message":"essai"}' }); });
+  await p.addInitScript(() => { localStorage.bienvenueVu = "1"; delete window.BarcodeDetector;
+    navigator.mediaDevices.getUserMedia = async () => { await window.__qrPret; const c = document.createElement("canvas"); c.width = c.height = 480; const x = c.getContext("2d");
+      const dessine = () => { x.fillStyle = "#cfc8b8"; x.fillRect(0, 0, 480, 480); x.drawImage(window.__qr, 90, 90, 300, 300); }; dessine(); setInterval(dessine, 100); return c.captureStream(10); }; });
+  await p.goto(BASE + "passeport.html");
+  await p.evaluate(async () => { if (!window.QRLib) { const s = document.createElement("script"); s.src = "js/qrcode.js?v=2"; document.head.appendChild(s); await new Promise(r => s.onload = r); }
+    await QRLib.logoPret(); const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#MP-12345-ABC123", { logo: true });
+    window.__qr = im; window.__qrPret = new Promise(r => im.onload = r);
+    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=7"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    CARTE_CX.entrer(null, { scan: true }).catch(() => {}); });
+  await p.waitForFunction(() => window.jsQR, null, { timeout: 10000 });
+  for (let i = 0; i < 40 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);
+  const ok = req.some(u => /carte_acces_debut/.test(u)); await p.close();
+  if (!ok) throw new Error("code QR non lu : " + JSON.stringify(req));
+  return "jsQR chargé, carte lue";
+});
+
 test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {
   const nc = require("crypto"), sub = nc.webcrypto.subtle, enc = new TextEncoder(), b64 = u => Buffer.from(u).toString("base64");
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };

@@ -144,10 +144,12 @@ function estVisiteur(){ const b = document.body; const v = !(window.ACCES && ACC
 const VIS_OUTILS = [["Plans techniques", "Des dossiers de plans complets, à mettre à l'échelle et à mesurer directement au tableau.", '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>'],
   ["Formatifs", "Cahiers d'activités et questionnaires à projeter, imprimer ou télécharger.", '<path d="M8 3h8l3 3v15H5V3z"/><path d="M9 11l2 2 4-4M9 17h6"/>'],
   ["Labo", "Quiz et simulations joués avec les cellulaires des élèves, sans compte élève.", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>']];
+/* 30 nov. : un élève ne voit que les livres qu'il peut ouvrir (grille, vedette, recherche) */
+function voitLivre(l){ const S = window.ACCES && ACCES.session; return !(S && S.eleve && ACCES.verrouille) || !!l.perso || !l.fichier || !ACCES.verrouille(l.fichier); }
 function render(){
   let list = LIVRES.filter(l => !l.essai);   /* l'essai gratuit est pour les visiteurs seulement */
   /* 30 nov. (Jeremy : « un compte élève voit tous les livres EGI et Plomberie même si son groupe n'a que Plomberie ») : un élève ne voit que les livres qu'il peut ouvrir */
-  { const S = window.ACCES && ACCES.session; if (S && S.eleve && ACCES.verrouille) list = list.filter(l => l.perso || !l.fichier || !ACCES.verrouille(l.fichier)); }
+  list = list.filter(voitLivre);
   if (estVisiteur() && MC()) return renderMc(LIVRES.filter(l => l.fichier && !l.perso && l.fichier !== "tableau-blanc"));   /* 28 nov. (lot B) : visiteur sous la coquille */
   if (estVisiteur() && !query){
     const tous = LIVRES.filter(l => l.fichier && !l.perso && l.fichier !== "tableau-blanc").sort((a, b) => (b.essai ? 1 : 0) - (a.essai ? 1 : 0));
@@ -202,7 +204,7 @@ async function chercherDansLivres(q){
   if (jeton !== rechJeton || !$("#rows")) return;
   const nq = sansAccent(q.trim()), hits = [];
   for (const l of LIVRES){
-    if (l.essai && !estVisiteur()) continue;
+    if (l.essai && !estVisiteur() || !voitLivre(l)) continue;
     const pages = idx[l.fichier]; if (!pages) continue;
     if (filtreProg && l.categorie !== filtreProg && false) continue;
     pages.forEach((pg, i) => { const k = pg.n.indexOf(nq); if (k >= 0) hits.push({ l, page:i + 1, k, t:pg.t }); });
@@ -224,7 +226,7 @@ async function chercherDansLivres(q){
 /* Aperçu de l'accueil : les 3 derniers livres ajoutés (avec une vraie couverture), complétés par les autres.
    Le plus récent est au centre, devant. */
 function vedettes(){
-  const avec = LIVRES.filter(l => couv(l));
+  const avec = LIVRES.filter(l => couv(l) && voitLivre(l));
   const feat = (REGLAGES.vedette.length ? REGLAGES.vedette : ADM.feat).map(f => avec.find(l => l.fichier === f)).filter(Boolean);
   const recents = avec.filter(l => l.user).sort((x, y) => (y.added || 0) - (x.added || 0));
   if (!feat.length && !recents.length) return avec.slice(0, 3);   /* aucun ajout : l'aperçu d'origine */
@@ -234,7 +236,7 @@ function vedettes(){
 /* Vedette de la coquille (28 nov.) : même choix (vedette de l'administration, puis livres ajoutés), complété par les livres nouveaux ou mis à jour
    au lieu des premiers de la liste. Dans l'ordre (le 1er est montré d'abord). */
 function vedettesMc(){
-  const avec = LIVRES.filter(l => couv(l) && !l.essai && !l.perso && l.fichier !== "tableau-blanc");
+  const avec = LIVRES.filter(l => couv(l) && !l.essai && !l.perso && l.fichier !== "tableau-blanc" && voitLivre(l));
   const feat = (REGLAGES.vedette.length ? REGLAGES.vedette : ADM.feat).map(f => avec.find(l => l.fichier === f)).filter(Boolean);
   const recents = avec.filter(l => l.user).sort((x, y) => (y.added || 0) - (x.added || 0));
   const neufs = avec.filter(l => !l.user && !l.enConstruction && (estNouveau(l) || majRecente(l)));

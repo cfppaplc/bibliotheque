@@ -83,13 +83,21 @@ window.CARTE_CX = (function(){
     if (opt && opt.scan) scanner(go, code);
   }
   let CAM = null;
+  function chargerJsqr(){ return window.jsQR ? Promise.resolve() : new Promise((ok, non) => { const sc = document.createElement("script"); sc.src = "js/jsqr.js?v=1"; sc.onload = ok; sc.onerror = non; document.head.appendChild(sc); }); }
   function arreterCam(){ if (CAM) { try { CAM.getTracks().forEach(t => t.stop()); } catch(e){} CAM = null; } }
   async function scanner(go, code){
     OV.querySelector("#cxCodeB").hidden = false; code.value = ""; code.focus();   /* un lecteur de codes (clavier) écrit ici */
-    if (!("BarcodeDetector" in window) || !navigator.mediaDevices) { OV.querySelector("#cxNote").hidden = false; return; }
-    try { const det = new BarcodeDetector({ formats:["qr_code", "code_128"] }); CAM = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" } });
-      const v = OV.querySelector("#cxVid"); v.srcObject = CAM; await v.play(); OV.querySelector("#cxCam").hidden = false;
-      const boucle = async () => { if (!CAM || !OV) return; try { const r = await det.detect(v); const t = r.map(x => x.rawValue).find(x => lire(x)); if (t) return go(t); } catch(e){} setTimeout(boucle, 250); };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { OV.querySelector("#cxNote").hidden = false; return; }
+    /* 30 nov. (Jeremy : « ça dit scanne ta carte, pas moyen d'ouvrir l'appareil photo ») : l'iPad (Safari) n'a pas BarcodeDetector :
+       on lit alors le code QR nous-mêmes avec jsQR (js/jsqr.js, chargé seulement ici). */
+    try { let lit;
+      if ("BarcodeDetector" in window) { const det = new BarcodeDetector({ formats:["qr_code", "code_128"] }); lit = async v => (await det.detect(v)).map(x => x.rawValue); }
+      else { await chargerJsqr(); const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently:true });
+        lit = async v => { const w = v.videoWidth, h = v.videoHeight; if (!w) return []; const k = Math.min(1, 640 / Math.max(w, h)); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+          cx.drawImage(v, 0, 0, cv.width, cv.height); const r = window.jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts:"dontInvert" }); return r ? [r.data] : []; }; }
+      CAM = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:"environment" } });
+      const v = OV.querySelector("#cxVid"); v.srcObject = CAM; v.setAttribute("playsinline", ""); await v.play(); OV.querySelector("#cxCam").hidden = false;
+      const boucle = async () => { if (!CAM || !OV) return; try { const t = (await lit(v)).find(x => lire(x)); if (t) { arreterCam(); return go(t); } } catch(e){} setTimeout(boucle, 250); };
       boucle(); }
     catch(e){ arreterCam(); OV.querySelector("#cxNote").hidden = false; } }
 
