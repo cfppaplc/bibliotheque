@@ -146,6 +146,8 @@ const VIS_OUTILS = [["Plans techniques", "Des dossiers de plans complets, à met
   ["Labo", "Quiz et simulations joués avec les cellulaires des élèves, sans compte élève.", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>']];
 function render(){
   let list = LIVRES.filter(l => !l.essai);   /* l'essai gratuit est pour les visiteurs seulement */
+  /* 30 nov. (Jeremy : « un compte élève voit tous les livres EGI et Plomberie même si son groupe n'a que Plomberie ») : un élève ne voit que les livres qu'il peut ouvrir */
+  { const S = window.ACCES && ACCES.session; if (S && S.eleve && ACCES.verrouille) list = list.filter(l => l.perso || !l.fichier || !ACCES.verrouille(l.fichier)); }
   if (estVisiteur() && MC()) return renderMc(LIVRES.filter(l => l.fichier && !l.perso && l.fichier !== "tableau-blanc"));   /* 28 nov. (lot B) : visiteur sous la coquille */
   if (estVisiteur() && !query){
     const tous = LIVRES.filter(l => l.fichier && !l.perso && l.fichier !== "tableau-blanc").sort((a, b) => (b.essai ? 1 : 0) - (a.essai ? 1 : 0));

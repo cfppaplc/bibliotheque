@@ -2050,16 +2050,16 @@ test("Bibliothèque élève et visiteur (lot B) : un seul en-tête, nouveau styl
     h1: (document.querySelector("#hero.mch h1") || {}).textContent || "", seg: document.querySelectorAll("#filtres .mc-seg [data-seg]").length, cartes: document.querySelectorAll("#rows .mcg-livre").length,
     vieux: !!document.querySelector("#rows .row, #hero .hero-stack, .fchip"),
     outils: ["#planBtn", "#actBtn", "#simBtn", "#accueilBtn", "#wbBtn", ".mp-nav-tete", '[data-hp="preparer"]', '.mp-pied [data-pied="plans"]', '.mp-pied [data-pied="accueil"]'].filter(s => { const e = document.querySelector(s); return e && e.getClientRects().length > 0; }),
-    cadenas: [...document.querySelectorAll("#rows .mcg-cv")].every(c => !!c.querySelector(".cadenas") === ACCES.verrouille(c.dataset.f)) })`);
+    permis: LIVRES.filter(l => !l.essai && !l.perso && l.fichier && l.fichier !== "tableau-blanc" && !ACCES.verrouille(l.fichier)).length, verrouilles: [...document.querySelectorAll("#rows .mcg-cv")].some(c => ACCES.verrouille(c.dataset.f)), cadenas: [...document.querySelectorAll("#rows .mcg-cv")].every(c => !!c.querySelector(".cadenas") === ACCES.verrouille(c.dataset.f)) })`);
   /* élève : compte de groupe, TNI puis cellulaire */
   for (const [w, h] of [[1280, 720], [390, 844]]) {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500 }, "2608egi1");
     await p.goto(BASE + "index.html"); await attendre(400);
     await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "2608egi1", priv: null }, "session"); t.oncomplete = ok; }; }));
-    await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.eleve && document.querySelectorAll("#rows .mcg-livre").length > 5, null, { timeout: 15000 }); await attendre(1000);
+    await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.eleve && /Bonjour/.test((document.querySelector("h1") || {}).textContent || ""), null, { timeout: 15000 }); await attendre(1000);
     const e = await etat(p), tel = w < 500;
     vrai(e.mc && e.el && !e.rail && !e.tabbar && !e.ariane && (tel ? e.carre && !e.logo : e.logo && !e.carre) && e.cherche && !e.neuf && !e.theme, "Élève " + w + " px : en-tête (un seul, sans rail ni barre du bas) " + JSON.stringify(e));
-    vrai(/^Bonjour, 2608egi1 !$/.test(e.h1) && e.seg >= 3 && e.cartes > 5 && !e.vieux && e.cadenas, "Élève " + w + " px : bonjour, filtres, cartes ou cadenas " + JSON.stringify(e));
+    vrai(/^Bonjour, 2608egi1 !$/.test(e.h1) && e.seg >= 1 && e.cartes === e.permis && !e.verrouilles && !e.vieux && e.cadenas, "Élève " + w + " px : bonjour, filtres, cartes ou cadenas " + JSON.stringify(e));
     vrai(!e.outils.length, "Élève " + w + " px : outils d'enseignant visibles : " + e.outils.join(", "));
     if (!tel) { /* Ma liste depuis la vedette, puis filtre « Ma liste »; thème clair */
       await p.click('#mcVed [data-mcv="liste"]'); await attendre(500);
