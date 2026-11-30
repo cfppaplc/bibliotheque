@@ -101,6 +101,9 @@ textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid var(--li
   /* 30 nov. (Jeremy, vidéo de l'iPad en portrait : « la page est boguée, le plan pas besoin d'être gros ») : le plan restait collé en haut et cachait la liste */
   .prep-plan{position:static!important}.prep-plan svg{max-height:34vh}}
 .prep-plan svg{max-height:min(62vh, calc(100vh - 100px))!important}
+/* 30 nov. (Jeremy, photo de l'iPad : « petit bug d'interface ») : les 5 boutons (boîtes + comptoir) débordaient de la colonne et poussaient la page de côté (plan coupé à gauche) */
+.prep>*{min-width:0}.prep .lieux-b{grid-template-columns:repeat(4,minmax(0,1fr))}.prep .lieux-b>*{min-width:0}.prep .lieux-b .comptoir{grid-column:1/-1;min-height:64px;flex-direction:row;gap:10px}
+#ov{overflow-x:hidden}
 @media (max-width:900px){.prep-plan svg{max-height:34vh!important}}
 .prep-plan{background:#fff;border:1px solid var(--ligne);border-radius:16px;padding:8px;position:sticky;top:64px}.prep-plan svg{display:block;width:100%;height:auto;max-height:calc(100vh - 100px)}
 .prep-g{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;margin-bottom:10px;overflow:hidden}.prep-g.fini{border-color:var(--vert)}
