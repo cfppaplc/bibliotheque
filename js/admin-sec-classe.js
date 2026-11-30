@@ -76,7 +76,9 @@ window.ADMIN_CLASSE = (function(){
     await (PRET || (PRET = CL().pret().catch(() => {})));
     GRS = await CL().groupes(); COMPTES = await CL().comptes() || {};
     if (!GRS.some(x => x.g === G)){ let g0 = ""; try { g0 = localStorage.getItem("passeportGroupe") || ""; } catch(e){} G = GRS.some(x => x.g === g0) ? g0 : (GRS[0] || {}).g || ""; }
-    ELS = G ? await CL().eleves(G) : []; REG = G ? await CL().registre(G) : null;
+    ELS = G ? await CL().eleves(G) : [];
+    /* 30 nov. (Jeremy : « trier les élèves par équipe ») : équipe 1, 2, 3…, puis sans équipe; prénom ensuite */
+    { const n = e => { const v = parseInt(e && e.eq, 10); return isNaN(v) || v <= 0 ? 1e9 : v; }; ELS.sort((a, b) => (n(a) - n(b)) || String(a.p || "").localeCompare(String(b.p || ""), "fr")); } REG = G ? await CL().registre(G) : null;
   }
   const grp = () => GRS.find(x => x.g === G) || null;
   const prenomEns = id => String(((COMPTES[id] || {}).nom || id || "")).split(/\s+/)[0];
