@@ -165,7 +165,8 @@ test("Registre : la légende paraît au 1er dessin, sans faire sauter la page", 
 test("Barre du haut identique sur toutes les pages, sans décalage", async b => {
   const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
   await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; window.__cls = 0;
-    try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) window.__cls += e.value; })).observe({ type: "layout-shift", buffered: true }); } catch(e){} });
+    try { new PerformanceObserver(l => l.getEntries().forEach(e => { if (!e.hadRecentInput) { window.__cls += e.value;   /* 30 nov. : sources notées pour le message d'échec (GitHub seulement voit 0.068 sur passeport.html) */
+      (window.__clsSrc = window.__clsSrc || []).push(e.value.toFixed(3) + "@" + Math.round(e.startTime) + "ms " + (e.sources || []).map(x => x.node ? x.node.nodeName + (x.node.id ? "#" + x.node.id : "") + (typeof x.node.className == "string" && x.node.className ? "." + x.node.className.split(" ").join(".") : "") + " y" + Math.round(x.previousRect.y) + "→" + Math.round(x.currentRect.y) : "?").join(", ")); } })).observe({ type: "layout-shift", buffered: true }); } catch(e){} });
   await p.goto(BASE + "index.html"); await attendre(300);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
   const mes = () => p.evaluate(() => { const B = document.querySelector("#planOv:not([hidden]) .pl-top, #actOv:not([hidden]) .act-top") || document.querySelector("html.mc #topbar, html.mc .mp-tete");
@@ -183,7 +184,7 @@ test("Barre du haut identique sur toutes les pages, sans décalage", async b => 
     vrai(JSON.stringify(m1) === JSON.stringify(m2), `${u} : la barre bouge entre 100 ms et 1,6 s (${JSON.stringify(m1)} → ${JSON.stringify(m2)})`);
     vrai(/0\.9[7-9]\)|rgb\(/.test(m2.fond) && m2.flou === "none", `${u} : barre translucide ou floue (${m2.fond}, ${m2.flou})`);
     logo0 = logo0 || m2.logo; vrai(m2.logo === logo0 && m2.rail === "16,16,76,688", `${u} : logo ou rail décalé (${m2.logo}, ${m2.rail})`);
-    const cls = await p.evaluate(() => window.__cls || 0); vrai(cls < 0.05, `${u} : la page saute au chargement (CLS ${cls.toFixed(3)})`); }
+    const cls = await p.evaluate(() => window.__cls || 0); vrai(cls < 0.05, `${u} : la page saute au chargement (CLS ${cls.toFixed(3)} : ${await p.evaluate(() => (window.__clsSrc || []).join(" ; "))})`); }
   /* Plans et Formatifs ouverts : même barre, fil d'Ariane au même endroit */
   for (const k of ["plans", "activites"]) { await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.mpAller && window.ACCES && ACCES.session, null, { timeout: 20000 }); await attendre(800);
     await p.evaluate(k => mpAller(k), k); await attendre(1500); const m = await mes();
