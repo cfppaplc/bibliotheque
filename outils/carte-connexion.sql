@@ -50,7 +50,8 @@ create table if not exists public.carte_acces (
   desactivee_t timestamptz
 );
 create index if not exists carte_acces_compte on public.carte_acces (compte);
-create table if not exists public.carte_echecs (t timestamptz not null default now(), qui text not null);   -- « c:<code_h> », « a:<empreinte d'adresse> », « d:<appareil> »
+create table if not exists public.carte_echecs (t timestamptz not null default now(), qui text not null);
+alter table public.carte_echecs add column if not exists qui text;   -- 29 nov. : la table existait déjà (outils/carte-code.sql, colonne t seulement)   -- « c:<code_h> », « a:<empreinte d'adresse> », « d:<appareil> »
 create index if not exists carte_echecs_qt on public.carte_echecs (qui, t);
 create table if not exists public.carte_option (cle text primary key, val jsonb not null, maj timestamptz not null default now());
 insert into public.carte_option (cle, val) values ('mdp_groupe', 'true') on conflict (cle) do nothing;   -- transition : mot de passe de groupe (et ancienne carte seule) encore permis
