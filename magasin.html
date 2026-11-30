@@ -1031,7 +1031,7 @@ async function codesEleves(){
 }
 async function magasinier(){ await nipComptoir();
   $("#tTitre").textContent = "Comptoir du magasin";
-  $("#app").innerHTML = `${etatPill()}${instZone("Comptoir")}<div class="mag-code"><input id="mC" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
+  $("#app").innerHTML = `${etatPill()}${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
   const i = $("#mC"), appl = () => { const c = lireCarte(i.value); FILTRE_CODE = c ? c.code : ""; dessinerMag(); };
   i.onkeydown = e => { if (e.key === "Enter") { appl(); if (FILTRE_CODE) { i.value = ""; i.placeholder = "Élève " + FILTRE_CODE + " · tape un autre code"; } else i.select(); } if (e.key === "Escape") { i.value = ""; appl(); } };
   i.oninput = () => { if (/^\d{5}$/.test(i.value.trim()) || i.value.trim() === "") appl(); };
