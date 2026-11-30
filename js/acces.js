@@ -58,7 +58,13 @@ window.ACCES = (function(){
     estPret = true; finPret(); majBouton(); try { render(); } catch(e){}
     /* 26 nov. (Jeremy : « sur la carte, un bouton Mes livres pourrait donner accès à ses livres ») : index.html?macarte → entrée avec Ma carte */
     if (/[?&]macarte\b/.test(location.search)) { try { history.replaceState(null, "", location.pathname); } catch(e){}
-      if (!SESSION) setTimeout(() => { dlgConnexion(); setTimeout(() => { const mc = document.getElementById("acMaCarte"); if (mc) mc.click(); }, 120); }, 300); }
+      /* 30 nov. (Jeremy : « quand je clique sur Mes livres, il me redemande de scanner ma carte ») : la carte de Mon accès est déjà sur
+         l'appareil : on passe directement au NIP (pas de nouveau scan). Session déjà ouverte : cet élève devient l'élève de l'appareil. */
+      let K = null; try { K = JSON.parse(localStorage.getItem("mpCarte") || "null"); } catch(e){}
+      const ca = K && lireCarteTxt(K.c);
+      if (SESSION && SESSION.eleve && ca) { try { sessionStorage.setItem("eleveMoi", JSON.stringify(ca)); if (window.ELEVE_REP) ELEVE_REP.definir(ca.c, ca.k); } catch(e){} }
+      else if (!SESSION && ca) setTimeout(() => { dlgConnexion(); connexionCarte(ca).then(() => { box().classList.remove("co2"); bienvenue(); }).catch(() => {}); }, 300);
+      else if (!SESSION) setTimeout(() => { dlgConnexion(); setTimeout(() => { const mc = document.getElementById("acMaCarte"); if (mc) mc.click(); }, 120); }, 300); }
     /* 28 nov. (Jeremy : « il pourrait scanner sa carte avec l'iPad », « un code QR Métier+ ») : le code QR de « Mon accès » mène à
        index.html#livres=MP-…; l'appareil photo de l'iPad l'ouvre et l'élève entre dans ses livres. Le # n'est jamais envoyé au serveur. */
     { const ml = location.hash.match(/^#livres=(MP-?\d{5}-?[A-Z0-9]{4,12})$/i); if (ml) { try { history.replaceState(null, "", location.pathname); } catch(e){}

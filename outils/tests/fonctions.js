@@ -4076,19 +4076,32 @@ test("Mon accès (carte.html) : prénom et groupe repris du registre de l'enseig
 });
 
 /* 30 nov. (Jeremy : « quand tu te déconnectes, on devrait voir la dernière connexion pour une reconnexion rapide ») */
-test("Mon accès (carte.html) : après « Ce n'est pas mon accès », la dernière connexion est proposée (Reprendre, Oublier)", async b => {
-  const p = await b.newPage(); p.on("dialog", d => d.accept());
+test("Mon accès (carte.html) : « Changer d'élève » : deux accès gardés sur l'appareil (équipe de deux sur un iPad), reprise en un toucher, Oublier", async b => {
+  const p = await b.newPage();
   await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "[]" }));
-  await p.addInitScript(() => { if (!sessionStorage.fait) { sessionStorage.fait = 1; localStorage.mpCarte = JSON.stringify({ c: "MP-12345-ABC123", g: "2608PLC1", p: "Kaleb", t: 1 }); } });
+  await p.addInitScript(() => { if (!sessionStorage.fait) { sessionStorage.fait = 1; localStorage.mpCarte = JSON.stringify({ c: "MP-12345-ABC123", g: "2608PLC1", p: "Kaleb", t: 1 });
+    localStorage.mpCartes = JSON.stringify([{ c: "MP-54321-XYZ789", g: "2608PLC1", p: "Mathis", t: 1 }]); } });
   await p.goto(BASE + "carte.html"); await p.click("#oublier"); await attendre(300);
-  const a = await p.evaluate(() => ({ vide: !document.getElementById("vide").hidden, txt: document.getElementById("dern").textContent, vis: !document.getElementById("dern").hidden }));
+  const a = await p.evaluate(() => ({ vide: !document.getElementById("vide").hidden, noms: [...document.querySelectorAll("#dern [data-rep]")].map(x => x.textContent) }));
   await p.screenshot({ path: "/tmp/mon-acces-derniere.png" });
-  await p.click("#dernOk"); await attendre(300);
+  await p.click("#dern [data-rep='1']"); await attendre(300);
   const r = await p.evaluate(() => ({ vue: !document.getElementById("vue").hidden, p: document.getElementById("vP").textContent }));
-  await p.click("#oublier"); await attendre(200); await p.click("#dernX"); await attendre(200);
-  const x = await p.evaluate(() => ({ cache: document.getElementById("dern").hidden, ls: localStorage.mpCarteDern || "" })); await p.close();
-  if (!a.vide || !a.vis || !/Kaleb · 2608PLC1/.test(a.txt) || !r.vue || r.p !== "Kaleb" || !x.cache || x.ls) throw new Error(JSON.stringify({ a, r, x }));
-  return "reprise en un toucher";
+  await p.click("#oublier"); await attendre(200); await p.click("#dern [data-oub='0']"); await attendre(200);
+  const x = await p.evaluate(() => ({ noms: [...document.querySelectorAll("#dern [data-rep]")].map(x => x.textContent) })); await p.close();
+  if (!a.vide || a.noms.length !== 2 || !/Kaleb · 2608PLC1/.test(a.noms.join()) || !/Mathis/.test(a.noms.join()) || !r.vue || !r.p || x.noms.length !== 1) throw new Error(JSON.stringify({ a, r, x }));
+  return "deux accès, reprise en un toucher";
+});
+
+/* 30 nov. (Jeremy : « quand je clique sur Mes livres, il me redemande de scanner ma carte ») */
+test("Mon accès → Mes livres : la carte gardée sur l'appareil passe directement au NIP (pas de nouveau scan)", async b => {
+  const p = await b.newPage(); const req = [];
+  await p.route("**/rpc/carte_acces_debut", r => { req.push(r.request().url()); r.fulfill({ status: 400, body: '{"message":"essai"}' }); });
+  await p.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.mpCarte = JSON.stringify({ c: "MP-12345-ABC123", g: "2608PLC1", p: "Kaleb", t: 1 }); });
+  await p.goto(BASE + "index.html?macarte");
+  for (let i = 0; i < 40 && !req.length; i++) await attendre(250);
+  const cam = await p.evaluate(() => !!document.querySelector("#cxOv #cxScan") && /Entrer avec ma carte/.test(document.getElementById("cxOv").textContent)); await p.close();
+  if (!req.length) throw new Error("la carte gardée n'a pas été utilisée" + (cam ? " (écran de scan)" : ""));
+  return "NIP demandé avec la carte gardée";
 });
 
 test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause après 5 erreurs, hors ligne, changement de mot de passe", async b => {

@@ -70,7 +70,7 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
     <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small></div>
     <div class="aide" id="aide"></div>
     <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Horaire de mon groupe</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
-    <button class="btn s" id="oublier">Ce n'est pas mon accès</button>
+    <button class="btn s" id="oublier">Changer d'élève</button>
   </div>
 </main>
 <script src="js/qrcode.js?v=2"></script>
@@ -124,7 +124,7 @@ function cacher(code){ clearTimeout(montreT); const v = $("#vue .carte"); v.clas
 function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(ok => ok || navigator.storage.persist()).catch(() => {}); } catch(e){} }
 function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
-  const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K);
+  const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code;
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
@@ -220,13 +220,18 @@ $("#ok").onclick = async () => { const c = $("#cle").value.trim().toUpperCase().
   /* 27 nov. (Loi 25) : le code à 5 chiffres seul n'ouvre plus la carte; seulement le code QR de la fiche ou le code complet */
   $("#err").textContent = "Scanne plutôt le code QR de ta fiche « Mon accès ». Demande-la à ton enseignant."; };
 $("#cle").onkeydown = e => { if (e.key === "Enter") $("#ok").click(); };
-/* 30 nov. (Jeremy : « quand tu te déconnectes, on devrait voir la dernière connexion pour une reconnexion rapide ») :
-   l'accès retiré reste proposé sur cet appareil (prénom et groupe) : un toucher le remet; « Oublier » l'efface pour de bon. */
-$("#oublier").onclick = () => { if (!confirm("Retirer cet accès de ce cellulaire ?")) return; const K = LS.get("mpCarte"); if (K) LS.set("mpCarteDern", K); try { localStorage.removeItem("mpCarte"); } catch(e){} afficher(); };
-function derniere(){ const z = $("#dern"), D = LS.get("mpCarteDern"); z.hidden = !(D && valide(D.c)); if (z.hidden) return;
-  z.innerHTML = '<p class="sous" style="margin:0 0 6px">Dernière connexion sur cet appareil</p><button class="btn s" id="dernOk" style="width:100%;font-size:1.1rem;margin:0">' + [D.p, D.g].filter(Boolean).map(t => String(t).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";")).join(" · ") + ' — Reprendre</button><button class="btn s" id="dernX" style="width:100%;margin:4px 0 0;font-size:.95rem;background:none;box-shadow:none;border:0;color:#6b7385">Oublier cette connexion</button>';
-  $("#dernOk").onclick = () => { LS.set("mpCarte", D); try { localStorage.removeItem("mpCarteDern"); } catch(e){} PRENOM_FAIT = false; afficher(); };
-  $("#dernX").onclick = () => { try { localStorage.removeItem("mpCarteDern"); } catch(e){} derniere(); }; }
+/* 30 nov. (Jeremy : « quand tu te déconnectes, on devrait voir la dernière connexion pour une reconnexion rapide »;
+   « garder deux comptes sur Mon accès : on va travailler sur un iPad en équipe de deux ») : les accès de cet appareil (4 au plus)
+   restent proposés; un toucher en remet un; « Oublier » l'efface pour de bon. */
+const escH = t => String(t || "").replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
+const memoire = () => { let L = LS.get("mpCartes") || []; const D = LS.get("mpCarteDern"); if (D && valide(D.c) && !L.some(x => x.c === D.c)) L.unshift(D); try { localStorage.removeItem("mpCarteDern"); } catch(e){} return L.filter(x => x && valide(x.c)).slice(0, 4); };
+function retenir(K){ if (!K || !valide(K.c)) return; const L = memoire().filter(x => x.c !== K.c); L.unshift({ c:K.c, g:K.g || "", p:K.p || "", t:K.t || Date.now() }); LS.set("mpCartes", L.slice(0, 4)); }
+$("#oublier").onclick = () => { const K = LS.get("mpCarte"); retenir(K); try { localStorage.removeItem("mpCarte"); } catch(e){} PRENOM_FAIT = false; afficher(); };
+function derniere(){ const z = $("#dern"), L = memoire(); LS.set("mpCartes", L); z.hidden = !L.length; if (z.hidden) return;
+  z.innerHTML = '<p class="sous" style="margin:0 0 6px">' + (L.length > 1 ? "Accès gardés sur cet appareil" : "Dernière connexion sur cet appareil") + '</p>'
+    + L.map((D, i) => '<div style="display:flex;gap:6px;margin:0 0 6px"><button class="btn s" data-rep="' + i + '" style="flex:1;font-size:1.1rem;margin:0">' + escH([D.p, D.g].filter(Boolean).join(" · ") || "Élève " + D.c.split("-")[1]) + '</button><button class="btn s" data-oub="' + i + '" aria-label="Oublier cet accès" style="margin:0;width:auto;padding:0 16px;background:none;box-shadow:none;border:0;color:#6b7385;font-size:.95rem">Oublier</button></div>').join("");
+  z.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => { LS.set("mpCarte", L[+b.dataset.rep]); PRENOM_FAIT = false; afficher(); });
+  z.querySelectorAll("[data-oub]").forEach(b => b.onclick = () => { LS.set("mpCartes", L.filter((_, i) => i !== +b.dataset.oub)); derniere(); }); }
 afficher();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
