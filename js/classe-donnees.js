@@ -11,7 +11,7 @@
      groupes()                      [{g, nb, enseignants, hote, locaux, prog, dep}]
      eleves(g) / eleve(id)          [{id, p, c, k, eq, g, cfa?}] (copies; p = prénom, navigateur seulement)
      creerGroupe(g, {enseignants, choisir})   ajouterEleves(g, liste)   modifierEleve(id, {p, g, eq, k})
-     retirerEleve(id)   effacerGroupe(g)   equipes(g) / placerEquipes(g, {id:n})
+     retirerEleve(id)   effacerGroupe(g)   apercuRenommer(a, n) / renommerGroupe(a, n)   (30 nov. : code corrigé, fusion si n existe)   equipes(g) / placerEquipes(g, {id:n})
      enseignants(g) / partager(g, comptes)   locaux(g) / reglerLocaux(g, L)   etiquettes(g, format)
      elevesCartes(g)   activerCartes(groupes, {etape})   cleCarte()   comptes()
      formations()   registre(g)   signature(eid, oid)   formation(eid, oid, "demo"|"valider"|"retirer")   (30 nov., section native)
@@ -115,6 +115,8 @@
   /* groupe d'une signature : celui écrit par l'élève s'il existe; sinon le seul groupe où ce prénom est déjà; sinon « À classer » */
   function groupeDe(g, p){
     const gs = groupes(), k = sansAcc(g).replace(/\s+/g, ""); const t = gs.find(x => sansAcc(x).replace(/\s+/g, "") === k); if (t) return t;
+    /* 30 nov. : groupe renommé (code corrigé) : une signature qui porte encore l'ancien code va dans le nouveau groupe */
+    { const v = Object.keys(D.grp).find(x => D.grp[x] && D.grp[x].x && D.grp[x].vers && sansAcc(x).replace(/\s+/g, "") === k); if (v){ let n = D.grp[v].vers, i = 0; while (D.grp[n] && D.grp[n].x && D.grp[n].vers && i++ < 9) n = D.grp[n].vers; return n; } }
     if (g && g.trim()) return g.trim();
     const kp = sansAcc(p), ou = [...new Set(Object.values(D.el).filter(e => !e.x && sansAcc(e.p) === kp).map(e => e.g))];
     return ou.length === 1 ? ou[0] : "À classer"; }
@@ -231,6 +233,40 @@
   function sEffacer(g){ if (!g) return { ok:false, raison:"vide" }; if (HOTES[g]) return { ok:false, raison:"partage", hote:HOTES[g] };
     const t = Date.now(); for (const id in D.el) if (D.el[id].g === g){ D.el[id] = { x:1, t, g, p:"" }; for (const k in D.val) if (k.startsWith(id + "|")) D.val[k] = { d:0, t }; }
     D.grp[g] = { x:1, t }; sauver(); return { ok:true }; }
+  /* 30 nov. (Jeremy : groupe « 2609… » créé par erreur, c'est le 2608) : corriger le code d'un groupe. Tout ce qui porte le code suit :
+     groupe de chaque élève (équipes, coffre par local, signatures : clés par élève, inchangées), fiche du groupe (locaux), enseignants partagés,
+     groupe choisi. Nouveau code déjà pris = FUSION : les élèves rejoignent le groupe existant; prénoms en double signalés, jamais fusionnés.
+     L'ancien code garde une fiche effacée { x:1, vers } (synchro des collègues; signature tardive avec l'ancien code → nouveau groupe).
+     Codes publiés (codesPub, cartesPub, rangée partage-passeport) : refaits par publierGrp 1,5 s après sauver(), comme toute écriture. */
+  const cleG = g => sansAcc(g).replace(/[^a-z0-9]/g, "");
+  function sApercuRenommer(a, n){
+    a = String(a || ""); n = nomGroupe(n).toUpperCase().replace(/\s+/g, "");
+    if (!a || !n) return { ok:false, raison:"vide" };
+    if (!/^[A-Z0-9-]{3,20}$/.test(n)) return { ok:false, raison:"format" };
+    if (n === a) return { ok:false, raison:"pareil" };
+    if (HOTES[a]) return { ok:false, raison:"partage", hote:HOTES[a] };
+    const tous = [...new Set([...Object.keys(D.grp).filter(g => D.grp[g] && !D.grp[g].x), ...Object.values(D.el).filter(e => !e.x).map(e => e.g)])];
+    const cible = tous.find(g => g !== a && cleG(g) === cleG(n)) || n;
+    if (HOTES[cible]) return { ok:false, raison:"partage", hote:HOTES[cible] };
+    const de = eleves(a), vers = eleves(cible), fusion = vers.length > 0 || !!(D.grp[cible] && !D.grp[cible].x);
+    if (!de.length && !(D.grp[a] && !D.grp[a].x)) return { ok:false, raison:"introuvable" };
+    const doublons = []; de.forEach(e => { const m = vers.filter(y => sansAcc(y.p) === sansAcc(e.p)); if (m.length) doublons.push({ p:e.p, ids:[e.id, ...m.map(y => y.id)] }); });
+    const eqA = new Set(de.map(e => e.eq).filter(Boolean)), eqC = [...new Set(vers.map(e => e.eq).filter(Boolean))].filter(q => eqA.has(q)).sort((x, y) => x - y);
+    const locaux = [...new Set([...atsDe(D.grp, cible), ...atsDe(D.grp, a)])], enseignants = [...new Set([...(PART[cible] || []), ...(PART[a] || [])])];
+    return { ok:true, ancien:a, nouveau:cible, fusion, nb:de.length, nbCible:vers.length, doublons, equipesCommunes:eqC, locaux, enseignants,
+      changePartage:JSON.stringify((PART[cible] || []).slice().sort()) !== JSON.stringify(enseignants.slice().sort()) || !!PART[a] };
+  }
+  function sRenommer(a, n){
+    const A = sApercuRenommer(a, n); if (!A.ok) return A; const c = A.nouveau, t = Date.now(), ids = [];
+    for (const id in D.el){ const e = D.el[id]; if (!e.x && e.g === a){ e.g = c; e.t = t; ids.push(id); } }
+    const g0 = D.grp[a] && !D.grp[a].x ? D.grp[a] : {}, g1 = D.grp[c] && !D.grp[c].x ? D.grp[c] : {};
+    const x = Object.assign({}, g0, g1, { t }); delete x.x; delete x.vers; delete x.at; if (A.locaux.length) x.ats = A.locaux; else delete x.ats; D.grp[c] = x;
+    D.grp[a] = { x:1, t, vers:c };
+    try { if (localStorage.getItem("passeportGroupe") === a) localStorage.setItem("passeportGroupe", c); } catch(e){}
+    const N = JSON.parse(JSON.stringify(PART || {})); if (A.enseignants.length) N[c] = A.enseignants; delete N[a];
+    PART = N; try { localStorage.removeItem("passGrpPub"); } catch(e){}
+    sauver(); return Object.assign({}, A, { ids, part:N });
+  }
   /* fiche de l'élève (passeport eleveOuvrir) : prénom + groupe; équipe (0 = aucune : son coffre par local est retiré aussi); clé de carte */
   function sModifier(id, ch){ const e = D.el[id]; if (!e || e.x) return { ok:false, raison:"introuvable" }; ch = ch || {}; let fait = false;
     if ("p" in ch){ const p = prenom(ch.p); if (p.length < 2) return { ok:false, raison:"prenom" }; e.p = p; if (ch.g) e.g = ch.g; fait = true; }
@@ -285,6 +321,11 @@
     async modifierEleve(id, ch){ const g0 = (D.el[id] || {}).g, r = sModifier(id, ch); if (r.ok) signaler("modifier", { g:g0, ids:[id] }); return r; },
     async retirerEleve(id){ const g = (D.el[id] || {}).g, r = sRetirer(id); if (r.ok) signaler("retirer", { g, ids:[id] }); return r; },
     async effacerGroupe(g){ const r = sEffacer(g); if (r.ok) signaler("effacer", { g }); return r; },
+    /* 30 nov. : corriger le code d'un groupe (fusion si le nouveau code existe). apercuRenommer n'écrit rien. */
+    async apercuRenommer(a, n){ return copie(sApercuRenommer(a, n)); },
+    async renommerGroupe(a, n){ const r = sRenommer(a, n); if (!r.ok) return r; let p = null;
+      if (r.changePartage){ try { await partageTout(r.part); p = true; } catch(e){ p = false; } }   /* échec : PART est déjà changé, publierGrp le réécrit */
+      envoyerSync(); signaler("renommer", { g:r.nouveau, ancien:a, ids:r.ids }); const o = copie(r); delete o.part; o.partage = p; return o; },
     async equipes(g){ const R = {}; eleves(g).forEach(e => { if (e.eq) R[e.id] = e.eq; }); return R; },
     async placerEquipes(g, plan){ const r = sEquipes(g, plan); if (r.changes.length) signaler("equipes", { g, ids:r.changes }); return r; },
     async enseignants(g){ return (PART[g] || []).slice(); },
@@ -313,7 +354,7 @@
     _:{ get D(){ return D; }, set D(v){ D = v; }, get PART(){ return PART; }, set PART(v){ PART = v; }, get HOTES(){ return HOTES; }, get COMPTES(){ return COMPTES; }, get ADM(){ return window.ADMIN; },
       CLE, CLE_J, SY, PARTAGE, lireD, sauver, publierGrp, cartesPub, nomsPub, formesPub, codesPub, codeLibre, codes5, cleCarte, nid, migrer, groupes, eleves, fusion, groupeDe, trouverEleve,
       releve, envoyerSync, appliquerSync, lireHotes, chargerComptes, partage, partageTout, demarrer, suivis, SORTIES, SUIVI_DEF, forme, aDemo, prenom, sansAcc, atsDe, nomGroupe,
-      creer:sCreer, ajouter:sAjouter, formation:sFormation, chargerProt, demoDe, effacer:sEffacer, modifier:sModifier, retirer:sRetirer, equipes:sEquipes, locaux:sLocaux, signaler }
+      creer:sCreer, ajouter:sAjouter, renommer:sRenommer, apercuRenommer:sApercuRenommer, formation:sFormation, chargerProt, demoDe, effacer:sEffacer, modifier:sModifier, retirer:sRetirer, equipes:sEquipes, locaux:sLocaux, signaler }
   };
   window.CLASSE = API;
 })();

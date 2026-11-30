@@ -5,9 +5,9 @@
    pastille qui glisse (transform seulement), version claire et foncée, cellulaire en une colonne (css/admin-mobile.css + css/admin-sec-classe.css).
    Données : window.CLASSE (js/classe-donnees.js) et window.COFFRES (js/coffres-donnees.js), chargés avant ce fichier (une seule copie par onglet).
    - en haut : groupe choisi (segmenté à l'ordinateur, menu au cellulaire) + « Nouveau groupe » (cartes activées toutes seules, une publication);
-   - onglets Groupe · Dossiers · Formations · Horaire · Coffre (adresse index.html#classe=<onglet>[=<sous>]);
+   - onglets Groupe · Dossiers · Formations · Coffre (Horaire retiré le 30 nov.) (adresse index.html#classe=<onglet>[=<sous>]);
    - Coffre : le composant de js/coffres-admin.js (CF_ADMIN.monter), par l'API COFFRES.
-   Chef de groupe (pas de panneau) : la même section, limitée (sans Dossiers, Horaire ni cartes), ouverte seule par ADMIN_CLASSE.seul().
+   Chef de groupe (pas de panneau) : la même section, limitée (sans Dossiers ni cartes), ouverte seule par ADMIN_CLASSE.seul().
    Loi 25 : prénoms et numéros d'élèves seulement, lus sur cet appareil (registre chiffré); rien de nouveau n'est recueilli. */
 window.ADMIN_CLASSE = (function(){
   "use strict";
@@ -25,8 +25,8 @@ window.ADMIN_CLASSE = (function(){
     eff:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', fl:'<path d="m9 6 6 6-6 6"/>',
     fo:'<path d="M5 4h11l3 3v13H5z"/><path d="m9 13 2 2 4-4"/>', q:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
     x:'<path d="M6 6l12 12M18 6 6 18"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
-  const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["horaire", "Horaire"], ["coffre", "Coffre"]];
-  const LIM_SANS = ["dossiers", "horaire"];
+  const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["coffre", "Coffre"]];   /* 30 nov. (Jeremy) : onglet Horaire retiré (#classe=horaire → Groupe) */
+  const LIM_SANS = ["dossiers"];
   const cell = () => matchMedia("(max-width:760px)").matches;
   /* 30 nov. (Jeremy : « il manquerait un petit graphique ou une animation ») : version allégée = valeurs finales, aucune animation */
   const leger = () => document.documentElement.classList.contains("leger") || !!(document.body && document.body.classList.contains("leger"));
@@ -38,7 +38,7 @@ window.ADMIN_CLASSE = (function(){
   const CL = () => window.CLASSE;
 
   let Z = null, LIM = false, SEUL = null, G = "", ONGLET = "groupe", SOUS = "", GRS = [], ELS = [], REG = null, COMPTES = {}, LOCX = null;
-  let ETAT_C = {}, APER = {}, APER_EN = false, Q = { el:"", dos:"" }, OFF = null, OFF_CF = null, RAF = 0, HOR = null, HOR_G = null, AUTO_SIG = "", AUTO_EN = false, PRET = null;
+  let ETAT_C = {}, APER = {}, APER_EN = false, Q = { el:"", dos:"" }, OFF = null, OFF_CF = null, RAF = 0, AUTO_SIG = "", AUTO_EN = false, PRET = null;
 
   /* ---------- outils communs ---------- */
   const racine = () => (SEUL && SEUL.isConnected) ? SEUL : document.getElementById("accesBox") || document.body;
@@ -131,7 +131,7 @@ window.ADMIN_CLASSE = (function(){
       document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".ad-nav [data-sec], .ad-onglets [data-ong]:not([data-ong=groupes]), #adFerme, #gNon") && /^#classe/.test(location.hash)) history.replaceState(history.state, "", location.pathname + location.search); }, true);
       addEventListener("resize", () => { pastille(false); segPastille(false); }); }
   }
-  function choisir(g){ if (!g || g === G) return; G = g; try { localStorage.setItem("passeportGroupe", g); } catch(e){} APER = {}; HOR_G = null;
+  function choisir(g){ if (!g || g === G) return; G = g; try { localStorage.setItem("passeportGroupe", g); } catch(e){} APER = {};
     lire().then(() => { relancer(); dessiner(); fondu(panneau(ONGLET)); fondu(Z.querySelector(".cl-hero"), "cl-fondu2"); if (ONGLET === "coffre") coffre(true); }); }
   /* fondu + léger glissé (transform et opacité seulement) */
   const fondu = (el, c) => { if (!el || leger()) return; c = c || "cl-fondu"; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
@@ -189,7 +189,7 @@ window.ADMIN_CLASSE = (function(){
     const v = ec && t ? [ec.active, ec.attente, ec.bloquee].map(x => x / t * 100) : [0, 0, 0], esp = v.filter(x => x > 0).length > 1 ? 2.5 : 0;
     poserGraph(() => { let o = 0; v.forEach((x, i) => { const l = x > 0 ? Math.max(.8, x - esp) : 0; A[i].setAttribute("stroke-dasharray", l + " 100"); A[i].setAttribute("stroke-dashoffset", -o); A[i].classList.toggle("nul", !l); o += x; }); });
     Z.querySelector(".cl-ann").setAttribute("aria-label", ec ? ec.active + " cartes actives, " + ec.attente + " en attente, " + ec.bloquee + " bloquées" : "Cartes : pas encore lues"); }
-  function dessinerOnglet(){ if (!Z) return; ({ groupe:pGroupe, dossiers:pDossiers, formations:pFormations, horaire:pHoraire, coffre:() => coffre(false) })[ONGLET](); }
+  function dessinerOnglet(){ if (!Z) return; ({ groupe:pGroupe, dossiers:pDossiers, formations:pFormations, coffre:() => coffre(false) })[ONGLET](); }
   const panneau = k => Z.querySelector('.cl-p[data-p="' + k + '"]');
   const poser = (p, html) => { if (p.dataset.h === html) return false; p.dataset.h = html; p.innerHTML = html; return true; };
   const vide = t => '<p class="cl-vide">' + t + '</p>';
@@ -219,7 +219,7 @@ window.ADMIN_CLASSE = (function(){
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
         : vide(ELS.length ? "Aucun élève trouvé." : "Aucun élève dans ce groupe. Touche « Ajouter des élèves ».")) + '</div>'
-      + (x.hote ? "" : '<h3 class="cl-h cl-zd">Fin d\'année</h3><button type="button" class="ad-carte cl-a cl-dang" data-a="effacer"><span class="cl-ic">' + SVG(ICO.eff) + '</span><span class="tx"><b>Effacer ce groupe</b><span>Élèves et signatures du groupe effacés</span></span></button>');
+      + (x.hote ? "" : '<h3 class="cl-h cl-zd">Fin d\'année</h3>' + (admin() ? action("renommer", "et", "Corriger le code du groupe", "Mauvais code : renommer, ou joindre à un groupe existant") : "") + '<button type="button" class="ad-carte cl-a cl-dang" data-a="effacer"><span class="cl-ic">' + SVG(ICO.eff) + '</span><span class="tx"><b>Effacer ce groupe</b><span>Élèves et signatures du groupe effacés</span></span></button>');
     const foc = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q === "el";
     if (poser(p, html) && foc){ const i = p.querySelector('[data-q="el"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
   }
@@ -261,6 +261,7 @@ window.ADMIN_CLASSE = (function(){
       case "ens": return enseignants();
       case "loc": return dlgLocaux();
       case "effacer": return effacer();
+      case "renommer": return renommer();
       case "cfVal": return allerOnglet("coffre", "valider");
     }
   }
@@ -307,7 +308,7 @@ window.ADMIN_CLASSE = (function(){
       try { if (!window.ACCES || !ACCES._cx || !window.CARTE_CX) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
         await ACCES._cx.charger(); await CARTE_CX.admin(dlg, { g:G, eleves:await CL().elevesCartes(G), toast }); }
       catch(e){ dlg.innerHTML = '<p class="cl-err">' + esc(e.message) + '</p>'; } },
-      { apres:() => { ETAT_C = {}; try { CARTE_CX.oublierEtat(); } catch(e){} dessiner(); if (ONGLET === "horaire"){ HOR_G = null; pHoraire(); } } });
+      { apres:() => { ETAT_C = {}; try { CARTE_CX.oublierEtat(); } catch(e){} dessiner(); } });
   }
   /* Étiquettes : choix ici; l'impression est celle du registre (passeport.html chargé caché, même CLASSE), « À l'écran » : ici même */
   const FORMATS = [["carte", "Accès étudiant (à coller, 3,25 x 2 po)", "8 par feuille autocollante"], ["5160", "Avery 5160 / 8160", "30 par feuille (2⅝ x 1 po)"], ["5163", "Avery 5163 / 8163", "10 par feuille (4 x 2 po)"],
@@ -404,6 +405,51 @@ window.ADMIN_CLASSE = (function(){
         + '<div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Enregistrer</button></div>';
       z.querySelector("[data-x]").onclick = fermer;
       z.querySelector("[data-ok]").onclick = async () => { const neuf = [...z.querySelectorAll(".cl-ck input:checked")].map(i => i.value); await CL().reglerLocaux(G, neuf); fermer(); await lire(); dessiner(); partagerAteliers(); toast("Locaux enregistrés"); };
+    });
+  }
+  /* 30 nov. (Jeremy : groupe « 2609… » créé par erreur, c'est le 2608) : corriger le code du groupe (administrateur seulement).
+     Aperçu (CLASSE.apercuRenommer, rien d'écrit) → Confirmer : CLASSE.renommerGroupe (fusion si le code existe), puis les cartes suivent
+     (CARTE_CX.deplacerGroupe : compte du nouveau groupe, horaire du nouveau code, ancien compte retiré, une publication). */
+  function renommer(){
+    if (!G || LIM || !admin()) return; const g = G;
+    tiroir("Corriger le code du groupe " + g, (z, fermer) => {
+      z.innerHTML = '<label class="cl-chp"><span>Bon code du groupe (ex. 2608PLC1)</span><input id="clRn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"></label>'
+        + '<div class="cl-rn-ap" aria-live="polite"></div>'
+        + '<div class="cl-pied"><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok disabled>Confirmer</button></div>';
+      const i = z.querySelector("#clRn"), ap = z.querySelector(".cl-rn-ap"), ok = z.querySelector("[data-ok]"); z.querySelector("[data-x]").onclick = fermer;
+      let A = null, nipN = null, seq = 0;
+      const raison = r => ({ vide:"Écris le bon code.", format:"Lettres et chiffres seulement (ex. 2608PLC1).", pareil:"C'est déjà le code de ce groupe.", introuvable:"Groupe introuvable.",
+        partage:"Ce groupe est partagé par " + prenomEns(r.hote) + " : seul lui peut le changer." })[r.raison] || "Impossible.";
+      const montrer = () => { if (!A || !A.ok){ ap.innerHTML = A ? '<p class="cl-err">' + esc(raison(A)) + '</p>' : ""; ok.disabled = true; return; }
+        const L = [];
+        L.push(A.fusion ? '<b>Le groupe ' + esc(A.nouveau) + ' existe déjà (' + pl(A.nbCible, "élève") + ') : les ' + pl(A.nb, "élève") + ' de ' + esc(A.ancien) + ' le rejoignent.</b>'
+          : '<b>' + esc(A.ancien) + ' devient ' + esc(A.nouveau) + ' (' + pl(A.nb, "élève") + ').</b>');
+        L.push("Gardés : prénoms, numéros d'élèves, équipes, signatures et formations, dossiers, coffres.");
+        if (A.doublons.length) L.push('<span class="cl-r">Même prénom dans les deux groupes : ' + esc(A.doublons.map(d => d.p).join(", ")) + '. Ils restent deux élèves distincts : vérifie-les ensuite (Dossiers → Modifier → Retirer le doublon).</span>');
+        if (A.equipesCommunes.length) L.push('<span class="cl-r">Équipe' + (A.equipesCommunes.length > 1 ? "s " : " ") + A.equipesCommunes.join(", ") + ' déjà utilisée' + (A.equipesCommunes.length > 1 ? "s" : "") + ' dans ' + esc(A.nouveau) + ' : vérifie « Placer les équipes ».</span>');
+        if (A.locaux.length) L.push("Locaux : " + esc(A.locaux.map(nomLocal).join(" + ")) + ".");
+        if (A.enseignants.length) L.push("Enseignants : " + esc(A.enseignants.map(prenomEns).join(", ")) + ".");
+        if (admHaut()) L.push(nipN === null ? "Cartes des élèves : lecture…" : nipN.compte
+          ? "Cartes : elles suivent (compte du groupe " + esc(A.nouveau) + ", son horaire). L'ancien compte « " + esc(A.ancien.toLowerCase()) + " » est retiré. "
+            + (nipN.nip ? '<span class="cl-r">' + pl(nipN.nip, "élève a", "élèves ont") + " déjà choisi un NIP : il" + (nipN.nip > 1 ? "s devront" : " devra") + " en choisir un nouveau à sa prochaine entrée (carte ou code d'activation). Le NIP ne peut pas suivre : il protège la clé de l'ancien groupe.</span>" : "Aucun élève n'avait encore choisi son NIP.")
+          : "Cartes : préparées pour " + esc(A.nouveau) + " (avec son horaire).");
+        ap.innerHTML = '<div class="cl-alerte">' + L.map(t => '<p>' + t + '</p>').join("") + '</div>'; ok.disabled = false; };
+      i.oninput = async () => { const s0 = ++seq; A = await CL().apercuRenommer(g, i.value); if (s0 !== seq) return; montrer(); };
+      if (admHaut()) (async () => { try { await ACCES._cx.charger(); nipN = await CARTE_CX.etatDeplacer(g, await CL().elevesCartes(g)); } catch(e){ nipN = { compte:false, nip:0 }; } montrer(); })();
+      ok.onclick = async () => { if (!A || !A.ok) return; ok.disabled = true; ok.textContent = "Un instant…"; AUTO_EN = true;
+        let r; try { r = await CL().renommerGroupe(g, i.value); } catch(e){ r = { ok:false, raison:"" }; }
+        if (!r.ok){ AUTO_EN = false; ok.textContent = "Confirmer"; A = r; montrer(); return; }
+        fermer(); G = r.nouveau; try { localStorage.setItem("passeportGroupe", G); } catch(e){} ETAT_C = {}; await lire(); relancer(); dessiner();
+        toast(r.fusion ? pl(r.ids.length, "élève") + " joint" + (r.ids.length > 1 ? "s" : "") + " au groupe " + G + "." : "Groupe renommé : " + G + ".");
+        if (r.partage === false) ban("Enseignants du groupe : pas encore enregistrés (réseau). Ils le seront à la prochaine synchronisation.", "err");
+        if (!admHaut()){ AUTO_EN = false; return; }
+        try { await ACCES._cx.charger(); const c = await CARTE_CX.deplacerGroupe(g, G, await CL().elevesCartes(G), { etape:t => ban(t, "en") });
+          ETAT_C = {}; try { CARTE_CX.oublierEtat(); } catch(e){} dessiner();
+          if (c.err) ban("Cartes déplacées, pas encore publiées : " + c.err, "err", "Réessayer", republier);
+          else { ban("Cartes du groupe " + G + " prêtes" + (c.nip ? " · " + pl(c.nip, "élève") + " choisira un nouveau NIP" : ""), "ok"); setTimeout(() => ban(""), 8000); } }
+        catch(e){ ban("Cartes pas encore déplacées : " + e.message, "err", "Réessayer", async () => { try { const c = await CARTE_CX.deplacerGroupe(g, G, await CL().elevesCartes(G), { etape:t => ban(t, "en") }); ban(c.err ? "Pas encore publié : " + c.err : "Cartes prêtes", c.err ? "err" : "ok"); } catch(x){ ban(x.message, "err"); } }); }
+        finally { AUTO_EN = false; AUTO_SIG = ""; } };
+      setTimeout(() => { try { i.focus({ preventScroll:true }); } catch(e){} }, 60);
     });
   }
   function effacer(){
@@ -574,33 +620,6 @@ window.ADMIN_CLASSE = (function(){
       z.querySelector("[data-x]").onclick = fermer;
       const r = z.querySelector("[data-ret]"); if (r) r.onclick = ev => confirmer(ev.currentTarget, "Sûr ? Touche encore pour retirer", () => fin("retirer", "Formation retirée"));
     });
-  }
-
-  /* ---------- Horaire : celui du groupe choisi + horaire donné aux élèves (oui / non) ---------- */
-  async function pHoraire(){
-    const p = panneau("horaire"); if (!p || LIM) return;
-    if (HOR_G === G && p.querySelector(".cl-hor")) return; HOR_G = G; delete p.dataset.h;
-    p.innerHTML = '<div class="cl-hetat"></div><div class="ad-carte cl-hor"></div>';
-    const zE = p.querySelector(".cl-hetat"), zH = p.querySelector(".cl-hor"), g = G;
-    if (!g){ zH.innerHTML = vide("Choisis un groupe."); return; }
-    const AC = window.ACCES; if (!AC || !AC._cx){ zH.innerHTML = vide("Ouvre la Gestion de classe depuis l'Administration."); return; }
-    try { await AC._cx.charger(); } catch(e){}
-    if (!HOR) try { HOR = ((await (await fetch("horaires/eleves.json", { cache:"no-cache" })).json()) || {}).groupes || {}; } catch(e){ HOR = {}; }
-    const CX = window.CARTE_CX, cle = CX ? CX.hpCle(g) : g, hg = Object.keys(HOR).find(k => (CX ? CX.hpCle(k) : k) === cle), compte = CX ? CX.idGroupe(g) : g.toLowerCase();
-    const etat = async () => { if (!hg){ zE.innerHTML = '<div class="ad-carte cl-he"><b>Aucun horaire pour ce groupe</b><span>Les horaires viennent de Outlook (Administration → Site).</span></div>'; return; }
-      const br = AC._cx.brouillon(), a = br && br.comptes[compte], donne = a ? await AC._cx.horaireDe(compte, HOR[hg].f) : false;
-      zE.innerHTML = '<div class="ad-carte cl-he' + (donne ? " ok" : "") + '"><b>Horaire donné aux élèves : ' + (donne ? "oui" : "non") + '</b><span>' + esc(hg + (HOR[hg].nom ? " · " + HOR[hg].nom : "")) + (!a ? " · cartes du groupe en préparation" : "") + '</span>'
-        + (donne ? "" : a ? '<button type="button" class="cl-b prim" id="clHDon">Donner l\'horaire</button>' : "") + '</div><p class="cl-err" hidden></p>';
-      const bd = zE.querySelector("#clHDon"); if (bd) bd.onclick = async () => { const er = zE.querySelector(".cl-err"); bd.disabled = true; bd.textContent = "Un instant…";
-        try { await AC._cx.donnerHoraire(compte, hg, HOR); let m = "Horaire donné."; try { const r = await AC._cx.publier(); m += r === "publie" ? " Publié : en ligne d'ici environ une minute." : ""; } catch(e){ m += " Touche « Publier ». (" + e.message + ")"; }
-          toast(m); await etat(); } catch(e){ er.hidden = false; er.textContent = e.message; bd.disabled = false; bd.textContent = "Donner l'horaire"; } }; };
-    await etat();
-    zH.innerHTML = vide("Chargement de l'horaire…");
-    await charger("js/horaire-groupe.js?v=18", "css/horaire-groupe.css?v=18");
-    if (!window.mpHoraire){ HOR_G = null; zH.innerHTML = '<p class="cl-err">L\'horaire n\'a pas pu s\'ouvrir (réseau).</p>'; return; }
-    try { const ok = await mpHoraire.ouvrir({ enseignant:true, dans:zH, acces:AC, groupe:g, seul:true }); const v = zH.querySelector(":scope>p.cl-vide"); if (v) v.remove();
-      if (!ok) zH.innerHTML = vide(hg ? "L'horaire de ce groupe n'a pas pu s'ouvrir." : "Pas d'horaire pour ce groupe."); }
-    catch(e){ HOR_G = null; zH.innerHTML = '<p class="cl-err">L\'horaire n\'a pas pu s\'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>'; }
   }
 
   /* ---------- Coffre : le composant de js/coffres-admin.js (CF_ADMIN.monter), par l'API COFFRES ---------- */

@@ -152,7 +152,7 @@ async function connecterCarte(D){
     const priv = await crypto.subtle.importKey("jwk", { kty:"EC", crv:"P-256", x:c.pub.x, y:c.pub.y, d:o.d, ext:false }, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]);
     if (ca && ca.k) try { sessionStorage.setItem("eleveMoi", JSON.stringify({ c:ca.c, k:ca.k })); } catch(e){}
     await idbSet("session", { id:o.id, priv }); } } };
-  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=5");
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=6");
   const K = LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null); }
 async function horaireOuvrir(){
   if (!HOR) return;

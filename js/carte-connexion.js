@@ -296,6 +296,33 @@ window.CARTE_CX = (function(){
       const ids = new Set((G.cartes || []).map(c => c.id)); for (const e of el) if (!ids.has(await idDe(e))){ R.push(x); break; } }
     return R; }
 
+  /* 30 nov. (Jeremy : groupe « 2609… » créé par erreur = 2608) : code du groupe corrigé (CLASSE.renommerGroupe) → les cartes suivent.
+     1) compte du nouveau groupe prêt (activer : programme, cartes absentes, horaire du nouveau code, ex. 2608 → 2608PLC1);
+     2) cartes de l'ancien compte déplacées vers le nouveau (carte_acces_preparer p_forcer : même rangée, compte changé). Le NIP NE PEUT PAS
+        être gardé : il protège la clé (Kg) de l'ancien compte; l'élève en choisit un nouveau à sa prochaine entrée (carte ou code d'activation);
+     3) ancien compte : cartes restantes désactivées, horaire retiré, compte retiré de comptes.json (livres compris); UNE publication.
+     Carte déjà désactivée exprès : laissée telle quelle. etat(ancien, eleves) = aperçu : combien ont déjà choisi un NIP. */
+  async function etatDeplacer(g0, eleves){ const S = await lireGroupes(), G = (S.groupes || []).find(x => x.compte === idGroupe(g0)); if (!G) return { cartes:0, nip:0, compte:false };
+    const ids = new Set(); for (const e of normEl(eleves)) ids.add(await idDe(e)); const C = (G.cartes || []).filter(c => ids.has(c.id) && c.etat !== "desactivee");
+    return { cartes:C.length, nip:C.filter(c => c.etat === "active").length, compte:true }; }
+  async function deplacerGroupe(g0, g1, eleves, o){
+    o = o || {}; const c0 = idGroupe(g0), c1 = idGroupe(g1); if (!c0 || !c1 || c0 === c1) return { deplacees:0, nip:0, pub:"rien" };
+    if (!ACCES._cx.brouillon()) throw new Error("Ouvre la Gestion de classe depuis l'Administration.");
+    const el = normEl(eleves); let S = await lireGroupes();
+    o.etape && o.etape("Cartes du groupe " + g1 + "…"); const f = await activer(g1, el, S);
+    S = await lireGroupes(); const G0 = (S.groupes || []).find(x => x.compte === c0), G1 = (S.groupes || []).find(x => x.compte === c1);
+    const kg1 = await kgDe(G1); if (!kg1) throw new Error("Cartes du groupe " + g1 + " pas prêtes.");
+    const L = [], C0 = G0 ? (G0.cartes || []) : []; let nip = 0;
+    for (const e of el){ const id = await idDe(e), y = C0.find(z => z.id === id); if (y && y.etat !== "desactivee"){ L.push(e); if (y.etat === "active") nip++; } }
+    let n = 0; if (L.length){ o.etape && o.etape("Cartes déplacées vers " + g1 + "…"); n = await preparerCartes(c1, kg1, L, true); if (n < 0) throw new Error("Le serveur a refusé de déplacer les cartes."); }
+    let des = 0; if (G0 && C0.length){   /* restes de l'ancien compte (cartes déplacées : déjà au nouveau) */
+      des = await rpc("carte_acces_desactiver", Object.assign(jeton(), { p_ids:null, p_compte:c0 })); if (des < 0) des = 0; }
+    const br = ACCES._cx.brouillon(); let retire = false;
+    if (br.comptes[c0] && br.comptes[c0].eleve){ try { await ACCES._cx.donnerHoraire(c0, "", await horaires()); } catch(e){} ACCES._cx.remplacerGroupe(c0); retire = true; }
+    await noter("groupe_renomme", c0 + ">" + c1); ETAT = null;
+    o.etape && o.etape("Publication…"); let pub, err = null; try { pub = await ACCES._cx.publier(); } catch(e){ err = e.message; }
+    return { deplacees:n, nip, desactivees:des, ancienRetire:retire, hor:f.hor, pub, err }; }
+
   /* ---------- fenêtre « Cartes » : la liste des élèves et, par élève, Débloquer · Code d'activation · NIP à zéro; ma carte d'essai en bas ---------- */
   async function admin(dlg, o){
     const $ = s => dlg.querySelector(s), el = normEl(o.eleves), ids = {}; for (const e of el) ids[await idDe(e)] = e;
@@ -356,5 +383,5 @@ window.CARTE_CX = (function(){
     if (await preparerCartes(G.compte, kg, [{ c, k:String(k1).toUpperCase() }], true) !== 1) throw new Error("Le serveur a refusé la nouvelle carte.");
     if ((G.cartes || []).some(y => y.id === a && y.etat !== "desactivee")) await desactiver([a]).catch(() => 0);   /* au cas où l'ancienne serait encore là */
     ETAT = null; await noter("carte_remplacee", G.compte); return "faite"; }
-  return { entrer, admin, activer, activerTous, aActiver, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
+  return { entrer, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
 })();
