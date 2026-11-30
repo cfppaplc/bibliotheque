@@ -1362,7 +1362,7 @@ test("Défi+ : le tricheur peut masquer sa bulle (bonne réponse), et elle reste
   await p.evaluate(() => document.querySelector(".trichM").click()); await attendre(150); vrai(await p.isVisible(".trichB .trichT"), "Tricheur : impossible de revoir la bulle");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
-test("Magasin : l'élève voit seulement ses 3 dernières commandes", async b => {   /* 27 nov. */
+test("Magasin : l'élève voit seulement sa dernière commande", async b => {   /* 27 nov.; 30 nov. (Jeremy) : la dernière seulement */
   const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: "block" });
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1];
     r.fulfill({ body: JSON.stringify(f === "panier_etat" ? { etat: "remis" } : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
@@ -1373,7 +1373,7 @@ test("Magasin : l'élève voit seulement ses 3 dernières commandes", async b =>
   const n = await p.evaluate(() => (document.querySelector("#mesEnvois .mesP summary b") ? document.querySelectorAll("#mesEnvois [data-ann], #mesEnvois .suivi, #mesEnvois .env").length : -1));
   const ids = await p.evaluate(() => [...document.querySelectorAll("#mesEnvois [data-sid], #mesEnvois [data-id]")].map(x => x.dataset.sid || x.dataset.id));
   const txt = await p.textContent("#mesEnvois");
-  vrai(/3 remis/.test(txt), "Mes paniers : plus de 3 commandes affichées (" + txt.slice(0, 120) + ")");
+  vrai(/1 remis/.test(txt) && !/[2-9] remis/.test(txt), "Mes paniers : plus d'une commande affichée (" + txt.slice(0, 120) + ")");
   await ctx.close();
 });
 test("Magasin : « Les plus commandés » en haut du catalogue (panier_stats, 60 jours, cache 6 h), disparaît à la recherche; repli sans erreur", async b => {   /* 28 nov. */
