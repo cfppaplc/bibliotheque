@@ -61,3 +61,23 @@ html.cc-on .toast,html.ec.cc-on .toast{bottom:calc(104px + env(safe-area-inset-b
 @media (max-width:640px){.cc-regles{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-r{min-height:50px;font-size:.92rem;padding:6px 12px}.cc-noms{grid-template-columns:1fr 1fr}
   #ccSig .cc-b .sec{margin:8px 0 6px}}
 @media print{#ccBar{display:none!important}}
+
+/* 30 nov. : onglet Dossiers (administrateur) : liste native + dossier dans une fenêtre par-dessus le Portail */
+#ccDos{max-width:860px}#ccDos h1{margin:4px 0 2px}#ccDos .sous{margin:0 0 12px}#ccDos [hidden]{display:none!important}
+dialog.cc-dos{width:min(880px,94vw);max-height:90vh;padding:0;border:0;border-radius:24px;background:var(--ec-fond,#f2f4f8);color:var(--ec-txt,#141b2b);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:auto;overscroll-behavior:contain}
+dialog.cc-dos::backdrop{background:rgba(10,16,30,.5)}
+@media (max-width:600px){dialog.cc-dos{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}}
+dialog.cc-dos{padding:22px 24px 28px;--ad-bord:var(--ec-bord,#DDE1E8);--ad-fort:#fff;--ad-carte:#eef1f6;--ad-doux:var(--ec-faible,#6c7790);--ad-vert:#1f9d58;--ad-rouge:#d64535;--ad-acc:#EB6A22;--ad-acc-doux:#fdeee4}
+dialog.cc-dos .fi-t{display:flex;align-items:center;gap:14px;padding:0 0 14px;border-bottom:1px solid var(--ad-bord)}
+dialog.cc-dos .fi-av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#3b8be0,#22549e);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+dialog.cc-dos .fi-t h3{margin:0;font-size:22px}dialog.cc-dos .fi-t small{color:var(--ad-doux)}
+dialog.cc-dos .de-x,dialog.cc-dos [data-x]{width:44px;height:44px;border-radius:22px;border:1px solid var(--ad-bord);background:#fff;color:inherit;font-size:18px;cursor:pointer}
+dialog.cc-dos .fi-b{padding:14px 0 0}
+dialog.cc-dos h4{margin:16px 0 8px;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ad-doux)}
+dialog.cc-dos .fi-l{display:flex;flex-direction:column;gap:4px}
+dialog.cc-dos .fi-l>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid var(--ad-bord);border-radius:14px;padding:9px 12px;font-size:14px}
+dialog.cc-dos .fi-l>div small{margin-left:auto;color:var(--ad-doux);font-size:12.5px}
+dialog.cc-dos .fi-l .s{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none;background:var(--ad-carte);color:var(--ad-doux)}
+dialog.cc-dos .fi-l .s.ok{background:rgba(31,157,88,.15);color:var(--ad-vert)}dialog.cc-dos .fi-l .s.dm{background:var(--ad-acc-doux);color:var(--ad-acc)}dialog.cc-dos .fi-l .s.r{background:rgba(214,69,53,.15);color:var(--ad-rouge)}
+/* Portail : pas de formations ni de coffres ici (Gestion de classe) */
+dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"]{display:none}

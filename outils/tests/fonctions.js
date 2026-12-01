@@ -4193,11 +4193,19 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
     if (f === "absence_prof_lire") return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify([{ id: "a1", t: new Date().toISOString(), code: "12345", groupe: "2608PLC1", genre: "absence", du: auj, au: auj, vu: st === "m" || st === "n", statut: st }]) });
     if (f === "absence_juger") { const d = JSON.parse(r.request().postData()); J.push(d.p_statut); st = d.p_statut; return r.fulfill({ contentType: "application/json", headers: h, body: "true" }); }
     r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
-  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" } } })); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
   const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]"), ax: !!document.querySelector("#absZ [data-ax]"), dos: !!document.querySelector('#ccBar [data-cc="dos"]') }));
   vrai(a.ax, "Portail : pas de bouton « Annuler l'absence »");   /* 30 nov. */
   vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
+  /* 30 nov. (Jeremy : « je n'aime pas les pages dans des pages ») : onglet Dossiers natif (liste + dossier par-dessus le Portail, même adresse) */
+  await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
+  const dl = await p.evaluate(() => ({ url: location.pathname + location.search, n: [...document.querySelectorAll("#ccDos .cc-nom")].map(b => b.querySelector("b").textContent) }));
+  vrai(/magasin\.html\?mode=prof/.test(dl.url) && dl.n.join() === "Kaleb", "Portail, Dossiers : liste native " + JSON.stringify(dl));
+  await p.click("#ccDos .cc-nom"); await attendre(1200);
+  vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open && /Kaleb/.test(d.textContent) && d.querySelector("[data-rap]")); }), "Portail, Dossiers : le dossier ne s'ouvre pas par-dessus le Portail");
+  await p.screenshot({ path: "/tmp/tq/cc-dossier.png" });
+  await p.keyboard.press("Escape"); await attendre(300); await p.click('#ccBar [data-cc="cmd"]'); await attendre(500);
   await p.click('#absZ [data-aj="b"]'); await attendre(1500);
   const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));
   await p.click('#absZ [data-aj="m"]'); await attendre(1500);

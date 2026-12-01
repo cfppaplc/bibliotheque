@@ -55,14 +55,15 @@
     document.documentElement.classList.add("cc-on");
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
-    app.insertAdjacentHTML("afterend", `<main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main>`);
+    app.insertAdjacentHTML("afterend", `<main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main>`);
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
       + `<button data-cc="hor" hidden>${ico("hor")}<span>Horaire</span></button>`
       + `<button data-cc="sig">${ico("sig")}<span>Signaler</span></button>`
-      /* 30 nov. (Jeremy : « juste pour moi l'admin : accès aux dossiers des élèves à partir du Portail, un nouvel onglet ») :
-         ouvre Administration → Gestion de classe → Dossiers (index.html#classe=dossiers; tout reste géré dans le panneau d'administration) */
+      /* 30 nov. (Jeremy : « juste pour moi l'admin : accès aux dossiers des élèves à partir du Portail, un nouvel onglet »;
+         « je n'aime pas les pages dans des pages ») : onglet natif : liste des élèves (même recherche que Signaler) → dossier
+         (js/dossier-eleve.js, le même tableau de bord que la Gestion de classe) dans une fenêtre par-dessus le Portail. Consultation seulement. */
       + (typeof COMPTES !== "undefined" && typeof ENS !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin ? `<button data-cc="dos">${ico("dos")}<span>Dossiers</span></button>` : "");
     document.body.appendChild(BAR);
     BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(b.dataset.cc); };
@@ -77,17 +78,42 @@
     p.style.width = b.offsetWidth + "px"; p.style.transform = `translateX(${b.offsetLeft}px)`;
     if (saut === true || prem) { void p.offsetWidth; p.classList.remove("saut"); } prem = false; }
   function aller(k, sansAnim){
-    if (k === "dos") { location.href = "index.html#classe=dossiers"; return; }
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === k) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    const P = { cmd:$("#app"), hor:$("#ccHor"), sig:$("#ccSig") };
+    const P = { cmd:$("#app"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");
     placer(!!sansAnim);
-    if (k === "hor") horaire(); if (k === "sig") signaler();
+    if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers();
     window.scrollTo(0, SCROLL[k] || 0); }
+
+  /* ---------- onglet Dossiers (administrateur) ---------- */
+  let DOS_FAIT = false;
+  async function dossiers(){
+    const z = $("#ccDos");
+    if (!DOS_FAIT) { DOS_FAIT = true;
+      z.innerHTML = `<h1>Dossiers des élèves</h1><p class="sous">Absences, commandes, avis du magasinier et santé-sécurité de chaque élève.</p>
+        <input id="ccDch" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)">
+        <div class="cc-noms" id="ccDnoms"><p class="sous cc-vide">Chargement…</p></div>`;
+      $("#ccDch").oninput = () => { const q = norm($("#ccDch").value || "").trim(); z.querySelectorAll(".cc-nom").forEach(b => b.hidden = !!q && !b.dataset.n.split(/[\s-]+/).some(m => m.startsWith(q)) && !b.dataset.n.includes(q));
+        z.querySelectorAll(".cc-gt").forEach(t => { let n = t.nextElementSibling, vu = false; while (n && !n.classList.contains("cc-gt")) { if (!n.hidden) vu = true; n = n.nextElementSibling; } t.hidden = !vu; }); }; }
+    let N = {}; try { N = Object.assign({}, await prenomsDossier()); } catch(e){}
+    const I = infos(), L = Object.keys(N).map(c => ({ c, p:N[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" })).sort((a, b) => a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
+    const zn = $("#ccDnoms"); if (!L.length) { zn.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion de classe) est sur cet appareil.</p>`; return; }
+    let g0 = null; zn.innerHTML = L.map(x => (x.g !== g0 ? (g0 = x.g, `<div class="cc-gt">${esc(x.g || "Autres élèves")}</div>`) : "")
+      + `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-n="${esc(norm(x.p))}"><b>${esc(x.p)}</b><small>${esc(["N° " + x.c, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
+    zn.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvrirDossier({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, k:(CLES_DOSSIER[b.dataset.c] || {}).k || "" }));
+    $("#ccDch").oninput(); }
+  async function ouvrirDossier(e){
+    if (!window.DOSSIER_EL) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=5"; document.head.appendChild(l);
+      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=9"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+    if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
+    const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
+    d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
+    const eq = (infos()[e.c] || {}).eq || "";
+    DOSSIER_EL.ouvrir(d, { e, dep:0, formations:{ fait:0, total:0, demo:0, html:"" }, equipe:"<div>" + (eq ? "Équipe " + esc(eq) : "Aucune équipe") + "</div>", coffres:"", coffresN:0, histo:[] }); d.showModal(); }
 
   /* ---------- onglet Horaire ---------- */
   function horaire(){
