@@ -327,6 +327,7 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 #gyro.on{display:block}
 #gyro .gy-bord{position:absolute;inset:0;box-shadow:inset 0 0 0 10px #EB6A22,inset 0 0 60px 20px rgba(235,106,34,.55);animation:gyBord 1s ease-in-out infinite}
 #gyro .gy-b{pointer-events:auto;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border:0;border-radius:99px;background:#141b2b;color:#fff;font:inherit;box-shadow:0 14px 40px rgba(0,0,0,.35);cursor:pointer}
+body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 #gyro .gy-l{width:34px;height:34px;border-radius:50%;background:#EB6A22;animation:gyLum 1s ease-in-out infinite}
 #gyro .gy-t{display:grid;text-align:left}#gyro .gy-t b{font-size:1.2rem}#gyro .gy-t small{opacity:.75;font-size:.8rem}
 @keyframes gyBord{50%{opacity:.25}}
