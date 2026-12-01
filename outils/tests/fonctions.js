@@ -21,6 +21,33 @@ function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirna
   if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
   return C; }
 
+/* 1er déc. (Jeremy : « j'essaie de créer un compte pour Sylvain, ça me dit impossible de créer la demande ») : avec une clé d'admin RSA,
+   le secret de la demande (s, i, c, h) était trop long pour RSA-OAEP → OperationError. Enveloppe hybride « H » : vérifiée avec RSA et EC. */
+test("Demander un accès : la demande se crée avec une clé d'admin RSA ou EC et le secret se rouvre", async b => {
+  for (const sorte of ["RSA", "EC"]) {
+    const p = await page(b, { serviceWorkers: "block" });
+    const kp = await (async () => { const s = require("crypto").webcrypto.subtle;
+      const k = sorte === "RSA" ? await s.generateKey({ name: "RSA-OAEP", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["encrypt", "decrypt"])
+        : await s.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+      const pub = await s.exportKey("jwk", k.publicKey), priv = await s.exportKey("jwk", k.privateKey); delete pub.alg; delete pub.key_ops; delete pub.ext; delete priv.key_ops; delete priv.ext; return { pub, priv }; })();
+    const C = comptesEssai(); Object.values(C.comptes).forEach(c => { c.admin = false; }); C.comptes["essai.admin"] = { nom: "Essai admin", pub: kp.pub, admin: true, prog: [] };
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    const r = await p.evaluate(async ([sorte, priv]) => { const s = crypto.subtle, dec = new TextDecoder();
+      const ub = x => Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+      let code; try { code = await ACCES.demande("Testun Essai", "abcdefghij12", ["5333"], true); } catch (e) { return { err: e.name + " " + e.message }; }
+      const u = ub(code.replace(/^DEMANDE-/, "")), L = (u[67] << 8) | u[68], sec = dec.decode(u.subarray(69, 69 + L));
+      if (sec[0] !== "H") return { err: "pas d'enveloppe H : " + sec.slice(0, 10) };
+      const o = JSON.parse(sec.slice(1)); let brut;
+      if (sorte === "RSA") brut = await s.decrypt({ name: "RSA-OAEP" }, await s.importKey("jwk", Object.assign({}, priv, { alg: "RSA-OAEP-256" }), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["decrypt"]), ub(o.k));
+      else { const e = ub(o.k.slice(1)), pk = await s.importKey("jwk", priv, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveBits"]), pe = await s.importKey("raw", e.subarray(0, 65), { name: "ECDH", namedCurve: "P-256" }, false, []);
+        const k = await s.importKey("raw", await s.digest("SHA-256", await s.deriveBits({ name: "ECDH", public: pe }, pk, 256)), "AES-GCM", false, ["decrypt"]); brut = await s.decrypt({ name: "AES-GCM", iv: e.subarray(65, 77) }, k, e.subarray(77)); }
+      const d = ub(o.d), k2 = await s.importKey("raw", brut, "AES-GCM", false, ["decrypt"]), j = JSON.parse(dec.decode(await s.decrypt({ name: "AES-GCM", iv: d.subarray(0, 12) }, k2, d.subarray(12))));
+      return { ok: !!(j.s && j.i && j.c && j.h), nom: dec.decode(u.subarray(69 + L)) }; }, [sorte, kp.priv]);
+    vrai(!r.err, sorte + " : " + r.err); vrai(r.ok && r.nom === "Testun Essai", sorte + " : secret illisible " + JSON.stringify(r));
+    await p.close(); }
+});
+
 test("Tableau blanc : dessiner, annuler, garder après rechargement", async b => {
   const p = await page(b);
   const ouvrir = async () => { await p.waitForFunction(() => typeof ouvrirTableauBlanc === "function", null, { timeout: 15000 }); await attendre(500); await p.evaluate(() => ouvrirTableauBlanc()); };

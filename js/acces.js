@@ -24,6 +24,10 @@ window.ACCES = (function(){
       const out = new Uint8Array(65 + 12 + c.length); out.set(e); out.set(iv, 65); out.set(c, 77); return "E" + b64(out); }
     const pk = await sub.importKey("jwk", Object.assign({}, pubJwk, { alg:"RSA-OAEP-256", ext:true }), { name:"RSA-OAEP", hash:"SHA-256" }, false, ["encrypt"]);
     for (;;){ const s = b64(await sub.encrypt({ name:"RSA-OAEP" }, pk, brut)); if (s[0] !== "E") return s; } }   /* une enveloppe RSA ne doit jamais commencer par « E » (marque des enveloppes EC) */
+  async function ouvrirSec(sec){                 /* secret d'une demande v3 : « H » hybride (1er déc.) ou ancienne enveloppe directe */
+    if (sec[0] !== "H") return ouvrirEnveloppe(sec);
+    const o = JSON.parse(sec.slice(1)), u = unb64(o.d), k = await sub.importKey("raw", await ouvrirEnveloppe(o.k), "AES-GCM", false, ["decrypt"]);
+    return sub.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, k, u.subarray(12)); }
   async function ouvrirEnveloppe(env){          /* clé brute d'un livre, avec la clé privée de la session (RSA ou EC) */
     if (env[0] === "E"){ const u = unb64(env.slice(1)), k = await cleEC(SESSION.priv, u.subarray(0, 65)); return sub.decrypt({ name:"AES-GCM", iv:u.subarray(65, 77) }, k, u.subarray(77)); }
     return sub.decrypt({ name:"RSA-OAEP" }, SESSION.priv, unb64(env)); }
@@ -424,7 +428,12 @@ window.ACCES = (function(){
     const c = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv:i }, cm.k, unb64u(jwk.d)));
     const n = enc.encode(nom.trim()), bits = PROG_BITS.reduce((m, p, k) => (prog || []).includes(p) ? m | (1 << k) : m, 0);
     const C = (DATA && DATA.comptes) || {}, ad = v3 ? (SESSION && SESSION.admin && C[SESSION.id]) || Object.values(C).find(x => x && x.admin && x.pub) : null;
-    if (ad){ const sec = enc.encode(await envelopperPour(enc.encode(JSON.stringify({ s:b64(s), i:b64(i), c:b64(c), h:cm.h })), ad.pub));
+    /* 1er déc. : enveloppe hybride « H » (clé AES enveloppée + données AES-GCM) : une clé RSA d'admin ne peut pas chiffrer directement
+       ce secret (trop long depuis l'ajout de « h ») → « Impossible de créer la demande » (OperationError) */
+    if (ad){ const ka = crypto.getRandomValues(new Uint8Array(32)), ivs = crypto.getRandomValues(new Uint8Array(12)),
+        kk = await sub.importKey("raw", ka, "AES-GCM", false, ["encrypt"]), cs = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv:ivs }, kk, enc.encode(JSON.stringify({ s:b64(s), i:b64(i), c:b64(c), h:cm.h })))),
+        dd = new Uint8Array(12 + cs.length); dd.set(ivs); dd.set(cs, 12);
+      const sec = enc.encode("H" + JSON.stringify({ k:await envelopperPour(ka, ad.pub), d:b64(dd) }));
       const u = new Uint8Array(2 + 65 + 2 + sec.length + n.length); let o = 0; u[o++] = 3; u[o++] = bits; u.set(pub, o); o += 65; u[o++] = sec.length >> 8; u[o++] = sec.length & 255;
       u.set(sec, o); o += sec.length; u.set(n, o); return "DEMANDE-" + b64u(u); }
     const u = new Uint8Array(2 + 65 + 16 + 12 + c.length + n.length); let o = 0; u[o++] = 2; u[o++] = bits;
@@ -1098,7 +1107,7 @@ window.ACCES = (function(){
   async function remplacerCompte(d){          /* nouveau compte, ou nouveau mot de passe d'un compte existant (ses livres sont gardés) */
     const anc = BROUILLON.comptes[d.id], avait = anc ? Object.keys(BROUILLON.livres).filter(f => BROUILLON.livres[f].cles[d.id]) : [];
     const eleve = !!(anc ? anc.eleve : d.eleve);
-    if (d.sec){ let o; try { o = JSON.parse(dec.decode(await ouvrirEnveloppe(d.sec))); } catch(e){ throw new Error("Cette demande est chiffrée pour un autre administrateur."); }
+    if (d.sec){ let o; try { o = JSON.parse(dec.decode(await ouvrirSec(d.sec))); } catch(e){ throw new Error("Cette demande est chiffrée pour un autre administrateur."); }
       d.priv = { s:o.s, i:o.i, c:o.c }; d.h = o.h; }
     /* 29 nov. (faille 2) : une fois les clés des enseignants passées au serveur, un ancien code (sans empreinte de preuve) n'est plus accepté pour un enseignant */
     if (!eleve && !d.h && srvActif()) throw new Error("Ce code vient d'une ancienne version du site : demande à la personne de recharger la page, puis de refaire sa demande.");
