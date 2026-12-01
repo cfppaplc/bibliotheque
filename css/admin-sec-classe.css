@@ -312,3 +312,12 @@ html.cl-fige{overflow:hidden}
 @media (max-width:380px){ .cl-tu b{font-size:23px} .cl-eq{display:none} }
 @media (prefers-reduced-motion:reduce){ .cl-pas,.cl-segp{transition:none} .cl-p.cl-fondu,.cl-anime .cl-el,.cl-anime .cl-d,.cl-anime .cl-fe{animation:none} }
 .cl-lim .cl-hca{display:none}
+/* 1er déc. : Élève du mois (résultats + lien) */
+.cl-vo-res{display:grid;gap:6px;margin:10px 0 16px}
+.cl-vo-l{display:grid;grid-template-columns:minmax(90px,30%) 1fr auto;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:var(--surface-2,rgba(127,127,127,.08))}
+.cl-vo-l span{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-vo-l i{display:block;height:10px;border-radius:5px;width:var(--w);min-width:2px;background:var(--accent,#eb6a22);opacity:.85}
+.cl-vo-l b{min-width:2ch;text-align:right}
+.cl-vo-l.un{outline:2px solid var(--accent,#eb6a22)}
+.cl-vo-lien{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin:6px 0 14px}
+.cl-vo-lien img{background:#fff;border-radius:10px;padding:6px}

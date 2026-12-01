@@ -21,6 +21,35 @@ function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirna
   if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
   return C; }
 
+/* 1er déc. (Jeremy : « un lien pour voter pour l'élève du mois, vote confidentiel, je reçois les résultats ») : côté élève (carte.html?vote) */
+test("Élève du mois : l'élève vote avec sa carte, une fois, pas pour lui-même", async b => {
+  const S = crypto.subtle, te = new TextEncoder(), B = u => Buffer.from(u).toString("base64");
+  const L = [{ c: "41000", k: "K7Q9X2", p: "Alexis" }, { c: "41037", k: "ABCD12", p: "Noé" }, { c: "41052", k: "ZZZZ99", p: "Kaleb" }];
+  const K = crypto.getRandomValues(new Uint8Array(32)), kk = await S.importKey("raw", K, "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+  const l = B(Buffer.concat([iv, Buffer.from(await S.encrypt({ name: "AES-GCM", iv }, kk, te.encode(JSON.stringify(L.map(e => ({ c: e.c, p: e.p }))))))]));
+  const c = {}; for (const e of L) { const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + e.c + "|" + e.k)), "AES-GCM", false, ["encrypt"]);
+    const iv2 = crypto.getRandomValues(new Uint8Array(12)); c[e.c] = B(Buffer.concat([iv2, Buffer.from(await S.encrypt({ name: "AES-GCM", iv: iv2 }, ck, K))])); }
+  const p = await page(b, { serviceWorkers: "block" }); const appels = []; let deja = false;
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
+    let o = null; if (f === "vote_lire") o = a.p_groupe === "2608PLC1" ? { mois: "2026-12", data: { l, c } } : null; else if (f === "vote_deja") o = deja;
+    else if (f === "vote_envoyer") { o = deja ? { ok: false, err: "deja" } : { ok: true }; deja = true; } else o = [];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
+  await p.goto(BASE + "carte.html?vote"); await p.waitForSelector("#vote:not([hidden]) [data-c]", { timeout: 15000 });
+  const noms = await p.locator("#voL [data-c]").allInnerTexts();
+  vrai(noms.join(",") === "Kaleb,Noé", "Liste des camarades (sans soi-même) : " + noms);
+  vrai(await p.isDisabled("#voGo"), "Voter permis sans choix");
+  await p.click('#voL [data-c="41037"]'); vrai(/Noé/.test(await p.textContent("#voGo")), "Bouton Voter sans le prénom choisi");
+  await p.click("#voGo"); await p.waitForFunction(() => /compté/.test(document.querySelector("#voS").textContent), null, { timeout: 8000 });
+  const env = appels.find(x => x[0] === "vote_envoyer");
+  vrai(env && env[1].p_choix === "41037" && env[1].p_code === "41000" && env[1].p_cle === "K7Q9X2" && env[1].p_groupe === "2608PLC1" && env[1].p_mois === "2026-12", "Vote envoyé : " + JSON.stringify(env && env[1]));
+  vrai(!appels.some(x => /Noé|Kaleb|Alexis/.test(JSON.stringify(x[1]))), "Un prénom est parti au serveur");
+  await p.click("#voR"); vrai(/compté/.test(await p.textContent("#bVote")), "Bouton : vote pas marqué compté");
+  await p.reload(); await p.waitForFunction(() => /déjà compté/.test((document.querySelector("#voS") || {}).textContent || ""), null, { timeout: 15000 });
+  vrai(!(await p.locator("#voL [data-c]").count()), "Deuxième visite : on peut revoter");
+  await p.close();
+});
+
 /* 1er déc. (Jeremy : « pas de déconnexion dans le Portail; ça renvoie toujours se connecter sur la page Métier+ ») : connexion et déconnexion dans le Portail */
 test("Portail : se connecter et se déconnecter sans quitter la page", async b => {
   const sub = crypto.subtle, enc = new TextEncoder(), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");

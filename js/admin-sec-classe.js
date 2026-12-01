@@ -24,7 +24,7 @@ window.ADMIN_CLASSE = (function(){
     pl:'<rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
     eff:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', fl:'<path d="m9 6 6 6-6 6"/>',
     fo:'<path d="M5 4h11l3 3v13H5z"/><path d="m9 13 2 2 4-4"/>', q:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-    x:'<path d="M6 6l12 12M18 6 6 18"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
+    x:'<path d="M6 6l12 12M18 6 6 18"/>', vo:'<path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
     cf:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M3 13h18M10 13v2.5h4V13"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
   const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["coffre", "Coffre"]];   /* 30 nov. (Jeremy) : onglet Horaire retiré (#classe=horaire → Groupe) */
   const LIM_SANS = ["dossiers"];
@@ -219,7 +219,8 @@ window.ADMIN_CLASSE = (function(){
       + (LIM ? "" : action("cartes", "ca", "Cartes et NIP", "Débloquer, code d'activation, NIP à zéro", "prim"))
       + action("ajouter", "nv", "Ajouter des élèves", "Prénom seulement")
       + action("etiquettes", "et", "Étiquettes et Accès étudiant", "Numéros et codes QR à imprimer")
-      + action("placer", "pl", "Placer les équipes", "Une équipe par élève") + '</div>'
+      + action("placer", "pl", "Placer les équipes", "Une équipe par élève")
+      + (LIM ? "" : action("vote", "vo", "Élève du mois", "Vote confidentiel des élèves")) + '</div>'
       + rangee2()
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
@@ -264,6 +265,7 @@ window.ADMIN_CLASSE = (function(){
       case "ajouter": return ajouter();
       case "etiquettes": return etiquettes();
       case "placer": return placer();
+      case "vote": return vote();
       case "ens": return enseignants();
       case "loc": return dlgLocaux();
       case "effacer": return effacer();
@@ -595,6 +597,53 @@ window.ADMIN_CLASSE = (function(){
     return L.filter(l => a.includes(l.id)).concat(L.filter(l => !a.includes(l.id))); };
   function menageSous(){ if (!LOCX) return "Rotation des équipes"; const l = locMenage()[0]; if (!l) return "Aucun local avec des tâches";
     const R = rotation(l.menage); return l.nom + " · semaine " + R.pos + " sur " + R.slots; }
+  /* ---------- Élève du mois (1er déc., Jeremy : « un lien pour voter pour l'élève du mois, les élèves votent en confidentiel et je reçois
+     les résultats ») : un vote par groupe et par mois (outils/vote.sql). À l'ouverture, la liste des prénoms est chiffrée avec une clé K,
+     et K est chiffrée pour chaque carte d'élève (même clé que les prénoms des cartes) : aucun prénom en clair sur le serveur.
+     L'élève vote dans Mon accès (carte.html?vote) ; ici, seulement le total par élève. ---------- */
+  const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLEP = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
+  async function rpcV(f, a){ const r = await fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLEP, "Content-Type":"application/json" }, body:JSON.stringify(a) });
+    if (!r.ok) throw new Error(r.status === 404 ? "Le vote n'est pas encore installé sur le serveur." : "Serveur : " + r.status); return r.json(); }
+  const jetonV = () => { const id = localStorage.getItem("dernierId") || CL().moi() || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){} return { p_ens:id, p_jeton:j }; };
+  const moisV = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const nomMois = m => new Date(m + "-15T12:00").toLocaleDateString("fr-CA", { month:"long", year:"numeric" });
+  async function chiffrerVote(L){ const S = crypto.subtle, te = new TextEncoder(), b64 = u => btoa(String.fromCharCode(...u));
+    const K = crypto.getRandomValues(new Uint8Array(32)), kk = await S.importKey("raw", K, "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+    const l = b64(new Uint8Array([...iv, ...new Uint8Array(await S.encrypt({ name:"AES-GCM", iv }, kk, te.encode(JSON.stringify(L.map(e => ({ c:e.c, p:e.p }))))))]));
+    const c = {}; for (const e of L) { const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + e.c + "|" + e.k)), "AES-GCM", false, ["encrypt"]);
+      const iv2 = crypto.getRandomValues(new Uint8Array(12)); c[e.c] = b64(new Uint8Array([...iv2, ...new Uint8Array(await S.encrypt({ name:"AES-GCM", iv:iv2 }, ck, K))])); }
+    return { l, c }; }
+  function vote(){
+    const g = G, mois = moisV(), lien = "https://metierplus.app/carte.html?vote";
+    const L = ELS.filter(e => e.c && e.k && !e.x).map(e => ({ c:String(e.c), k:String(e.k), p:String(e.p || "").trim().split(/\s+/)[0].slice(0, 20) })).filter(e => e.p);
+    tiroir("Élève du mois · " + g, (z) => {
+      let minuterie = null;
+      const dessiner = async () => {
+        if (!z.isConnected) { clearInterval(minuterie); return; }
+        let R; try { R = await rpcV("vote_resultats", Object.assign(jetonV(), { p_groupe:g, p_mois:mois })); } catch(e){ z.innerHTML = vide(esc(e.message)); return; }
+        if (!R.ok) { z.innerHTML = vide("Ta clé d'enseignant n'est pas encore prête sur cet appareil : ouvre le Portail une fois, puis reviens."); return; }
+        const qr = window.QRLib ? QRLib.url(lien, { logo:true }) : "";
+        const lienH = '<div class="cl-vo-lien">' + (qr ? '<img src="' + qr + '" alt="Code QR du vote" width="150" height="150">' : "") + '<div><b>Lien à donner aux élèves</b><p class="sous">' + esc(lien) + '</p><p class="sous">L\'élève scanne sa carte, choisit un camarade de son groupe et vote une seule fois. Personne ne voit pour qui il a voté.</p><button type="button" class="btn" data-v="copier">Copier le lien</button></div></div>';
+        if (!R.existe) {
+          z.innerHTML = '<p class="sous">Aucun vote pour ' + esc(nomMois(mois)) + '.</p>'
+            + (L.length ? '<p class="sous">' + L.length + ' élève' + (L.length > 1 ? "s" : "") + ' avec une carte pourront voter et être choisis.</p><button type="button" class="btn p" data-v="ouvrir">Ouvrir le vote de ' + esc(nomMois(mois)) + '</button>'
+              : vide("Aucun élève de ce groupe n'a de carte : crée les cartes d'abord (Cartes et NIP).")); }
+        else {
+          const N = R.votes || {}, max = Math.max(1, ...Object.values(N)), tri = L.slice().sort((a, b) => (N[b.c] || 0) - (N[a.c] || 0) || a.p.localeCompare(b.p, "fr"));
+          z.innerHTML = '<p class="sous"><b>' + (R.ouvert ? "Vote ouvert" : "Vote fermé") + '</b> · ' + esc(nomMois(mois)) + ' · ' + R.total + ' vote' + (R.total > 1 ? "s" : "") + ' sur ' + R.inscrits + ' élèves</p>'
+            + '<div class="cl-vo-res">' + tri.map((e, i) => { const n = N[e.c] || 0; return '<div class="cl-vo-l' + (i === 0 && n ? " un" : "") + '"><span>' + esc(e.p) + '</span><i style="--w:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></div>'; }).join("") + '</div>'
+            + (R.ouvert ? lienH + '<button type="button" class="btn" data-v="fermer">Fermer le vote</button>' : '<button type="button" class="btn" data-v="ouvrir">Rouvrir le vote</button>'); }
+        const b = a => z.querySelector('[data-v="' + a + '"]');
+        if (b("copier")) b("copier").onclick = async () => { try { await navigator.clipboard.writeText(lien); b("copier").textContent = "Lien copié"; } catch(e){} };
+        if (b("ouvrir")) b("ouvrir").onclick = async () => { const x = b("ouvrir"); x.disabled = true; x.textContent = "Ouverture…";
+          try { const r = await rpcV("vote_ouvrir", Object.assign(jetonV(), { p_groupe:g, p_mois:mois, p_data:await chiffrerVote(L) })); if (!r.ok) throw new Error(r.err === "cle" ? "Clé d'enseignant refusée." : "Données refusées."); }
+          catch(e){ x.disabled = false; x.textContent = "Réessayer"; z.insertAdjacentHTML("beforeend", '<p class="cl-r">' + esc(e.message) + '</p>'); return; }
+          dessiner(); };
+        if (b("fermer")) b("fermer").onclick = async () => { const x = b("fermer"); x.disabled = true; try { await rpcV("vote_fermer", Object.assign(jetonV(), { p_groupe:g, p_mois:mois })); } catch(e){} dessiner(); };
+      };
+      z.innerHTML = vide("Lecture…"); dessiner(); minuterie = setInterval(dessiner, 15000);
+    });
+  }
   async function menage(){
     await locaux(); const L = locMenage(), peut = admin() && window.ADMIN_PLUS && ADMIN_PLUS.ici;
     tiroir("Ménage de la semaine", (z, fermer) => {

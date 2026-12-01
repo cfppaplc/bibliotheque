@@ -47,6 +47,8 @@ input.pre{border:2px solid rgba(30,42,68,.14);font:400 1.15rem "DM Sans",system-
 .carte.cachee small::before{content:"Touche la carte pour l'afficher 10 secondes. ";display:block;font-weight:700;color:#B2470F;margin-bottom:4px}
 /* 26 nov. (Jeremy : « on ne devrait pas voir les chiffres quand on les écrit, comme un mot de passe ») */
 input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-security:disc}
+#voL .btn{margin-top:0;min-height:58px;font-size:1.1rem}
+#voL .btn.choisi{outline:3px solid #141b2b}
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=8"><script src="js/premium.js?v=7" defer></script>
@@ -70,7 +72,15 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
     <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small></div>
     <div class="aide" id="aide"></div>
     <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Horaire de mon groupe</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
+    <button class="btn" id="bVote" hidden style="margin-top:12px">Voter pour l'élève du mois</button>
     <button class="btn s" id="oublier">Changer d'élève</button>
+  </div>
+  <div id="vote" hidden>
+    <h1 style="margin:6px 0 4px">Élève du mois</h1>
+    <p class="sous" id="voS">Choisis un ou une camarade de ton groupe. Ton vote est confidentiel : personne ne voit pour qui tu as voté.</p>
+    <div id="voL" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0"></div>
+    <p class="err" id="voE"></p>
+    <button class="btn s" id="voR">Retour</button>
   </div>
 </main>
 <script src="js/qrcode.js?v=2"></script>
@@ -82,7 +92,7 @@ let INSTALLER = null; addEventListener("beforeinstallprompt", e => { e.preventDe
 const valide = c => /^MP-\d{3,5}-[A-Z0-9]{4,12}$/.test(c);
 /* carte reçue par le code QR (#c=…&g=…&p=…) : gardée, puis le # est effacé de l'adresse */
 (() => { const h = new URLSearchParams(location.hash.slice(1)), c = (h.get("c") || "").toUpperCase();
-  if (valide(c)) { LS.set("mpCarte", { c, g:h.get("g") || "", p:(h.get("p") || "").split(/\s+/)[0].slice(0, 30), t:Date.now() }); history.replaceState(null, "", location.pathname); } })();
+  if (valide(c)) { LS.set("mpCarte", { c, g:h.get("g") || "", p:(h.get("p") || "").split(/\s+/)[0].slice(0, 30), t:Date.now() }); history.replaceState(null, "", location.pathname + location.search); } })();   /* 1er déc. : garde ?vote, ?installer
 /* 28 nov. (Jeremy : « ils vont sur metierplus.app/acces et cliquent sur le bouton ») : sur iPhone, l'icône de l'écran d'accueil a sa propre
    mémoire, séparée de Safari. Tant que l'accès n'est pas installé, son adresse garde la carte (#c=…, jamais envoyé au serveur) : l'icône
    ajoutée s'ouvre avec la carte et la garde. Le manifeste n'a plus de start_url pour que l'iPhone prenne cette adresse. */
@@ -141,6 +151,41 @@ function afficher(){
     alert("Ouvre le menu de ton navigateur (⋮ ou ≡), puis « Ajouter à l'écran d'accueil » ou « Installer »."); };
   if (/[?&]installer\b/.test(location.search) && !installe && !afficher.vu) { afficher.vu = true; if (ios) setTimeout(guideIos, 400); else if (INSTALLER) setTimeout(() => ib && ib.scrollIntoView({ block:"center" }), 300); }
   try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch(e){}   /* l'écran ne s'éteint pas pendant qu'on scanne */
+  voteOffert(K);
+}
+/* 1er déc. (Jeremy : « un lien pour voter pour l'élève du mois, vote confidentiel, je reçois les résultats ») : lien carte.html?vote.
+   Vote ouvert par l'enseignant (Administration → Gestion de classe → Élève du mois, outils/vote.sql). La liste des prénoms du groupe est
+   chiffrée; la clé est ouverte avec la clé de SA carte. Un seul vote par carte, pas pour soi-même; le serveur ne garde que le total par élève. */
+const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLEP = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
+const rpc = async (f, a) => { const r = await fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLEP, "Content-Type":"application/json" }, body:JSON.stringify(a) }); if (!r.ok) throw new Error("serveur"); return r.json(); };
+let VOTE = null;
+async function voteOffert(K){
+  $("#bVote").hidden = true; VOTE = null; const p = (K.c || "").split("-"), code = p[1], cle = p[2], g = String(K.g || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!code || !cle || !g) return;
+  try { const V = await rpc("vote_lire", { p_groupe:g }); if (!V || !V.data || !V.data.c || !V.data.c[code]) return;
+    const S = crypto.subtle, te = new TextEncoder(), u = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
+    const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + code + "|" + cle)), "AES-GCM", false, ["decrypt"]);
+    const e = u(V.data.c[code]), Kv = await S.decrypt({ name:"AES-GCM", iv:e.subarray(0, 12) }, ck, e.subarray(12));
+    const kk = await S.importKey("raw", Kv, "AES-GCM", false, ["decrypt"]), l = u(V.data.l);
+    const L = JSON.parse(new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv:l.subarray(0, 12) }, kk, l.subarray(12))));
+    VOTE = { g, mois:V.mois, code, cle, L:L.filter(x => x.c !== code).sort((a, b) => a.p.localeCompare(b.p, "fr")), deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) };
+    const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? "Élève du mois : ton vote est compté" : "Voter pour l'élève du mois"; b.onclick = voteOuvrir;
+    if (/[?&]vote\b/.test(location.search) && !voteOffert.vu) { voteOffert.vu = true; voteOuvrir(); }
+  } catch(e){} }
+function voteFin(t){ $("#voL").innerHTML = ""; $("#voS").textContent = t; $("#voE").textContent = ""; $("#voR").textContent = "Retour à mon accès"; }
+function voteOuvrir(){
+  if (!VOTE) return; $("#vue").hidden = true; $("#vote").hidden = false; window.scrollTo(0, 0);
+  $("#voR").onclick = () => { $("#vote").hidden = true; $("#vue").hidden = false; };
+  if (VOTE.deja) return voteFin("Merci ! Ton vote est déjà compté pour ce mois-ci. Il reste confidentiel.");
+  $("#voS").textContent = "Choisis un ou une camarade de ton groupe, puis touche « Voter ». Ton vote est confidentiel : personne ne voit pour qui tu as voté.";
+  $("#voR").textContent = "Retour"; let choix = null;
+  $("#voL").innerHTML = VOTE.L.map(x => `<button class="btn s" data-c="${x.c}"></button>`).join("") + `<button class="btn" id="voGo" disabled style="grid-column:1/-1">Voter</button>`;
+  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = "Voter pour " + VOTE.L[i].p; }; });
+  $("#voGo").onclick = async () => { const go = $("#voGo"); go.disabled = true; go.textContent = "Envoi…"; $("#voE").textContent = "";
+    let r; try { r = await rpc("vote_envoyer", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix }); } catch(e){ r = { ok:false, err:"reseau" }; }
+    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = "Élève du mois : ton vote est compté"; return voteFin(r.ok ? "Merci ! Ton vote est compté. Il reste confidentiel." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé."); }
+    go.disabled = false; go.textContent = "Réessayer";
+    $("#voE").textContent = { ferme:"Le vote est fermé.", carte:"Ta carte n'est pas reconnue. Demande à ton enseignant.", reseau:"Pas de connexion. Réessaie." }[r.err] || "Vote refusé. Réessaie."; };
 }
 /* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : horaire de SON groupe, en lecture (js/horaire-groupe.js, mode élève).
    Ligne offerte si Administration → Site le permet (reglages.horaireEleves) et si horaires/eleves.json a un fichier pour le groupe de la carte
