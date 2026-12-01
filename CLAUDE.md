@@ -1,6 +1,6 @@
 # Notes pour Claude — Métier+ (bibliothèque du Pavillon de l'Avenir)
 
-> Version courte (17 nov.). **L'historique complet (toutes les décisions, tests, noms de fonctions) est dans `notes/historique-claude.md`** : y chercher avec `grep -n "mot" notes/historique-claude.md` avant de toucher à une partie du site. Ne pas le relire en entier. Ajouter les nouvelles notes **là-bas** (une ligne datée), et ici seulement si c'est une règle permanente.
+> Version courte (17 nov.). **Notes de travail condensées par partie du site : `notes/historique-claude.md`** (y chercher avec `grep -n "mot" notes/historique-claude.md` avant de toucher à une partie du site; ne pas le relire en entier). **Historique complet archivé chaque mois dans `notes/archive/`** (ex. `notes/archive/historique-2026-11.md`) : y chercher avec grep si un détail manque. Ajouter les nouvelles notes dans `notes/historique-claude.md` (une ligne datée, dans la bonne partie), et ici seulement si c'est une règle permanente.
 
 ## Le projet
 - Site https://metierplus.app (GitHub Pages, branche `main`, racine, `.nojekyll`). Le dépôt *est* le site : pas de build. HTML + `js/` + `css/` (scripts classiques, variables globales partagées, chargés dans l'ordre de la page; monter `?v=N` après chaque changement).
