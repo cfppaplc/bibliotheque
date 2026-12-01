@@ -356,10 +356,15 @@ function sonDebloquer(){ const a = sonCtx(); if (!a) return; try { const b = a.c
 ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, sonDebloquer, { passive:true }));
 function bip(){ try { const a = sonCtx(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination);
   o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1320, t + .14); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.start(t); o.stop(t + .34); } catch(e){} }
+/* 30 nov. (Jeremy : « le son de commande du magasinier extra fort ») : onde carrée (plus perçante), volume au maximum à travers un compresseur, 3 doubles bips */
+function bipFort(){ try { const a = sonCtx(); if (!a) return; const c = a.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 4; c.connect(a.destination);
+  for (let k = 0; k < 3; k++) [[988, 0], [1319, .16]].forEach(([f, d]) => { const t = a.currentTime + k * .5 + d, o = a.createOscillator(), g = a.createGain(); o.type = "square"; o.frequency.value = f; o.connect(g); g.connect(c);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(1, t + .01); g.gain.setValueAtTime(1, t + .12); g.gain.exponentialRampToValueAtTime(.0001, t + .15); o.start(t); o.stop(t + .16); });
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} } catch(e){} }
 function sonPastille(){ if (document.getElementById("sonOff") || (SON && SON.state === "running")) return;
   const c = document.createElement("button"); c.id = "sonOff"; c.type = "button"; c.textContent = "Toucher ici pour activer le son des nouvelles commandes";
   c.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#1E2A44;color:#fff;border:0;border-radius:999px;padding:12px 20px;font:600 15px/1.2 inherit;box-shadow:0 6px 20px rgba(0,0,0,.25)";
-  c.onclick = () => { sonDebloquer(); bip(); }; document.body.appendChild(c); }
+  c.onclick = () => { sonDebloquer(); bipFort(); }; document.body.appendChild(c); }
 /* carte de l'élève : le lecteur de codes-barres tape « MP-123-K7Q9X2 » puis Entrée; à la main, l'élève tape 123 */
 const lireCarte = v => { const m = String(v || "").toUpperCase().match(/(\d{5}|\d{3})(?:-([A-Z0-9]{4,12}))?\s*$/); return m ? { code:m[1], cle:m[2] || "" } : null; };
 
@@ -1149,7 +1154,7 @@ async function charger(){ clearTimeout(magT);
     try { BOITES = await rpc("panier_boites_c", { p_cle:LS.get("magCle", "") }) || []; } catch(e){ BOITES = null; }   /* 404 : SQL pas encore exécuté → magLieux */
     try { const S2 = new Map(); if (MAG.length) for (const r of await rpcM("panier_signalements", { p_ids:MAG.map(p => p.id) }) || []) { if (!S2.has(r.panier)) S2.set(r.panier, new Set()); S2.get(r.panier).add(r.regle); } SIG = S2; } catch(e){} const ids = MAG.filter(p => p.etat === "approuve").map(p => p.id);
     { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : [];   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
-      if (neufs.length) { bip(); setTimeout(bip, 350); clignoterTitre(neufs.length); bandeauMag(neufs);
+      if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs);
         try { if ("Notification" in window && Notification.permission === "granted") neufs.slice(0, 3).forEach(p => { const n = new Notification("Magasin : nouvelle commande", { body:(p.prenom || "Élève") + " (" + p.code + ", " + p.groupe + ") · " + (p.items || []).length + " raccord(s)", tag:"mag-" + p.id, icon:"img/metier-plus.svg" }); n.onclick = () => { focus(); n.close(); }; }); } catch(e){} } } MAG_VUS = MAG_VUS || new Set(); ids.forEach(id => MAG_VUS.add(id)); dessinerMag(); if (PREP_MAJ && !$("#ov").hidden) PREP_MAJ(); }
   catch(e){ $("#mL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; }
   magT = setTimeout(charger, 10000); }

@@ -4174,7 +4174,7 @@ test("Magasin (comptoir) : pastille « activer le son », débloquée au toucher
   await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2200);
   const avant = !!(await p.$("#sonOff"));
   await p.evaluate(() => { window.__debloque = true; }); await p.click("#sonOff"); await attendre(400);
-  const apres = !!(await p.$("#sonOff")); await p.evaluate(() => bip()); await p.close();
+  const apres = !!(await p.$("#sonOff")); await p.evaluate(() => { bip(); bipFort(); }); await attendre(300); await p.close();
   if (!avant || apres || errs.length) throw new Error(JSON.stringify({ avant, apres, errs }));
   return "pastille puis son actif";
 });
