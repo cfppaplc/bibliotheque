@@ -294,7 +294,7 @@
         const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
         h += '<div class="hg-cel' + (d === auj ? ' auj' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
-          + (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e) })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA) + '</div>';
+          + (absEleve(d, r) ? absCarte(d, r, E) : (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e) })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA)) + '</div>';
       });
     });
     return h + '</div>'; }
@@ -477,6 +477,7 @@
     if (!fete && jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr[1].module) + '</span></div>';
     return (fete ? '<div class="hg-dz hg-dfete' + fcl(fete) + '"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>' : '') + R.filter(r => !fete || r === "soir").map(r => { if (jr && !fete && r === "pm") return "";
       const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
+      if (absEleve(d, r)) return '<div class="hg-dz z-' + r + '">' + absCarte(d, r, E.map(y => y[1])) + '</div>';
       return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
         if (multi) return '<button class="hg-gc hg-mini t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
@@ -797,6 +798,12 @@
      les absences (renseignements personnels) ne s'affichent pas : l'horaire projeté devant le groupe reste sans prénoms. */
   const ecranClasse = () => { const ua = navigator.userAgent, t = "ontouchstart" in window || navigator.maxTouchPoints > 0;
     return (t && /Android/.test(ua) && !/Mobile/.test(ua) && Math.max(screen.width, screen.height) >= 1280) || !!(document.body && document.body.classList.contains("classe")); };
+  /* 30 nov. (Jeremy : « ce que l'élève voit : il s'est déclaré absent, ça devrait prendre la place de son cours prévu pour qu'il voie bien son absence ») :
+     élève seulement, absence (pas retard / départ) : la case montre une carte « Absent » à la place du cours, le cours prévu rappelé en petit. */
+  const absEleve = (d, r) => ST && ST.el && r !== "soir" && ABS.find(a => a.genre === "absence" && a.du <= d && (a.au || a.du) >= d && absPlages(a).includes(r));
+  function absCarte(d, r, E){ const a = absEleve(d, r), C = (E || []).filter(e => e.type === "cours");
+    return '<button class="hg-absCas" data-abs="' + esc(a.id) + '"><b>Absent</b><span>' + (a.part === "am" ? "Avant-midi" : a.part === "pm" ? "Après-midi" : "Journée") + ' signalée à ton enseignant</span>'
+      + (C.length ? '<small>Cours prévu : ' + C.map(e => esc(e.module)).join(", ") + '</small>' : '') + '</button>'; }
   function absCase(d, r, GA){ if (!ABS.length || r === "soir" || (!ST.el && ecranClasse())) return "";
     const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
     const L = ABS.filter(a => a.du <= d && (a.au || a.du) >= d && absPlages(a).includes(r) && (ST.el || !GA || !a.gg || GA.some(g => hp(g) === hp(a.gg)))); if (!L.length) return "";

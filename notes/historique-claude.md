@@ -1073,3 +1073,4 @@
 - 2026-11-30 23 h 10 : horaire : « Modifier l'absence » (genre, moment, dates, heure; aperçu de la durée), rechiffrée pour chaque enseignant destinataire et pour l'élève (clé de carte du dossier) → absence_modifier (absences-motive.sql). Dossier : ✕ pour effacer UNE donnée (dossier_effacer, dossier-vider.sql). Correctif : frise « Récemment » qui se chevauchait au Portail (classe « av » du magasin → « avm »). Tests ajoutés.
 - 2026-11-30 23 h 10 : revue sécurité des nouveautés : absence_modifier limité (enveloppes des destinataires ou _e seulement, taille), coalesce(data).
 - 2026-11-30 23 h 15 : horaire : au TNI (Android grand écran tactile) et en mode classe, pas de pastilles d'absence (ni chargement) dans l'horaire de l'enseignant. Test ajouté.
+- 2026-11-30 23 h 20 : horaire de l'élève : son absence remplace la case du cours (carte « Absent », cours prévu rappelé barré). Test élève passe.
