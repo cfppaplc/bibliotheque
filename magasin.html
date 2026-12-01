@@ -879,7 +879,7 @@ async function dessinerProf(force){
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Portail")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
-    <!-- 30 nov. (Jeremy : « l'onglet Numéros des élèves est maintenant inutile sur le Portail ») : bouton retiré; les numéros et codes QR sont dans l'onglet Dossiers (administrateur) et la Gestion de classe. La page magasin.html?mode=codes reste joignable par son adresse. -->
+    <!-- 30 nov. (Jeremy) : page « Numéros des élèves » (mode=codes) retirée; numéros et codes QR : onglet Dossiers et Gestion de classe. -->
     <div id="absZ"></div>
     <div class="sec">En attente</div>${att.length ? att.map(p => cmdHtml(p, true)).join("") : `<p class="vide">Rien à approuver.</p>`}
     <div class="sec">Traités (3 dernières heures)</div>${aut.length ? aut.map(p => cmdHtml(p, false)).join("") : `<p class="vide">Aucun.</p>`}
@@ -972,9 +972,6 @@ async function nipComptoir(){ let k = LS.get("magCle", "");
       if (ok === null) { $("#nE").textContent = "Trop d'essais : le comptoir est en pause 15 minutes. Réessaie plus tard, ou demande à ton enseignant."; $("#nip").value = ""; return; }   /* 28 nov. : 10 mauvais NIP en 15 min */ if (!ok) { $("#nE").textContent = "NIP incorrect."; $("#nip").value = ""; return; }
       LS.set("magCle", k); await ouvrirClePriv(v, k); fin(true); };
     $("#nip").onkeydown = e => { if (e.key === "Enter") go(); }; $("#nOk").onclick = go; $("#nip").focus(); }); }
-/* 27 nov. (Jeremy : « moyen de voir le code des élèves rapidement, pour mes profs, sur leur cell dans le raccourci Commandes ») :
-   magasin.html?mode=codes. Codes = registres partagés (groupes de l'enseignant ou partagés avec lui). Prénoms = son registre de formation
-   (sur cet appareil, sinon son coffre s'il est connecté à Métier+ ici), sinon les prénoms vus dans ses commandes. Rien n'est envoyé. */
 /* 27 nov. (vérification Loi 25 : aucun prénom d'élève en clair sur le serveur).
    En approuvant, la page de l'enseignant chiffre le prénom (tiré de son dossier) pour le compte « comptoir.magasin » (ECDH P-256 + AES-GCM,
    même enveloppe « E… » que coffre.js). Le comptoir le déchiffre s'il est connecté à ce compte; sinon il affiche « Élève + code ». */
@@ -1036,58 +1033,6 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   return N;
 }
 async function prenomsCache(){ try { if (!self.caches) return {}; const r = await (await caches.open("mp-prenoms")).match("/__prenoms"); return r ? (await r.json() || {}) : {}; } catch(e){ return {}; } }
-async function codesEleves(){
-  const PROF = !!(ENS && JETON && !(COMPTES[ENS] && COMPTES[ENS].eleve));
-  $("#tTitre").textContent = "Numéros des élèves";
-  if (!PROF) { $("#app").innerHTML = `<h1>Numéros des élèves</h1><p class="sous">Ouvre d'abord le Portail de ton compte.</p><a class="btn" href="magasin.html?mode=prof">Portail</a>`; return; }
-  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Portail</a><h1>Numéros des élèves</h1><p class="sous">Chargement…</p>`;
-  const N = Object.assign({}, await prenomsDossier());
-  const deCoffre = Object.keys(N).length > 0;
-  try { (await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }) || []).forEach(p => { if (p.code && p.prenom && !chiffre(p.prenom) && !N[p.code]) N[p.code] = p.prenom; }); } catch(e){}
-  const G = {}, ens = Object.keys(COMPTES).filter(id => !COMPTES[id].eleve);
-  await Promise.all(ens.map(async e => { const g = await registre(e); for (const grp in g.codes) if (e === ENS || (g.part[grp] || []).includes(ENS)) (g.codes[grp] || []).forEach(c => { (G[grp] = G[grp] || new Set()).add(c); }); }));
-  const grps = Object.keys(G).sort((a, b) => a.localeCompare(b, "fr", { numeric:true }));
-  const dessiner = () => { const q = norm($("#cdQ").value.trim()); let n = 0;
-    $("#cdL").innerHTML = grps.map(g => { const L = [...G[g]].map(c => ({ c, p:N[c] || "" })).filter(x => !q || x.c.includes(q) || norm(x.p).includes(q)).sort((a, b) => (a.p || "~").localeCompare(b.p || "~", "fr") || a.c.localeCompare(b.c));
-      n += L.length; return L.length ? `<div class="sec">${esc(g)}</div><div class="carte cdC">${L.map(x => `<div class="cdR"${CLES_DOSSIER[x.c] ? ` data-qr="${esc(x.c)}" data-g="${esc(g)}" style="cursor:pointer"` : ""}><span>${x.p ? esc(x.p) : `<span class="sous">Prénom inconnu</span>`}</span><b>${esc(x.c)}</b>${CLES_DOSSIER[x.c] ? `<span class="lien" style="margin-left:10px">Code QR</span>` : ""}</div>`).join("")}</div>` : ""; }).join("") || `<p class="vide">${grps.length ? "Aucun élève trouvé." : "Aucun groupe avec des codes. Les codes se créent dans Administration → Comptes → Groupes et élèves."}</p>`; };
-  $("#app").innerHTML = `<a class="lien" href="magasin.html?mode=prof">‹ Portail</a><h1>Numéros des élèves</h1>
-    <input id="cdQ" type="search" placeholder="Prénom ou code" autocomplete="off" style="width:100%;font-size:1.1rem;padding:12px 14px;border:1px solid var(--ligne);border-radius:12px;margin:6px 0 4px">
-    ${deCoffre ? "" : `<p class="sous" style="font-size:.85rem">Pour voir tous les prénoms ici, connecte-toi une fois à <a href="index.html">Métier+</a> sur cet appareil.</p>`}<div id="cdL"></div>`;
-  $("#cdQ").oninput = dessiner; dessiner();
-  /* 28 nov. (Jeremy : « dans Codes des élèves, je devrais voir les codes QR ») : toucher un élève montre le code QR de sa fiche
-     (même lien que la fiche imprimée), un seul à la fois, caché après 60 s */
-  /* 30 nov. (Jeremy : « glisser à gauche/droite pour passer à l'élève suivant du même groupe ») : flèches ‹ › et touches du clavier aussi;
-     prénom + code en haut, « 3 / 12 » en bas, logo Métier+ au centre du code (correction H) */
-  $("#cdL").onclick = async e => { const r = e.target.closest("[data-qr]"); if (!r || !window.QRLib) return; if (QRLib.logoPret) await QRLib.logoPret();
-    const R = [...$("#cdL").querySelectorAll("[data-qr]")].filter(x => x.dataset.g === r.dataset.g); let i = Math.max(0, R.indexOf(r)), t = 0;
-    const o = document.createElement("div"); o.id = "cdQr";
-    o.style.cssText = "position:fixed;inset:0;z-index:9999;background:#fff;color:#1E2A44;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;touch-action:pan-y;user-select:none;-webkit-user-select:none";
-    o.innerHTML = `<div class="cqH"><h2 style="margin:0;font-size:1.8rem"></h2><p style="margin:2px 0 4px;color:#555;font-size:1.05rem">Numéro d'élève <b class="cqC"></b></p><p style="margin:0 0 12px;color:#555;font-size:.9rem">Scanne ce code avec l'appareil photo de ton cellulaire</p></div>
-      <div style="display:flex;align-items:center;gap:10px;max-width:100%"><button class="btn cqP" aria-label="Élève précédent" style="min-width:52px;min-height:72px;font-size:1.8rem;padding:0">‹</button>
-      <div class="cqQ" style="width:min(70vw,58vh);height:min(70vw,58vh);transition:transform .22s ease,opacity .22s ease;will-change:transform"></div>
-      <button class="btn cqS" aria-label="Élève suivant" style="min-width:52px;min-height:72px;font-size:1.8rem;padding:0">›</button></div>
-      <p class="cqN" style="margin:12px 0 0;color:#555;font-size:1.05rem"></p><button class="btn p cqF" style="margin-top:12px;min-height:56px;min-width:200px">Fermer</button>`;
-    const Q = o.querySelector(".cqQ");
-    const voir = () => { const x = R[i], c = x.dataset.qr, d = CLES_DOSSIER[c] || {};
-      const u = location.origin + location.pathname.replace(/[^/]*$/, "") + "carte.html#c=" + encodeURIComponent("MP-" + c + "-" + d.k) + "&g=" + encodeURIComponent(x.dataset.g || d.g) + "&p=" + encodeURIComponent(N[c] || "");
-      o.querySelector("h2").textContent = N[c] || "Élève " + c; o.querySelector(".cqC").textContent = c; o.querySelector(".cqN").textContent = (i + 1) + " / " + R.length;
-      Q.innerHTML = QRLib.svg(u, { logo:true, attr:'style="width:100%;height:100%;display:block"' });
-      o.querySelector(".cqP").style.visibility = o.querySelector(".cqS").style.visibility = R.length > 1 ? "" : "hidden";
-      clearTimeout(t); t = setTimeout(fin, 60000); };
-    const aller = s => { if (R.length < 2) return; i = (i + s + R.length) % R.length;
-      Q.style.transition = "none"; Q.style.transform = "translateX(" + (s * 40) + "%)"; Q.style.opacity = "0"; voir();
-      requestAnimationFrame(() => requestAnimationFrame(() => { Q.style.transition = ""; Q.style.transform = ""; Q.style.opacity = ""; })); };
-    const touche = e => { if (e.key === "ArrowRight") aller(1); else if (e.key === "ArrowLeft") aller(-1); else if (e.key === "Escape") fin(); };
-    const fin = () => { clearTimeout(t); document.removeEventListener("keydown", touche); o.remove(); };
-    let x0 = null, y0 = 0;
-    o.addEventListener("pointerdown", e => { if (e.target.closest("button")) return; x0 = e.clientX; y0 = e.clientY; });
-    o.addEventListener("pointermove", e => { if (x0 === null) return; const dx = e.clientX - x0; if (Math.abs(dx) > Math.abs(e.clientY - y0)) { Q.style.transition = "none"; Q.style.transform = "translateX(" + dx + "px)"; } });
-    const lacher = e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; Q.style.transition = ""; Q.style.transform = "";
-      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - y0)) aller(dx < 0 ? 1 : -1); };
-    o.addEventListener("pointerup", lacher); o.addEventListener("pointercancel", () => { x0 = null; Q.style.transition = ""; Q.style.transform = ""; });
-    o.querySelector(".cqP").onclick = () => aller(-1); o.querySelector(".cqS").onclick = () => aller(1); o.querySelector(".cqF").onclick = fin;
-    document.addEventListener("keydown", touche); document.body.appendChild(o); voir(); };
-}
 async function magasinier(){ await nipComptoir();
   $("#tTitre").textContent = "Comptoir du magasin";
   $("#app").innerHTML = `${etatPill()}${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
@@ -1305,13 +1250,12 @@ async function remettre(id, oui, lieu){ try { if (lieu) { try { await rpcM("pani
   setTimeout(() => document.body.classList.add("anim-ok"), 1500);   /* animations d'apparition : premier affichage seulement */
   if (MODE === "prof" || MODE === "magasin") { bandeauFerme(); surveillerFermeture(false); if (MODE === "magasin") setTimeout(sonPastille, 1500); return MODE === "prof" ? prof() : magasinier(); }
   if (MODE === "absence") return absences();
-  if (MODE === "codes") return codesEleves();
   /* 26 nov. 23 h 20 (Jeremy : « bloque les fonctions de panier pour le moment, écris en construction, juste moi qui peut tester ») :
      reglages.json → magasinPublic:true pour ouvrir à tous. Sinon, seul jeremy.raymond (connecté sur l'appareil) passe; les tests automatiques aussi. */
   if (!MAG_PUBLIC && ENS !== "jeremy.raymond" && !LS.get("magEssai", false) && !navigator.webdriver) { $("#app").innerHTML = `<div class="constr"><img src="img/metier-plus-icone.svg" alt=""><h1>Magasin en construction</h1><p class="sous">Le magasin de raccords en ligne arrive bientôt. D'ici là, continue de faire tes demandes comme d'habitude au comptoir, avec ta feuille signée par ton enseignant.</p><button class="lien" id="essaiP" style="margin-top:14px;font-size:.85rem;color:var(--doux)">Accès du personnel</button></div>`;
     /* raccourci de l'écran d'accueil (iPhone) : mémoire séparée du navigateur → l'enseignant entre le NIP du comptoir une fois */
     $("#essaiP").onclick = async () => { if (await nipComptoir()) { LS.set("magEssai", true); location.reload(); } }; return; }
-  if (MODE !== "absence" && MODE !== "codes") { surveillerFermeture(true); if (FERME.ferme) return ecranFerme(); }   /* 30 nov. : fermeture manuelle (Administration → Magasin) */
+  if (MODE !== "absence") { surveillerFermeture(true); if (FERME.ferme) return ecranFerme(); }   /* 30 nov. : fermeture manuelle (Administration → Magasin) */
   if (POSTE) { LS.set("magEleve", null); MOI = null; return eleveEntree(); }
   if (MOI && MOI.code) return eleveCatalogue();
   const K = LS.get("mpCarte", null);   /* « Mon accès Métier+ » sur ce cellulaire : entrée directe */

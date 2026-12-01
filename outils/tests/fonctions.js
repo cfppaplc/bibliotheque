@@ -1197,40 +1197,13 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   await c1.close(); await c2.close(); await c3.close(); await c4.close();
 });
 
-test("Magasin : page Codes des élèves (raccourci Commandes, cellulaire) : prénoms + codes, recherche", async b => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, serviceWorkers: "block" }), errs = [];
-  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
-    if (f === "coffre_lire") o = [{ data: JSON.stringify({ grp: ["2608 EGI"], codes: { "2608 EGI": ["12345", "45678"] } }) }];
-    else if (f === "panier_prof_lire") o = [{ code: "45678", prenom: "Zoé", etat: "remis", t: new Date().toISOString() }];
-    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { a: { p: "Alex", c: "12345", g: "2608 EGI", k: "K7Q9X2" }, z: { p: "Zoé", c: "45678", g: "2608 EGI", k: "B2C3D4" } } })); });
-  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
-  await p.goto(BASE + "magasin.html?mode=prof"); await attendre(1500);
-  /* 30 nov. (Jeremy) : le bouton « Numéros des élèves » est retiré du Portail; la page reste joignable par son adresse */
-  vrai(!/Numéros des élèves/.test(await p.textContent("#app")), "Portail : le bouton « Numéros des élèves » est encore là");
-  await p.goto(BASE + "magasin.html?mode=codes"); await attendre(1800);
-  const t = await p.textContent("#cdL");
-  vrai(/Alex/.test(t) && /12345/.test(t) && /Zoé/.test(t) && /45678/.test(t), "Codes des élèves : prénoms ou codes manquants (" + t + ")");
-  await p.fill("#cdQ", "zoe"); await attendre(300); const t2 = await p.textContent("#cdL");
-  vrai(/45678/.test(t2) && !/12345/.test(t2), "Codes des élèves : la recherche ne filtre pas (" + t2 + ")");
-  /* 28 nov. : toucher un élève montre le code QR de sa fiche */
-  await p.fill("#cdQ", ""); await attendre(300); await p.click("[data-qr='12345']"); await attendre(500);
-  vrai(await p.evaluate(() => !!document.querySelector("#cdQr svg path") && /Alex/.test(document.querySelector("#cdQr h2").textContent) && /12345/.test(document.querySelector("#cdQr .cqC").textContent)), "Codes des élèves : le code QR ne s'affiche pas");
-  vrai(await p.evaluate(() => !!document.querySelector("#cdQr svg image") && document.querySelector("#cdQr .cqN").textContent === "1 / 2"), "Codes des élèves : logo au centre ou « 1 / 2 » absent");
-  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/codes-eleves.png" });
-  /* 30 nov. : glisser vers la gauche = élève suivant du même groupe; flèches du clavier; Échap ferme */
-  const bx = await (await p.$("#cdQr .cqQ")).boundingBox(), cy = bx.y + bx.height / 2;
-  await p.mouse.move(bx.x + bx.width * .8, cy); await p.mouse.down(); await p.mouse.move(bx.x + bx.width * .5, cy, { steps: 5 }); await p.mouse.move(bx.x + bx.width * .15, cy, { steps: 5 }); await p.mouse.up(); await attendre(400);
-  vrai(await p.evaluate(() => /Zoé/.test(document.querySelector("#cdQr h2").textContent) && document.querySelector("#cdQr .cqN").textContent === "2 / 2"), "Codes des élèves : glisser ne passe pas à l'élève suivant");
-  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/codes-eleves-glisser.png" });
-  await p.keyboard.press("ArrowRight"); await attendre(300);
-  vrai(await p.evaluate(() => /Alex/.test(document.querySelector("#cdQr h2").textContent)), "Codes des élèves : la flèche droite ne passe pas à l'élève suivant");
-  await p.click("#cdQr .cqP"); await attendre(300);
-  vrai(await p.evaluate(() => /Zoé/.test(document.querySelector("#cdQr h2").textContent)), "Codes des élèves : le bouton ‹ ne revient pas à l'élève précédent");
-  await p.keyboard.press("Escape"); await attendre(200); vrai(!(await p.$("#cdQr")), "Codes des élèves : Échap ne ferme pas");
-  vrai(!errs.length, "Codes des élèves : erreurs " + errs.join(" | ")); await ctx.close();
+/* 30 nov. (Jeremy : « efface la page ») : page « Numéros des élèves » retirée du Portail et du site */
+test("Portail : plus de page ni de bouton « Numéros des élèves »", async b => {
+  const p = await b.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(1200);
+  const t = await p.evaluate(() => document.body.innerText); const src = await p.evaluate(async () => (await (await fetch("magasin.html", { cache: "no-store" })).text()));
+  await p.close(); if (/Numéros des élèves/.test(t) || /codesEleves|mode === "codes"/.test(src)) throw new Error("encore là");
+  return "retirée";
 });
-/* 30 nov. : étiquettes Avery 5160 et « Accès étudiant » : code QR de la carte (logo au centre) lu dans le PDF téléchargé (300 ppp, OpenCV si présent) */
 test("Étiquettes : code QR avec logo lisible (Avery 5160 et Accès étudiant, PDF)", async b => {
   const fs = require("fs"), cp = require("child_process"), os = require("os"), T = fs.mkdtempSync(os.tmpdir() + "/etq-");
   const ctx = await b.newContext({ serviceWorkers: "block", acceptDownloads: true }), errs = [];
@@ -1661,7 +1634,7 @@ test("Magasin : le prénom (ou au moins « Élève + code ») est visible dans A
     if (f === "magasin_pub") o = D.pub; else if (f === "magasin_cle_verifier") o = true;
     else if (f === "panier_magasin_c") o = [{ id: "m1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", prenom: D.env, items: [{ n: "X", nom: "Coude", q: 1 }] }];
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-  const m = await c2.newPage(); m.on("pageerror", x => errs.push(x.message)); await m.goto(BASE + "magasin.html?mode=codes"); await attendre(800);
+  const m = await c2.newPage(); m.on("pageerror", x => errs.push(x.message)); await m.goto(BASE + "magasin.html?mode=prof"); await attendre(800);
   D = await m.evaluate(async () => { const S = crypto.subtle, g = () => S.generateKey({ name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]);
     const nouv = await g(), anc = await g(), pn = await S.exportKey("jwk", nouv.publicKey), pa = await S.exportKey("jwk", anc.publicKey);
     PUB_C = { kty:"EC", crv:"P-256", x:pa.x, y:pa.y }; const env = await pourComptoir("Lucas Tremblay");   /* approuvée avec l'ancienne clé */
@@ -1808,7 +1781,7 @@ test("Comptoir : le NIP ouvre les prénoms (clé privée chiffrée avec le NIP),
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
     if (f === "magasin_pub") o = D.pub; else if (f === "magasin_priv") o = D.priv;
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=codes"); await attendre(1200);
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(1200);
   const k = await p.evaluate(async () => { const S = crypto.subtle, b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), nip = "482913";
     const kp = await S.generateKey({ name:"ECDH", namedCurve:"P-256" }, true, ["deriveBits"]), pub = await S.exportKey("jwk", kp.publicKey), p8 = await S.exportKey("pkcs8", kp.privateKey);
     const sel = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -2131,7 +2104,7 @@ test("Pages élèves (version claire, 28 nov.) : Mon accès est clair; magasin �
   vrai(await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#vue .carte")), b = getComputedStyle(document.querySelector("#bBoutons .btn"));
     return parseFloat(c.borderTopLeftRadius) >= 24 && parseFloat(b.borderTopLeftRadius) >= 20 && /235, 106, 34/.test(b.backgroundColor); }), "Mon accès : carte ou boutons pas dans le nouveau style (arrondis, pastille orange)");
   vrai(await p.evaluate(() => !!document.querySelector("#vQr svg") && !!document.querySelector("#bFac") && !!document.querySelector("#oublier") && !!document.querySelector("#aide #inst")), "Mon accès : une fonction a disparu (QR, facture, oublier, installer)");
-  for (const u of ["magasin.html", "magasin.html?mode=prof", "magasin.html?mode=magasin", "magasin.html?mode=codes", "facture.html", "recuperer.html", "partage.html"]) {
+  for (const u of ["magasin.html", "magasin.html?mode=prof", "magasin.html?mode=magasin", "facture.html", "recuperer.html", "partage.html"]) {
     await p.goto(BASE + u); await attendre(600); r = await clair();
     vrai(r.ec && r.fond > 200, u + " : n'utilise pas eleve-clair.css (version claire) " + JSON.stringify(r));
     if (u.startsWith("magasin")) vrai(await p.evaluate(() => { const t = document.querySelector("body>.top"); return !!t && parseFloat(getComputedStyle(t).borderTopLeftRadius) >= 20 && !/metier-plus-blanc/.test(t.innerHTML); }), u + " : la barre du haut n'est pas la barre claire arrondie"); }
