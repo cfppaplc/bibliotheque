@@ -1119,3 +1119,4 @@
 - 2026-12-01 : gyrophare 24 V par relais USB LCUS-1 (CH340, Web Serial, A0 01 01 A2 / A0 01 00 A1, 9600) sur la page haut-parleur magasin.html?mode=magasin&son : bouton « Brancher le gyrophare » (filtre 0x1a86, mémorisé par Chrome), Allumer/Éteindre, allumé 2 min à chaque nouvelle commande (lumiereAlerte). Montage : adaptateur 24 V CC, (−) coupé via COM/NO. Pas testé avec le vrai relais.
 - 2026-12-01 : gyrophare (Jeremy) : allumé tant qu'au moins une commande est « approuve » (pas encore « remis »), lumiereSync() après chaque charger(); envoi seulement au changement (LU_ON).
 - 2026-12-01 : gyrophare éteint quand le magasin est fermé (etatMag().ouvert), se rallume à l'ouverture si une commande attend.
+- 2026-12-01 : carillon du comptoir (bipFort) une octave plus bas (523/659/784 Hz), demande de Jeremy « moins aigu ».
