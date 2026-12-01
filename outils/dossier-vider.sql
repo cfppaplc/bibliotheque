@@ -14,3 +14,17 @@ begin
 end; $$;
 revoke all on function public.dossier_vider(text, text, text, text[]) from public;
 grant execute on function public.dossier_vider(text, text, text, text[]) to anon, authenticated;
+
+-- 30 nov. (Jeremy : « on peut choisir la catégorie, mais des fois on veut juste en supprimer une ») : une seule donnée à la fois.
+create or replace function public.dossier_effacer(p_admin text, p_jeton text, p_sorte text, p_id uuid) returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.admin_ok(p_admin, p_jeton) then return false; end if;
+  if p_sorte = 'a' then delete from public.absence where id = p_id;
+  elsif p_sorte = 'v' then delete from public.magasin_avis where id = p_id;
+  elsif p_sorte = 'c' then delete from public.panier where id = p_id;
+  elsif p_sorte = 's' then delete from public.sst_signal where id = p_id;
+  else return false; end if;
+  return found;
+end; $$;
+revoke all on function public.dossier_effacer(text, text, text, uuid) from public;
+grant execute on function public.dossier_effacer(text, text, text, uuid) to anon, authenticated;

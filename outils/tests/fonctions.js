@@ -2406,6 +2406,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await p.context().addInitScript(() => { localStorage.setItem("magJeton|essai.prof", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "11111", p: "Kaleb Test" } } })); });
     await p.route(/rpc\/absence_prof_lire/, r => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ id: "a1", code: "11111", groupe: "2608PLC1", genre: "absence", part: "j", motif: 2, du: "2026-12-01", au: "2026-12-01" }, { id: "a2", code: "22222", groupe: "2608PLC1", genre: "retard", heure: "13:20", motif: 8, du: "2026-12-01", au: "2026-12-01" }]) }));
     await p.route(/rpc\/absence_juger/, r => { p.juge = JSON.parse(r.request().postData()).p_statut; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "true" }); });
+    await p.route(/rpc\/absence_modifier/, r => { p.mod = JSON.parse(r.request().postData()); r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "true" }); });
     await p.goto(BASE + "index.html?" + (q || "jour=2026-11-30")); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     if (qui === "michel") { await p.evaluate(() => ACCES.connexion("michel.beauchesne", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "michel.beauchesne", null, { timeout: 15000 }); }
     if (qui === "eleve" || qui === "sans") { const id = qui === "eleve" ? "2608egi1" : "jeremy.raymond";
@@ -2442,6 +2443,12 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       vrai(!!(await p.$(".hg-absPop [data-ax]")), tag + " : fiche de l'absence sans « Annuler l'absence »");
       await p.click('.hg-absPop [data-aj="b"]'); await attendre(500);
       vrai(p.juge === "b" && !(await p.$(".hg-absPop")) && await p.$('#hgOv .hg-abs.s-b[data-abs="a2"]'), tag + " : « En attente de billet » n'est pas enregistré dans l'horaire");
+      /* 30 nov. (Jeremy : « je modifie son absence sur l'horaire; ex. départ hâtif, 30 min de la dernière heure ») */
+      await p.click('#hgOv [data-abs="a2"]'); await attendre(300); await p.click(".hg-absPop [data-am]"); await attendre(200);
+      await p.click('.hg-absPop [data-g="depart"]'); await attendre(150); await p.fill(".hg-absPop [data-h]", "11:20"); await attendre(150);
+      vrai(/Durée : Départ hâtif 30 min/.test(await p.locator(".hg-absPop").innerText()), tag + " : l'aperçu de la durée (départ 30 min) ne suit pas la modification");
+      await p.click(".hg-absPop [data-ok]"); await attendre(1200);
+      vrai(p.mod && p.mod.p_du === "2026-12-01" && /^E/.test((p.mod.p_data || {})["essai.prof"] || "") && !(await p.$(".hg-absPop")) && /départ hâtif 30 min/.test(await p.locator('#hgOv [data-abs="a2"]').innerText()), tag + " : la modification n'est pas enregistrée ou pas chiffrée " + JSON.stringify(Object.assign({}, p.mod, { p_data: Object.keys((p.mod || {}).p_data || {}) })));
     }
     if (CAP && w === 768) await p.screenshot({ path: CAP + "/mobile-ipad-768.png" });
     await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
@@ -4177,8 +4184,17 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
   const dl = await p.evaluate(() => ({ url: location.pathname + location.search, n: [...document.querySelectorAll("#ccDos .cc-nom")].map(b => b.querySelector("b").textContent) }));
   vrai(/magasin\.html\?mode=prof/.test(dl.url) && dl.n.join() === "Kaleb", "Portail, Dossiers : liste native " + JSON.stringify(dl));
+  const H0 = { "access-control-allow-origin": "*" };
+  await ctx.route(/rpc\/panier_dossier_avis/, r => r.fulfill({ contentType: "application/json", headers: H0, body: JSON.stringify([{ id: "v1", t: new Date().toISOString(), regle: 4, vu: true, vus: 1 }, { id: "v2", t: new Date().toISOString(), regle: 2, vu: true, vus: 1 }]) }));
+  await ctx.route(/rpc\/sst_dossier/, r => r.fulfill({ contentType: "application/json", headers: H0, body: JSON.stringify([{ id: "s1", t: new Date().toISOString(), regle: 1, note: null, ens: "jeremy.raymond" }]) }));
+  await ctx.route(/rpc\/dossier_effacer/, r => { p.efface = JSON.parse(r.request().postData()); r.fulfill({ contentType: "application/json", headers: H0, body: "true" }); });
   await p.click("#ccDos .cc-nom"); await attendre(1200);
   vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open && /Kaleb/.test(d.textContent) && d.querySelector("[data-rap]")); }), "Portail, Dossiers : le dossier ne s'ouvre pas par-dessus le Portail");
+  /* 30 nov. (capture de Jeremy : la frise « Récemment » se chevauchait au Portail : la classe « av » du magasin s'appliquait aux avis) */
+  const fr = await p.evaluate(() => [...document.querySelectorAll("dialog.cc-dos .de-frise li")].map(l => ({ h: Math.round(l.getBoundingClientRect().height), w: Math.round(l.getBoundingClientRect().width), del: !!l.querySelector("[data-del]") })));
+  vrai(fr.length === 3 && fr.every(x => x.h < 90 && x.w > 200 && x.del), "Dossier : frise « Récemment » mal affichée ou sans ✕ " + JSON.stringify(fr));
+  p.once("dialog", d => d.accept()); await p.click('dialog.cc-dos [data-del="v|v2"]'); await attendre(1200);
+  vrai(p.efface && p.efface.p_sorte === "v" && p.efface.p_id === "v2" && p.efface.p_admin === "jeremy.raymond", "Dossier : ✕ n'efface pas une seule donnée " + JSON.stringify(p.efface));
 
   /* 30 nov. (Jeremy : « supprimer les infos du dossier; plusieurs ont servi de test ») : administrateur, choix, confirmation, rpc dossier_vider */
   await ctx.route(/rpc\/dossier_vider/, r => { const d = JSON.parse(r.request().postData()); p.vide = d; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ok: true, a: 1, c: 2, v: 0, s: 0 }) }); });

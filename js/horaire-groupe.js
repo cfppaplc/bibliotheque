@@ -752,7 +752,24 @@
     if (env[0] === "E"){ const u = u64(env.slice(1)), pub = await sub.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []);
       const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name:"ECDH", public:pub }, S.priv, 256)), "AES-GCM", false, ["decrypt"]);
       return new TextDecoder().decode(await sub.decrypt({ name:"AES-GCM", iv:u.subarray(65, 77) }, k, u.subarray(77))); }
-    return new TextDecoder().decode(await sub.decrypt({ name:"RSA-OAEP" }, S.priv, u64(env))); }
+    return new TextDecoder().decode(await sub.decrypt({ name:"RSA-OAEP" }, S.priv, u64(env.slice(1)))); }
+  /* rechiffrement d'une correction (même format que envPour de magasin.html : « E » + clé éphémère 65 o + iv 12 o + AES-GCM) */
+  let COMPTES_A = null;
+  async function envA(pub, txt){ const S = crypto.subtle, brut = new TextEncoder().encode(txt), b64 = u => btoa(String.fromCharCode(...u)); if (!pub) return null;
+    if (pub.kty === "RSA") { const pk = await S.importKey("jwk", { kty:"RSA", n:pub.n, e:pub.e, alg:"RSA-OAEP-256", ext:true }, { name:"RSA-OAEP", hash:"SHA-256" }, false, ["encrypt"]); return "R" + b64(new Uint8Array(await S.encrypt({ name:"RSA-OAEP" }, pk, brut))); }
+    if (pub.kty !== "EC") return null; const EC = { name:"ECDH", namedCurve:"P-256" }, eph = await S.generateKey(EC, true, ["deriveBits"]), pc = await S.importKey("jwk", { kty:"EC", crv:"P-256", x:pub.x, y:pub.y, ext:true }, EC, true, []);
+    const k = await S.importKey("raw", await S.digest("SHA-256", await S.deriveBits({ name:"ECDH", public:pc }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await S.encrypt({ name:"AES-GCM", iv }, k, brut)), e = new Uint8Array(await S.exportKey("raw", eph.publicKey)), o = new Uint8Array(77 + ct.length); o.set(e); o.set(iv, 65); o.set(ct, 77); return "E" + b64(o); }
+  async function carteA(code, cle, txt){ const S = crypto.subtle, k = await S.importKey("raw", await S.digest("SHA-256", new TextEncoder().encode("metier+|absence|" + code + "|" + cle)), "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await S.encrypt({ name:"AES-GCM", iv }, k, new TextEncoder().encode(txt))), u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12); return btoa(String.fromCharCode(...u)); }
+  async function absModifier(a, n){ const E = absEns(); if (!E) throw new Error("clé");
+    if (!COMPTES_A) COMPTES_A = (await (await fetch("comptes.json", { cache:"no-cache" })).json()).comptes || {};
+    const txt = JSON.stringify({ g:n.genre, m:a.motif || 0, p:n.genre === "absence" ? n.part : "j", h:n.genre === "absence" ? "" : n.heure }), D = {};
+    for (const id of (a.profs && a.profs.length ? a.profs : [E.ens])) { const e = await envA((COMPTES_A[id] || {}).pub, txt); if (e) D[id] = e; }
+    if (!D[E.ens]) throw new Error("clé");
+    const k = KCARTE[String(a.code)]; if (k) D._e = await carteA(String(a.code), k, txt);
+    const r = await rpcA("absence_modifier", { p_ens:E.ens, p_jeton:E.j, p_id:a.id, p_du:n.du, p_au:n.au, p_data:D }); if (r !== true) throw new Error("refus");
+    Object.assign(a, n, { modifie:true }); }
   async function chargerAbs(){ try { let L = [], cle = null;
       if (ST.el) { const m = absMoi(); if (!m) return 0; L = await rpcA("absence_eleve", { p_code:m.c, p_cle:m.k }) || [];
         cle = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|absence|" + m.c + "|" + m.k)), "AES-GCM", false, ["decrypt"]); }
@@ -767,8 +784,9 @@
       ABS = L.filter(a => a && a.du); return ABS.length; } catch(e){ return 0; } }
   /* prénoms des élèves pour l'enseignant (Jeremy : « je vois juste le numéro de l'élève ») : mêmes sources que le Portail (magasin.html,
      prenomsDossier) : Gestion de classe chargée, copie locale des dossiers, cache des prénoms, sinon le coffre de l'enseignant */
-  async function prenomsEns(codes){ const N = {}, aj = el => { for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x && !N[e.c]) N[String(e.c)] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); } }, manque = () => codes.some(c => !N[c]);
-    try { if (window.CLASSE && CLASSE.eleves) for (const e of await CLASSE.eleves()) if (e && e.c && e.p) N[String(e.c)] = String(e.p).split(/\s+/)[0]; } catch(e){}
+  const KCARTE = {};   /* clé de carte de chaque élève (dossier de l'enseignant) : pour rechiffrer une correction pour l'élève */
+  async function prenomsEns(codes){ const N = {}, aj = el => { for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.k && !e.x) KCARTE[String(e.c)] = String(e.k); if (e && e.c && e.p && !e.x && !N[e.c]) N[String(e.c)] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); } }, manque = () => codes.some(c => !N[c] || !KCARTE[c]);
+    try { if (window.CLASSE && CLASSE.eleves) for (const e of await CLASSE.eleves()) { if (e && e.c && e.p) N[String(e.c)] = String(e.p).split(/\s+/)[0]; if (e && e.c && e.k) KCARTE[String(e.c)] = String(e.k); } } catch(e){}
     if (manque()) try { aj((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
     if (manque()) try { if (self.caches) { const r = await (await caches.open("mp-prenoms")).match("/__prenoms"); const V = r ? await r.json() : {}; for (const c in V || {}) if (!N[c] && V[c]) N[c] = V[c]; } } catch(e){}
     if (manque()) try { if (!window.COFFRE) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "coffre.js?v=291"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
@@ -793,6 +811,29 @@
       const n = h == null ? null : a.genre === "retard" ? (deb != null ? h - deb : null) : (fin != null ? fin - h : null);
       return (court ? g.toLowerCase() : g) + (n != null && n > 0 ? " " + dureeTxt(n) : "") + (a.heure ? (a.genre === "retard" ? " (arrivée " : " (départ ") + hTxtA(a.heure) + ")" : ""); }
     return (court ? "absent" : g) + " " + (a.part === "am" ? "l'avant-midi" : a.part === "pm" ? "l'après-midi" : "la journée") + (jours > 1 ? " · " + jours + " jours" : ""); }
+  /* 30 nov. (Jeremy : « si l'élève se trompe, je clique dessus et je modifie son absence; ex. c'était un départ hâtif, il a manqué 30 min de la dernière heure ») */
+  function absForm(a, z){ const n = { genre:a.genre || "absence", part:a.part || "j", heure:a.heure || "", du:a.du, au:a.au || a.du };
+    const C = z.querySelector(".hg-absC"), dessinF = () => {
+      C.innerHTML = '<button class="hg-absX" aria-label="Fermer">✕</button><b>' + esc(a.prenom || "Élève " + a.code) + ' · modifier</b>'
+        + '<div class="hg-absSeg">' + [["absence", "Absence"], ["retard", "Retard"], ["depart", "Départ hâtif"]].map(([k, t]) => '<button data-g="' + k + '" class="' + (n.genre === k ? "on" : "") + '">' + t + '</button>').join("") + '</div>'
+        + (n.genre === "absence" ? '<div class="hg-absSeg">' + [["j", "Journée"], ["am", "Avant-midi"], ["pm", "Après-midi"]].map(([k, t]) => '<button data-p="' + k + '" class="' + (n.part === k ? "on" : "") + '">' + t + '</button>').join("") + '</div>'
+          + '<label class="hg-absF">Du <input type="date" data-du value="' + esc(n.du) + '"></label><label class="hg-absF">Au <input type="date" data-au value="' + esc(n.au) + '"></label>'
+          : '<label class="hg-absF">Le <input type="date" data-du value="' + esc(n.du) + '"></label><label class="hg-absF">' + (n.genre === "retard" ? "Arrivée à" : "Départ à") + ' <input type="time" data-h value="' + esc(n.heure) + '" step="300"></label>')
+        + '<p class="hg-absM" data-ap></p><div class="hg-absB"><button data-ok>Enregistrer</button><button data-annul>Retour</button></div><p class="hg-absE"></p>';
+      const ap = () => { const t = { ...a, ...n }; C.querySelector("[data-ap]").textContent = "Durée : " + absDuree(t, n.du, absPlages(t)[0], false); }; ap();
+      C.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { n.genre = b.dataset.g; if (n.genre !== "absence") n.au = n.du; dessinF(); });
+      C.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { n.part = b.dataset.p; dessinF(); });
+      const du = C.querySelector("[data-du]"), au = C.querySelector("[data-au]"), h = C.querySelector("[data-h]");
+      du.onchange = () => { n.du = du.value; if (!au || n.au < n.du) n.au = n.du; if (au) au.value = n.au; ap(); };
+      if (au) au.onchange = () => { n.au = au.value < n.du ? n.du : au.value; au.value = n.au; ap(); };
+      if (h) h.oninput = () => { n.heure = h.value; ap(); };
+      C.querySelector("[data-annul]").onclick = () => absFiche(a.id);
+      C.querySelector("[data-ok]").onclick = async () => { const er = C.querySelector(".hg-absE"); er.textContent = "";
+        if (n.genre !== "absence" && !n.heure) { er.textContent = n.genre === "retard" ? "Écris l'heure d'arrivée." : "Écris l'heure de départ."; return; }
+        const b = C.querySelector("[data-ok]"); b.disabled = true; b.textContent = "Enregistrement…";
+        try { await absModifier(a, n); z.remove(); dessiner(); }
+        catch(x){ b.disabled = false; b.textContent = "Enregistrer"; er.textContent = "Pas enregistré : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } }; };
+    dessinF(); }
   function absFiche(id){ const a = ABS.find(x => String(x.id) === String(id)); if (!a || !OV) return;
     const fJ = s => { const x = dt(s); return JOURS[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MC[x.getMonth()]; };
     const quand = (a.du === (a.au || a.du) ? fJ(a.du) : fJ(a.du) + " au " + fJ(a.au)) + (a.genre === "absence" ? (a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : " · journée") : "") + (a.heure ? " · " + hTxtA(a.heure) : "");
@@ -800,9 +841,10 @@
     z.innerHTML = '<div class="hg-absC"><button class="hg-absX" aria-label="Fermer">✕</button><b>' + esc(ST.el ? (GEN[a.genre] || "Absence") + " signalée" : (a.prenom || "Élève " + a.code)) + '</b>'
       + '<p>' + esc((ST.el ? "" : (GEN[a.genre] || "Absence") + " · ") + quand) + '</p>' + '<p class="hg-absM">Durée : ' + esc(absDuree(a, a.du, absPlages(a)[0], false)) + '</p>' + (MOT[a.motif] ? '<p class="hg-absM">' + esc(MOT[a.motif]) + '</p>' : '')
       + (ST.el ? '<p class="hg-absM">' + (a.vu ? "Vue par ton enseignant." : "Envoyée à ton enseignant.") + '</p>'
-        : (a.statut ? '<p class="hg-absS s-' + a.statut + '">' + STAT[a.statut] + '</p>' : '') + '<div class="hg-absB"><button data-aj="m">Motivée</button><button data-aj="n">Non motivée</button><button data-aj="b">En attente de billet</button></div><button class="hg-absA" data-ax="1">Annuler l\'absence</button><p class="hg-absE"></p>') + '</div>';
+        : (a.statut ? '<p class="hg-absS s-' + a.statut + '">' + STAT[a.statut] + '</p>' : '') + '<div class="hg-absB"><button data-aj="m">Motivée</button><button data-aj="n">Non motivée</button><button data-aj="b">En attente de billet</button></div><div class="hg-absL2"><button class="hg-absA" data-am="1">Modifier l\'absence</button><button class="hg-absA" data-ax="1">Annuler l\'absence</button></div><p class="hg-absE"></p>') + '</div>';
     OV.appendChild(z);
     z.onclick = async e => { if (e.target === z || e.target.closest(".hg-absX")) { z.remove(); return; }
+      if (e.target.closest("[data-am]")) { absForm(a, z); return; }
       if (e.target.closest("[data-ax]")) { const E = absEns(); if (!E || !confirm("Annuler ce signalement ? Il sera effacé pour de bon.")) return;   /* 30 nov. : annuler une absence */
         try { const r = await rpcA("absence_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:a.id }); if (r !== true) throw 0; ABS = ABS.filter(x => x !== a); z.remove(); dessiner(); }
         catch(x){ z.querySelector(".hg-absE").textContent = "Pas annulée : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } return; }

@@ -34,3 +34,22 @@ begin
 end; $$;
 revoke all on function public.absence_annuler(text, text, uuid) from public;
 grant execute on function public.absence_annuler(text, text, uuid) to anon, authenticated;
+
+-- 30 nov. (Jeremy : « si l'élève se trompe, je clique dessus et je modifie son absence sur l'horaire; ex. c'était un départ hâtif,
+-- il a manqué 30 min de la dernière heure ») : un enseignant destinataire corrige les dates et la partie chiffrée (genre, moment, heure),
+-- rechiffrée sur son appareil pour chaque enseignant destinataire (et pour l'élève si la clé de sa carte est connue). Le serveur ne voit rien en clair.
+create or replace function public.absence_modifier(p_ens text, p_jeton text, p_id uuid, p_du date, p_au date, p_data jsonb) returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.panier_prof_ok(p_ens, p_jeton) or p_au < p_du or p_au - p_du > 30 or jsonb_typeof(p_data) <> 'object' then return false; end if;
+  update public.absence set du = p_du, au = p_au, data = data || p_data, motive = motive || jsonb_build_object('mod', p_ens)
+  where id = p_id and p_ens = any(profs);
+  return found;
+end; $$;
+revoke all on function public.absence_modifier(text, text, uuid, date, date, jsonb) from public;
+grant execute on function public.absence_modifier(text, text, uuid, date, date, jsonb) to anon, authenticated;
+
+-- la liste de l'enseignant donne aussi les destinataires (pour rechiffrer une correction pour chacun)
+create or replace function public.absence_prof_lire(p_ens text, p_jeton text) returns setof jsonb language sql stable security definer set search_path = public, extensions as $$
+  select jsonb_build_object('id', id, 't', t, 'code', code, 'groupe', groupe, 'genre', genre, 'du', du, 'au', au, 'part', part, 'heure', heure, 'motif', motif, 'vu', p_ens = any(vu), 'data', data ->> p_ens, 'statut', motive ->> p_ens, 'profs', profs, 'modifie', motive ? 'mod')
+  from public.absence where public.panier_prof_ok(p_ens, p_jeton) and p_ens = any(profs) and au >= current_date - 60 order by du desc, t desc limit 200;
+$$;

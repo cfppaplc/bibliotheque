@@ -120,6 +120,12 @@
     if ($("[data-mod]")) $("[data-mod]").onclick = () => o.modifier();
     /* 30 nov. (Jeremy : « sur le dossier de l'élève, supprimer toutes les infos présentes; plusieurs ont servi de test ») :
        administrateur seulement (o.vider), choix des sortes, confirmation; outils/dossier-vider.sql (dossier_vider, admin_ok) */
+    /* 30 nov. (Jeremy : « des fois on veut juste en supprimer une ») : ✕ sur chaque donnée (frise, commandes) → dossier_effacer */
+    if (o.vider) dlg.addEventListener("click", async ev => { const b = ev.target.closest("[data-del]"); if (!b) return; ev.stopPropagation();
+      const [so, id] = b.dataset.del.split("|"), nom = { a:"cette absence", v:"cet avis du magasinier", s:"ce signalement santé-sécurité", c:"cette commande" }[so];
+      if (!confirm("Effacer " + nom + " de " + e.p + " pour de bon ?")) return; const { ens, j } = jeton(); b.disabled = true;
+      try { const r = await rpc("dossier_effacer", { p_admin:ens, p_jeton:j, p_sorte:so, p_id:id }); if (!r.ok || (await r.json()) !== true) throw 0; dlg.close(); if (o.rouvrir) o.rouvrir(); }
+      catch(x){ b.disabled = false; alert("Pas effacé : réservé à l'administrateur, serveur pas encore prêt (outils/dossier-vider.sql) ou pas de connexion."); } });
     if ($("[data-vid]")) { const bV = $("[data-vid]"), zv = $(".de-vid");
       bV.onclick = () => { const ouv = zv.hidden; zv.hidden = !ouv; bV.setAttribute("aria-expanded", ouv); };
       $("[data-vx]").onclick = () => { zv.hidden = true; bV.setAttribute("aria-expanded", "false"); };
@@ -200,14 +206,14 @@
           t.querySelector("[data-g]").innerHTML = barre([[ok, "ok"], [C.length - ok - rf, "acc"], [rf, "rouge"]]);
           const ET = { attente:["dm", "◐", "en attente"], approuve:["ok", "✓", "approuvé"], refuse:["r", "✕", "refusé"], remis:["ok", "✓", "remis"] };
           L.innerHTML = C.length ? C.map(p => { const et = ET[p.etat] || ["", "◐", p.etat], n = (p.items || []).reduce((s, i) => s + (+i.q || 1), 0);
-            return `<div><span class="s ${et[0]}">${et[1]}</span>${n} article${n > 1 ? "s" : ""} · ${esc(et[2])}${p.motif ? " (" + esc(p.motif) + ")" : ""}${p.note ? " · " + esc(p.note) : ""}<small>${esc(fT(p.t))}</small></div>`
+            return `<div><span class="s ${et[0]}">${et[1]}</span>${n} article${n > 1 ? "s" : ""} · ${esc(et[2])}${p.motif ? " (" + esc(p.motif) + ")" : ""}${p.note ? " · " + esc(p.note) : ""}<small>${esc(fT(p.t))}</small>${o.vider && p.id ? `<button class="de-del" data-del="c|${esc(p.id)}" aria-label="Effacer cette commande">✕</button>` : ""}</div>`
               + `<div class="de-art">${(p.items || []).map(i => (+i.q || 1) + " × " + esc(i.nom)).join(", ")}</div>`; }).join("") : `<div><span class="s">–</span>Aucune commande pour cette période</div>`; } }
       /* frise : absences et avis, du plus récent */
       if (A !== undefined && V !== undefined && S !== undefined){
-        const F = [...(A || []).map(a => ({ t:a.quand, k:a.illisible ? "au" : sorte(a.motif), titre:(a.illisible ? "Absence" : G[a.genre] || "Absence") + (a.du !== a.au ? " (" + fJ(a.du) + " au " + fJ(a.au) + ")" : a.part === "am" ? " (avant-midi)" : a.part === "pm" ? " (après-midi)" : a.heure ? " (" + a.heure + ")" : ""), sous:a.illisible ? "Détails chiffrés" : M[a.motif] || "" })),
-          ...(V || []).map(a => ({ t:new Date(a.t).getTime(), k:"av", titre:"Avis du magasinier", sous:RG[a.regle] || "Règle du magasin" })),
-          ...(S || []).map(a => ({ t:new Date(a.t).getTime(), k:"ss", titre:"Santé-sécurité", sous:(SST[a.regle] || "Autre") + (a.note ? " · " + a.note : "") + " · " + prenomEns(a.ens) }))].sort((x, y) => y.t - x.t);
-        $(".de-frise").innerHTML = F.length ? F.slice(0, 8).map((x, i) => `<li class="${x.k}" style="--j:${i}"><time>${esc(fT(x.t))}</time><b>${esc(x.titre)}</b><small>${esc(x.sous)}</small></li>`).join("")
+        const F = [...(A || []).map(a => ({ id:a.id, so:"a", t:a.quand, k:a.illisible ? "au" : sorte(a.motif), titre:(a.illisible ? "Absence" : G[a.genre] || "Absence") + (a.du !== a.au ? " (" + fJ(a.du) + " au " + fJ(a.au) + ")" : a.part === "am" ? " (avant-midi)" : a.part === "pm" ? " (après-midi)" : a.heure ? " (" + a.heure + ")" : ""), sous:a.illisible ? "Détails chiffrés" : M[a.motif] || "" })),
+          ...(V || []).map(a => ({ id:a.id, so:"v", t:new Date(a.t).getTime(), k:"avm", titre:"Avis du magasinier", sous:RG[a.regle] || "Règle du magasin" })),
+          ...(S || []).map(a => ({ id:a.id, so:"s", t:new Date(a.t).getTime(), k:"ss", titre:"Santé-sécurité", sous:(SST[a.regle] || "Autre") + (a.note ? " · " + a.note : "") + " · " + prenomEns(a.ens) }))].sort((x, y) => y.t - x.t);
+        $(".de-frise").innerHTML = F.length ? F.slice(0, 8).map((x, i) => `<li class="${x.k}" style="--j:${i}"><time>${esc(fT(x.t))}</time><b>${esc(x.titre)}</b><small>${esc(x.sous)}</small>${o.vider && x.id ? `<button class="de-del" data-del="${x.so}|${esc(x.id)}" aria-label="Effacer cette donnée">✕</button>` : ""}</li>`).join("")
           + (F.length > 8 ? `<li class="de-plus">et ${F.length - 8} autre${F.length - 8 > 1 ? "s" : ""} plus ancien${F.length - 8 > 1 ? "s" : ""} (listes plus bas)</li>` : "")
           : `<li class="de-vide">${A === null && V === null ? "Absences et avis non disponibles sur cet appareil." : "Rien à signaler pour cette période."}</li>`;
         if (change) fondu($(".de-frise")); }
