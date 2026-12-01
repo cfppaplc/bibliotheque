@@ -36,6 +36,21 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
 });
 
 /* 1er déc. 16 h 10 (Jeremy : « centre à centre, vas-y ») : coupe.html (Mon accès → Outils) */
+test("Niveau et pente : pente en po/pi, étalonnage par retournement", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = async () => "granted"; });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "niveau.html"); await attendre(400);
+  const inc = beta => p.evaluate(x => { for (let i = 0; i < 80; i++) dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: x })); }, beta);
+  await p.click("#go"); await inc(Math.atan(0.25 / 12) * 180 / Math.PI);
+  vrai(/^1\/4 po\/pi$/.test(await p.textContent("#rv")) && await p.$("#res.ok"), "Niveau : ¼ po/pi pas reconnu (" + await p.textContent("#rv") + ")");
+  vrai(/bas de l'écran/.test(await p.textContent("#sens")), "Niveau : sens de l'eau");
+  await inc(Math.atan(0.125 / 12) * 180 / Math.PI);
+  vrai(/^1\/8/.test(await p.textContent("#rv")) && await p.$("#res.peu"), "Niveau : ⅛ po/pi devrait être « pas assez » pour ¼ visé");
+  await p.click("#etal"); await inc(1.5); await p.click("#calB"); await inc(0.5); await p.click("#calB"); await inc(1.0); await attendre(1700);
+  vrai(/^0 po\/pi$/.test(await p.textContent("#rv")) && /À niveau/.test(await p.textContent("#rs")), "Niveau : étalonnage (correction 1°) " + await p.textContent("#rv"));
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Longueur de coupe : centre à centre − (centre à face − emboîtement), au 1/16", async b => {
   const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 } }); await p.goto(BASE + "coupe.html");
   const k = async (...L) => { for (const x of L) await p.evaluate(x => [...document.querySelectorAll("[data-k]")].find(b => b.dataset.k === x).click(), x); };

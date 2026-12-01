@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr-CA" class="ec">
+<head><meta name="color-scheme" content="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Niveau et pente · Métier+</title>
+<link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f2f4f8">
+<link rel="stylesheet" href="css/eleve-clair.css?v=8">
+<style>
+/* © 2026 Jérémy Raymond. Métier+ — Niveau et pente (1er déc. 2026).
+   L'appareil est posé à plat sur le tuyau, dans le sens du tuyau. Inclinaison = beta (deviceorientation), lissée.
+   Étalonnage : lecture 1, on retourne l'appareil bout pour bout, lecture 2; correction = (l1 + l2) / 2.
+   Pente = tan(angle) × 12 po/pi, arrondie au 1/16. Tout se calcule sur l'appareil, rien n'est envoyé. */
+[hidden]{display:none!important}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font:16px/1.4 "DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:#141b2b}
+main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 16px);min-height:100svh;display:flex;flex-direction:column;gap:12px}
+.tete{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 9px;background:rgba(249,250,253,.82);border:1px solid rgba(30,42,68,.10);border-radius:22px}
+.tete img{width:38px;height:38px;border-radius:12px;display:block}.tete b{flex:1;font-size:1.02rem}
+.tete a{color:#5b6478;text-decoration:none;font-weight:700;font-size:.9rem;padding:6px 8px}
+.res{padding:16px 18px 14px;border-radius:26px;background:linear-gradient(135deg,#5b6478,#7b8498);color:#fff;text-align:center;box-shadow:0 18px 40px rgba(30,42,68,.22);transition:background .3s,box-shadow .3s}
+.res.ok{background:linear-gradient(135deg,#1E8A55,#33a86c);box-shadow:0 18px 40px rgba(30,138,85,.3)}
+.res.peu{background:linear-gradient(135deg,#d9701f,#EB8A3A);box-shadow:0 18px 40px rgba(235,106,34,.3)}
+.res,.res *{color:#fff!important}
+.res small{display:block;font-weight:700;opacity:.9}
+.res b{display:block;font-size:2.6rem;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.res span{font-size:.92rem;opacity:.9}
+.bulle{position:relative;height:64px;border-radius:99px;background:linear-gradient(#e9f7d6,#c9eaa4 60%,#b5df86);border:3px solid #fff;box-shadow:inset 0 3px 8px rgba(0,0,0,.18),0 2px 8px rgba(30,42,68,.08);overflow:hidden}
+.bulle::before,.bulle::after{content:"";position:absolute;top:8px;bottom:8px;width:2px;background:#141b2b;opacity:.55}
+.bulle::before{left:calc(50% - 30px)}.bulle::after{left:calc(50% + 28px)}
+.bulle i{position:absolute;top:12px;left:calc(50% - 24px);width:48px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#f4fbe8 45%,#d6efb4);box-shadow:0 1px 4px rgba(0,0,0,.25);transition:transform .12s linear}
+.dessin{padding:8px 6px;border-radius:20px;background:#fff;box-shadow:0 2px 8px rgba(30,42,68,.07)}
+.dessin svg{display:block;width:100%;height:auto}
+#tuyau{transition:transform .15s linear;transform-origin:180px 50px}
+.cib{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:nowrap}
+.cib small{font-weight:700;color:#5b6478;font-size:.85rem}
+.chip{min-height:40px;padding:0 11px;border-radius:99px;border:1px solid rgba(30,42,68,.16);background:#fff;font:inherit;font-weight:700;color:#141b2b}
+.chip[aria-pressed=true]{background:#141b2b;color:#fff;border-color:#141b2b}
+.bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bt button,.go{min-height:54px;border-radius:16px;border:0;background:#fff;color:#141b2b;font:inherit;font-size:1rem;font-weight:800;box-shadow:0 2px 6px rgba(30,42,68,.08)}
+.bt button[aria-pressed=true]{background:#2f6fe0;color:#fff}
+.go{background:#2f6fe0;color:#fff;font-size:1.1rem}
+.cal{padding:14px;border-radius:20px;background:#eef3ff;text-align:center}
+.cal p{margin:0 0 10px;font-weight:700}
+.aide{margin:0 2px;font-size:.8rem;color:#5b6478;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <div class="tete"><img src="img/metier-plus-icone.svg" alt=""><b>Niveau et pente</b><a href="javascript:history.length>1?history.back():location.href='carte.html'">Retour</a></div>
+  <div class="res" id="res" aria-live="polite"><small id="rt">Pente</small><b id="rv">—</b><span id="rs">Touche « Démarrer le niveau »</span></div>
+  <div class="bulle" aria-hidden="true"><i id="bul"></i></div>
+  <div class="dessin" aria-hidden="true"><svg viewBox="0 0 360 100">
+    <defs><linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cbdb"/><stop offset=".45" stop-color="#f6f8fb"/><stop offset="1" stop-color="#a4afc4"/></linearGradient></defs>
+    <path d="M20 50h320" stroke="#141b2b" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+    <g id="tuyau"><rect x="30" y="40" width="300" height="20" rx="4" fill="url(#gT)" stroke="#97a3b9"/>
+      
+      <path id="eau" d="M90 50h50" stroke="#2f6fe0" stroke-width="3" stroke-linecap="round" marker-end="url(#fe)" opacity="0"/></g>
+    <defs><marker id="fe" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="#2f6fe0"/></marker></defs>
+    <text x="30" y="30" font-size="10" font-weight="700" fill="#5b6478">Bas de l'écran</text><text x="330" y="30" font-size="10" font-weight="700" fill="#5b6478" text-anchor="end">Haut de l'écran</text>
+    <text id="sens" x="180" y="92" font-size="11" font-weight="800" fill="#2f6fe0" text-anchor="middle"></text>
+  </svg></div>
+  <div class="cib"><small>Pente visée</small><button class="chip" data-c="0.125">⅛ po/pi</button><button class="chip" data-c="0.25">¼ po/pi</button><button class="chip" data-c="0.5">½ po/pi</button></div>
+  <button class="go" id="go">Démarrer le niveau</button>
+  <div class="bt" id="bt" hidden><button id="fig" aria-pressed="false">Figer</button><button id="etal">Étalonner</button></div>
+  <div class="cal" id="cal" hidden><p id="calT"></p><button class="go" id="calB"></button></div>
+  <p class="aide">Pose l'appareil à plat sur le tuyau, dans le sens du tuyau. Retire la coque si elle n'est pas plate. Étalonne une fois sur une surface stable.</p>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const LS = { get:(k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch(e){ return d; } }, set:(k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
+let OFF = LS.get("niveauOffset", 0), CIBLE = LS.get("niveauCible", 0.25), BRUT = null, LISSE = null, FIGE = false, CAL = 0, L1 = 0, VU = false;
+const pgcd = (a, b) => b ? pgcd(b, a % b) : a;
+function frac(x){ let n = Math.round(Math.abs(x) * 16); if (!n) return "0"; const e = Math.floor(n / 16), f = n % 16, g = f ? pgcd(f, 16) : 1; return (e ? e + (f ? " " : "") : "") + (f ? (f / g) + "/" + (16 / g) : ""); }
+function lire(e){ if (typeof e.beta !== "number") return; VU = true; BRUT = e.beta; LISSE = LISSE === null ? BRUT : LISSE + (BRUT - LISSE) * 0.15; if (!FIGE) dessiner(); }
+function dessiner(){
+  document.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.c === CIBLE)));
+  if (LISSE === null) return;
+  const a = LISSE - OFF, p = Math.tan(a * Math.PI / 180) * 12, ab = Math.abs(p), r = $("#res");
+  $("#rv").textContent = frac(p) + " po/pi";
+  $("#rt").textContent = FIGE ? "Lecture figée" : "Pente";
+  r.classList.remove("ok", "peu");
+  let s;
+  if (ab < 1 / 32) s = "À niveau (" + Math.abs(a).toFixed(1) + "°)";
+  else if (ab >= CIBLE - 1 / 32) { r.classList.add("ok"); s = "Pente OK · " + (ab / 12 * 100).toFixed(1) + " % · " + Math.abs(a).toFixed(1) + "°"; }
+  else { r.classList.add("peu"); s = "Pas assez de pente (visée " + frac(CIBLE) + " po/pi) · " + (ab / 12 * 100).toFixed(1) + " %"; }
+  $("#rs").textContent = s;
+  const d = Math.max(-1, Math.min(1, a / 3)); $("#bul").style.transform = "translateX(" + (d * 130) + "px)";
+  $("#tuyau").style.transform = "rotate(" + Math.max(-12, Math.min(12, -a * 3)) + "deg)";
+  const eau = $("#eau"), sens = $("#sens");
+  if (ab < 1 / 32) { eau.setAttribute("opacity", "0"); sens.textContent = ""; }
+  else { eau.setAttribute("opacity", "1"); eau.setAttribute("d", a > 0 ? "M140 50h-50" : "M220 50h50"); sens.textContent = a > 0 ? "L'eau coule vers le bas de l'écran" : "L'eau coule vers le haut de l'écran"; } }
+async function demarrer(){
+  addEventListener("deviceorientation", lire);   /* écouter d'abord : certains navigateurs ont requestPermission sans jamais répondre */
+  $("#go").hidden = true; $("#bt").hidden = false; if (!VU) $("#rs").textContent = "Pose l'appareil sur le tuyau…";
+  try { if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") { const r = await Promise.race([DeviceOrientationEvent.requestPermission(), new Promise(ok => setTimeout(() => ok("granted"), 1500))]);
+    if (r !== "granted" && !VU) { $("#go").hidden = false; $("#bt").hidden = true; $("#rs").textContent = "Accès aux capteurs refusé. Ferme et rouvre la page, puis accepte."; return; } } } catch(e){}
+  setTimeout(() => { if (!VU) $("#rs").textContent = "Aucun capteur trouvé. Le niveau fonctionne sur un cellulaire ou un iPad."; }, 2500); }
+function etape(){ const c = $("#cal");
+  if (CAL === 1) { $("#calT").textContent = "1. Pose l'appareil sur une surface stable, puis touche « Lecture 1 »."; $("#calB").textContent = "Lecture 1"; }
+  else if (CAL === 2) { $("#calT").textContent = "2. Retourne l'appareil bout pour bout, au même endroit, puis touche « Lecture 2 »."; $("#calB").textContent = "Lecture 2"; }
+  c.hidden = !CAL; }
+$("#go").onclick = demarrer;
+$("#fig").onclick = () => { FIGE = !FIGE; $("#fig").setAttribute("aria-pressed", String(FIGE)); $("#fig").textContent = FIGE ? "Reprendre" : "Figer"; dessiner(); };
+$("#etal").onclick = () => { CAL = CAL ? 0 : 1; etape(); };
+$("#calB").onclick = () => { if (LISSE === null) return;
+  if (CAL === 1) { L1 = LISSE; CAL = 2; etape(); }
+  else { OFF = (L1 + LISSE) / 2; LS.set("niveauOffset", OFF); CAL = 0; etape(); $("#rs").textContent = "Étalonné (correction de " + OFF.toFixed(2) + "°)."; setTimeout(dessiner, 1500); } };
+document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { CIBLE = +b.dataset.c; LS.set("niveauCible", CIBLE); dessiner(); });
+dessiner();
+</script>
+</body>
+</html>
