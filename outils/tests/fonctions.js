@@ -44,6 +44,11 @@ test("Calculatrice impériale : pieds, pouces, fractions, mm, au 1/16", async b 
   await p.evaluate(() => { S = ""; afficher(); });
   for (const k of ["5", "'", "3", "1/2", "+", "2", "'", "9", "3/4", "="]) await p.evaluate(k => [...document.querySelectorAll("[data-k]")].find(x => x.dataset.k === k).click(), k);
   vrai((await p.textContent("#saisie")) === "8' 1 1/4\"", "Clavier : " + await p.textContent("#saisie"));
+  /* Mon accès → Outils → Calculatrice, puis Retour revient dans Outils */
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
+  await p.goto(BASE + "carte.html"); await p.click("#bOutils"); await p.waitForSelector("#outils:not([hidden]) .ou-c");
+  await Promise.all([p.waitForNavigation(), p.click('.ou-c[href="calculatrice.html"]')]); await p.goBack(); await p.waitForSelector("#outils:not([hidden])", { timeout: 8000 });
+  await p.click("#ouR"); await p.waitForSelector("#vue:not([hidden])", { timeout: 5000 });
   await p.close();
 });
 
