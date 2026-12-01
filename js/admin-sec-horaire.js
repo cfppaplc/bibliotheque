@@ -425,13 +425,21 @@ window.ADMIN_HORAIRE = (function(){
     return fermer; }
   const confirmer = (b, t, f) => { if (!b.dataset.sur){ b.dataset.sur = "1"; b.dataset.av = b.innerHTML; b.classList.add("cl-rouge"); b.textContent = t; setTimeout(() => { if (b.isConnected && b.dataset.sur){ delete b.dataset.sur; b.innerHTML = b.dataset.av; b.classList.remove("cl-rouge"); } }, 5000); return; } f(); };
 
+  /* 1er déc. (Jeremy : « dès que je crée un groupe, il devrait apparaître un horaire vide ») :
+     chaque groupe de la Gestion de classe (les miens, pas ceux d'un collègue qui me les partage) a son horaire, vide au départ */
+  const codeG = g => String(g || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  function ajouterGroupe(g){ const c = codeG(g); if (!c || !D || D.groupes[c]) return false; D.groupes[c] = { nom:c }; D.horaire[c] = D.horaire[c] || []; return true; }
+  let ECL = null;
+  async function groupesClasse(){ const CL = window.CLASSE; if (!CL || !D) return;
+    try { await Promise.race([CL.pret(), new Promise(r => setTimeout(r, 8000))]); (await CL.groupes()).forEach(x => { if (x && x.g && x.g !== "À classer" && !x.hote) ajouterGroupe(x.g); }); } catch(e){}
+    if (!ECL && CL.surChangement) ECL = CL.surChangement(ev => { if (ev && ev.g && /^(creer|renommer)$/.test(ev.quoi || "") && ajouterGroupe(ev.g) && Z && Z.isConnected) dessiner(); }); }
   /* ---------- vue ---------- */
   async function vue(z){
     Z = z; z.classList.add("hs-z");
     if (!D && ETAT !== "charge") { ETAT = "charge"; z.innerHTML = '<p class="cl-vide">Chargement de l\'horaire…</p>';
       let H = null; ERR = ""; try { H = await ACCES.lireProtege(F_ENS); } catch(e){ if (!/introuvable/.test(e.message)) { ERR = e.message.replace(/^./, c => c.toUpperCase()); } }
       if (ERR) { ETAT = ""; return dessinerErr(); }
-      D = normaliser(H); B0 = signature(); G = Object.keys(D.groupes).sort()[0] || ""; ETAT = "";
+      D = normaliser(H); await groupesClasse(); B0 = signature(); G = Object.keys(D.groupes).sort()[0] || ""; ETAT = "";
       try { G = (sessionStorage.getItem("hsGroupe") && D.groupes[sessionStorage.getItem("hsGroupe")]) ? sessionStorage.getItem("hsGroupe") : G; } catch(e){}
       try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} }
     if (!D) return ERR ? dessinerErr() : undefined;

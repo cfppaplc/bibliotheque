@@ -4369,6 +4369,14 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   if (e.G !== "2608PLC1") { await p.click(Z + '.hs-seg [data-g="2608PLC1"]'); await attendre(300); }
   vrai(await p.locator(Z + ".hs-c").count() === 3 && /Santé sécurité/.test(await p.locator(Z + ".hs-sem").innerText()), "Semaine du 30 nov. : cours absents");
   vrai(await p.locator(Z + ".hs-seg button").count() === 2, "Les deux groupes ne sont pas offerts");
+  /* 1er déc. : un groupe créé dans la Gestion de classe a tout de suite son horaire (vide), sans changement à publier de plus */
+  const nAv = (await etat()).n;
+  await p.evaluate(() => { try { CLASSE.creerGroupe("2609EGI2", {}); } catch(e){} }); await attendre(600);
+  const gNeuf = await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { g: e.D.groupes["2609EGI2"], L: (e.D.horaire["2609EGI2"] || []).length }; });
+  vrai(gNeuf.g && gNeuf.L === 0, "Groupe créé dans la Gestion de classe : pas d'horaire vide");
+  vrai(await p.locator(Z + '.hs-seg [data-g="2609EGI2"], ' + Z + 'select option[value="2609EGI2"]').count() >= 1, "Groupe créé : pas offert dans l'horaire");
+  await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); delete e.D.groupes["2609EGI2"]; delete e.D.horaire["2609EGI2"]; }); await p.evaluate(() => ADMIN_HORAIRE.vue(document.querySelector("#gPlus_horaire"))); await attendre(400);
+  vrai((await etat()).n === nAv, "Nettoyage du groupe d'essai");
   /* 1. ajouter : toucher la case mercredi PM */
   await p.click(Z + '.hs-case[data-d="2026-12-02"][data-p="pm"]'); await p.waitForSelector(".hs-tir.on #hsMod");
   await p.fill("#hsMod", "Raccordement"); await p.fill("#hsCode", "307538"); await p.fill("#hsLoc", "r 1025"); await p.selectOption("#hsProf", "michel"); await p.fill("#hsNote", "Note secrète des profs"); await p.click('.hs-ets label:has-text("Examen")');
