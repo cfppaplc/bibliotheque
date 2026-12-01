@@ -332,6 +332,17 @@ window.ACCES = (function(){
       CX.marquer(); },
     horaireDe(id, f){ try { if (EXTRA[f]) return !!JSON.parse(EXTRA[f]).cles[id]; } catch(e){} return protFichier(f).then(o => !!(o && o.cles && o.cles[id])); },
     extra:() => Object.assign({}, EXTRA),
+    /* 30 nov. (Administration → Horaire, js/admin-sec-horaire.js) : fichiers de l'horaire régénérés DANS LE NAVIGATEUR à « Publier »
+       (mêmes formats que outils/horaire-outlook.py). o = { n:() => nombre de changements, prep:async (comptes, regl) => { fichier:texte }, fait:async () => {} } */
+    horaire(o){ if (!SESSION || !SESSION.admin) throw new Error("Réservé à l'administrateur."); HOR = o || null; },
+    /* données (objet) → { v, maj, cles:{id:enveloppe}, d:base64(iv + AES-GCM(gzip(JSON))) } pour ces comptes (clés publiques du brouillon) */
+    async proteger(donnees, ids, comptes){ if (!SESSION || !SESSION.admin) throw new Error("Réservé à l'administrateur.");
+      const C = comptes || (BROUILLON || DATA).comptes, brut = crypto.getRandomValues(new Uint8Array(32)), cle = await sub.importKey("raw", brut, "AES-GCM", false, ["encrypt"]);
+      const gz = new Uint8Array(await new Response(new Blob([enc.encode(JSON.stringify(donnees))]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
+      const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await sub.encrypt({ name:"AES-GCM", iv }, cle, gz)), u = new Uint8Array(12 + c.length); u.set(iv); u.set(c, 12);
+      const cles = {}; for (const id of ids) if (C[id] && C[id].pub) cles[id] = await envelopperPour(brut, C[id].pub);
+      return { v:1, maj:donnees.maj, cles, d:b64(u) }; },
+    oublierProtege(url){ delete PROT[url]; },
     marquer(){ try { const pb = document.getElementById("adPubBar"), n = document.getElementById("adPubN"), k = nbChangements(BROUILLON);
       if (pb){ pb.classList.remove("parti"); if (n) n.textContent = k + " changement" + (k > 1 ? "s" : "") + " à publier"; } } catch(e){} }
   };
@@ -617,13 +628,15 @@ window.ACCES = (function(){
     BROUILLON = JSON.parse(JSON.stringify(DATA)); REGL = clone(REGLAGES); FORCER_RECH.clear(); PUB_AVANT = 0; ANIM_OUV = true; box().classList.add("large", "gestion"); ov().hidden = false; dessinerGerer();
   }
   const OUVERTS = new Set();
-  let ONGLET = "accueil", REGL = null; const FORCER_RECH = new Set(), VU = {}, EXTRA = {}, EXTRA_LIV = new Set();   /* EXTRA : fichiers à joindre à la publication (livre ajouté ou remplacé) */
+  let ONGLET = "accueil", REGL = null, HOR = null; const FORCER_RECH = new Set(), VU = {}, EXTRA = {}, EXTRA_LIV = new Set();   /* EXTRA : fichiers à joindre à la publication (livre ajouté ou remplacé) */
   const clone = o => JSON.parse(JSON.stringify(o));
   /* ---------- 28 nov. : nouveau panneau, étape 1 (coquille). 29 nov. : aussi au cellulaire et sur iPad (css/admin-mobile.css). ---------- */
   const SECTIONS = [
     { k:"accueil", nom:"Accueil", ongs:[["accueil", "Tableau de bord"], ["diff", "Message et mise à jour"]], desc:"Tout Métier+ en un coup d'œil : ce qui demande ton attention aujourd'hui." },
     { k:"comptes", nom:"Comptes", titre:"Comptes et accès", ongs:[["profs", "Comptes et accès"], ["groupes", "Gestion de classe"], ["voir", "Voir comme un collègue"], ["hist", "Historique et copies"]], desc:"Qui peut ouvrir quels livres. Touche une personne pour choisir ses livres.",
       prim:["Inviter un enseignant", () => { montrerOnglet("profs"); setTimeout(() => { const g = document.getElementById("gInv"); if (g) g.scrollIntoView({ block:"center", behavior:"smooth" }); }, 450); }] },
+    /* 30 nov. (Jeremy : « dans l'admin, un onglet Horaire où je peux créer, modifier, ajouter les horaires ») : js/admin-sec-horaire.js; réglages de l'horaire venus de Site */
+    { k:"horaire", nom:"Horaire", titre:"Horaire des groupes", ongs:[["horaire", "Horaire"]], desc:"Ajoute, déplace et copie les cours de chaque groupe. Rien ne change en ligne avant « Publier »." },
     { k:"livres", nom:"Livres", ongs:[["livvue", "Vue d'ensemble"], ["livres", "Livres"], ["ajliv", "Ajouter"], ["defi", "Défi+"], ["nouv", "Quoi de neuf"], ["props", "Propositions"]], desc:"Ce que les enseignants voient dans la bibliothèque : visible, nouveau, en vedette.", prim:["Ajouter un livre", () => montrerOnglet("ajliv")] },
     { k:"magasin", nom:"Magasin", titre:"Magasin de raccords", ongs:[["magasin", "Vue d'ensemble"], ["mgcpt", "Comptoir"], ["mgapp", "Approbation"], ["mgcat", "Catalogue et plan"], ["mgsort", "Raccords sortis"]], desc:"L'élève fait son panier, son enseignant l'approuve, le magasinier le prépare.",
       /* 28 nov. (Jeremy : « l'onglet Magasin n'est pas beau ») : vue d'ensemble + 3 sous-onglets, comme la maquette */
@@ -636,6 +649,7 @@ window.ACCES = (function(){
   const ICO_SEC = {
     accueil:'<path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1H15v-5.5H9V20H4.5a1 1 0 0 1-1-1z"/>',
     comptes:'<circle cx="9" cy="8.5" r="3.5"/><path d="M2.8 19.5c.8-3.4 3.2-5.2 6.2-5.2s5.4 1.8 6.2 5.2"/><circle cx="17.2" cy="9.5" r="2.6"/><path d="M17.5 14.5c2.2.2 3.5 1.7 4 4.2"/>',
+    horaire:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h3M8 17h6"/>',
     livres:'<path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>',
     magasin:'<path d="M3 4h2.2l2.3 11h10.3L20 7.5H6.3"/><circle cx="9.5" cy="19.3" r="1.4"/><circle cx="16.5" cy="19.3" r="1.4"/>',
     stats:'<path d="M5 20v-7M11 20V5M17 20v-10M3 20h18"/>',
@@ -682,7 +696,7 @@ window.ACCES = (function(){
     new Set([...Object.keys(D.comptes || {}), ...Object.keys(DATA.comptes || {})]).forEach(id => { if (J(D.comptes[id]) !== J(DATA.comptes[id])) ids.add(id); });
     new Set([...Object.keys(D.livres || {}), ...Object.keys(DATA.livres || {})]).forEach(f => { if (EXTRA_LIV.has(f)) return; const a = ((D.livres[f] || {}).cles) || {}, b = ((DATA.livres[f] || {}).cles) || {};
       new Set([...Object.keys(a), ...Object.keys(b)]).forEach(id => { if (a[id] !== b[id]) ids.add(id); }); });
-    let n = ids.size + EXTRA_LIV.size + FORCER_RECH.size;
+    let n = ids.size + EXTRA_LIV.size + FORCER_RECH.size + (HOR ? HOR.n() : 0);
     new Set([...Object.keys(REGL || {}), ...Object.keys(REGLAGES || {})]).forEach(k => { const a = (REGL || {})[k], b = (REGLAGES || {})[k]; if (J(a) === J(b)) return;
       if (Array.isArray(a) && Array.isArray(b)){ const d = a.filter(x => !b.some(y => J(y) === J(x))).length + b.filter(x => !a.some(y => J(y) === J(x))).length; n += d || 1; }
       else if (a && b && typeof a === "object" && typeof b === "object"){ let d = 0; new Set([...Object.keys(a), ...Object.keys(b)]).forEach(s => { if (J(a[s]) !== J(b[s])) d++; }); n += d || 1; }
@@ -814,7 +828,7 @@ window.ACCES = (function(){
     const nProf = ids.filter(id => !D.comptes[id].eleve).length, nGr = ids.length - nProf;
     const retires = Object.keys(D.livres).filter(f => DATA.livres[f] && Object.keys(DATA.livres[f].cles).some(id => !D.livres[f].cles[id]));
     const aRech = [...new Set([...retires, ...FORCER_RECH])].filter(f => D.livres[f]);
-    const aPublier = JSON.stringify(D) !== JSON.stringify(DATA) || JSON.stringify(REGL) !== JSON.stringify(REGLAGES) || FORCER_RECH.size > 0 || Object.keys(EXTRA).length > 0;
+    const aPublier = JSON.stringify(D) !== JSON.stringify(DATA) || JSON.stringify(REGL) !== JSON.stringify(REGLAGES) || FORCER_RECH.size > 0 || Object.keys(EXTRA).length > 0 || !!(HOR && HOR.n());
     const vol = k => ' data-pane="' + k + '"' + (ONGLET === k ? '' : ' hidden');
     const ong = (k, lab) => '<button class="' + (ONGLET === k ? 'on' : '') + '" data-ong="' + k + '">' + ICO[k] + '<span>' + lab + '</span></button>';
     const pool = [...LIVRES.filter(l => l.fichier && !l.user && l.fichier !== "tableau-blanc"), ...LIVRES_CACHES];
@@ -842,7 +856,7 @@ window.ACCES = (function(){
     const pt = { comptes:NB_DEM > 0, signal:nSig > 0, accueil:nPub > 0 };
     const nomC = (SESSION && SESSION.nom) || "", ini = initiales(nomC) || "A";
     box().innerHTML = '<div class="ad-app" data-sec="' + SEC.k + '"><aside class="ad-rail"><img class="ad-rlogo" src="img/metier-plus-icone.svg" alt="Métier+"><nav class="ad-nav" aria-label="Sections"><div class="ad-pill"></div>'
-      + SECTIONS.map((s, i) => (i === 1 || i === 5 ? '<div class="ad-sep"></div>' : '') + '<button type="button" data-sec="' + s.k + '" aria-label="' + esc(s.nom) + '"' + (s.k === SEC.k ? ' class="on"' : '') + '><svg viewBox="0 0 24 24">' + ICO_SEC[s.k] + '</svg>' + (pt[s.k] ? '<span class="pt"></span>' : '') + '<span class="bulle">' + esc(s.nom) + '</span></button>').join("")
+      + SECTIONS.map((s, i) => (s.k === "comptes" || s.k === "fluidite" ? '<div class="ad-sep"></div>' : '') + '<button type="button" data-sec="' + s.k + '" aria-label="' + esc(s.nom) + '"' + (s.k === SEC.k ? ' class="on"' : '') + '><svg viewBox="0 0 24 24">' + ICO_SEC[s.k] + '</svg>' + (pt[s.k] ? '<span class="pt"></span>' : '') + '<span class="bulle">' + esc(s.nom) + '</span></button>').join("")
       + '</nav><div class="ad-av" title="' + esc(majus(nomC)) + ' (administrateur)">' + esc(ini) + '</div></aside>'
       + '<div class="ad-main"><div class="ad-barre"><div class="ad-ariane"><span>Administration</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg><b id="adSec">' + esc(SEC.nom) + '</b></div>'
       + '<div class="acces-onglets ad-onglets' + (SEC.ongs.length > 1 ? '' : ' cache') + '" role="tablist">' + SECTIONS.map(s => s.ongs.map(o => '<button type="button" class="' + (ONGLET === o[0] ? 'on' : '') + (s.k === SEC.k ? '' : ' ailleurs') + '" data-ong="' + o[0] + '">' + esc(o[1]) + '</button>').join("")).join("") + '</div>'
@@ -873,7 +887,7 @@ window.ACCES = (function(){
       + '<div class="acces-pane"' + vol("stats") + '>' + volStats + '</div>'
       + '<div class="acces-pane"' + vol("hist") + '>' + volHist + '</div>'
       + '<div class="acces-pane"' + vol("site") + '><div id="gSite"></div></div>'
-      + ["accueil", "nouv", "groupes", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
+      + ["accueil", "nouv", "groupes", "horaire", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
       + (aRech.length ? '<label class="acces-rech"><input type="checkbox" id="gRech" checked><span><b>Couper vraiment l\'accès</b> : nouvelle clé pour ' + aRech.map(f => '« ' + esc(titreDe(f)) + ' »').join(", ") + '. Une vieille copie gardée par quelqu\'un qui n\'a plus l\'accès ne s\'ouvrira plus (un peu plus long à publier).</span></label>' : '')
       + (jeton   /* clé déjà enregistrée : invisible et impossible à changer dans le panneau (demande de Jeremy, 8 nov.); redemandée seulement si GitHub la refuse */
         ? '<input type="hidden" id="gJeton" value="">'
@@ -1002,12 +1016,13 @@ window.ACCES = (function(){
         if (JSON.stringify(D2) !== JSON.stringify(DATA)) fichiers["comptes.json"] = JSON.stringify(D2, null, 1);   /* seulement les fichiers qui ont changé */
         if (JSON.stringify(REGL) !== JSON.stringify(REGLAGES)) fichiers["reglages.json"] = JSON.stringify(REGL, null, 1);
         Object.assign(fichiers, EXTRA);
+        const hor = HOR && HOR.n() > 0; if (hor){ etapePub("Horaire : fichiers chiffrés…", 0.4); Object.assign(fichiers, await HOR.prep(D2.comptes, REGL)); }   /* 30 nov. : Administration → Horaire */
         if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); etapePub(null); return dg(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
         if (Object.keys(SRV.ecrire).length || SRV.retirer.size || SRV.migrer.length) etapePub("Clés des comptes au serveur…", 0.42); await srvEnvoyer(D2);   /* 29 nov. (faille 2) : avant comptes.json, sinon un compte sans clé publique ne pourrait plus entrer */
         etapePub("Envoi des fichiers…", 0.45);
-        await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)"].filter(Boolean).join(", "),
+        await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)", hor && "horaire"].filter(Boolean).join(", "),
           false, { sha:shaLu, suivi:(k, n, N) => k === "envoi" ? (N ? etapePub("Envoi des fichiers (" + n + " sur " + N + ")…", 0.45 + 0.35 * n / N) : null) : etapePub("Enregistrement sur GitHub…", 0.85) });
-        BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
+        BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (hor) try { await HOR.fait(); } catch(e){} if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
         try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){}
         etapePub(null);
         if (discret){ const pb = document.getElementById("adPubBar"); if (pb) pb.classList.add("parti"); const et = document.querySelector("#accesBox .acces-etat"); if (et){ et.classList.remove("pub"); et.textContent = "Tout est publié"; }

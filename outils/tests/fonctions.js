@@ -787,10 +787,12 @@ test("Administration : Classe et atelier retirée (contenu déplacé, anciennes 
   await p.click('.cl-p[data-p="formations"] [data-a="listeFo"]'); await attendre(800);
   vrai(await p.evaluate(() => { const o = document.querySelector(".ap-plein"); return !!o && /passeport\.html\?formations=1&gestion=1/.test(o.querySelector("iframe").src); }), "Gestion de classe › Formations : « Liste des formations » ne s'ouvre pas");
   await p.click("#apRet"); await attendre(400);
-  /* Signalements et état : Horaires des groupes et Pages d'essai; ménage et formations plus en double */
+  /* Signalements et état : Pages d'essai; ménage et formations plus en double; Horaires des groupes (planification) déménagée dans Administration → Horaire (30 nov.) */
+  await p.onglet("horaire"); await attendre(900);
+  const horP = await p.evaluate(() => !!document.querySelector('#gPlus_horaire [data-a="planif"]'));
   await p.onglet("site"); await attendre(600);
-  e = await p.evaluate(() => ({ hor: !!document.querySelector('#saDet [data-ici="horaire.html"]'), ess: !!document.querySelector('#saDet [data-ici="tests.html"]'), dbl: !!document.querySelector('#saDet [data-ici^="accueil.html?menage"], #saDet [data-ici^="passeport.html?formations"]') }));
-  vrai(e.hor && e.ess && !e.dbl, "Signalements et état : Horaires des groupes / Pages d'essai absents, ou ménage/formations en double " + JSON.stringify(e));
+  e = await p.evaluate(() => ({ hor: !document.querySelector('[data-ici="horaire.html"]'), horP:0, ess: !!document.querySelector('#saDet [data-ici="tests.html"]'), dbl: !!document.querySelector('#saDet [data-ici^="accueil.html?menage"], #saDet [data-ici^="passeport.html?formations"]') }));
+  e.horP = horP; vrai(e.hor && e.horP && e.ess && !e.dbl, "Signalements et état : Horaires des groupes / Pages d'essai absents, ou ménage/formations en double " + JSON.stringify(e));
   /* Comptoir du magasin (Magasin › Comptoir), Labo dans le rail du site, Défi+ (Livres), Confidentialité (menu et pied de page), ouvertures des outils (Statistiques) */
   await p.onglet("mgcpt"); await attendre(600);
   e = await p.evaluate(() => ({ cpt: /mode=magasin/.test(document.getElementById("gPlus_mgcpt").innerHTML), labo: (window.MP_NAV_MENU ? MP_NAV_MENU() : []).some(x => x[0] === "labo"),
@@ -821,7 +823,7 @@ test("Administration : pastille du rail et barre « à publier »", async b => {
   const pos = () => p.evaluate(() => { const pl = document.querySelector(".ad-pill"), bt = document.querySelector('.ad-nav [data-sec="livres"]'), m = new DOMMatrix(getComputedStyle(pl).transform);
     return { top: m.m42, h: pl.offsetHeight * m.d, cible: bt.offsetTop, bh: bt.offsetHeight, mise: !!(pl.style.top || pl.style.height || pl.style.width) }; });
   vrai(await p.evaluate(() => document.querySelector("#adPubBar").classList.contains("parti")), "Barre « à publier » visible sans changement");
-  vrai(await p.evaluate(() => [...document.querySelectorAll(".ad-nav [data-sec]")].map(b => b.dataset.sec).join() === "accueil,comptes,livres,magasin,stats,fluidite,signal,auto"), "Rail : sections inattendues (Classe et atelier retirée le 30 nov.)");
+  vrai(await p.evaluate(() => [...document.querySelectorAll(".ad-nav [data-sec]")].map(b => b.dataset.sec).join() === "accueil,comptes,horaire,livres,magasin,stats,fluidite,signal,auto"), "Rail : sections inattendues (Classe et atelier retirée le 30 nov.; Horaire ajoutée le 30 nov.)");
   await p.evaluate(() => ACCES_ADMIN.aller("livres")); await attendre(140);
   const mi = await pos(); vrai(!mi.mise, "Pastille de l'administration : top / height / width encore animés (saccades)"); vrai(mi.h > mi.bh + 4, "La pastille ne s'étire pas en glissant (" + mi.h + " px)");
   await attendre(700); const fin = await pos(); vrai(Math.abs(fin.top - fin.cible) < 1 && Math.abs(fin.h - fin.bh) < 1, "La pastille n'arrive pas sur « Livres »");
@@ -2690,12 +2692,13 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
   const pub = await q.evaluate(async () => { const r = {}; for (const u of ["horaires/groupes.chiffre.json", "horaire-groupes.json", "outils/horaire-outlook-29nov.txt"]) { try { const x = await fetch(u, { cache: "no-store" }); r[u] = x.ok ? await x.text() : ""; } catch(e){ r[u] = ""; } } return r; });
   vrai(Object.values(pub).every(t => !/Système périmétrique|Mécanique tuyauterie|Beauchesne/.test(t)), "Horaire en clair servi publiquement : " + Object.keys(pub).filter(u => /Système|Mécanique/.test(pub[u])).join(", "));
   await q.context().close();
-  /* Administration → Site : date de mise à jour et couleur de chaque enseignant (reglages.json → horaireCouleurs) */
-  const ad = await pageAdmin(b); await ad.onglet("site"); await attendre(1200);
-  vrai(await ad.locator("#asHor [data-hc]").count() === 4 && /Mis à jour le \d/.test(await ad.locator("#asHor").innerText()), "Administration : bloc « Horaire des groupes » incomplet");
-  if (process.env.CAPTURES) await ad.locator("#asHor").screenshot({ path: process.env.CAPTURES + "/horaire-admin.png" });
-  await ad.locator('#asHor [data-hc="michel"]').evaluate(i => { i.value = "#2266aa"; i.dispatchEvent(new Event("change")); }); await attendre(400);
-  vrai(await ad.locator("#hcRaz").count() === 1 && await ad.locator('#asHor [data-hc="michel"]').inputValue() === "#2266aa", "Administration : la couleur de Michel n'est pas gardée");
+  /* Administration → Horaire (30 nov.; venait de Site) : date de mise à jour et couleur de chaque enseignant (reglages.json → horaireCouleurs) */
+  const ad = await pageAdmin(b); await ad.onglet("horaire"); await attendre(1500);
+  vrai(await ad.locator("#gPlus_horaire [data-hc]").count() === 4 && /mis à jour le \d/.test(await ad.locator("#gPlus_horaire .hs-regs").innerText()), "Administration : réglages de l'horaire incomplets");
+  vrai(!(await ad.locator("#gSite [data-hc]").count()), "Administration → Site : réglages de l'horaire encore en double");
+  if (process.env.CAPTURES) await ad.locator("#gPlus_horaire .hs-regs").screenshot({ path: process.env.CAPTURES + "/horaire-admin.png" });
+  await ad.locator('#gPlus_horaire [data-hc="michel"]').evaluate(i => { i.value = "#2266aa"; i.dispatchEvent(new Event("change")); }); await attendre(400);
+  vrai(await ad.locator('#gPlus_horaire [data-a="hcraz"]').count() === 1 && await ad.locator('#gPlus_horaire [data-hc="michel"]').inputValue() === "#2266aa", "Administration : la couleur de Michel n'est pas gardée");
   vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
 });
 
@@ -2836,12 +2839,12 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   { const p = await acces(390, 844, carte, null, true); await p.click("#bHor"); await p.waitForFunction(() => /Ton NIP/.test(document.querySelector("#cxOv h2")?.textContent || ""), null, { timeout: 15000 });
     vrai(!(await p.locator("#hgOv").count()) && !p.errs.length, "Mon accès sans session : " + p.errs.join(" | ")); await p.context().close(); }
   vrai(!COFFRE_LU.length, "Mon accès lit encore l'ancienne copie « carte seule » du coffre");
-  /* Administration → Site : interrupteur (activé par défaut) */
-  const ad = await pageAdmin(b); await ad.onglet("site"); await attendre(1200);
-  vrai(await ad.locator('#asHor [data-hel="1"].prim').count() === 1, "Administration : interrupteur élèves pas activé par défaut");
-  await ad.click('#asHor [data-hel="0"]'); await attendre(300);
-  vrai(await ad.locator('#asHor [data-hel="0"].prim').count() === 1, "Administration : « Désactivé » ne se garde pas");
-  await ad.locator("#asHor").screenshot({ path: CAP + "/admin-site.png" });
+  /* Administration → Horaire (30 nov.; venait de Site) : interrupteur (activé par défaut) */
+  const ad = await pageAdmin(b); await ad.onglet("horaire"); await attendre(1500);
+  vrai(await ad.locator('#gPlus_horaire [data-a="hel1"].prim').count() === 1, "Administration : interrupteur élèves pas activé par défaut");
+  await ad.click('#gPlus_horaire [data-a="hel0"]'); await attendre(300);
+  vrai(await ad.locator('#gPlus_horaire [data-a="hel0"].prim').count() === 1 && await ad.evaluate(() => ACCES_ADMIN.regl().horaireEleves === false), "Administration : « Désactivé » ne se garde pas");
+  await ad.locator("#gPlus_horaire .hs-regs").screenshot({ path: CAP + "/admin-site.png" });
   vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
   fs.rmSync(T, { recursive: true, force: true });
 });
@@ -3319,25 +3322,25 @@ test("Bibliothèque : la pastille des filtres suit la largeur du bouton quand la
 });
 
 /* 29 nov. (Jeremy : « déduire à qui envoyer les notifications des commandes et des absences avec l'horaire ») : réglage serveur dans Administration → Site */
-test("Administration : Site, avis au prof selon l'horaire (réglage serveur, date de l'horaire, refus et SQL absent)", async b => {
+test("Administration : Horaire, avis au prof selon l'horaire (réglage serveur, date de l'horaire, refus et SQL absent)", async b => {   /* 30 nov. : déménagé de Site à Horaire */
   const ouvrir = async (rep) => { const ad = await pageAdmin(b), appels = [];
     await ad.evaluate(() => localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")));
     await ad.route(/supabase\.co\/rest\/v1\/rpc\/horaire_avis_(etat|regler)/, r => { const f = r.request().url().match(/horaire_avis_(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
       const x = rep(f, a); r.fulfill({ status: x[0], body: JSON.stringify(x[1]), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-    await ad.onglet("site"); await attendre(1200); ad.appels = appels; return ad; };
+    await ad.onglet("horaire"); await attendre(1500); ad.appels = appels; return ad; };
   let ok = true;
   const ad = await ouvrir(f => f === "etat" ? [200, { actif: true, maj: "2026-11-29", n: 194 }] : [200, ok]);
-  const etat = async () => ad.evaluate(() => ({ on: !!document.querySelector('[data-ha="1"].prim'), off: !!document.querySelector('[data-ha="0"].prim'), t: (document.querySelector("#haTxt") || {}).textContent || "" }));
+  const etat = async () => ad.evaluate(() => ({ on: !!document.querySelector('[data-a="ha1"].prim'), off: !!document.querySelector('[data-a="ha0"].prim'), t: (document.querySelector("#haTxt") || {}).textContent || "" }));
   let e = await etat();
   vrai(e.on && !e.off && /29 novembre 2026 \(194 cours\)/.test(e.t), "Avis selon l'horaire : état ou date absents " + JSON.stringify(e));
   vrai(ad.appels.some(([f, a]) => f === "etat" && a.p_ens === "jeremy.raymond" && a.p_jeton === "jeton-essai"), "Avis selon l'horaire : l'état n'est pas demandé avec la clé d'approbation");
-  await ad.click('[data-ha="0"]'); await attendre(600); e = await etat();
+  await ad.click('[data-a="ha0"]'); await attendre(600); e = await etat();
   vrai(e.off && !e.on && ad.appels.some(([f, a]) => f === "regler" && a.p_actif === false && a.p_jeton === "jeton-essai"), "Avis selon l'horaire : Désactivé pas envoyé au serveur " + JSON.stringify(e));
-  ok = false; await ad.click('[data-ha="1"]'); await attendre(600); e = await etat();
+  ok = false; await ad.click('[data-a="ha1"]'); await attendre(600); e = await etat();
   vrai(e.off && /Pas enregistré/.test(e.t), "Avis selon l'horaire : un refus du serveur n'est pas montré " + JSON.stringify(e));
   vrai(!ad.errs.length, ad.errs.join(" | ")); await ad.context().close();
   const ad2 = await ouvrir(() => [404, { message: "absent" }]);
-  const t2 = await ad2.evaluate(() => ({ t: document.querySelector("#haTxt").textContent, dis: [...document.querySelectorAll("[data-ha]")].every(x => x.disabled) }));
+  const t2 = await ad2.evaluate(() => ({ t: document.querySelector("#haTxt").textContent, dis: [...document.querySelectorAll('[data-a="ha1"],[data-a="ha0"]')].every(x => x.disabled) }));
   vrai(/Pas encore installé/.test(t2.t) && t2.dis, "Avis selon l'horaire : SQL absent mal signalé " + JSON.stringify(t2));
   vrai(!ad2.errs.length, ad2.errs.join(" | ")); await ad2.context().close();
 });
@@ -4312,6 +4315,141 @@ test("Sécurité (faille 2) : clés des enseignants au serveur, migration, pause
   await n.evaluate(() => ACCES.deconnexion()); vrai(await essayer(n, "essai.prof", "motdepasse1") !== "ok" && await essayer(n, "essai.prof", "nouveau-mdp-22") === "ok", "Nouveau mot de passe : mauvais résultat");
   vrai(!a.errs.length && !q.errs.length && !n.errs.length, a.errs.concat(q.errs, n.errs).join(" | "));
   for (const p of [a, q, n]) await p.context().close();
+});
+
+/* 30 nov. (Jeremy : « dans l'admin, un onglet Horaire où je peux créer, modifier, ajouter les horaires »; « copier-coller, drag and drop ») :
+   Administration → Horaire (js/admin-sec-horaire.js). Compte admin d'essai avec une vraie clé, horaire d'essai chiffré; ajouter, modifier, glisser-déposer,
+   copier-coller, annuler, tirer la fin, supprimer, nouveau groupe; fichiers régénérés dans le navigateur, déchiffrés ici avec la clé d'un enseignant et d'un compte de groupe. */
+test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, annuler, supprimer; fichiers régénérés (enseignant, groupe sans notes)", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), zlib = require("zlib"), nc = require("crypto"), fs = require("fs"), B = x => Buffer.from(x).toString("base64");
+  const EC = { name: "ECDH", namedCurve: "P-256" }, cle = async () => { const kp = await sub.generateKey(EC, true, ["deriveBits"]); return { kp, jwk: await sub.exportKey("jwk", kp.privateKey) }; };
+  const A = await cle(), M = await cle(), Gk = await cle(), pub = j => ({ kty: "EC", crv: "P-256", x: j.x, y: j.y });
+  const sel = nc.randomBytes(16), iv = nc.randomBytes(12);
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(A.jwk.d, "base64url")));
+  const C = comptesEssai();
+  C.comptes["essai.admin"] = { nom: "Essai admin", pub: pub(A.jwk), priv: { s: B(sel), i: B(iv), c: B(ct) }, admin: true, prog: [] };
+  C.comptes["michel.beauchesne"] = { nom: "Michel Beauchesne", pub: pub(M.jwk), admin: false, prog: [] };
+  C.comptes["2608plc1"] = { nom: "2608plc1", pub: pub(Gk.jwk), admin: false, eleve: true, prog: [] };
+  delete C.comptes["jeremy.raymond"];   /* son compte réel ne doit pas recevoir de clé d'un fichier d'essai */
+  const envelopper = async (brut, j) => { const eph = await sub.generateKey(EC, true, ["deriveBits"]), cible = await sub.importKey("jwk", pub(j), EC, false, []);
+    const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
+    const v = nc.randomBytes(12), c = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv: v }, k, brut)); return "E" + B(Buffer.concat([new Uint8Array(await sub.exportKey("raw", eph.publicKey)), v, c])); };
+  const ouvrirF = async (P, id, j) => { const env = P.cles[id]; if (!env) return null; const u = Buffer.from(env.slice(1), "base64");
+    const priv = await sub.importKey("jwk", Object.assign({}, j, { ext: true }), EC, false, ["deriveBits"]), pubE = await sub.importKey("raw", u.subarray(0, 65), EC, false, []);
+    const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: pubE }, priv, 256)), "AES-GCM", false, ["decrypt"]);
+    const brut = Buffer.from(await sub.decrypt({ name: "AES-GCM", iv: u.subarray(65, 77) }, k, u.subarray(77))), d = Buffer.from(P.d, "base64");
+    const dc = nc.createDecipheriv("aes-256-gcm", brut, d.subarray(0, 12)); dc.setAuthTag(d.subarray(d.length - 16)); return JSON.parse(zlib.gunzipSync(Buffer.concat([dc.update(d.subarray(12, d.length - 16)), dc.final()])).toString()); };
+  const H = { maj: "2026-11-29", source: "Essai", groupes: { "2608PLC1": { nom: "DEP 1" }, "2508PLC1": { nom: "DEP 3" } },
+    profs: { jeremy: { nom: "Jérémy", complet: "Jérémy Raymond", couleur: "#2f7fe0" }, michel: { nom: "Michel", complet: "Michel Beauchesne", couleur: "#12a39a" } },
+    horaire: { "2608PLC1": [{ d: "2026-11-30", de: "08:00", a: "11:50", type: "cours", module: "Santé sécurité", prof: "jeremy", code: "254 992", local: "R-1024" },
+      { d: "2026-12-03", de: "13:00", a: "14:00", type: "cours", module: "Mécanique tuyauterie", prof: "michel" }, { d: "2026-12-03", de: "14:05", a: "16:20", type: "plage", module: "Plage verte" }],
+      "2508PLC1": [{ d: "2026-12-01", de: "08:00", a: "11:50", note: "remise de temps", type: "cours", module: "Radiant", prof: "michel" }] } };
+  const kH = nc.randomBytes(32), ivH = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", kH, ivH), zz = zlib.gzipSync(Buffer.from(JSON.stringify(H)));
+  const P0 = { v: 1, maj: H.maj, cles: { "essai.admin": await envelopper(kH, A.jwk) }, d: B(Buffer.concat([ivH, ci.update(zz), ci.final(), ci.getAuthTag()])) };
+  const ouvrir = async (w, h, clair) => {
+    const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 500, isMobile: w < 500 });
+    p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase|api\.github\.com/i.test(m.text())) p.errs.push(m.text()); });
+    await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+    await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(P0), contentType: "application/json" }));
+    p.rpc = []; await p.route(/rpc\/horaire_(avis_etat|prof_remplacer)/, r => { p.rpc.push([r.request().url().match(/rpc\/(\w+)/)[1], JSON.parse(r.request().postData() || "{}")]);
+      r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: /remplacer/.test(r.request().url()) ? "3" : JSON.stringify({ actif: true, maj: "2026-11-29", n: 3 }) }); });
+    await p.context().addInitScript(() => localStorage.setItem("magJeton|essai.admin", JSON.stringify("JETON-ESSAI")));
+    await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    await p.evaluate(() => ACCES.connexion("essai.admin", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.admin, null, { timeout: 15000 });
+    await p.evaluate(c => { document.body.classList.toggle("clair", c); localStorage.setItem("dernierId", "essai.admin"); }, !!clair);
+    await p.evaluate(() => ACCES.menu()); await attendre(300); await p.evaluate(() => document.querySelector("button[data-a=gerer]").click()); await attendre(1500);
+    await p.evaluate(() => ACCES_ADMIN.aller("horaire")); await p.waitForSelector("#gPlus_horaire .hs-sem", { timeout: 15000 }); await attendre(400);
+    await p.locator('#gPlus_horaire input[data-a="date"]').evaluate(i => { i.value = "2026-11-30"; i.dispatchEvent(new Event("change")); }); await attendre(400);
+    return p; };
+  const p = await ouvrir(1280, 800, false), Z = "#gPlus_horaire ";
+  const etat = () => p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { n: e.n, L: e.D.horaire[e.G].map(x => ({ d: x.d, de: x.de, a: x.a, module: x.module, prof: x.prof, note: x.note, code: x.code, local: x.local })), UNDO: e.UNDO, G: e.G }; });
+  let e = await etat();
+  vrai(e.G === "2508PLC1" || e.G === "2608PLC1", "Groupe pas choisi");
+  if (e.G !== "2608PLC1") { await p.click(Z + '.hs-seg [data-g="2608PLC1"]'); await attendre(300); }
+  vrai(await p.locator(Z + ".hs-c").count() === 3 && /Santé sécurité/.test(await p.locator(Z + ".hs-sem").innerText()), "Semaine du 30 nov. : cours absents");
+  vrai(await p.locator(Z + ".hs-seg button").count() === 2, "Les deux groupes ne sont pas offerts");
+  /* 1. ajouter : toucher la case mercredi PM */
+  await p.click(Z + '.hs-case[data-d="2026-12-02"][data-p="pm"]'); await p.waitForSelector(".hs-tir.on #hsMod");
+  await p.fill("#hsMod", "Raccordement"); await p.fill("#hsCode", "307538"); await p.fill("#hsLoc", "r 1025"); await p.selectOption("#hsProf", "michel"); await p.fill("#hsNote", "Note secrète des profs"); await p.check("#hsEx");
+  await p.click(".hs-tir [data-ok]"); await attendre(700);
+  e = await etat(); let c = e.L.find(x => x.module === "Raccordement");
+  vrai(c && c.d === "2026-12-02" && c.de === "13:00" && c.a === "16:20" && c.code === "307 538" && c.local === "R-1025" && c.prof === "michel" && c.note, "Ajout : mauvais cours " + JSON.stringify(c));
+  vrai(e.n >= 1 && /changement/.test(await p.locator("#adPubN").innerText()), "Ajout : la barre « à publier » ne compte pas l'horaire");
+  /* 2. modifier : toucher le cours → menu → Modifier */
+  await p.click(Z + '.hs-c:has-text("Raccordement")'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Modifier")'); await p.waitForSelector(".hs-tir.on #hsMod");
+  await p.fill("#hsMod", "Raccordement d'appareils"); await p.click(".hs-tir [data-ok]"); await attendre(700);
+  e = await etat(); vrai(e.L.some(x => x.module === "Raccordement d'appareils") && !e.L.some(x => x.module === "Raccordement"), "Modifier : pas gardé");
+  /* 3. glisser-déposer à la souris : mercredi PM → jeudi AM */
+  const glisser = async (de, vers, mod) => { const a = await p.locator(de).boundingBox(), z = await p.locator(vers).boundingBox();
+    await p.mouse.move(a.x + 30, a.y + 12); await p.mouse.down(); await p.mouse.move(a.x + 40, a.y + 20, { steps: 3 }); if (mod) await p.keyboard.down(mod);
+    await p.mouse.move(z.x + z.width / 2, z.y + z.height - 12, { steps: 8 }); await attendre(100); const cib = await p.locator(Z + ".hs-cible").count(); await p.mouse.up(); if (mod) await p.keyboard.up(mod); await attendre(600); return cib; };
+  let cib = await glisser(Z + '.hs-c:has-text("Raccordement")', Z + '.hs-case[data-d="2026-12-03"][data-p="am"]');
+  e = await etat(); c = e.L.find(x => /Raccordement/.test(x.module));
+  vrai(cib === 1 && c.d === "2026-12-03" && c.de === "08:00" && c.a === "11:50" && e.L.length === 4, "Glisser : cours pas déplacé à jeudi AM " + JSON.stringify(c) + " cible " + cib);
+  if (process.env.CAPTURES) { }
+  /* glisser avec Alt = copier (vendredi AM) */
+  await glisser(Z + '.hs-c:has-text("Raccordement")', Z + '.hs-case[data-d="2026-12-04"][data-p="am"]', "Alt");
+  e = await etat(); vrai(e.L.filter(x => /Raccordement/.test(x.module)).map(x => x.d).sort().join() === "2026-12-03,2026-12-04", "Glisser avec Alt : pas copié " + JSON.stringify(e.L.map(x => x.d)));
+  /* 4. annuler (Ctrl+Z) et rétablir */
+  await p.keyboard.press("Escape"); await attendre(200); vrai(await p.locator("#gPlus_horaire .hs-sem").isVisible(), "Échap a fermé le panneau"); await p.keyboard.press("Control+z"); await attendre(400); e = await etat();
+  vrai(e.L.filter(x => /Raccordement/.test(x.module)).length === 1, "Ctrl+Z : la copie reste");
+  await p.click(Z + '[data-a="retablir"]'); await attendre(400); e = await etat(); vrai(e.L.filter(x => /Raccordement/.test(x.module)).length === 2, "Rétablir : la copie ne revient pas");
+  await p.click(Z + '[data-a="annuler"]'); await attendre(400);
+  /* 5. copier / coller au clavier : Ctrl+clic pour choisir, Ctrl+C, case du mardi PM, Ctrl+V */
+  await p.click(Z + '.hs-c:has-text("Santé sécurité")', { modifiers: ["Control"] }); await p.keyboard.press("Control+c");
+  await p.hover(Z + '.hs-case[data-d="2026-12-01"][data-p="pm"]'); await p.keyboard.press("Control+v"); await attendre(500);
+  e = await etat(); c = e.L.find(x => x.module === "Santé sécurité" && x.d === "2026-12-01");
+  vrai(c && c.de === "13:00" && c.a === "16:20" && c.prof === "jeremy" && c.code === "254 992", "Ctrl+V : copie absente ou mal placée " + JSON.stringify(c));
+  /* coller par le menu de la case (toucher) */
+  await p.click(Z + '.hs-case[data-d="2026-12-02"][data-p="am"]'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Coller ici")'); await attendre(500);
+  e = await etat(); vrai(e.L.some(x => x.module === "Santé sécurité" && x.d === "2026-12-02" && x.de === "08:00"), "Menu « Coller ici » : rien de collé");
+  /* 6. tirer le bas : fin 16 h 20 → 15 h 05 */
+  { const k = Z + '.hs-c:has-text("Santé sécurité") >> nth=1'; const bb = await p.locator(k).boundingBox();
+    await p.hover(k); const hb = await p.locator(k + " >> .hs-poig").boundingBox();
+    await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await p.mouse.down(); await p.mouse.move(hb.x + hb.width / 2, hb.y - 22, { steps: 4 }); await p.mouse.up(); await attendre(500);
+    e = await etat(); vrai(e.L.some(x => x.module === "Santé sécurité" && x.d === "2026-12-01" && x.a === "15:05"), "Poignée : fin pas changée " + JSON.stringify(e.L.filter(x => x.module === "Santé sécurité"))); }
+  /* 7. supprimer (menu, 2e toucher) */
+  await p.click(Z + '.hs-c:has-text("Santé sécurité") >> nth=2'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Supprimer")'); await p.click('.hs-menu button.dang'); await attendre(500);
+  e = await etat(); vrai(!e.L.some(x => x.module === "Santé sécurité" && x.d === "2026-12-02"), "Supprimer : le cours reste");
+  /* 8. dupliquer sur d'autres jours + répéter chaque semaine */
+  await p.click(Z + '.hs-c:has-text("Mécanique")'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Dupliquer")'); await p.waitForSelector(".hs-tir.on .hs-jrs");
+  await p.click('.hs-jrs label:has-text("Ven")'); await p.fill("#hsJusq", "2026-12-18"); await p.click(".hs-tir [data-ok]"); await attendre(600);
+  e = await etat(); const mec = e.L.filter(x => x.module === "Mécanique tuyauterie").map(x => x.d).sort().join();
+  vrai(mec === "2026-12-03,2026-12-04,2026-12-10,2026-12-11,2026-12-17,2026-12-18", "Dupliquer / répéter : " + mec);
+  /* 9. nouveau groupe */
+  await p.click(Z + '[data-a="nvg"]'); await p.waitForSelector(".hs-tir.on #hsNg"); await p.fill("#hsNg", "2708plc1"); await p.fill("#hsNn", "DEP 0"); await p.click(".hs-tir [data-ok]"); await attendre(500);
+  vrai((await etat()).G === "2708PLC1" && await p.locator(Z + ".hs-seg button").count() === 3, "Nouveau groupe : pas créé");
+  await p.click(Z + '.hs-seg [data-g="2608PLC1"]'); await attendre(300);
+  if (process.env.CAPTURES) { await p.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); if (s) s.scrollTop = 0; }); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/ordinateur-1280-fonce.png" }); }
+  /* 10. fichiers régénérés à « Publier » (même préparation que acces.js), déchiffrés ici */
+  const F = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
+  vrai(Object.keys(F).sort().join() === "horaires/eleves.json,horaires/groupe-2508PLC1.chiffre.json,horaires/groupe-2608PLC1.chiffre.json,horaires/groupe-2708PLC1.chiffre.json,horaires/groupes.chiffre.json", "Fichiers : " + Object.keys(F).join());
+  const PE = JSON.parse(F["horaires/groupes.chiffre.json"]), PG = JSON.parse(F["horaires/groupe-2608PLC1.chiffre.json"]), EL = JSON.parse(F["horaires/eleves.json"]);
+  vrai(Object.values(F).every(t => !/Raccordement|Note secrète|Mécanique/.test(t)), "Horaire en clair dans un fichier publié");
+  vrai(PE.cles["essai.admin"] && PE.cles["michel.beauchesne"] && !PE.cles["2608plc1"], "Fichier des enseignants : destinataires " + Object.keys(PE.cles));
+  vrai(PG.cles["2608plc1"] && PG.cles["michel.beauchesne"] && !JSON.parse(F["horaires/groupe-2508PLC1.chiffre.json"]).cles["2608plc1"], "Fichier du groupe : destinataires " + Object.keys(PG.cles));
+  const HE = await ouvrirF(PE, "michel.beauchesne", M.jwk), HG = await ouvrirF(PG, "2608plc1", Gk.jwk);
+  const auj = new Date(), isoA = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0");
+  vrai(HE.maj === isoA && HE.source === "Administration" && HE.horaire["2608PLC1"].some(x => x.note === "Note secrète des profs" && x.examen && x.code === "307 538") && HE.horaire["2508PLC1"][0].note === "remise de temps" && HE.profs.michel.complet === "Michel Beauchesne", "Fichier des enseignants (déchiffré par Michel) : contenu inattendu");
+  vrai(HG.eleve === true && Object.keys(HG.groupes).join() === "2608PLC1" && !HG.horaire["2508PLC1"] && HG.horaire["2608PLC1"].some(x => x.module === "Raccordement d'appareils") && !JSON.stringify(HG).match(/note|examen|Beauchesne|complet/), "Fichier du groupe (déchiffré par le compte de groupe) : notes ou autre groupe présents " + JSON.stringify(HG).slice(0, 300));
+  vrai(EL.maj === isoA && EL.groupes["2608PLC1"].f === "horaires/groupe-2608PLC1.chiffre.json" && EL.groupes["2608PLC1"].nom === "DEP 1" && !/cles|2608plc1"/.test(JSON.stringify(EL)), "eleves.json : " + JSON.stringify(EL));
+  const LG = await p.evaluate(() => ADMIN_HORAIRE._lignes());
+  vrai(LG.L.length && LG.L.every(r => r.e === "michel.beauchesne") && LG.L.some(r => r.g === "2608PLC1" && r.d === "2026-12-03" && r.p === "am"), "Lignes des avis : " + JSON.stringify(LG.L.slice(0, 3)));
+  /* Site : plus de réglages de l'horaire en double */
+  await p.evaluate(() => ACCES_ADMIN.aller("site")); await attendre(800);
+  vrai(!(await p.locator('#gSite [data-hc], #gSite [data-ici="horaire.html"], #gSite #asHor').count()), "Site : réglages de l'horaire encore là");
+  vrai(!p.errs.length, p.errs.join(" | "));
+  await p.context().close();
+  /* cellulaire 390 (clair) et 1280 clair : captures; appui long au doigt = menu */
+  const m = await ouvrir(390, 844, true);
+  vrai(await m.evaluate(() => { const s = document.querySelector("#gPlus_horaire .hs-sem"); return s.scrollWidth <= s.clientWidth + 1 && getComputedStyle(s).gridTemplateColumns.split(" ").length === 1; }), "Cellulaire : la semaine déborde ou n'est pas en une colonne");
+  { await m.locator(Z + ".hs-c >> nth=0").scrollIntoViewIfNeeded(); await attendre(300); const k = await m.locator(Z + ".hs-c >> nth=0").boundingBox(), cdp = await m.context().newCDPSession(m), pt = [{ x: k.x + 20, y: k.y + 15 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await attendre(600); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await attendre(400);
+    vrai(await m.locator(".hs-menu.on").count() === 1, "Appui long au doigt : pas de menu"); await m.keyboard.press("Escape"); await m.mouse.click(5, 5); await attendre(300); }
+  if (process.env.CAPTURES) { await m.screenshot({ path: process.env.CAPTURES + "/cellulaire-390-clair.png" }); await m.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); if (s) s.scrollTop = 900; }); await attendre(300); await m.screenshot({ path: process.env.CAPTURES + "/cellulaire-390-clair-2.png" }); }
+  vrai(!m.errs.length, m.errs.join(" | ")); await m.context().close();
+  if (process.env.CAPTURES) { const q = await ouvrir(1280, 800, true); await q.click(Z + '.hs-case[data-d="2026-12-02"][data-p="pm"]'); await attendre(700); await q.screenshot({ path: process.env.CAPTURES + "/ordinateur-1280-clair-ajout.png" }); await q.context().close(); }
 });
 
 (async () => {

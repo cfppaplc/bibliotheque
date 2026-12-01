@@ -1,0 +1,427 @@
+/* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — admin-sec-horaire.js (30 nov.)
+   Administration → « Horaire » (Jeremy : « dans l'admin, un onglet Horaire où je peux créer, modifier, ajouter les horaires »;
+   « si ces fonctions existent ailleurs, elles sont relocalisées à cet endroit »; « propre, moderne et bien pensé : copier-coller, drag and drop »).
+   VRAIE section du panneau (pas de cadre), même langage que Gestion de classe (ad-carte, tiroirs .ad-tiroir + champs .cl-chp, toast .cl-toast).
+   - groupe (segmenté; menu au cellulaire) + « Nouveau groupe » (code + nom);
+   - semaine lun–ven × AM / PM / Soir : toucher une case = ajouter; toucher un cours = petit menu (Modifier, Copier, Dupliquer sur d'autres jours, Supprimer);
+     glisser-déposer à la souris et au doigt (appui long), Maj ou Alt en lâchant = copier; tirer le bas d'un cours = heure de fin (bornes de la journée du Pavillon);
+     Ctrl+C / Ctrl+V (case survolée ou touchée), Suppr, Ctrl+Z / Ctrl+Maj+Z (boutons aussi); menu Semaine : copier / coller / vider une semaine.
+   - BROUILLON en mémoire seulement (jamais en clair sur l'appareil). À « Publier » (acces.js, CX.horaire), le navigateur régénère EXACTEMENT les fichiers
+     de outils/horaire-outlook.py : horaires/groupes.chiffre.json (enseignants), horaires/groupe-<G>.chiffre.json (comptes de groupe de G + enseignants,
+     SANS notes ni « examen », profs = prénom + couleur), horaires/eleves.json (public, liste des fichiers); maj = aujourd'hui, source « Administration ».
+     Puis l'horaire des avis (table horaire_prof) est rechargé par horaire_prof_remplacer (outils/horaire-prof-charger.sql, à exécuter une fois).
+   - Réglages de l'horaire DÉPLACÉS ici depuis Site : couleurs, avis au prof selon l'horaire, élèves voient l'horaire, groupes reliés; lien de planification.
+   Loi 25 : aucune donnée d'élève; seuls des identifiants de comptes de groupe (déjà publics dans comptes.json). */
+window.ADMIN_HORAIRE = (function(){
+  "use strict";
+  const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
+  const F_ENS = "horaires/groupes.chiffre.json";
+  /* mêmes listes que outils/horaire-outlook.py */
+  const PROFS_DEF = { jeremy:{ nom:"Jérémy", complet:"Jérémy Raymond", couleur:"#2f7fe0" }, michel:{ nom:"Michel", complet:"Michel Beauchesne", couleur:"#12a39a" },
+    sylvain:{ nom:"Sylvain", complet:"Sylvain Gagné", couleur:"#e8664f" }, jeanrene:{ nom:"Jean-René", complet:"Jean-René Ouellet", couleur:"#d9961a" } };
+  const PROFS_COMPTES = ["jeremy.raymond", "michel.beauchesne", "sylvain.gagne", "jean-rene.ouellet", "jeanrene.ouellet"];
+  const COMPTE_DE = { jeremy:["jeremy.raymond"], michel:["michel.beauchesne"], sylvain:["sylvain.gagne"], jeanrene:["jean-rene.ouellet", "jeanrene.ouellet"] };
+  const TYPES = [["cours", "Cours"], ["plage", "Plage verte"], ["conge", "Congé ou férié"], ["pedago", "Pédagogique"], ["libre", "Libre"], ["autre", "Autre"]];
+  const MOD_DEF = { plage:"Plage verte", conge:"Congé", pedago:"Pédagogique", libre:"Libre" };
+  const PL = { am:["08:00", "11:50"], pm:["13:00", "16:20"], soir:["18:00", "21:00"] }, NOMP = { am:"AM", pm:"PM", soir:"Soir" };
+  /* fins possibles (journée du Pavillon : 8 h – 9 h 30, 9 h 35 – 10 h 35, 10 h 50 – 11 h 50, 13 h – 14 h, 14 h 05 – 15 h 05, 15 h 20 – 16 h 20; soir aux 30 min) */
+  const FINS = ["09:30", "10:35", "11:50", "14:00", "15:05", "16:20", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00"];
+  const JC = ["Lun", "Mar", "Mer", "Jeu", "Ven"], JL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi"];
+  const MC = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."];
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const sansAcc = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const dt = s => new Date(s + "T12:00");
+  const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const lundi = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return plus(x, -((x.getDay() + 6) % 7)); };
+  const hm = t => { const [a, b] = String(t).split(":"); return (+a) * 60 + (+b); };
+  const mh = m => { m = Math.max(0, Math.min(23 * 60 + 59, m)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  const heure = h => { const [a, b] = h.split(":"); return (+a) + " h" + (b !== "00" ? " " + b : ""); };
+  /* mauve (teinte 255°–310°, assez saturé) : réservé aux évaluations, jamais la couleur d'un enseignant */
+  const mauve = h => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ""); if (!m) return false; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255), M = Math.max(r, g, b), n = Math.min(r, g, b), c = M - n;
+    if (c < .18) return false; let t = M === r ? ((g - b) / c) % 6 : M === g ? (b - r) / c + 2 : (r - g) / c + 4; t = (t * 60 + 360) % 360; return t >= 255 && t <= 310; };
+  const pl = (n, s, p) => n + " " + (n > 1 ? (p || s + "s") : s);
+  const SVG = d => '<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
+  const ICO = { g:'<path d="m15 6-6 6 6 6"/>', d:'<path d="m9 6 6 6-6 6"/>', nv:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
+    an:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', re:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+    sem:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', pl:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="m17 15 3 3-3 3"/>' };
+  const leger = () => document.documentElement.classList.contains("leger") || !!(document.body && document.body.classList.contains("leger"));
+  const cx = () => window.ACCES && ACCES._cx;
+  const regl = () => (window.ACCES_ADMIN && ACCES_ADMIN.regl && ACCES_ADMIN.regl()) || null;
+  const marquer = () => { try { cx().marquer(); } catch(e){} };
+
+  let Z = null, D = null, B0 = "", G = "", BASE = lundi(new Date()), ETAT = "", ERR = "", SEL = new Set(), CLIP = [], SEMCLIP = null, UNDO = [], REDO = [], CIBLE = null, KN = 1, BAN = null;
+  const HA = {}; let PUBL = null;   /* PUBL = horaires/eleves.json (public : date, groupes, fichiers) */
+
+  /* ---------- données ---------- */
+  const kDe = e => (e._k = e._k || KN++);
+  function normaliser(H){
+    H = H || {}; const o = { maj:H.maj || iso(new Date()), source:H.source || "Administration", groupes:Object.assign({}, H.groupes || {}), profs:Object.assign({}, H.profs || {}), horaire:{} };
+    if (!Object.keys(o.profs).length) o.profs = JSON.parse(JSON.stringify(PROFS_DEF));
+    for (const k in o.profs) o.profs[k] = { nom:o.profs[k].nom, complet:o.profs[k].complet || o.profs[k].nom, couleur:o.profs[k].couleur || "#5b8def" };
+    for (const g in (H.horaire || {})) { o.horaire[g] = (H.horaire[g] || []).map(e => { const x = Object.assign({}, e); delete x._k; kDe(x); return x; }); if (!o.groupes[g]) o.groupes[g] = { nom:g }; }
+    for (const g in o.groupes) { o.groupes[g] = { nom:o.groupes[g].nom || g }; if (!o.horaire[g]) o.horaire[g] = []; }
+    return o; }
+  /* entrée propre (ordre des champs de horaire-outlook.py : d, de, a, examen, note, type, module, prof, code, local, soir) */
+  function propre(e){ const x = { d:e.d, de:e.de, a:e.a }; if (e.examen) x.examen = true; if (e.note) x.note = e.note; x.type = e.type; x.module = e.module;
+    if (e.type === "cours") { x.prof = e.prof || null; if (e.code) x.code = e.code; if (e.local) x.local = e.local; }
+    if (e.de >= "17:00") x.soir = true; return x; }
+  const trier = L => L.sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de));
+  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, horaire:{} };
+    for (const g in D.groupes) o.groupes[g] = { nom:D.groupes[g].nom };
+    for (const k in D.profs) o.profs[k] = { nom:D.profs[k].nom, complet:D.profs[k].complet, couleur:D.profs[k].couleur };
+    for (const g in D.groupes) o.horaire[g] = trier((D.horaire[g] || []).map(propre));
+    return o; }
+  const signature = () => JSON.stringify(Object.assign(exporter("", ""), { maj:"", source:"" }));
+  /* nombre de changements (pour la barre « à publier ») : cours ajoutés / retirés / modifiés + groupes et enseignants */
+  function nChang(){ if (!D || !B0) return 0; const a = JSON.parse(signature()), b = JSON.parse(B0); if (JSON.stringify(a) === B0) return 0;
+    let n = 0; const J = x => JSON.stringify(x);
+    for (const g of new Set([...Object.keys(a.horaire), ...Object.keys(b.horaire)])) { const M = new Map(); (b.horaire[g] || []).forEach(e => M.set(J(e), (M.get(J(e)) || 0) + 1));
+      let plusN = 0; (a.horaire[g] || []).forEach(e => { const k = J(e); if (M.get(k)) M.set(k, M.get(k) - 1); else plusN++; });
+      let moinsN = 0; M.forEach(v => moinsN += v); n += Math.max(plusN, moinsN); }
+    for (const k of ["groupes", "profs"]) for (const x of new Set([...Object.keys(a[k]), ...Object.keys(b[k])])) if (J(a[k][x]) !== J(b[k][x])) n++;
+    return Math.max(1, n); }
+
+  /* ---------- règles de horaire-outlook.py ---------- */
+  const cleGroupe = t => { const a = String(t || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = /(\d{4}PLC)/.exec(a); return m ? m[1] : a; };
+  function comptesEleves(g, C, R){ const ex = ((R && R.horaireComptes) || {})[g];
+    if (Array.isArray(ex)) return ex.filter(i => C[i] && C[i].eleve && C[i].pub);
+    const k = cleGroupe(g); return Object.keys(C).filter(i => C[i].eleve && C[i].pub && (cleGroupe(i) === k || cleGroupe(C[i].nom) === k)); }
+  function compteProf(k, C){   /* COMPTE_DE (premier identifiant qui existe), sinon un compte enseignant au même nom complet (enseignant ajouté ici) */
+    const L = COMPTE_DE[k]; if (L) return L.find(i => C[i] && PROFS_COMPTES.includes(i) && !C[i].eleve) || null;
+    const p = D.profs[k]; if (!p) return null; const n = sansAcc(p.complet);
+    return Object.keys(C).find(i => !C[i].eleve && C[i].pub && sansAcc(C[i].nom) === n) || null; }
+  function idsEnseignants(C){ const S = new Set(Object.keys(C).filter(i => !C[i].eleve && C[i].pub && PROFS_COMPTES.includes(i)));
+    for (const k in D.profs) { const i = compteProf(k, C); if (i && C[i].pub) S.add(i); }
+    try { const s = ACCES.session; if (s && s.admin && C[s.id] && C[s.id].pub) S.add(s.id); } catch(e){}
+    return [...S]; }
+  function versionEleve(out, g){ const L = out.horaire[g].map(e => { const x = Object.assign({}, e); delete x.note; delete x.examen; return x; });
+    const vus = new Set(L.map(e => e.prof).filter(Boolean)), profs = {};
+    for (const k in out.profs) if (vus.has(k)) profs[k] = { nom:out.profs[k].nom, couleur:out.profs[k].couleur };
+    return { maj:out.maj, source:out.source, eleve:true, groupes:{ [g]:out.groupes[g] }, profs, horaire:{ [g]:L } }; }
+  const plageSrv = (de, a) => de >= "17:00" ? "soir" : de < "12:00" ? (a > "13:00" ? "jour" : "am") : "pm";
+  function lignesProf(out, C){ const cpt = {}; for (const k in out.profs) cpt[k] = compteProf(k, C);
+    const R = []; for (const g in out.horaire) { const L = out.horaire[g], off = new Set(L.filter(e => e.type === "conge" || e.type === "pedago").map(e => e.d));
+      L.forEach(e => { if (e.type !== "cours" || off.has(e.d) || !cpt[e.prof]) return; R.push({ g, d:e.d, p:plageSrv(e.de, e.a), de:e.de, a:e.a, e:cpt[e.prof] }); }); }
+    const vus = new Map(); R.sort((x, y) => (x.g + x.d + x.de + x.p + x.a + x.e).localeCompare(y.g + y.d + y.de + y.p + y.a + y.e)).forEach(r => { const k = r.g + "|" + r.d + "|" + r.de; if (!vus.has(k)) vus.set(k, r); });
+    return [...vus.values()]; }
+  let LIGNES = null;
+  async function preparer(C, R){   /* appelé par « Publier » (acces.js) : { fichier:texte } */
+    const out = exporter(iso(new Date()), "Administration"), ids = idsEnseignants(C), f = {}, liste = {};
+    f[F_ENS] = JSON.stringify(await cx().proteger(out, ids, C));
+    for (const g of Object.keys(out.groupes).sort()) { const el = comptesEleves(g, C, R || regl()), nf = "groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json";
+      f["horaires/" + nf] = JSON.stringify(await cx().proteger(versionEleve(out, g), ids.concat(el.filter(i => !ids.includes(i))), C));
+      liste[g] = { nom:out.groupes[g].nom, f:"horaires/" + nf }; }
+    f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste });
+    LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
+    return f; }
+  async function fait(){   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
+    B0 = signature(); if (PUBL && LIGNES) PUBL.maj = LIGNES.maj; Object.keys(D.groupes).forEach(g => { try { cx().oublierProtege("horaires/groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json"); } catch(e){} });
+    try { cx().oublierProtege(F_ENS); } catch(e){}
+    if (LIGNES) { const c = haCle(); if (c.p_ens && c.p_jeton) {
+      try { const r = await haRpc("horaire_prof_remplacer", Object.assign(c, { p_maj:LIGNES.maj, p_lignes:LIGNES.L }));
+        BAN = r && r.absent ? { t:"Horaire publié. Avis au prof : installe outils/horaire-prof-charger.sql dans Supabase pour qu'ils suivent ce nouvel horaire.", c:"en" }
+          : typeof r === "number" ? { t:"Horaire publié. Avis au prof : " + pl(r, "cours chargé") + " au serveur.", c:"ok" } : { t:"Horaire publié, mais l'horaire des avis n'a pas été chargé (réservé à l'administrateur).", c:"err" };
+        HA.lu = 0; HA.etat = null; } catch(e){ BAN = { t:"Horaire publié, mais l'horaire des avis n'a pas été chargé : " + e.message, c:"err" }; } }
+      else BAN = { t:"Horaire publié. Ouvre « Portail » sur cet appareil (clé d'approbation) pour que les avis suivent aussi ce nouvel horaire.", c:"en" }; }
+    if (Z && Z.isConnected) dessiner(); }
+
+  /* ---------- avis au prof selon l'horaire (Supabase, outils/horaire-avis.sql) : venu de Site ---------- */
+  const haCle = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){} return { p_ens:id, p_jeton:j }; };
+  const haRpc = (f, a) => fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:JSON.stringify(a), cache:"no-store" })
+    .then(r => r.status === 404 ? { absent:true } : r.ok ? r.json() : Promise.reject(new Error("Supabase ne répond pas")));
+  const jl = d => new Date(d + "T12:00").toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" });
+  const haTexte = () => { if (HA.absent) return "Pas encore installé dans Supabase (outils/horaire-avis.sql)."; if (HA.sansCle) return "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens.";
+    if (HA.err) return HA.err; if (!HA.etat) return "…";
+    return (HA.etat.maj ? "Horaire du serveur mis à jour le " + jl(HA.etat.maj) + " (" + HA.etat.n + " cours)" : "Horaire pas encore chargé sur le serveur") + ". Hors cours, ou si le prof n'a pas de compte : comme avant."; };
+
+  /* ---------- annuler / rétablir ---------- */
+  function avant(){ UNDO.push(JSON.stringify(D)); if (UNDO.length > 80) UNDO.shift(); REDO = []; }
+  function apres(msg){ for (const g in D.horaire) trier(D.horaire[g]); marquer(); dessiner(); if (msg) toast(msg); }
+  function annuler(r){ const A = r ? REDO : UNDO, B = r ? UNDO : REDO; if (!A.length) return; B.push(JSON.stringify(D)); D = JSON.parse(A.pop()); if (!D.groupes[G]) G = Object.keys(D.groupes)[0] || "";
+    SEL.clear(); marquer(); dessiner(); toast(r ? "Rétabli." : "Annulé."); }
+
+  /* ---------- outils d'affichage ---------- */
+  const racine = () => document.getElementById("accesBox") || document.body;
+  function toast(t){ const r = racine(); let d = r.querySelector(":scope>.cl-toast"); if (!d){ d = document.createElement("div"); d.className = "cl-toast"; d.setAttribute("role", "status"); r.appendChild(d); }
+    d.textContent = t; d.classList.remove("on"); void d.offsetWidth; d.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => d.classList.remove("on"), 3600); }
+  const PROFS = () => (D ? D.profs : PROFS_DEF);
+  function couleur(k){ const R = regl(), c = R && R.horaireCouleurs && R.horaireCouleurs[k]; return /^#[0-9a-f]{6}$/i.test(c || "") ? c : (PROFS()[k] && PROFS()[k].couleur) || "#5b8def"; }
+  const plageDe = e => e.de < "12:00" ? (e.a >= "15:00" ? "jour" : "am") : e.de < "17:00" ? "pm" : "soir";
+  const caseDe = e => { const p = plageDe(e); return p === "jour" ? "am" : p; };
+  const liste = () => D.horaire[G] || (D.horaire[G] = []);
+  const parK = k => liste().find(e => e._k === +k);
+  function conflit(e){ if (e.type !== "cours" || !e.prof) return null;
+    for (const g in D.horaire) { if (g === G) continue; if (D.horaire[g].some(x => x.d === e.d && x.type === "cours" && x.prof === e.prof && x.de < e.a && e.de < x.a)) return D.groupes[g].nom; } return null; }
+  function tiroir(titre, remplir){ const B = racine(); B.querySelectorAll(":scope>.ad-voile,:scope>.ad-tiroir").forEach(e => e.remove());
+    B.insertAdjacentHTML("beforeend", '<div class="ad-voile"></div><aside class="ad-tiroir cl-tir hs-tir" role="dialog" aria-label="' + esc(titre) + '"><div class="ad-th"><h2>' + esc(titre) + '</h2><button type="button" class="ad-tf" aria-label="Fermer">' + SVG(ICO.x) + '</button></div><div class="ad-tl"></div></aside>');
+    const v = B.querySelector(":scope>.ad-voile"), t = B.querySelector(":scope>.ad-tiroir");
+    const fermer = () => { if (!t.isConnected || t.dataset.ferme) return; t.dataset.ferme = "1"; v.classList.remove("on"); t.classList.remove("on"); setTimeout(() => { v.remove(); t.remove(); }, 400); removeEventListener("keydown", ech, true); };
+    const ech = e => { if (e.key === "Escape"){ e.stopPropagation(); fermer(); } }; addEventListener("keydown", ech, true);
+    v.onclick = fermer; t.querySelector(".ad-tf").onclick = fermer; remplir(t.querySelector(".ad-tl"), fermer);
+    requestAnimationFrame(() => requestAnimationFrame(() => { v.classList.add("on"); t.classList.add("on"); const i = t.querySelector("input,select"); if (i && !matchMedia("(pointer:coarse)").matches) i.focus(); }));
+    return fermer; }
+  const confirmer = (b, t, f) => { if (!b.dataset.sur){ b.dataset.sur = "1"; b.dataset.av = b.innerHTML; b.classList.add("cl-rouge"); b.textContent = t; setTimeout(() => { if (b.isConnected && b.dataset.sur){ delete b.dataset.sur; b.innerHTML = b.dataset.av; b.classList.remove("cl-rouge"); } }, 5000); return; } f(); };
+
+  /* ---------- vue ---------- */
+  async function vue(z){
+    Z = z; z.classList.add("hs-z");
+    if (!D && ETAT !== "charge") { ETAT = "charge"; z.innerHTML = '<p class="cl-vide">Chargement de l\'horaire…</p>';
+      let H = null; ERR = ""; try { H = await ACCES.lireProtege(F_ENS); } catch(e){ if (!/introuvable/.test(e.message)) { ERR = e.message.replace(/^./, c => c.toUpperCase()); } }
+      if (ERR) { ETAT = ""; return dessinerErr(); }
+      D = normaliser(H); B0 = signature(); G = Object.keys(D.groupes).sort()[0] || ""; ETAT = "";
+      try { G = (sessionStorage.getItem("hsGroupe") && D.groupes[sessionStorage.getItem("hsGroupe")]) ? sessionStorage.getItem("hsGroupe") : G; } catch(e){}
+      try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} }
+    if (!D) return ERR ? dessinerErr() : undefined;
+    dessiner(true); }
+  /* horaire illisible sur cet appareil (pas de clé) : message + réglages quand même */
+  function dessinerErr(){ if (!Z || !Z.isConnected) return;
+    Z.innerHTML = '<div class="hs"><div class="ad-carte hs-err"><h3>L\'horaire n\'a pas pu s\'ouvrir</h3><p class="sous">' + esc(ERR) + '. Il faut être connecté comme administrateur, avec une clé de l\'horaire (horaires/groupes.chiffre.json).</p></div>' + reglages() + '</div>';
+    lier(); }
+  function dessiner(neuf){
+    if (!Z || !Z.isConnected || !D) return;
+    const GS = Object.keys(D.groupes).sort(), d0 = BASE, d4 = plus(d0, 4);
+    const etiq = d0.getMonth() === d4.getMonth() ? d0.getDate() + " au " + d4.getDate() + " " + MC[d4.getMonth()] : d0.getDate() + " " + MC[d0.getMonth()] + " au " + d4.getDate() + " " + MC[d4.getMonth()];
+    Z.innerHTML = '<div class="hs' + (neuf && !leger() ? ' hs-entre' : '') + '">'
+      + '<div class="hs-tete"><div class="hs-grp"><span class="cl-etq">Groupe</span>'
+      + (GS.length ? '<div class="hs-seg" role="tablist" aria-label="Groupe">' + GS.map(g => '<button type="button" role="tab" data-g="' + esc(g) + '" aria-selected="' + (g === G) + '"' + (g === G ? ' class="on"' : '') + '>' + esc(D.groupes[g].nom) + '<i>' + esc(g) + '</i></button>').join("") + '</div>'
+        + '<select class="hs-sel" aria-label="Groupe">' + GS.map(g => '<option value="' + esc(g) + '"' + (g === G ? ' selected' : '') + '>' + esc(D.groupes[g].nom + " · " + g) + '</option>').join("") + '</select>' : '<span class="sous">Aucun groupe pour l\'instant.</span>')
+      + '</div><button type="button" class="cl-b hs-nv" data-a="nvg">' + SVG(ICO.nv) + '<span>Nouveau groupe</span></button></div>'
+      + (BAN ? '<div class="cl-ban ' + BAN.c + '" role="status"><span>' + esc(BAN.t) + '</span><button type="button" class="cl-b" data-a="ban">OK</button></div>' : '')
+      + (G ? '<div class="ad-carte hs-cal"><div class="hs-bar"><div class="hs-nav"><button type="button" class="hs-ic" data-a="prec" aria-label="Semaine précédente">' + SVG(ICO.g) + '</button>'
+        + '<label class="hs-et"><b>' + etiq + ' ' + d4.getFullYear() + '</b><span>Choisir une date</span><input type="date" data-a="date" aria-label="Aller à une date" value="' + iso(d0) + '"></label>'
+        + '<button type="button" class="hs-ic" data-a="suiv" aria-label="Semaine suivante">' + SVG(ICO.d) + '</button><button type="button" class="cl-b hs-auj" data-a="auj">Aujourd\'hui</button></div>'
+        + '<div class="hs-act"><button type="button" class="hs-ic" data-a="annuler" aria-label="Annuler (Ctrl+Z)" title="Annuler (Ctrl+Z)"' + (UNDO.length ? '' : ' disabled') + '>' + SVG(ICO.an) + '</button>'
+        + '<button type="button" class="hs-ic" data-a="retablir" aria-label="Rétablir (Ctrl+Maj+Z)" title="Rétablir (Ctrl+Maj+Z)"' + (REDO.length ? '' : ' disabled') + '>' + SVG(ICO.re) + '</button>'
+        + '<button type="button" class="cl-b" data-a="semaine" aria-haspopup="menu">' + SVG(ICO.sem) + '<span>Semaine</span></button></div></div>'
+        + semaine() + '<p class="hs-aide">Touche une case pour ajouter un cours, un cours pour le modifier. Glisse un cours pour le déplacer (Maj ou Alt en lâchant : le copier; au doigt : appui long). Tire le bas d\'un cours pour changer sa fin. Ctrl+C, Ctrl+V, Suppr, Ctrl+Z.</p></div>' : '')
+      + reglages() + '</div>';
+    lier(); }
+  function semaine(){
+    const jours = [0, 1, 2, 3, 4].map(i => iso(plus(BASE, i))), auj = iso(new Date()), L = liste();
+    return '<div class="hs-sem">' + jours.map((d, i) => { const E = L.filter(e => e.d === d), off = E.find(e => (e.type === "conge" || e.type === "pedago") && plageDe(e) === "jour"), x = dt(d);
+      return '<div class="hs-j' + (d === auj ? ' auj' : '') + (off ? ' off' : '') + '" data-d="' + d + '"><div class="hs-jt"><b>' + JC[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>'
+        + ["am", "pm", "soir"].map(p => { const C = E.filter(e => caseDe(e) === p);
+          return '<div class="hs-case' + (p === "soir" ? ' soir' : '') + (C.length ? '' : ' vide') + (CIBLE && CIBLE.d === d && CIBLE.p === p ? ' act' : '') + '" data-d="' + d + '" data-p="' + p + '" tabindex="0" role="button" aria-label="' + JL[i] + ' ' + x.getDate() + ', ' + NOMP[p] + (C.length ? '' : ' : ajouter un cours') + '"><span class="hs-pl">' + NOMP[p] + '</span>'
+            + C.map(carte).join("") + '<span class="hs-plus" aria-hidden="true">' + SVG(ICO.nv) + '</span></div>'; }).join("") + '</div>'; }).join("") + '</div>'; }
+  function carte(e){ const p = e.prof && D.profs[e.prof], c = p ? couleur(e.prof) : "", cf = conflit(e), l2 = [e.code, e.local].filter(Boolean).join(" · ");
+    return '<div class="hs-c t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (SEL.has(e._k) ? ' sel' : '') + (cf ? ' conf' : '') + '" data-k="' + e._k + '" tabindex="0" role="button" aria-label="' + esc(e.module + ", " + heure(e.de) + " à " + heure(e.a)) + '"' + (p ? ' style="--p:' + c + ';--pa:' + c + '2e"' : '') + '>'
+      + '<b>' + esc(e.module) + (e.examen ? ' <em class="hs-ex">Examen</em>' : '') + '</b><span class="hs-h">' + heure(e.de) + ' – ' + heure(e.a) + (plageDe(e) === "jour" ? ' · journée' : '') + '</span>'
+      + (l2 ? '<span>' + esc(l2) + '</span>' : '') + (e.type === "cours" ? '<span class="hs-pr"><i></i>' + (p ? esc(p.nom) : 'Non assigné') + '</span>' : '')
+      + (e.note ? '<span class="hs-n">' + esc(e.note) + '</span>' : '') + (cf ? '<span class="hs-cf">Aussi en ' + esc(cf) + ' à cette heure</span>' : '')
+      + '<i class="hs-poig" data-fin="' + e._k + '" aria-hidden="true"></i></div>'; }
+  function reglages(){
+    const R = regl() || {}, C = (cx() && cx().brouillon && cx().brouillon()) ? cx().brouillon().comptes : ((ACCES.data && ACCES.data.comptes) || {});
+    const GR = D ? D.groupes : Object.fromEntries(Object.entries((PUBL && PUBL.groupes) || {}).map(([g, o]) => [g, { nom:o.nom }]));
+    const rel = Object.keys(GR).sort().map(g => GR[g].nom + " : " + (comptesEleves(g, C, R).join(", ") || "aucun compte de groupe")).join(" · ");
+    const seg = (a, on, t) => '<button type="button" class="abtn' + (on ? ' prim' : '') + '" data-a="' + a + '"' + (t ? ' disabled' : '') + '>';
+    return '<div class="hs-regs"><div class="ad-carte hs-reg"><h3>Couleurs des enseignants</h3><div class="hs-cols">'
+      + Object.keys(PROFS()).map(k => '<label class="hs-col"><input type="color" value="' + couleur(k) + '" data-hc="' + esc(k) + '" aria-label="Couleur de ' + esc(PROFS()[k].nom) + '"><span>' + esc(PROFS()[k].nom) + '</span></label>').join("")
+      + '</div>' + (R.horaireCouleurs ? '<button type="button" class="cl-b" data-a="hcraz">Couleurs par défaut</button>' : '') + '<p class="sous">Pas de mauve : il est réservé aux évaluations.</p></div>'
+      + '<div class="ad-carte hs-reg"><h3>Qui voit quoi</h3><p class="sous hs-maj">' + (PUBL && PUBL.maj ? "Horaire en ligne : mis à jour le " + jl(PUBL.maj) + "." : "…") + '</p>'
+      + '<div class="hs-r"><span>Avis au prof selon l\'horaire</span><div class="as-seg">' + seg("ha1", HA.etat ? HA.etat.actif !== false : false, !HA.etat) + 'Activé</button>' + seg("ha0", HA.etat ? HA.etat.actif === false : false, !HA.etat) + 'Désactivé</button></div></div>'
+      + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
+      + '<div class="hs-r"><span>Les élèves voient l\'horaire de leur groupe</span><div class="as-seg">' + seg("hel1", R.horaireEleves !== false) + 'Activé</button>' + seg("hel0", R.horaireEleves === false) + 'Désactivé</button></div></div>'
+      + '<p class="sous">Groupes reliés — ' + esc(rel || "aucun groupe") + '. Les élèves voient leur groupe seulement, sans les notes des enseignants.</p></div>'
+      + '<div class="ad-carte hs-reg"><h3>Planification de la tâche</h3><p class="sous">L\'outil qui répartit les heures des modules et des enseignants sur l\'année (s\'ouvre dans un nouvel onglet).</p>'
+      + '<button type="button" class="cl-b" data-a="planif">' + SVG(ICO.pl) + '<span>Ouvrir la planification</span></button></div></div>'; }
+
+  /* ---------- événements ---------- */
+  function lier(){
+    const q = s => Z.querySelector(s);
+    Z.querySelectorAll(".hs-seg [data-g]").forEach(b => b.onclick = () => choisir(b.dataset.g));
+    if (q(".hs-sel")) q(".hs-sel").onchange = e => choisir(e.target.value);
+    const ACT = { nvg:nouveauGroupe, ban:() => { BAN = null; dessiner(); }, prec:() => { BASE = plus(BASE, -7); dessiner(); }, suiv:() => { BASE = plus(BASE, 7); dessiner(); },
+      auj:() => { BASE = lundi(new Date()); dessiner(); }, annuler:() => annuler(false), retablir:() => annuler(true),
+      hcraz:() => { const R = regl(); if (R){ delete R.horaireCouleurs; marquer(); redess(); } }, planif:() => window.open("horaire.html", "_blank", "noopener"),
+      hel1:() => { const R = regl(); if (R){ delete R.horaireEleves; marquer(); redess(); } }, hel0:() => { const R = regl(); if (R){ R.horaireEleves = false; marquer(); redess(); } },
+      ha1:() => avis(true), ha0:() => avis(false) };
+    Z.querySelectorAll("[data-a]").forEach(b => { const a = b.dataset.a;
+      if (a === "date") b.onchange = () => { if (b.value){ BASE = lundi(dt(b.value)); dessiner(); } };
+      else if (a === "semaine") b.onclick = () => menuSemaine(b);
+      else if (ACT[a]) b.onclick = () => ACT[a](); });
+    Z.querySelectorAll("[data-hc]").forEach(i => i.onchange = () => { const R = regl(); if (!R) return; if (mauve(i.value)){ toast("Pas de mauve : il est réservé aux évaluations."); return redess(); } R.horaireCouleurs = Object.assign({}, R.horaireCouleurs, { [i.dataset.hc]:i.value }); marquer(); redess(); });
+    const S = q(".hs-sem"); if (S) { S.addEventListener("click", clic); S.addEventListener("contextmenu", e => { if (e.target.closest(".hs-c")) e.preventDefault(); }); S.addEventListener("dblclick", e => { const c = e.target.closest(".hs-c"); if (c) { fermerMenu(); editer(parK(c.dataset.k)); } });
+      S.addEventListener("pointerdown", pDown); S.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const t = e.target.closest(".hs-c,.hs-case"); if (t && t === e.target){ e.preventDefault(); t.click(); } } });
+      S.addEventListener("pointerover", e => { const c = e.target.closest(".hs-case"); if (c) CIBLE = { d:c.dataset.d, p:c.dataset.p }; }); }
+    if (!PUBL){ PUBL = {}; fetch("horaires/eleves.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { if (o){ PUBL = o; D ? dessiner() : ERR && dessinerErr(); } }).catch(() => {}); }
+    if (!HA.lu){ HA.lu = 1; const c = haCle(); if (!c.p_ens || !c.p_jeton) HA.sansCle = true;
+      else haRpc("horaire_avis_etat", c).then(o => { if (o && o.absent) HA.absent = true; else if (!o) HA.err = "Réservé à un administrateur."; else HA.etat = o; redess(); }).catch(e => { HA.err = e.message; redess(); }); } }
+  const redess = () => D ? dessiner() : dessinerErr();
+  function avis(v){ if (!HA.etat) return; const av = HA.etat.actif; if (v === (av !== false)) return; HA.etat.actif = v; HA.err = null; redess();
+    haRpc("horaire_avis_regler", Object.assign(haCle(), { p_actif:v })).then(ok => { if (ok !== true){ HA.etat.actif = av; HA.err = "Pas enregistré (réservé à un administrateur)."; redess(); } })
+      .catch(e => { HA.etat.actif = av; HA.err = "Pas enregistré : " + e.message; redess(); }); }
+  function choisir(g){ if (!D.groupes[g]) return; G = g; SEL.clear(); try { sessionStorage.setItem("hsGroupe", g); } catch(e){} dessiner(); }
+
+  let SANS_CLIC = 0;
+  function clic(e){
+    if (Date.now() < SANS_CLIC) return;
+    const c = e.target.closest(".hs-c"), k = e.target.closest(".hs-case");
+    if (c){ const id = +c.dataset.k;
+      if (e.ctrlKey || e.metaKey || e.shiftKey){ SEL.has(id) ? SEL.delete(id) : SEL.add(id); c.classList.toggle("sel", SEL.has(id)); fermerMenu(); return; }
+      SEL.clear(); SEL.add(id); Z.querySelectorAll(".hs-c.sel").forEach(x => x.classList.toggle("sel", x === c)); c.classList.add("sel"); menuCours(c, parK(id)); return; }
+    if (k){ CIBLE = { d:k.dataset.d, p:k.dataset.p }; Z.querySelectorAll(".hs-case.act").forEach(x => x.classList.remove("act")); k.classList.add("act");
+      SEL.clear(); Z.querySelectorAll(".hs-c.sel").forEach(x => x.classList.remove("sel"));
+      if (CLIP.length) menu(k, [["Ajouter un cours", () => editer(null, CIBLE)], ["Coller ici (" + pl(CLIP.length, "cours") + ")", () => coller(CIBLE)]]);
+      else editer(null, CIBLE); } }
+
+  /* ---------- petits menus ---------- */
+  function fermerMenu(){ document.querySelectorAll(".hs-menu").forEach(m => { m.classList.remove("on"); setTimeout(() => m.remove(), 180); }); }
+  function menu(ancre, items){ fermerMenu(); const r = ancre.getBoundingClientRect(), m = document.createElement("div"); m.className = "hs-menu"; m.setAttribute("role", "menu");
+    m.innerHTML = items.map(([t, , cls], i) => '<button type="button" role="menuitem" data-i="' + i + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + esc(t) + '</button>').join("");
+    racine().appendChild(m);
+    const w = m.offsetWidth, h = m.offsetHeight, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + Math.min(r.width / 2, 40))), y = r.bottom + 6 + h < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6);
+    m.style.left = x + "px"; m.style.top = y + "px";
+    m.querySelectorAll("button").forEach(b => b.onclick = ev => { ev.stopPropagation(); const it = items[+b.dataset.i]; if (it[2] === "dang" && !b.dataset.sur) return confirmer(b, "Toucher encore pour confirmer", () => { fermerMenu(); it[1](); }); fermerMenu(); it[1](); });
+    requestAnimationFrame(() => m.classList.add("on"));
+    const loin = ev => { if (!m.isConnected) return document.removeEventListener("pointerdown", loin, true); if (!m.contains(ev.target)){ document.removeEventListener("pointerdown", loin, true); fermerMenu(); } };
+    setTimeout(() => document.addEventListener("pointerdown", loin, true), 0);
+    const sc = Z.closest(".ad-scene"); if (sc) sc.addEventListener("scroll", fermerMenu, { once:true, passive:true });
+    const b0 = m.querySelector("button"); if (b0 && !matchMedia("(pointer:coarse)").matches) b0.focus(); }
+  function menuCours(c, e){ if (!e) return;
+    menu(c, [["Modifier", () => editer(e)], ["Copier", () => copier([e])], ["Dupliquer sur d'autres jours", () => editer(e, null, true)], ["Supprimer", () => supprimer([e]), "dang"]]); }
+  function menuSemaine(b){ const n = liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).length;
+    menu(b, [["Copier cette semaine (" + pl(n, "cours") + ")", () => { SEMCLIP = { g:G, de:iso(BASE), L:liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).map(propre) }; toast("Semaine copiée : va à une autre semaine, puis « Coller la semaine ici »."); }]]
+      .concat(SEMCLIP ? [["Coller la semaine copiée ici", collerSemaine]] : []).concat(n ? [["Vider cette semaine", () => { avant(); const a = iso(BASE), z = iso(plus(BASE, 4)); D.horaire[G] = liste().filter(e => e.d < a || e.d > z); SEL.clear(); apres(pl(n, "cours retiré", "cours retirés") + " (Ctrl+Z pour annuler)."); }, "dang"]] : [])); }
+
+  /* ---------- copier / coller / supprimer ---------- */
+  function copier(L){ CLIP = L.map(e => Object.assign({}, propre(e))); toast(pl(CLIP.length, "cours copié", "cours copiés") + " : touche une case, puis « Coller ici » (ou Ctrl+V)."); }
+  const ecart = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
+  function joursOuvr(d, n){ let x = dt(d), k = 0; const s = Math.sign(n); while (k < Math.abs(n)) { x = plus(x, s); if (x.getDay() !== 0 && x.getDay() !== 6) k++; } return iso(x); }
+  function versCase(e, d, p){ const x = Object.assign({}, e); x.d = d; const p0 = caseDe(e);
+    if (p && p !== p0){ const [s0, f0] = PL[p0], [s1, f1] = PL[p]; if (e.de === s0 && e.a === f0) { x.de = s1; x.a = f1; }
+      else { const dec = hm(s1) - hm(s0); x.de = mh(hm(e.de) + dec); x.a = mh(hm(e.a) + dec); if (p !== "soir" && x.a > f1) x.a = f1; if (x.a <= x.de) x.a = mh(hm(x.de) + 60); } }
+    if (x.de >= "17:00") x.soir = true; else delete x.soir; delete x._k; return x; }
+  function coller(cb){ if (!CLIP.length || !cb) return; avant(); const L = CLIP.slice().sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de)), une = new Set(L.map(caseDe)).size === 1, d0 = L[0].d;
+    const jo = d => { let n = 0, x = dt(d0); while (iso(x) < d){ x = plus(x, 1); if (x.getDay() && x.getDay() !== 6) n++; } return n; };
+    const nv = L.map(e => { const x = versCase(e, joursOuvr(cb.d, jo(e.d)), une ? cb.p : null); kDe(x); return x; });
+    liste().push(...nv); SEL = new Set(nv.map(x => x._k)); apres(pl(nv.length, "cours collé", "cours collés") + "."); }
+  function collerSemaine(){ if (!SEMCLIP) return; const dec = ecart(SEMCLIP.de, iso(BASE)); if (!dec && SEMCLIP.g === G) return toast("C'est la même semaine : va à une autre semaine d'abord.");
+    avant(); let n = 0, saut = 0; const L = liste();
+    SEMCLIP.L.forEach(e => { const d = iso(plus(dt(e.d), dec)); if (L.some(x => x.d === d && x.de === e.de)) { saut++; return; } const x = Object.assign({}, e, { d }); kDe(x); L.push(x); n++; });
+    apres(pl(n, "cours collé", "cours collés") + (saut ? " · " + saut + " déjà à cette heure (gardés)" : "") + "."); }
+  function supprimer(L){ if (!L.length) return; avant(); const S = new Set(L.map(e => e._k)); D.horaire[G] = liste().filter(e => !S.has(e._k)); SEL.clear(); apres(pl(L.length, "cours supprimé", "cours supprimés") + " (Ctrl+Z pour annuler)."); }
+
+  /* ---------- clavier ---------- */
+  document.addEventListener("keydown", e => {
+    if (!Z || !Z.isConnected || !D || !Z.offsetParent || document.querySelector(".ad-tiroir.on")) return;
+    const t = e.target; if (t && (t.closest && t.closest("input,textarea,select,[contenteditable]"))) return;
+    const m = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    if (m && k === "z"){ e.preventDefault(); annuler(e.shiftKey); }
+    else if (m && k === "y"){ e.preventDefault(); annuler(true); }
+    else if (m && k === "c" && SEL.size){ e.preventDefault(); copier(liste().filter(x => SEL.has(x._k))); }
+    else if (m && k === "v" && CLIP.length && CIBLE){ e.preventDefault(); fermerMenu(); coller(CIBLE); }
+    else if ((e.key === "Delete" || e.key === "Backspace") && SEL.size){ e.preventDefault(); fermerMenu(); supprimer(liste().filter(x => SEL.has(x._k))); }
+    else if (e.key === "Escape" && (SEL.size || document.querySelector(".hs-menu"))){ e.stopImmediatePropagation(); fermerMenu(); SEL.clear(); Z.querySelectorAll(".hs-c.sel").forEach(x => x.classList.remove("sel")); } }, true);
+
+  /* ---------- glisser-déposer (souris : après 5 px; doigt : appui long) et poignée de fin ---------- */
+  let DR = null;
+  document.addEventListener("touchmove", e => { if (DR && DR.actif) e.preventDefault(); }, { passive:false });
+  function pDown(e){
+    if (e.button > 0 || DR) return; const poi = e.target.closest(".hs-poig"), c = e.target.closest(".hs-c"); if (!c) return;
+    const ent = parK(c.dataset.k); if (!ent) return;
+    DR = { c, e:ent, x:e.clientX, y:e.clientY, id:e.pointerId, tact:e.pointerType !== "mouse", poi:!!poi, actif:false };
+    if (poi){ e.preventDefault(); e.stopPropagation(); DR.actif = true; DR.a0 = ent.a; c.classList.add("hs-tire"); try { c.setPointerCapture(e.pointerId); } catch(x){} }
+    else if (DR.tact) DR.t = setTimeout(() => { if (DR && !DR.actif) { DR.arme = true; c.classList.add("hs-leve"); if (navigator.vibrate) try { navigator.vibrate(12); } catch(x){} } }, 380);
+    addEventListener("pointermove", pMove, { passive:false }); addEventListener("pointerup", pUp); addEventListener("pointercancel", pFin); }
+  function pMove(e){
+    if (!DR || e.pointerId !== DR.id) return; const dx = e.clientX - DR.x, dy = e.clientY - DR.y, dist = Math.hypot(dx, dy);
+    if (DR.poi){ e.preventDefault(); const L = FINS.filter(f => f > DR.e.de), i0 = Math.max(0, L.indexOf(DR.a0)), i = Math.max(0, Math.min(L.length - 1, i0 + Math.round(dy / 22)));
+      const a = L.indexOf(DR.a0) < 0 && Math.round(dy / 22) === 0 ? DR.a0 : L[i]; DR.fin = a; const h = DR.c.querySelector(".hs-h"); if (h) h.textContent = heure(DR.e.de) + " – " + heure(a); return; }
+    if (!DR.actif){ if (DR.tact && !DR.arme){ if (dist > 8){ clearTimeout(DR.t); pFin(); } return; } if (!DR.tact && dist < 5) return; demarrer(e); }
+    e.preventDefault(); const g = DR.g; g.style.transform = "translate(" + (e.clientX - DR.ox) + "px," + (e.clientY - DR.oy) + "px) rotate(1.5deg)";
+    const cop = !DR.tact && (e.altKey || e.shiftKey); g.classList.toggle("cop", cop); DR.cop = cop;
+    const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.closest && el.closest(".hs-sem .hs-case");
+    if (DR.cible !== k){ if (DR.cible) DR.cible.classList.remove("hs-cible"); DR.cible = k; if (k) k.classList.add("hs-cible"); }
+    const sc = Z.closest(".ad-scene") || document.scrollingElement, r = sc.getBoundingClientRect ? sc.getBoundingClientRect() : { top:0, bottom:innerHeight };
+    if (e.clientY < r.top + 50) sc.scrollTop -= 14; else if (e.clientY > Math.min(innerHeight, r.bottom) - 50) sc.scrollTop += 14; }
+  function demarrer(e){ const c = DR.c, r = c.getBoundingClientRect(); DR.actif = true; fermerMenu(); clearTimeout(DR.t);
+    const g = c.cloneNode(true); g.classList.add("hs-fant"); g.classList.remove("sel", "hs-leve"); g.style.width = r.width + "px"; g.style.left = "0px"; g.style.top = "0px";
+    DR.ox = e.clientX - r.left; DR.oy = e.clientY - r.top; g.style.transform = "translate(" + r.left + "px," + r.top + "px)"; racine().appendChild(g); DR.g = g;
+    c.classList.add("hs-src"); document.documentElement.classList.add("hs-glisse"); try { c.setPointerCapture(e.pointerId); } catch(x){} }
+  function pUp(e){ if (!DR || e.pointerId !== DR.id) return; const R = DR;
+    if (R.poi){ pFin(); SANS_CLIC = Date.now() + 350; if (R.fin && R.fin !== R.a0){ avant(); R.e.a = R.fin; apres("Fin : " + heure(R.fin) + "."); } else dessiner(); return; }
+    if (R.actif){ SANS_CLIC = Date.now() + 350; const k = R.cible, cop = R.cop || e.altKey || e.shiftKey; pFin();
+      if (k && (k.dataset.d !== R.e.d || k.dataset.p !== caseDe(R.e) || cop)){ avant(); const x = versCase(R.e, k.dataset.d, k.dataset.p);
+        if (cop){ kDe(x); liste().push(x); SEL = new Set([x._k]); apres("Cours copié."); }
+        else { const i = liste().indexOf(R.e); Object.keys(R.e).forEach(q => { if (q !== "_k") delete R.e[q]; }); Object.assign(R.e, x, { _k:R.e._k }); if (i < 0) liste().push(R.e); SEL = new Set([R.e._k]); apres("Cours déplacé."); }
+        const n = Z.querySelector('.hs-c[data-k="' + [...SEL][0] + '"]'); if (n && !leger()) n.classList.add("hs-pose"); }
+      return; }
+    if (R.arme){ pFin(); SANS_CLIC = Date.now() + 350; SEL = new Set([R.e._k]); const c = Z.querySelector('.hs-c[data-k="' + R.e._k + '"]') || R.c; c.classList.add("sel"); menuCours(c, R.e); return; }
+    pFin(); }
+  function pFin(){ if (!DR) return; clearTimeout(DR.t); if (DR.g) DR.g.remove(); if (DR.cible) DR.cible.classList.remove("hs-cible"); DR.c.classList.remove("hs-src", "hs-leve", "hs-tire");
+    document.documentElement.classList.remove("hs-glisse"); removeEventListener("pointermove", pMove); removeEventListener("pointerup", pUp); removeEventListener("pointercancel", pFin); DR = null; }
+
+  /* ---------- ajouter / modifier un cours ---------- */
+  function editer(e, cb, dupl){
+    const neuf = !e, d = e ? e.d : cb.d, p = e ? caseDe(e) : cb.p, x = e ? Object.assign({}, e) : { d, de:PL[p][0], a:PL[p][1], type:"cours", module:"", prof:null };
+    const mods = [...new Set(Object.values(D.horaire).flat().filter(y => y.type === "cours" || y.type === "autre").map(y => y.module))].sort((a, b) => a.localeCompare(b, "fr"));
+    const wd = (dt(d).getDay() + 6) % 7;
+    tiroir(dupl ? "Dupliquer sur d'autres jours" : neuf ? "Ajouter un cours" : "Modifier le cours", (z, fermer) => {
+      z.innerHTML = '<div class="cl-chp"><span>Type</span><div class="hs-types" role="radiogroup" aria-label="Type">' + TYPES.map(([k, t]) => '<label><input type="radio" name="hsT" value="' + k + '"' + (x.type === k ? ' checked' : '') + '><span>' + t + '</span></label>').join("") + '</div></div>'
+        + '<label class="cl-chp hs-f-mod"><span>Module ou titre</span><input id="hsMod" list="hsMods" autocomplete="off" value="' + esc(x.module) + '" placeholder="ex. Raccordement d\'appareils"><datalist id="hsMods">' + mods.map(m => '<option value="' + esc(m) + '">').join("") + '</datalist></label>'
+        + '<div class="hs-l3"><label class="cl-chp"><span>Date</span><input type="date" id="hsD" value="' + esc(x.d) + '"></label><label class="cl-chp"><span>Début</span><input type="time" id="hsDe" step="300" value="' + esc(x.de) + '"></label><label class="cl-chp"><span>Fin</span><input type="time" id="hsA" step="300" value="' + esc(x.a) + '"></label></div>'
+        + '<div class="hs-l2 hs-f-c"><label class="cl-chp"><span>Code</span><input id="hsCode" inputmode="numeric" autocomplete="off" value="' + esc(x.code || "") + '" placeholder="307 538"></label><label class="cl-chp"><span>Local</span><input id="hsLoc" autocomplete="off" autocapitalize="characters" value="' + esc(x.local || "") + '" placeholder="R-1234"></label></div>'
+        + '<label class="cl-chp hs-f-c"><span>Enseignant</span><select id="hsProf"><option value="">Non assigné</option>' + Object.keys(D.profs).map(k => '<option value="' + esc(k) + '"' + (x.prof === k ? ' selected' : '') + '>' + esc(D.profs[k].complet || D.profs[k].nom) + '</option>').join("") + '<option value="+">+ Ajouter un enseignant…</option></select></label>'
+        + '<div class="hs-np" hidden><div class="hs-l2"><label class="cl-chp"><span>Prénom affiché</span><input id="hsNpN" autocomplete="off" placeholder="Sylvain"></label><label class="cl-chp"><span>Nom complet</span><input id="hsNpC" autocomplete="off" placeholder="Sylvain Gagné"></label></div><label class="cl-chp hs-npc"><span>Couleur</span><input type="color" id="hsNpK" value="#4a9b3a"></label></div>'
+        + '<label class="cl-chp"><span>Note (enseignants seulement, jamais aux élèves)</span><input id="hsNote" autocomplete="off" value="' + esc(x.note || "") + '"></label>'
+        + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsEx"' + (x.examen ? ' checked' : '') + '><span>Examen</span></label><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
+        + '<details class="hs-rep"' + (dupl ? ' open' : '') + '><summary>Copier sur d\'autres jours, répéter chaque semaine</summary>'
+        + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
+        + '<label class="cl-chp"><span>Répéter chaque semaine jusqu\'au</span><input type="date" id="hsJusq" min="' + esc(d) + '"></label></details>'
+        + '<p class="cl-err" hidden></p><div class="cl-pied">' + (neuf || dupl ? '' : '<button type="button" class="cl-b hs-sup" data-sup>Supprimer</button>') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (dupl ? 'Dupliquer' : neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>';
+      const q = s => z.querySelector(s), err = t => { const p0 = q(".cl-err"); p0.textContent = t; p0.hidden = !t; };
+      const typ = () => (z.querySelector('input[name=hsT]:checked') || {}).value || "cours";
+      const maj = (chg) => { const t = typ(); z.querySelectorAll(".hs-f-c").forEach(n => n.hidden = t !== "cours"); q(".hs-np").hidden = t !== "cours" || q("#hsProf").value !== "+";
+        if (chg && MOD_DEF[t] && (!q("#hsMod").value || Object.values(MOD_DEF).includes(q("#hsMod").value) || q("#hsMod").value === "Férié")) q("#hsMod").value = MOD_DEF[t];
+        if (chg && (t === "conge" || t === "pedago")) { q("#hsDe").value = "08:00"; q("#hsA").value = "16:20"; }
+        q("#hsSoir").checked = q("#hsDe").value >= "17:00"; };
+      z.querySelectorAll("input[name=hsT]").forEach(r => r.onchange = () => maj(true)); q("#hsProf").onchange = () => maj(); q("#hsDe").oninput = () => maj(); maj();
+      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, #hsEx").forEach(n => n.disabled = true);
+      q("[data-x]").onclick = fermer;
+      const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour supprimer", () => { fermer(); supprimer([e]); });
+      q("[data-ok]").onclick = () => {
+        const t = typ(), n = { d:q("#hsD").value, de:q("#hsDe").value, a:q("#hsA").value, type:t, module:q("#hsMod").value.trim().replace(/\s+/g, " ") };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(n.d)) return err("Choisis la date.");
+        if (!/^\d\d:\d\d$/.test(n.de) || !/^\d\d:\d\d$/.test(n.a) || n.a <= n.de) return err("La fin doit venir après le début.");
+        if (!n.module) { if (MOD_DEF[t]) n.module = MOD_DEF[t]; else return err("Écris le module ou le titre."); }
+        if (q("#hsEx").checked) n.examen = true; const no = q("#hsNote").value.trim(); if (no) n.note = no;
+        if (t === "cours"){ let pr = q("#hsProf").value;
+          if (pr === "+"){ const nn = q("#hsNpN").value.trim(), nc = q("#hsNpC").value.trim() || nn; if (!nn) return err("Écris le prénom du nouvel enseignant.");
+            let k = sansAcc(nn).replace(/[^a-z0-9]/g, "") || "prof"; while (D.profs[k] && sansAcc(D.profs[k].complet) !== sansAcc(nc)) k += "2";
+            if (mauve(q("#hsNpK").value)) return err("Choisis une autre couleur que le mauve (réservé aux évaluations).");
+            pr = k; n._np = { k, p:{ nom:nn, complet:nc, couleur:q("#hsNpK").value } }; }
+          n.prof = pr || null; const co = q("#hsCode").value.replace(/\D/g, ""); if (co){ if (co.length !== 6) return err("Le code a 6 chiffres (ex. 307 538)."); n.code = co.slice(0, 3) + " " + co.slice(3); }
+          const lo = q("#hsLoc").value.trim().toUpperCase().replace(/^R\s*-?\s*/, "R-"); if (lo) n.local = lo; }
+        if (n.de >= "17:00") n.soir = true;
+        const jrs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => +i.value), jusq = q("#hsJusq").value;
+        if (dupl && !jrs.length && !jusq) return err("Choisis des jours ou une date de fin.");
+        avant();
+        if (n._np){ D.profs[n._np.k] = n._np.p; delete n._np; }
+        const L = liste(); let base;
+        if (dupl) base = e; else if (neuf){ base = n; kDe(base); L.push(base); } else { base = e; Object.keys(e).forEach(k => { if (k !== "_k") delete e[k]; }); Object.assign(e, n); }
+        const ref = propre(base), lun = lundi(dt(ref.d)), wd0 = (dt(ref.d).getDay() + 6) % 7, jours = [wd0].concat(jrs.filter(i => i !== wd0));
+        let nc = 0, saut = 0;
+        for (let w = 0; w < 60; w++){ const L2 = lundi(plus(lun, 7 * w)); if (w && (!jusq || iso(L2) > jusq)) break;
+          for (const j of jours){ const dd = iso(plus(L2, j)); if (dd === ref.d || (jusq && w && dd > jusq)) continue;
+            if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); nc++; } }
+        SEL = new Set([base._k]); fermer();
+        apres((dupl ? "" : neuf ? "Cours ajouté" : "Cours modifié") + (nc ? (dupl ? "" : " + ") + pl(nc, "copie") : (dupl ? "Aucune copie" : "")) + (saut ? " · " + saut + " jour" + (saut > 1 ? "s" : "") + " déjà pris à cette heure (gardés)" : "") + "."); };
+    }); }
+
+  function nouveauGroupe(){
+    tiroir("Nouveau groupe", (z, fermer) => {
+      z.innerHTML = '<p class="sous">Le groupe de l\'horaire. Ses élèves le verront quand leur compte de groupe sera relié (Gestion de classe, cartes activées).</p>'
+        + '<label class="cl-chp"><span>Code du groupe</span><input id="hsNg" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="2608PLC1"></label>'
+        + '<label class="cl-chp"><span>Nom</span><input id="hsNn" maxlength="30" autocomplete="off" placeholder="DEP 1"></label>'
+        + '<p class="cl-err" hidden></p><div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Créer le groupe</button></div>';
+      const q = s => z.querySelector(s), err = t => { const p = q(".cl-err"); p.textContent = t; p.hidden = !t; };
+      q("[data-x]").onclick = fermer;
+      q("[data-ok]").onclick = () => { const g = q("#hsNg").value.replace(/[^A-Za-z0-9]/g, "").toUpperCase(), nom = q("#hsNn").value.trim() || g;
+        if (g.length < 4) return err("Écris le code du groupe (ex. 2608PLC1).");
+        const meme = Object.keys(D.groupes).find(x => x === g); if (meme) return err("Ce groupe existe déjà.");
+        avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
+    }); }
+
+  return { vue, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES };
+})();
