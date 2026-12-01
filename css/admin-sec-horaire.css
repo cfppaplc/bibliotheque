@@ -215,3 +215,8 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
   #hsPrint .hp-et{font-style:italic}
   #hsPrint .hp-m td{height:86px}
 }
+/* 1er déc. : Enseignants et comptes */
+.hs-cpts .hs-r{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0}
+.hs-cpts .hs-r>span{display:flex;align-items:center;gap:8px;font-weight:600}
+.hs-cpts select{min-height:40px;max-width:100%;flex:0 1 260px}
+.hs-pt{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}

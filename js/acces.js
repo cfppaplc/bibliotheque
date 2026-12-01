@@ -1031,6 +1031,9 @@ window.ACCES = (function(){
         if (JSON.stringify(D2) !== JSON.stringify(DATA)) fichiers["comptes.json"] = JSON.stringify(D2, null, 1);   /* seulement les fichiers qui ont changé */
         if (JSON.stringify(REGL) !== JSON.stringify(REGLAGES)) fichiers["reglages.json"] = JSON.stringify(REGL, null, 1);
         Object.assign(fichiers, EXTRA);
+        /* 1er déc. : comptes d'enseignants ajoutés ou retirés → l'horaire est rechiffré pour eux (chargé sans l'ouvrir au besoin) */
+        const ensDe = c => Object.keys(c || {}).filter(i => c[i] && !c[i].eleve).sort().join();
+        if (!HOR && ensDe(D2.comptes) !== ensDe(DATA && DATA.comptes) && window.ADMIN_HORAIRE && ADMIN_HORAIRE.assurer) try { etapePub("Horaire : comptes des enseignants…", 0.35); await ADMIN_HORAIRE.assurer(); } catch(e){}
         const hor = HOR && HOR.n() > 0; if (hor){ etapePub("Horaire : fichiers chiffrés…", 0.4); Object.assign(fichiers, await HOR.prep(D2.comptes, REGL)); }   /* 30 nov. : Administration → Horaire */
         if (!Object.keys(fichiers).length) { const mE = await inscrireEnseignants(D2); etapePub(null); return dg(mE ? { err:mE } : { ok:"Rien à publier : tout est déjà en ligne." }); }
         if (Object.keys(SRV.ecrire).length || SRV.retirer.size || SRV.migrer.length) etapePub("Clés des comptes au serveur…", 0.42); await srvEnvoyer(D2);   /* 29 nov. (faille 2) : avant comptes.json, sinon un compte sans clé publique ne pourrait plus entrer */

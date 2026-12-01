@@ -4360,6 +4360,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   C.comptes["essai.admin"] = { nom: "Essai admin", pub: pub(A.jwk), priv: { s: B(sel), i: B(iv), c: B(ct) }, admin: true, prog: [] };
   C.comptes["michel.beauchesne"] = { nom: "Michel Beauchesne", pub: pub(M.jwk), admin: false, prog: [] };
   C.comptes["2608plc1"] = { nom: "2608plc1", pub: pub(Gk.jwk), admin: false, eleve: true, prog: [] };
+  C.comptes["sylvie.essai"] = { nom: "Sylvie Essai", pub: pub(M.jwk), admin: false, prog: [] };   /* 1er déc. : compte lié à la main à un enseignant de l'horaire */
   delete C.comptes["jeremy.raymond"];   /* son compte réel ne doit pas recevoir de clé d'un fichier d'essai */
   const envelopper = async (brut, j) => { const eph = await sub.generateKey(EC, true, ["deriveBits"]), cible = await sub.importKey("jwk", pub(j), EC, false, []);
     const k = await sub.importKey("raw", await sub.digest("SHA-256", await sub.deriveBits({ name: "ECDH", public: cible }, eph.privateKey, 256)), "AES-GCM", false, ["encrypt"]);
@@ -4514,6 +4515,14 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   vrai((await etat()).G === "2708PLC1" && await p.locator(Z + ".hs-seg button").count() === 3, "Nouveau groupe : pas créé");
   await p.click(Z + '.hs-seg [data-g="2608PLC1"]'); await attendre(300);
   if (process.env.CAPTURES) { await p.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); if (s) s.scrollTop = 0; }); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/ordinateur-1280-fonce.png" }); }
+  /* 9 b. (1er déc.) Enseignants et comptes : fichier en ligne sans michel → 1 changement; lier « Jérémy » à sylvie.essai → elle reçoit l'horaire */
+  vrai(await p.evaluate(() => ADMIN_HORAIRE._etat().n) >= 1, "Comptes du fichier en ligne différents : pas de changement à publier");
+  const opt = await p.locator(Z + '[data-hcpt="michel"] option[value=""]').innerText();
+  vrai(/Michel Beauchesne/.test(opt), "Enseignants et comptes : lien automatique de Michel absent (" + opt + ")");
+  await p.locator(Z + '[data-hcpt="jeremy"]').selectOption("sylvie.essai"); await attendre(400);
+  vrai(await p.evaluate(() => ADMIN_HORAIRE._etat().D.profs.jeremy.compte) === "sylvie.essai", "Lien du compte pas gardé");
+  vrai(JSON.parse((await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl())))["horaires/groupes.chiffre.json"]).cles["sylvie.essai"], "Compte lié : ne reçoit pas l'horaire");
+  await p.locator(Z + '[data-hcpt="jeremy"]').selectOption(""); await attendre(300);
   /* 10. fichiers régénérés à « Publier » (même préparation que acces.js), déchiffrés ici */
   const F = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
   vrai(Object.keys(F).sort().join() === "horaires/eleves.json,horaires/groupe-2508PLC1.chiffre.json,horaires/groupe-2608PLC1.chiffre.json,horaires/groupe-2708PLC1.chiffre.json,horaires/groupes.chiffre.json", "Fichiers : " + Object.keys(F).join());

@@ -66,7 +66,7 @@ window.ADMIN_HORAIRE = (function(){
   function normaliser(H){
     H = H || {}; const o = { maj:H.maj || iso(new Date()), source:H.source || "Administration", groupes:Object.assign({}, H.groupes || {}), profs:Object.assign({}, H.profs || {}), horaire:{} };
     if (!Object.keys(o.profs).length) o.profs = JSON.parse(JSON.stringify(PROFS_DEF));
-    for (const k in o.profs) o.profs[k] = { nom:o.profs[k].nom, complet:o.profs[k].complet || o.profs[k].nom, couleur:o.profs[k].couleur || "#5b8def" };
+    for (const k in o.profs) { const c = o.profs[k].compte; o.profs[k] = { nom:o.profs[k].nom, complet:o.profs[k].complet || o.profs[k].nom, couleur:o.profs[k].couleur || "#5b8def" }; if (c) o.profs[k].compte = c; }
     o.etiquettes = JSON.parse(JSON.stringify(H.etiquettes && typeof H.etiquettes === "object" ? H.etiquettes : ETQ_DEF));
     o.heures = H.heures && typeof H.heures === "object" ? JSON.parse(JSON.stringify(H.heures)) : {};   /* 1er déc. : heures prévues par module (saisies par Jeremy), fichier des enseignants seulement */
     o.avisEl = H.avisEl && typeof H.avisEl === "object" ? JSON.parse(JSON.stringify(H.avisEl)) : {};   /* avis aux élèves (changements des 7 prochains jours), copiés dans le fichier du groupe */
@@ -86,12 +86,18 @@ window.ADMIN_HORAIRE = (function(){
   const trier = L => L.sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de));
   function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, etiquettes:JSON.parse(JSON.stringify(D.etiquettes)), calendrier:JSON.parse(JSON.stringify(D.calendrier || [])), heures:JSON.parse(JSON.stringify(D.heures || {})), avisEl:JSON.parse(JSON.stringify(D.avisEl || {})), horaire:{} };
     for (const g in D.groupes) o.groupes[g] = { nom:D.groupes[g].nom };
-    for (const k in D.profs) o.profs[k] = { nom:D.profs[k].nom, complet:D.profs[k].complet, couleur:D.profs[k].couleur };
+    for (const k in D.profs) { o.profs[k] = { nom:D.profs[k].nom, complet:D.profs[k].complet, couleur:D.profs[k].couleur }; if (D.profs[k].compte) o.profs[k].compte = D.profs[k].compte; }
     for (const g in D.groupes) o.horaire[g] = trier((D.horaire[g] || []).map(propre));
     return o; }
   const signature = () => JSON.stringify(Object.assign(exporter("", ""), { maj:"", source:"" }));
   /* nombre de changements (pour la barre « à publier ») : cours ajoutés / retirés / modifiés + groupes et enseignants */
-  function nChang(){ if (!D || !B0) return 0; const a = JSON.parse(signature()), b = JSON.parse(B0); if (JSON.stringify(a) === B0) return 0;
+  /* 1er déc. (Jeremy : « le compte de Sylvain est fait, le lien avec l'horaire se fait-il tout seul ? ») : si les enseignants qui doivent recevoir
+     l'horaire (comptes liés) ne sont plus ceux du fichier en ligne, il y a un changement à publier, même sans cours modifié */
+  let CLES0 = null;
+  const comptesAct = () => (cx() && cx().brouillon && cx().brouillon()) ? cx().brouillon().comptes : ((ACCES.data && ACCES.data.comptes) || {});
+  function clesChangees(){ if (!D || !CLES0) return false; try { return idsEnseignants(comptesAct()).sort().join() !== CLES0; } catch(e){ return false; } }
+  function nChang(){ if (!D || !B0) return 0; return nChangH() + (clesChangees() ? 1 : 0); }
+  function nChangH(){ const a = JSON.parse(signature()), b = JSON.parse(B0); if (JSON.stringify(a) === B0) return 0;
     let n = 0; const J = x => JSON.stringify(x);
     for (const g of new Set([...Object.keys(a.horaire), ...Object.keys(b.horaire)])) { const M = new Map(); (b.horaire[g] || []).forEach(e => M.set(J(e), (M.get(J(e)) || 0) + 1));
       let plusN = 0; (a.horaire[g] || []).forEach(e => { const k = J(e); if (M.get(k)) M.set(k, M.get(k) - 1); else plusN++; });
@@ -106,7 +112,8 @@ window.ADMIN_HORAIRE = (function(){
   function comptesEleves(g, C, R){ const ex = ((R && R.horaireComptes) || {})[g];
     if (Array.isArray(ex)) return ex.filter(i => C[i] && C[i].eleve && C[i].pub);
     const k = cleGroupe(g); return Object.keys(C).filter(i => C[i].eleve && C[i].pub && (cleGroupe(i) === k || cleGroupe(C[i].nom) === k)); }
-  function compteProf(k, C){   /* COMPTE_DE (premier identifiant qui existe), sinon un compte enseignant au même nom complet (enseignant ajouté ici) */
+  function compteProf(k, C){   /* 1er déc. : compte lié à la main (carte « Enseignants et comptes »), sinon COMPTE_DE (premier identifiant qui existe), sinon un compte enseignant au même nom complet */
+    const pl = D && D.profs[k] && D.profs[k].compte; if (pl) return pl === "-" ? null : (C[pl] && !C[pl].eleve ? pl : null);
     const L = COMPTE_DE[k]; if (L) return L.find(i => C[i] && PROFS_COMPTES.includes(i) && !C[i].eleve) || null;
     const p = D.profs[k]; if (!p) return null; const n = sansAcc(p.complet);
     return Object.keys(C).find(i => !C[i].eleve && C[i].pub && sansAcc(C[i].nom) === n) || null; }
@@ -150,7 +157,7 @@ window.ADMIN_HORAIRE = (function(){
     resteO.forEach(x => T.push(x.type === "conge" || x.type === "pedago" ? jr(x.d) + " : finalement pas de " + x.module.toLowerCase() + "." : x.module + " (" + jr(x.d) + ") : retiré de l'horaire."));
     return T.slice(0, 12); }
   async function preparer(C, R){   /* appelé par « Publier » (acces.js) : { fichier:texte } */
-    const out = exporter(iso(new Date()), "Administration"), ids = idsEnseignants(C), f = {}, liste = {};
+    const out = exporter(iso(new Date()), "Administration"), ids = idsEnseignants(C), f = {}, liste = {}; IDS_PUB = ids.slice().sort().join();
     for (const g in out.horaire) out.horaire[g] = trier(out.horaire[g].concat(calDeploie(g, out.calendrier).map(propre).map(x => Object.assign(x, { cal:true }))));
     /* 1er déc. (Jeremy : « avis aux élèves quand leur horaire change cette semaine ») : changements des 7 prochains jours depuis la dernière version publiée */
     let B = null; try { B = JSON.parse(B0); } catch(e){} AVN = 0;
@@ -165,7 +172,8 @@ window.ADMIN_HORAIRE = (function(){
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste });
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
     return f; }
-  async function fait(){   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
+  let IDS_PUB = null;
+  async function fait(){ if (IDS_PUB != null) CLES0 = IDS_PUB;   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
     B0 = signature(); if (PUBL && LIGNES) PUBL.maj = LIGNES.maj; Object.keys(D.groupes).forEach(g => { try { cx().oublierProtege("horaires/groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json"); } catch(e){} });
     try { cx().oublierProtege(F_ENS); } catch(e){}
     if (LIGNES) { const c = haCle(); if (c.p_ens && c.p_jeton) {
@@ -434,14 +442,20 @@ window.ADMIN_HORAIRE = (function(){
     try { await Promise.race([CL.pret(), new Promise(r => setTimeout(r, 8000))]); (await CL.groupes()).forEach(x => { if (x && x.g && x.g !== "À classer" && !x.hote) ajouterGroupe(x.g); }); } catch(e){}
     if (!ECL && CL.surChangement) ECL = CL.surChangement(ev => { if (ev && ev.g && /^(creer|renommer)$/.test(ev.quoi || "") && ajouterGroupe(ev.g) && Z && Z.isConnected) dessiner(); }); }
   /* ---------- vue ---------- */
-  async function vue(z){
-    Z = z; z.classList.add("hs-z");
-    if (!D && ETAT !== "charge") { ETAT = "charge"; z.innerHTML = '<p class="cl-vide">Chargement de l\'horaire…</p>';
+  /* chargement du brouillon (aussi sans dessiner : acces.js l'appelle à « Publier » quand des comptes d'enseignants ont changé) */
+  let CHARGE = null;
+  function charger(){ if (D) return Promise.resolve(true); if (CHARGE) return CHARGE;
+    CHARGE = (async () => { ETAT = "charge";
       let H = null; ERR = ""; try { H = await ACCES.lireProtege(F_ENS); } catch(e){ if (!/introuvable/.test(e.message)) { ERR = e.message.replace(/^./, c => c.toUpperCase()); } }
-      if (ERR) { ETAT = ""; return dessinerErr(); }
+      if (ERR) { ETAT = ""; return false; }
+      try { const P = await fetch(F_ENS + "?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null); CLES0 = P && P.cles ? Object.keys(P.cles).sort().join() : null; } catch(e){ CLES0 = null; }
       D = normaliser(H); await groupesClasse(); B0 = signature(); G = Object.keys(D.groupes).sort()[0] || ""; ETAT = "";
       try { G = (sessionStorage.getItem("hsGroupe") && D.groupes[sessionStorage.getItem("hsGroupe")]) ? sessionStorage.getItem("hsGroupe") : G; } catch(e){}
-      try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} }
+      try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} return true; })().finally(() => { CHARGE = null; });
+    return CHARGE; }
+  async function vue(z){
+    Z = z; z.classList.add("hs-z");
+    if (!D) { z.innerHTML = '<p class="cl-vide">Chargement de l\'horaire…</p>'; await charger(); if (Z !== z) return; }
     if (!D) return ERR ? dessinerErr() : undefined;
     dessiner(true); }
   /* horaire illisible sur cet appareil (pas de clé) : message + réglages quand même */
@@ -482,6 +496,18 @@ window.ADMIN_HORAIRE = (function(){
       + (l2 ? '<span>' + esc(l2) + '</span>' : '') + (e.type === "cours" ? '<span class="hs-pr"><i></i>' + (p ? esc(p.nom) : 'Non assigné') + '</span>' : '')
       + (e.note ? '<span class="hs-n">' + esc(e.note) + '</span>' : '') + (cf ? '<span class="hs-cf">Aussi en ' + esc(cf) + ' à cette heure</span>' : '')
       + '<i class="hs-poig" data-fin="' + e._k + '" aria-hidden="true"></i></div>'; }
+  /* 1er déc. (Jeremy : « lier un nom de l'horaire à un compte ») : chaque enseignant de l'horaire → son compte Métier+
+     (reçoit l'horaire chiffré et les avis selon l'horaire). Automatique = même identifiant connu ou même nom complet. */
+  function comptesCarte(C){
+    const ens = Object.keys(C).filter(i => C[i] && !C[i].eleve && C[i].pub && i !== "claude.assistant").sort((x, y) => String(C[x].nom || x).localeCompare(String(C[y].nom || y), "fr"));
+    const auto = k => { const sv = D.profs[k].compte; delete D.profs[k].compte; const i = compteProf(k, C); if (sv) D.profs[k].compte = sv; return i; };
+    return '<div class="ad-carte hs-reg hs-cpts"><h3>Enseignants et comptes</h3>'
+      + Object.keys(D.profs).sort((x, y) => D.profs[x].nom.localeCompare(D.profs[y].nom, "fr")).map(k => { const p = D.profs[k], v = p.compte || "", a = auto(k);
+        return '<label class="cl-chp hs-r"><span><i class="hs-pt" style="background:' + esc(couleur(k)) + '"></i>' + esc(p.complet || p.nom) + '</span><select data-hcpt="' + esc(k) + '">'
+          + '<option value=""' + (v ? '' : ' selected') + '>Automatique · ' + esc(a ? (C[a].nom || a) : "aucun compte") + '</option>'
+          + ens.map(i => '<option value="' + esc(i) + '"' + (v === i ? ' selected' : '') + '>' + esc(C[i].nom || i) + '</option>').join("")
+          + '<option value="-"' + (v === "-" ? ' selected' : '') + '>Aucun compte</option></select></label>'; }).join("")
+      + '<p class="sous">Le compte lié reçoit l\'horaire et les avis de ses cours. Un nouveau compte d\'enseignant est relié tout seul s\'il a le même nom; sinon, choisis-le ici, puis « Publier ».</p></div>'; }
   function reglages(){
     const R = regl() || {}, C = (cx() && cx().brouillon && cx().brouillon()) ? cx().brouillon().comptes : ((ACCES.data && ACCES.data.comptes) || {});
     const GR = D ? D.groupes : Object.fromEntries(Object.entries((PUBL && PUBL.groupes) || {}).map(([g, o]) => [g, { nom:o.nom }]));
@@ -490,6 +516,7 @@ window.ADMIN_HORAIRE = (function(){
     return '<div class="hs-regs"><div class="ad-carte hs-reg"><h3>Couleurs des enseignants</h3><div class="hs-cols">'
       + Object.keys(PROFS()).map(k => '<label class="hs-col"><input type="color" value="' + couleur(k) + '" data-hc="' + esc(k) + '" aria-label="Couleur de ' + esc(PROFS()[k].nom) + '"><span>' + esc(PROFS()[k].nom) + '</span></label>').join("")
       + '</div>' + (R.horaireCouleurs ? '<button type="button" class="cl-b" data-a="hcraz">Couleurs par défaut</button>' : '') + '<p class="sous">Pas de mauve : il est réservé aux évaluations.</p></div>'
+      + (D ? comptesCarte(C) : '')
       + '<div class="ad-carte hs-reg"><h3>Qui voit quoi</h3><p class="sous hs-maj">' + (PUBL && PUBL.maj ? "Horaire en ligne : mis à jour le " + jl(PUBL.maj) + "." : "…") + '</p>'
       + '<div class="hs-r"><span>Avis au prof selon l\'horaire</span><div class="as-seg">' + seg("ha1", HA.etat ? HA.etat.actif !== false : false, !HA.etat) + 'Activé</button>' + seg("ha0", HA.etat ? HA.etat.actif === false : false, !HA.etat) + 'Désactivé</button></div></div>'
       + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
@@ -521,6 +548,7 @@ window.ADMIN_HORAIRE = (function(){
       if (a === "date") b.onchange = () => { if (b.value){ BASE = lundi(dt(b.value)); dessiner(); } };
       else if (a === "semaine") b.onclick = () => menuSemaine(b);
       else if (ACT[a]) b.onclick = () => ACT[a](); });
+    Z.querySelectorAll("[data-hcpt]").forEach(i => i.onchange = () => { const k = i.dataset.hcpt; if (!D.profs[k]) return; avant(); if (i.value) D.profs[k].compte = i.value; else delete D.profs[k].compte; apres("Compte de " + D.profs[k].nom + " : " + (i.options[i.selectedIndex].text) + "."); });
     Z.querySelectorAll("[data-hc]").forEach(i => i.onchange = () => { const R = regl(); if (!R) return; if (mauve(i.value)){ toast("Pas de mauve : il est réservé aux évaluations."); return redess(); } R.horaireCouleurs = Object.assign({}, R.horaireCouleurs, { [i.dataset.hc]:i.value }); marquer(); redess(); });
     const S = q(".hs-sem"); if (S) { S.addEventListener("click", clic); S.addEventListener("contextmenu", e => { if (e.target.closest(".hs-c")) e.preventDefault(); }); S.addEventListener("dblclick", e => { const c = e.target.closest(".hs-c:not(.hs-calc)"); if (c) { fermerMenu(); editer(parK(c.dataset.k)); } });
       S.addEventListener("pointerdown", pDown); S.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const t = e.target.closest(".hs-c,.hs-case"); if (t && t === e.target){ e.preventDefault(); t.click(); } } });
@@ -730,5 +758,5 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES };
+  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES };
 })();
