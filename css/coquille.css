@@ -130,9 +130,9 @@ html.mc #topbar .hbtns>.hbtn{height:46px!important;min-width:46px;border-radius:
    Le bouton plein écran (plein-ecran.js) reste dans le lecteur de livre, le tableau blanc et l'accueil de classe ouverts à la bibliothèque (pas de menu là). */
 html.mc #topbar .hbtns>#themeBtn{display:none!important}
 html.mc body:not(:has(.reader.open,#accueilOv:not([hidden]))) #fsBtn{display:none!important}
-/* point « nouveau » de Quoi de neuf sur l'avatar (html.mc-neufPt, garde-nav.js) */
+/* point « nouveau » de Quoi de neuf sur l'avatar (html.mc-neufPt, garde-nav.js); caché quand la cloche (demandes, avis) est là : elles se superposaient (1er déc.) */
 html.mc #topbar .hbtns>#compteBtn,html.mc .mc-av{position:relative}
-html.mc.mc-neufPt :is(#topbar .hbtns>#compteBtn,.mc-av)::after{content:"";position:absolute;top:0;right:0;width:11px;height:11px;border-radius:50%;background:var(--mc-acc);box-shadow:0 0 0 2px var(--mc-fond2);pointer-events:none}
+html.mc.mc-neufPt :is(#topbar .hbtns>#compteBtn,.mc-av):not(:has(.cloche))::after{content:"";position:absolute;top:0;right:0;width:11px;height:11px;border-radius:50%;background:var(--mc-acc);box-shadow:0 0 0 2px var(--mc-fond2);pointer-events:none}
 /* Plans et Formatifs : la page s'ouvre à droite du rail; le rail remplace la barre d'outils de leur en-tête */
 html.mc #planOv,html.mc #actOv{left:var(--mc-g)!important}
 html.mc :is(.pl-top,.act-top) .mp-nav{display:none!important}
