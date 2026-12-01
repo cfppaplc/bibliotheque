@@ -149,6 +149,18 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-pal input:checked+span{box-shadow:0 0 0 3px var(--ad-fond2),0 0 0 5px var(--e);transform:scale(.92)}
 .hs-pal input:focus-visible+span{outline:2px solid var(--ad-acc);outline-offset:4px}
 
+/* ---------- calendrier scolaire et import (1er déc.) ---------- */
+.hs-c.hs-calc{cursor:pointer;border-left-style:solid}
+.hs-c.hs-calc span{font-size:12px}
+.hs-call{display:flex;flex-wrap:wrap;gap:8px}
+.hs-call button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:8px 16px;border-radius:18px;border:1px solid var(--ad-bord);background:var(--ad-fort);color:var(--ad-txt);font:inherit;text-align:left;cursor:pointer;background-image:repeating-linear-gradient(135deg,transparent 0 9px,var(--ad-bord) 9px 10px)}
+.hs-call button b{font-size:14.5px}.hs-call button span{font-size:13px;color:var(--ad-doux)}
+.hs-call .hs-etn{flex-direction:row;align-items:center;gap:8px;background-image:none;border-style:dashed;color:var(--ad-doux);font-weight:600}
+.hs-ap{display:flex;flex-direction:column;gap:4px;margin:6px 0 10px}
+.hs-ap>div{display:grid;grid-template-columns:96px 110px 1fr auto;gap:8px;padding:8px 10px;border-radius:12px;background:var(--ad-fort);font-size:13.5px;align-items:baseline}
+.hs-ap span{overflow-wrap:anywhere}.hs-ap em{color:var(--ad-doux)}
+@media (max-width:760px){.hs-ap>div{grid-template-columns:1fr 1fr}}
+
 /* ---------- cellulaire et petite tablette ---------- */
 @media (max-width:760px){
   .hs-seg{display:none}.hs-sel{display:block}

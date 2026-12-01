@@ -68,7 +68,8 @@ window.ADMIN_HORAIRE = (function(){
     if (!Object.keys(o.profs).length) o.profs = JSON.parse(JSON.stringify(PROFS_DEF));
     for (const k in o.profs) o.profs[k] = { nom:o.profs[k].nom, complet:o.profs[k].complet || o.profs[k].nom, couleur:o.profs[k].couleur || "#5b8def" };
     o.etiquettes = JSON.parse(JSON.stringify(H.etiquettes && typeof H.etiquettes === "object" ? H.etiquettes : ETQ_DEF));
-    for (const g in (H.horaire || {})) { o.horaire[g] = (H.horaire[g] || []).map(e => { const x = Object.assign({}, e); delete x._k; kDe(x);
+    o.calendrier = Array.isArray(H.calendrier) ? JSON.parse(JSON.stringify(H.calendrier)) : [];   /* 1er déc. : calendrier scolaire commun (jours répétés dans chaque groupe à la publication, cal:true) */
+    for (const g in (H.horaire || {})) { o.horaire[g] = (H.horaire[g] || []).filter(e => !e.cal).map(e => { const x = Object.assign({}, e); delete x._k; kDe(x);
       const L = Array.isArray(x.et) ? x.et.slice() : []; if (x.examen){ if (!L.includes("examen")) L.push("examen"); if (!o.etiquettes.examen) o.etiquettes.examen = Object.assign({}, ETQ_DEF.examen); } delete x.examen;   /* ancien champ « examen » → étiquette Examen */
       if (L.length) x.et = L; else delete x.et; return x; }); if (!o.groupes[g]) o.groupes[g] = { nom:g }; }
     for (const g in o.groupes) { o.groupes[g] = { nom:o.groupes[g].nom || g }; if (!o.horaire[g]) o.horaire[g] = []; }
@@ -81,7 +82,7 @@ window.ADMIN_HORAIRE = (function(){
     if (e.type === "cours") { x.prof = e.prof || null; if (e.code) x.code = e.code; if (e.local) x.local = e.local; }
     if (e.de >= "17:00") x.soir = true; return x; }
   const trier = L => L.sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de));
-  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, etiquettes:JSON.parse(JSON.stringify(D.etiquettes)), horaire:{} };
+  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, etiquettes:JSON.parse(JSON.stringify(D.etiquettes)), calendrier:JSON.parse(JSON.stringify(D.calendrier || [])), horaire:{} };
     for (const g in D.groupes) o.groupes[g] = { nom:D.groupes[g].nom };
     for (const k in D.profs) o.profs[k] = { nom:D.profs[k].nom, complet:D.profs[k].complet, couleur:D.profs[k].couleur };
     for (const g in D.groupes) o.horaire[g] = trier((D.horaire[g] || []).map(propre));
@@ -93,6 +94,7 @@ window.ADMIN_HORAIRE = (function(){
     for (const g of new Set([...Object.keys(a.horaire), ...Object.keys(b.horaire)])) { const M = new Map(); (b.horaire[g] || []).forEach(e => M.set(J(e), (M.get(J(e)) || 0) + 1));
       let plusN = 0; (a.horaire[g] || []).forEach(e => { const k = J(e); if (M.get(k)) M.set(k, M.get(k) - 1); else plusN++; });
       let moinsN = 0; M.forEach(v => moinsN += v); n += Math.max(plusN, moinsN); }
+    if (J(a.calendrier || []) !== J(b.calendrier || [])) n += Math.max(1, Math.abs((a.calendrier || []).length - (b.calendrier || []).length));
     for (const k of ["groupes", "profs", "etiquettes"]) for (const x of new Set([...Object.keys(a[k] || {}), ...Object.keys(b[k] || {})])) if (J((a[k] || {})[x]) !== J((b[k] || {})[x])) n++;
     return Math.max(1, n); }
 
@@ -126,6 +128,7 @@ window.ADMIN_HORAIRE = (function(){
   let LIGNES = null;
   async function preparer(C, R){   /* appelé par « Publier » (acces.js) : { fichier:texte } */
     const out = exporter(iso(new Date()), "Administration"), ids = idsEnseignants(C), f = {}, liste = {};
+    for (const g in out.horaire) out.horaire[g] = trier(out.horaire[g].concat(calDeploie(g, out.calendrier).map(propre).map(x => Object.assign(x, { cal:true }))));
     f[F_ENS] = JSON.stringify(await cx().proteger(out, ids, C));
     for (const g of Object.keys(out.groupes).sort()) { const el = comptesEleves(g, C, R || regl()), nf = "groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json";
       f["horaires/" + nf] = JSON.stringify(await cx().proteger(versionEleve(out, g), ids.concat(el.filter(i => !ids.includes(i))), C));
@@ -152,6 +155,114 @@ window.ADMIN_HORAIRE = (function(){
   const haTexte = () => { if (HA.absent) return "Pas encore installé dans Supabase (outils/horaire-avis.sql)."; if (HA.sansCle) return "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens.";
     if (HA.err) return HA.err; if (!HA.etat) return "…";
     return (HA.etat.maj ? "Horaire du serveur mis à jour le " + jl(HA.etat.maj) + " (" + HA.etat.n + " cours)" : "Horaire pas encore chargé sur le serveur") + ". Hors cours, ou si le prof n'a pas de compte : comme avant."; };
+
+  /* ---------- calendrier scolaire commun (1er déc.; Jeremy : « congés, fériés, pédagos entrés une fois, pour tous les groupes; un groupe peut avoir une exception ») ----------
+     D.calendrier = [{ d, a?, type:"conge"|"ferie"|"pedago", nom?, sauf:[groupes] }] : à la publication, une journée (8 h – 16 h 20, cal:true) par jour ouvrable dans chaque groupe
+     (sauf les exceptions); à la lecture, ces journées sont retirées (elles reviennent du calendrier). */
+  const CAL_NOM = { conge:"Congé", ferie:"Férié", pedago:"Pédagogique" };
+  function calJours(c){ const R = []; let x = dt(c.d); const fin = c.a && c.a > c.d ? c.a : c.d; for (let i = 0; i < 400 && iso(x) <= fin; i++, x = plus(x, 1)) if (x.getDay() && x.getDay() !== 6) R.push(iso(x)); return R; }
+  function calDeploie(g, L){ const R = []; (L || D.calendrier || []).forEach((c, i) => { if ((c.sauf || []).includes(g)) return;
+    calJours(c).forEach(d => R.push({ d, de:"08:00", a:"16:20", type:c.type === "pedago" ? "pedago" : "conge", module:c.nom || CAL_NOM[c.type] || "Congé", _cal:i })); }); return R; }
+  const calPour = (g, d) => calDeploie(g).filter(e => e.d === d);
+  function calJour(i){ const c = i == null ? { d:iso(BASE), type:"conge", nom:"", sauf:[] } : D.calendrier[i]; if (!c) return;
+    tiroir(i == null ? "Ajouter au calendrier scolaire" : "Calendrier scolaire", (z, fermer) => {
+      z.innerHTML = '<p class="sous">Entré une fois, pour tous les groupes. Décoche un groupe pour lui faire une exception.</p>'
+        + '<div class="cl-chp"><span>Type</span><div class="hs-types">' + Object.keys(CAL_NOM).map(k => '<label><input type="radio" name="hcT" value="' + k + '"' + (c.type === k ? ' checked' : '') + '><span>' + CAL_NOM[k] + '</span></label>').join("") + '</div></div>'
+        + '<div class="hs-l2"><label class="cl-chp"><span>Du</span><input type="date" id="hcD" value="' + esc(c.d) + '"></label><label class="cl-chp"><span>Au (facultatif)</span><input type="date" id="hcA" value="' + esc(c.a || "") + '"></label></div>'
+        + '<label class="cl-chp"><span>Nom (facultatif)</span><input id="hcN" maxlength="40" autocomplete="off" value="' + esc(c.nom || "") + '" placeholder="ex. Congé des fêtes"></label>'
+        + '<div class="cl-chp"><span>Groupes</span><div class="hs-jrs">' + Object.keys(D.groupes).sort().map(g => '<label><input type="checkbox" value="' + esc(g) + '"' + ((c.sauf || []).includes(g) ? '' : ' checked') + '><span>' + esc(D.groupes[g].nom) + '</span></label>').join("") + '</div></div>'
+        + '<p class="cl-err" hidden></p><div class="cl-pied">' + (i == null ? '' : '<button type="button" class="cl-b hs-sup" data-sup>Effacer</button>') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (i == null ? 'Ajouter' : 'Enregistrer') + '</button></div>';
+      const q = s2 => z.querySelector(s2), err = m => { const p0 = q(".cl-err"); p0.textContent = m; p0.hidden = !m; };
+      q("[data-x]").onclick = fermer;
+      const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour effacer", () => { avant(); D.calendrier.splice(i, 1); fermer(); apres("Retiré du calendrier scolaire."); });
+      q("[data-ok]").onclick = () => { const d = q("#hcD").value, a = q("#hcA").value; if (!d) return err("Choisis la date.");
+        if (a && a < d) return err("La fin doit venir après le début."); if (a && calJours({ d, a }).length > 60) return err("Plus de 60 jours : entre plutôt plusieurs périodes.");
+        const n = { d, type:(z.querySelector("input[name=hcT]:checked") || {}).value || "conge" }; if (a && a > d) n.a = a; const nom = q("#hcN").value.trim(); if (nom) n.nom = nom;
+        const sauf = [...z.querySelectorAll(".hs-jrs input")].filter(x => !x.checked).map(x => x.value); if (sauf.length) n.sauf = sauf;
+        avant(); if (i == null) D.calendrier.push(n); else D.calendrier[i] = n; D.calendrier.sort((x, y) => x.d.localeCompare(y.d)); fermer(); apres(i == null ? "Ajouté au calendrier : " + pl(calJours(n).length, "jour") + " pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + "." : "Calendrier modifié."); };
+    }); }
+  function calCarte(){ const auj = iso(new Date()), L = (D.calendrier || []).map((c, i) => [c, i]).filter(([c]) => (c.a || c.d) >= auj), fj = d => { const x = dt(d); return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][x.getDay()] + " " + x.getDate() + " " + MC[x.getMonth()]; };
+    return '<div class="ad-carte hs-reg hs-etqs hs-calr"><h3>Calendrier scolaire</h3><div class="hs-call">' + (L.length ? L.map(([c, i]) => '<button type="button" data-calj="' + i + '"><b>' + fj(c.d) + (c.a && c.a > c.d ? ' au ' + fj(c.a) : '') + '</b><span>' + esc(c.nom || CAL_NOM[c.type]) + ((c.sauf || []).length ? ' · sauf ' + esc(c.sauf.map(g => (D.groupes[g] || { nom:g }).nom).join(", ")) : '') + '</span></button>').join("") : '<p class="sous">Aucun congé, férié ou pédagogique à venir.</p>')
+      + '<button type="button" class="hs-etn" data-a="calnv">' + SVG(ICO.nv) + 'Ajouter un jour ou une période</button></div><p class="sous">Congés, fériés et journées pédagogiques communs à tous les groupes (affichés dans l\'horaire de chacun).</p></div>'; }
+
+  /* ---------- importer un horaire (Outlook .ics, Excel enregistré en .csv) : lu sur cet appareil, rien n'est envoyé (1er déc.) ----------
+     Même lecture des titres que outils/horaire-outlook.py (analyser) : module + code « 307 538 » + « local R-xxxx » + prof reconnu par son nom complet; (notes), « examen ». */
+  function analyser(titre){ let t = String(titre || "").trim(), note = null; const m = /\(([^)]*)\)/.exec(t);
+    if (m){ note = m[1].trim(); t = (t.slice(0, m.index) + t.slice(m.index + m[0].length)).trim(); }
+    const e = {}; if (note){ if (/examen/i.test(note)) e.et = ["examen"]; if (!/^examen$/i.test(note)) e.note = note; }
+    const bas = sansAcc(t);
+    if (bas.startsWith("plage verte")) return Object.assign(e, { type:"plage", module:"Plage verte" });
+    if (bas.startsWith("conge") || bas.startsWith("ferie")) return Object.assign(e, { type:"conge", module:bas.startsWith("ferie") ? "Férié" : "Congé" });
+    if (bas.startsWith("pedagogique")) return Object.assign(e, { type:"pedago", module:"Pédagogique" });
+    if (bas === "libre") return Object.assign(e, { type:"libre", module:"Libre" });
+    if (bas.startsWith("mathematique")) return Object.assign(e, { type:"autre", module:t });
+    let prof = null; for (const k in D.profs){ const n = sansAcc(D.profs[k].complet || D.profs[k].nom), i = sansAcc(t).indexOf(n); if (n && i >= 0){ prof = k; t = (t.slice(0, i) + t.slice(i + n.length)).trim(); break; } }
+    let r = /\blocal\s+(R-\d+)/i.exec(t), loc = null; if (r){ loc = r[1].toUpperCase(); t = (t.slice(0, r.index) + t.slice(r.index + r[0].length)).trim(); }
+    let code = null; r = /\b(\d{3})\s?(\d{3})\b/.exec(t); if (r){ code = r[1] + " " + r[2]; t = (t.slice(0, r.index) + t.slice(r.index + r[0].length)).trim(); }
+    Object.assign(e, { type:"cours", module:t.replace(/\s+/g, " ").trim().replace(/^[\s\-·]+|[\s\-·]+$/g, ""), prof }); if (code) e.code = code; if (loc) e.local = loc; return e; }
+  const hhmm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  function lireIcs(txt){
+    const L = txt.replace(/\r?\n[ \t]/g, "").split(/\r?\n/), ev = []; let cur = null;
+    for (const l of L){ if (l === "BEGIN:VEVENT") cur = {}; else if (l === "END:VEVENT"){ if (cur) ev.push(cur); cur = null; }
+      else if (cur){ const i = l.indexOf(":"); if (i < 0) continue; const k = l.slice(0, i), v = l.slice(i + 1), nom = k.split(";")[0].toUpperCase();
+        if (nom === "EXDATE") (cur.ex = cur.ex || []).push(...v.split(",")); else if (!cur[nom]) cur[nom] = v; } }
+    const quand = v => { const m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)\d*(Z)?)?/.exec(v || ""); if (!m) return null; if (!m[4]) return { d:m[1] + "-" + m[2] + "-" + m[3], h:null };
+      if (m[6]){ const x = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])); return { d:iso(x), h:hhmm(x) }; } return { d:m[1] + "-" + m[2] + "-" + m[3], h:m[4] + ":" + m[5] }; };
+    const R = []; let saut = 0;
+    ev.forEach(o => { const a = quand(o.DTSTART), b = quand(o.DTEND) || a; if (!a) { saut++; return; } const titre = String(o.SUMMARY || "").replace(/\\n/gi, " ").replace(/\\([,;\\])/g, "$1").trim();
+      const de = a.h || "08:00", fin = b.h && b.d === a.d ? b.h : (a.h ? mh(hm(a.h) + 60) : "16:20"), ex = new Set((o.ex || []).map(x => (quand(x) || {}).d));
+      let jours = [a.d];
+      if (o.RRULE){ const P = Object.fromEntries(o.RRULE.split(";").map(x => x.split("="))), f = P.FREQ, n = +P.INTERVAL || 1, c = +P.COUNT || 0, u = P.UNTIL ? quand(P.UNTIL).d : iso(plus(dt(a.d), 366));
+        if (f !== "WEEKLY" && f !== "DAILY") { saut++; return; }
+        const BY = (P.BYDAY || "").split(",").filter(Boolean).map(x => ["SU", "MO", "TU", "WE", "TH", "FR", "SA"].indexOf(x.slice(-2))); jours = [];
+        for (let x = dt(a.d), k = 0; iso(x) <= u && k < 800 && !(c && jours.length >= c); x = plus(x, 1), k++){
+          const sem = Math.floor((lundi(x) - lundi(dt(a.d))) / (7 * 864e5)), ok = f === "DAILY" ? k % n === 0 : sem % n === 0 && (BY.length ? BY.includes(x.getDay()) : x.getDay() === dt(a.d).getDay());
+          if (ok) jours.push(iso(x)); } }
+      jours.filter(d => !ex.has(d)).forEach(d => { const x = dt(d); if (x.getDay() && x.getDay() !== 6) R.push({ d, de, a:fin > de ? fin : mh(hm(de) + 60), titre }); }); });
+    return { R, saut }; }
+  function lireCsv(txt){
+    const t = txt.replace(/^\uFEFF/, ""), l0 = t.split(/\r?\n/)[0] || "", sep = [";", "\t", ","].sort((x, y) => l0.split(y).length - l0.split(x).length)[0];
+    const rangs = []; let r = [], v = "", q = false;
+    for (let i = 0; i < t.length; i++){ const c = t[i];
+      if (q){ if (c === '"'){ if (t[i + 1] === '"'){ v += '"'; i++; } else q = false; } else v += c; continue; }
+      if (c === '"') q = true; else if (c === sep){ r.push(v); v = ""; } else if (c === "\n" || c === "\r"){ if (c === "\r" && t[i + 1] === "\n") i++; r.push(v); rangs.push(r); r = []; v = ""; } else v += c; }
+    if (v || r.length){ r.push(v); rangs.push(r); }
+    const H = (rangs.shift() || []).map(x => sansAcc(x)), col = re => H.findIndex(x => re.test(x));
+    const cT = col(/^(titre|objet|sujet|subject|cours|module|description)$/), cD = col(/^(date|jour|date de debut|start date)$/), cDe = col(/^(debut|heure de debut|start time|heure debut|de)$/), cA = col(/^(fin|heure de fin|end time|heure fin|a)$/), cG = col(/^groupe$/);
+    if (cT < 0 || (cD < 0 && cDe < 0)) throw new Error("Colonnes introuvables : il faut au moins « Titre » (ou Objet) et « Date » (ou Date de début), « Début », « Fin ».");
+    const date = s0 => { s0 = String(s0 || "").trim(); let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/.exec(s0); if (m) return m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0");
+      m = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(s0); if (m){ let j = +m[1], mo = +m[2]; if (mo > 12 && j <= 12) [j, mo] = [mo, j]; return m[3] + "-" + String(mo).padStart(2, "0") + "-" + String(j).padStart(2, "0"); } return null; };
+    const heureDe = s0 => { const m = /(\d{1,2})\s*(?::|h)\s*(\d{2})?\s*(am|pm|a\.m\.|p\.m\.)?/i.exec(String(s0 || "")); if (!m) return null; let h = +m[1]; const ap = (m[3] || "").toLowerCase();
+      if (ap.startsWith("p") && h < 12) h += 12; if (ap.startsWith("a") && h === 12) h = 0; return String(h).padStart(2, "0") + ":" + (m[2] || "00"); };
+    const R = []; let saut = 0;
+    rangs.forEach(x => { if (!x.some(y => String(y).trim())) return; const titre = String(x[cT] || "").trim(), brut = cD >= 0 ? x[cD] : x[cDe], d = date(brut);
+      const de = heureDe(cDe >= 0 && cDe !== cD ? x[cDe] : String(brut).slice(10)) || "08:00", a = heureDe(cA >= 0 ? x[cA] : "") || mh(hm(de) + 180);
+      if (!d || !titre) { saut++; return; } R.push({ d, de, a:a > de ? a : mh(hm(de) + 60), titre, g:cG >= 0 ? String(x[cG] || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase() : "" }); });
+    return { R, saut }; }
+  function importer(){ const i = document.createElement("input"); i.type = "file"; i.accept = ".ics,.csv,.txt,text/calendar,text/csv"; i.style.display = "none"; document.body.appendChild(i);
+    i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; if (f.size > 5e6) return toast("Fichier trop gros (plus de 5 Mo).");
+      if (/\.xlsx?$/i.test(f.name)) return toast("Dans Excel : Fichier → Enregistrer sous → CSV, puis importe ce fichier.");
+      let res; try { const txt = await f.text(); res = /BEGIN:VCALENDAR/.test(txt) ? lireIcs(txt) : lireCsv(txt); } catch(e){ return toast("Lecture impossible : " + e.message); }
+      apercuImport(f.name, res); };
+    i.click(); }
+  function apercuImport(nom, res){ const R = res.R.map(r => Object.assign({ d:r.d, de:r.de, a:r.a, g:r.g }, analyser(r.titre))).filter(e => e.module), parG = R.some(e => e.g && D.groupes[e.g]);
+    if (!R.length) return toast("Aucun cours lisible dans « " + nom + " ».");
+    R.sort((x, y) => x.d.localeCompare(y.d) || x.de.localeCompare(y.de)); const d0 = R[0].d, d1 = R[R.length - 1].d, sansProf = R.filter(e => e.type === "cours" && !e.prof).length;
+    tiroir("Importer « " + nom + " »", (z, fermer) => {
+      z.innerHTML = '<p class="sous"><b>' + pl(R.length, "plage") + '</b> du ' + jl(d0) + ' au ' + jl(d1) + (res.saut ? ' · ' + res.saut + ' ignorée' + (res.saut > 1 ? 's' : '') + ' (répétition non prise en charge ou date illisible)' : '') + (sansProf ? ' · ' + sansProf + ' cours sans enseignant reconnu (Non assigné)' : '') + '. Lu sur cet appareil : rien n\'est envoyé.</p>'
+        + '<label class="cl-chp"><span>Dans le groupe</span><select id="hiG">' + (parG ? '<option value="*">Selon la colonne « Groupe » du fichier</option>' : '') + Object.keys(D.groupes).sort().map(g => '<option value="' + esc(g) + '"' + (!parG && g === G ? ' selected' : '') + '>' + esc(D.groupes[g].nom + " · " + g) + '</option>').join("") + '</select></label>'
+        + '<div class="cl-chp"><span>Cours déjà là</span><div class="hs-types"><label><input type="radio" name="hiM" value="a" checked><span>Garder (même jour et même heure : sauté)</span></label><label><input type="radio" name="hiM" value="r"><span>Remplacer les jours importés</span></label></div></div>'
+        + '<div class="hs-ap">' + R.slice(0, 40).map(e => '<div><b>' + esc(e.d) + '</b><span>' + heure(e.de) + ' – ' + heure(e.a) + '</span><span>' + esc(e.module) + (e.code ? ' · ' + esc(e.code) : '') + (e.local ? ' · ' + esc(e.local) : '') + '</span><span>' + (e.type === "cours" ? (e.prof ? esc(D.profs[e.prof].nom) : '<em>Non assigné</em>') : esc(TYPES.find(t => t[0] === e.type)[1])) + '</span></div>').join("") + (R.length > 40 ? '<p class="sous">… et ' + (R.length - 40) + ' autres.</p>' : '') + '</div>'
+        + '<div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Ajouter au brouillon</button></div>';
+      z.querySelector("[data-x]").onclick = fermer;
+      z.querySelector("[data-ok]").onclick = () => { const cible = z.querySelector("#hiG").value, rem = (z.querySelector("input[name=hiM]:checked") || {}).value === "r";
+        avant(); let n = 0, saut = 0; const jours = {};
+        R.forEach(e => { const g = cible === "*" ? (D.groupes[e.g] ? e.g : null) : cible; if (!g) { saut++; return; } (jours[g] = jours[g] || new Set()).add(e.d); });
+        if (rem) for (const g in jours) D.horaire[g] = D.horaire[g].filter(x => !jours[g].has(x.d));
+        R.forEach(e => { const g = cible === "*" ? (D.groupes[e.g] ? e.g : null) : cible; if (!g) return; const L = D.horaire[g];
+          if (L.some(x => x.d === e.d && x.de === e.de)) { saut++; return; } const x = Object.assign({}, e); delete x.g; if (x.prof === null && x.type !== "cours") delete x.prof; if (x.de >= "17:00") x.soir = true; kDe(x); L.push(x); n++; });
+        if (cible !== "*") { G = cible; BASE = lundi(dt(d0)); } fermer(); apres(pl(n, "plage importée", "plages importées") + (saut ? " · " + saut + " sautée" + (saut > 1 ? "s" : "") : "") + " : vérifie, puis « Publier »."); };
+    }); }
 
   /* ---------- annuler / rétablir ---------- */
   function avant(){ UNDO.push(JSON.stringify(D)); if (UNDO.length > 80) UNDO.shift(); REDO = []; }
@@ -217,12 +328,13 @@ window.ADMIN_HORAIRE = (function(){
     lier(); }
   function semaine(){
     const jours = [0, 1, 2, 3, 4].map(i => iso(plus(BASE, i))), auj = iso(new Date()), L = liste();
-    return '<div class="hs-sem">' + jours.map((d, i) => { const E = L.filter(e => e.d === d), off = E.find(e => (e.type === "conge" || e.type === "pedago") && plageDe(e) === "jour"), x = dt(d);
+    return '<div class="hs-sem">' + jours.map((d, i) => { const E = L.filter(e => e.d === d).concat(calPour(G, d)), off = E.find(e => (e.type === "conge" || e.type === "pedago") && plageDe(e) === "jour"), x = dt(d);
       return '<div class="hs-j' + (d === auj ? ' auj' : '') + (off ? ' off' : '') + '" data-d="' + d + '"><div class="hs-jt"><b>' + JC[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>'
         + ["am", "pm", "soir"].map(p => { const C = E.filter(e => caseDe(e) === p);
           return '<div class="hs-case' + (p === "soir" ? ' soir' : '') + (C.length ? '' : ' vide') + (CIBLE && CIBLE.d === d && CIBLE.p === p ? ' act' : '') + '" data-d="' + d + '" data-p="' + p + '" tabindex="0" role="button" aria-label="' + JL[i] + ' ' + x.getDate() + ', ' + NOMP[p] + (C.length ? '' : ' : ajouter un cours') + '"><span class="hs-pl">' + NOMP[p] + '</span>'
             + C.map(carte).join("") + '<span class="hs-plus" aria-hidden="true">' + SVG(ICO.nv) + '</span></div>'; }).join("") + '</div>'; }).join("") + '</div>'; }
-  function carte(e){ const p = e.prof && D.profs[e.prof], c = p ? couleur(e.prof) : "", cf = conflit(e), l2 = [e.code, e.local].filter(Boolean).join(" · ");
+  function carte(e){ if (e._cal != null) return '<div class="hs-c t-' + e.type + ' hs-calc" data-cal="' + e._cal + '" tabindex="0" role="button" aria-label="' + esc(e.module) + ', calendrier scolaire"><b>' + esc(e.module) + '</b><span>Calendrier scolaire</span></div>';
+    const p = e.prof && D.profs[e.prof], c = p ? couleur(e.prof) : "", cf = conflit(e), l2 = [e.code, e.local].filter(Boolean).join(" · ");
     const ET = (e.et || []).filter(k => D.etiquettes[k]);
     return '<div class="hs-c t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (ET.includes("annule") ? ' annule' : '') + (SEL.has(e._k) ? ' sel' : '') + (cf ? ' conf' : '') + '" data-k="' + e._k + '" tabindex="0" role="button" aria-label="' + esc(e.module + ", " + heure(e.de) + " à " + heure(e.a)) + '"' + (p ? ' style="--p:' + c + ';--pa:' + c + '2e"' : '') + '>'
       + '<b>' + esc(e.module) + '</b>' + (ET.length || e.etx ? '<span class="hs-et">' + ET.map(k => '<i style="--e:' + D.etiquettes[k].c + '">' + esc(D.etiquettes[k].nom) + '</i>').join("") + (e.etx ? '<em>' + esc(e.etx) + '</em>' : '') + '</span>' : '') + '<span class="hs-h">' + heure(e.de) + ' – ' + heure(e.a) + (plageDe(e) === "jour" ? ' · journée' : '') + '</span>'
@@ -242,6 +354,7 @@ window.ADMIN_HORAIRE = (function(){
       + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
       + '<div class="hs-r"><span>Les élèves voient l\'horaire de leur groupe</span><div class="as-seg">' + seg("hel1", R.horaireEleves !== false) + 'Activé</button>' + seg("hel0", R.horaireEleves === false) + 'Désactivé</button></div></div>'
       + '<p class="sous">Groupes reliés — ' + esc(rel || "aucun groupe") + '. Les élèves voient leur groupe seulement, sans les notes des enseignants.</p></div>'
+      + (D ? calCarte() : '')
       + (D ? '<div class="ad-carte hs-reg hs-etqs"><h3>Étiquettes</h3><div class="hs-etl">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
           return '<button type="button" data-etq="' + esc(k) + '" style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</button>'; }).join("")
         + '<button type="button" class="hs-etn" data-a="etqnv">' + SVG(ICO.nv) + 'Nouvelle étiquette</button></div><p class="sous">Touche une étiquette pour la renommer, changer sa couleur ou l\'effacer. Œil barré : enseignants seulement (jamais dans l\'horaire des élèves).</p></div>' : '')
@@ -257,14 +370,15 @@ window.ADMIN_HORAIRE = (function(){
       auj:() => { BASE = lundi(new Date()); dessiner(); }, annuler:() => annuler(false), retablir:() => annuler(true),
       hcraz:() => { const R = regl(); if (R){ delete R.horaireCouleurs; marquer(); redess(); } }, planif:() => window.open("horaire.html", "_blank", "noopener"),
       hel1:() => { const R = regl(); if (R){ delete R.horaireEleves; marquer(); redess(); } }, hel0:() => { const R = regl(); if (R){ R.horaireEleves = false; marquer(); redess(); } },
-      ha1:() => avis(true), ha0:() => avis(false), etqnv:() => etiquette(null) };
+      ha1:() => avis(true), ha0:() => avis(false), etqnv:() => etiquette(null), calnv:() => calJour(null) };
+    Z.querySelectorAll("[data-calj]").forEach(b => b.onclick = () => calJour(+b.dataset.calj));
     Z.querySelectorAll("[data-etq]").forEach(b => b.onclick = () => etiquette(b.dataset.etq));
     Z.querySelectorAll("[data-a]").forEach(b => { const a = b.dataset.a;
       if (a === "date") b.onchange = () => { if (b.value){ BASE = lundi(dt(b.value)); dessiner(); } };
       else if (a === "semaine") b.onclick = () => menuSemaine(b);
       else if (ACT[a]) b.onclick = () => ACT[a](); });
     Z.querySelectorAll("[data-hc]").forEach(i => i.onchange = () => { const R = regl(); if (!R) return; if (mauve(i.value)){ toast("Pas de mauve : il est réservé aux évaluations."); return redess(); } R.horaireCouleurs = Object.assign({}, R.horaireCouleurs, { [i.dataset.hc]:i.value }); marquer(); redess(); });
-    const S = q(".hs-sem"); if (S) { S.addEventListener("click", clic); S.addEventListener("contextmenu", e => { if (e.target.closest(".hs-c")) e.preventDefault(); }); S.addEventListener("dblclick", e => { const c = e.target.closest(".hs-c"); if (c) { fermerMenu(); editer(parK(c.dataset.k)); } });
+    const S = q(".hs-sem"); if (S) { S.addEventListener("click", clic); S.addEventListener("contextmenu", e => { if (e.target.closest(".hs-c")) e.preventDefault(); }); S.addEventListener("dblclick", e => { const c = e.target.closest(".hs-c:not(.hs-calc)"); if (c) { fermerMenu(); editer(parK(c.dataset.k)); } });
       S.addEventListener("pointerdown", pDown); S.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { const t = e.target.closest(".hs-c,.hs-case"); if (t && t === e.target){ e.preventDefault(); t.click(); } } });
       S.addEventListener("pointerover", e => { const c = e.target.closest(".hs-case"); if (c) CIBLE = { d:c.dataset.d, p:c.dataset.p }; }); }
     if (!PUBL){ PUBL = {}; fetch("horaires/eleves.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { if (o){ PUBL = o; D ? dessiner() : ERR && dessinerErr(); } }).catch(() => {}); }
@@ -280,6 +394,7 @@ window.ADMIN_HORAIRE = (function(){
   function clic(e){
     if (Date.now() < SANS_CLIC) return;
     const c = e.target.closest(".hs-c"), k = e.target.closest(".hs-case");
+    if (c && c.dataset.cal != null){ fermerMenu(); return calJour(+c.dataset.cal); }
     if (c){ const id = +c.dataset.k;
       if (e.ctrlKey || e.metaKey || e.shiftKey){ SEL.has(id) ? SEL.delete(id) : SEL.add(id); c.classList.toggle("sel", SEL.has(id)); fermerMenu(); return; }
       SEL.clear(); SEL.add(id); Z.querySelectorAll(".hs-c.sel").forEach(x => x.classList.toggle("sel", x === c)); c.classList.add("sel"); menuCours(c, parK(id)); return; }
@@ -305,7 +420,7 @@ window.ADMIN_HORAIRE = (function(){
     menu(c, [["Modifier", () => editer(e)], ["Copier", () => copier([e])], ["Dupliquer sur d'autres jours", () => editer(e, null, true)], ["Supprimer", () => supprimer([e]), "dang"]]); }
   function menuSemaine(b){ const n = liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).length;
     menu(b, [["Copier cette semaine (" + pl(n, "cours") + ")", () => { SEMCLIP = { g:G, de:iso(BASE), L:liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).map(propre) }; toast("Semaine copiée : va à une autre semaine, puis « Coller la semaine ici »."); }]]
-      .concat(SEMCLIP ? [["Coller la semaine copiée ici", collerSemaine]] : []).concat(n ? [["Vider cette semaine", () => { avant(); const a = iso(BASE), z = iso(plus(BASE, 4)); D.horaire[G] = liste().filter(e => e.d < a || e.d > z); SEL.clear(); apres(pl(n, "cours retiré", "cours retirés") + " (Ctrl+Z pour annuler)."); }, "dang"]] : [])); }
+      .concat(SEMCLIP ? [["Coller la semaine copiée ici", collerSemaine]] : []).concat([["Importer un fichier (Outlook .ics, Excel .csv)", importer], ["Calendrier scolaire : ajouter un jour", () => calJour(null)]]).concat(n ? [["Vider cette semaine", () => { avant(); const a = iso(BASE), z = iso(plus(BASE, 4)); D.horaire[G] = liste().filter(e => e.d < a || e.d > z); SEL.clear(); apres(pl(n, "cours retiré", "cours retirés") + " (Ctrl+Z pour annuler)."); }, "dang"]] : [])); }
 
   /* ---------- copier / coller / supprimer ---------- */
   function copier(L){ CLIP = L.map(e => Object.assign({}, propre(e))); toast(pl(CLIP.length, "cours copié", "cours copiés") + " : touche une case, puis « Coller ici » (ou Ctrl+V)."); }
@@ -342,7 +457,7 @@ window.ADMIN_HORAIRE = (function(){
   document.addEventListener("touchmove", e => { if (DR && DR.actif) e.preventDefault(); }, { passive:false });
   function pDown(e){
     if (e.button > 0 || DR) return; const poi = e.target.closest(".hs-poig"), c = e.target.closest(".hs-c"); if (!c) return;
-    const ent = parK(c.dataset.k); if (!ent) return;
+    if (c.dataset.cal != null) return; const ent = parK(c.dataset.k); if (!ent) return;
     DR = { c, e:ent, x:e.clientX, y:e.clientY, id:e.pointerId, tact:e.pointerType !== "mouse", poi:!!poi, actif:false };
     if (poi){ e.preventDefault(); e.stopPropagation(); DR.actif = true; DR.a0 = ent.a; c.classList.add("hs-tire"); try { c.setPointerCapture(e.pointerId); } catch(x){} }
     else if (DR.tact) DR.t = setTimeout(() => { if (DR && !DR.actif) { DR.arme = true; c.classList.add("hs-leve"); if (navigator.vibrate) try { navigator.vibrate(12); } catch(x){} } }, 380);

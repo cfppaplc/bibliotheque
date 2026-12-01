@@ -86,7 +86,7 @@
     "img": "nouveautes/horaire-groupe.jpg"
    },
    {
-    "t": "Administration → Horaire : touche une case pour ajouter un cours, glisse un cours pour le déplacer (Maj ou Alt : le copier; au doigt : appui long), Ctrl+C / Ctrl+V, Ctrl+Z. « Dupliquer sur d'autres jours » répète un cours chaque semaine jusqu'à une date. Rien ne change en ligne avant « Publier ». Étiquettes : choisis-les dans un cours (Remise de travaux, Apporter, Cours annulé = barré, Examen…), crée les tiennes dans la section; l'œil barré = enseignants seulement, jamais dans l'horaire des élèves.",
+    "t": "Administration → Horaire : touche une case pour ajouter un cours, glisse un cours pour le déplacer (Maj ou Alt : le copier; au doigt : appui long), Ctrl+C / Ctrl+V, Ctrl+Z. « Dupliquer sur d'autres jours » répète un cours chaque semaine jusqu'à une date. Rien ne change en ligne avant « Publier ». Étiquettes : choisis-les dans un cours (Remise de travaux, Apporter, Cours annulé = barré, Examen…), crée les tiennes dans la section; l'œil barré = enseignants seulement, jamais dans l'horaire des élèves. Calendrier scolaire : congés, fériés et pédagos entrés une fois pour tous les groupes (exception possible). Menu Semaine → Importer un fichier Outlook (.ics) ou Excel (.csv) : aperçu, puis ajouté au brouillon.",
     "img": "nouveautes/horaire-admin.jpg"
    }
   ]
