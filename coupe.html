@@ -27,9 +27,9 @@ main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 @keyframes pop{from{transform:scale(.85);opacity:.4}}
 .dessin{margin:0 0 10px;padding:8px 6px 2px;border-radius:20px;background:#fff;box-shadow:0 2px 8px rgba(30,42,68,.07)}
 .dessin svg{display:block;width:100%;height:auto}
-.dessin .d-cc,.dessin .d-a,.dessin .d-b{opacity:.45;transition:opacity .2s}
-.dessin.cc .d-cc,.dessin.a .d-a,.dessin.b .d-b{opacity:1}
-.dessin.cc .d-cc path:last-child,.dessin.a .d-a path:last-child,.dessin.b .d-b path:last-child{stroke-width:2.4}
+.dessin .d-cc,.dessin .d-a,.dessin .d-b{opacity:.4;transition:opacity .2s}
+.dessin.cc .d-cc,.dessin.af .d-af,.dessin.ae .d-ae,.dessin.bf .d-bf,.dessin.be .d-be{opacity:1}
+.dessin.cc .d-cc path:last-child,.dessin.af .d-af path:last-child,.dessin.ae .d-ae path:last-child,.dessin.bf .d-bf path:last-child,.dessin.be .d-be path:last-child{stroke-width:2.6}
 .dessin.libre .d-b,.dessin.libre .rB{opacity:.15}
 .lignes{display:grid;gap:8px}
 .l{display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 14px;border-radius:18px;background:#fff;border:2px solid transparent;box-shadow:0 2px 8px rgba(30,42,68,.07);cursor:pointer;transition:border-color .15s,transform .15s}
@@ -44,6 +44,17 @@ main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 .libre{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid rgba(30,42,68,.16);background:#fff;font:inherit;font-size:.8rem;font-weight:700;color:#5b6478}
 .libre[aria-pressed=true]{background:#141b2b;color:#fff;border-color:#141b2b}
 .l.off .v{color:#a3aab9}
+/* 1er déc. 16 h 20 (Jeremy : « c'est centre à face moins l'emboîtement ») : deux mesures par raccord */
+.l2{display:flex;align-items:stretch;gap:8px;padding:8px;border-radius:18px;background:#fff;box-shadow:0 2px 8px rgba(30,42,68,.07)}
+.l2 i{flex:none;align-self:center;display:grid;place-items:center;width:30px;height:30px;margin-left:4px;border-radius:50%;font-style:normal;font-weight:800;font-size:.85rem;color:#fff;background:#EB6A22}
+.l2 .c{flex:1;min-width:0;display:grid;padding:6px 10px;border-radius:14px;border:2px solid transparent;background:#f7f8fb;cursor:pointer;transition:border-color .15s}
+.l2 .c small{font-size:.74rem;font-weight:700;color:#5b6478;white-space:nowrap}
+.l2 .c.act{border-color:#2f6fe0;background:#fff}
+.l2 .v{font-size:1.2rem;font-weight:800;font-variant-numeric:tabular-nums;min-height:1.5rem}
+.l2 .v:empty::before{content:"—";color:#a3aab9}
+.l2 .c.act .v::after{content:"";display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.15em;background:#2f6fe0;animation:clig 1s steps(1) infinite}
+.l2 .libre{align-self:center;line-height:1.1;padding:4px 10px}
+.l2.off .c{opacity:.35}
 .clav{margin-top:auto;padding-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .clav button{min-height:54px;border-radius:16px;border:0;background:#fff;color:#141b2b;font:inherit;font-size:1.3rem;font-weight:700;box-shadow:0 2px 6px rgba(30,42,68,.08);transition:transform .08s}
 .clav button:active{transform:scale(.93)}
@@ -58,7 +69,7 @@ main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 <main>
   <div class="tete"><img src="img/metier-plus-icone.svg" alt=""><b>Longueur de coupe</b><a href="javascript:history.length>1?history.back():location.href='carte.html'">Retour</a></div>
   <div class="res" id="res" aria-live="polite"><small>Coupe le tuyau à</small><b id="rv">—</b><span id="rmm">Entre le centre à centre</span></div>
-  <div class="dessin" aria-hidden="true"><svg viewBox="0 0 360 122">
+  <div class="dessin" aria-hidden="true"><svg viewBox="0 0 360 124">
     <defs>
       <linearGradient id="gT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c3cbdb"/><stop offset=".45" stop-color="#f6f8fb"/><stop offset="1" stop-color="#a4afc4"/></linearGradient>
       <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a46a"/><stop offset=".55" stop-color="#EB6A22"/><stop offset="1" stop-color="#b54f12"/></linearGradient>
@@ -66,26 +77,30 @@ main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
       <marker id="fl" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker>
     </defs>
     <rect x="66" y="50" width="228" height="20" rx="3" fill="url(#gT)" stroke="#97a3b9"/>
-    <g class="rac"><path d="M28 14v26q0 20 20 20h6" stroke="url(#gV)" stroke-width="24" fill="none"/><rect x="50" y="45" width="34" height="30" rx="5" fill="url(#gR)"/><rect x="12" y="8" width="32" height="12" rx="4" fill="url(#gV)"/></g>
-    <g class="rac rB"><path d="M332 14v26q0 20-20 20h-6" stroke="url(#gV)" stroke-width="24" fill="none"/><rect x="276" y="45" width="34" height="30" rx="5" fill="url(#gR)"/><rect x="316" y="8" width="32" height="12" rx="4" fill="url(#gV)"/></g>
-    <path d="M70 44v32M290 44v32" stroke="#141b2b" stroke-width="2" stroke-dasharray="3 2"/>
-    <circle cx="40" cy="60" r="4" fill="#141b2b" stroke="#fff" stroke-width="1.5"/><circle cx="320" cy="60" r="4" fill="#141b2b" stroke="#fff" stroke-width="1.5"/>
+    <g class="rac"><path d="M30 22v18q0 20 20 20h8" stroke="url(#gV)" stroke-width="24" fill="none"/><rect x="52" y="45" width="32" height="30" rx="5" fill="url(#gR)" opacity=".92"/><rect x="15" y="14" width="30" height="12" rx="4" fill="url(#gV)"/></g>
+    <g class="rac rB"><path d="M330 22v18q0 20-20 20h-8" stroke="url(#gV)" stroke-width="24" fill="none"/><rect x="276" y="45" width="32" height="30" rx="5" fill="url(#gR)" opacity=".92"/><rect x="315" y="14" width="30" height="12" rx="4" fill="url(#gV)"/></g>
+    <path d="M66 46v28M294 46v28" stroke="#141b2b" stroke-width="2" stroke-dasharray="3 2"/>
+    <path d="M30 26v38M18 60h24M330 26v38M318 60h24" stroke="#141b2b" stroke-width="1" stroke-dasharray="4 2 1 2"/>
+    <circle cx="30" cy="60" r="4" fill="#141b2b" stroke="#fff" stroke-width="1.5"/><circle cx="330" cy="60" r="4" fill="#141b2b" stroke="#fff" stroke-width="1.5"/>
     <g fill="none" stroke-width="1.6" stroke-linecap="round">
-      <g class="d-cc" stroke="#141b2b"><path d="M40 54V2M320 54V2" stroke-dasharray="2 3" stroke-width="1"/><path d="M60 4h240" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
-      <g class="d-a" stroke="#b04c10"><path d="M40 66v32M70 78v20" stroke-dasharray="2 3" stroke-width="1"/><path d="M43 94h24" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
-      <g class="d-b" stroke="#b04c10"><path d="M320 66v32M290 78v20" stroke-dasharray="2 3" stroke-width="1"/><path d="M293 94h24" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
-      <g class="d-c" stroke="#2f6fe0"><path d="M74 86h212" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
+      <g class="d-cc" stroke="#141b2b"><path d="M30 10V2M330 10V2" stroke-width="1"/><path d="M50 4h260" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
+      <g class="d-ae d-a" stroke="#2f6fe0"><path d="M66 44v-12M84 44v-12" stroke-dasharray="2 3" stroke-width="1"/><path d="M68 34h14" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
+      <g class="d-be d-b" stroke="#2f6fe0"><path d="M294 44v-12M276 44v-12" stroke-dasharray="2 3" stroke-width="1"/><path d="M278 34h14" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
+      <g class="d-af d-a" stroke="#b04c10"><path d="M30 66v38M84 76v28" stroke-dasharray="2 3" stroke-width="1"/><path d="M33 100h48" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
+      <g class="d-bf d-b" stroke="#b04c10"><path d="M330 66v38M276 76v28" stroke-dasharray="2 3" stroke-width="1"/><path d="M279 100h48" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
+      <g class="d-c" stroke="#141b2b"><path d="M70 86h220" marker-start="url(#fl)" marker-end="url(#fl)"/></g>
     </g>
-    <g font-size="11" font-weight="800" text-anchor="middle">
+    <g font-size="10.5" font-weight="800" text-anchor="middle">
       <text class="d-cc" x="180" y="0" dy="1.1em" fill="#141b2b" style="paint-order:stroke" stroke="#fff" stroke-width="4">Centre à centre</text>
-      <text class="d-a" x="55" y="116" fill="#b04c10">Prise A</text><text class="d-b" x="305" y="116" fill="#b04c10">Prise B</text>
-      <text class="d-c" x="180" y="104" fill="#2f6fe0">Coupe</text>
+      <text class="d-ae d-a" x="96" y="30" fill="#2f6fe0" text-anchor="start">Emboît.</text><text class="d-be d-b" x="264" y="30" fill="#2f6fe0" text-anchor="end">Emboît.</text>
+      <text class="d-af d-a" x="57" y="118" fill="#b04c10">Centre à face</text><text class="d-bf d-b" x="303" y="118" fill="#b04c10">Centre à face</text>
+      <text class="d-c" x="180" y="100" fill="#141b2b">Coupe</text>
     </g>
   </svg></div>
   <div class="lignes">
     <div class="l act" data-f="cc"><i>1</i><div class="t"><small>Centre à centre</small><div class="v" id="vcc"></div></div></div>
-    <div class="l" data-f="a"><i class="a">A</i><div class="t"><small>Prise du raccord A</small><div class="v" id="va"></div></div></div>
-    <div class="l" data-f="b"><i class="b">B</i><div class="t"><small>Prise du raccord B</small><div class="v" id="vb"></div></div><button class="libre" id="libre" type="button" aria-pressed="false">Bout libre</button></div>
+    <div class="l2" data-r="a"><i class="a">A</i><div class="c" data-f="af"><small>Centre à face</small><div class="v" id="vaf"></div></div><div class="c" data-f="ae"><small>Emboîtement</small><div class="v" id="vae"></div></div></div>
+    <div class="l2" data-r="b"><i class="b">B</i><div class="c" data-f="bf"><small>Centre à face</small><div class="v" id="vbf"></div></div><div class="c" data-f="be"><small>Emboîtement</small><div class="v" id="vbe"></div></div><button class="libre" id="libre" type="button" aria-pressed="false">Bout<br>libre</button></div>
   </div>
   <div class="clav">
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="pi" data-k="'">pi '</button>
@@ -94,13 +109,14 @@ main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
     <button data-k="0">0</button><button class="fr" data-k="1/16">1/16</button><button class="fr" data-k="1/8">⅛</button><button class="fr" data-k="3/4">¾</button>
     <button class="fr" data-k="3/8">⅜</button><button class="fr" data-k="5/8">⅝</button><button class="ef" data-k="⌫" aria-label="Effacer">⌫</button><button class="ok" data-k="ok">Suivant</button>
   </div>
-  <p class="aide">Prise : du centre du raccord jusqu'à l'épaulement (là où le tuyau arrête).</p>
+  <p class="aide">Coupe = centre à centre − (centre à face − emboîtement) de chaque raccord.</p>
 </main>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), P = 16;
-let V = { cc:"", a:"", b:"" }, ACT = "cc", LIBRE = false;
-try { const D = JSON.parse(localStorage.getItem("coupeDern2") || "null"); if (D) { V = Object.assign(V, D.V || {}); LIBRE = !!D.L; } } catch(e){}
+let V = { cc:"", af:"", ae:"", bf:"", be:"" }, ACT = "cc", LIBRE = false;
+const ORDRE = ["cc", "af", "ae", "bf", "be"];
+try { const D = JSON.parse(localStorage.getItem("coupeDern3") || "null"); if (D) { V = Object.assign(V, D.V || {}); LIBRE = !!D.L; } } catch(e){}
 /* « 3' 4 1/2 » → pouces */
 function pouces(t){ t = String(t || "").trim(); if (!t) return null; let pi = 0; const i = t.indexOf("'"); if (i >= 0) { pi = +t.slice(0, i) || 0; t = t.slice(i + 1).trim(); }
   let po = 0, m; if (!t) po = 0; else if ((m = /^(\d+)\s+(\d+)\/(\d+)$/.exec(t))) po = +m[1] + m[2] / m[3]; else if ((m = /^(\d+)\/(\d+)$/.exec(t))) po = m[1] / m[2]; else if (/^\d+$/.test(t)) po = +t; else return NaN;
@@ -111,29 +127,30 @@ function imperial(po){ let n = Math.round(po * P); const pi = Math.floor(n / (12
 function joli(t){ return t ? t.replace(/'(?=\d)/, "' ") + (/\d$/.test(t) ? '"' : "") : ""; }
 let avant = "";
 function dessiner(){
-  for (const f of ["cc", "a", "b"]) { $("#v" + f).textContent = f === "b" && LIBRE ? "Aucun raccord" : joli(V[f]); document.querySelector(`[data-f="${f}"]`).classList.toggle("act", f === ACT); }
-  document.querySelector('[data-f="b"]').classList.toggle("off", LIBRE); $(".dessin").className = "dessin " + ACT + (LIBRE ? " libre" : ""); $("#libre").setAttribute("aria-pressed", String(LIBRE));
-  const cc = pouces(V.cc), a = pouces(V.a) || 0, b = LIBRE ? 0 : (pouces(V.b) || 0), r = $("#res"), rv = $("#rv"); r.classList.remove("err");
+  for (const f of ORDRE) { $("#v" + f).textContent = joli(V[f]); document.querySelector(`[data-f="${f}"]`).classList.toggle("act", f === ACT); }
+  document.querySelector('[data-r="b"]').classList.toggle("off", LIBRE); $(".dessin").className = "dessin " + ACT + (LIBRE ? " libre" : ""); $("#libre").setAttribute("aria-pressed", String(LIBRE));
+  const n = f => pouces(V[f]) || 0, cc = pouces(V.cc), pa = n("af") - n("ae"), pb = LIBRE ? 0 : n("bf") - n("be"), r = $("#res"), rv = $("#rv"); r.classList.remove("err");
   let t, s;
   if (cc === null) { t = "—"; s = "Entre le centre à centre"; }
-  else if ([cc, a, b].some(x => isNaN(x))) { r.classList.add("err"); t = "Mesure illisible"; s = "Efface et recommence la ligne"; }
-  else if (cc - a - b <= 0) { r.classList.add("err"); t = "Les prises dépassent le centre à centre"; s = "Vérifie tes mesures"; }
-  else { const c = cc - a - b; t = imperial(c); s = Math.round(c * 25.4).toLocaleString("fr-CA") + " mm"; }
+  else if (ORDRE.some(f => isNaN(pouces(V[f])))) { r.classList.add("err"); t = "Mesure illisible"; s = "Efface et recommence la case"; }
+  else if (pa < 0 || pb < 0) { r.classList.add("err"); t = "L'emboîtement dépasse le centre à face"; s = "Vérifie le raccord " + (pa < 0 ? "A" : "B"); }
+  else if (cc - pa - pb <= 0) { r.classList.add("err"); t = "Les raccords dépassent le centre à centre"; s = "Vérifie tes mesures"; }
+  else { const c = cc - pa - pb; t = imperial(c); s = Math.round(c * 25.4).toLocaleString("fr-CA") + " mm"; }
   rv.textContent = t; $("#rmm").textContent = s;
   if (t !== avant && !r.classList.contains("err") && t !== "—") { rv.classList.remove("pop"); void rv.offsetWidth; rv.classList.add("pop"); } avant = t;
-  try { localStorage.setItem("coupeDern2", JSON.stringify({ V, L:LIBRE })); } catch(e){} }
+  try { localStorage.setItem("coupeDern3", JSON.stringify({ V, L:LIBRE })); } catch(e){} }
 function touche(k){
-  if (ACT === "b" && LIBRE && k !== "ok") { LIBRE = false; }
+  if (/^b/.test(ACT) && LIBRE && k !== "ok") { LIBRE = false; }
   let s = V[ACT];
-  if (k === "ok") { ACT = ACT === "cc" ? "a" : ACT === "a" && !LIBRE ? "b" : "cc"; return dessiner(); }
+  if (k === "ok") { const L = LIBRE ? ORDRE.slice(0, 3) : ORDRE; ACT = L[(L.indexOf(ACT) + 1) % L.length]; return dessiner(); }
   if (k === "⌫") s = s.replace(/\s*\d+\/\d+$|.$/, "").trimEnd();
   else if (k === "'") { if (/^\d+$/.test(s)) s += "'"; }
   else if (/\//.test(k)) { if (/\d+\/\d+$/.test(s)) s = s.replace(/\s*\d+\/\d+$/, ""); s = (/\d$|'$/.test(s) ? s + " " : s) + k; }
   else { if (/\d+\/\d+$/.test(s)) return; if (/'$/.test(s)) s += " "; if (s.replace(/.*'\s*/, "").length < 3) s += k; }
   V[ACT] = s.trimStart(); try { navigator.vibrate && navigator.vibrate(6); } catch(e){} dessiner(); }
 document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => touche(b.dataset.k));
-document.querySelectorAll(".l").forEach(l => l.onclick = e => { if (e.target.closest(".libre")) return; ACT = l.dataset.f; if (ACT === "b") LIBRE = false; dessiner(); });
-$("#libre").onclick = () => { LIBRE = !LIBRE; if (LIBRE && ACT === "b") ACT = "cc"; dessiner(); };
+document.querySelectorAll("[data-f]").forEach(l => l.onclick = () => { ACT = l.dataset.f; if (/^b/.test(ACT)) LIBRE = false; dessiner(); });
+$("#libre").onclick = e => { e.stopPropagation(); LIBRE = !LIBRE; if (LIBRE && /^b/.test(ACT)) ACT = "cc"; dessiner(); };
 addEventListener("keydown", e => { const m = /^\d$/.test(e.key) ? e.key : { "'":"'", Backspace:"⌫", Enter:"ok", Tab:"ok" }[e.key]; if (m) { e.preventDefault(); touche(m); } });
 dessiner();
 </script>

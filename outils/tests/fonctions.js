@@ -36,14 +36,14 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
 });
 
 /* 1er déc. 16 h 10 (Jeremy : « centre à centre, vas-y ») : coupe.html (Mon accès → Outils) */
-test("Longueur de coupe : centre à centre moins les prises, au 1/16", async b => {
+test("Longueur de coupe : centre à centre − (centre à face − emboîtement), au 1/16", async b => {
   const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 } }); await p.goto(BASE + "coupe.html");
   const k = async (...L) => { for (const x of L) await p.evaluate(x => [...document.querySelectorAll("[data-k]")].find(b => b.dataset.k === x).click(), x); };
-  await k("3", "'", "4", "1/2", "ok", "1", "1/4", "ok", "7"); await k("⌫"); await k("1/8");   /* 3' 4 1/2 − 1 1/4 − 1/8 */
-  vrai((await p.textContent("#vcc")) === "3' 4 1/2\"" && (await p.textContent("#vb")) === "1/8\"", "Saisie : " + await p.textContent("#vcc") + " / " + await p.textContent("#vb"));
-  vrai((await p.textContent("#rv")) === "3' 3 1/8\"", "Coupe : " + await p.textContent("#rv"));
-  await p.click("#libre"); vrai((await p.textContent("#rv")) === "3' 3 1/4\"", "Bout libre : " + await p.textContent("#rv"));
-  await p.click('[data-f="a"]'); await k("⌫", "⌫", "4", "'"); vrai(/dépassent/.test(await p.textContent("#rv")), "Prises trop grandes : pas d'avertissement " + await p.textContent("#rv"));
+  /* 3' 4 1/2 − (1 1/4 − 5/8) − (1 1/4 − 5/8) = 40 1/2 − 1 1/4 = 39 1/4 */
+  await k("3", "'", "4", "1/2", "ok", "1", "1/4", "ok", "5/8", "ok", "1", "1/4", "ok", "5/8");
+  vrai((await p.textContent("#rv")) === "3' 3 1/4\"", "Coupe : " + await p.textContent("#rv"));
+  await p.click("#libre"); vrai((await p.textContent("#rv")) === "3' 3 7/8\"", "Bout libre : " + await p.textContent("#rv"));
+  await p.click('[data-f="ae"]'); await k("⌫", "3"); vrai(/emboîtement dépasse/i.test(await p.textContent("#rv")), "Emboîtement > centre à face : " + await p.textContent("#rv"));
   await p.reload(); vrai((await p.textContent("#vcc")) === "3' 4 1/2\"", "Dernières mesures pas gardées");
   await p.close();
 });
