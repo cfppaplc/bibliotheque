@@ -47,6 +47,9 @@ test("Élève du mois : l'élève vote avec sa carte, une fois, pas pour lui-mê
   await p.click("#voR"); vrai(/compté/.test(await p.textContent("#bVote")), "Bouton : vote pas marqué compté");
   await p.reload(); await p.waitForFunction(() => /déjà compté/.test((document.querySelector("#voS") || {}).textContent || ""), null, { timeout: 15000 });
   vrai(!(await p.locator("#voL [data-c]").count()), "Deuxième visite : on peut revoter");
+  /* 1er déc. 14 h 30 (« j'ai un élève que le vote ne marche pas ») : sans ?vote, le bouton doit paraître dès le premier chargement */
+  await p.goto(BASE + "carte.html"); await p.waitForSelector("#bVote:not([hidden])", { timeout: 10000 });
+  vrai(/compté/.test(await p.textContent("#bVote")), "Bouton du vote au premier chargement : " + await p.textContent("#bVote"));
   await p.close();
 });
 

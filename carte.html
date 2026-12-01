@@ -152,7 +152,7 @@ function afficher(){
     alert("Ouvre le menu de ton navigateur (⋮ ou ≡), puis « Ajouter à l'écran d'accueil » ou « Installer »."); };
   if (/[?&]installer\b/.test(location.search) && !installe && !afficher.vu) { afficher.vu = true; if (ios) setTimeout(guideIos, 400); else if (INSTALLER) setTimeout(() => ib && ib.scrollIntoView({ block:"center" }), 300); }
   try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch(e){}   /* l'écran ne s'éteint pas pendant qu'on scanne */
-  voteOffert(K);
+  setTimeout(() => voteOffert(K), 0);   /* 1er déc. : afficher() est appelé avant la fin du script (VOTE, rpc pas encore créés) : le bouton du vote n'apparaissait pas au premier chargement */
 }
 /* 1er déc. (Jeremy : « un lien pour voter pour l'élève du mois, vote confidentiel, je reçois les résultats ») : lien carte.html?vote.
    Vote ouvert par l'enseignant (Administration → Gestion de classe → Élève du mois, outils/vote.sql). La liste des prénoms du groupe est
@@ -160,6 +160,13 @@ function afficher(){
 const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLEP = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
 const rpc = async (f, a) => { const r = await fetch(SUPA + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLEP, "Content-Type":"application/json" }, body:JSON.stringify(a) }); if (!r.ok) throw new Error("serveur"); return r.json(); };
 let VOTE = null;
+/* 1er déc. (Jeremy : « Dimitri garde l'ancienne version de Mon accès ») : l'icône de l'écran d'accueil garde la page en mémoire des jours.
+   Au retour à l'écran, si le site a été republié depuis (version.json), la page se recharge (pas pendant un vote commencé). */
+let VER0 = null;
+const verSite = () => fetch("version.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).then(o => o && o.v).catch(() => null);
+verSite().then(v => { VER0 = v; });
+document.addEventListener("visibilitychange", async () => { if (document.visibilityState !== "visible" || !VER0) return;
+  const v = await verSite(); if (v && v !== VER0 && !document.querySelector("#voL .choisi")) location.reload(); });
 async function voteOffert(K){
   $("#bVote").hidden = true; VOTE = null; const p = (K.c || "").split("-"), code = p[1], cle = p[2], g = String(K.g || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code || !cle || !g) return;
