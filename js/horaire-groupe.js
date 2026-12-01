@@ -647,7 +647,32 @@
     if (M) gestes(); }
   /* 1er déc. (Jeremy : « avis aux élèves quand leur horaire change cette semaine ») : H.avis (fichier du groupe, fait à « Publier » dans Administration → Horaire);
      élève seulement, discret, fermable (localStorage hgAvisVu = identifiants déjà vus). Aucun nom. */
-  function avisPoser(){ if (!ST.el || !OV || !Array.isArray(H.avis) || !H.avis.length) return; let vus = []; try { vus = JSON.parse(lire("hgAvisVu") || "[]") || []; } catch(e){}
+  /* 1er déc. (Jeremy : « on devrait pouvoir envoyer mon horaire à quelqu'un en PDF ») : petit bouton dans l'en-tête (enseignants), VRAI PDF (js/horaire-pdf.js, chargé au besoin) de ce qui est affiché :
+     Mon horaire (filtre de l'enseignant, tous ses groupes) ou le(s) groupe(s) choisi(s), semaine ou mois. Version « à partager » : comme la version élève (sans notes, sans étiquettes
+     réservées aux enseignants, sans absences). Cellulaire / iPad : feuille de partage; ordinateur : téléchargement. */
+  function pdfBouton(){ if (!ST.ens || !OV || OV.querySelector(".hg-pdf")) return; const x = OV.querySelector(".hg-tete .hg-x"); if (!x) return;
+    x.insertAdjacentHTML("beforebegin", '<button type="button" class="hg-pdf" aria-label="Envoyer en PDF" title="Envoyer en PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>PDF</span></button>');
+    OV.querySelector(".hg-pdf").onclick = e => { const b = e.currentTarget; b.disabled = true; envoyerPdf().catch(err => { (window.ACCES && ACCES.aviser ? ACCES.aviser : alert)("PDF impossible : " + err.message); }).finally(() => { b.disabled = false; }); }; }
+  const chargerPdf = () => window.mpHorairePdf ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/horaire-pdf.js?v=1"; s.onload = ok; s.onerror = () => ko(new Error("réseau")); document.head.appendChild(s); });
+  function pdfDonnees(){
+    const M = mobile(), mois = M ? ST.mv === "mois" : ST.vue === "mois", a = aujourdhui();
+    const prof = ST.moi && ST.mode === "moi" ? ST.moi : (ST.prof && ST.prof !== "tout" ? ST.prof : null);
+    let d0, d1; if (mois){ const m0 = M && ST.mmois ? (typeof ST.mmois === "string" ? dt(ST.mmois) : new Date(ST.mmois)) : new Date(a.getFullYear(), a.getMonth() + ST.mdec, 1, 12); d0 = new Date(m0.getFullYear(), m0.getMonth(), 1, 12); d1 = new Date(m0.getFullYear(), m0.getMonth() + 1, 0, 12); }
+    else { d0 = M && ST.jour ? lundi(dt(ST.jour)) : plus(lundi(ST.base), 7 * ST.dec); d1 = plus(d0, 4); }
+    const D0 = iso(lundi(d0)), D1 = iso(plus(d1, 6)), defs = (H && H.etiquettes) || ETQ_DEF, vis = e => etqIds(e).filter(k => defs[k] && defs[k].el === true && k !== "annule").map(k => defs[k].nom), vis2 = e => { const n = vis(e); return n.length && e.etx ? n.concat(e.etx) : n; };
+    const GS = prof ? Object.keys(H.horaire).filter(g => (H.horaire[g] || []).some(e => e.prof === prof && e.d >= D0 && e.d <= D1)) : ST.groupes.slice(), plusieurs = !prof && GS.length > 1, vu = new Set(), E = [];
+    GS.forEach(g => (H.horaire[g] || []).forEach(e => { if (e.d < D0 || e.d > D1 || e.type === "libre") return; const off = e.type === "conge" || e.type === "pedago";
+      if (prof && !off && !(e.type === "cours" && e.prof === prof)) return;
+      if (off || e.type === "plage"){ const k = e.d + e.type + e.de; if (vu.has(k)) return; vu.add(k); }
+      const p = e.prof && H.profs[e.prof];
+      E.push({ d:e.d, de:e.de, a:e.a, module:e.module, local:e.local || "", qui:prof ? H.groupes[g].nom : [p ? p.nom : (e.type === "cours" ? "Non assigné" : ""), plusieurs ? H.groupes[g].nom : ""].filter(Boolean).join(" · "),
+        c:p ? p.c : e.type === "plage" ? "#2e9e5b" : null, etqs:vis2(e), annule:annule(e), off }); }));
+    const nomP = prof && H.profs[prof] ? H.profs[prof].nom : "", nomG = GS.map(g => H.groupes[g].nom).join(" + ");
+    const periode = mois ? ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][d0.getMonth()] + " " + d0.getFullYear() : "Semaine du " + d0.getDate() + " " + MOIS[d0.getMonth()] + " " + d0.getFullYear();
+    return { titre:prof ? "Horaire de " + nomP : "Horaire · " + nomG, sous:periode.replace(/^./, c => c.toUpperCase()), mois, debut:iso(d0), E, base:prof ? nomP : nomG }; }
+  async function envoyerPdf(){ await chargerPdf(); const o = pdfDonnees(), u = mpHorairePdf.faire(o); window.__hgPdf = u;
+    return mpHorairePdf.envoyer(u, mpHorairePdf.nomFichier(o.base, o.debut), o.titre); }
+  function avisPoser(){ pdfBouton(); if (!ST.el || !OV || !Array.isArray(H.avis) || !H.avis.length) return; let vus = []; try { vus = JSON.parse(lire("hgAvisVu") || "[]") || []; } catch(e){}
     const L = H.avis.filter(a => a && a.id && !vus.includes(a.id)), t = OV.querySelector(".hg-tire") || OV.querySelector(".hg-tete"); if (!L.length || !t || OV.querySelector(".hg-avis")) return;
     t.insertAdjacentHTML("afterend", '<div class="hg-avis" role="status"><div><b>Changements à ton horaire</b><ul>' + L.map(a => '<li>' + esc(a.t) + '</li>').join("") + '</ul></div><button type="button" class="hg-avx" aria-label="Fermer ces avis">✕</button></div>');
     OV.querySelector(".hg-avx").onclick = () => { ecrire("hgAvisVu", JSON.stringify(vus.concat(L.map(a => a.id)).slice(-200))); const b = OV.querySelector(".hg-avis"); if (b) b.remove(); }; }
@@ -667,7 +692,7 @@
       else if (c.animate) { const t0 = c.style.transform; c.style.transform = ""; c.style.opacity = ""; c.animate([{ transform:t0 }, { transform:"none" }], { duration:gr() ? 420 : 220, easing:gr() ? "cubic-bezier(.34,1.56,.64,1)" : "cubic-bezier(.16,1,.3,1)" }); } };
     Z.addEventListener("pointerup", fin); Z.addEventListener("pointercancel", () => { g = null; const c = cible(); if (c) { c.style.transform = ""; c.style.opacity = ""; } });
     let t = null;
-    T.addEventListener("pointerdown", e => { if (e.target.closest(".hg-x") || dans()) return; t = { y:e.clientY }; try { T.setPointerCapture(e.pointerId); } catch(x){} B.style.transition = "none"; });
+    T.addEventListener("pointerdown", e => { if (e.target.closest(".hg-x, .hg-pdf") || dans()) return; t = { y:e.clientY }; try { T.setPointerCapture(e.pointerId); } catch(x){} B.style.transition = "none"; });
     T.addEventListener("pointermove", e => { if (!t) return; const dy = Math.max(0, e.clientY - t.y); B.style.transform = "translateY(" + dy + "px)"; t.dy = dy; });
     const tf = () => { if (!t) return; const dy = t.dy || 0; t = null; B.style.transition = ""; if (dy > 110) { B.dataset.tire = "1"; B.style.transform = "translateY(100%)"; fermer(); } else B.style.transform = ""; };
     T.addEventListener("pointerup", tf); T.addEventListener("pointercancel", tf); }
@@ -881,5 +906,5 @@
       z.querySelectorAll("[data-aj]").forEach(x => x.disabled = true);
       try { const r = await rpcA("absence_juger", { p_ens:E.ens, p_jeton:E.j, p_id:a.id, p_statut:b.dataset.aj }); if (r !== true) throw 0; a.statut = b.dataset.aj; if (a.statut !== "b") a.vu = true; z.remove(); dessiner(); }
       catch(x){ z.querySelectorAll("[data-aj]").forEach(y => y.disabled = false); z.querySelector(".hg-absE").textContent = "Pas enregistré : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } }; }
-  window.mpHoraire = { ouvrir, fermer:() => fermer(), get etat(){ return ST; } };
+  window.mpHoraire = { ouvrir, fermer:() => fermer(), get etat(){ return ST; }, pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();

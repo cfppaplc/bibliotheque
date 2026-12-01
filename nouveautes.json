@@ -79,7 +79,7 @@
   "date": "2026-12-01",
   "type": "ajout",
   "titre": "Horaire des groupes, de Mon horaire et des élèves",
-  "texte": "Enseignants : touche ton rond (en haut à droite), puis « Horaire du groupe ». Semaine ou mois, une couleur par enseignant, plages vertes, congés, cours du soir et les fêtes de l'année. Élèves : « Horaire de mon groupe » dans Mon accès, leur groupe seulement. Les avis de commande et d'absence vont au prof qui a le groupe à ce moment-là (Administration → Horaire pour le couper). Administrateur : Administration → Horaire pour créer et modifier l'horaire de chaque groupe, puis « Publier ».",
+  "texte": "Enseignants : touche ton rond (en haut à droite), puis « Horaire du groupe »; le bouton « PDF » en haut l'envoie en PDF (Messages, Courriel, AirDrop au cellulaire; téléchargé à l'ordinateur), sans tes notes. Semaine ou mois, une couleur par enseignant, plages vertes, congés, cours du soir et les fêtes de l'année. Élèves : « Horaire de mon groupe » dans Mon accès, leur groupe seulement. Les avis de commande et d'absence vont au prof qui a le groupe à ce moment-là (Administration → Horaire pour le couper). Administrateur : Administration → Horaire pour créer et modifier l'horaire de chaque groupe, puis « Publier ».",
   "formation": [
    {
     "t": "Touche un jour de la vue Mois pour ouvrir sa semaine.",

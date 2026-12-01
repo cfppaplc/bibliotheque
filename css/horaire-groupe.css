@@ -577,3 +577,8 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-avis>div{flex:1;min-width:0}
 #hgOv .hg-avis ul{margin:4px 0 0;padding-left:18px}
 #hgOv .hg-avx{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:none;color:inherit;font-size:16px;cursor:pointer}
+
+/* 1er déc. : « Envoyer en PDF » (enseignants), discret, à côté de Fermer */
+#hgOv .hg-pdf{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;margin-right:6px;border-radius:20px;border:1px solid var(--h-bord);background:none;color:inherit;font:600 13px var(--h-police);cursor:pointer;opacity:.85}
+#hgOv .hg-pdf:hover{opacity:1}#hgOv .hg-pdf:disabled{opacity:.4}
+#hgOv .hg-pdf svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

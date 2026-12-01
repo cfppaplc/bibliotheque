@@ -335,12 +335,27 @@ window.ADMIN_HORAIRE = (function(){
         + '<label class="cl-chp" id="hpPL" hidden><span>Enseignant</span><select id="hpP">' + P.map(k => '<option value="' + esc(k) + '">' + esc(D.profs[k].complet || D.profs[k].nom) + '</option>').join("") + '</select></label>'
         + '<div class="cl-chp"><span>Période</span><div class="hs-types"><label><input type="radio" name="hpT" value="s" checked><span>Cette semaine</span></label><label><input type="radio" name="hpT" value="m"><span>Ce mois</span></label></div></div>'
         + '<p class="sous">Format Lettre, à l\'horizontale. Dans la fenêtre d\'impression, choisis « Enregistrer en PDF » pour un fichier.</p>'
-        + '<div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Imprimer</button></div>';
+        + '<div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b" data-pdf>Envoyer en PDF</button><button type="button" class="cl-b prim" data-ok>Imprimer</button></div>';
       z.querySelectorAll("input[name=hpQ]").forEach(r => r.onchange = () => { z.querySelector("#hpPL").hidden = r.value !== "p" || !r.checked; });
       z.querySelector("[data-x]").onclick = fermer;
       z.querySelector("[data-ok]").onclick = () => { const qui = (z.querySelector("input[name=hpQ]:checked") || {}).value === "p" ? z.querySelector("#hpP").value : null, mois = (z.querySelector("input[name=hpT]:checked") || {}).value === "m";
         fermer(); setTimeout(() => imprimerFaire(qui, mois), 420); };
+      /* 1er déc. : VRAI PDF (js/horaire-pdf.js), version « à partager » (sans notes ni étiquettes réservées aux enseignants) */
+      z.querySelector("[data-pdf]").onclick = async () => { const qui = (z.querySelector("input[name=hpQ]:checked") || {}).value === "p" ? z.querySelector("#hpP").value : null, mois = (z.querySelector("input[name=hpT]:checked") || {}).value === "m";
+        try { await chargerPdf(); const o = pdfDonnees(qui, mois), u = mpHorairePdf.faire(o); window.__hsPdf = u; const r = await mpHorairePdf.envoyer(u, mpHorairePdf.nomFichier(o.base, o.debut), o.titre); if (r !== "annule"){ fermer(); toast(r === "partage" ? "PDF envoyé." : "PDF téléchargé : " + mpHorairePdf.nomFichier(o.base, o.debut)); } }
+        catch(e){ toast("PDF impossible : " + e.message); } };
     }); }
+  const chargerPdf = () => window.mpHorairePdf ? Promise.resolve() : new Promise((ok, ko) => { const s2 = document.createElement("script"); s2.src = "js/horaire-pdf.js?v=1"; s2.onload = ok; s2.onerror = () => ko(new Error("réseau")); document.head.appendChild(s2); });
+  function pdfDonnees(qui, mois){
+    const mi = plus(BASE, 2), d0 = mois ? new Date(mi.getFullYear(), mi.getMonth(), 1, 12) : BASE, d1 = mois ? new Date(mi.getFullYear(), mi.getMonth() + 1, 0, 12) : plus(BASE, 4), D0 = iso(lundi(d0)), D1 = iso(plus(d1, 6));
+    const E = [], vu = new Set(), vis = e => (e.et || []).filter(k => D.etiquettes[k] && D.etiquettes[k].el === true && k !== "annule").map(k => D.etiquettes[k].nom), vis2 = e => { const n = vis(e); return n.length && e.etx ? n.concat(e.etx) : n; };
+    const GS = qui ? Object.keys(D.horaire).filter(g => D.horaire[g].some(e => e.prof === qui && e.d >= D0 && e.d <= D1)) : [G];
+    GS.forEach(g => D.horaire[g].concat(calDeploie(g)).forEach(e => { if (e.d < D0 || e.d > D1 || e.type === "libre") return; const off = e.type === "conge" || e.type === "pedago";
+      if (qui && !off && !(e.type === "cours" && e.prof === qui)) return; if (off || e.type === "plage"){ const k = e.d + e.type + e.de; if (vu.has(k)) return; vu.add(k); }
+      const p = e.prof && D.profs[e.prof];
+      E.push({ d:e.d, de:e.de, a:e.a, module:e.module, local:e.local || "", qui:qui ? D.groupes[g].nom : (p ? p.nom : (e.type === "cours" ? "Non assigné" : "")), c:p ? couleur(e.prof) : e.type === "plage" ? "#2e9e5b" : null, etqs:vis2(e), annule:(e.et || []).includes("annule"), off }); }));
+    const MO = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+    return { titre:qui ? "Horaire de " + D.profs[qui].nom : "Horaire · " + D.groupes[G].nom + " (" + G + ")", sous:mois ? MO[d0.getMonth()].replace(/^./, c => c.toUpperCase()) + " " + d0.getFullYear() : "Semaine du " + jl(iso(d0)), mois, debut:iso(d0), E, base:qui ? D.profs[qui].nom : D.groupes[G].nom }; }
   function pourImpression(qui){   /* [groupe, entrée] du groupe choisi, ou de l'enseignant dans tous les groupes (+ calendrier de ses groupes) */
     if (!qui) return liste().map(e => [G, e]).concat(Object.keys(D.groupes).length ? [] : []);
     const R = []; for (const g in D.horaire) D.horaire[g].forEach(e => { if (e.prof === qui) R.push([g, e]); });

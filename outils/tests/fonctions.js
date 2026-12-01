@@ -4465,6 +4465,13 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.click('.hs-tir label:has-text("Un enseignant")'); await p.selectOption("#hpP", "michel"); await p.click('.hs-tir label:has-text("Ce mois")'); await p.click(".hs-tir [data-ok]"); await attendre(900);
   { const t = await p.evaluate(() => window.__imp || ""); vrai(/Michel Beauchesne/.test(t) && /décembre 2026/.test(t) && /Radiant/.test(t) && /DEP 3/.test(t) && /Mécanique/.test(t) && !/Santé sécurité/.test(t), "Imprimer (enseignant, mois) : " + t.slice(0, 200).replace(/\n/g, " / ")); }
   if (process.env.CAPTURES) { await p.emulateMedia({ media: "print" }); await p.evaluate(() => document.documentElement.classList.add("hs-imprime")); await p.screenshot({ path: process.env.CAPTURES + "/impression-mois.png" }); await p.evaluate(() => document.documentElement.classList.remove("hs-imprime")); await p.emulateMedia({ media: "screen" }); }
+  /* 1er déc. : « Envoyer en PDF » (vrai PDF, version à partager), repli téléchargement à l'ordinateur */
+  await p.locator('#gPlus_horaire input[data-a="date"]').evaluate(i => { i.value = "2026-11-30"; i.dispatchEvent(new Event("change")); }); await attendre(300);
+  await p.click(Z + '[data-a="semaine"]'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Imprimer")'); await p.waitForSelector(".hs-tir.on [data-pdf]");
+  { const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".hs-tir [data-pdf]")]); const f = "/tmp/hsdbg-admin.pdf"; await dl.saveAs(f); const t = require("fs").readFileSync(f).toString("latin1");
+    vrai(/^horaire-dep-1-2026-11-30\.pdf$/.test(dl.suggestedFilename()) && t.startsWith("%PDF-1.4") && /%%EOF\s*$/.test(t), "PDF (Administration) : fichier ou nom inattendu " + dl.suggestedFilename());
+    vrai(t.includes("(Raccordement d'appareils)") && t.includes("M\xe9canique") && t.includes("Apporter") && t.includes("calculatrice") && !/Note secr|Labo ouvert|Examen/.test(t), "PDF (Administration) : contenu, accents ou données réservées");
+    if (process.env.CAPTURES) require("fs").copyFileSync(f, process.env.CAPTURES + "/exemple.pdf"); }
   /* 9. nouveau groupe */
   await p.click(Z + '[data-a="nvg"]'); await p.waitForSelector(".hs-tir.on #hsNg"); await p.fill("#hsNg", "2708plc1"); await p.fill("#hsNn", "DEP 0"); await p.click(".hs-tir [data-ok]"); await attendre(500);
   vrai((await etat()).G === "2708PLC1" && await p.locator(Z + ".hs-seg button").count() === 3, "Nouveau groupe : pas créé");
@@ -4498,6 +4505,8 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.evaluate(async H => { window.mpHoraireJour = "2026-12-03"; await mpHoraire.ouvrir({ enseignant: true, acces: { session: { id: "essai.admin" }, lireProtege: async () => JSON.parse(JSON.stringify(H)) } }); }, HE); await attendre(1200);
   { const t = await p.locator("#hgOv").innerText(); vrai(/Labo ouvert/.test(t) && /Examen/.test(t) && /calculatrice/.test(t) && await p.locator("#hgOv .hg-c.annule, #hgOv .hg-k.annule").count() >= 1, "Horaire enseignant : pastilles ou cours annulé absents"); }
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/etiquettes-enseignant.png" });
+  { const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#hgOv .hg-pdf")]); const t = require("fs").readFileSync(await dl.path()).toString("latin1");
+    vrai(/^horaire-dep-\d-2026-11-30\.pdf$/.test(dl.suggestedFilename()) && t.startsWith("%PDF") && /\(Horaire \xb7 DEP/.test(t) && !/Note secr|Labo ouvert|remise de temps|Examen/.test(t), "PDF (horaire de l'enseignant) : " + dl.suggestedFilename()); }
   await p.evaluate(() => mpHoraire.fermer()); await attendre(500);
   if (process.env.CAPTURES) { await p.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); const r = document.querySelector("#gPlus_horaire .hs-etqs"); if (s && r) s.scrollTop = r.offsetTop - 120; }); await attendre(400); await p.screenshot({ path: process.env.CAPTURES + "/etiquettes-ordinateur.png" }); }
   /* 1er déc. : versions publiées (commits GitHub simulés) → brouillon, Ctrl+Z pour revenir */
@@ -4518,6 +4527,13 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt }); await attendre(600); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await attendre(400);
     vrai(await m.locator(".hs-menu.on").count() === 1, "Appui long au doigt : pas de menu"); await m.keyboard.press("Escape"); await m.mouse.click(5, 5); await attendre(300); }
   if (process.env.CAPTURES) { await m.screenshot({ path: process.env.CAPTURES + "/cellulaire-390-clair.png" }); await m.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); if (s) s.scrollTop = 900; }); await attendre(300); await m.screenshot({ path: process.env.CAPTURES + "/cellulaire-390-clair-2.png" }); }
+  /* cellulaire : « Envoyer en PDF » passe par la feuille de partage (navigator.share) */
+  await m.evaluate(async () => { await new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?t=" + Date.now(); document.head.appendChild(l); const s = document.createElement("script"); s.src = "js/horaire-groupe.js?t=" + Date.now(); s.onload = ok; document.head.appendChild(s); }); });
+  await m.evaluate(async H => { window.mpHoraireJour = "2026-12-03"; navigator.canShare = o => !!(o && o.files); navigator.share = async o => { window.__part = { n: o.files[0].name, t: o.files[0].type, z: o.files[0].size, titre: o.title }; };
+    await mpHoraire.ouvrir({ enseignant: true, acces: { session: { id: "essai.admin" }, lireProtege: async () => JSON.parse(JSON.stringify(H)) } }); }, HE); await attendre(1500);
+  await m.click("#hgOv .hg-pdf"); await attendre(1200);
+  { const r = await m.evaluate(() => window.__part); vrai(r && /^horaire-.+\.pdf$/.test(r.n) && r.t === "application/pdf" && r.z > 1000 && !/Beauchesne|Raymond/.test(r.n), "PDF au cellulaire : partage pas appelé " + JSON.stringify(r)); }
+  await m.evaluate(() => mpHoraire.fermer()); await attendre(500);
   /* horaire de l'élève (fichier du groupe déchiffré plus haut) : seulement les étiquettes visibles */
   await m.evaluate(async () => { await new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?t=" + Date.now(); document.head.appendChild(l); const s = document.createElement("script"); s.src = "js/horaire-groupe.js?t=" + Date.now(); s.onload = ok; document.head.appendChild(s); }); });
   await m.evaluate(async H => { window.mpHoraireJour = "2026-12-03"; await mpHoraire.ouvrir({ eleve: true, groupe: "2608PLC1", fichier: "horaires/groupe-2608PLC1.chiffre.json", acces: { session: { id: "2608plc1" }, lireProtege: async () => JSON.parse(JSON.stringify(H)) } }); }, HG); await attendre(2500);
