@@ -321,3 +321,13 @@ html.cl-fige{overflow:hidden}
 .cl-vo-l.un{outline:2px solid var(--accent,#eb6a22)}
 .cl-vo-lien{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin:6px 0 14px}
 .cl-vo-lien img{background:#fff;border-radius:10px;padding:6px}
+/* 1er déc. 14 h 55 : Sondages */
+.cl-vo-liste{display:grid;gap:8px;margin-top:14px}
+.cl-vo-mod{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.cl-vo-mod .btn{width:auto;min-height:40px;padding:0 14px;margin:0}
+.cl-vo-type{display:grid;gap:8px;margin:12px 0}
+.cl-vo-type label,.cl-vo-soi{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.cl-vo-type input,.cl-vo-soi input{width:22px;height:22px;accent-color:var(--accent,#eb6a22)}
+.cl-vo-q{margin:10px 0 2px}
+.cl-vo-ret{width:auto!important;min-height:40px;padding:0 14px}
+#voO{width:100%;font:inherit;border-radius:12px;padding:10px;min-height:120px}

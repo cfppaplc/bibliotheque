@@ -35,6 +35,23 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
   await p.close();
 });
 
+/* 1er déc. 14 h 55 (« sers-t'en pour autre chose, options pour personnaliser le sondage ») : sondage « question avec choix » côté élève */
+test("Sondage avec choix : l'élève répond à la question de l'enseignant", async b => {
+  const p = await page(b, { serviceWorkers: "block" }); const appels = []; let deja = false;
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
+    let o = null; if (f === "vote_lire") o = { mois: "sabc", data: { t: "op", q: "Activité de fin de mois", o: ["Sortie", "Dîner pizza", "Tournoi"], c: { "41000": 1, "41037": 1 } } };
+    else if (f === "vote_deja") o = deja; else if (f === "vote_envoyer") { o = { ok: true }; deja = true; } else o = [];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
+  await p.goto(BASE + "carte.html"); await p.waitForSelector("#bVote:not([hidden])", { timeout: 10000 });
+  vrai(/Répondre au sondage/.test(await p.textContent("#bVote")), "Bouton : " + await p.textContent("#bVote"));
+  await p.click("#bVote"); vrai((await p.textContent("#vote h1")) === "Activité de fin de mois", "Question pas affichée");
+  vrai((await p.locator("#voL [data-c]").allInnerTexts()).join(",") === "Sortie,Dîner pizza,Tournoi", "Choix pas dans l'ordre de l'enseignant");
+  await p.click('#voL [data-c="o2"]'); await p.click("#voGo"); await p.waitForFunction(() => /comptée/.test(document.querySelector("#voS").textContent), null, { timeout: 8000 });
+  const env = appels.find(x => x[0] === "vote_envoyer"); vrai(env && env[1].p_choix === "o2" && env[1].p_mois === "sabc", "Réponse envoyée : " + JSON.stringify(env && env[1]));
+  await p.close();
+});
+
 /* 1er déc. (Jeremy : « un lien pour voter pour l'élève du mois, vote confidentiel, je reçois les résultats ») : côté élève (carte.html?vote) */
 test("Élève du mois : l'élève vote avec sa carte, une fois, pas pour lui-même", async b => {
   const S = crypto.subtle, te = new TextEncoder(), B = u => Buffer.from(u).toString("base64");

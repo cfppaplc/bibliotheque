@@ -185,27 +185,32 @@ async function voteOffert(K){
   $("#bVote").hidden = true; VOTE = null; const p = (K.c || "").split("-"), code = p[1], cle = p[2], g = String(K.g || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code || !cle || !g) return;
   try { const V = await rpc("vote_lire", { p_groupe:g }); if (!V || !V.data || !V.data.c || !V.data.c[code]) return;
+    /* 1er déc. 14 h 55 : sondage « question avec choix » (data.t = "op") : question et choix en clair, pas de liste d'élèves */
+    if (V.data.t === "op") { const o = (V.data.o || []).map((t, i) => ({ c:"o" + (i + 1), p:String(t) }));
+      VOTE = { g, mois:V.mois, code, cle, q:V.data.q || "Sondage", op:true, L:o, deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) }; }
+    else {
     const S = crypto.subtle, te = new TextEncoder(), u = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
     const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + code + "|" + cle)), "AES-GCM", false, ["decrypt"]);
     const e = u(V.data.c[code]), Kv = await S.decrypt({ name:"AES-GCM", iv:e.subarray(0, 12) }, ck, e.subarray(12));
     const kk = await S.importKey("raw", Kv, "AES-GCM", false, ["decrypt"]), l = u(V.data.l);
     const L = JSON.parse(new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv:l.subarray(0, 12) }, kk, l.subarray(12))));
-    VOTE = { g, mois:V.mois, code, cle, L:L.filter(x => x.c !== code).sort((a, b) => a.p.localeCompare(b.p, "fr")), deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) };
-    const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? "Élève du mois : ton vote est compté" : "Voter pour l'élève du mois"; b.onclick = voteOuvrir;
+    VOTE = { g, mois:V.mois, code, cle, q:V.data.q || "Élève du mois", L:L.filter(x => x.c !== code || V.data.s).sort((a, b) => a.p.localeCompare(b.p, "fr")), deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) }; }
+    const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? (VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté") : (VOTE.op ? "Répondre au sondage" : "Voter pour l'élève du mois"); b.onclick = voteOuvrir;
     if (/[?&]vote\b/.test(location.search) && !voteOffert.vu) { voteOffert.vu = true; voteOuvrir(); }
   } catch(e){} }
 function voteFin(t){ $("#voL").innerHTML = ""; $("#voS").textContent = t; $("#voE").textContent = ""; $("#voR").textContent = "Retour à mon accès"; }
 function voteOuvrir(){
   if (!VOTE) return; $("#vue").hidden = true; $("#vote").hidden = false; window.scrollTo(0, 0);
   $("#voR").onclick = () => { $("#vote").hidden = true; $("#vue").hidden = false; };
-  if (VOTE.deja) return voteFin("Merci ! Ton vote est déjà compté pour ce mois-ci. Il reste confidentiel.");
-  $("#voS").textContent = "Choisis un ou une camarade de ton groupe, puis touche « Voter ». Ton vote est confidentiel : personne ne voit pour qui tu as voté.";
+  $("#vote h1").textContent = VOTE.q;
+  if (VOTE.deja) return voteFin(VOTE.op ? "Merci ! Ta réponse est déjà comptée. Elle reste confidentielle." : "Merci ! Ton vote est déjà compté pour ce mois-ci. Il reste confidentiel.");
+  $("#voS").textContent = VOTE.op ? "Choisis ta réponse, puis touche « Voter ». C'est confidentiel : personne ne voit ce que tu as répondu." : "Choisis un ou une camarade de ton groupe, puis touche « Voter ». Ton vote est confidentiel : personne ne voit pour qui tu as voté.";
   $("#voR").textContent = "Retour"; let choix = null;
-  $("#voL").innerHTML = VOTE.L.map(x => `<button class="btn s" data-c="${x.c}"></button>`).join("") + `<button class="btn" id="voGo" disabled style="grid-column:1/-1">Voter</button>`;
-  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = "Voter pour " + VOTE.L[i].p; }; });
+  $("#voL").innerHTML = VOTE.L.map(x => `<button class="btn s" data-c="${x.c}"${VOTE.op ? ' style="grid-column:1/-1"' : ""}></button>`).join("") + `<button class="btn" id="voGo" disabled style="grid-column:1/-1">Voter</button>`;
+  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; }; });
   $("#voGo").onclick = async () => { const go = $("#voGo"); go.disabled = true; go.textContent = "Envoi…"; $("#voE").textContent = "";
     let r; try { r = await rpc("vote_envoyer", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix }); } catch(e){ r = { ok:false, err:"reseau" }; }
-    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = "Élève du mois : ton vote est compté"; return voteFin(r.ok ? "Merci ! Ton vote est compté. Il reste confidentiel." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé."); }
+    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté"; return voteFin(r.ok ? (VOTE.op ? "Merci ! Ta réponse est comptée. Elle reste confidentielle." : "Merci ! Ton vote est compté. Il reste confidentiel.") : (VOTE.op ? "Tu as déjà répondu. Ta première réponse est gardée." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé.")); }
     go.disabled = false; go.textContent = "Réessayer";
     $("#voE").textContent = { ferme:"Le vote est fermé.", carte:"Ta carte n'est pas reconnue. Demande à ton enseignant.", reseau:"Pas de connexion. Réessaie." }[r.err] || "Vote refusé. Réessaie."; };
 }

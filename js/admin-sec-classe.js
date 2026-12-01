@@ -220,7 +220,7 @@ window.ADMIN_CLASSE = (function(){
       + action("ajouter", "nv", "Ajouter des élèves", "Prénom seulement")
       + action("etiquettes", "et", "Étiquettes et Accès étudiant", "Numéros et codes QR à imprimer")
       + action("placer", "pl", "Placer les équipes", "Une équipe par élève")
-      + (LIM ? "" : action("vote", "vo", "Élève du mois", "Vote confidentiel des élèves")) + '</div>'
+      + (LIM ? "" : action("vote", "vo", "Sondages", "Élève du mois ou ta question, confidentiel")) + '</div>'
       + rangee2()
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
@@ -613,35 +613,75 @@ window.ADMIN_CLASSE = (function(){
     const c = {}; for (const e of L) { const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + e.c + "|" + e.k)), "AES-GCM", false, ["encrypt"]);
       const iv2 = crypto.getRandomValues(new Uint8Array(12)); c[e.c] = b64(new Uint8Array([...iv2, ...new Uint8Array(await S.encrypt({ name:"AES-GCM", iv:iv2 }, ck, K))])); }
     return { l, c }; }
+  /* 1er déc. 14 h 55 (Jeremy : « on pourrait s'en servir pour autre chose ; laisse l'option à la même place et donne des options pour
+     personnaliser le sondage ») : Sondages = élève du mois (choisir un élève du groupe) OU question avec 2 à 8 choix écrits ici.
+     Toujours confidentiel (total par choix), un seul sondage ouvert à la fois par groupe, liste des sondages passés. outils/vote-sondages.sql */
+  const MODELES = [["Élève du mois", "el", ""], ["Activité de fin de mois", "op", "Sortie à l'extérieur\nDîner pizza\nTournoi en atelier"],
+    ["Ton appréciation du module", "op", "Très satisfait\nSatisfait\nPeu satisfait\nPas satisfait"], ["Oui ou non", "op", "Oui\nNon"]];
   function vote(){
-    const g = G, mois = moisV(), lien = "https://metierplus.app/carte.html?vote";
+    const g = G, lien = "https://metierplus.app/carte.html?vote", J = () => Object.assign(jetonV(), { p_groupe:g });
     const L = ELS.filter(e => e.c && e.k && !e.x).map(e => ({ c:String(e.c), k:String(e.k), p:String(e.p || "").trim().split(/\s+/)[0].slice(0, 20) })).filter(e => e.p);
-    tiroir("Élève du mois · " + g, (z) => {
-      let minuterie = null;
+    const nomEl = c => (L.find(e => e.c === c) || {}).p || "Élève " + c;
+    tiroir("Sondages · " + g, (z) => {
+      let minuterie = null, vue = "liste", choisi = null;
+      const qr = () => window.QRLib ? QRLib.url(lien, { logo:true }) : "";
+      const lienH = () => '<div class="cl-vo-lien">' + (qr() ? '<img src="' + qr() + '" alt="Code QR du sondage" width="150" height="150">' : "") + '<div><b>Lien à donner aux élèves</b><p class="sous">' + esc(lien) + '</p><p class="sous">L\'élève scanne sa carte et répond une seule fois. Un bouton bleu apparaît aussi dans son Mon accès. Personne ne voit ce qu\'il a répondu.</p><button type="button" class="btn" data-v="copier">Copier le lien</button></div></div>';
+      const brancher = () => { const b = a => z.querySelector('[data-v="' + a + '"]');
+        if (b("copier")) b("copier").onclick = async () => { try { await navigator.clipboard.writeText(lien); b("copier").textContent = "Lien copié"; } catch(e){} };
+        if (b("nouveau")) b("nouveau").onclick = () => { vue = "nouveau"; dessiner(); };
+        if (b("retour")) b("retour").onclick = () => { vue = "liste"; choisi = null; dessiner(); };
+        z.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { choisi = x.dataset.s; vue = "res"; dessiner(); });
+        if (b("fermer")) b("fermer").onclick = async () => { b("fermer").disabled = true; try { await rpcV("vote_fermer", Object.assign(J(), { p_mois:choisi })); } catch(e){} dessiner(); };
+        if (b("rouvrir")) b("rouvrir").onclick = async () => { b("rouvrir").disabled = true; try { await rpcV("vote_rouvrir", Object.assign(J(), { p_mois:choisi })); } catch(e){} dessiner(); }; };
       const dessiner = async () => {
         if (!z.isConnected) { clearInterval(minuterie); return; }
-        let R; try { R = await rpcV("vote_resultats", Object.assign(jetonV(), { p_groupe:g, p_mois:mois })); } catch(e){ z.innerHTML = vide(esc(e.message)); return; }
+        if (vue === "nouveau") return formulaire();
+        if (vue === "liste") {
+          let S; try { S = await rpcV("vote_liste", J()); } catch(e){ z.innerHTML = vide(esc(e.message)); return; }
+          if (!Array.isArray(S)) S = [];
+          z.innerHTML = '<p class="sous">Sondages confidentiels du groupe : élève du mois ou ta propre question. Un seul ouvert à la fois.</p>'
+            + '<button type="button" class="btn p" data-v="nouveau">Nouveau sondage</button>'
+            + (S.length ? '<div class="cl-vo-liste">' + S.map(s => '<button type="button" class="ad-carte cl-a" data-s="' + esc(s.id) + '"><span class="cl-ic">' + SVG(ICO.vo) + '</span><span class="tx"><b>' + esc(s.q || (s.t === "el" ? "Élève du mois · " + nomMois(s.id) : "Sondage")) + '</b><span>'
+                + (s.ouvert ? "Ouvert" : "Fermé") + ' · ' + s.total + ' réponse' + (s.total > 1 ? "s" : "") + ' · ' + esc(new Date(s.cree).toLocaleDateString("fr-CA", { day:"numeric", month:"long" })) + '</span></span></button>').join("") + '</div>'
+              : vide("Aucun sondage pour ce groupe."));
+          return brancher(); }
+        let R; try { R = await rpcV("vote_resultats", Object.assign(J(), { p_mois:choisi })); } catch(e){ z.innerHTML = vide(esc(e.message)); return; }
         if (!R.ok) { z.innerHTML = vide("Ta clé d'enseignant n'est pas encore prête sur cet appareil : ouvre le Portail une fois, puis reviens."); return; }
-        const qr = window.QRLib ? QRLib.url(lien, { logo:true }) : "";
-        const lienH = '<div class="cl-vo-lien">' + (qr ? '<img src="' + qr + '" alt="Code QR du vote" width="150" height="150">' : "") + '<div><b>Lien à donner aux élèves</b><p class="sous">' + esc(lien) + '</p><p class="sous">L\'élève scanne sa carte, choisit un camarade de son groupe et vote une seule fois. Personne ne voit pour qui il a voté.</p><button type="button" class="btn" data-v="copier">Copier le lien</button></div></div>';
-        if (!R.existe) {
-          z.innerHTML = '<p class="sous">Aucun vote pour ' + esc(nomMois(mois)) + '.</p>'
-            + (L.length ? '<p class="sous">' + L.length + ' élève' + (L.length > 1 ? "s" : "") + ' avec une carte pourront voter et être choisis.</p><button type="button" class="btn p" data-v="ouvrir">Ouvrir le vote de ' + esc(nomMois(mois)) + '</button>'
-              : vide("Aucun élève de ce groupe n'a de carte : crée les cartes d'abord (Cartes et NIP).")); }
-        else {
-          const N = R.votes || {}, max = Math.max(1, ...Object.values(N)), tri = L.slice().sort((a, b) => (N[b.c] || 0) - (N[a.c] || 0) || a.p.localeCompare(b.p, "fr"));
-          z.innerHTML = '<p class="sous"><b>' + (R.ouvert ? "Vote ouvert" : "Vote fermé") + '</b> · ' + esc(nomMois(mois)) + ' · ' + R.total + ' vote' + (R.total > 1 ? "s" : "") + ' sur ' + R.inscrits + ' élèves</p>'
-            + '<div class="cl-vo-res">' + tri.map((e, i) => { const n = N[e.c] || 0; return '<div class="cl-vo-l' + (i === 0 && n ? " un" : "") + '"><span>' + esc(e.p) + '</span><i style="--w:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></div>'; }).join("") + '</div>'
-            + (R.ouvert ? lienH + '<button type="button" class="btn" data-v="fermer">Fermer le vote</button>' : '<button type="button" class="btn" data-v="ouvrir">Rouvrir le vote</button>'); }
-        const b = a => z.querySelector('[data-v="' + a + '"]');
-        if (b("copier")) b("copier").onclick = async () => { try { await navigator.clipboard.writeText(lien); b("copier").textContent = "Lien copié"; } catch(e){} };
-        if (b("ouvrir")) b("ouvrir").onclick = async () => { const x = b("ouvrir"); x.disabled = true; x.textContent = "Ouverture…";
-          try { const r = await rpcV("vote_ouvrir", Object.assign(jetonV(), { p_groupe:g, p_mois:mois, p_data:await chiffrerVote(L) })); if (!r.ok) throw new Error(r.err === "cle" ? "Clé d'enseignant refusée." : "Données refusées."); }
-          catch(e){ x.disabled = false; x.textContent = "Réessayer"; z.insertAdjacentHTML("beforeend", '<p class="cl-r">' + esc(e.message) + '</p>'); return; }
-          dessiner(); };
-        if (b("fermer")) b("fermer").onclick = async () => { const x = b("fermer"); x.disabled = true; try { await rpcV("vote_fermer", Object.assign(jetonV(), { p_groupe:g, p_mois:mois })); } catch(e){} dessiner(); };
-      };
-      z.innerHTML = vide("Lecture…"); dessiner(); minuterie = setInterval(dessiner, 15000);
+        if (!R.existe) { vue = "liste"; return dessiner(); }
+        const N = R.votes || {}, items = R.t === "op" ? (R.o || []).map((t, i) => ({ k:"o" + (i + 1), n:t })) : L.map(e => ({ k:e.c, n:e.p })).concat(Object.keys(N).filter(k => !L.some(e => e.c === k)).map(k => ({ k, n:nomEl(k) })));
+        const max = Math.max(1, ...Object.values(N)), tri = items.slice().sort((a, b) => (N[b.k] || 0) - (N[a.k] || 0) || (R.t === "op" ? 0 : a.n.localeCompare(b.n, "fr")));
+        z.innerHTML = '<button type="button" class="btn s cl-vo-ret" data-v="retour">‹ Tous les sondages</button>'
+          + '<h3 class="cl-vo-q">' + esc(R.q || (R.t === "el" ? "Élève du mois · " + nomMois(choisi) : "Sondage")) + '</h3>'
+          + '<p class="sous"><b>' + (R.ouvert ? "Ouvert" : "Fermé") + '</b> · ' + R.total + ' réponse' + (R.total > 1 ? "s" : "") + ' sur ' + R.inscrits + ' élèves</p>'
+          + '<div class="cl-vo-res">' + tri.map((e, i) => { const n = N[e.k] || 0; return '<div class="cl-vo-l' + (i === 0 && n ? " un" : "") + '"><span>' + esc(e.n) + '</span><i style="--w:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></div>'; }).join("") + '</div>'
+          + (R.ouvert ? lienH() + '<button type="button" class="btn" data-v="fermer">Fermer le sondage</button>' : '<button type="button" class="btn" data-v="rouvrir">Rouvrir le sondage</button>');
+        brancher(); };
+      function formulaire(){
+        const mois = moisV();
+        z.innerHTML = '<button type="button" class="btn s cl-vo-ret" data-v="retour">‹ Tous les sondages</button>'
+          + '<div class="cl-vo-mod">' + MODELES.map((m, i) => '<button type="button" class="btn s" data-m="' + i + '">' + esc(m[0]) + '</button>').join("") + '</div>'
+          + '<label class="cl-chp">Question<input id="voQ" maxlength="160" value="' + esc("Élève du mois · " + nomMois(mois)) + '"></label>'
+          + '<div class="cl-vo-type" role="radiogroup" aria-label="Type de réponse"><label><input type="radio" name="voT" value="el" checked> Choisir un élève du groupe</label><label><input type="radio" name="voT" value="op"> Choix que j\'écris</label></div>'
+          + '<label class="cl-chp" id="voOz" hidden>Choix (un par ligne, 2 à 8)<textarea id="voO" rows="5" maxlength="800" placeholder="Oui&#10;Non"></textarea><small class="sous">Pas de nom d\'élève dans les choix : ils sont gardés en clair.</small></label>'
+          + '<label class="cl-vo-soi" id="voSz"><input type="checkbox" id="voS"> L\'élève peut voter pour lui-même</label>'
+          + '<p class="sous">' + L.length + ' élève' + (L.length > 1 ? "s" : "") + ' avec une carte pourront répondre. Ouvrir ce sondage ferme celui qui est ouvert, s\'il y en a un.</p>'
+          + '<p class="cl-r" id="voErr"></p><button type="button" class="btn p" id="voOk"' + (L.length ? "" : " disabled") + '>Ouvrir le sondage</button>';
+        const type = () => z.querySelector('[name="voT"]:checked').value, maj = () => { const op = type() === "op"; z.querySelector("#voOz").hidden = !op; z.querySelector("#voSz").hidden = op; };
+        z.querySelectorAll('[name="voT"]').forEach(r => r.onchange = maj);
+        z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = MODELES[+b.dataset.m]; z.querySelector("#voQ").value = m[1] === "el" ? "Élève du mois · " + nomMois(mois) : m[0];
+          z.querySelector('[name="voT"][value="' + m[1] + '"]').checked = true; z.querySelector("#voO").value = m[2]; maj(); });
+        z.querySelector("#voOk").onclick = async () => { const x = z.querySelector("#voOk"), err = z.querySelector("#voErr"), t = type(), q = z.querySelector("#voQ").value.trim().slice(0, 160);
+          const o = z.querySelector("#voO").value.split("\n").map(s => s.trim().slice(0, 60)).filter(Boolean);
+          if (!q) { err.textContent = "Écris la question."; return; } if (t === "op" && (o.length < 2 || o.length > 8)) { err.textContent = "Écris de 2 à 8 choix, un par ligne."; return; }
+          x.disabled = true; x.textContent = "Ouverture…"; err.textContent = "";
+          try { let data; if (t === "el") data = Object.assign(await chiffrerVote(L), { t, q, s:z.querySelector("#voS").checked });
+              else { const c = {}; L.forEach(e => c[e.c] = 1); data = { t, q, o, c }; }
+            const id = t === "el" ? mois : "s" + Date.now().toString(36);
+            const r = await rpcV("vote_ouvrir", Object.assign(J(), { p_mois:id, p_data:data })); if (!r.ok) throw new Error(r.err === "cle" ? "Clé d'enseignant refusée." : "Le serveur a refusé ce sondage (mise à jour du serveur à faire ?).");
+            choisi = id; vue = "res"; dessiner(); }
+          catch(e){ x.disabled = false; x.textContent = "Réessayer"; err.textContent = e.message; } };
+        brancher(); }
+      z.innerHTML = vide("Lecture…"); dessiner(); minuterie = setInterval(() => { if (vue === "res") dessiner(); }, 15000);
     });
   }
   async function menage(){
