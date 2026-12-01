@@ -163,6 +163,8 @@ window.ACCES = (function(){
   async function connexion(id, mdp){
     id = (id || "").trim().toLowerCase();
     try { const r = await fetch("comptes.json?t=" + Date.now(), { cache:"no-store" }); if (r.ok){ DATA = await r.json(); try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){} } } catch(e){}   /* compte accepté ou mot de passe changé depuis l'ouverture de la page : pas besoin de la recharger */
+    /* 1er déc. (Jeremy : « l'identifiant ne reconnaît pas les accents ») : « sylvain.gagné » ou « Sylvain Gagné » → sylvain.gagne */
+    if (DATA && !DATA.comptes[id]){ const id2 = idDe(id); if (DATA.comptes[id2]) id = id2; else { const t = sansAcc(id).replace(/\s+/g, ""); const k = Object.keys(DATA.comptes).find(x => sansAcc(x).replace(/\s+/g, "") === t); if (k) id = k; } }
     const c = DATA && DATA.comptes[id];
     if (!c) throw new Error("Identifiant inconnu. Si tu viens de faire ta demande, attends que Jeremy l'accepte.");
     /* 29 nov. (Jeremy : « je veux ça simple ») : plus de mot de passe de groupe; un seul chemin pour les élèves : carte ou numéro d'élève + NIP */
