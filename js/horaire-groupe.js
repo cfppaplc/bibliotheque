@@ -284,7 +284,7 @@
     jours.forEach((d, i) => {
       const x = dt(d), LL = entreesJour(d, GA), cf = conflits(LL), L1 = LL.map(y => y[1]), GO = new Map(LL.map(([gg, e]) => [e, gg])), off = offJour(LL), jr = off ? off[1] : L1.find(e => plageDe(e) === "jour" && e.type === "autre");
       const fete = grandF(d, L1), lf = legerF(d, L1);
-      h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + (lf ? ' fd' + fcl(lf.f) : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span>' + (lf && lf.n === 2 ? '<em class="hg-jf">' + esc(lf.f.court) + '</em>' : '') + (lf ? deco(lf.f) : '') + '</div>';
+      h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + (lf ? ' fd' + fcl(lf.f) : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span>' + (lf && lf.n === 2 ? '<em class="hg-jf">' + esc(lf.f.court) + '</em>' : '') + (lf ? deco(lf.f) : '') + (ST.ens ? absJour(d, GA) : '') + '</div>';
       if (fete) h += '<div class="hg-cel hg-fete' + fcl(fete) + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:2"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>';
       if (!fete && jr && (jr.type === "conge" || jr.type === "pedago")) {
         h += '<div class="hg-cel hg-off' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:' + R.length + '"><span class="hg-rm">Journée</span><b>' + esc(jr.module) + '</b>' + (ST.ens && jr.note ? '<span class="hg-n">' + esc(jr.note) + '</span>' : '') + '</div>'; return; }
@@ -489,7 +489,7 @@
     let h = '<div class="hg-bd' + (R.length > 2 ? ' a-soir' : '') + (grs() && ST.groupes.length > 1 || !grs() && moiChevauche() ? ' multi' : '') + '"><div class="hg-rl3"><i></i>' + R.map(r => '<i class="z-' + r + '">' + NOMR[r] + '</i>').join("") + '</div><div class="hg-band" tabindex="0" aria-label="Jours, glisser pour défiler">';
     joursSession().forEach((d, i) => { const x = dt(d);
       if (i && x.getDay() === 1) h += '<div class="hg-ws" aria-hidden="true"><span>Semaine du ' + x.getDate() + ' ' + MC[x.getMonth()] + '</span></div>';
-      h += '<div class="hg-dc' + (d === auj ? ' auj' : '') + '" data-d="' + d + '"><div class="hg-dh"><b>' + JC[(x.getDay() + 6) % 7] + '</b> ' + x.getDate() + ' ' + MC[x.getMonth()] + '</div></div>'; });
+      h += '<div class="hg-dc' + (d === auj ? ' auj' : '') + '" data-d="' + d + '"><div class="hg-dh"><b>' + JC[(x.getDay() + 6) % 7] + '</b> ' + x.getDate() + ' ' + MC[x.getMonth()] + (ST.ens ? absJour(d, grs() ? ST.groupes : null, true) : '') + '</div></div>'; });
     return h + '</div></div>'; }
   function remplir(B){
     const b = B.querySelector(".hg-band"); if (!b) return;
@@ -673,6 +673,7 @@
     else try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
     if (o.seul) { ST.groupes = [g]; ST.mode = "groupes"; }   /* un seul groupe imposé (Gestion de classe) : préférences de l'appareil inchangées */
     ST.groupe = ST.groupes[0];
+    if (!EL) chargerAbs().then(n => { if (n && ST && document.getElementById("hgOv")) dessiner(); });
     ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgMode") === "groupes" ? "groupes" : "moi"; if (o.seul) ST.mode = "groupes"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Horaire de mon groupe" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
@@ -728,5 +729,23 @@
     const B = o.querySelector(".hg-box"); if (B && !B.dataset.tire) B.style.transform = "";
     o.classList.remove("vu"); o.classList.add("sort"); setTimeout(() => o.remove(), 300); }
 
+  /* 30 nov. (Jeremy : « les élèves signalent leur absence : un petit rappel dans l'horaire ») : pour l'enseignant, les absences, retards
+     et départs signalés s'affichent en pastille sur l'en-tête du jour (avec les prénoms quand la Gestion de classe est chargée).
+     Lecture avec la clé de l'enseignant (celle du magasin, déjà sur l'appareil); rien de plus n'est gardé. */
+  let ABS_H = {};
+  async function chargerAbs(){ try {
+      /* l'enseignant : sa session Métier+, sinon celle du Portail (magasin.html : ENS / JETON) */
+      const ens = (window.ACCES && ACCES.session && ACCES.session.id) || (typeof ENS !== "undefined" && ENS) || ""; if (!ens) return 0;
+      let j = (typeof JETON !== "undefined" && typeof ENS !== "undefined" && ENS === ens && JETON) || ""; if (!j) try { j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""'); } catch(e){} if (!j) return 0;
+      const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/absence_prof_lire", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:ens, p_jeton:j }), cache:"no-store" });
+      if (!r.ok) return 0; const L = await r.json(); if (!Array.isArray(L)) return 0;
+      let P = {}; try { if (window.CLASSE && CLASSE.eleves) for (const e of await CLASSE.eleves()) if (e && e.c) P[String(e.c)] = String(e.p || "").split(/\s+/)[0]; } catch(e){}
+      const M = {}; for (const a of L) { if (!a || !a.du) continue; const g = String(a.groupe || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+        for (let x = dt(a.du), f = dt(a.au || a.du), k = 0; x <= f && k < 60; x = plus(x, 1), k++) { const d = iso(x); (M[d] = M[d] || []).push({ g, p:P[String(a.code)] || "" }); } }
+      ABS_H = M; return L.length; } catch(e){ return 0; } }
+  function absJour(d, GA, court){ const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
+    const L = (ABS_H[d] || []).filter(a => !GA || !a.g || GA.some(g => hp(g) === hp(a.g))); if (!L.length) return "";
+    const noms = L.map(a => a.p).filter(Boolean);
+    return '<em class="hg-abs" title="' + esc((noms.length ? noms.join(", ") : L.length + " élève" + (L.length > 1 ? "s" : "")) + " : absence signalée") + '">' + L.length + ' abs.' + (!court && noms.length && noms.length <= 2 ? ' · ' + esc(noms.join(", ")) : '') + '</em>'; }
   window.mpHoraire = { ouvrir, fermer:() => fermer(), get etat(){ return ST; } };
 })();

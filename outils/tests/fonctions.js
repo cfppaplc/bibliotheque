@@ -4160,6 +4160,25 @@ test("Magasin : la page revenue à l'écran se recharge si le site a été publi
   return "rechargée";
 });
 
+/* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée, en attente de billet) */
+test("Portail : absence signalée = Motivée / Non motivée / En attente de billet (plus de « Vu »)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }); const J = [];
+  const auj = new Date().toISOString().slice(0, 10); let st = null;
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], h = { "access-control-allow-origin": "*" };
+    if (f === "absence_prof_lire") return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify([{ id: "a1", t: new Date().toISOString(), code: "12345", groupe: "2608PLC1", genre: "absence", du: auj, au: auj, vu: st === "m" || st === "n", statut: st }]) });
+    if (f === "absence_juger") { const d = JSON.parse(r.request().postData()); J.push(d.p_statut); st = d.p_statut; return r.fulfill({ contentType: "application/json", headers: h, body: "true" }); }
+    r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); });
+  const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]") }));
+  await p.click('#absZ [data-aj="b"]'); await attendre(1500);
+  const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));
+  await p.click('#absZ [data-aj="m"]'); await attendre(1500);
+  const d = await p.evaluate(() => !document.querySelector("#absZ [data-aj]")); await ctx.close();   /* jugée : classée au dossier, plus à traiter */
+  if (a.b.join("|") !== "Motivée|Non motivée|En attente de billet" || a.vu || !c.tag || c.b.includes("b") || J.join() !== "b,m" || !d) throw new Error(JSON.stringify({ a, c, J, d }));
+  return "trois choix, billet gardé à traiter";
+});
+
 test("Magasin (élève) : commande acceptée = « en préparation », jamais « viens chercher »", async b => {
   const p = await b.newPage(); await p.goto(BASE + "magasin.html"); await attendre(300);
   const t = await p.evaluate(async () => ((await (await fetch("magasin.html", { cache: "no-store" })).text()).match(/approuve:"([^"]*)"/) || [])[1] || ""); await p.close();

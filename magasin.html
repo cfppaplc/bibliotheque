@@ -250,6 +250,9 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 .abM i{width:18px;height:18px;border-radius:50%;border:2px solid #b8bfcc;flex:none}.abM button.on,.abP button.on{border-color:var(--vert);background:#E3F4EA}.abM button.on i{border:5px solid var(--vert)}
 .abP{display:flex;flex-wrap:wrap;gap:8px}.abP .av{width:30px;height:30px;font-size:.9rem;background:#1E2A44;color:#fff}
 .abA{background:#FFF1E0;color:#8a4a0f;border-radius:12px;padding:10px 12px;font-size:.88rem;font-weight:600;margin-top:8px}.abA.r{background:#FBE9E7;color:#8f2a22}
+.abJ{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;max-width:52%}.abJ .btn{margin:0;width:auto;padding:8px 12px;font-size:.9rem}
+.abS{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap}.abS.m{background:#e3f4ea;color:#1d7a45}.abS.n{background:#fde4e1;color:#b3261e}.abS.b{background:#fff3d6;color:#8a5a00}
+@media (max-width:560px){.abR{flex-wrap:wrap}.abJ{max-width:none;justify-content:flex-start}}
 .abR{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}.abR:last-child{border:0}.abR.nv{background:linear-gradient(90deg,#FFF6EC,transparent);margin:0 -16px;padding:10px 16px}
 .abOk{width:76px;height:76px;border-radius:50%;background:var(--vert);margin:0 auto 12px;display:grid;place-items:center}.pastN{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:.8rem;margin-left:6px}
 .inst{display:flex;align-items:center;gap:12px;background:#fff;border-radius:16px;box-shadow:var(--ombre);padding:12px 14px;margin:0 0 12px;flex-wrap:wrap}.inst img{width:42px;height:42px;border-radius:10px}.inst>div{flex:1;min-width:200px}.inst b{display:block}.inst small{color:var(--doux)}
@@ -825,7 +828,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=18"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=19"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -885,9 +888,13 @@ async function dessinerProf(force){
   if (sy) window.scrollTo(0, sy);
   flA();
   { const z = $("#absZ"), auj = jourCle(new Date()), nv = ABS.filter(a => !a.vu), V = [];   /* 28 nov. (Jeremy) : une absence vue est archivée dans le dossier de l'élève (Gestion d'atelier) */
-    if (z && (nv.length || V.length)) { const l = a => `<div class="abR${a.vu ? "" : " nv"}"><div><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small><br>${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}<br><small class="sous">${a.illisible ? "Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire" : esc(MOTIFS_C[a.motif] || "")}</small></div>${a.vu ? "" : `<button class="btn" data-av="${esc(a.id)}">Vu</button>`}</div>`;
-      z.innerHTML = `<div class="sec">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}</div><div class="carte" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Une fois vue, l'absence est classée au dossier de l'élève.</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
-      z.querySelectorAll("[data-av]").forEach(b => b.onclick = async () => { b.disabled = true; try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.av }); } catch(e){} dessinerProf(true); }); } }
+    if (z && (nv.length || V.length)) { const l = a => `<div class="abR${a.vu ? "" : " nv"}"><div><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small><br>${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}<br><small class="sous">${a.illisible ? "Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire" : esc(MOTIFS_C[a.motif] || "")}</small></div>${a.vu ? (STATUTS[a.statut] ? `<span class="abS ${a.statut}">${STATUTS[a.statut]}</span>` : "") : `<div class="abJ">${a.statut === "b" ? `<span class="abS b">Billet attendu</span>` : ""}<button class="btn v petit" data-aj="m" data-id="${esc(a.id)}">Motivée</button><button class="btn r petit" data-aj="n" data-id="${esc(a.id)}">Non motivée</button>${a.statut === "b" ? "" : `<button class="btn petit" data-aj="b" data-id="${esc(a.id)}">En attente de billet</button>`}</div>`}</div>`;
+      z.innerHTML = `<div class="sec">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}</div><div class="carte" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Motivée ou non motivée : l'absence est classée au dossier de l'élève. En attente de billet : elle reste ici.</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
+      /* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée ou en attente de billet; outils/absences-motive.sql) */
+      z.querySelectorAll("[data-aj]").forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll("button").forEach(x => x.disabled = true); const st = b.dataset.aj, id = b.dataset.id;
+        try { const r = await rpc("absence_juger", { p_ens:ENS, p_jeton:JETON, p_id:id, p_statut:st }); if (r !== true) throw 0; }
+        catch(e){ if (st !== "b") try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:id }); } catch(x){} }   /* serveur pas encore à jour : au moins « vue » */
+        dessinerProf(true); }); } }
   document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => decider(b.dataset.ok, true));
   document.querySelectorAll("[data-non]").forEach(b => b.onclick = () => { const act = b.parentNode; if (act.nextElementSibling && act.nextElementSibling.classList.contains("refus")) return;
     const z = document.createElement("div"); z.className = "refus";
@@ -1002,6 +1009,7 @@ async function prenomsComptoir0(L){
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
 async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=291"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
+const STATUTS = { m:"Motivée", n:"Non motivée", b:"Billet attendu" };
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
   for (const a of L) { if (!a.data) continue; try { const o = JSON.parse(await ouvrirEnv(a.data, S.priv)); Object.assign(a, { genre:o.g, motif:o.m, part:o.p || "j", heure:o.h || "" }); } catch(e){ a.genre = ""; a.motif = 0; a.illisible = true; } } }
 const cleAbs = async (code, cle) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|absence|" + code + "|" + String(cle).toUpperCase())), "AES-GCM", false, ["encrypt", "decrypt"]);

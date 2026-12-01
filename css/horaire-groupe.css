@@ -537,3 +537,7 @@ html #hgOv.hg-el .hg-flk{--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fk-c:#6f9fd6;-
 html #hgOv.hg-el .hg-pere svg{--sc:#1c2b4a;filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
 html #hgOv.hg-el .hg-pass{--sc:#1c2b4a;--sn:#b9d3f0;--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fx-bl:#7fb0f5}
 html #hgOv.hg-el .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
+
+/* 30 nov. : rappel des absences signalées par les élèves (en-tête du jour, vue enseignant) */
+#hgOv .hg-abs{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;background:#fdeee4;color:#b4501a;font:700 11.5px var(--h-police);font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
+#hgOv .hg-jt.auj .hg-abs{background:#fff;color:#b4501a}
