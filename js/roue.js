@@ -10,7 +10,7 @@
   let css = false;
   function styles(){ if (css) return; css = true; const st = document.createElement("style"); st.textContent = `
 .roue-ov{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(14,18,28,.72);backdrop-filter:blur(6px);animation:roueF .25s both;font-family:inherit}
-.roue-b{position:relative;width:min(94vw,980px);max-height:94vh;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:center;padding:26px;border-radius:28px;background:#fff;color:#141b2b;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:roueM .35s cubic-bezier(.2,.9,.3,1.2) both}
+.roue-b{position:relative;width:min(94vw,980px);max-height:94vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:center;padding:26px;border-radius:28px;background:#fff;color:#141b2b;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:roueM .35s cubic-bezier(.2,.9,.3,1.2) both}
 .roue-b h2{margin:0 0 6px;font-size:1.5rem}
 .roue-z{position:relative;aspect-ratio:1;width:min(100%,calc(94vh - 60px));margin:auto}
 .roue-z svg.r{width:100%;height:100%;filter:drop-shadow(0 10px 24px rgba(30,42,68,.25))}
@@ -25,6 +25,19 @@
 .roue-p{background:#EB6A22;color:#1d0f06}.roue-p:disabled{opacity:.55}
 .roue-s{background:#fff;color:#141b2b;border:1px solid rgba(30,42,68,.15)!important}
 .roue-n{font-size:.85rem;color:#5b6478;text-align:center}
+.roue-eqc[hidden],.roue-eq[hidden],.roue-g[hidden]{display:none!important}
+.roue-eqc{display:grid;gap:8px;padding:10px;border-radius:16px;background:#f4f6fb}
+.roue-eqc small{font-weight:700;color:#5b6478}
+.roue-tl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.roue-tl button{min-height:46px!important;border-radius:14px!important;background:#fff;border:1px solid rgba(30,42,68,.15)!important;font-size:1.2rem!important}
+.roue-vite{display:flex;align-items:center;gap:8px;font-size:.9rem;font-weight:600}
+.roue-vite input{width:20px;height:20px;accent-color:#EB6A22}
+.roue-eq h3{margin:0 0 6px;font-size:1rem}
+.roue-eqg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roue-e{padding:8px 10px;border-radius:16px;background:#f4f6fb;animation:roueM .3s both;animation-delay:calc(var(--i) * 50ms)}
+.roue-e b{color:#EB6A22}
+.roue-e ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:3px;font-weight:700}
+.roue-e li{animation:roueG .35s cubic-bezier(.2,.9,.3,1.5) both}
 @media (max-width:760px){.roue-b{grid-template-columns:1fr;padding:18px;gap:14px}.roue-z{width:min(100%,44vh)}}
 @media (prefers-color-scheme:dark){html:not(.clair) .roue-b{background:#1b2232;color:#eef1f7}html:not(.clair) .roue-g{background:#252e42}html:not(.clair) .roue-s{background:#252e42;color:#eef1f7}}
 @keyframes roueF{from{opacity:0}}
@@ -54,8 +67,11 @@
     o = o || {}; styles(); let L = (noms || []).map(String).filter(Boolean); if (!L.length) return;
     const ov = document.createElement("div"); ov.className = "roue-ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "Roue de la chance");
     ov.innerHTML = '<div class="roue-b"><div class="roue-z"><svg class="f" viewBox="0 0 34 44"><path d="M17 42 3 12a14 14 0 1 1 28 0z" fill="#141b2b" stroke="#fff" stroke-width="2.5"/></svg><div class="rw"></div><div class="roue-c">Tourner</div></div>'
-      + '<div class="roue-d"><h2>' + esc(o.titre || "Roue de la chance") + '</h2><div class="roue-g" aria-live="polite"><small>Touche « Tourner » pour tirer au hasard.</small></div>'
+      + '<div class="roue-d"><h2>' + esc(o.titre || "Roue de la chance") + '</h2><div class="roue-g" aria-live="polite"><small>Touche « Tourner » pour tirer au hasard.</small></div><div class="roue-eq" hidden></div>'
       + '<button type="button" class="roue-p" data-r="go">Tourner</button><button type="button" class="roue-s" data-r="retirer" hidden>Retirer et relancer</button>'
+      + '<button type="button" class="roue-s" data-r="equipes">Faire des équipes</button>'
+      + '<div class="roue-eqc" hidden><small>Combien par équipe ?</small><div class="roue-tl">' + [2, 3, 4, 5].map(n => '<button type="button" data-t="' + n + '">' + n + '</button>').join("") + '</div>'
+      + '<label class="roue-vite"><input type="checkbox" id="roueVite"> Tout de suite (sans tourner)</label></div>'
       + '<button type="button" class="roue-s" data-r="fermer">Fermer</button><p class="roue-n"></p></div></div>';
     document.body.appendChild(ov);
     const q = s => ov.querySelector(s), go = q('[data-r="go"]'), ret = q('[data-r="retirer"]'); let angle = 0, gagnant = -1, tourne = false;
@@ -66,20 +82,37 @@
     document.addEventListener("keydown", clav);
     ov.addEventListener("click", e => { if (e.target === ov) fermer(); });
     q('[data-r="fermer"]').onclick = fermer;
-    q(".roue-c").onclick = () => lancer();
-    function lancer(){
-      if (tourne || !L.length) return; tourne = true; go.disabled = true; ret.hidden = true; q(".roue-g").innerHTML = "<small>…</small>";
+    q(".roue-c").onclick = () => { if (!go.disabled) lancer(); };
+    /* 1er déc. 16 h 35 (Jeremy : « une option qui pourrait décider des équipes ») : la roue tire les noms un à un et les place
+       à tour de rôle dans les équipes (taille 2 à 5; le reste va dans les dernières équipes). « Tout de suite » : mélange sans tourner. */
+    const btEq = q('[data-r="equipes"]'), boiteEq = q(".roue-eqc"), zoneEq = q(".roue-eq"), TOUS = L.slice();
+    btEq.onclick = () => { if (tourne) return; boiteEq.hidden = !boiteEq.hidden; };
+    boiteEq.querySelectorAll("[data-t]").forEach(b => b.onclick = () => equipes(+b.dataset.t, q("#roueVite").checked));
+    async function equipes(taille, vite){
+      if (tourne) return; boiteEq.hidden = true; q(".roue-g").hidden = false; L = TOUS.slice(); angle = 0; peindre(); const nb = Math.max(1, Math.floor(L.length / taille)), E = Array.from({ length:nb }, () => []);
+      zoneEq.hidden = false; zoneEq.innerHTML = '<h3>' + nb + ' équipe' + (nb > 1 ? "s" : "") + ' (environ ' + taille + ' par équipe)</h3><div class="roue-eqg">' + E.map((_, i) => '<div class="roue-e" style="--i:' + i + '"><b>Équipe ' + (i + 1) + '</b><ul></ul></div>').join("") + '</div>';
+      const ul = [...zoneEq.querySelectorAll("ul")]; go.disabled = btEq.disabled = true; ret.hidden = true;
+      for (let k = 0; L.length; k++) { let nom;
+        if (vite) { nom = L.splice(hasard(L.length), 1)[0]; }
+        else { await new Promise(ok => lancer(1700, ok)); nom = L[gagnant]; L.splice(gagnant, 1); gagnant = -1; peindre(); }
+        const e = k % nb; E[e].push(nom); const li = document.createElement("li"); li.textContent = nom; ul[e].appendChild(li);
+        if (vite) await new Promise(r => setTimeout(r, 90)); }
+      fanfare(); go.disabled = btEq.disabled = false; btEq.textContent = "Refaire les équipes"; L = TOUS.slice(); peindre();
+      q(".roue-g").innerHTML = '<div><small>Équipes prêtes</small><b>' + nb + ' équipe' + (nb > 1 ? "s" : "") + '</b></div>'; q(".roue-g").hidden = true; }
+    function lancer(duree, fini){
+      if (tourne || !L.length) return; duree = typeof duree === "number" ? duree : 5200; tourne = true; go.disabled = true; ret.hidden = true; q(".roue-g").innerHTML = "<small>…</small>";
       const n = L.length, pas = 360 / n; gagnant = hasard(n);
       const cible = 360 - (gagnant + .2 + .6 * (hasard(1000) / 1000)) * pas;   /* la flèche est en haut : la case gagnante vient sous elle */
-      const depart = angle % 360, fin = angle - depart + 360 * (6 + hasard(3)) + cible, duree = 5200, t0 = performance.now(), rr = q(".rr"), f = q(".f");
+      const depart = angle % 360, fin = angle - depart + 360 * (duree < 3000 ? 2 + hasard(2) : 6 + hasard(3)) + cible, t0 = performance.now(), rr = q(".rr"), f = q(".f");
       let derniere = Math.floor(depart / pas);
       const pas1 = now => { const t = Math.min(1, (now - t0) / duree), e = 1 - Math.pow(1 - t, 4), a = angle + (fin - angle) * e;
         rr.style.transform = "rotate(" + a + "deg)";
         const k = Math.floor(a / pas); if (k !== derniere) { derniere = k; clic(); f.classList.remove("t"); void f.offsetWidth; f.classList.add("t"); }
-        if (t < 1) requestAnimationFrame(pas1); else { angle = fin; tourne = false; go.disabled = false; go.textContent = "Tourner encore";
-          q(".roue-g").innerHTML = '<div><small>' + esc(o.gagne || "La roue a choisi") + '</small><b>' + esc(L[gagnant]) + '</b></div>'; fanfare(); ret.hidden = L.length < 2; } };
+        if (t < 1) requestAnimationFrame(pas1); else { angle = fin; tourne = false;
+          q(".roue-g").innerHTML = '<div><small>' + esc(o.gagne || "La roue a choisi") + '</small><b>' + esc(L[gagnant]) + '</b></div>';
+          if (fini) return fini(); go.disabled = false; go.textContent = "Tourner encore"; fanfare(); ret.hidden = L.length < 2; } };
       requestAnimationFrame(pas1); }
-    go.onclick = lancer;
+    go.onclick = () => { zoneEq.hidden = true; q(".roue-g").hidden = false; lancer(); };
     ret.onclick = () => { if (gagnant < 0) return; L.splice(gagnant, 1); gagnant = -1; peindre(); lancer(); };
     setTimeout(() => go.focus(), 50);
   }

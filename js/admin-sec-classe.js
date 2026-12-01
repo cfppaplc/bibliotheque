@@ -620,7 +620,7 @@ window.ADMIN_CLASSE = (function(){
     ["Ton appréciation du module", "op", "Très satisfait\nSatisfait\nPeu satisfait\nPas satisfait"], ["Oui ou non", "op", "Oui\nNon"]];
   /* roue de la chance (js/roue.js) : tirer un élève au hasard, ou départager une égalité ; projetable au TNI */
   function roue(noms, titre){ const go = () => window.ROUE.ouvrir(noms, { titre });
-    if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=1"; sc.onload = go; document.head.appendChild(sc); }
+    if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=2"; sc.onload = go; document.head.appendChild(sc); }
   function vote(){
     const g = G, lien = "https://metierplus.app/carte.html?vote", J = () => Object.assign(jetonV(), { p_groupe:g });
     const L = ELS.filter(e => e.c && e.k && !e.x).map(e => ({ c:String(e.c), k:String(e.k), p:String(e.p || "").trim().split(/\s+/)[0].slice(0, 20) })).filter(e => e.p);

@@ -84,6 +84,13 @@ test("Roue de la chance : le nom annoncé est celui sous la flèche; retirer et 
       return { g: document.querySelector(".roue-g b").textContent, sous: T[Math.floor((((-a) % 360) + 360) % 360 / (360 / T.length))], n: T.length }; });
     vrai(r.g === r.sous, "Tour " + (k + 1) + " : annoncé " + r.g + ", sous la flèche " + r.sous); vrai(r.n === noms.length - k, "Retirer : " + r.n + " noms");
     await p.evaluate(() => { const g = document.querySelector(".roue-g b"); if (g) g.remove(); }); }
+  /* 1er déc. 16 h 35 : « Faire des équipes » (tout de suite, puis en tournant) : chaque nom une seule fois, équipes de 2 (7 noms → 3 équipes) */
+  for (const vite of [true, false]) {
+    await p.evaluate(() => document.querySelectorAll(".roue-ov").forEach(x => x.remove())); await p.evaluate(n => ROUE.ouvrir(n, { titre: "Essai" }), noms);
+    await p.click('[data-r="equipes"]'); if (vite) await p.check("#roueVite"); await p.click('.roue-tl [data-t="2"]');
+    await p.waitForFunction(() => /Équipes prêtes/.test(document.querySelector(".roue-g").textContent) && document.querySelector(".roue-g").hidden, null, { timeout: 30000 });
+    const E = await p.evaluate(() => [...document.querySelectorAll(".roue-e")].map(e => [...e.querySelectorAll("li")].map(l => l.textContent)));
+    vrai(E.length === 3 && E.flat().sort().join() === noms.slice().sort().join() && E.every(e => e.length >= 2), (vite ? "Tout de suite" : "En tournant") + " : équipes " + JSON.stringify(E)); }
   await p.close();
 });
 
