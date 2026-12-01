@@ -1613,7 +1613,8 @@ test("Magasin : la clé d'approbation arrive toute seule (coffre du compte, sino
   { /* (c) pas connecté à Métier+ sur cet appareil : message de connexion avec le bouton */
     const { ctx, p } = await monter("", false);
     const q = await ctx.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000);
-    vrai(/Connecte-toi à Métier\+ sur cet appareil/.test(await q.textContent("#app")) && !!(await q.$('#app a[href="./"]')) && !(await local(q)), "(c) message de connexion absent : " + (await q.textContent("#app")).slice(0, 160)); await ctx.close(); }
+    /* 1er déc. (Gardien) : depuis 8b8c970, la connexion se fait dans le Portail même (formulaire #pcF) au lieu du lien vers Métier+ */
+    vrai(/Connecte-toi/.test(await q.textContent("#app")) && !!(await q.$("#app #pcF #pcId")) && !!(await q.$("#app #pcF #pcMdp")) && !(await local(q)), "(c) formulaire de connexion absent : " + (await q.textContent("#app")).slice(0, 160)); await ctx.close(); }
   vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
 test("Propositions (sécurité 29 nov.) : seulement d'un enseignant vérifié; livre piégé sans accès aux clés (aperçu isolé, nettoyé à la publication, lecteur)", async b => {
