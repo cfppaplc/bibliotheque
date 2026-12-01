@@ -758,13 +758,22 @@
         cle = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|absence|" + m.c + "|" + m.k)), "AES-GCM", false, ["decrypt"]); }
       else { const E = absEns(); if (!E) return 0; L = await rpcA("absence_prof_lire", { p_ens:E.ens, p_jeton:E.j }) || []; }
       if (!Array.isArray(L)) return 0;
-      let P = {}; if (!ST.el) try { if (window.CLASSE && CLASSE.eleves) for (const e of await CLASSE.eleves()) if (e && e.c) P[String(e.c)] = String(e.p || "").split(/\s+/)[0]; } catch(e){}
+      const P = ST.el ? {} : await prenomsEns(L.map(a => String(a.code)));
       for (const a of L) { try { let o = null;
           if (ST.el && a.data) { const u = u64(a.data); o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, cle, u.subarray(12)))); }
           else if (!ST.el && a.data) o = JSON.parse(await ouvrirEnvA(a.data));
           if (o) Object.assign(a, { genre:o.g || a.genre, motif:o.m || a.motif, part:o.p || a.part, heure:o.h || a.heure }); } catch(e){}
         a.prenom = P[String(a.code)] || ""; a.gg = String(a.groupe || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
       ABS = L.filter(a => a && a.du); return ABS.length; } catch(e){ return 0; } }
+  /* prénoms des élèves pour l'enseignant (Jeremy : « je vois juste le numéro de l'élève ») : mêmes sources que le Portail (magasin.html,
+     prenomsDossier) : Gestion de classe chargée, copie locale des dossiers, cache des prénoms, sinon le coffre de l'enseignant */
+  async function prenomsEns(codes){ const N = {}, aj = el => { for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x && !N[e.c]) N[String(e.c)] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); } }, manque = () => codes.some(c => !N[c]);
+    try { if (window.CLASSE && CLASSE.eleves) for (const e of await CLASSE.eleves()) if (e && e.c && e.p) N[String(e.c)] = String(e.p).split(/\s+/)[0]; } catch(e){}
+    if (manque()) try { aj((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
+    if (manque()) try { if (self.caches) { const r = await (await caches.open("mp-prenoms")).match("/__prenoms"); const V = r ? await r.json() : {}; for (const c in V || {}) if (!N[c] && V[c]) N[c] = V[c]; } } catch(e){}
+    if (manque()) try { if (!window.COFFRE) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "coffre.js?v=291"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+      const r = await COFFRE.recevoir("passeport"); aj((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el); } catch(e){}
+    return N; }
   const absPlages = a => a.genre === "retard" || a.genre === "depart" ? [String(a.heure || "") && String(a.heure) < "12:00" ? "am" : "pm"] : a.part === "am" ? ["am"] : a.part === "pm" ? ["pm"] : ["am", "pm"];
   function absCase(d, r, GA){ if (!ABS.length || r === "soir") return "";
     const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
