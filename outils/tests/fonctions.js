@@ -1605,6 +1605,9 @@ test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bande
   const t = await p.textContent("#mgBan.on").catch(() => "");
   vrai(/Nouvelle commande/.test(t) && /Alex/.test(t) && /59564/.test(t) && /2 raccords/.test(t), "Comptoir : pas de bandeau pour la nouvelle commande (" + t + ")");
   await p.click("#mgBan"); await attendre(400); vrai(!(await p.$("#mgBan.on")), "Comptoir : le bandeau ne se ferme pas au toucher");
+  /* 1er déc. 16 h 35 (« une lumière qui dit au magasinier qu'une commande est entrée ») : gyrophare jusqu'à « Vu » */
+  vrai(!!(await p.$("#gyro.on .gy-bord")) && /Nouvelle commande/.test(await p.textContent("#gyro .gy-t b")), "Comptoir : pas de gyrophare");
+  await p.click("#gyro .gy-b"); await attendre(300); vrai(!(await p.$("#gyro.on")), "Comptoir : le gyrophare ne s'arrête pas au toucher « Vu »");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 test("Magasin : à la fin de la préparation, le magasinier choisit la boîte (1 à 4) ou le comptoir; l'élève voit « Prête · boîte 2 »", async b => {   /* 28 nov. */

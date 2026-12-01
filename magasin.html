@@ -318,6 +318,15 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.art{padding:10px 12px;gap:12px}.art .ph{width:64px;height:64px}.art .tx b{font-size:1.02rem}.qte .aj{padding:0 16px}.filtres{grid-template-columns:1fr 1fr}.cherche input{min-height:56px}}
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
+#gyro{position:fixed;inset:0;z-index:80;pointer-events:none;display:none}
+#gyro.on{display:block}
+#gyro .gy-bord{position:absolute;inset:0;box-shadow:inset 0 0 0 10px #EB6A22,inset 0 0 60px 20px rgba(235,106,34,.55);animation:gyBord 1s ease-in-out infinite}
+#gyro .gy-b{pointer-events:auto;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border:0;border-radius:99px;background:#141b2b;color:#fff;font:inherit;box-shadow:0 14px 40px rgba(0,0,0,.35);cursor:pointer}
+#gyro .gy-l{width:34px;height:34px;border-radius:50%;background:#EB6A22;animation:gyLum 1s ease-in-out infinite}
+#gyro .gy-t{display:grid;text-align:left}#gyro .gy-t b{font-size:1.2rem}#gyro .gy-t small{opacity:.75;font-size:.8rem}
+@keyframes gyBord{50%{opacity:.25}}
+@keyframes gyLum{0%{background:#EB6A22;box-shadow:0 0 0 0 rgba(235,106,34,.8)}50%{background:#ffd2b3;box-shadow:0 0 0 16px rgba(235,106,34,0)}100%{background:#EB6A22}}
+@media (prefers-reduced-motion:reduce){#gyro .gy-bord,#gyro .gy-l{animation-duration:2.4s}}
 </style>
 <link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=5">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
@@ -1150,12 +1159,25 @@ async function charger(){ clearTimeout(magT);
     try { BOITES = await rpc("panier_boites_c", { p_cle:LS.get("magCle", "") }) || []; } catch(e){ BOITES = null; }   /* 404 : SQL pas encore exécuté → magLieux */
     try { const S2 = new Map(); if (MAG.length) for (const r of await rpcM("panier_signalements", { p_ids:MAG.map(p => p.id) }) || []) { if (!S2.has(r.panier)) S2.set(r.panier, new Set()); S2.get(r.panier).add(r.regle); } SIG = S2; } catch(e){} const ids = MAG.filter(p => p.etat === "approuve").map(p => p.id);
     { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : [];   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
-      if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs);
+      if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs); gyrophare(neufs.length);
         try { if ("Notification" in window && Notification.permission === "granted") neufs.slice(0, 3).forEach(p => { const n = new Notification("Magasin : nouvelle commande", { body:(p.prenom || "Élève") + " (" + p.code + ", " + p.groupe + ") · " + (p.items || []).length + " raccord(s)", tag:"mag-" + p.id, icon:"img/metier-plus.svg" }); n.onclick = () => { focus(); n.close(); }; }); } catch(e){} } } MAG_VUS = MAG_VUS || new Set(); ids.forEach(id => MAG_VUS.add(id)); dessinerMag(); if (PREP_MAJ && !$("#ov").hidden) PREP_MAJ(); }
   catch(e){ $("#mL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; }
   magT = setTimeout(charger, 10000); }
 /* 27 nov. (Jeremy : « le magasinier doit avoir une notification temporaire à la réception, l'iPad est bloqué par le SRI ») :
    gros bandeau dans la page, sans les notifications de l'appareil. Il reste 15 s, ou jusqu'à ce qu'on le touche (il mène alors à la commande). */
+/* 1er déc. 16 h 35 (Jeremy : « on a de la misère avec les commandes : une lumière qui dit au magasinier qu'une commande est entrée ») :
+   gyrophare = l'écran du comptoir clignote en orange sur tout le tour + gros voyant en haut, tant que le magasinier n'a pas touché « Vu ».
+   Le son revient aux 30 s tant que ce n'est pas vu; l'écran reste allumé (wakeLock) au comptoir. */
+let GYRO_N = 0, GYRO_T = 0;
+function gyrophare(n){ GYRO_N += n; let g = $("#gyro");
+  if (!g) { g = document.createElement("div"); g.id = "gyro"; g.innerHTML = '<div class="gy-bord"></div><button type="button" class="gy-b"><span class="gy-l"></span><span class="gy-t"><b></b><small>Touche pour dire « Vu »</small></span></button>'; document.body.appendChild(g);
+    g.querySelector(".gy-b").onclick = () => { vuGyro(); const c = document.querySelector("#mL .cmd.e-approuve"); if (c) c.scrollIntoView({ behavior:"smooth", block:"center" }); }; }
+  g.querySelector(".gy-t b").textContent = GYRO_N > 1 ? GYRO_N + " nouvelles commandes" : "Nouvelle commande"; g.classList.add("on");
+  clearInterval(GYRO_T); GYRO_T = setInterval(() => { if (document.querySelector("#gyro.on")) bipFort(); else clearInterval(GYRO_T); }, 30000);
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} }
+function vuGyro(){ GYRO_N = 0; clearInterval(GYRO_T); const g = $("#gyro"); if (g) g.classList.remove("on"); }
+if (/[?&]mode=magasin/.test(location.search)) { const garder = () => { try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch(e){} };
+  garder(); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") garder(); }); }
 function bandeauMag(L){ let b = $("#mgBan"); if (!b) { b = document.createElement("button"); b.id = "mgBan"; b.type = "button"; document.body.appendChild(b); }
   const p = L[0], n = L.length; b.innerHTML = `<span class="mgBi">${CLOCHE}</span><span><b>${n > 1 ? n + " nouvelles commandes" : "Nouvelle commande"}</b>${esc(p.prenom || "Élève")} · ${esc(p.code)} · ${(p.items || []).length} raccord${(p.items || []).length > 1 ? "s" : ""}${n > 1 ? " · et " + (n - 1) + " autre" + (n > 2 ? "s" : "") : ""}</span><em>Voir</em>`;
   b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("on"), 15000);
