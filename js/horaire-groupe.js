@@ -254,6 +254,16 @@
     const a = L.animate([{ opacity:1 }, { opacity:1 }], { duration:P.dur }); a.onfinish = a.oncancel = () => { L.hidden = true; L.innerHTML = ""; }; }
 
   /* ---------- une case ---------- */
+  /* 30 nov. (Jeremy : « des étiquettes libres sur les cours ») : définitions dans H.etiquettes { id:{ nom, c, el } } (Administration → Horaire),
+     cours : et:[ids] + etx (court texte). Ancien champ « examen » = étiquette Examen. Élève : seulement les étiquettes « el » (le fichier élève n'a déjà que celles-là).
+     « Cours annulé » (annule) = cours barré. Anciens fichiers sans définitions : Examen et Cours annulé par défaut. */
+  const ETQ_DEF = { examen:{ nom:"Examen", c:"#7d4bc2", el:false }, annule:{ nom:"Cours annulé", c:"#c0392b", el:true } };
+  const etqIds = e => { const L = Array.isArray(e.et) ? e.et.slice() : []; if (e.examen && !L.includes("examen")) L.push("examen"); return L; };
+  const etqVis = e => { const D = (H && H.etiquettes) || ETQ_DEF; return etqIds(e).filter(k => D[k] && (ST.ens || D[k].el)).map(k => D[k]); };
+  const annule = e => etqIds(e).includes("annule") && !!(((H && H.etiquettes) || ETQ_DEF).annule);
+  function etqs(e, enLigne){ const L = etqVis(e), tx = e.etx && (ST.ens || L.length) ? e.etx : "";
+    if (!L.length && !tx) return "";
+    return (enLigne ? " " : "") + '<span class="hg-et">' + L.map(d => '<i style="--e:' + (/^#[0-9a-f]{6}$/i.test(d.c || "") ? d.c : "#5b6b7f") + '">' + esc(d.nom) + '</i>').join("") + (tx ? '<em>' + esc(tx) + '</em>' : "") + '</span>'; }
   function cas(e, g, opt){
     const p = e.prof && H.profs[e.prof], ens = ST.ens, f = ST.prof;
     let cl = "hg-c t-" + e.type, st = "";
@@ -261,13 +271,14 @@
     if (p) st = ' style="--p:' + p.c + ';--pa:' + p.c + '2e"';
     if (f && f !== "tout" && e.prof !== f) cl += " pale";
     if (opt && opt.conf) cl += " conf";
+    if (annule(e)) cl += " annule";
     const autre = opt && opt.autre;
     const l2 = [e.code, e.local].filter(Boolean).join(" · ");
     const qui = e.type === "cours" ? (p ? esc(p.nom) : "Non assigné") : "";
     return '<div class="' + cl + '"' + st + '>'
       + (autre ? '<span class="hg-g">' + esc(H.groupes[g].nom) + '</span>' : '')
       + '<b>' + esc(e.module) + '</b>'
-      + (e.examen ? '<span class="hg-ex">Examen</span>' : '')
+      + etqs(e)
       + (l2 ? '<span class="hg-l">' + esc(l2) + '</span>' : '')
       + '<span class="hg-h">' + heure(e.de) + ' – ' + heure(e.a) + (qui ? ' · <i class="hg-p">' + qui + '</i>' : '') + '</span>'
       + (ens && e.note ? '<span class="hg-n">' + esc(e.note) + '</span>' : '')
@@ -328,10 +339,10 @@
   function jourInit(){ const a = aujourdhui(), j = a.getDay(); return iso(j === 6 ? plus(a, 2) : j === 0 ? plus(a, 1) : a); }
   function carteM(e, g, autre){
     const p = e.prof && H.profs[e.prof], f = ST.prof, l2 = [e.code, e.local && "Local " + e.local].filter(Boolean).join(" · ");
-    let cl = "hg-k t-" + e.type + (e.type === "cours" && !p ? " na" : "") + (f !== "tout" && e.prof !== f ? " pale" : "");
+    let cl = "hg-k t-" + e.type + (e.type === "cours" && !p ? " na" : "") + (f !== "tout" && e.prof !== f ? " pale" : "") + (annule(e) ? " annule" : "");
     return '<div class="' + cl + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '24"' : '') + '>'
       + '<div class="hg-kh"><b>' + heure(e.de) + ' – ' + heure(e.a) + '</b><span>' + NOMP[plageDe(e)] + '</span>' + (autre ? '<span class="hg-g">' + esc(H.groupes[g].nom) + '</span>' : '') + '</div>'
-      + '<div class="hg-km">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</div>'
+      + '<div class="hg-km">' + esc(e.module) + etqs(e, 1) + '</div>'
       + (l2 ? '<div class="hg-kl">' + esc(l2) + '</div>' : '')
       + (e.type === "cours" ? '<div class="hg-kq"><i></i>' + (p ? esc(p.nom) : 'Non assigné') + '</div>' : '')
       + (ST.ens && e.note ? '<div class="hg-n">' + esc(e.note) + '</div>' : '') + '</div>'; }
@@ -413,7 +424,7 @@
       if (it) { const e = it[1], p = H.profs[e.prof];
         x += '<div class="hg-now-c"' + (p ? ' style="--p:' + p.c + '"' : '') + '><div class="hg-now-h"><span class="hg-now-t">' + t2 + '</span><span class="hg-now-q">' + esc(quand) + '</span></div>'
           + '<div class="hg-now-l"><span>Local</span><b' + (e.local ? '' : ' class="nl"') + '>' + esc(e.local || "à confirmer") + '</b></div>'
-          + '<div class="hg-now-mod">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</div>'
+          + '<div class="hg-now-mod">' + esc(e.module) + etqs(e, 1) + '</div>'
           + '<div class="hg-now-g">' + esc(ST.el ? (p ? p.nom : "Enseignant à confirmer") : nomG(it[0])) + ' · ' + heure(e.de) + ' – ' + heure(e.a) + (e.code ? ' · ' + esc(e.code) : '') + '</div></div>'; }
       else if (!msg) x += '<p class="hg-now-m">Aucun cours à venir dans l\'horaire.</p>';
       return x + '</section>'; }
@@ -435,7 +446,7 @@
     if (off) return '<div class="hg-l1s"><p class="hg-l1 off">' + esc(off.module) + '</p></div>';
     if (!L.length) return '<div class="hg-l1s"><p class="hg-l1 vide">Pas de cours</p></div>';
     return '<div class="hg-l1s">' + L.map(e => { const p = H.profs[e.prof], na = e.type === "cours" && !p;
-      return '<p class="hg-l1 t-' + e.type + (na ? ' na' : '') + (e.soir ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '><b>' + heure(e.de) + ' – ' + heure(e.a) + '</b> · ' + esc(e.module)
+      return '<p class="hg-l1 t-' + e.type + (na ? ' na' : '') + (e.soir ? ' soir' : '') + '"' + (p ? ' style="--p:' + p.c + '"' : '') + '><b>' + heure(e.de) + ' – ' + heure(e.a) + '</b> · ' + esc(e.module) + etqs(e, 1)
         + (e.type === "cours" ? ' · <span class="nw' + (na ? ' hg-na' : '') + '">' + (p ? esc(p.nom) : 'Non assigné') + '</span>' + (e.local ? ' · <span class="nw">' + esc(e.local) + '</span>' : '') : '') + '</p>'; }).join("") + '</div>'; }
   function lignesMoi(d){
     if (grs()) return lignesGrp(d);
@@ -480,9 +491,9 @@
       if (absEleve(d, r)) return '<div class="hg-dz z-' + r + '">' + absCarte(d, r, E.map(y => y[1])) + '</div>';
       return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
-        if (multi) return '<button class="hg-gc hg-mini t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
+        if (multi) return '<button class="hg-gc hg-mini t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + (annule(e) ? ' annule' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>' + etqs(e)
           + '<span><em class="hg-tg">' + esc(nomG(g)) + '</em> ' + (e.type === "cours" && grs() ? (p ? esc(p.nom) : 'Non assigné') : '') + '</span>' + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>';
-        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>'
+        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + (annule(e) ? ' annule' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>' + etqs(e)
           + (e.type === "cours" ? '<span>' + (grs() ? (p ? esc(p.nom) : 'Non assigné') : esc(nomG(g))) + '</span>' : '') + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>'; }).join("") + (E.some(([, e]) => cf.has(e)) ? CONF : '') + absCase(d, r, grs() ? ST.groupes : null) + '</div>'; }).join(""); }
   const moiChevauche = () => joursSession().some(d => { const L = srcJour(d).filter(([, e]) => e.type === "cours"); return conflits(L).size > 0; });
   function bandeG(){
@@ -519,7 +530,7 @@
     const [g, d, k] = String(key).split("|"), e = duJour(g, d)[+k]; if (!e) return "";
     const p = H.profs[e.prof], x = dt(e.d);
     return '<div class="hg-bc"' + (p ? ' style="--p:' + p.c + '"' : '') + '><p class="hg-bj">' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + ' · ' + heure(e.de) + ' – ' + heure(e.a) + '</p>'
-      + '<p class="hg-bm">' + esc(e.module) + (e.examen ? ' <span class="hg-ex">Examen</span>' : '') + '</p>'
+      + '<p class="hg-bm">' + esc(e.module) + etqs(e, 1) + '</p>'
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
       + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
   function fermerBulle(){ const b = OV && OV.querySelector(".hg-bulle"); if (b && !b.hidden) { b.classList.remove("vu"); b.hidden = true; } }

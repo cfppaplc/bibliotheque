@@ -21,6 +21,13 @@ window.ADMIN_HORAIRE = (function(){
     sylvain:{ nom:"Sylvain", complet:"Sylvain Gagné", couleur:"#e8664f" }, jeanrene:{ nom:"Jean-René", complet:"Jean-René Ouellet", couleur:"#d9961a" } };
   const PROFS_COMPTES = ["jeremy.raymond", "michel.beauchesne", "sylvain.gagne", "jean-rene.ouellet", "jeanrene.ouellet"];
   const COMPTE_DE = { jeremy:["jeremy.raymond"], michel:["michel.beauchesne"], sylvain:["sylvain.gagne"], jeanrene:["jean-rene.ouellet", "jeanrene.ouellet"] };
+  /* 30 nov. (Jeremy : « des étiquettes libres, à la place d'ajouter des boutons pour chaque cas ») : définitions gardées dans le fichier chiffré
+     (H.etiquettes { id:{ nom, c, el } }, el = visible par les élèves), cours : et:[ids] + etx (court texte). Palette courte, mauve réservé à Examen. */
+  const MAUVE = "#7d4bc2", PALETTE = ["#2f7fe0", "#12a39a", "#2e9e5b", "#d9961a", "#e8664f", "#c0392b", "#b0742c", "#5b6b7f"];
+  const ETQ_DEF = { remise:{ nom:"Remise de travaux", c:"#2f7fe0", el:true }, sortie:{ nom:"Sortie / visite", c:"#12a39a", el:true }, evalp:{ nom:"Évaluation pratique", c:"#e8664f", el:true },
+    apporter:{ nom:"Apporter", c:"#d9961a", el:true }, local:{ nom:"Changement de local", c:"#b0742c", el:true }, suppleant:{ nom:"Suppléant", c:"#5b6b7f", el:true },
+    annule:{ nom:"Cours annulé", c:"#c0392b", el:true }, examen:{ nom:"Examen", c:MAUVE, el:false }, reprise:{ nom:"Reprise", c:"#2e9e5b", el:false },
+    reunion:{ nom:"Réunion", c:"#5b6b7f", el:false }, preparer:{ nom:"À préparer", c:"#d9961a", el:false } };
   const TYPES = [["cours", "Cours"], ["plage", "Plage verte"], ["conge", "Congé ou férié"], ["pedago", "Pédagogique"], ["libre", "Libre"], ["autre", "Autre"]];
   const MOD_DEF = { plage:"Plage verte", conge:"Congé", pedago:"Pédagogique", libre:"Libre" };
   const PL = { am:["08:00", "11:50"], pm:["13:00", "16:20"], soir:["18:00", "21:00"] }, NOMP = { am:"AM", pm:"PM", soir:"Soir" };
@@ -44,6 +51,7 @@ window.ADMIN_HORAIRE = (function(){
   const SVG = d => '<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
   const ICO = { g:'<path d="m15 6-6 6 6 6"/>', d:'<path d="m9 6 6 6-6 6"/>', nv:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
     an:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', re:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+    oeil:'<path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 8.5 4.5 9 6-.3.9-1.3 2.5-3 3.9M6.6 7.7C4.6 9 3.3 11 3 12c.5 1.5 4 6 9 6 1.5 0 2.9-.4 4.1-1"/>',
     sem:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', pl:'<path d="M4 6h16M4 12h10M4 18h7"/><path d="m17 15 3 3-3 3"/>' };
   const leger = () => document.documentElement.classList.contains("leger") || !!(document.body && document.body.classList.contains("leger"));
   const cx = () => window.ACCES && ACCES._cx;
@@ -59,15 +67,21 @@ window.ADMIN_HORAIRE = (function(){
     H = H || {}; const o = { maj:H.maj || iso(new Date()), source:H.source || "Administration", groupes:Object.assign({}, H.groupes || {}), profs:Object.assign({}, H.profs || {}), horaire:{} };
     if (!Object.keys(o.profs).length) o.profs = JSON.parse(JSON.stringify(PROFS_DEF));
     for (const k in o.profs) o.profs[k] = { nom:o.profs[k].nom, complet:o.profs[k].complet || o.profs[k].nom, couleur:o.profs[k].couleur || "#5b8def" };
-    for (const g in (H.horaire || {})) { o.horaire[g] = (H.horaire[g] || []).map(e => { const x = Object.assign({}, e); delete x._k; kDe(x); return x; }); if (!o.groupes[g]) o.groupes[g] = { nom:g }; }
+    o.etiquettes = JSON.parse(JSON.stringify(H.etiquettes && typeof H.etiquettes === "object" ? H.etiquettes : ETQ_DEF));
+    for (const g in (H.horaire || {})) { o.horaire[g] = (H.horaire[g] || []).map(e => { const x = Object.assign({}, e); delete x._k; kDe(x);
+      const L = Array.isArray(x.et) ? x.et.slice() : []; if (x.examen){ if (!L.includes("examen")) L.push("examen"); if (!o.etiquettes.examen) o.etiquettes.examen = Object.assign({}, ETQ_DEF.examen); } delete x.examen;   /* ancien champ « examen » → étiquette Examen */
+      if (L.length) x.et = L; else delete x.et; return x; }); if (!o.groupes[g]) o.groupes[g] = { nom:g }; }
     for (const g in o.groupes) { o.groupes[g] = { nom:o.groupes[g].nom || g }; if (!o.horaire[g]) o.horaire[g] = []; }
     return o; }
-  /* entrée propre (ordre des champs de horaire-outlook.py : d, de, a, examen, note, type, module, prof, code, local, soir) */
-  function propre(e){ const x = { d:e.d, de:e.de, a:e.a }; if (e.examen) x.examen = true; if (e.note) x.note = e.note; x.type = e.type; x.module = e.module;
+  /* entrée propre (ordre des champs de horaire-outlook.py : d, de, a, examen, note, type, module, prof, code, local, soir; + et, etx (30 nov.)).
+     « examen:true » encore écrit avec l'étiquette Examen : les anciennes copies de l'horaire (cache) l'affichent toujours. */
+  function propre(e){ const x = { d:e.d, de:e.de, a:e.a }, L = (e.et || []).filter(k => D && D.etiquettes[k]);
+    if (L.includes("examen")) x.examen = true; if (e.note) x.note = e.note; x.type = e.type; x.module = e.module;
+    if (L.length) x.et = L; if (e.etx) x.etx = e.etx;
     if (e.type === "cours") { x.prof = e.prof || null; if (e.code) x.code = e.code; if (e.local) x.local = e.local; }
     if (e.de >= "17:00") x.soir = true; return x; }
   const trier = L => L.sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de));
-  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, horaire:{} };
+  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, etiquettes:JSON.parse(JSON.stringify(D.etiquettes)), horaire:{} };
     for (const g in D.groupes) o.groupes[g] = { nom:D.groupes[g].nom };
     for (const k in D.profs) o.profs[k] = { nom:D.profs[k].nom, complet:D.profs[k].complet, couleur:D.profs[k].couleur };
     for (const g in D.groupes) o.horaire[g] = trier((D.horaire[g] || []).map(propre));
@@ -79,7 +93,7 @@ window.ADMIN_HORAIRE = (function(){
     for (const g of new Set([...Object.keys(a.horaire), ...Object.keys(b.horaire)])) { const M = new Map(); (b.horaire[g] || []).forEach(e => M.set(J(e), (M.get(J(e)) || 0) + 1));
       let plusN = 0; (a.horaire[g] || []).forEach(e => { const k = J(e); if (M.get(k)) M.set(k, M.get(k) - 1); else plusN++; });
       let moinsN = 0; M.forEach(v => moinsN += v); n += Math.max(plusN, moinsN); }
-    for (const k of ["groupes", "profs"]) for (const x of new Set([...Object.keys(a[k]), ...Object.keys(b[k])])) if (J(a[k][x]) !== J(b[k][x])) n++;
+    for (const k of ["groupes", "profs", "etiquettes"]) for (const x of new Set([...Object.keys(a[k] || {}), ...Object.keys(b[k] || {})])) if (J((a[k] || {})[x]) !== J((b[k] || {})[x])) n++;
     return Math.max(1, n); }
 
   /* ---------- règles de horaire-outlook.py ---------- */
@@ -95,14 +109,18 @@ window.ADMIN_HORAIRE = (function(){
     for (const k in D.profs) { const i = compteProf(k, C); if (i && C[i].pub) S.add(i); }
     try { const s = ACCES.session; if (s && s.admin && C[s.id] && C[s.id].pub) S.add(s.id); } catch(e){}
     return [...S]; }
-  function versionEleve(out, g){ const L = out.horaire[g].map(e => { const x = Object.assign({}, e); delete x.note; delete x.examen; return x; });
+  /* élève : sans note ni examen; étiquettes « enseignants seulement » retirées des cours ET des définitions; court texte seulement s'il reste une étiquette visible */
+  function versionEleve(out, g){ const E = out.etiquettes || {}, vis = Object.keys(E).filter(k => E[k].el === true);
+    const L = out.horaire[g].map(e => { const x = Object.assign({}, e); delete x.note; delete x.examen;
+      const et = (x.et || []).filter(k => vis.includes(k)); if (et.length) x.et = et; else { delete x.et; delete x.etx; } return x; });
     const vus = new Set(L.map(e => e.prof).filter(Boolean)), profs = {};
     for (const k in out.profs) if (vus.has(k)) profs[k] = { nom:out.profs[k].nom, couleur:out.profs[k].couleur };
-    return { maj:out.maj, source:out.source, eleve:true, groupes:{ [g]:out.groupes[g] }, profs, horaire:{ [g]:L } }; }
+    const etiquettes = {}; vis.forEach(k => etiquettes[k] = { nom:E[k].nom, c:E[k].c, el:true });
+    return { maj:out.maj, source:out.source, eleve:true, groupes:{ [g]:out.groupes[g] }, profs, etiquettes, horaire:{ [g]:L } }; }
   const plageSrv = (de, a) => de >= "17:00" ? "soir" : de < "12:00" ? (a > "13:00" ? "jour" : "am") : "pm";
   function lignesProf(out, C){ const cpt = {}; for (const k in out.profs) cpt[k] = compteProf(k, C);
     const R = []; for (const g in out.horaire) { const L = out.horaire[g], off = new Set(L.filter(e => e.type === "conge" || e.type === "pedago").map(e => e.d));
-      L.forEach(e => { if (e.type !== "cours" || off.has(e.d) || !cpt[e.prof]) return; R.push({ g, d:e.d, p:plageSrv(e.de, e.a), de:e.de, a:e.a, e:cpt[e.prof] }); }); }
+      L.forEach(e => { if (e.type !== "cours" || off.has(e.d) || !cpt[e.prof] || (e.et || []).includes("annule")) return;   /* cours annulé : pas d'avis */ R.push({ g, d:e.d, p:plageSrv(e.de, e.a), de:e.de, a:e.a, e:cpt[e.prof] }); }); }
     const vus = new Map(); R.sort((x, y) => (x.g + x.d + x.de + x.p + x.a + x.e).localeCompare(y.g + y.d + y.de + y.p + y.a + y.e)).forEach(r => { const k = r.g + "|" + r.d + "|" + r.de; if (!vus.has(k)) vus.set(k, r); });
     return [...vus.values()]; }
   let LIGNES = null;
@@ -205,8 +223,9 @@ window.ADMIN_HORAIRE = (function(){
           return '<div class="hs-case' + (p === "soir" ? ' soir' : '') + (C.length ? '' : ' vide') + (CIBLE && CIBLE.d === d && CIBLE.p === p ? ' act' : '') + '" data-d="' + d + '" data-p="' + p + '" tabindex="0" role="button" aria-label="' + JL[i] + ' ' + x.getDate() + ', ' + NOMP[p] + (C.length ? '' : ' : ajouter un cours') + '"><span class="hs-pl">' + NOMP[p] + '</span>'
             + C.map(carte).join("") + '<span class="hs-plus" aria-hidden="true">' + SVG(ICO.nv) + '</span></div>'; }).join("") + '</div>'; }).join("") + '</div>'; }
   function carte(e){ const p = e.prof && D.profs[e.prof], c = p ? couleur(e.prof) : "", cf = conflit(e), l2 = [e.code, e.local].filter(Boolean).join(" · ");
-    return '<div class="hs-c t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (SEL.has(e._k) ? ' sel' : '') + (cf ? ' conf' : '') + '" data-k="' + e._k + '" tabindex="0" role="button" aria-label="' + esc(e.module + ", " + heure(e.de) + " à " + heure(e.a)) + '"' + (p ? ' style="--p:' + c + ';--pa:' + c + '2e"' : '') + '>'
-      + '<b>' + esc(e.module) + (e.examen ? ' <em class="hs-ex">Examen</em>' : '') + '</b><span class="hs-h">' + heure(e.de) + ' – ' + heure(e.a) + (plageDe(e) === "jour" ? ' · journée' : '') + '</span>'
+    const ET = (e.et || []).filter(k => D.etiquettes[k]);
+    return '<div class="hs-c t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (ET.includes("annule") ? ' annule' : '') + (SEL.has(e._k) ? ' sel' : '') + (cf ? ' conf' : '') + '" data-k="' + e._k + '" tabindex="0" role="button" aria-label="' + esc(e.module + ", " + heure(e.de) + " à " + heure(e.a)) + '"' + (p ? ' style="--p:' + c + ';--pa:' + c + '2e"' : '') + '>'
+      + '<b>' + esc(e.module) + '</b>' + (ET.length || e.etx ? '<span class="hs-et">' + ET.map(k => '<i style="--e:' + D.etiquettes[k].c + '">' + esc(D.etiquettes[k].nom) + '</i>').join("") + (e.etx ? '<em>' + esc(e.etx) + '</em>' : '') + '</span>' : '') + '<span class="hs-h">' + heure(e.de) + ' – ' + heure(e.a) + (plageDe(e) === "jour" ? ' · journée' : '') + '</span>'
       + (l2 ? '<span>' + esc(l2) + '</span>' : '') + (e.type === "cours" ? '<span class="hs-pr"><i></i>' + (p ? esc(p.nom) : 'Non assigné') + '</span>' : '')
       + (e.note ? '<span class="hs-n">' + esc(e.note) + '</span>' : '') + (cf ? '<span class="hs-cf">Aussi en ' + esc(cf) + ' à cette heure</span>' : '')
       + '<i class="hs-poig" data-fin="' + e._k + '" aria-hidden="true"></i></div>'; }
@@ -223,6 +242,9 @@ window.ADMIN_HORAIRE = (function(){
       + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
       + '<div class="hs-r"><span>Les élèves voient l\'horaire de leur groupe</span><div class="as-seg">' + seg("hel1", R.horaireEleves !== false) + 'Activé</button>' + seg("hel0", R.horaireEleves === false) + 'Désactivé</button></div></div>'
       + '<p class="sous">Groupes reliés — ' + esc(rel || "aucun groupe") + '. Les élèves voient leur groupe seulement, sans les notes des enseignants.</p></div>'
+      + (D ? '<div class="ad-carte hs-reg hs-etqs"><h3>Étiquettes</h3><div class="hs-etl">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
+          return '<button type="button" data-etq="' + esc(k) + '" style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</button>'; }).join("")
+        + '<button type="button" class="hs-etn" data-a="etqnv">' + SVG(ICO.nv) + 'Nouvelle étiquette</button></div><p class="sous">Touche une étiquette pour la renommer, changer sa couleur ou l\'effacer. Œil barré : enseignants seulement (jamais dans l\'horaire des élèves).</p></div>' : '')
       + '<div class="ad-carte hs-reg"><h3>Planification de la tâche</h3><p class="sous">L\'outil qui répartit les heures des modules et des enseignants sur l\'année (s\'ouvre dans un nouvel onglet).</p>'
       + '<button type="button" class="cl-b" data-a="planif">' + SVG(ICO.pl) + '<span>Ouvrir la planification</span></button></div></div>'; }
 
@@ -235,7 +257,8 @@ window.ADMIN_HORAIRE = (function(){
       auj:() => { BASE = lundi(new Date()); dessiner(); }, annuler:() => annuler(false), retablir:() => annuler(true),
       hcraz:() => { const R = regl(); if (R){ delete R.horaireCouleurs; marquer(); redess(); } }, planif:() => window.open("horaire.html", "_blank", "noopener"),
       hel1:() => { const R = regl(); if (R){ delete R.horaireEleves; marquer(); redess(); } }, hel0:() => { const R = regl(); if (R){ R.horaireEleves = false; marquer(); redess(); } },
-      ha1:() => avis(true), ha0:() => avis(false) };
+      ha1:() => avis(true), ha0:() => avis(false), etqnv:() => etiquette(null) };
+    Z.querySelectorAll("[data-etq]").forEach(b => b.onclick = () => etiquette(b.dataset.etq));
     Z.querySelectorAll("[data-a]").forEach(b => { const a = b.dataset.a;
       if (a === "date") b.onchange = () => { if (b.value){ BASE = lundi(dt(b.value)); dessiner(); } };
       else if (a === "semaine") b.onclick = () => menuSemaine(b);
@@ -365,7 +388,10 @@ window.ADMIN_HORAIRE = (function(){
         + '<label class="cl-chp hs-f-c"><span>Enseignant</span><select id="hsProf"><option value="">Non assigné</option>' + Object.keys(D.profs).map(k => '<option value="' + esc(k) + '"' + (x.prof === k ? ' selected' : '') + '>' + esc(D.profs[k].complet || D.profs[k].nom) + '</option>').join("") + '<option value="+">+ Ajouter un enseignant…</option></select></label>'
         + '<div class="hs-np" hidden><div class="hs-l2"><label class="cl-chp"><span>Prénom affiché</span><input id="hsNpN" autocomplete="off" placeholder="Sylvain"></label><label class="cl-chp"><span>Nom complet</span><input id="hsNpC" autocomplete="off" placeholder="Sylvain Gagné"></label></div><label class="cl-chp hs-npc"><span>Couleur</span><input type="color" id="hsNpK" value="#4a9b3a"></label></div>'
         + '<label class="cl-chp"><span>Note (enseignants seulement, jamais aux élèves)</span><input id="hsNote" autocomplete="off" value="' + esc(x.note || "") + '"></label>'
-        + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsEx"' + (x.examen ? ' checked' : '') + '><span>Examen</span></label><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
+        + '<div class="cl-chp"><span>Étiquettes <small>(œil barré = enseignants seulement)</small></span><div class="hs-ets">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
+            return '<label><input type="checkbox" value="' + esc(k) + '"' + ((x.et || []).includes(k) ? ' checked' : '') + '><span style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</span></label>'; }).join("") + '</div></div>'
+        + '<label class="cl-chp"><span>Précision (facultatif)</span><input id="hsEtx" maxlength="60" autocomplete="off" value="' + esc(x.etx || "") + '" placeholder="ex. Apporter : calculatrice"></label>'
+        + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
         + '<details class="hs-rep"' + (dupl ? ' open' : '') + '><summary>Copier sur d\'autres jours, répéter chaque semaine</summary>'
         + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
         + '<label class="cl-chp"><span>Répéter chaque semaine jusqu\'au</span><input type="date" id="hsJusq" min="' + esc(d) + '"></label></details>'
@@ -377,7 +403,7 @@ window.ADMIN_HORAIRE = (function(){
         if (chg && (t === "conge" || t === "pedago")) { q("#hsDe").value = "08:00"; q("#hsA").value = "16:20"; }
         q("#hsSoir").checked = q("#hsDe").value >= "17:00"; };
       z.querySelectorAll("input[name=hsT]").forEach(r => r.onchange = () => maj(true)); q("#hsProf").onchange = () => maj(); q("#hsDe").oninput = () => maj(); maj();
-      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, #hsEx").forEach(n => n.disabled = true);
+      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx").forEach(n => n.disabled = true);
       q("[data-x]").onclick = fermer;
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour supprimer", () => { fermer(); supprimer([e]); });
       q("[data-ok]").onclick = () => {
@@ -385,7 +411,8 @@ window.ADMIN_HORAIRE = (function(){
         if (!/^\d{4}-\d{2}-\d{2}$/.test(n.d)) return err("Choisis la date.");
         if (!/^\d\d:\d\d$/.test(n.de) || !/^\d\d:\d\d$/.test(n.a) || n.a <= n.de) return err("La fin doit venir après le début.");
         if (!n.module) { if (MOD_DEF[t]) n.module = MOD_DEF[t]; else return err("Écris le module ou le titre."); }
-        if (q("#hsEx").checked) n.examen = true; const no = q("#hsNote").value.trim(); if (no) n.note = no;
+        const no = q("#hsNote").value.trim(); if (no) n.note = no;
+        const et = [...z.querySelectorAll(".hs-ets input:checked")].map(i => i.value); if (et.length) n.et = et; const tx = q("#hsEtx").value.trim().replace(/\s+/g, " "); if (tx) n.etx = tx.slice(0, 60);
         if (t === "cours"){ let pr = q("#hsProf").value;
           if (pr === "+"){ const nn = q("#hsNpN").value.trim(), nc = q("#hsNpC").value.trim() || nn; if (!nn) return err("Écris le prénom du nouvel enseignant.");
             let k = sansAcc(nn).replace(/[^a-z0-9]/g, "") || "prof"; while (D.profs[k] && sansAcc(D.profs[k].complet) !== sansAcc(nc)) k += "2";
@@ -407,6 +434,27 @@ window.ADMIN_HORAIRE = (function(){
             if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); nc++; } }
         SEL = new Set([base._k]); fermer();
         apres((dupl ? "" : neuf ? "Cours ajouté" : "Cours modifié") + (nc ? (dupl ? "" : " + ") + pl(nc, "copie") : (dupl ? "Aucune copie" : "")) + (saut ? " · " + saut + " jour" + (saut > 1 ? "s" : "") + " déjà pris à cette heure (gardés)" : "") + "."); };
+    }); }
+
+  /* ---------- étiquettes : créer, renommer, recolorer, effacer (dans le brouillon, annulables) ---------- */
+  function etiquette(id){ const t = id ? D.etiquettes[id] : { nom:"", c:PALETTE[0], el:true }, ex = id === "examen";
+    const nb = id ? Object.values(D.horaire).flat().filter(e => (e.et || []).includes(id)).length : 0;
+    tiroir(id ? "Étiquette" : "Nouvelle étiquette", (z, fermer) => {
+      z.innerHTML = '<label class="cl-chp"><span>Nom</span><input id="heN" maxlength="30" autocomplete="off" value="' + esc(t.nom) + '" placeholder="ex. Apporter"></label>'
+        + '<div class="cl-chp"><span>Couleur</span>' + (ex ? '<p class="sous">Examen reste mauve (couleur des évaluations).</p>'
+          : '<div class="hs-pal" role="radiogroup" aria-label="Couleur">' + PALETTE.map(c => '<label><input type="radio" name="heC" value="' + c + '"' + (c === t.c ? ' checked' : '') + '><span style="--e:' + c + '" aria-label="' + c + '"></span></label>').join("") + '</div>') + '</div>'
+        + '<div class="cl-chp"><span>Visible par les élèves</span><div class="hs-types"><label><input type="radio" name="heV" value="1"' + (t.el ? ' checked' : '') + '><span>Oui</span></label><label><input type="radio" name="heV" value="0"' + (t.el ? '' : ' checked') + '><span>Non, enseignants seulement</span></label></div></div>'
+        + (id ? '<p class="sous">Sur ' + pl(nb, "cours") + '.</p>' : '')
+        + '<p class="cl-err" hidden></p><div class="cl-pied">' + (id ? '<button type="button" class="cl-b hs-sup" data-sup>Effacer</button>' : '') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (id ? 'Enregistrer' : 'Créer') + '</button></div>';
+      const q = s => z.querySelector(s), err = m => { const p = q(".cl-err"); p.textContent = m; p.hidden = !m; };
+      q("[data-x]").onclick = fermer;
+      const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, nb ? "Retirer de " + pl(nb, "cours") + " ?" : "Toucher encore pour effacer", () => {
+        avant(); delete D.etiquettes[id]; Object.values(D.horaire).flat().forEach(e => { if (e.et){ e.et = e.et.filter(k => k !== id); if (!e.et.length){ delete e.et; delete e.etx; } } }); fermer(); apres("Étiquette effacée (Ctrl+Z pour annuler)."); });
+      q("[data-ok]").onclick = () => { const nom = q("#heN").value.trim().replace(/\s+/g, " "); if (!nom) return err("Écris le nom de l'étiquette.");
+        if (Object.keys(D.etiquettes).some(k => k !== id && sansAcc(D.etiquettes[k].nom) === sansAcc(nom))) return err("Cette étiquette existe déjà.");
+        const c = ex ? MAUVE : ((z.querySelector("input[name=heC]:checked") || {}).value || PALETTE[0]), el = (z.querySelector("input[name=heV]:checked") || {}).value === "1";
+        avant(); let k = id; if (!k){ k = sansAcc(nom).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "etiquette"; while (D.etiquettes[k]) k += "2"; }
+        D.etiquettes[k] = { nom, c, el }; fermer(); apres(id ? "Étiquette modifiée." : "Étiquette « " + nom + " » créée : choisis-la dans un cours."); };
     }); }
 
   function nouveauGroupe(){

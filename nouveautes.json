@@ -76,7 +76,7 @@
   ]
  },
  {
-  "date": "2026-11-30",
+  "date": "2026-12-01",
   "type": "ajout",
   "titre": "Horaire des groupes, de Mon horaire et des élèves",
   "texte": "Enseignants : touche ton rond (en haut à droite), puis « Horaire du groupe ». Semaine ou mois, une couleur par enseignant, plages vertes, congés, cours du soir et les fêtes de l'année. Élèves : « Horaire de mon groupe » dans Mon accès, leur groupe seulement. Les avis de commande et d'absence vont au prof qui a le groupe à ce moment-là (Administration → Horaire pour le couper). Administrateur : Administration → Horaire pour créer et modifier l'horaire de chaque groupe, puis « Publier ».",
@@ -86,7 +86,7 @@
     "img": "nouveautes/horaire-groupe.jpg"
    },
    {
-    "t": "Administration → Horaire : touche une case pour ajouter un cours, glisse un cours pour le déplacer (Maj ou Alt : le copier; au doigt : appui long), Ctrl+C / Ctrl+V, Ctrl+Z. « Dupliquer sur d'autres jours » répète un cours chaque semaine jusqu'à une date. Rien ne change en ligne avant « Publier ».",
+    "t": "Administration → Horaire : touche une case pour ajouter un cours, glisse un cours pour le déplacer (Maj ou Alt : le copier; au doigt : appui long), Ctrl+C / Ctrl+V, Ctrl+Z. « Dupliquer sur d'autres jours » répète un cours chaque semaine jusqu'à une date. Rien ne change en ligne avant « Publier ». Étiquettes : choisis-les dans un cours (Remise de travaux, Apporter, Cours annulé = barré, Examen…), crée les tiennes dans la section; l'œil barré = enseignants seulement, jamais dans l'horaire des élèves.",
     "img": "nouveautes/horaire-admin.jpg"
    }
   ]
