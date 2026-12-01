@@ -318,6 +318,10 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @media (max-width:520px){.art{padding:10px 12px;gap:12px}.art .ph{width:64px;height:64px}.art .tx b{font-size:1.02rem}.qte .aj{padding:0 16px}.filtres{grid-template-columns:1fr 1fr}.cherche input{min-height:56px}}
 @media (max-width:520px){.top{gap:8px;padding-left:12px;padding-right:12px}.top img{height:24px}.top .qui{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}
   .top button{padding:6px 12px;min-height:40px;font-size:.85rem;flex:none}.filtres{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.filtres select{font-size:.8rem;padding:0 6px;min-height:46px}}
+.hp{max-width:520px;margin:6vh auto 0;text-align:center}
+.hp-ic{display:grid;place-items:center;width:120px;height:120px;margin:0 auto 14px;border-radius:50%;background:#fff4ec;color:#EB6A22;animation:hpOnde 2.4s ease-out infinite}
+.hp-et{font-weight:700;margin:16px 0}
+@keyframes hpOnde{0%{box-shadow:0 0 0 0 rgba(235,106,34,.35)}100%{box-shadow:0 0 0 34px rgba(235,106,34,0)}}
 #gyro{position:fixed;inset:0;z-index:80;pointer-events:none;display:none}
 #gyro.on{display:block}
 #gyro .gy-bord{position:absolute;inset:0;box-shadow:inset 0 0 0 10px #EB6A22,inset 0 0 60px 20px rgba(235,106,34,.55);animation:gyBord 1s ease-in-out infinite}
@@ -1078,7 +1082,22 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   return N;
 }
 async function prenomsCache(){ try { if (!self.caches) return {}; const r = await (await caches.open("mp-prenoms")).match("/__prenoms"); return r ? (await r.json() || {}) : {}; } catch(e){ return {}; } }
+/* 1er déc. 16 h 50 (Jeremy : « j'aimerais que son ordi serve juste au son ») : magasin.html?mode=magasin&son = haut-parleur du comptoir.
+   Rien à lire ni à toucher : un carillon à chaque commande acceptée (pas de voyant ni de rappel aux 30 s : le « Vu » se fait sur l'iPad).
+   Les vérifications passent par un Worker (pas ralenti quand l'onglet est caché ou réduit). */
+const SON_SEUL = /[?&]son\b/.test(location.search);
+let SON_N = 0, SON_DERN = "";
+function hautParleur(){
+  $("#tTitre").textContent = "Haut-parleur du comptoir";
+  $("#app").innerHTML = `<div class="hp"><div class="hp-ic"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></div>
+    <h1>Haut-parleur du comptoir</h1><p class="sous">Cet ordinateur sonne à chaque commande acceptée. Rien d'autre à faire : laisse cette page ouverte (elle peut rester réduite). L'écran peut s'éteindre, mais l'ordinateur ne doit pas se mettre en veille.</p>
+    <p class="hp-et" id="hpEt">En écoute…</p><button class="btn" id="hpT">Tester le son</button></div>`;
+  $("#hpT").onclick = () => { sonDebloquer(); bipFort(); };
+  try { const w = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(1), 10000)"], { type:"text/javascript" }))); w.onmessage = () => charger(); } catch(e){}
+  charger(); }
+function majHautParleur(){ const e = $("#hpEt"); if (e) e.textContent = SON_N ? SON_N + " commande" + (SON_N > 1 ? "s" : "") + " depuis l'ouverture · dernière à " + SON_DERN : "En écoute… aucune nouvelle commande depuis l'ouverture."; }
 async function magasinier(){ await nipComptoir();
+  if (SON_SEUL) return hautParleur();
   $("#tTitre").textContent = "Comptoir du magasin";
   $("#app").innerHTML = `${etatPill()}${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
   const i = $("#mC"), appl = () => { const c = lireCarte(i.value); FILTRE_CODE = c ? c.code : ""; dessinerMag(); };
@@ -1159,9 +1178,11 @@ async function charger(){ clearTimeout(magT);
     try { BOITES = await rpc("panier_boites_c", { p_cle:LS.get("magCle", "") }) || []; } catch(e){ BOITES = null; }   /* 404 : SQL pas encore exécuté → magLieux */
     try { const S2 = new Map(); if (MAG.length) for (const r of await rpcM("panier_signalements", { p_ids:MAG.map(p => p.id) }) || []) { if (!S2.has(r.panier)) S2.set(r.panier, new Set()); S2.get(r.panier).add(r.regle); } SIG = S2; } catch(e){} const ids = MAG.filter(p => p.etat === "approuve").map(p => p.id);
     { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : [];   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
-      if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs); gyrophare(neufs.length);
+      if (neufs.length && SON_SEUL) { bipFort(); SON_N += neufs.length; SON_DERN = new Date().toLocaleTimeString("fr-CA", { hour:"numeric", minute:"2-digit" }); }
+      else if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs); gyrophare(neufs.length);
         try { if ("Notification" in window && Notification.permission === "granted") neufs.slice(0, 3).forEach(p => { const n = new Notification("Magasin : nouvelle commande", { body:(p.prenom || "Élève") + " (" + p.code + ", " + p.groupe + ") · " + (p.items || []).length + " raccord(s)", tag:"mag-" + p.id, icon:"img/metier-plus.svg" }); n.onclick = () => { focus(); n.close(); }; }); } catch(e){} } } MAG_VUS = MAG_VUS || new Set(); ids.forEach(id => MAG_VUS.add(id)); dessinerMag(); if (PREP_MAJ && !$("#ov").hidden) PREP_MAJ(); }
-  catch(e){ $("#mL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; }
+  catch(e){ if ($("#mL")) $("#mL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; else if ($("#hpEt")) $("#hpEt").textContent = "Pas de connexion pour l'instant. On réessaie tout seul."; }
+  if (SON_SEUL) return majHautParleur();   /* le Worker relance */
   magT = setTimeout(charger, 10000); }
 /* 27 nov. (Jeremy : « le magasinier doit avoir une notification temporaire à la réception, l'iPad est bloqué par le SRI ») :
    gros bandeau dans la page, sans les notifications de l'appareil. Il reste 15 s, ou jusqu'à ce qu'on le touche (il mène alors à la commande). */

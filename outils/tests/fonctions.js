@@ -1591,6 +1591,25 @@ test("Magasin : « Les plus commandés » en haut du catalogue (panier_stats, 60
   const v = await mk(500); vrai(!(await v.$("#popZ .art")) && (await v.$$("#liste .art")).length > 10 && !(await v.$(".toast")), "Repli : erreur visible ou catalogue absent quand panier_stats échoue");
   vrai(!v.context().errs.length, "Erreurs (sans historique) : " + v.context().errs.join(" | ")); await v.context().close();
 });
+/* 1er déc. 16 h 50 (Jeremy : « j'aimerais que son ordi serve juste au son ») : magasin.html?mode=magasin&son = haut-parleur */
+test("Comptoir : mode haut-parleur (son seulement, sans voyant ni bandeau)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = []; let n = 1;
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
+    if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "c1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "20221", items: [{ id: "x1", nom: "Coude", q: 4 }] }]
+      .concat(n > 1 ? [{ id: "c2", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", items: [{ id: "x1", nom: "Coude", q: 1 }] }] : []);
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1"); window.__bips = 0; });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2500);
+  vrai(!!(await p.$(".hp")) && !(await p.$("#mC")), "Haut-parleur : la page du comptoir s'affiche au lieu du haut-parleur");
+  await p.evaluate(() => { const v = bipFort; bipFort = () => { window.__bips++; }; });
+  n = 2; await p.evaluate(() => charger()); await attendre(700);
+  vrai(await p.evaluate(() => window.__bips) === 1, "Haut-parleur : pas de son pour la nouvelle commande");
+  vrai(!(await p.$("#gyro.on")) && !(await p.$("#mgBan.on")), "Haut-parleur : voyant ou bandeau affiché");
+  vrai(/1 commande/.test(await p.textContent("#hpEt")), "Haut-parleur : compteur " + await p.textContent("#hpEt"));
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bandeau (sans notifications de l'iPad)", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = []; let n = 1;
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
