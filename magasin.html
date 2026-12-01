@@ -376,9 +376,10 @@ function bip(){ try { const a = sonCtx(); if (!a) return; const t = a.currentTim
 /* 30 nov. (Jeremy : « le son de commande du magasinier extra fort », puis « un son plus agréable ») : carillon de 3 notes montantes
    (do-mi-sol, sons de cloche avec harmoniques et résonance douce), joué deux fois, fort grâce au compresseur, sans être criard. */
 function bipFort(){ try { const a = sonCtx(); if (!a) return; const c = a.createDynamicsCompressor(); c.threshold.value = -20; c.knee.value = 6; c.ratio.value = 8; const m = a.createGain(); m.gain.value = 1.65; c.connect(m); m.connect(a.destination);
-  const note = (f, t) => [[1, .9, "sine"], [2, .25, "sine"], [3, .12, "triangle"]].forEach(([h, v, ty]) => { const o = a.createOscillator(), g = a.createGain(); o.type = ty; o.frequency.value = f * h; o.connect(g); g.connect(c);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + (h === 1 ? 1.1 : .5)); o.start(t); o.stop(t + 1.15); });
-  const t0 = a.currentTime + .02; [0, 1.3].forEach(r => [523.25, 659.25, 784].forEach((f, k) => note(f, t0 + r + k * .16)));
+  /* 1er déc. (Jeremy : « plus iPhone comme son ») : timbre de marimba (fondamentale + partiel 4x qui s'éteint vite), notes courtes et douces; mélodie originale */
+  const note = (f, t) => [[1, .95, .55], [4, .18, .09], [10, .05, .03]].forEach(([h, v, d]) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f * h; o.connect(g); g.connect(c);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); });
+  const t0 = a.currentTime + .02; [0, 1.1].forEach(r => [[587.33, 0], [880, .13], [783.99, .26], [1174.66, .42]].forEach(([f, k]) => note(f, t0 + r + k)));
   try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} } catch(e){} }
 function sonPastille(){ if (document.getElementById("sonOff") || (SON && SON.state === "running")) return;
   const c = document.createElement("button"); c.id = "sonOff"; c.type = "button"; c.textContent = "Toucher ici pour activer le son des nouvelles commandes";
