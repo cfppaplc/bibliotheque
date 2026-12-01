@@ -786,9 +786,12 @@
     z.innerHTML = '<div class="hg-absC"><button class="hg-absX" aria-label="Fermer">✕</button><b>' + esc(ST.el ? (GEN[a.genre] || "Absence") + " signalée" : (a.prenom || "Élève " + a.code)) + '</b>'
       + '<p>' + esc((ST.el ? "" : (GEN[a.genre] || "Absence") + " · ") + quand) + '</p>' + (MOT[a.motif] ? '<p class="hg-absM">' + esc(MOT[a.motif]) + '</p>' : '')
       + (ST.el ? '<p class="hg-absM">' + (a.vu ? "Vue par ton enseignant." : "Envoyée à ton enseignant.") + '</p>'
-        : (a.statut ? '<p class="hg-absS s-' + a.statut + '">' + STAT[a.statut] + '</p>' : '') + '<div class="hg-absB"><button data-aj="m">Motivée</button><button data-aj="n">Non motivée</button><button data-aj="b">En attente de billet</button></div><p class="hg-absE"></p>') + '</div>';
+        : (a.statut ? '<p class="hg-absS s-' + a.statut + '">' + STAT[a.statut] + '</p>' : '') + '<div class="hg-absB"><button data-aj="m">Motivée</button><button data-aj="n">Non motivée</button><button data-aj="b">En attente de billet</button></div><button class="hg-absA" data-ax="1">Annuler l\'absence</button><p class="hg-absE"></p>') + '</div>';
     OV.appendChild(z);
     z.onclick = async e => { if (e.target === z || e.target.closest(".hg-absX")) { z.remove(); return; }
+      if (e.target.closest("[data-ax]")) { const E = absEns(); if (!E || !confirm("Annuler ce signalement ? Il sera effacé pour de bon.")) return;   /* 30 nov. : annuler une absence */
+        try { const r = await rpcA("absence_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:a.id }); if (r !== true) throw 0; ABS = ABS.filter(x => x !== a); z.remove(); dessiner(); }
+        catch(x){ z.querySelector(".hg-absE").textContent = "Pas annulée : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } return; }
       const b = e.target.closest("[data-aj]"); if (!b) return; const E = absEns(); if (!E) return;
       z.querySelectorAll("[data-aj]").forEach(x => x.disabled = true);
       try { const r = await rpcA("absence_juger", { p_ens:E.ens, p_jeton:E.j, p_id:a.id, p_statut:b.dataset.aj }); if (r !== true) throw 0; a.statut = b.dataset.aj; if (a.statut !== "b") a.vu = true; z.remove(); dessiner(); }

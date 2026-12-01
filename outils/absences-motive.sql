@@ -23,3 +23,14 @@ create or replace function public.absence_prof_eleve(p_ens text, p_jeton text, p
   select jsonb_build_object('id', id, 't', t, 'du', du, 'au', au, 'genre', genre, 'part', part, 'heure', heure, 'motif', motif, 'vu', p_ens = any(vu), 'data', data ->> p_ens, 'statut', motive ->> p_ens)
   from public.absence where public.panier_prof_ok(p_ens, p_jeton) and p_ens = any(profs) and code = p_code order by du desc, t desc limit 100;
 $$;
+
+-- 30 nov. (Jeremy : « je voudrais avoir le droit d'annuler une absence ») : un enseignant destinataire peut retirer un signalement
+-- (erreur de l'élève, signalement non sérieux). La ligne est effacée pour tous : rien n'en reste (Loi 25).
+create or replace function public.absence_annuler(p_ens text, p_jeton text, p_id uuid) returns boolean language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not public.panier_prof_ok(p_ens, p_jeton) then return false; end if;
+  delete from public.absence where id = p_id and p_ens = any(profs);
+  return found;
+end; $$;
+revoke all on function public.absence_annuler(text, text, uuid) from public;
+grant execute on function public.absence_annuler(text, text, uuid) to anon, authenticated;

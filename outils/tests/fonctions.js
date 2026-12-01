@@ -2464,6 +2464,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       vrai(/^Kaleb · absence$/.test(await p.locator('#hgOv [data-abs="a1"]').first().innerText()), tag + " : prénom de l'élève absent de la pastille (seulement son numéro)");   /* 30 nov. */
       await p.click('#hgOv [data-abs="a2"]'); await attendre(300);
       vrai(/Retard/.test(await p.locator(".hg-absPop").innerText()), tag + " : la fiche de l'absence ne s'ouvre pas");
+      vrai(!!(await p.$(".hg-absPop [data-ax]")), tag + " : fiche de l'absence sans « Annuler l'absence »");
       await p.click('.hg-absPop [data-aj="b"]'); await attendre(500);
       vrai(p.juge === "b" && !(await p.$(".hg-absPop")) && await p.$('#hgOv .hg-abs.s-b[data-abs="a2"]'), tag + " : « En attente de billet » n'est pas enregistré dans l'horaire");
     }
@@ -4194,7 +4195,9 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
     r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
-  const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]") }));
+  const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]"), ax: !!document.querySelector("#absZ [data-ax]"), dos: !!document.querySelector('#ccBar [data-cc="dos"]') }));
+  vrai(a.ax, "Portail : pas de bouton « Annuler l'absence »");   /* 30 nov. */
+  vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
   await p.click('#absZ [data-aj="b"]'); await attendre(1500);
   const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));
   await p.click('#absZ [data-aj="m"]'); await attendre(1500);

@@ -17,6 +17,7 @@
   const SST_L = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
   const I = {
     cmd:'<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    dos:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 14h6"/>',
     hor:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
     sig:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>' };
   const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
@@ -59,7 +60,10 @@
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
       + `<button data-cc="hor" hidden>${ico("hor")}<span>Horaire</span></button>`
-      + `<button data-cc="sig">${ico("sig")}<span>Signaler</span></button>`;
+      + `<button data-cc="sig">${ico("sig")}<span>Signaler</span></button>`
+      /* 30 nov. (Jeremy : « juste pour moi l'admin : accès aux dossiers des élèves à partir du Portail, un nouvel onglet ») :
+         ouvre Administration → Gestion de classe → Dossiers (index.html#classe=dossiers; tout reste géré dans le panneau d'administration) */
+      + (typeof COMPTES !== "undefined" && typeof ENS !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin ? `<button data-cc="dos">${ico("dos")}<span>Dossiers</span></button>` : "");
     document.body.appendChild(BAR);
     BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(b.dataset.cc); };
     addEventListener("resize", placer);
@@ -73,6 +77,7 @@
     p.style.width = b.offsetWidth + "px"; p.style.transform = `translateX(${b.offsetLeft}px)`;
     if (saut === true || prem) { void p.offsetWidth; p.classList.remove("saut"); } prem = false; }
   function aller(k, sansAnim){
+    if (k === "dos") { location.href = "index.html#classe=dossiers"; return; }
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
@@ -92,8 +97,8 @@
     const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); })
       .catch(() => { HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=22"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=21"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=23"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=22"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
 
   /* ---------- onglet Signaler ----------
      29 nov. (Jeremy : « améliore l'onglet Signaler, on cherche juste par nom ») : un seul champ « Cherche un élève » qui filtre en direct

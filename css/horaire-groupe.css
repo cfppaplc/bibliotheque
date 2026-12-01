@@ -552,3 +552,4 @@ html #hgOv.hg-el .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,255,255
 #hgOv .hg-absB button{flex:1 1 auto;border:1px solid var(--h-ligne,#d9dee8);background:transparent;color:inherit;border-radius:12px;padding:10px 12px;font:700 13.5px var(--h-police);cursor:pointer}
 #hgOv .hg-absB [data-aj="m"]{background:#1d7a45;border-color:#1d7a45;color:#fff}#hgOv .hg-absB [data-aj="n"]{color:#e5484d;border-color:#e5484d}
 #hgOv .hg-absX{position:absolute;top:10px;right:10px;border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer;width:32px;height:32px}
+#hgOv .hg-absA{display:block;margin:12px auto 0;border:0;background:none;color:var(--h-doux,#8a93a6);font:600 13px var(--h-police);text-decoration:underline;cursor:pointer}
