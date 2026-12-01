@@ -3273,6 +3273,12 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   const q = await ouvrir(390, 844, false, false); await attendre(500);
   vrai(await q.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').hidden) && await q.isVisible('#ccBar [data-cc="sig"]'), "Sans enveloppe : l'onglet Horaire paraît");
   vrai(!q.errs.length, q.errs.join(" | ")); await q.context().close();
+  /* 1er déc. (« chez Michel, Signaler est tout blanc ») : sans dossier sur l'appareil, la Gestion de classe est chargée en arrière-plan (partage), sans erreur */
+  { const Dsv = JSON.stringify(D); for (const k in D.el) delete D.el[k];
+    const p = await ouvrir(390, 844, false, true); await p.click('#ccBar [data-cc="sig"]');
+    await p.waitForFunction(() => window.CLASSE && window.CLASSE.pret, null, { timeout: 20000 });
+    await p.waitForFunction(() => /apparaissent ici/.test((document.querySelector("#ccNoms") || {}).textContent || ""), null, { timeout: 45000 });
+    vrai(!p.errs.length, "Signaler sans dossier : erreurs " + p.errs.join(" | ")); Object.assign(D, JSON.parse(Dsv)); await p.close(); }
 });
 
 /* 29 nov. (Jeremy : « il me bloque pour effacer un groupe » : groupe 2608 de 4 élèves, sans fiche dans D.grp) */

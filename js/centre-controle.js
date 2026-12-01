@@ -154,7 +154,17 @@
       $("#ccCh").oninput = filtrer; }
     etat();
     try { NOMS = Object.assign({}, await prenomsDossier()); } catch(e){ NOMS = {}; }
-    liste(); }
+    liste();
+    /* 1er déc. (Jeremy : « chez Michel, Signaler est tout blanc ») : un collègue à qui on partage un groupe n'a pas encore les élèves sur son
+       cellulaire tant qu'il n'a pas ouvert la Gestion de classe. On la charge ici, en arrière-plan (synchro du partage), puis on relit. */
+    if (!Object.keys(NOMS).length && !window.__ccClasse) { window.__ccClasse = 1; const z = $("#ccNoms"); if (z) z.innerHTML = `<p class="sous cc-vide">Chargement des élèves de tes groupes…</p>`;
+      try { await classeIci(); for (let i = 0; i < 8 && !Object.keys(NOMS).length; i++) { await new Promise(r => setTimeout(r, i ? 2500 : 800));
+          try { PRD = null; PRD_CF_T = 0; } catch(e){} try { NOMS = Object.assign({}, await prenomsDossier()); } catch(e){} }
+      } catch(e){}
+      liste(); } }
+  function classeIci(){ const charge = src => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+    return (async () => { if (!window.COFFRE) await charge("coffre.js?v=291"); if (!window.SYNC) await charge("sync-partage.js"); if (!window.CLASSE) await charge("js/classe-donnees.js?v=4");
+      await window.CLASSE.pret(); try { await window.CLASSE._.releve(); } catch(e){} })(); }   /* releve : élèves envoyés par le collègue qui partage le groupe */
   function etat(anim){
     const a = $("#ccSig .cc-a"), b = $("#ccSig .cc-b"); a.hidden = !!SIG.el; b.hidden = !SIG.el;
     if (SIG.el) { const e = SIG.el;
