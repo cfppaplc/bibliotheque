@@ -343,6 +343,11 @@ window.ACCES = (function(){
       const cles = {}; for (const id of ids) if (C[id] && C[id].pub) cles[id] = await envelopperPour(brut, C[id].pub);
       return { v:1, maj:donnees.maj, cles, d:b64(u) }; },
     oublierProtege(url){ delete PROT[url]; },
+    /* 1er déc. (Administration → Horaire → Versions publiées) : ouvre une ancienne version d'un fichier protégé (objet déjà lu, ex. un commit GitHub) */
+    async ouvrirProtege(o){ if (!SESSION || !SESSION.admin || !SESSION.priv) throw new Error("Réservé à l'administrateur.");
+      const env = o && o.cles && o.cles[SESSION.id]; if (!env || !o.d) throw new Error("Cette version n'a pas de clé pour ton compte.");
+      const k = await sub.importKey("raw", await ouvrirEnveloppe(env), "AES-GCM", false, ["decrypt"]), u = unb64(o.d);
+      return JSON.parse(dec.decode(await gunzip(new Uint8Array(await sub.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, k, u.subarray(12)))))); },
     marquer(){ try { const pb = document.getElementById("adPubBar"), n = document.getElementById("adPubN"), k = nbChangements(BROUILLON);
       if (pb){ pb.classList.remove("parti"); if (n) n.textContent = k + " changement" + (k > 1 ? "s" : "") + " à publier"; } } catch(e){} }
   };

@@ -47,7 +47,7 @@ window.ADMIN_HORAIRE = (function(){
   /* mauve (teinte 255°–310°, assez saturé) : réservé aux évaluations, jamais la couleur d'un enseignant */
   const mauve = h => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ""); if (!m) return false; const [r, g, b] = m.slice(1).map(x => parseInt(x, 16) / 255), M = Math.max(r, g, b), n = Math.min(r, g, b), c = M - n;
     if (c < .18) return false; let t = M === r ? ((g - b) / c) % 6 : M === g ? (b - r) / c + 2 : (r - g) / c + 4; t = (t * 60 + 360) % 360; return t >= 255 && t <= 310; };
-  const pl = (n, s, p) => n + " " + (n > 1 ? (p || s + "s") : s);
+  const pl = (n, s, p) => n + " " + (n > 1 ? (p || (/[sx]$/.test(s) ? s : s + "s")) : s);
   const SVG = d => '<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>';
   const ICO = { g:'<path d="m15 6-6 6 6 6"/>', d:'<path d="m9 6 6 6-6 6"/>', nv:'<path d="M12 5v14M5 12h14"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>',
     an:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', re:'<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
@@ -309,6 +309,79 @@ window.ADMIN_HORAIRE = (function(){
         if (cible !== "*") { G = cible; BASE = lundi(dt(d0)); } fermer(); apres(pl(n, "plage importée", "plages importées") + (saut ? " · " + saut + " sautée" + (saut > 1 ? "s" : "") : "") + " : vérifie, puis « Publier »."); };
     }); }
 
+  /* ---------- remplacement en un geste (1er déc.) : tous les cours d'un enseignant sur une période → le suppléant, étiquette « Suppléant »; Ctrl+Z annule ---------- */
+  function remplacer(){ const P = Object.keys(D.profs), GS = Object.keys(D.groupes).sort(), opt = (k, sel) => '<option value="' + esc(k) + '"' + (k === sel ? ' selected' : '') + '>' + esc(D.profs[k].complet || D.profs[k].nom) + '</option>';
+    tiroir("Remplacer un enseignant", (z, fermer) => {
+      z.innerHTML = '<div class="hs-l2"><label class="cl-chp"><span>Absent</span><select id="hrX">' + P.map(k => opt(k, P[0])).join("") + '</select></label><label class="cl-chp"><span>Remplacé par</span><select id="hrY">' + P.map(k => opt(k, P[1] || P[0])).join("") + '<option value="">Non assigné</option></select></label></div>'
+        + '<div class="hs-l2"><label class="cl-chp"><span>Du</span><input type="date" id="hrD" value="' + iso(BASE) + '"></label><label class="cl-chp"><span>Au</span><input type="date" id="hrA" value="' + iso(plus(BASE, 4)) + '"></label></div>'
+        + '<div class="cl-chp"><span>Groupes</span><div class="hs-jrs">' + GS.map(g => '<label><input type="checkbox" value="' + esc(g) + '" checked><span>' + esc(D.groupes[g].nom) + '</span></label>').join("") + '</div></div>'
+        + '<p class="cl-err" hidden></p><div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Remplacer</button></div>';
+      const q = s2 => z.querySelector(s2), err = m => { const p0 = q(".cl-err"); p0.textContent = m; p0.hidden = !m; };
+      const vises = () => { const x = q("#hrX").value, d = q("#hrD").value, a = q("#hrA").value || d, gs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => i.value);
+        return gs.flatMap(g => D.horaire[g].filter(e => e.type === "cours" && e.prof === x && e.d >= d && e.d <= a)); };
+      const maj = () => { const n = vises().length; q("[data-ok]").textContent = "Remplacer (" + pl(n, "cours") + ")"; q("[data-ok]").disabled = !n; };
+      z.querySelectorAll("select, input").forEach(i => i.oninput = i.onchange = maj); maj();
+      q("[data-x]").onclick = fermer;
+      q("[data-ok]").onclick = () => { const x = q("#hrX").value, y = q("#hrY").value || null; if (x === y) return err("Choisis un autre enseignant pour remplacer.");
+        if (!q("#hrD").value || (q("#hrA").value && q("#hrA").value < q("#hrD").value)) return err("Vérifie les dates."); const L = vises(); if (!L.length) return;
+        avant(); L.forEach(e => { e.prof = y; if (D.etiquettes.suppleant){ e.et = (e.et || []).filter(k => k !== "suppleant").concat("suppleant"); } });
+        fermer(); apres(pl(L.length, "cours remplacé", "cours remplacés") + " : " + D.profs[x].nom + " → " + (y ? D.profs[y].nom : "Non assigné") + " (Ctrl+Z pour annuler)."); };
+    }); }
+
+  /* ---------- imprimer (1er déc.) : groupe ou enseignant, semaine ou mois; Lettre, version claire (@media print, css/admin-sec-horaire.css) ---------- */
+  function imprimer(){ const P = Object.keys(D.profs);
+    tiroir("Imprimer l'horaire", (z, fermer) => {
+      z.innerHTML = '<div class="cl-chp"><span>Horaire de</span><div class="hs-types"><label><input type="radio" name="hpQ" value="g" checked><span>' + esc((D.groupes[G] || {}).nom || G) + '</span></label><label><input type="radio" name="hpQ" value="p"><span>Un enseignant</span></label></div></div>'
+        + '<label class="cl-chp" id="hpPL" hidden><span>Enseignant</span><select id="hpP">' + P.map(k => '<option value="' + esc(k) + '">' + esc(D.profs[k].complet || D.profs[k].nom) + '</option>').join("") + '</select></label>'
+        + '<div class="cl-chp"><span>Période</span><div class="hs-types"><label><input type="radio" name="hpT" value="s" checked><span>Cette semaine</span></label><label><input type="radio" name="hpT" value="m"><span>Ce mois</span></label></div></div>'
+        + '<p class="sous">Format Lettre, à l\'horizontale. Dans la fenêtre d\'impression, choisis « Enregistrer en PDF » pour un fichier.</p>'
+        + '<div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>Imprimer</button></div>';
+      z.querySelectorAll("input[name=hpQ]").forEach(r => r.onchange = () => { z.querySelector("#hpPL").hidden = r.value !== "p" || !r.checked; });
+      z.querySelector("[data-x]").onclick = fermer;
+      z.querySelector("[data-ok]").onclick = () => { const qui = (z.querySelector("input[name=hpQ]:checked") || {}).value === "p" ? z.querySelector("#hpP").value : null, mois = (z.querySelector("input[name=hpT]:checked") || {}).value === "m";
+        fermer(); setTimeout(() => imprimerFaire(qui, mois), 420); };
+    }); }
+  function pourImpression(qui){   /* [groupe, entrée] du groupe choisi, ou de l'enseignant dans tous les groupes (+ calendrier de ses groupes) */
+    if (!qui) return liste().map(e => [G, e]).concat(Object.keys(D.groupes).length ? [] : []);
+    const R = []; for (const g in D.horaire) D.horaire[g].forEach(e => { if (e.prof === qui) R.push([g, e]); });
+    return R; }
+  function imprimerFaire(qui, mois){
+    const dj = iso(BASE), mi = plus(BASE, 2), x0 = mois ? new Date(mi.getFullYear(), mi.getMonth(), 1, 12) : BASE, x1 = mois ? new Date(mi.getFullYear(), mi.getMonth() + 1, 0, 12) : plus(BASE, 4);   /* mois = celui du mercredi de la semaine affichée */
+    const E = pourImpression(qui), gsCal = qui ? [...new Set(E.map(x => x[0]))] : [G];
+    const du = d => E.filter(([, e]) => e.d === d).concat(gsCal.length ? calPour(gsCal[0], d).map(e => [gsCal[0], e]) : []).sort((a, b) => a[1].de.localeCompare(b[1].de));
+    const ligne = ([g, e]) => { const ET = (e.et || []).filter(k => D.etiquettes[k]), an = ET.includes("annule"), p = e.prof && D.profs[e.prof];
+      return '<div class="hp-c' + (an ? ' an' : '') + (e._cal != null || e.type === "conge" || e.type === "pedago" ? ' off' : '') + '"' + (p ? ' style="border-left-color:' + couleur(e.prof) + '"' : '') + '><b>' + esc(e.module) + '</b><span>' + heure(e.de) + ' – ' + heure(e.a) + '</span>'
+        + ([e.code, e.local].filter(Boolean).length ? '<span>' + esc([e.code, e.local].filter(Boolean).join(" · ")) + '</span>' : '')
+        + (e.type === "cours" ? '<span>' + (qui ? esc(D.groupes[g].nom) : p ? esc(p.nom) : 'Non assigné') + '</span>' : '')
+        + (ET.length ? '<span class="hp-et">' + ET.map(k => esc(D.etiquettes[k].nom)).join(" · ") + (e.etx ? ' — ' + esc(e.etx) : '') + '</span>' : '') + '</div>'; };
+    let h = '<h1>Horaire · ' + esc(qui ? D.profs[qui].complet || D.profs[qui].nom : (D.groupes[G].nom + " (" + G + ")")) + '</h1><p class="hp-s">' + (mois ? ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][x0.getMonth()] + " " + x0.getFullYear() : "Semaine du " + jl(dj)) + ' · imprimé le ' + jl(iso(new Date())) + '</p>';
+    if (!mois){ const J = [0, 1, 2, 3, 4].map(i => iso(plus(BASE, i))), soir = J.some(d => du(d).some(([, e]) => caseDe(e) === "soir"));
+      h += '<table class="hp-t"><thead><tr><th></th>' + J.map((d, i) => '<th>' + JC[i] + ' ' + dt(d).getDate() + ' ' + MC[dt(d).getMonth()] + '</th>').join("") + '</tr></thead><tbody>'
+        + ["am", "pm"].concat(soir ? ["soir"] : []).map(pp => '<tr><th>' + NOMP[pp] + '</th>' + J.map(d => '<td>' + du(d).filter(([, e]) => caseDe(e) === pp).map(ligne).join("") + '</td>').join("") + '</tr>').join("") + '</tbody></table>'; }
+    else { let w = lundi(x0); h += '<table class="hp-t hp-m"><thead><tr>' + JC.map(j => '<th>' + j + '</th>').join("") + '</tr></thead><tbody>';
+      while (w <= x1){ h += '<tr>' + [0, 1, 2, 3, 4].map(i => { const d = iso(plus(w, i)), hors = dt(d).getMonth() !== x0.getMonth(); return '<td' + (hors ? ' class="hors"' : '') + '><i>' + dt(d).getDate() + '</i>' + (hors ? '' : du(d).map(ligne).join("")) + '</td>'; }).join("") + '</tr>'; w = plus(w, 7); }
+      h += '</tbody></table>'; }
+    let el = document.getElementById("hsPrint"); if (el) el.remove(); el = document.createElement("div"); el.id = "hsPrint"; el.innerHTML = h; document.body.appendChild(el);
+    document.documentElement.classList.add("hs-imprime"); const fin = () => { document.documentElement.classList.remove("hs-imprime"); removeEventListener("afterprint", fin); }; addEventListener("afterprint", fin);
+    try { window.print(); } catch(e){} setTimeout(fin, 60000); }
+
+  /* ---------- versions publiées (1er déc.) : commits GitHub de horaires/groupes.chiffre.json → brouillon (rien en ligne avant « Publier ») ---------- */
+  const DEPOT = "cfppaplc/bibliotheque";
+  const gh = (u, raw) => { let j = ""; try { j = localStorage.getItem("ghJeton") || ""; } catch(e){} return fetch("https://api.github.com/repos/" + DEPOT + u, { cache:"no-store", headers:Object.assign({ Accept:raw ? "application/vnd.github.raw" : "application/vnd.github+json" }, j ? { Authorization:"Bearer " + j } : {}) }); };
+  function versions(){
+    tiroir("Versions publiées", async (z, fermer) => {
+      z.innerHTML = '<p class="sous">Les versions de l\'horaire déjà mises en ligne. Charger une version la met dans le brouillon : rien ne change en ligne avant « Publier » (Ctrl+Z pour revenir).</p><div class="hs-vers"><p class="sous">Chargement…</p></div><div class="cl-pied"><span class="hs-esp"></span><button type="button" class="cl-b" data-x>Fermer</button></div>';
+      z.querySelector("[data-x]").onclick = fermer; const V = z.querySelector(".hs-vers");
+      let L; try { const r = await gh("/commits?path=" + encodeURIComponent(F_ENS) + "&per_page=20"); if (!r.ok) throw new Error("GitHub " + r.status); L = await r.json(); } catch(e){ V.innerHTML = '<p class="cl-err">Liste impossible : ' + esc(e.message) + '.</p>'; return; }
+      if (!Array.isArray(L) || !L.length){ V.innerHTML = '<p class="sous">Aucune version trouvée.</p>'; return; }
+      V.innerHTML = L.map((c, i) => { const q = new Date((c.commit && (c.commit.committer || c.commit.author) || {}).date || 0);
+        return '<div class="hs-ver"><span><b>' + q.toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }) + ' · ' + q.getHours() + ' h ' + String(q.getMinutes()).padStart(2, "0") + (i === 0 ? ' <em>en ligne</em>' : '') + '</b><small>' + esc(String((c.commit || {}).message || "").split("\n")[0].slice(0, 90)) + '</small></span>'
+          + (i === 0 ? '' : '<button type="button" class="cl-b" data-sha="' + esc(c.sha) + '">Charger</button>') + '</div>'; }).join("");
+      V.querySelectorAll("[data-sha]").forEach(b => b.onclick = () => confirmer(b, "Remplacer le brouillon ?", async () => { b.disabled = true; b.textContent = "Ouverture…";
+        try { const r = await gh("/contents/" + F_ENS + "?ref=" + encodeURIComponent(b.dataset.sha), true); if (!r.ok) throw new Error("GitHub " + r.status);
+          const H = await cx().ouvrirProtege(await r.json()); avant(); const g0 = G; D = normaliser(H); if (!D.groupes[g0]) G = Object.keys(D.groupes).sort()[0] || ""; SEL.clear(); fermer(); apres("Version chargée dans le brouillon : touche « Publier » pour la remettre en ligne (Ctrl+Z pour revenir).");
+        } catch(e){ b.disabled = false; b.textContent = "Charger"; delete b.dataset.sur; toast("Version impossible à ouvrir : " + e.message); } })); }); }
+
   /* ---------- annuler / rétablir ---------- */
   function avant(){ UNDO.push(JSON.stringify(D)); if (UNDO.length > 80) UNDO.shift(); REDO = []; }
   function apres(msg){ for (const g in D.horaire) trier(D.horaire[g]); marquer(); dessiner(); if (msg) toast(msg); }
@@ -403,6 +476,7 @@ window.ADMIN_HORAIRE = (function(){
       + (D ? '<div class="ad-carte hs-reg hs-etqs"><h3>Étiquettes</h3><div class="hs-etl">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
           return '<button type="button" data-etq="' + esc(k) + '" style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</button>'; }).join("")
         + '<button type="button" class="hs-etn" data-a="etqnv">' + SVG(ICO.nv) + 'Nouvelle étiquette</button></div><p class="sous">Touche une étiquette pour la renommer, changer sa couleur ou l\'effacer. Œil barré : enseignants seulement (jamais dans l\'horaire des élèves).</p></div>' : '')
+      + (D ? '<div class="ad-carte hs-reg"><h3>Versions publiées</h3><p class="sous">Revenir à un horaire déjà mis en ligne (il revient dans le brouillon).</p><button type="button" class="cl-b" data-a="versions">' + SVG(ICO.an) + '<span>Voir les versions</span></button></div>' : '')
       + '<div class="ad-carte hs-reg"><h3>Planification de la tâche</h3><p class="sous">L\'outil qui répartit les heures des modules et des enseignants sur l\'année (s\'ouvre dans un nouvel onglet).</p>'
       + '<button type="button" class="cl-b" data-a="planif">' + SVG(ICO.pl) + '<span>Ouvrir la planification</span></button></div></div>'; }
 
@@ -415,7 +489,7 @@ window.ADMIN_HORAIRE = (function(){
       auj:() => { BASE = lundi(new Date()); dessiner(); }, annuler:() => annuler(false), retablir:() => annuler(true),
       hcraz:() => { const R = regl(); if (R){ delete R.horaireCouleurs; marquer(); redess(); } }, planif:() => window.open("horaire.html", "_blank", "noopener"),
       hel1:() => { const R = regl(); if (R){ delete R.horaireEleves; marquer(); redess(); } }, hel0:() => { const R = regl(); if (R){ R.horaireEleves = false; marquer(); redess(); } },
-      ha1:() => avis(true), ha0:() => avis(false), etqnv:() => etiquette(null), calnv:() => calJour(null) };
+      ha1:() => avis(true), ha0:() => avis(false), etqnv:() => etiquette(null), calnv:() => calJour(null), versions };
     Z.querySelectorAll("[data-calj]").forEach(b => b.onclick = () => calJour(+b.dataset.calj));
     Z.querySelectorAll("[data-hp]").forEach(i => i.onchange = () => { const v = Math.max(0, Math.min(2000, Math.round(+i.value || 0))); avant(); D.heures[G] = D.heures[G] || {};
       if (v) D.heures[G][i.dataset.hp] = v; else delete D.heures[G][i.dataset.hp]; if (!Object.keys(D.heures[G]).length) delete D.heures[G]; apres(); });
@@ -467,7 +541,7 @@ window.ADMIN_HORAIRE = (function(){
     menu(c, [["Modifier", () => editer(e)], ["Copier", () => copier([e])], ["Dupliquer sur d'autres jours", () => editer(e, null, true)], ["Supprimer", () => supprimer([e]), "dang"]]); }
   function menuSemaine(b){ const n = liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).length;
     menu(b, [["Copier cette semaine (" + pl(n, "cours") + ")", () => { SEMCLIP = { g:G, de:iso(BASE), L:liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).map(propre) }; toast("Semaine copiée : va à une autre semaine, puis « Coller la semaine ici »."); }]]
-      .concat(SEMCLIP ? [["Coller la semaine copiée ici", collerSemaine]] : []).concat([["Importer un fichier (Outlook .ics, Excel .csv)", importer], ["Calendrier scolaire : ajouter un jour", () => calJour(null)]]).concat(n ? [["Vider cette semaine", () => { avant(); const a = iso(BASE), z = iso(plus(BASE, 4)); D.horaire[G] = liste().filter(e => e.d < a || e.d > z); SEL.clear(); apres(pl(n, "cours retiré", "cours retirés") + " (Ctrl+Z pour annuler)."); }, "dang"]] : [])); }
+      .concat(SEMCLIP ? [["Coller la semaine copiée ici", collerSemaine]] : []).concat([["Remplacer un enseignant…", remplacer], ["Imprimer…", imprimer], ["Importer un fichier (Outlook .ics, Excel .csv)", importer], ["Calendrier scolaire : ajouter un jour", () => calJour(null)]]).concat(n ? [["Vider cette semaine", () => { avant(); const a = iso(BASE), z = iso(plus(BASE, 4)); D.horaire[G] = liste().filter(e => e.d < a || e.d > z); SEL.clear(); apres(pl(n, "cours retiré", "cours retirés") + " (Ctrl+Z pour annuler)."); }, "dang"]] : [])); }
 
   /* ---------- copier / coller / supprimer ---------- */
   function copier(L){ CLIP = L.map(e => Object.assign({}, propre(e))); toast(pl(CLIP.length, "cours copié", "cours copiés") + " : touche une case, puis « Coller ici » (ou Ctrl+V)."); }

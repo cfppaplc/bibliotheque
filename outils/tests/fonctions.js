@@ -4453,6 +4453,18 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.locator(Z + '[data-hp="Mécanique tuyauterie"]').fill("10"); await p.locator(Z + '[data-hp="Mécanique tuyauterie"]').press("Tab"); await attendre(500);
   { const t = await p.locator(Z + '.hs-hl[data-hk="Mécanique tuyauterie"]').innerText(); vrai(/Il manque 4 h/.test(t) && /6 h/.test(t), "Heures par module : " + t.replace(/\n/g, " / ")); }
   vrai((await p.evaluate(() => ADMIN_HORAIRE._etat().D.heures))["2608PLC1"]["Mécanique tuyauterie"] === 10, "Heures prévues pas gardées");
+  /* 1er déc. : remplacement en un geste (Michel → Jérémy, semaine du 7 déc., tous les groupes) */
+  await p.click(Z + '[data-a="semaine"]'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Remplacer")'); await p.waitForSelector(".hs-tir.on #hrX");
+  await p.selectOption("#hrX", "michel"); await p.selectOption("#hrY", "jeremy"); await p.fill("#hrD", "2026-12-07"); await p.fill("#hrA", "2026-12-11"); await attendre(200);
+  vrai(/Remplacer \(4 cours\)/.test(await p.locator(".hs-tir [data-ok]").innerText()), "Remplacer : compte inattendu " + await p.locator(".hs-tir [data-ok]").innerText());
+  await p.click(".hs-tir [data-ok]"); await attendre(600);
+  e = await etat(); vrai(e.L.filter(x => x.d >= "2026-12-07" && x.d <= "2026-12-11" && x.type === "cours").every(x => x.prof === "jeremy" && (x.et || []).includes("suppleant")) && e.L.filter(x => x.d >= "2026-12-14" && x.module === "Mécanique tuyauterie").every(x => x.prof === "michel"), "Remplacer : cours pas remplacés (ou hors période)");
+  /* imprimer : enseignant (Michel), mois de décembre, tous ses groupes */
+  await p.evaluate(() => { window.print = () => { window.__imp = document.getElementById("hsPrint").innerText; }; });
+  await p.click(Z + '[data-a="semaine"]'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Imprimer")'); await p.waitForSelector(".hs-tir.on");
+  await p.click('.hs-tir label:has-text("Un enseignant")'); await p.selectOption("#hpP", "michel"); await p.click('.hs-tir label:has-text("Ce mois")'); await p.click(".hs-tir [data-ok]"); await attendre(900);
+  { const t = await p.evaluate(() => window.__imp || ""); vrai(/Michel Beauchesne/.test(t) && /décembre 2026/.test(t) && /Radiant/.test(t) && /DEP 3/.test(t) && /Mécanique/.test(t) && !/Santé sécurité/.test(t), "Imprimer (enseignant, mois) : " + t.slice(0, 200).replace(/\n/g, " / ")); }
+  if (process.env.CAPTURES) { await p.emulateMedia({ media: "print" }); await p.evaluate(() => document.documentElement.classList.add("hs-imprime")); await p.screenshot({ path: process.env.CAPTURES + "/impression-mois.png" }); await p.evaluate(() => document.documentElement.classList.remove("hs-imprime")); await p.emulateMedia({ media: "screen" }); }
   /* 9. nouveau groupe */
   await p.click(Z + '[data-a="nvg"]'); await p.waitForSelector(".hs-tir.on #hsNg"); await p.fill("#hsNg", "2708plc1"); await p.fill("#hsNn", "DEP 0"); await p.click(".hs-tir [data-ok]"); await attendre(500);
   vrai((await etat()).G === "2708PLC1" && await p.locator(Z + ".hs-seg button").count() === 3, "Nouveau groupe : pas créé");
@@ -4488,6 +4500,12 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/etiquettes-enseignant.png" });
   await p.evaluate(() => mpHoraire.fermer()); await attendre(500);
   if (process.env.CAPTURES) { await p.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); const r = document.querySelector("#gPlus_horaire .hs-etqs"); if (s && r) s.scrollTop = r.offsetTop - 120; }); await attendre(400); await p.screenshot({ path: process.env.CAPTURES + "/etiquettes-ordinateur.png" }); }
+  /* 1er déc. : versions publiées (commits GitHub simulés) → brouillon, Ctrl+Z pour revenir */
+  await p.route(/api\.github\.com\/repos\/cfppaplc\/bibliotheque\/commits\?path=horaires/, r => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ sha: "neuf1", commit: { message: "Administration : horaire", committer: { date: "2026-11-30T23:00:00Z" } } }, { sha: "vieux2", commit: { message: "Horaire du 29 nov.", committer: { date: "2026-11-29T20:00:00Z" } } }]) }));
+  await p.route(/api\.github\.com\/repos\/cfppaplc\/bibliotheque\/contents\/horaires\/groupes\.chiffre\.json\?ref=vieux2/, r => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(P0) }));
+  await p.click(Z + '[data-a="versions"]'); await p.waitForSelector('.hs-tir.on [data-sha="vieux2"]'); await p.click('.hs-tir [data-sha="vieux2"]'); await p.click('.hs-tir [data-sha="vieux2"]'); await attendre(1200);
+  e = await etat(); vrai(!e.L.some(x => /Raccordement/.test(x.module)) && e.L.some(x => x.module === "Santé sécurité" && x.d === "2026-11-30" && !(x.et || []).length), "Versions : ancienne version pas chargée " + e.L.length);
+  await p.keyboard.press("Control+z"); await attendre(500); e = await etat(); vrai(e.L.some(x => /Raccordement/.test(x.module)), "Versions : Ctrl+Z ne revient pas au brouillon");
   /* Site : plus de réglages de l'horaire en double */
   await p.evaluate(() => ACCES_ADMIN.aller("site")); await attendre(800);
   vrai(!(await p.locator('#gSite [data-hc], #gSite [data-ici="horaire.html"], #gSite #asHor').count()), "Site : réglages de l'horaire encore là");
