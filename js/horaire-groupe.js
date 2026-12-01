@@ -778,13 +778,27 @@
   function absCase(d, r, GA){ if (!ABS.length || r === "soir") return "";
     const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
     const L = ABS.filter(a => a.du <= d && (a.au || a.du) >= d && absPlages(a).includes(r) && (ST.el || !GA || !a.gg || GA.some(g => hp(g) === hp(a.gg)))); if (!L.length) return "";
-    return '<div class="hg-absL">' + L.map(a => '<button class="hg-abs' + (a.statut ? ' s-' + a.statut : '') + '" data-abs="' + esc(a.id) + '">' + esc(ST.el ? (GEN[a.genre] || "Absence") + " signalée" : (a.prenom || "Élève " + a.code) + " · " + (GEN[a.genre] || "Absence").toLowerCase()) + '</button>').join("") + '</div>'; }
+    return '<div class="hg-absL">' + L.map(a => '<button class="hg-abs' + (a.statut ? ' s-' + a.statut : '') + '" data-abs="' + esc(a.id) + '">' + esc((ST.el ? "" : (a.prenom || "Élève " + a.code) + " · ") + absDuree(a, d, r, !ST.el)) + '</button>').join("") + '</div>'; }
+  /* 30 nov. (Jeremy : « sur l'horaire, ça ne dit pas combien de temps l'absence ») : durée dans la pastille.
+     Absence : journée / avant-midi / après-midi (+ nombre de jours si plusieurs). Retard : minutes après le début du cours de la case
+     (et l'heure d'arrivée). Départ hâtif : minutes avant la fin du cours (et l'heure de départ). */
+  const hmA = t => { const m = String(t || "").match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : null; };
+  const hTxtA = t => String(t || "").replace(/^0?(\d{1,2}):(\d{2}).*$/, (x, h, m) => h + " h" + (m === "00" ? "" : " " + m));
+  const dureeTxt = n => n >= 60 ? Math.floor(n / 60) + " h" + (n % 60 ? " " + String(n % 60).padStart(2, "0") : "") : n + " min";
+  function absDuree(a, d, r, court){
+    const g = GEN[a.genre] || "Absence", jours = a.au && a.au !== a.du ? Math.round((dt(a.au) - dt(a.du)) / 864e5) + 1 : 1;
+    if (a.genre === "retard" || a.genre === "depart") {
+      const E = d && r ? srcJour(d).map(y => y[1]).filter(e => e.type === "cours" && (plageDe(e) === r || plageDe(e) === "jour")) : [];
+      const h = hmA(a.heure), deb = E.length ? Math.min(...E.map(e => hmA(e.de))) : null, fin = E.length ? Math.max(...E.map(e => hmA(e.a))) : null;
+      const n = h == null ? null : a.genre === "retard" ? (deb != null ? h - deb : null) : (fin != null ? fin - h : null);
+      return (court ? g.toLowerCase() : g) + (n != null && n > 0 ? " " + dureeTxt(n) : "") + (a.heure ? (a.genre === "retard" ? " (arrivée " : " (départ ") + hTxtA(a.heure) + ")" : ""); }
+    return (court ? "absent" : g) + " " + (a.part === "am" ? "l'avant-midi" : a.part === "pm" ? "l'après-midi" : "la journée") + (jours > 1 ? " · " + jours + " jours" : ""); }
   function absFiche(id){ const a = ABS.find(x => String(x.id) === String(id)); if (!a || !OV) return;
     const fJ = s => { const x = dt(s); return JOURS[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MC[x.getMonth()]; };
-    const quand = (a.du === (a.au || a.du) ? fJ(a.du) : fJ(a.du) + " au " + fJ(a.au)) + (a.genre === "absence" ? (a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : " · journée") : "") + (a.heure ? " · " + String(a.heure).replace(":", " h ") : "");
+    const quand = (a.du === (a.au || a.du) ? fJ(a.du) : fJ(a.du) + " au " + fJ(a.au)) + (a.genre === "absence" ? (a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : " · journée") : "") + (a.heure ? " · " + hTxtA(a.heure) : "");
     let z = OV.querySelector(".hg-absPop"); if (z) z.remove(); z = document.createElement("div"); z.className = "hg-absPop"; z.setAttribute("role", "dialog");
     z.innerHTML = '<div class="hg-absC"><button class="hg-absX" aria-label="Fermer">✕</button><b>' + esc(ST.el ? (GEN[a.genre] || "Absence") + " signalée" : (a.prenom || "Élève " + a.code)) + '</b>'
-      + '<p>' + esc((ST.el ? "" : (GEN[a.genre] || "Absence") + " · ") + quand) + '</p>' + (MOT[a.motif] ? '<p class="hg-absM">' + esc(MOT[a.motif]) + '</p>' : '')
+      + '<p>' + esc((ST.el ? "" : (GEN[a.genre] || "Absence") + " · ") + quand) + '</p>' + '<p class="hg-absM">Durée : ' + esc(absDuree(a, a.du, absPlages(a)[0], false)) + '</p>' + (MOT[a.motif] ? '<p class="hg-absM">' + esc(MOT[a.motif]) + '</p>' : '')
       + (ST.el ? '<p class="hg-absM">' + (a.vu ? "Vue par ton enseignant." : "Envoyée à ton enseignant.") + '</p>'
         : (a.statut ? '<p class="hg-absS s-' + a.statut + '">' + STAT[a.statut] + '</p>' : '') + '<div class="hg-absB"><button data-aj="m">Motivée</button><button data-aj="n">Non motivée</button><button data-aj="b">En attente de billet</button></div><button class="hg-absA" data-ax="1">Annuler l\'absence</button><p class="hg-absE"></p>') + '</div>';
     OV.appendChild(z);

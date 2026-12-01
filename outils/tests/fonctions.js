@@ -2435,7 +2435,8 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     if (w === 1280 && !clair) {
       const ab = await p.evaluate(() => { const c = [...document.querySelectorAll("#hgOv .hg-cel")].map(x => ({ c: getComputedStyle(x).getPropertyValue("--c").trim(), r: getComputedStyle(x).getPropertyValue("--r").trim(), a: [...x.querySelectorAll("[data-abs]")].map(b => b.dataset.abs) })).filter(x => x.a.length); return c; });
       vrai(JSON.stringify(ab) === JSON.stringify([{ c: "3", r: "2", a: ["a1"] }, { c: "3", r: "3", a: ["a1", "a2"] }]), tag + " : absences pas dans la bonne case (mardi AM : journée; PM : journée + retard 13 h 20) " + JSON.stringify(ab));
-      vrai(/^Kaleb · absence$/.test(await p.locator('#hgOv [data-abs="a1"]').first().innerText()), tag + " : prénom de l'élève absent de la pastille (seulement son numéro)");   /* 30 nov. */
+      vrai(/^Kaleb · absent la journée$/.test(await p.locator('#hgOv [data-abs="a1"]').first().innerText()), tag + " : prénom ou durée absent de la pastille");   /* 30 nov. */
+      vrai(/retard.*arrivée 13 h 20/.test(await p.locator('#hgOv [data-abs="a2"]').innerText()), tag + " : heure d'arrivée du retard absente de la pastille");
       await p.click('#hgOv [data-abs="a2"]'); await attendre(300);
       vrai(/Retard/.test(await p.locator(".hg-absPop").innerText()), tag + " : la fiche de l'absence ne s'ouvre pas");
       vrai(!!(await p.$(".hg-absPop [data-ax]")), tag + " : fiche de l'absence sans « Annuler l'absence »");

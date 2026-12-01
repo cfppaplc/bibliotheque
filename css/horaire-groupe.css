@@ -540,7 +540,7 @@ html #hgOv.hg-el .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,255,255
 
 /* 30 nov. : absences signalées dans la case du jour (enseignant : ses élèves; élève : les siennes) + fiche au toucher */
 #hgOv .hg-absL{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-#hgOv .hg-abs{border:0;cursor:pointer;padding:3px 9px;border-radius:999px;background:#fdeee4;color:#b4501a;font:700 11.5px var(--h-police);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hgOv .hg-abs{border:0;cursor:pointer;padding:3px 9px;border-radius:12px;background:#fdeee4;color:#b4501a;font:700 11.5px/1.3 var(--h-police);max-width:100%;text-align:left;white-space:normal}
 #hgOv .hg-abs.s-m{background:#e3f4ea;color:#1d7a45}#hgOv .hg-abs.s-n{background:#fde4e1;color:#b3261e}#hgOv .hg-abs.s-b{background:#fff3d6;color:#8a5a00}
 #hgOv .hg-absPop{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(10,16,30,.45)}
 #hgOv .hg-absC{position:relative;width:min(360px,90%);background:var(--h-fond,#fff);color:var(--h-txt,#1E2A44);border-radius:18px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35);font:500 14px/1.4 var(--h-police)}
