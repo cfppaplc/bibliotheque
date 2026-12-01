@@ -2360,6 +2360,18 @@ test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu du comp
 
 /* 29 nov. : « Horaire du groupe » (menu du compte) : ENSEIGNANTS CONNECTÉS SEULEMENT (Jeremy : « pour protéger l'horaire »).
    Données chiffrées horaires/groupes.chiffre.json (outils/horaire-outlook.py, même format que les livres). Ici : petit horaire d'essai chiffré pour un compte d'essai. */
+/* 30 nov. (Jeremy : « je projette seulement les horaires de groupe ») : au TNI, l'horaire de l'enseignant ne montre pas les absences */
+test("Horaire (enseignant) : au TNI (Android, grand écran tactile), pas de pastilles d'absence", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, userAgent: "Mozilla/5.0 (Linux; Android 11; SMART GX) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0 Safari/537.36", hasTouch: true, screen: { width: 1280, height: 720 } });
+  const p = await ctx.newPage(); await p.goto(BASE + "index.html"); await attendre(800);
+  const r = await p.evaluate(async () => { if (!window.mpHoraire) { await new Promise(ok => { const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=1" + Date.now(); s.onload = ok; document.head.appendChild(s); }); }
+    return typeof window.mpHoraire === "object"; });
+  const src = await p.evaluate(async () => (await (await fetch("js/horaire-groupe.js", { cache: "no-store" })).text()));
+  const tni = await p.evaluate(() => { const ua = navigator.userAgent, t = "ontouchstart" in window || navigator.maxTouchPoints > 0; return t && /Android/.test(ua) && !/Mobile/.test(ua) && Math.max(screen.width, screen.height) >= 1280; });
+  await ctx.close();
+  if (!r || !tni || !/ecranClasse\(\)\)+ return ""/.test(src)) throw new Error(JSON.stringify({ r, tni }));
+  return "TNI reconnu, absences cachées";
+});
 test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, congé, filtre Mon horaire), rien en clair pour les autres", async b => {
   const sub = crypto.subtle, enc = new TextEncoder(), zlib = require("zlib"), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");
   const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), jwk = await sub.exportKey("jwk", kp.privateKey);

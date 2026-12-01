@@ -673,7 +673,7 @@
     else try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
     if (o.seul) { ST.groupes = [g]; ST.mode = "groupes"; }   /* un seul groupe imposé (Gestion de classe) : préférences de l'appareil inchangées */
     ST.groupe = ST.groupes[0];
-    ABS = []; chargerAbs().then(n => { if (n && ST && OV) dessiner(); });
+    ABS = []; if (EL || !ecranClasse()) chargerAbs().then(n => { if (n && ST && OV) dessiner(); });
     ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgMode") === "groupes" ? "groupes" : "moi"; if (o.seul) ST.mode = "groupes"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Horaire de mon groupe" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
@@ -793,7 +793,11 @@
       const r = await COFFRE.recevoir("passeport"); aj((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el); } catch(e){}
     return N; }
   const absPlages = a => a.genre === "retard" || a.genre === "depart" ? [String(a.heure || "") && String(a.heure) < "12:00" ? "am" : "pm"] : a.part === "am" ? ["am"] : a.part === "pm" ? ["pm"] : ["am", "pm"];
-  function absCase(d, r, GA){ if (!ABS.length || r === "soir") return "";
+  /* 30 nov. (Jeremy : « je projette seulement les horaires de groupe ») : au TNI (même règle que js/journal-perf.js) et en mode classe,
+     les absences (renseignements personnels) ne s'affichent pas : l'horaire projeté devant le groupe reste sans prénoms. */
+  const ecranClasse = () => { const ua = navigator.userAgent, t = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+    return (t && /Android/.test(ua) && !/Mobile/.test(ua) && Math.max(screen.width, screen.height) >= 1280) || !!(document.body && document.body.classList.contains("classe")); };
+  function absCase(d, r, GA){ if (!ABS.length || r === "soir" || (!ST.el && ecranClasse())) return "";
     const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
     const L = ABS.filter(a => a.du <= d && (a.au || a.du) >= d && absPlages(a).includes(r) && (ST.el || !GA || !a.gg || GA.some(g => hp(g) === hp(a.gg)))); if (!L.length) return "";
     return '<div class="hg-absL">' + L.map(a => '<button class="hg-abs' + (a.statut ? ' s-' + a.statut : '') + '" data-abs="' + esc(a.id) + '">' + esc((ST.el ? "" : (a.prenom || "Élève " + a.code) + " · ") + absDuree(a, d, r, !ST.el)) + '</button>').join("") + '</div>'; }
