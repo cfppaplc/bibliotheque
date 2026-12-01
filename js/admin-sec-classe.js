@@ -537,14 +537,14 @@ window.ADMIN_CLASSE = (function(){
     if (pret && dispo && tot && !leger()){ z.classList.remove("cl-fr-go"); void z.offsetWidth; z.classList.add("cl-fr-go"); clearTimeout(frise.t); frise.t = setTimeout(() => z.classList.remove("cl-fr-go"), 2600); }
   }
   async function lireApercus(L){ if (APER_EN) return; APER_EN = true;
-    try { await charger("js/dossier-eleve.js?v=9", "css/dossier-eleve.css?v=6"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
+    try { await charger("js/dossier-eleve.js?v=10", "css/dossier-eleve.css?v=6"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
       for (let i = 0; i < L.length; i += 3){ await Promise.all(L.slice(i, i + 3).map(async e => { APER[e.c] = await DOSSIER_EL.apercu(e.c).catch(() => null); })); if (ONGLET === "dossiers") pDossiers(); } }
     finally { APER_EN = false; if (ONGLET === "dossiers") pDossiers(); } }
   /* dossier complet (DOSSIER_EL, js/dossier-eleve.js) dans un tiroir à droite (feuille du bas au cellulaire) */
   async function dossier(id){
     if (LIM) return ficheEleve(id);
     const e = await CL().eleve(id); if (!e) return;
-    await charger("js/dossier-eleve.js?v=9", "css/dossier-eleve.css?v=6");
+    await charger("js/dossier-eleve.js?v=10", "css/dossier-eleve.css?v=6");
     if (!window.DOSSIER_EL) return ficheEleve(id);
     const R = REG && REG.eleves.find(x => x.id === id), O = REG ? REG.outils : [], f = R ? R.f : {};
     const fait = O.filter(o => (f[o.id] || {}).etat === "forme").length, demo = O.filter(o => (f[o.id] || {}).etat === "demo").length;
@@ -555,7 +555,7 @@ window.ADMIN_CLASSE = (function(){
     const cf = cfs.length ? cfs.map(c => { const mq = c.etat.manques || []; return '<div><span class="s ' + (mq.length ? "r" : "ok") + '">' + (mq.length ? "!" : "✓") + '</span>' + esc(c.nom) + '<small>' + esc(c.etat.libelle || "") + '</small></div>'; }).join("")
       : '<div><span class="s">–</span>' + (e.eq ? "Aucun coffre attribué à son équipe" : "Choisis son équipe pour lui donner un coffre") + '</div>';
     const T = dlgTiroir("Dossier · " + e.p, dlg => {
-      const z = DOSSIER_EL.ouvrir(dlg, { e, dep:(grp() || {}).dep || 0, adm:admin(), formations:{ fait, total:O.length, demo, html:foHtml }, equipe:'<div>' + (e.eq ? "Équipe " + esc(e.eq) : "Aucune équipe") + '</div>', coffres:cf, coffresN:cfs.length, histo:H,
+      const z = DOSSIER_EL.ouvrir(dlg, { e, dep:(grp() || {}).dep || 0, adm:admin(), vider:admin(), formations:{ fait, total:O.length, demo, html:foHtml }, equipe:'<div>' + (e.eq ? "Équipe " + esc(e.eq) : "Aucune équipe") + '</div>', coffres:cf, coffresN:cfs.length, histo:H,
         modifier:() => { dlg.close(); setTimeout(() => ficheEleve(id), 460); },
         imprimerTout:() => window.mpImprimer && mpImprimer("Historique · " + e.p, [e.g, e.c ? "numéro " + e.c : "", e.eq ? "équipe " + e.eq : ""].filter(Boolean).join(" · "), ["Date et heure", "Action"], H.map(([t, x]) => [window.mpDateHeure ? mpDateHeure(t) : new Date(t).toLocaleString("fr-CA"), x])) });
       dlg.classList.add("cl-dos"); if (admin()) acces(dlg, e, z && z.acces); }, { large:true });

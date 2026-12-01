@@ -146,3 +146,9 @@ html.leger #fiche.de *,body.leger #fiche.de *{animation-duration:.01s!important}
   .rp-pied{position:fixed;left:0;right:0;bottom:0;text-align:center;font-size:8.5pt;border-top:.5px solid #000;padding-top:3px;background:#fff}
 }
 .de-act .de-bt span{white-space:nowrap}
+
+/* 30 nov. : effacer des données du dossier (administrateur) */
+.de-vid{display:flex;flex-direction:column;gap:8px;margin:0 0 14px;padding:14px 16px;border-radius:18px;border:1px solid #f3c2bb;background:#fff6f5}
+.de-vid small{color:var(--gris,#6b7385)}.de-vid-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.de-vid-l label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}.de-vid-b{display:flex;gap:12px;align-items:center}
+.de-vid [data-vok]{background:#d64535!important;border-color:#d64535!important;color:#fff!important}.de-vid-e{margin:0;color:#d64535;font-size:13px}

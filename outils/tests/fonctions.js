@@ -4204,7 +4204,13 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   vrai(/magasin\.html\?mode=prof/.test(dl.url) && dl.n.join() === "Kaleb", "Portail, Dossiers : liste native " + JSON.stringify(dl));
   await p.click("#ccDos .cc-nom"); await attendre(1200);
   vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open && /Kaleb/.test(d.textContent) && d.querySelector("[data-rap]")); }), "Portail, Dossiers : le dossier ne s'ouvre pas par-dessus le Portail");
-  await p.screenshot({ path: "/tmp/tq/cc-dossier.png" });
+
+  /* 30 nov. (Jeremy : « supprimer les infos du dossier; plusieurs ont servi de test ») : administrateur, choix, confirmation, rpc dossier_vider */
+  await ctx.route(/rpc\/dossier_vider/, r => { const d = JSON.parse(r.request().postData()); p.vide = d; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ ok: true, a: 1, c: 2, v: 0, s: 0 }) }); });
+  p.on("dialog", d => d.accept());
+  await p.click("dialog.cc-dos [data-vid]"); await attendre(200); await p.click('dialog.cc-dos .de-vid input[value="s"]'); await p.click("dialog.cc-dos [data-vok]"); await attendre(1500);
+  vrai(p.vide && p.vide.p_code === "12345" && p.vide.p_quoi.join() === "a,c,v" && p.vide.p_admin === "jeremy.raymond", "Dossier : « Effacer des données » n'envoie pas la bonne demande " + JSON.stringify(p.vide));
+  vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open); }), "Dossier : ne se rouvre pas après l'effacement");
   await p.keyboard.press("Escape"); await attendre(300); await p.click('#ccBar [data-cc="cmd"]'); await attendre(500);
   await p.click('#absZ [data-aj="b"]'); await attendre(1500);
   const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));

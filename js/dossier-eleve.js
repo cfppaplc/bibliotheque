@@ -86,9 +86,12 @@
     const st = { abs:undefined, cmd:undefined, avis:undefined, sst:undefined, inclA:true, inclV:true, inclS:true };
     dlg.classList.add("de");
     dlg.innerHTML = `<div class="fi-t de-t"><div class="fi-av">${esc(ini)}</div><div class="de-qui"><h3>${esc(e.p)}</h3><small>${[e.g ? "Groupe " + esc(e.g) : "", o.dep ? "DEP " + o.dep : "", e.c ? "code " + esc(e.c) : ""].filter(Boolean).join(" · ")}</small></div>
-      <div class="de-act">${o.adm ? `<button data-mod class="de-lien">Modifier</button>` : ""}${e.c && e.k ? `<button data-qr class="de-bt" aria-expanded="false"><span>Code QR</span></button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer le rapport</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
+      <div class="de-act">${o.adm ? `<button data-mod class="de-lien">Modifier</button>` : ""}${o.vider && e.c ? `<button data-vid class="de-lien" aria-expanded="false">Effacer des données</button>` : ""}${e.c && e.k ? `<button data-qr class="de-bt" aria-expanded="false"><span>Code QR</span></button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer le rapport</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
       <div class="fi-b de-b">
         <div class="de-qr" hidden></div>
+        ${o.vider && e.c ? `<div class="de-vid" hidden><b>Effacer des données de ${esc(e.p)}</b><small>Par exemple les essais. C'est effacé pour de bon, sur le serveur.</small>
+          <div class="de-vid-l">${[["a", "Absences signalées"], ["c", "Commandes au magasin"], ["v", "Avis du magasinier"], ["s", "Santé-sécurité"]].map(([k, t]) => `<label><input type="checkbox" value="${k}" checked> ${t}</label>`).join("")}</div>
+          <div class="de-vid-b"><button class="de-bt" data-vok><span>Effacer</span></button><button class="de-lien" data-vx>Annuler</button></div><p class="de-vid-e"></p></div>` : ""}
         <div class="de-imp" hidden><div class="de-imp-i"><b>Rapport de l'élève</b><span class="de-imp-p"></span>
           <label><input type="checkbox" data-incl="a" checked> Absences</label><label><input type="checkbox" data-incl="v" checked> Avis du magasinier</label><label><input type="checkbox" data-incl="s" checked> Santé-sécurité</label>
           <button data-go class="de-bt plein">${svg("imp")}<span>Imprimer</span></button></div><small>Le rapport est préparé sur cet appareil : rien n'est envoyé.</small></div>
@@ -115,6 +118,18 @@
     const $ = s => dlg.querySelector(s), $$ = s => [...dlg.querySelectorAll(s)];
     $("[data-x]").onclick = () => dlg.close();
     if ($("[data-mod]")) $("[data-mod]").onclick = () => o.modifier();
+    /* 30 nov. (Jeremy : « sur le dossier de l'élève, supprimer toutes les infos présentes; plusieurs ont servi de test ») :
+       administrateur seulement (o.vider), choix des sortes, confirmation; outils/dossier-vider.sql (dossier_vider, admin_ok) */
+    if ($("[data-vid]")) { const bV = $("[data-vid]"), zv = $(".de-vid");
+      bV.onclick = () => { const ouv = zv.hidden; zv.hidden = !ouv; bV.setAttribute("aria-expanded", ouv); };
+      $("[data-vx]").onclick = () => { zv.hidden = true; bV.setAttribute("aria-expanded", "false"); };
+      $("[data-vok]").onclick = async () => { const Q = $$(".de-vid input:checked").map(x => x.value), er = $(".de-vid-e"); er.textContent = "";
+        if (!Q.length) { er.textContent = "Coche au moins une sorte de données."; return; }
+        if (!confirm("Effacer pour de bon ces données de " + e.p + " ? On ne pourra pas les récupérer.")) return;
+        const { ens, j } = jeton(), b = $("[data-vok]"); b.disabled = true;
+        try { const r = await rpc("dossier_vider", { p_admin:ens, p_jeton:j, p_code:String(e.c), p_quoi:Q }); const x = r.ok ? await r.json() : null; if (!x || !x.ok) throw 0;
+          dlg.close(); if (o.rouvrir) o.rouvrir(); }
+        catch(x){ b.disabled = false; er.textContent = "Pas effacé : réservé à l'administrateur, serveur pas encore prêt (outils/dossier-vider.sql) ou pas de connexion."; } }; }
     $("[data-imp]").onclick = () => o.imprimerTout();
     /* 30 nov. (Jeremy : « sur le dossier de l'élève, je devrais voir son code QR ») : même code que sa carte « Accès étudiant » et que la distribution des cartes */
     { const bQr = $("[data-qr]"), zq = $(".de-qr"); if (bQr) bQr.onclick = async () => {
