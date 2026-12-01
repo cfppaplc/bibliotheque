@@ -633,8 +633,14 @@ function instHtml(nom){ if (instFait() || LS.get("magInstNon_" + MODE, false)) r
 function brancherInst(){ document.querySelectorAll("[data-inst]").forEach(b => b.onclick = async () => { const ev = INSTALLER; INSTALLER = null; if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch(e){} document.querySelectorAll(".instZ").forEach(z => z.innerHTML = instHtml(z.dataset.nom)); brancherInst(); });
   document.querySelectorAll("[data-instx]").forEach(b => b.onclick = () => { LS.set("magInstNon_" + MODE, true); document.querySelectorAll(".instZ").forEach(z => z.innerHTML = ""); }); }
 const instZone = nom => { setTimeout(brancherInst, 0); return `<div class="instZ" data-nom="${esc(nom)}">${instHtml(nom)}</div>`; };
+/* 1er déc. (Jeremy : « Sylvain ne voit toujours pas les commandes ») : les enseignants du groupe (MOI.profs) étaient gardés sur l'iPad à la connexion de l'élève;
+   connecté pendant que le partage était vide, l'élève envoyait toujours ses paniers sans Sylvain ni Michel. Relus à l'ouverture du catalogue et avant chaque envoi. */
+let PROFS_LUS = null;
+function rafraichirProfs(){ if (!MOI || essai()) return Promise.resolve(); const m = MOI;
+  return PROFS_LUS = trouverEleve(m.code).then(L => { const x = L.find(y => y.groupe === m.groupe && y.ens === m.ens) || L.find(y => y.groupe === m.groupe); if (!x || MOI !== m) return;
+    m.profs = [...new Set(x.profs)].filter(id => id !== m.ens); LS.set("magEleve", m); }).catch(() => {}); }
 function eleveCatalogue(){
-  enTete();
+  enTete(); rafraichirProfs();
   const cats = [...new Set(CAT.map(a => a.cat).filter(Boolean))], mats = [...new Set(CAT.map(a => a.mat).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr")), ds = [...new Set(CAT.map(a => a.d).filter(Boolean))].sort((a, b) => pouces(a) - pouces(b));
   $("#app").innerHTML = `${etatPill()}<div class="avis-l" id="notifE"></div><div id="mesEnvois"></div><div class="cherche"><input id="fQ" type="search" placeholder="Cherche un raccord : coude 90 ABS 2, té cuivre 3/4…" value="${esc(FILTRE.q)}" autocomplete="off">
     <div class="filtres">${cats.length > 1 ? `<select id="fC" aria-label="Section"><option value="">Section</option>${cats.map(c => `<option${FILTRE.cat === c ? " selected" : ""}>${esc(c)}</option>`).join("")}</select>` : ""}
@@ -730,6 +736,7 @@ function panier(){
         LS.set("magEdit", ""); PANIER = {}; sauverPanier(); LS.set("magNote", ""); toast("Panier modifié.", true); bravo(); fermer(); }
       catch(e){ LS.set("magEdit", ""); panier(); $("#pErr").textContent = "Ta commande ne peut plus être modifiée (déjà acceptée). Ton panier est gardé : envoie-le comme nouvelle commande.";   /* 30 nov. */ }
       return; }
+    await Promise.race([PROFS_LUS || rafraichirProfs(), new Promise(r => setTimeout(r, 3000))]);   /* 1er déc. : enseignants du groupe à jour */
     try { const A = { p_ens:MOI.ens, p_groupe:MOI.groupe, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null, p_prenom:null,   /* 27 nov. (Loi 25) : aucun prénom sur le serveur */ p_profs:MOI.profs && MOI.profs.length ? MOI.profs : null };
       if (QUI && avec) A.p_avis = avec;   /* 28 nov. : outils/magasin-avis-prof.sql; repli sans p_avis si le serveur ne le connaît pas encore */
       let r; try { r = await rpc("panier_envoyer", A); } catch(e2){ if (!("p_avis" in A) || !/ 404$/.test(e2.message)) throw e2; delete A.p_avis; r = await rpc("panier_envoyer", A); }

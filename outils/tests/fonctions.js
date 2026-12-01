@@ -1738,6 +1738,25 @@ test("Magasin : la carte d'essai de l'administrateur peut envoyer une commande m
   vrai(ENV.length === 1 && ENV[0].p_code === "69696", "Carte d'essai : la commande n'est pas envoyée quand le magasin est fermé");
   await ctx.close();
 });
+/* 1er déc. (Jeremy : « Sylvain ne voit toujours pas les commandes ») : élève connecté sur l'iPad quand le partage du groupe était vide (profs []) :
+   le panier doit partir avec les enseignants du groupe relus au moment de l'envoi (Sylvain, Michel) */
+test("Magasin : l'élève déjà connecté envoie son panier aux enseignants du groupe à jour (partage relu)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: "block" }), ENV = [], errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
+    if (f === "coffre_lire") o = [{ data: JSON.stringify({ grp: ["2508PLC1"], codes: { "2508PLC1": ["41234"] }, part: { "2508PLC1": ["sylvain.gagne", "michel.beauchesne"] }, noms: {} }) }];
+    if (f === "panier_envoyer") { ENV.push(JSON.parse(r.request().postData())); o = { ok: true, id: "e1" }; }
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magHeuresTest", "true");
+    localStorage.setItem("magEleve", JSON.stringify({ code: "41234", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2508PLC1", profs: [], prenom: "" })); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?e=jeremy.raymond"); await attendre(2000);
+  vrai((await p.evaluate(() => MOI.profs.slice().sort().join())) === "michel.beauchesne,sylvain.gagne", "Élève connecté : enseignants du groupe pas relus : " + await p.evaluate(() => JSON.stringify(MOI.profs)));
+  await p.evaluate(() => { HEURES = { jours: [0, 1, 2, 3, 4, 5, 6], plages: [["00:00", "23:59"]], fermes: [] }; PANIER = { [CAT[0].id]: 1 }; LS.set("magPanier", PANIER); });
+  await p.evaluate(() => panier()); await attendre(600);
+  vrai(!!(await p.$('#pQui [data-e="sylvain.gagne"]')), "Panier : Sylvain absent du choix « avec qui »"); await p.click('#pQui [data-e="sylvain.gagne"]');
+  if (await p.$("#pEnv")) { await p.click("#pEnv"); await attendre(1200); }
+  vrai(ENV.length === 1 && ENV[0].p_avis === "sylvain.gagne" && (ENV[0].p_profs || []).slice().sort().join() === "michel.beauchesne,sylvain.gagne", "Panier envoyé sans les enseignants du groupe : " + JSON.stringify(ENV.map(x => x.p_profs)));
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+});
 test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en chantier » pour l'élève, envoi bloqué, réouverture; repli reglages.json sans SQL", async b => {   /* 30 nov. */
   const ok = { "access-control-allow-origin": "*" }, D = process.env.CAPTURES;
   /* (a) serveur installé (outils/magasin-fermeture.sql) */
