@@ -38,12 +38,13 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
 /* 1er déc. 16 h 10 (Jeremy : « centre à centre, vas-y ») : coupe.html (Mon accès → Outils) */
 test("Longueur de coupe : centre à centre moins les prises, au 1/16", async b => {
   const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 } }); await p.goto(BASE + "coupe.html");
-  const mettre = async (f, pi, po, fr) => { await p.fill("#" + f + "pi", pi); await p.fill("#" + f + "po", po); await p.selectOption("#" + f + "fr", String(fr)); };
-  await mettre("cc", "3", "4", 8); await mettre("a", "", "1", 4); await mettre("b", "", "", 14);   /* 40 1/2 − 1 1/4 − 7/8 = 38 3/8 */
-  vrai((await p.textContent("#rv")) === "3' 2 3/8\"", "Coupe : " + await p.textContent("#rv"));
-  await p.check("#sansB"); vrai((await p.textContent("#rv")) === "3' 3 1/4\"", "Bout libre : " + await p.textContent("#rv"));
-  await mettre("a", "4", "", 0); vrai(/dépassent/.test(await p.textContent("#rv")), "Prises trop grandes : pas d'avertissement");
-  await p.reload(); vrai((await p.inputValue("#ccpo")) === "4", "Dernières mesures pas gardées");
+  const k = async (...L) => { for (const x of L) await p.evaluate(x => [...document.querySelectorAll("[data-k]")].find(b => b.dataset.k === x).click(), x); };
+  await k("3", "'", "4", "1/2", "ok", "1", "1/4", "ok", "7"); await k("⌫"); await k("1/8");   /* 3' 4 1/2 − 1 1/4 − 1/8 */
+  vrai((await p.textContent("#vcc")) === "3' 4 1/2\"" && (await p.textContent("#vb")) === "1/8\"", "Saisie : " + await p.textContent("#vcc") + " / " + await p.textContent("#vb"));
+  vrai((await p.textContent("#rv")) === "3' 3 1/8\"", "Coupe : " + await p.textContent("#rv"));
+  await p.click("#libre"); vrai((await p.textContent("#rv")) === "3' 3 1/4\"", "Bout libre : " + await p.textContent("#rv"));
+  await p.click('[data-f="a"]'); await k("⌫", "⌫", "4", "'"); vrai(/dépassent/.test(await p.textContent("#rv")), "Prises trop grandes : pas d'avertissement " + await p.textContent("#rv"));
+  await p.reload(); vrai((await p.textContent("#vcc")) === "3' 4 1/2\"", "Dernières mesures pas gardées");
   await p.close();
 });
 
