@@ -37,8 +37,9 @@
     const API = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", CLEAPI = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
     const id = async ens => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|partage-passeport|" + ens)))].map(b => b.toString(16).padStart(2, "0")).join("");
     const rpc = async (f, a) => { const r = await fetch(API + f, { method:"POST", signal:(self.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined, headers:{ apikey:CLEAPI, "Content-Type":"application/json" }, body:JSON.stringify(a) }); if (!r.ok) throw new Error("coffre " + r.status); return r.json(); };
-    async function lire(ens){ try { const r = await rpc("coffre_lire", { p_id:await id(ens) }), row = r && r[0]; const v = row && row.data ? JSON.parse(row.data) : {}; return { grp:v.grp || [], part:v.part || {}, codes:v.codes || null, suivi:v.suivi || [], formes:v.formes || {} }; } catch(e){ return { grp:[], part:{}, codes:null, suivi:[], formes:{} }; } }
+    async function lire(ens){ try { const r = await rpc("coffre_lire", { p_id:await id(ens) }), row = r && r[0]; const v = row && row.data ? JSON.parse(row.data) : {}; return { ok:true, grp:v.grp || [], part:v.part || {}, codes:v.codes || null, noms:v.noms || {}, suivi:v.suivi || [], formes:v.formes || {} }; } catch(e){ return { ok:false, grp:[], part:{}, codes:null, suivi:[], formes:{} }; } }
     async function ecrire(ens, o){
+      if (o.codes === undefined){ const c = await lire(ens); if (!c.ok) throw new Error("coffre illisible"); o = Object.assign({}, o, { codes:c.codes, noms:c.noms }); }   /* 1er déc. : changer le partage n'efface plus les codes publiés des élèves */
       let j = localStorage.getItem("passPartageJeton");
       if (!j){ j = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))); localStorage.setItem("passPartageJeton", j); }
       if (await rpc("coffre_ecrire", { p_id:await id(ens), p_jeton:j, p_env:"public", p_data:JSON.stringify({ grp:o.grp, part:o.part, codes:o.codes || null, noms:o.noms || {}, suivi:o.suivi || suivis(), formes:formesPub(), t:Date.now() }) }) !== true) throw new Error("refus");
@@ -67,6 +68,10 @@
       k = JSON.stringify(["n1", L, PART, C, suivis(), formesPub(), sig]);   /* 27 nov. : « n1 » = republier une fois avec les prénoms chiffrés (noms), oubliés à l'écriture */
     if (window.ADMIN) cartesPub().catch(() => {});   /* a sa propre mémoire : seulement les cartes nouvelles ou changées */
     if (localStorage.getItem("passGrpPub") === k) return;
+    /* 1er déc. (Jeremy : « Michel et Sylvain sont liés au groupe 2508PLC1 et ne peuvent ni approuver ni voir les signalements ») : la liste publiée
+       avait part:{} — un appareil avec un partage vide ou périmé (lecture ratée) réécrivait la rangée et effaçait les enseignants partagés.
+       Le partage en ligne fait foi (partage() l'écrit avant d'appeler ceci) : on le relit et on ne publie rien si la lecture échoue. */
+    const S = await PARTAGE.lire(moi()); if (!S.ok) return; PART = S.part;
     try { await PARTAGE.ecrire(moi(), { grp:L, part:PART, codes:C, noms:await nomsPub() }); localStorage.setItem("passGrpPub", k); } catch(e) {}
   }
   /* 25 nov. (Jeremy : « les élèves écrivent leur code pour voir leur carte ») : code à 5 chiffres → sa carte (une rangée par élève, jamais de liste). */
@@ -207,7 +212,7 @@
     try { COMPTES = (await (await fetch("comptes.json", { cache:"no-store" })).json()).comptes || {}; } catch(e) {}
     window.ADMIN = !!(moi() && COMPTES[moi()] && (COMPTES[moi()].admin || COMPTES[moi()].chef));   /* 25 nov. : chef de groupe = mêmes droits dans la Gestion d'atelier */
     signaler("droits");
-    if (moi()) PART = (await PARTAGE.lire(moi())).part; publierGrp(); lireHotes();
+    if (moi()) { const P = await PARTAGE.lire(moi()); if (P.ok) PART = P.part; } publierGrp(); lireHotes();   /* 1er déc. : lecture ratée (réseau lent, TNI) ≠ « aucun partage » */
     signaler("partage");
   }
   /* un groupe (enseignants qui le partagent) : même enregistrement que la fenêtre Partager */
