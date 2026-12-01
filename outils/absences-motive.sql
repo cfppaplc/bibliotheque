@@ -40,8 +40,12 @@ grant execute on function public.absence_annuler(text, text, uuid) to anon, auth
 -- rechiffrée sur son appareil pour chaque enseignant destinataire (et pour l'élève si la clé de sa carte est connue). Le serveur ne voit rien en clair.
 create or replace function public.absence_modifier(p_ens text, p_jeton text, p_id uuid, p_du date, p_au date, p_data jsonb) returns boolean language plpgsql security definer set search_path = public, extensions as $$
 begin
-  if not public.panier_prof_ok(p_ens, p_jeton) or p_au < p_du or p_au - p_du > 30 or jsonb_typeof(p_data) <> 'object' then return false; end if;
-  update public.absence set du = p_du, au = p_au, data = data || p_data, motive = motive || jsonb_build_object('mod', p_ens)
+  if not public.panier_prof_ok(p_ens, p_jeton) or p_au < p_du or p_au - p_du > 30 or jsonb_typeof(p_data) <> 'object'
+     or pg_column_size(p_data) > 20000 then return false; end if;
+  -- seulement les enveloppes des enseignants destinataires (et « _e » pour l'élève), chacune une chaîne courte
+  if exists (select 1 from jsonb_each(p_data) x, public.absence a where a.id = p_id
+             and (not (x.key = '_e' or x.key = any(a.profs)) or jsonb_typeof(x.value) <> 'string' or length(x.value #>> '{}') > 4000)) then return false; end if;
+  update public.absence set du = p_du, au = p_au, data = coalesce(data, '{}'::jsonb) || p_data, motive = motive || jsonb_build_object('mod', p_ens)
   where id = p_id and p_ens = any(profs);
   return found;
 end; $$;
