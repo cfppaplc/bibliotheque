@@ -808,10 +808,38 @@ function codeBarres(el, txt, h){ el.outerHTML = '<img class="cb" alt="' + esc(tx
 const ENS = (() => { try { return localStorage.getItem("dernierId") || ""; } catch(e){ return ""; } })();
 const cleJ = () => "magJeton|" + ENS;
 let JETON = LS.get(cleJ(), ""), VUS = new Set(LS.get("magVus", []));
+/* 1er déc. (Jeremy : « pas d'option de déconnexion dans le Portail, et ça renvoie toujours se connecter sur la page Métier+ ; ça devrait se connecter
+   directement là ») : connexion et déconnexion ICI. Le travail est fait par la page Métier+ chargée en arrière-plan, invisible (même code que
+   la connexion de Métier+ : mot de passe vérifié, session gardée sur l'appareil), puis le Portail se recharge. */
+function viaIndex(){ return new Promise((ok, ko) => { const f = document.createElement("iframe"); f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+  f.style.cssText = "position:fixed;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0;pointer-events:none"; f.src = "index.html?portail=1"; const t0 = Date.now();
+  f.onload = () => { const att = () => { let w; try { w = f.contentWindow; if (w.ACCES && w.ACCES.estPret) return ok({ w, f }); } catch(e){ return ko(e); }
+    if (Date.now() - t0 > 30000) { f.remove(); return ko(new Error("Métier+ ne répond pas. Réessaie.")); } setTimeout(att, 150); }; att(); };
+  document.body.appendChild(f); }); }
+function connexionPortail(msg){
+  $("#tQui").textContent = ""; $("#tSortir").hidden = true;
+  let id0 = ""; try { id0 = localStorage.getItem("dernierId") || ""; } catch(e){}
+  $("#app").innerHTML = `<h1>Portail</h1><p class="sous">${esc(msg || "Connecte-toi avec ton compte d'enseignant.")}</p>
+    <form id="pcF" class="carte" style="display:grid;gap:10px;max-width:420px" autocomplete="on">
+      <label>Identifiant<br><input id="pcId" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(id0)}" placeholder="prenom.nom" style="width:100%;min-height:48px"></label>
+      <label>Mot de passe<br><input id="pcMdp" type="password" autocomplete="current-password" style="width:100%;min-height:48px"></label>
+      <div class="err" id="pcErr"></div><button class="btn p" id="pcOk" type="submit">Se connecter</button></form>`;
+  setTimeout(() => (id0 ? $("#pcMdp") : $("#pcId")).focus(), 50);
+  $("#pcF").onsubmit = async ev => { ev.preventDefault(); const id = $("#pcId").value.trim(), m = $("#pcMdp").value, b = $("#pcOk");
+    if (!id || !m) { $("#pcErr").textContent = "Écris ton identifiant et ton mot de passe."; return; }
+    b.disabled = true; b.textContent = "Connexion…"; $("#pcErr").textContent = "";
+    try { const { w, f } = await viaIndex(); await w.ACCES.connexion(id, m); const s = w.ACCES.session; f.remove();
+      if (!s || s.eleve) throw new Error("Ce compte n'est pas un compte d'enseignant.");
+      try { localStorage.setItem("dernierId", s.id); } catch(e){} location.reload(); }
+    catch(e){ b.disabled = false; b.textContent = "Se connecter"; $("#pcErr").textContent = e.message || "Connexion impossible."; } }; }
+async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
+  try { const { w, f } = await viaIndex(); await w.ACCES.deconnexion(); f.remove(); } catch(e){}
+  try { localStorage.removeItem("dernierId"); localStorage.removeItem("dernierNom"); } catch(e){} location.reload(); }
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
-  if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi d'abord à Métier+ avec ton compte d'enseignant sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
+  if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
   $("#tQui").textContent = nomEns(ENS);
+  { const b = $("#tSortir"); b.hidden = false; b.disabled = false; b.textContent = "Se déconnecter"; b.onclick = deconnexionPortail; }
   if (Q.get("cle")) { JETON = Q.get("cle"); LS.set(cleJ(), JETON); history.replaceState(null, "", "magasin.html?mode=prof"); }
   if (/[#&]reactiver\b/.test(location.hash)) { JETON = ""; try { localStorage.removeItem(cleJ()); } catch(e){} history.replaceState(null, "", "magasin.html?mode=prof"); }   /* 28 nov. : clé remise à zéro par l'administrateur → réactiver sur cet appareil */
   { const h = (location.hash.match(/[#&]cle=([A-Za-z0-9_-]{16,80})/) || [])[1]; if (h) { JETON = h; LS.set(cleJ(), h); history.replaceState(null, "", "magasin.html?mode=prof"); } }   /* 28 nov. : ancien lien #cle= (compatibilité, en silence) */
@@ -820,13 +848,14 @@ async function prof(){
   if (window.mpCleApprob && !window.__regOk) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Chargement…</p>`;
     const r = await mpCleApprob(ENS);
     if (r.cle) { JETON = r.cle; window.__regOk = 1; }
-    else { const txt = r.etat === "connexion" ? `<p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`
+    else { if (r.etat === "connexion") return connexionPortail("Connecte-toi pour voir tes commandes.");
+      const txt = r.etat === "connexion" ? ""
         : r.etat === "attente" ? `<p class="sous">Ta clé d'approbation n'est pas encore prête. Demande à l'administrateur d'ouvrir Administration et de toucher « Publier » une fois; elle arrivera ici toute seule.</p>`
         : r.etat === "ailleurs" ? `<p class="sous">Ouvre Métier+ une fois sur l'appareil où tu approuvais déjà; la clé arrivera ici toute seule.</p>`
         : `<p class="sous">Pas de connexion pour l'instant. On réessaie tout seul.</p>`;
       $("#app").innerHTML = `<h1>Commandes à approuver</h1>${txt}`;
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
-  if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
+  if (!JETON) return connexionPortail("Connecte-toi pour voir tes commandes.");
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
   if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=33"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();

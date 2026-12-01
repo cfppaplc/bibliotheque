@@ -21,6 +21,32 @@ function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirna
   if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
   return C; }
 
+/* 1er déc. (Jeremy : « pas de déconnexion dans le Portail; ça renvoie toujours se connecter sur la page Métier+ ») : connexion et déconnexion dans le Portail */
+test("Portail : se connecter et se déconnecter sans quitter la page", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");
+  const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), j = await sub.exportKey("jwk", kp.privateKey);
+  const sel = nc.randomBytes(16), iv = nc.randomBytes(12);
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(j.d, "base64url")));
+  const C = comptesEssai(); C.comptes["essai.prof"] = { nom: "Essai Prof", pub: { kty: "EC", crv: "P-256", x: j.x, y: j.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, admin: false, prog: [] };
+  const p = await page(b, { serviceWorkers: "block" });
+  await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+  await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "null" }));
+  await p.goto(BASE + "magasin.html?mode=prof"); await p.waitForSelector("#pcF", { timeout: 15000 });
+  vrai(!(await p.locator("#app").innerText()).includes("Ouvrir Métier+"), "Portail : renvoie encore à Métier+");
+  await p.fill("#pcId", "Essai Prof"); await p.fill("#pcMdp", "mauvais1234"); await p.click("#pcOk");
+  await p.waitForFunction(() => document.querySelector("#pcErr") && document.querySelector("#pcErr").textContent.length > 3, null, { timeout: 30000 });
+  vrai(/incorrect/i.test(await p.locator("#pcErr").innerText()), "Mauvais mot de passe : pas de message");
+  await p.fill("#pcMdp", "motdepasse1"); await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("#pcOk")]);
+  await p.waitForFunction(() => !document.querySelector("#tSortir").hidden || document.querySelector("#pcF"), null, { timeout: 20000 }); await attendre(800);
+  vrai(await p.evaluate(() => localStorage.getItem("dernierId")) === "essai.prof", "Connexion : compte pas retenu");
+  vrai(await p.evaluate(() => !document.querySelector("#tSortir").hidden && /déconnecter/.test(document.querySelector("#tSortir").textContent) && /Essai/.test(document.querySelector("#tQui").textContent)), "Connecté : pas de nom ni de « Se déconnecter »");
+  await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("#tSortir")]); await p.waitForSelector("#pcF", { timeout: 15000 });
+  vrai(await p.evaluate(() => !localStorage.getItem("dernierId")), "Déconnexion : compte encore retenu");
+  vrai(await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces"); r.onsuccess = () => { try { const g = r.result.transaction("s").objectStore("s").get("session"); g.onsuccess = () => ok(!g.result); g.onerror = () => ok(false); } catch (e) { ok(true); } }; r.onerror = () => ok(true); })), "Déconnexion : session encore ouverte");
+  vrai(!p.errs || !p.errs.length, "Erreurs : " + (p.errs || []).join(" | "));
+});
+
 /* 1er déc. (Jeremy : « l'identifiant ne reconnaît pas les accents ») : « essai.admín » ou « Essai Admin » ouvrent essai.admin */
 test("Connexion : identifiant avec accents, majuscules ou espace", async b => {
   const sub = crypto.subtle, enc = new TextEncoder(), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");
