@@ -2758,6 +2758,8 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
     return { c: Object.assign({ nom, pub: { kty: "EC", crv: "P-256", x: jwk.x, y: jwk.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, prog: ["Plomberie et chauffage"] }, eleve ? { eleve: true } : {}), d: jwk.d }; };
   const [PR, G1, G3] = [await compte("Michel Beauchesne"), await compte("2608plca1", true), await compte("2508plca1", true)];
   const C = comptesEssai(); C.comptes["michel.beauchesne"] = PR.c; C.comptes["2608plca1"] = G1.c; C.comptes["2508plca1"] = G3.c;
+  /* 1er déc. : les vrais comptes des autres enseignants de l'horaire (sylvain.gagne créé ce jour) sont retirés : le fichier d'essai ne vise que michel */
+  for (const i of ["sylvain.gagne", "jean-rene.ouellet", "jeanrene.ouellet"]) delete C.comptes[i];
   const T = fs.mkdtempSync("/tmp/hg-el-"), SRC = [
     "2608PLC1|2026-11-30|08:30|11:50|Santé sécurité 254 992 local R-1024 Sylvain Gagné",
     "2608PLC1|2026-11-30|13:00|16:20|Composantes électriques 307 435 local R-1030 Jérémy Raymond (SECRET remise des travaux)",
@@ -4518,6 +4520,9 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.click(Z + '[data-a="semaine"]'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Imprimer")'); await p.waitForSelector(".hs-tir.on");
   await p.click('.hs-tir label:has-text("Un enseignant")'); await p.selectOption("#hpP", "michel"); await p.click('.hs-tir label:has-text("Ce mois")'); await p.click(".hs-tir [data-ok]"); await attendre(900);
   { const t = await p.evaluate(() => window.__imp || ""); vrai(/Michel Beauchesne/.test(t) && /décembre 2026/.test(t) && /Radiant/.test(t) && /DEP 3/.test(t) && /Mécanique/.test(t) && !/Santé sécurité/.test(t), "Imprimer (enseignant, mois) : " + t.slice(0, 200).replace(/\n/g, " / ")); }
+  /* 1er déc. (Gardien) : l'horaire s'imprime à l'horizontale par une page nommée (« hs ») : l'ancien @page sans nom mettait aussi le rapport de l'élève à l'horizontale */
+  { await p.evaluate(() => document.documentElement.classList.add("hs-imprime")); const pdf = (await p.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1"); await p.evaluate(() => document.documentElement.classList.remove("hs-imprime"));
+    const mb = /\/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)/.exec(pdf); vrai(mb && +mb[1] > +mb[2], "Horaire imprimé : pas à l'horizontale " + (mb ? mb[1] + "×" + mb[2] : "?")); }
   if (process.env.CAPTURES) { await p.emulateMedia({ media: "print" }); await p.evaluate(() => document.documentElement.classList.add("hs-imprime")); await p.screenshot({ path: process.env.CAPTURES + "/impression-mois.png" }); await p.evaluate(() => document.documentElement.classList.remove("hs-imprime")); await p.emulateMedia({ media: "screen" }); }
   /* 1er déc. : « Envoyer en PDF » (vrai PDF, version à partager), repli téléchargement à l'ordinateur */
   await p.locator('#gPlus_horaire input[data-a="date"]').evaluate(i => { i.value = "2026-11-30"; i.dispatchEvent(new Event("change")); }); await attendre(300);
@@ -4614,7 +4619,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
 
 (async () => {
   const b = await chromium.launch(); let echecs = 0;
-  for (const [nom, f] of tests) {
+  for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x)))) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */
     try { await f(b); console.log("ok   " + nom); }
     catch (e) { echecs++; console.log("ÉCHEC " + nom + "\n     → " + e.message.split("\n")[0]); }
     /* 29 nov. : fermer les pages laissées ouvertes par un test (réussi ou non) : sinon elles s'accumulent (animations, rafraîchis aux 5 s)
