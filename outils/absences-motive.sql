@@ -26,14 +26,14 @@ $$;
 
 -- 30 nov. (Jeremy : « je voudrais avoir le droit d'annuler une absence ») : un enseignant destinataire peut retirer un signalement
 -- (erreur de l'élève, signalement non sérieux). La ligne est effacée pour tous : rien n'en reste (Loi 25).
-create or replace function public.absence_annuler(p_ens text, p_jeton text, p_id uuid) returns boolean language plpgsql security definer set search_path = public, extensions as $$
+create or replace function public.absence_prof_annuler(p_ens text, p_jeton text, p_id uuid) returns boolean language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public.panier_prof_ok(p_ens, p_jeton) then return false; end if;
   delete from public.absence where id = p_id and p_ens = any(profs);
   return found;
 end; $$;
-revoke all on function public.absence_annuler(text, text, uuid) from public;
-grant execute on function public.absence_annuler(text, text, uuid) to anon, authenticated;
+revoke all on function public.absence_prof_annuler(text, text, uuid) from public;
+grant execute on function public.absence_prof_annuler(text, text, uuid) to anon, authenticated;
 
 -- 30 nov. (Jeremy : « si l'élève se trompe, je clique dessus et je modifie son absence sur l'horaire; ex. c'était un départ hâtif,
 -- il a manqué 30 min de la dernière heure ») : un enseignant destinataire corrige les dates et la partie chiffrée (genre, moment, heure),

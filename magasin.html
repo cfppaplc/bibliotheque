@@ -828,7 +828,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) { $("#app").innerHTML = `<h1>Commandes à approuver</h1><p class="sous">Connecte-toi à Métier+ sur cet appareil, puis reviens ici.</p><a class="btn p" href="./">Ouvrir Métier+</a>`; return; }
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=32"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=33"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -895,9 +895,9 @@ async function dessinerProf(force){
         try { const r = await rpc("absence_juger", { p_ens:ENS, p_jeton:JETON, p_id:id, p_statut:st }); if (r !== true) throw 0; }
         catch(e){ if (st !== "b") try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:id }); } catch(x){} }   /* serveur pas encore à jour : au moins « vue » */
         dessinerProf(true); });
-      /* 30 nov. (Jeremy : « le droit d'annuler une absence ») : effacée pour de bon (outils/absences-motive.sql, absence_annuler) */
+      /* 30 nov. (Jeremy : « le droit d'annuler une absence ») : effacée pour de bon (outils/absences-motive.sql, absence_prof_annuler) */
       z.querySelectorAll("[data-ax]").forEach(b => b.onclick = async () => { if (!confirm("Annuler ce signalement ? Il sera effacé pour de bon.")) return; b.disabled = true;
-        try { const r = await rpc("absence_annuler", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.ax }); if (r !== true) throw 0; toast("Absence annulée"); }
+        try { const r = await rpc("absence_prof_annuler", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.ax }); if (r !== true) throw 0; toast("Absence annulée"); }
         catch(e){ alert("Pas annulée : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."); }
         dessinerProf(true); }); } }
   document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => decider(b.dataset.ok, true));

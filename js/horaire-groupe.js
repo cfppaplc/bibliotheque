@@ -900,7 +900,7 @@
     z.onclick = async e => { if (e.target === z || e.target.closest(".hg-absX")) { z.remove(); return; }
       if (e.target.closest("[data-am]")) { absForm(a, z); return; }
       if (e.target.closest("[data-ax]")) { const E = absEns(); if (!E || !confirm("Annuler ce signalement ? Il sera effacé pour de bon.")) return;   /* 30 nov. : annuler une absence */
-        try { const r = await rpcA("absence_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:a.id }); if (r !== true) throw 0; ABS = ABS.filter(x => x !== a); z.remove(); dessiner(); }
+        try { const r = await rpcA("absence_prof_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:a.id }); if (r !== true) throw 0; ABS = ABS.filter(x => x !== a); z.remove(); dessiner(); }
         catch(x){ z.querySelector(".hg-absE").textContent = "Pas annulée : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } return; }
       const b = e.target.closest("[data-aj]"); if (!b) return; const E = absEns(); if (!E) return;
       z.querySelectorAll("[data-aj]").forEach(x => x.disabled = true);
