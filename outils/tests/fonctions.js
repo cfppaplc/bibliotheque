@@ -1610,6 +1610,27 @@ test("Comptoir : mode haut-parleur (son seulement, sans voyant ni bandeau)", asy
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Comptoir : gyrophare par relais USB (Web Serial, commandes A0 01 01 A2 / A0 01 00 A1)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = []; let n = 1;
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
+    if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "c1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "20221", items: [{ id: "x1", nom: "Coude", q: 4 }] }]
+      .concat(n > 1 ? [{ id: "c2", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", items: [{ id: "x1", nom: "Coude", q: 1 }] }] : []);
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1");
+    window.__env = []; const port = { readable: null, writable: null, async open(o){ window.__baud = o.baudRate; this.readable = {}; this.writable = { getWriter(){ return { async write(u){ window.__env.push([...u].map(x => x.toString(16)).join(" ")); }, releaseLock(){} }; } }; } };
+    Object.defineProperty(navigator, "serial", { value: Object.assign(new EventTarget(), { async getPorts(){ return []; }, async requestPort(){ return port; } }) }); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2500);
+  await p.evaluate(() => { bipFort = () => {}; });
+  await p.click("#luB"); await attendre(300);
+  vrai(await p.evaluate(() => window.__baud) === 9600 && await p.isVisible("#luOn"), "Gyrophare : le relais ne s'ouvre pas à 9600");
+  await p.click("#luOn"); await p.click("#luOff"); await attendre(200);
+  vrai((await p.evaluate(() => window.__env)).join("|") === "a0 1 1 a2|a0 1 0 a1", "Gyrophare : boutons Allumer/Éteindre " + await p.evaluate(() => window.__env.join("|")));
+  n = 2; await p.evaluate(() => charger()); await attendre(700);
+  vrai((await p.evaluate(() => window.__env)).slice(-1)[0] === "a0 1 1 a2", "Gyrophare : pas allumé à la nouvelle commande");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bandeau (sans notifications de l'iPad)", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = []; let n = 1;
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
