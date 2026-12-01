@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr-CA" class="ec">
+<head><meta name="color-scheme" content="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Longueur de coupe · Métier+</title>
+<link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f2f4f8">
+<link rel="stylesheet" href="css/eleve-clair.css?v=8">
+<style>
+/* © 2026 Jérémy Raymond. Métier+ — Longueur de coupe, centre à centre (1er déc. 2026, Jeremy : « centre à centre, vas-y »).
+   Coupe = centre à centre − prise du raccord A − prise du raccord B. La prise (centre du raccord jusqu'à l'épaulement, là où le tuyau s'arrête)
+   se mesure sur le raccord : aucune table de fabricant n'est inventée ici. Tout se calcule sur l'appareil. */
+[hidden]{display:none!important}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font:16px/1.4 "DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:#141b2b}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 22px)}
+.tete{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:8px 10px 8px 9px;background:rgba(249,250,253,.82);border:1px solid rgba(30,42,68,.10);border-radius:22px}
+.tete img{width:38px;height:38px;border-radius:12px;display:block}.tete b{flex:1;font-size:1.02rem}
+.tete a{color:#5b6478;text-decoration:none;font-weight:700;font-size:.9rem;padding:6px 8px}
+.schema{background:#fff;border-radius:22px;padding:10px 8px 4px;box-shadow:0 10px 28px rgba(30,42,68,.10)}
+.schema svg{display:block;width:100%;height:auto}
+.res{position:relative;margin:12px 0;background:#fff;border-radius:22px;padding:14px 18px;box-shadow:0 18px 44px rgba(30,42,68,.14);overflow:hidden;text-align:center}
+.res::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#EB6A22,#f39a5c)}
+.res small{display:block;color:#5b6478;font-weight:600}
+.res b{display:block;font-size:2.1rem;line-height:1.15;margin:2px 0;color:#2f6fe0}
+.res.err b{font-size:1.05rem;color:#c0392b}
+.res .mm{color:#5b6478;font-size:.9rem}
+.bloc{background:#fff;border-radius:20px;padding:12px 14px;margin:10px 0;box-shadow:0 2px 8px rgba(30,42,68,.07)}
+.bloc h2{margin:0 0 8px;font-size:1rem;display:flex;align-items:center;gap:8px}
+.bloc h2 i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-style:normal;font-size:.8rem;color:#fff;background:#EB6A22}
+.bloc h2 i.b{background:#2f6fe0}.bloc h2 i.c{background:#141b2b}
+.m{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.m label{display:grid;gap:3px;font-size:.78rem;font-weight:700;color:#5b6478}
+.m input,.m select{width:100%;min-height:50px;border-radius:14px;border:1.5px solid rgba(30,42,68,.14);background:#f7f8fb;font:inherit;font-size:1.25rem;font-weight:700;text-align:center;color:#141b2b}
+.m input:focus,.m select:focus{outline:none;border-color:#2f6fe0;background:#fff}
+.sans{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.9rem;font-weight:600;color:#5b6478}
+.sans input{width:20px;height:20px;accent-color:#2f6fe0}
+.aide{font-size:.86rem;color:#5b6478;margin:12px 4px}
+.aide b{color:#141b2b}
+.btn-e{display:block;width:100%;min-height:48px;margin-top:6px;border-radius:24px;border:1px solid rgba(30,42,68,.14);background:#fff;font:inherit;font-weight:700;color:#141b2b}
+</style>
+</head>
+<body>
+<main>
+  <div class="tete"><img src="img/metier-plus-icone.svg" alt=""><b>Longueur de coupe</b><a href="javascript:history.length>1?history.back():location.href='carte.html'">Retour</a></div>
+  <div class="schema" aria-hidden="true"><svg viewBox="0 0 360 124">
+    <rect x="60" y="47" width="240" height="22" rx="2" fill="#2f6fe0"/>
+    <path d="M14 30h58v56H14z" fill="#EB6A22" opacity=".82"/><path d="M288 30h58v56h-58z" fill="#EB6A22" opacity=".82"/>
+    <path d="M60 41v34M300 41v34" stroke="#141b2b" stroke-width="2.5"/>
+    <circle cx="43" cy="58" r="3.5" fill="#141b2b"/><circle cx="317" cy="58" r="3.5" fill="#141b2b"/>
+    <g stroke="#141b2b" stroke-width="1.5" fill="none"><path d="M43 26v-14M317 26v-14M43 16h274"/><path d="M43 92v18M60 92v18M43 106h17M300 92v18M317 92v18M300 106h17"/><path d="M60 80v8M300 80v8M60 85h240" stroke="#2f6fe0"/></g>
+    <g font-size="10.5" font-weight="700" text-anchor="middle"><text x="180" y="11" fill="#141b2b">Centre à centre</text><text x="36" y="121" fill="#b04c10">Prise A</text><text x="324" y="121" fill="#b04c10">Prise B</text><text x="180" y="100" fill="#2f6fe0">Coupe (tuyau)</text><text x="180" y="62" fill="#fff" font-size="9.5">le tuyau va jusqu'à l'épaulement</text></g>
+  </svg></div>
+  <div class="res" id="res" aria-live="polite"><small>Longueur de coupe</small><b id="rv">—</b><span class="mm" id="rmm"></span></div>
+  <div class="bloc"><h2><i class="c">1</i>Centre à centre</h2><div class="m" data-f="cc"></div></div>
+  <div class="bloc"><h2><i>A</i>Prise du raccord A</h2><div class="m" data-f="a"></div></div>
+  <div class="bloc"><h2><i class="b">B</i>Prise du raccord B</h2><div class="m" data-f="b"></div><label class="sans"><input type="checkbox" id="sansB"> Pas de raccord au bout B (bout libre)</label></div>
+  <button class="btn-e" id="eff" type="button">Tout effacer</button>
+  <p class="aide"><b>La prise</b> : mesure sur le raccord, du <b>centre</b> jusqu'à l'<b>épaulement</b> (là où le tuyau arrête quand il est enfoncé). Coupe = centre à centre − prise A − prise B. Résultat arrondi au 1/16 po.</p>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), P = 16;
+const FR = ["0"].concat(Array.from({ length:15 }, (_, i) => { const n = i + 1, g = (a, b) => b ? g(b, a % b) : a, d = g(n, 16); return (n / d) + "/" + (16 / d); }));
+document.querySelectorAll(".m").forEach(m => { const f = m.dataset.f;
+  m.innerHTML = `<label>Pieds<input inputmode="numeric" pattern="[0-9]*" id="${f}pi" autocomplete="off"></label><label>Pouces<input inputmode="numeric" pattern="[0-9]*" id="${f}po" autocomplete="off"></label>`
+    + `<label>Fraction<select id="${f}fr">${FR.map((t, i) => `<option value="${i}">${i ? t : "—"}</option>`).join("")}</select></label>`; });
+const val = f => { const pi = +($("#" + f + "pi").value || 0), po = +($("#" + f + "po").value || 0), fr = +$("#" + f + "fr").value / 16;
+  return { v:pi * 12 + po + fr, vide:!$("#" + f + "pi").value && !$("#" + f + "po").value && !+$("#" + f + "fr").value }; };
+const pgcd = (a, b) => b ? pgcd(b, a % b) : a;
+function imperial(po){ let n = Math.round(po * P); const pi = Math.floor(n / (12 * P)); n -= pi * 12 * P; const e = Math.floor(n / P), f = n % P, g = f ? pgcd(f, P) : 1;
+  const fr = f ? (f / g) + "/" + (P / g) : "", pouces = e || !f ? String(e) + (fr ? " " + fr : "") : fr; return (pi ? pi + "' " : "") + pouces + '"'; }
+function calc(){
+  const cc = val("cc"), a = val("a"), b = $("#sansB").checked ? { v:0, vide:false } : val("b"), r = $("#res");
+  document.querySelector('[data-f="b"]').style.opacity = $("#sansB").checked ? .35 : 1;
+  r.classList.remove("err");
+  if (cc.vide) { $("#rv").textContent = "—"; $("#rmm").textContent = "Entre le centre à centre"; return; }
+  const c = cc.v - a.v - b.v;
+  if (c <= 0) { r.classList.add("err"); $("#rv").textContent = "Les prises dépassent le centre à centre : vérifie tes mesures."; $("#rmm").textContent = ""; return; }
+  $("#rv").textContent = imperial(c); $("#rmm").textContent = (Math.round(c * 25.4)).toLocaleString("fr-CA") + " mm · " + (Math.round(c * 1000) / 1000).toLocaleString("fr-CA") + " po";
+  try { localStorage.setItem("coupeDern", JSON.stringify([...document.querySelectorAll("input,select")].map(x => x.type === "checkbox" ? x.checked : x.value))); } catch(e){} }
+document.querySelectorAll("input,select").forEach(x => x.addEventListener(x.tagName === "SELECT" || x.type === "checkbox" ? "change" : "input", calc));
+$("#eff").onclick = () => { document.querySelectorAll("input,select").forEach(x => x.type === "checkbox" ? (x.checked = false) : (x.value = x.tagName === "SELECT" ? "0" : "")); calc(); $("#ccpi").focus(); };
+try { const D = JSON.parse(localStorage.getItem("coupeDern") || "null"); if (D) [...document.querySelectorAll("input,select")].forEach((x, i) => { if (D[i] === undefined) return; if (x.type === "checkbox") x.checked = D[i]; else x.value = D[i]; }); } catch(e){}
+calc();
+</script>
+</body>
+</html>

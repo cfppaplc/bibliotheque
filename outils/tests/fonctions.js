@@ -35,6 +35,18 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
   await p.close();
 });
 
+/* 1er déc. 16 h 10 (Jeremy : « centre à centre, vas-y ») : coupe.html (Mon accès → Outils) */
+test("Longueur de coupe : centre à centre moins les prises, au 1/16", async b => {
+  const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 } }); await p.goto(BASE + "coupe.html");
+  const mettre = async (f, pi, po, fr) => { await p.fill("#" + f + "pi", pi); await p.fill("#" + f + "po", po); await p.selectOption("#" + f + "fr", String(fr)); };
+  await mettre("cc", "3", "4", 8); await mettre("a", "", "1", 4); await mettre("b", "", "", 14);   /* 40 1/2 − 1 1/4 − 7/8 = 38 3/8 */
+  vrai((await p.textContent("#rv")) === "3' 2 3/8\"", "Coupe : " + await p.textContent("#rv"));
+  await p.check("#sansB"); vrai((await p.textContent("#rv")) === "3' 3 1/4\"", "Bout libre : " + await p.textContent("#rv"));
+  await mettre("a", "4", "", 0); vrai(/dépassent/.test(await p.textContent("#rv")), "Prises trop grandes : pas d'avertissement");
+  await p.reload(); vrai((await p.inputValue("#ccpo")) === "4", "Dernières mesures pas gardées");
+  await p.close();
+});
+
 /* 1er déc. 16 h (Jeremy : « le double-clic zoome la page au cellulaire ») : touch-action:manipulation sur les pages des élèves et des enseignants */
 test("Cellulaire : pas de zoom au double toucher (touch-action: manipulation)", async b => {
   const p = await page(b, { serviceWorkers: "block", hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
