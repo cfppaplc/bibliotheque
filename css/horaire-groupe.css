@@ -571,3 +571,9 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-et em{font-size:12px;font-style:italic;opacity:.85;overflow-wrap:anywhere}
 #hgOv .annule>b,#hgOv .hg-gc.annule>b,#hgOv .annule .hg-km,#hgOv .annule .hg-h,#hgOv .annule .hg-kh b{text-decoration:line-through;text-decoration-thickness:2px}
 #hgOv .annule{opacity:.72}
+
+/* 1er déc. : avis aux élèves (changements de la semaine), discret et fermable */
+#hgOv .hg-avis{display:flex;align-items:flex-start;gap:10px;margin:8px 0 6px;padding:10px 12px 10px 16px;border-radius:16px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);border-left:4px solid #EB6A22;font-size:14px;line-height:1.4}
+#hgOv .hg-avis>div{flex:1;min-width:0}
+#hgOv .hg-avis ul{margin:4px 0 0;padding-left:18px}
+#hgOv .hg-avx{flex:none;width:40px;height:40px;border-radius:50%;border:0;background:none;color:inherit;font-size:16px;cursor:pointer}

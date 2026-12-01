@@ -4399,7 +4399,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     await p.mouse.move(z.x + z.width / 2, z.y + z.height - 12, { steps: 8 }); await attendre(100); const cib = await p.locator(Z + ".hs-cible").count(); await p.mouse.up(); if (mod) await p.keyboard.up(mod); await attendre(600); return cib; };
   let cib = await glisser(Z + '.hs-c:has-text("Raccordement")', Z + '.hs-case[data-d="2026-12-03"][data-p="am"]');
   e = await etat(); c = e.L.find(x => /Raccordement/.test(x.module));
-  vrai(cib === 1 && c.d === "2026-12-03" && c.de === "08:00" && c.a === "11:50" && e.L.length === 4, "Glisser : cours pas déplacé à jeudi AM " + JSON.stringify(c) + " cible " + cib);
+  vrai(cib === 1 && c.d === "2026-12-03" && c.de === "08:30" && c.a === "11:50" && e.L.length === 4, "Glisser : cours pas déplacé à jeudi AM " + JSON.stringify(c) + " cible " + cib);
   if (process.env.CAPTURES) { }
   /* glisser avec Alt = copier (vendredi AM) */
   await glisser(Z + '.hs-c:has-text("Raccordement")', Z + '.hs-case[data-d="2026-12-04"][data-p="am"]', "Alt");
@@ -4448,6 +4448,11 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await imp("excel.csv", "Objet;Date de début;Heure de début;Heure de fin\r\nPlage verte;2026-12-10;14:05;16:20\r\n\"Radiant 307 565 local R-1025 Michel Beauchesne\";10/12/2026;08:00;11:50\r\n");
   e = await etat(); vrai(e.L.some(x => x.d === "2026-12-10" && x.module === "Radiant" && x.code === "307 565" && x.prof === "michel") && e.L.some(x => x.d === "2026-12-10" && x.module === "Plage verte" && x.de === "14:05"), "Import .csv : " + JSON.stringify(e.L.filter(x => x.d === "2026-12-10")));
   await p.locator('#gPlus_horaire input[data-a="date"]').evaluate(i => { i.value = "2026-11-30"; i.dispatchEvent(new Event("change")); }); await attendre(300);
+  /* 1er déc. : heures par module (prévues saisies; planifiées = durée moins les pauses, cours annulés exclus) */
+  await p.evaluate(() => { window.mpHoraireJour = "2026-11-30"; });
+  await p.locator(Z + '[data-hp="Mécanique tuyauterie"]').fill("10"); await p.locator(Z + '[data-hp="Mécanique tuyauterie"]').press("Tab"); await attendre(500);
+  { const t = await p.locator(Z + '.hs-hl[data-hk="Mécanique tuyauterie"]').innerText(); vrai(/Il manque 4 h/.test(t) && /6 h/.test(t), "Heures par module : " + t.replace(/\n/g, " / ")); }
+  vrai((await p.evaluate(() => ADMIN_HORAIRE._etat().D.heures))["2608PLC1"]["Mécanique tuyauterie"] === 10, "Heures prévues pas gardées");
   /* 9. nouveau groupe */
   await p.click(Z + '[data-a="nvg"]'); await p.waitForSelector(".hs-tir.on #hsNg"); await p.fill("#hsNg", "2708plc1"); await p.fill("#hsNn", "DEP 0"); await p.click(".hs-tir [data-ok]"); await attendre(500);
   vrai((await etat()).G === "2708PLC1" && await p.locator(Z + ".hs-seg button").count() === 3, "Nouveau groupe : pas créé");
@@ -4463,8 +4468,11 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   const HE = await ouvrirF(PE, "michel.beauchesne", M.jwk), HG = await ouvrirF(PG, "2608plc1", Gk.jwk);
   const auj = new Date(), isoA = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0");
   vrai(HE.maj === isoA && HE.source === "Administration" && HE.horaire["2608PLC1"].some(x => x.note === "Note secrète des profs" && x.examen && x.code === "307 538") && HE.horaire["2508PLC1"][0].note === "remise de temps" && HE.profs.michel.complet === "Michel Beauchesne", "Fichier des enseignants (déchiffré par Michel) : contenu inattendu");
-  vrai(HE.calendrier.length === 1 && HE.horaire["2608PLC1"].some(x => x.d === "2026-12-04" && x.cal && x.type === "conge" && x.module === "Journée test" && x.de === "08:00" && x.a === "16:20") && !HE.horaire["2508PLC1"].some(x => x.cal) && HE.horaire["2708PLC1"].some(x => x.cal), "Calendrier : pas déployé dans les groupes (ou dans l'exception)");
+  vrai(HE.calendrier.length === 1 && HE.horaire["2608PLC1"].some(x => x.d === "2026-12-04" && x.cal && x.type === "conge" && x.module === "Journée test" && x.de === "08:30" && x.a === "16:20") && !HE.horaire["2508PLC1"].some(x => x.cal) && HE.horaire["2708PLC1"].some(x => x.cal), "Calendrier : pas déployé dans les groupes (ou dans l'exception)");
   vrai(HG.horaire["2608PLC1"].some(x => x.d === "2026-12-04" && x.module === "Journée test") && !HG.calendrier, "Calendrier : absent de l'horaire des élèves");
+  vrai(HE.heures["2608PLC1"]["Mécanique tuyauterie"] === 10 && !HG.heures && !/tuyauterie":10/.test(JSON.stringify(HG)), "Heures prévues : absentes du fichier des enseignants ou présentes chez les élèves");
+  vrai(Array.isArray(HG.avis) && HG.avis.some(a => /Santé sécurité \(lundi 30 nov\.\) : cours annulé/.test(a.t)) && HG.avis.some(a => /Raccordement/.test(a.t)) && HG.avis.some(a => /Journée test \(pas de cours\)/.test(a.t)) && !/Michel|Jérémy|Beauchesne|Note secrète|Labo ouvert/.test(JSON.stringify(HG.avis)) && HE.avisEl["2608PLC1"].length === HG.avis.length,
+    "Avis aux élèves : " + JSON.stringify(HG.avis));
   vrai(HE.etiquettes["labo-ouvert"] && HE.etiquettes.examen && HE.horaire["2508PLC1"][0].et.join() === "examen" && HE.horaire["2508PLC1"][0].examen === true && HE.horaire["2608PLC1"].some(x => (x.et || []).includes("labo-ouvert") && x.etx), "Fichier des enseignants : étiquettes absentes ou ancien « examen » pas migré");
   { const Lg = HG.horaire["2608PLC1"], r = Lg.find(x => /Raccordement/.test(x.module)), sj = JSON.stringify(HG);
     vrai(r.et.join() === "apporter" && r.etx === "Apporter : calculatrice" && Lg.some(x => (x.et || []).includes("annule")) && !/Labo ouvert|labo-ouvert|"examen"|Examen|reprise|preparer/.test(sj) && Object.values(HG.etiquettes).every(t => t.el === true) && HG.etiquettes.apporter && !HG.etiquettes.examen,
@@ -4495,6 +4503,11 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   /* horaire de l'élève (fichier du groupe déchiffré plus haut) : seulement les étiquettes visibles */
   await m.evaluate(async () => { await new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?t=" + Date.now(); document.head.appendChild(l); const s = document.createElement("script"); s.src = "js/horaire-groupe.js?t=" + Date.now(); s.onload = ok; document.head.appendChild(s); }); });
   await m.evaluate(async H => { window.mpHoraireJour = "2026-12-03"; await mpHoraire.ouvrir({ eleve: true, groupe: "2608PLC1", fichier: "horaires/groupe-2608PLC1.chiffre.json", acces: { session: { id: "2608plc1" }, lireProtege: async () => JSON.parse(JSON.stringify(H)) } }); }, HG); await attendre(2500);
+  vrai(/cours annulé/.test(await m.locator("#hgOv .hg-avis").innerText()), "Avis aux élèves : pas affichés dans l'horaire de l'élève");
+  if (process.env.CAPTURES) await m.screenshot({ path: process.env.CAPTURES + "/avis-eleve.png" });
+  const cache = await m.evaluate(() => { const b = document.querySelector("#hgOv .hg-avx").getBoundingClientRect(), x = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return x ? x.className + "|" + (x.closest("[class]") || {}).className : "rien"; });
+  vrai(/hg-avx/.test(cache), "Avis : bouton caché par " + cache);
+  await m.click("#hgOv .hg-avx"); await attendre(200); vrai(!(await m.locator("#hgOv .hg-avis").count()) && /-/.test(await m.evaluate(() => localStorage.hgAvisVu)), "Avis aux élèves : ne se ferment pas");
   { const t = await m.locator("#hgOv").innerText(); vrai(/Apporter/.test(t) && !/Labo ouvert|Examen|Note secrète/.test(t), "Horaire élève : étiquettes cachées visibles ou « Apporter » absent : " + t.slice(0, 300).replace(/\n/g, " / ")); }
   if (process.env.CAPTURES) await m.screenshot({ path: process.env.CAPTURES + "/etiquettes-eleve.png" });
   await m.evaluate(() => mpHoraire.fermer()); await attendre(400);

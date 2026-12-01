@@ -161,6 +161,16 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-ap span{overflow-wrap:anywhere}.hs-ap em{color:var(--ad-doux)}
 @media (max-width:760px){.hs-ap>div{grid-template-columns:1fr 1fr}}
 
+/* ---------- heures par module (1er déc.) ---------- */
+.hs-ht{display:flex;flex-direction:column;gap:4px;margin-bottom:6px}
+.hs-hl{display:grid;grid-template-columns:minmax(0,2.4fr) 90px 80px 90px minmax(0,1.3fr);gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--ad-fort);font-size:14px;font-variant-numeric:tabular-nums}
+.hs-hl.hs-hh{background:none;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--ad-doux);padding-top:0;padding-bottom:0}
+.hs-hl>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}.hs-hl small{color:var(--ad-doux);font-size:12px}
+.hs-hl input{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--ad-bord);background:var(--ad-carte);color:var(--ad-txt);font:inherit;padding:0 10px;box-sizing:border-box}
+.hs-hb{display:block;height:5px;border-radius:3px;background:var(--ad-carte);overflow:hidden}.hs-hb i{display:block;height:100%;background:var(--ad-vert);border-radius:3px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.hs-hm{color:var(--ad-rouge);font-weight:700}.hs-hp{color:#d9961a;font-weight:700}
+@media (max-width:760px){.hs-hl{grid-template-columns:1fr 1fr 1fr}.hs-hl>span:first-child,.hs-hl>span:last-child{grid-column:1 / -1}.hs-hl.hs-hh{display:none}}
+
 /* ---------- cellulaire et petite tablette ---------- */
 @media (max-width:760px){
   .hs-seg{display:none}.hs-sel{display:block}

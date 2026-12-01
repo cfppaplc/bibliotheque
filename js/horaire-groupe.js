@@ -628,11 +628,11 @@
       OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>' + (ST.el ? 'Horaire de mon groupe</h2><p class="hg-sous">' + esc(nomG(ST.groupe)) + ' · ' + esc(ST.groupe) + '</p>' : 'Horaire des groupes</h2>') + '</div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + (ST.el ? '' : '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>')
         + JM() + '</div><div class="hg-mliste"></div></div>';
-      gestes(); return; }
+      gestes(); avisPoser(); return; }
     if (M && ST.moi && ST.mode === "moi") {
       OV.innerHTML = '<div class="hg-box hg-m hg-moi"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Mon horaire</h2><p class="hg-sous">' + esc(H.profs[ST.moi].nom) + ' · ' + Object.values(H.groupes).map(g => esc(g.nom)).join(" et ") + '</p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + JM() + '</div><div class="hg-mliste"></div></div>';
-      gestes(); return; }
+      gestes(); avisPoser(); return; }
     OV.innerHTML = M
       ? '<div class="hg-box hg-m"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button></div>'
@@ -643,7 +643,14 @@
         + '<div class="hg-barre">' + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
         + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
         + '<div class="hg-zone"></div>' + pied + '</div>';
+    avisPoser();
     if (M) gestes(); }
+  /* 1er déc. (Jeremy : « avis aux élèves quand leur horaire change cette semaine ») : H.avis (fichier du groupe, fait à « Publier » dans Administration → Horaire);
+     élève seulement, discret, fermable (localStorage hgAvisVu = identifiants déjà vus). Aucun nom. */
+  function avisPoser(){ if (!ST.el || !OV || !Array.isArray(H.avis) || !H.avis.length) return; let vus = []; try { vus = JSON.parse(lire("hgAvisVu") || "[]") || []; } catch(e){}
+    const L = H.avis.filter(a => a && a.id && !vus.includes(a.id)), t = OV.querySelector(".hg-tire") || OV.querySelector(".hg-tete"); if (!L.length || !t || OV.querySelector(".hg-avis")) return;
+    t.insertAdjacentHTML("afterend", '<div class="hg-avis" role="status"><div><b>Changements à ton horaire</b><ul>' + L.map(a => '<li>' + esc(a.t) + '</li>').join("") + '</ul></div><button type="button" class="hg-avx" aria-label="Fermer ces avis">✕</button></div>');
+    OV.querySelector(".hg-avx").onclick = () => { ecrire("hgAvisVu", JSON.stringify(vus.concat(L.map(a => a.id)).slice(-200))); const b = OV.querySelector(".hg-avis"); if (b) b.remove(); }; }
   const dans = () => !!(OV && OV.classList.contains("hg-dans"));
 
   function gestes(){   /* cellulaire : glisser la liste (jour) et tirer la poignée vers le bas (fermer) */
