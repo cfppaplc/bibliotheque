@@ -35,6 +35,20 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
   await p.close();
 });
 
+/* 1er déc. 15 h (« d'autres idées, genre une roue de la chance ») : js/roue.js — le nom annoncé est bien celui sous la flèche, retirer enlève le gagnant */
+test("Roue de la chance : le nom annoncé est celui sous la flèche; retirer et relancer", async b => {
+  const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + "version.json"); await p.setContent("<html><body></body></html>"); await p.addScriptTag({ url: BASE + "js/roue.js" });
+  const noms = ["Alexis", "Noé", "Kaleb", "Daven", "Louik", "Mathieu", "Dimitri"];
+  await p.evaluate(n => ROUE.ouvrir(n, { titre: "Essai" }), noms);
+  for (let k = 0; k < 2; k++) {
+    await p.click(k ? '[data-r="retirer"]' : '[data-r="go"]'); await p.waitForFunction(() => document.querySelector(".roue-g b"), null, { timeout: 9000 });
+    const r = await p.evaluate(() => { const a = +/rotate\(([-\d.e]+)deg\)/.exec(document.querySelector(".rr").style.transform)[1], T = [...document.querySelectorAll(".rr text")].map(t => t.textContent);
+      return { g: document.querySelector(".roue-g b").textContent, sous: T[Math.floor((((-a) % 360) + 360) % 360 / (360 / T.length))], n: T.length }; });
+    vrai(r.g === r.sous, "Tour " + (k + 1) + " : annoncé " + r.g + ", sous la flèche " + r.sous); vrai(r.n === noms.length - k, "Retirer : " + r.n + " noms");
+    await p.evaluate(() => { const g = document.querySelector(".roue-g b"); if (g) g.remove(); }); }
+  await p.close();
+});
+
 /* 1er déc. 14 h 55 (« sers-t'en pour autre chose, options pour personnaliser le sondage ») : sondage « question avec choix » côté élève */
 test("Sondage avec choix : l'élève répond à la question de l'enseignant", async b => {
   const p = await page(b, { serviceWorkers: "block" }); const appels = []; let deja = false;

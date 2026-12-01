@@ -618,6 +618,9 @@ window.ADMIN_CLASSE = (function(){
      Toujours confidentiel (total par choix), un seul sondage ouvert à la fois par groupe, liste des sondages passés. outils/vote-sondages.sql */
   const MODELES = [["Élève du mois", "el", ""], ["Activité de fin de mois", "op", "Sortie à l'extérieur\nDîner pizza\nTournoi en atelier"],
     ["Ton appréciation du module", "op", "Très satisfait\nSatisfait\nPeu satisfait\nPas satisfait"], ["Oui ou non", "op", "Oui\nNon"]];
+  /* roue de la chance (js/roue.js) : tirer un élève au hasard, ou départager une égalité ; projetable au TNI */
+  function roue(noms, titre){ const go = () => window.ROUE.ouvrir(noms, { titre });
+    if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=1"; sc.onload = go; document.head.appendChild(sc); }
   function vote(){
     const g = G, lien = "https://metierplus.app/carte.html?vote", J = () => Object.assign(jetonV(), { p_groupe:g });
     const L = ELS.filter(e => e.c && e.k && !e.x).map(e => ({ c:String(e.c), k:String(e.k), p:String(e.p || "").trim().split(/\s+/)[0].slice(0, 20) })).filter(e => e.p);
@@ -629,6 +632,8 @@ window.ADMIN_CLASSE = (function(){
       const brancher = () => { const b = a => z.querySelector('[data-v="' + a + '"]');
         if (b("copier")) b("copier").onclick = async () => { try { await navigator.clipboard.writeText(lien); b("copier").textContent = "Lien copié"; } catch(e){} };
         if (b("nouveau")) b("nouveau").onclick = () => { vue = "nouveau"; dessiner(); };
+        if (b("roue")) b("roue").onclick = () => roue(ELS.filter(e => !e.x).map(e => String(e.p || "").trim().split(/\s+/)[0]).filter(Boolean), "Roue de la chance · " + g);
+        if (b("egal")) b("egal").onclick = () => roue(JSON.parse(b("egal").dataset.n), "Départager l'égalité");
         if (b("retour")) b("retour").onclick = () => { vue = "liste"; choisi = null; dessiner(); };
         z.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { choisi = x.dataset.s; vue = "res"; dessiner(); });
         if (b("fermer")) b("fermer").onclick = async () => { b("fermer").disabled = true; try { await rpcV("vote_fermer", Object.assign(J(), { p_mois:choisi })); } catch(e){} dessiner(); };
@@ -640,7 +645,7 @@ window.ADMIN_CLASSE = (function(){
           let S; try { S = await rpcV("vote_liste", J()); } catch(e){ z.innerHTML = vide(esc(e.message)); return; }
           if (!Array.isArray(S)) S = [];
           z.innerHTML = '<p class="sous">Sondages confidentiels du groupe : élève du mois ou ta propre question. Un seul ouvert à la fois.</p>'
-            + '<button type="button" class="btn p" data-v="nouveau">Nouveau sondage</button>'
+            + '<div class="cl-vo-bt"><button type="button" class="btn p" data-v="nouveau">Nouveau sondage</button><button type="button" class="btn" data-v="roue">Roue de la chance</button></div>'
             + (S.length ? '<div class="cl-vo-liste">' + S.map(s => '<button type="button" class="ad-carte cl-a" data-s="' + esc(s.id) + '"><span class="cl-ic">' + SVG(ICO.vo) + '</span><span class="tx"><b>' + esc(s.q || (s.t === "el" ? "Élève du mois · " + nomMois(s.id) : "Sondage")) + '</b><span>'
                 + (s.ouvert ? "Ouvert" : "Fermé") + ' · ' + s.total + ' réponse' + (s.total > 1 ? "s" : "") + ' · ' + esc(new Date(s.cree).toLocaleDateString("fr-CA", { day:"numeric", month:"long" })) + '</span></span></button>').join("") + '</div>'
               : vide("Aucun sondage pour ce groupe."));
@@ -649,11 +654,12 @@ window.ADMIN_CLASSE = (function(){
         if (!R.ok) { z.innerHTML = vide("Ta clé d'enseignant n'est pas encore prête sur cet appareil : ouvre le Portail une fois, puis reviens."); return; }
         if (!R.existe) { vue = "liste"; return dessiner(); }
         const N = R.votes || {}, items = R.t === "op" ? (R.o || []).map((t, i) => ({ k:"o" + (i + 1), n:t })) : L.map(e => ({ k:e.c, n:e.p })).concat(Object.keys(N).filter(k => !L.some(e => e.c === k)).map(k => ({ k, n:nomEl(k) })));
-        const max = Math.max(1, ...Object.values(N)), tri = items.slice().sort((a, b) => (N[b.k] || 0) - (N[a.k] || 0) || (R.t === "op" ? 0 : a.n.localeCompare(b.n, "fr")));
+        const max = Math.max(1, ...Object.values(N)), egaux = R.total ? items.filter(e => (N[e.k] || 0) === max).map(e => e.n) : [], tri = items.slice().sort((a, b) => (N[b.k] || 0) - (N[a.k] || 0) || (R.t === "op" ? 0 : a.n.localeCompare(b.n, "fr")));
         z.innerHTML = '<button type="button" class="btn s cl-vo-ret" data-v="retour">‹ Tous les sondages</button>'
           + '<h3 class="cl-vo-q">' + esc(R.q || (R.t === "el" ? "Élève du mois · " + nomMois(choisi) : "Sondage")) + '</h3>'
           + '<p class="sous"><b>' + (R.ouvert ? "Ouvert" : "Fermé") + '</b> · ' + R.total + ' réponse' + (R.total > 1 ? "s" : "") + ' sur ' + R.inscrits + ' élèves</p>'
           + '<div class="cl-vo-res">' + tri.map((e, i) => { const n = N[e.k] || 0; return '<div class="cl-vo-l' + (i === 0 && n ? " un" : "") + '"><span>' + esc(e.n) + '</span><i style="--w:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></div>'; }).join("") + '</div>'
+          + (egaux.length > 1 ? '<button type="button" class="btn p" data-v="egal" data-n="' + esc(JSON.stringify(egaux)) + '">Départager à la roue (' + egaux.length + ' à égalité)</button>' : "")
           + (R.ouvert ? lienH() + '<button type="button" class="btn" data-v="fermer">Fermer le sondage</button>' : '<button type="button" class="btn" data-v="rouvrir">Rouvrir le sondage</button>');
         brancher(); };
       function formulaire(){

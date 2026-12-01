@@ -331,3 +331,5 @@ html.cl-fige{overflow:hidden}
 .cl-vo-q{margin:10px 0 2px}
 .cl-vo-ret{width:auto!important;min-height:40px;padding:0 14px}
 #voO{width:100%;font:inherit;border-radius:12px;padding:10px;min-height:120px}
+.cl-vo-bt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cl-vo-bt .btn{margin:0}

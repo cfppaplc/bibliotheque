@@ -48,8 +48,43 @@ input.pre{border:2px solid rgba(30,42,68,.14);font:400 1.15rem "DM Sans",system-
 /* 26 nov. (Jeremy : « on ne devrait pas voir les chiffres quand on les écrit, comme un mot de passe ») */
 input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-security:disc}
 html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jeremy : « mets-le bleu ») */
-#voL .btn{margin-top:0;min-height:58px;font-size:1.1rem}
-#voL .btn.choisi{outline:3px solid #141b2b}
+/* 1er déc. 15 h (Jeremy : « côté élève, rends l'interface animée et belle ») : écran du vote */
+#bVote:not([hidden]){animation:voEntre .45s cubic-bezier(.2,.9,.3,1.3) both}
+#vote .vo-tete{text-align:center;padding:6px 4px 4px;animation:voEntre .5s cubic-bezier(.2,.9,.3,1.2) both}
+#vote h1{margin:10px 0 6px;font-size:1.6rem;line-height:1.2}
+.vo-pastille{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:#e8efff;color:#2f6fe0;font-weight:700;font-size:.85rem}
+.vo-cad{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;font-size:.82rem;color:#5b6478}
+#voL{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 12px;padding-bottom:84px}
+#voL .vo-c{position:relative;display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 12px;border-radius:18px;border:1.5px solid rgba(30,42,68,.1);background:#fff;color:#141b2b;
+  font:inherit;font-weight:700;font-size:1.05rem;text-align:left;cursor:pointer;box-shadow:0 2px 6px rgba(30,42,68,.06);
+  animation:voEntre .42s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 45ms);transition:transform .18s,box-shadow .18s,border-color .18s,background .18s}
+#voL .vo-c::before{content:attr(data-i);flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:hsl(var(--h) 70% 92%);color:hsl(var(--h) 55% 35%);font-size:1rem;transition:transform .25s}
+#voL .vo-c.op{grid-column:1/-1}
+#voL .vo-c.op::before{content:"";width:22px;height:22px;background:#fff;border:2px solid rgba(30,42,68,.25)}
+#voL .vo-c:active{transform:scale(.97)}
+#voL .vo-c.choisi{border-color:#2f6fe0;background:#f3f7ff;box-shadow:0 8px 22px rgba(47,111,224,.22);transform:translateY(-2px)}
+#voL .vo-c.choisi::before{transform:scale(1.12)}
+#voL .vo-c.op.choisi::before{border:7px solid #2f6fe0}
+#voL .vo-c.choisi::after{content:"";position:absolute;right:12px;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#2f6fe0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat;animation:voPop .3s cubic-bezier(.2,.9,.3,1.6) both}
+#voL .vo-c.op.choisi::after{display:none}
+#voGo{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));width:min(92vw,440px)!important;transform:translate(-50%,140%);margin:0!important;z-index:20;
+  box-shadow:0 12px 30px rgba(47,111,224,.35);transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .2s}
+#voGo.pret{transform:translate(-50%,0)}
+#voGo:disabled{opacity:.9}
+#voOk{display:grid;place-items:center;position:relative;margin:22px auto 6px;width:120px;height:120px}
+#voOk[hidden]{display:none}
+.vo-rond{fill:#e8efff;stroke:#2f6fe0;stroke-width:6;stroke-dasharray:315;stroke-dashoffset:315;animation:voTrace .6s ease-out forwards}
+.vo-crochet{fill:none;stroke:#2f6fe0;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:70;stroke-dashoffset:70;animation:voTrace .35s .45s ease-out forwards}
+.vo-eclats{position:absolute;inset:0;pointer-events:none}
+.vo-eclats i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#2f6fe0;opacity:0;animation:voEclat .7s .55s ease-out forwards}
+.vo-eclats i:nth-child(2n){background:#EB6A22}
+.vo-eclats i:nth-child(1){--a:0deg}.vo-eclats i:nth-child(2){--a:45deg}.vo-eclats i:nth-child(3){--a:90deg}.vo-eclats i:nth-child(4){--a:135deg}
+.vo-eclats i:nth-child(5){--a:180deg}.vo-eclats i:nth-child(6){--a:225deg}.vo-eclats i:nth-child(7){--a:270deg}.vo-eclats i:nth-child(8){--a:315deg}
+@keyframes voEntre{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes voPop{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes voTrace{to{stroke-dashoffset:0}}
+@keyframes voEclat{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-78px) scale(.4)}}
+@media (prefers-reduced-motion:reduce){#vote *,#bVote{animation:none!important;transition:none!important}.vo-rond,.vo-crochet{stroke-dashoffset:0}}
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=8"><script src="js/premium.js?v=7" defer></script>
@@ -77,9 +112,12 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
     <button class="btn s" id="oublier">Changer d'élève</button>
   </div>
   <div id="vote" hidden>
-    <h1 style="margin:6px 0 4px">Élève du mois</h1>
-    <p class="sous" id="voS">Choisis un ou une camarade de ton groupe. Ton vote est confidentiel : personne ne voit pour qui tu as voté.</p>
-    <div id="voL" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0"></div>
+    <div class="vo-tete"><span class="vo-pastille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg><span id="voT">Élève du mois</span></span>
+      <h1>Élève du mois</h1>
+      <p class="sous" id="voS">Choisis un ou une camarade de ton groupe. Ton vote est confidentiel : personne ne voit pour qui tu as voté.</p>
+      <p class="vo-cad"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Confidentiel · une seule réponse</p></div>
+    <div id="voOk" hidden><svg viewBox="0 0 120 120" width="120" height="120"><circle class="vo-rond" cx="60" cy="60" r="50"/><path class="vo-crochet" d="M38 62l15 15 30-32"/></svg><div class="vo-eclats"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div id="voL"></div>
     <p class="err" id="voE"></p>
     <button class="btn s" id="voR">Retour</button>
   </div>
@@ -198,19 +236,23 @@ async function voteOffert(K){
     const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? (VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté") : (VOTE.op ? "Répondre au sondage" : "Voter pour l'élève du mois"); b.onclick = voteOuvrir;
     if (/[?&]vote\b/.test(location.search) && !voteOffert.vu) { voteOffert.vu = true; voteOuvrir(); }
   } catch(e){} }
-function voteFin(t){ $("#voL").innerHTML = ""; $("#voS").textContent = t; $("#voE").textContent = ""; $("#voR").textContent = "Retour à mon accès"; }
+function voteFin(t, neuf){ $("#voL").innerHTML = ""; $("#voS").textContent = t; $("#voE").textContent = ""; $("#voR").textContent = "Retour à mon accès";
+  const o = $("#voOk"); o.hidden = false; if (neuf) { const c = o.cloneNode(true); o.replaceWith(c); }   /* animation rejouée */
+  try { navigator.vibrate && navigator.vibrate(neuf ? [30, 60, 30] : 0); } catch(e){} }
 function voteOuvrir(){
   if (!VOTE) return; $("#vue").hidden = true; $("#vote").hidden = false; window.scrollTo(0, 0);
   $("#voR").onclick = () => { $("#vote").hidden = true; $("#vue").hidden = false; };
-  $("#vote h1").textContent = VOTE.q;
+  $("#vote h1").textContent = VOTE.q; $("#voT").textContent = VOTE.op ? "Sondage" : "Élève du mois"; $("#voOk").hidden = true;
   if (VOTE.deja) return voteFin(VOTE.op ? "Merci ! Ta réponse est déjà comptée. Elle reste confidentielle." : "Merci ! Ton vote est déjà compté pour ce mois-ci. Il reste confidentiel.");
   $("#voS").textContent = VOTE.op ? "Choisis ta réponse, puis touche « Voter ». C'est confidentiel : personne ne voit ce que tu as répondu." : "Choisis un ou une camarade de ton groupe, puis touche « Voter ». Ton vote est confidentiel : personne ne voit pour qui tu as voté.";
   $("#voR").textContent = "Retour"; let choix = null;
-  $("#voL").innerHTML = VOTE.L.map(x => `<button class="btn s" data-c="${x.c}"${VOTE.op ? ' style="grid-column:1/-1"' : ""}></button>`).join("") + `<button class="btn" id="voGo" disabled style="grid-column:1/-1">Voter</button>`;
-  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; }; });
+  const teinte = t => [...String(t)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
+  $("#voL").innerHTML = VOTE.L.map((x, i) => `<button class="vo-c${VOTE.op ? " op" : ""}" data-c="${x.c}" style="--i:${Math.min(i, 16)};--h:${teinte(x.p)}"></button>`).join("") + `<button class="btn" id="voGo" disabled>Voter</button>`;
+  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => b.dataset.i = (VOTE.L[i].p || "?").charAt(0).toUpperCase());
+  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; go.classList.add("pret"); try { navigator.vibrate && navigator.vibrate(10); } catch(e){} }; });
   $("#voGo").onclick = async () => { const go = $("#voGo"); go.disabled = true; go.textContent = "Envoi…"; $("#voE").textContent = "";
     let r; try { r = await rpc("vote_envoyer", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix }); } catch(e){ r = { ok:false, err:"reseau" }; }
-    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté"; return voteFin(r.ok ? (VOTE.op ? "Merci ! Ta réponse est comptée. Elle reste confidentielle." : "Merci ! Ton vote est compté. Il reste confidentiel.") : (VOTE.op ? "Tu as déjà répondu. Ta première réponse est gardée." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé.")); }
+    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté"; return voteFin(r.ok ? (VOTE.op ? "Merci ! Ta réponse est comptée. Elle reste confidentielle." : "Merci ! Ton vote est compté. Il reste confidentiel.") : (VOTE.op ? "Tu as déjà répondu. Ta première réponse est gardée." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé."), r.ok); }
     go.disabled = false; go.textContent = "Réessayer";
     $("#voE").textContent = { ferme:"Le vote est fermé.", carte:"Ta carte n'est pas reconnue. Demande à ton enseignant.", reseau:"Pas de connexion. Réessaie." }[r.err] || "Vote refusé. Réessaie."; };
 }
