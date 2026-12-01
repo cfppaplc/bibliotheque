@@ -1100,20 +1100,20 @@ function hautParleur(){
   try { const w = new Worker(URL.createObjectURL(new Blob(["setInterval(() => postMessage(1), 10000)"], { type:"text/javascript" }))); w.onmessage = () => charger(); } catch(e){}
   charger(); }
 /* Gyrophare par relais USB « LCUS-1 » (puce CH340) via Web Serial (Chrome / Edge sur ordinateur).
-   Commandes du relais : A0 01 01 A2 = allumer, A0 01 00 A1 = éteindre (9600 bauds). Allumé 2 min à chaque nouvelle commande. */
-let LU_P = null, LU_T = 0;
+   Commandes du relais : A0 01 01 A2 = allumer, A0 01 00 A1 = éteindre (9600 bauds). Allumé tant qu'une commande approuvée n'est pas complétée (1er déc., Jeremy). */
+let LU_P = null, LU_T = 0, LU_ON = null;
 function luEtat(t){ const e = $("#luEt"); if (e) e.textContent = t; const c = !!LU_P; ["#luOn","#luOff"].forEach(i => { const b = $(i); if (b) b.hidden = !c; }); const b = $("#luB"); if (b) b.hidden = c; }
-async function luOuvrir(p){ try { if (!p.readable) await p.open({ baudRate:9600 }); LU_P = p; luEtat("Gyrophare branché. Il tourne 2 minutes à chaque nouvelle commande."); return true; }
+async function luOuvrir(p){ try { if (!p.readable) await p.open({ baudRate:9600 }); LU_P = p; luEtat("Gyrophare branché. Il tourne tant qu'une commande attend d'être complétée."); LU_ON = null; lumiereSync(); return true; }
   catch(e){ LU_P = null; luEtat("Le relais ne répond pas. Débranche-le, rebranche-le, puis réessaie."); return false; } }
 async function lumiere(on){ if (!LU_P || !LU_P.writable) return false;
   try { const w = LU_P.writable.getWriter(); await w.write(new Uint8Array(on ? [0xA0,1,1,0xA2] : [0xA0,1,0,0xA1])); w.releaseLock(); return true; }
   catch(e){ luEtat("Le relais ne répond plus. Rebranche-le."); return false; } }
-function lumiereAlerte(){ if (!LU_P) return; lumiere(true); clearTimeout(LU_T); LU_T = setTimeout(() => lumiere(false), 120000); }
+function lumiereSync(){ if (!LU_P || !Array.isArray(MAG)) return; const on = MAG.some(p => p.etat === "approuve"); if (on !== LU_ON) lumiere(on).then(ok => { if (ok) LU_ON = on; }); }
 async function lumiereInit(){ const b = $("#luB"); if (!b) return;
   if (!("serial" in navigator)) { b.hidden = true; return luEtat("Le gyrophare fonctionne seulement avec Chrome ou Edge sur un ordinateur."); }
   luEtat("Branche le relais USB dans l'ordinateur, puis appuie sur « Brancher le gyrophare » et choisis-le dans la liste (une seule fois).");
   b.onclick = async () => { try { const p = await navigator.serial.requestPort({ filters:[{ usbVendorId:0x1a86 }] }); await luOuvrir(p); } catch(e){} };
-  $("#luOn").onclick = () => lumiere(true); $("#luOff").onclick = () => { clearTimeout(LU_T); lumiere(false); };
+  $("#luOn").onclick = () => { LU_ON = true; lumiere(true); }; $("#luOff").onclick = () => { LU_ON = false; lumiere(false); };
   navigator.serial.addEventListener("disconnect", e => { if (e.target === LU_P) { LU_P = null; luEtat("Relais débranché. Rebranche-le."); } });
   navigator.serial.addEventListener("connect", e => { if (!LU_P) luOuvrir(e.target); });
   try { const L = await navigator.serial.getPorts(); if (L.length) await luOuvrir(L[0]); } catch(e){} }
@@ -1200,11 +1200,11 @@ async function charger(){ clearTimeout(magT);
     try { BOITES = await rpc("panier_boites_c", { p_cle:LS.get("magCle", "") }) || []; } catch(e){ BOITES = null; }   /* 404 : SQL pas encore exécuté → magLieux */
     try { const S2 = new Map(); if (MAG.length) for (const r of await rpcM("panier_signalements", { p_ids:MAG.map(p => p.id) }) || []) { if (!S2.has(r.panier)) S2.set(r.panier, new Set()); S2.get(r.panier).add(r.regle); } SIG = S2; } catch(e){} const ids = MAG.filter(p => p.etat === "approuve").map(p => p.id);
     { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : [];   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
-      if (neufs.length && SON_SEUL) { bipFort(); lumiereAlerte(); SON_N += neufs.length; SON_DERN = new Date().toLocaleTimeString("fr-CA", { hour:"numeric", minute:"2-digit" }); }
+      if (neufs.length && SON_SEUL) { bipFort(); SON_N += neufs.length; SON_DERN = new Date().toLocaleTimeString("fr-CA", { hour:"numeric", minute:"2-digit" }); }
       else if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs); gyrophare(neufs.length);
         try { if ("Notification" in window && Notification.permission === "granted") neufs.slice(0, 3).forEach(p => { const n = new Notification("Magasin : nouvelle commande", { body:(p.prenom || "Élève") + " (" + p.code + ", " + p.groupe + ") · " + (p.items || []).length + " raccord(s)", tag:"mag-" + p.id, icon:"img/metier-plus.svg" }); n.onclick = () => { focus(); n.close(); }; }); } catch(e){} } } MAG_VUS = MAG_VUS || new Set(); ids.forEach(id => MAG_VUS.add(id)); dessinerMag(); if (PREP_MAJ && !$("#ov").hidden) PREP_MAJ(); }
   catch(e){ if ($("#mL")) $("#mL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; else if ($("#hpEt")) $("#hpEt").textContent = "Pas de connexion pour l'instant. On réessaie tout seul."; }
-  if (SON_SEUL) return majHautParleur();   /* le Worker relance */
+  if (SON_SEUL) { lumiereSync(); return majHautParleur(); }   /* le Worker relance */
   magT = setTimeout(charger, 10000); }
 /* 27 nov. (Jeremy : « le magasinier doit avoir une notification temporaire à la réception, l'iPad est bloqué par le SRI ») :
    gros bandeau dans la page, sans les notifications de l'appareil. Il reste 15 s, ou jusqu'à ce qu'on le touche (il mène alors à la commande). */
