@@ -446,7 +446,8 @@ window.ACCES = (function(){
     const u = unb64u(t);
     if (u[0] === 3){ if (u.length < 2 + 65 + 2 + 40 + 2) throw new Error("code invalide");
       const pub = u.subarray(2, 67), L = (u[67] << 8) | u[68], sec = dec.decode(u.subarray(69, 69 + L)), nom = dec.decode(u.subarray(69 + L));
-      if (!/^E?[A-Za-z0-9+/=]{40,}$/.test(sec) || !nom) throw new Error("code invalide");
+      const secH = () => { try { const o = JSON.parse(sec.slice(1)); return typeof o.k === "string" && typeof o.d === "string" && /^E?[A-Za-z0-9+/=]{40,}$/.test(o.k) && /^[A-Za-z0-9+/=]{40,}$/.test(o.d); } catch(e){ return false; } };
+      if (!(/^E?[A-Za-z0-9+/=]{40,}$/.test(sec) || (sec[0] === "H" && secH())) || !nom) throw new Error("code invalide");   /* 1er déc. : « H » = enveloppe hybride */
       return { id:idDe(nom), nom, prog:PROG_BITS.filter((p, k) => u[1] & (1 << k)), pub:{ kty:"EC", crv:"P-256", x:b64u(pub.subarray(1, 33)), y:b64u(pub.subarray(33, 65)) }, sec }; }
     if (u[0] !== 2 || u.length < 2 + 65 + 16 + 12 + 48 + 2) throw new Error("code invalide");
     let o = 2; const pub = u.subarray(o, o += 65), s = u.subarray(o, o += 16), i = u.subarray(o, o += 12), c = u.subarray(o, o += 48), nom = dec.decode(u.subarray(o));

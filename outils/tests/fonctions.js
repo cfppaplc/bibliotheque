@@ -36,6 +36,8 @@ test("Demander un accès : la demande se crée avec une clé d'admin RSA ou EC e
     const r = await p.evaluate(async ([sorte, priv]) => { const s = crypto.subtle, dec = new TextDecoder();
       const ub = x => Uint8Array.from(atob(x.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
       let code; try { code = await ACCES.demande("Testun Essai", "abcdefghij12", ["5333"], true); } catch (e) { return { err: e.name + " " + e.message }; }
+      let lu; try { lu = ACCES.lireDemande(code); } catch (e) { return { err: "lireDemande : " + e.message }; }   /* ce que l'Administration fait en premier */
+      if (lu.nom !== "Testun Essai" || lu.sec[0] !== "H") return { err: "lireDemande : " + lu.nom };
       const u = ub(code.replace(/^DEMANDE-/, "")), L = (u[67] << 8) | u[68], sec = dec.decode(u.subarray(69, 69 + L));
       if (sec[0] !== "H") return { err: "pas d'enveloppe H : " + sec.slice(0, 10) };
       const o = JSON.parse(sec.slice(1)); let brut;
