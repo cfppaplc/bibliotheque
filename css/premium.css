@@ -155,3 +155,6 @@ html.mc #hits{animation:mpEntre .3s var(--mp-sortie) both}
 html :is(#bvOv,#qrOv):not([hidden]){animation:mpSansFlou .25s}
 html :is(#qnOv,#bienOv):not([hidden]){animation:mpSansFlou .25s,ouvrirOv .2s ease-out}   /* ouvrirOv : biblio.css */
 :is(#bvOv,#qnOv,#bienOv,#qrOv)[hidden]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* 1er déc. (Jeremy : « le double-clic zoome la page au cellulaire, ex. deux touchers rapides sur + au magasin ») : pas de zoom au double toucher; le pincement reste permis */
+html{touch-action:manipulation}

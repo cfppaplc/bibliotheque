@@ -35,6 +35,14 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
   await p.close();
 });
 
+/* 1er déc. 16 h (Jeremy : « le double-clic zoome la page au cellulaire ») : touch-action:manipulation sur les pages des élèves et des enseignants */
+test("Cellulaire : pas de zoom au double toucher (touch-action: manipulation)", async b => {
+  const p = await page(b, { serviceWorkers: "block", hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  for (const u of ["magasin.html", "magasin.html?mode=prof", "carte.html", "calculatrice.html", "labo.html", "index.html"]) {
+    await p.goto(BASE + u); vrai(await p.evaluate(() => getComputedStyle(document.documentElement).touchAction) === "manipulation", u + " : zoom au double toucher encore permis"); }
+  await p.close();
+});
+
 /* 1er déc. 15 h 30 (Jeremy : « crée-moi une calculatrice à mesures impériales ») : calculatrice.html (Labo et Mon accès) */
 test("Calculatrice impériale : pieds, pouces, fractions, mm, au 1/16", async b => {
   const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 } }); await p.goto(BASE + "calculatrice.html");

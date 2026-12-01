@@ -209,3 +209,6 @@ html.ec :is(.phz,.hOv).sort :is(figure,.hBo){animation:ecPopOut .2s ease-in both
   html.ec :is(.top,.barre){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   html.ec .barre{background:rgba(255,255,255,.97)}
 }
+
+/* 1er déc. (Jeremy : « le double-clic zoome la page au cellulaire, ex. deux touchers rapides sur + au magasin ») : pas de zoom au double toucher; le pincement reste permis */
+html{touch-action:manipulation}
