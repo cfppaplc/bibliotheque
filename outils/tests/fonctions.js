@@ -1206,8 +1206,9 @@ test("Magasin : page Codes des élèves (raccourci Commandes, cellulaire) : pré
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("j")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { a: { p: "Alex", c: "12345", g: "2608 EGI", k: "K7Q9X2" }, z: { p: "Zoé", c: "45678", g: "2608 EGI", k: "B2C3D4" } } })); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
   await p.goto(BASE + "magasin.html?mode=prof"); await attendre(1500);
-  vrai(/Numéros des élèves/.test(await p.textContent("#app")), "Page Commandes : bouton « Numéros des élèves » absent");
-  await p.click("text=Numéros des élèves"); await attendre(1800);
+  /* 30 nov. (Jeremy) : le bouton « Numéros des élèves » est retiré du Portail; la page reste joignable par son adresse */
+  vrai(!/Numéros des élèves/.test(await p.textContent("#app")), "Portail : le bouton « Numéros des élèves » est encore là");
+  await p.goto(BASE + "magasin.html?mode=codes"); await attendre(1800);
   const t = await p.textContent("#cdL");
   vrai(/Alex/.test(t) && /12345/.test(t) && /Zoé/.test(t) && /45678/.test(t), "Codes des élèves : prénoms ou codes manquants (" + t + ")");
   await p.fill("#cdQ", "zoe"); await attendre(300); const t2 = await p.textContent("#cdL");

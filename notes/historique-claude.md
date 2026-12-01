@@ -1067,3 +1067,4 @@
 - 2026-11-30 22 h 15 : absences : « Annuler l'absence » (Portail et fiche de l'horaire; absence_annuler dans outils/absences-motive.sql = effacée pour de bon, À EXÉCUTER). Portail : onglet « Dossiers » pour l'administrateur seulement → index.html#classe=dossiers. Tests complétés.
 - 2026-11-30 22 h 30 : Portail, onglet Dossiers (admin) natif : liste des élèves (recherche comme Signaler) → dossier (dossier-eleve.js) dans un <dialog> par-dessus le Portail (plus de saut vers l'Administration). Test complété.
 - 2026-11-30 22 h 25 : dossier de l'élève : « Effacer des données » (administrateur : Portail et Gestion de classe) : absences / commandes / avis / santé-sécurité, confirmation, outils/dossier-vider.sql (dossier_vider, admin_ok) À EXÉCUTER. Test ajouté.
+- 2026-11-30 22 h 30 : Portail : bouton « Numéros des élèves » retiré (page magasin.html?mode=codes gardée, joignable par son adresse). Test adapté.
