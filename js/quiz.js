@@ -1339,7 +1339,7 @@ function ecran(code){
         const ecart = rows.length > 1 ? rows[1].offsetTop - rows[0].offsetTop - rows[0].offsetHeight : 0, cibleY = new Map();
         { let y = rows[0].offsetTop; ordre.forEach(el => { cibleY.set(el, y); y += el.offsetHeight + ecart; }); }
         rows.forEach(el => { el.style.transition = "transform .9s cubic-bezier(.2,.8,.2,1)"; el.style.transform = `translateY(${(cibleY.has(el) ? cibleY.get(el) : el.offsetTop) - el.offsetTop}px)`; });
-        setTimeout(() => { if (!L.isConnected) return; ordre.forEach(el => { el.style.transition = "none"; el.style.transform = ""; L.appendChild(el); });
+        setTimeout(() => { if (!L || !L.isConnected) return; /* 1er déc. (Gardien) : écran changé avant le glissement → #eLgs absent */ ordre.forEach(el => { el.style.transition = "none"; el.style.transform = ""; L.appendChild(el); });
           if (ordre.length > N) L.style.height = (ordre[N - 1].offsetTop + ordre[N - 1].offsetHeight - ordre[0].offsetTop) + "px"; }, 950);
         setTimeout(() => rows.forEach(el => el.querySelector(".r").textContent = el.dataset.r), 500);
         /* grosse remontée (3 places et plus) : la rangée brille un instant */

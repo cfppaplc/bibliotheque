@@ -574,6 +574,12 @@ test("Journal de fluidité : rien pour un visiteur; Supabase d'abord, la boîte 
   }
 });
 
+/* 1er déc. (Gardien) : quiz animé, « Cannot read properties of null (reading 'isConnected') » quiz.js:1342 : classement quitté avant le glissement des rangées */
+test("Quiz animé : le classement ne plante pas si l'écran change avant le glissement", async b => {
+  const src = require("fs").readFileSync(__dirname.endsWith("tests") ? __dirname + "/../../js/quiz.js" : "js/quiz.js", "utf8");
+  vrai(!/if \(!L\.isConnected\)/.test(src) && /if \(!L \|\| !L\.isConnected\)/.test(src), "quiz.js : #eLgs absent non vérifié avant le glissement");
+});
+
 test("Quiz « Animer » : la télécommande du tiroir n'a pas son propre journal", async b => {
   const p = await page(b, { hasTouch: true, viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
   await p.goto(BASE + "quiz.html?animer=1"); await attendre(3000);
