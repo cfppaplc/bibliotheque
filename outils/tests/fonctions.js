@@ -21,6 +21,20 @@ function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirna
   if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
   return C; }
 
+/* 1er déc. (Jeremy : « sur Mon accès, les élèves n'ont pas le glisser pour recharger ») : tirer vers le bas recharge la page */
+test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", async b => {
+  const p = await page(b, { serviceWorkers: "block", hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
+  await p.goto(BASE + "carte.html"); await p.waitForSelector("#vue:not([hidden])");
+  await p.evaluate(() => window.__marque = 1);
+  const tirer = d => p.evaluate(d => { const t = y => new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y });
+    dispatchEvent(new TouchEvent("touchstart", { touches: [t(100)] })); dispatchEvent(new TouchEvent("touchmove", { touches: [t(100 + d)] })); dispatchEvent(new TouchEvent("touchend", { touches: [] })); }, d);
+  await tirer(40); await attendre(600); vrai(await p.evaluate(() => window.__marque === 1), "Petit geste : la page s'est rechargée");
+  await Promise.all([p.waitForNavigation({ timeout: 8000 }), tirer(130)]);
+  vrai(await p.evaluate(() => window.__marque === undefined), "Tirer vers le bas : pas de rechargement");
+  await p.close();
+});
+
 /* 1er déc. (Jeremy : « un lien pour voter pour l'élève du mois, vote confidentiel, je reçois les résultats ») : côté élève (carte.html?vote) */
 test("Élève du mois : l'élève vote avec sa carte, une fois, pas pour lui-même", async b => {
   const S = crypto.subtle, te = new TextEncoder(), B = u => Buffer.from(u).toString("base64");
