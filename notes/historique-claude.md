@@ -1121,3 +1121,4 @@
 - 2026-12-01 : gyrophare éteint quand le magasin est fermé (etatMag().ouvert), se rallume à l'ouverture si une commande attend.
 - 2026-12-01 : carillon du comptoir (bipFort) une octave plus bas (523/659/784 Hz), demande de Jeremy « moins aigu ».
 - 2026-12-01 : carillon du comptoir (bipFort) refait en timbre marimba, mélodie originale courte (ré-la-sol-ré aigu, 2 fois), demande « plus iPhone comme son » (pas de copie des sons Apple).
+- 2026-12-01 : rappel sonore (2 carillons) sur la page haut-parleur 5 min après t_app si la commande est encore « approuve » (une fois par commande, magasin ouvert), message #hpRap (rappelMag).

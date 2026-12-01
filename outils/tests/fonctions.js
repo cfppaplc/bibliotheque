@@ -1634,6 +1634,20 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Comptoir : rappel au magasinier 5 min après l'approbation si pas remise (une fois)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString(), v = new Date(Date.now() - 6 * 60000).toISOString();
+    if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "c1", etat: "approuve", t: v, t_app: v, ens: "jeremy.raymond", groupe: "2606PLC1", code: "20221", items: [] }, { id: "c2", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", items: [] }, { id: "c3", etat: "remis", t: v, t_app: v, ens: "jeremy.raymond", groupe: "2606PLC1", code: "11111", items: [] }];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1"); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2500);
+  vrai(/1 commande attend/.test(await p.textContent("#hpRap")), "Rappel : pas de rappel pour la commande de 6 min (" + await p.textContent("#hpRap") + ")");
+  await p.evaluate(() => { window.__b = 0; bipFort = () => { window.__b++; }; }); await p.evaluate(() => charger()); await attendre(3200);
+  vrai(await p.evaluate(() => window.__b) === 0, "Rappel : répété pour la même commande");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bandeau (sans notifications de l'iPad)", async b => {   /* 27 nov. */
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = []; let n = 1;
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();

@@ -1093,7 +1093,7 @@ function hautParleur(){
   $("#tTitre").textContent = "Haut-parleur du comptoir";
   $("#app").innerHTML = `<div class="hp"><div class="hp-ic"><svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></div>
     <h1>Haut-parleur du comptoir</h1><p class="sous">Cet ordinateur sonne à chaque commande acceptée. Rien d'autre à faire : laisse cette page ouverte (elle peut rester réduite). L'écran peut s'éteindre, mais l'ordinateur ne doit pas se mettre en veille.</p>
-    <p class="hp-et" id="hpEt">En écoute…</p><button class="btn" id="hpT">Tester le son</button>
+    <p class="hp-et" id="hpEt">En écoute…</p><p class="sous" id="hpRap"></p><button class="btn" id="hpT">Tester le son</button>
     <div class="hp-lu"><h2>Gyrophare (relais USB)</h2><p class="sous" id="luEt"></p>
       <div class="hp-lb"><button class="btn" id="luB">Brancher le gyrophare</button><button class="btn" id="luOn" hidden>Allumer</button><button class="btn" id="luOff" hidden>Éteindre</button></div></div></div>`;
   $("#hpT").onclick = () => { sonDebloquer(); bipFort(); };
@@ -1118,6 +1118,12 @@ async function lumiereInit(){ const b = $("#luB"); if (!b) return;
   navigator.serial.addEventListener("disconnect", e => { if (e.target === LU_P) { LU_P = null; luEtat("Relais débranché. Rebranche-le."); } });
   navigator.serial.addEventListener("connect", e => { if (!LU_P) luOuvrir(e.target); });
   try { const L = await navigator.serial.getPorts(); if (L.length) await luOuvrir(L[0]); } catch(e){} }
+/* 1er déc. (Jeremy) : rappel sonore au magasinier 5 min après l'approbation si la commande n'est pas encore remise (une fois par commande, magasin ouvert seulement). */
+const RAPPELS = new Set();
+function rappelMag(){ if (!Array.isArray(MAG)) return; let ouv = true; try { ouv = etatMag().ouvert !== false; } catch(e){} if (!ouv) return;
+  const n = Date.now(), dus = MAG.filter(p => p.etat === "approuve" && !RAPPELS.has(p.id) && n - Date.parse(p.t_app || p.t) >= 300000);
+  if (!dus.length) return; dus.forEach(p => RAPPELS.add(p.id)); bipFort(); setTimeout(bipFort, 2600);
+  const e = $("#hpRap"); if (e) e.textContent = "Rappel à " + new Date().toLocaleTimeString("fr-CA", { hour:"numeric", minute:"2-digit" }) + " : " + dus.length + " commande" + (dus.length > 1 ? "s attendent" : " attend") + " depuis plus de 5 minutes."; }
 function majHautParleur(){ const e = $("#hpEt"); if (e) e.textContent = SON_N ? SON_N + " commande" + (SON_N > 1 ? "s" : "") + " depuis l'ouverture · dernière à " + SON_DERN : "En écoute… aucune nouvelle commande depuis l'ouverture."; }
 async function magasinier(){ await nipComptoir();
   if (SON_SEUL) return hautParleur();
@@ -1205,7 +1211,7 @@ async function charger(){ clearTimeout(magT);
       else if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs); gyrophare(neufs.length);
         try { if ("Notification" in window && Notification.permission === "granted") neufs.slice(0, 3).forEach(p => { const n = new Notification("Magasin : nouvelle commande", { body:(p.prenom || "Élève") + " (" + p.code + ", " + p.groupe + ") · " + (p.items || []).length + " raccord(s)", tag:"mag-" + p.id, icon:"img/metier-plus.svg" }); n.onclick = () => { focus(); n.close(); }; }); } catch(e){} } } MAG_VUS = MAG_VUS || new Set(); ids.forEach(id => MAG_VUS.add(id)); dessinerMag(); if (PREP_MAJ && !$("#ov").hidden) PREP_MAJ(); }
   catch(e){ if ($("#mL")) $("#mL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; else if ($("#hpEt")) $("#hpEt").textContent = "Pas de connexion pour l'instant. On réessaie tout seul."; }
-  if (SON_SEUL) { lumiereSync(); return majHautParleur(); }   /* le Worker relance */
+  if (SON_SEUL) { lumiereSync(); rappelMag(); return majHautParleur(); }   /* le Worker relance */
   magT = setTimeout(charger, 10000); }
 /* 27 nov. (Jeremy : « le magasinier doit avoir une notification temporaire à la réception, l'iPad est bloqué par le SRI ») :
    gros bandeau dans la page, sans les notifications de l'appareil. Il reste 15 s, ou jusqu'à ce qu'on le touche (il mène alors à la commande). */
