@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr-CA" class="ec">
+<head><meta name="color-scheme" content="light">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculatrice impériale · Métier+</title>
+<link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
+<meta name="theme-color" content="#f2f4f8">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Calculatrice">
+<link rel="stylesheet" href="css/eleve-clair.css?v=7">
+<style>
+/* © 2026 Jérémy Raymond. Métier+ — Calculatrice impériale (1er déc. 2026, Jeremy : « crée-moi une calculatrice à mesures impériales »).
+   Pieds, pouces et fractions (au 1/16 par défaut) : additionner, soustraire, multiplier ou diviser des longueurs, avec l'équivalent en mm.
+   Tout se calcule sur l'appareil, rien n'est envoyé. Fonctionne au cellulaire, à l'iPad, à l'ordinateur (clavier) et au TNI. */
+[hidden]{display:none!important}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font:16px/1.4 "DM Sans","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:#141b2b}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)}
+.tete{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:8px 10px 8px 9px;background:rgba(249,250,253,.82);border:1px solid rgba(30,42,68,.10);border-radius:22px}
+.tete img{width:38px;height:38px;border-radius:12px;display:block}.tete b{flex:1;font-size:1.02rem}
+.tete a{color:#5b6478;text-decoration:none;font-weight:700;font-size:.9rem;padding:6px 8px}
+.ecran{position:relative;background:#fff;border-radius:26px;padding:16px 18px 14px;box-shadow:0 18px 44px rgba(30,42,68,.14);overflow:hidden}
+.ecran::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#EB6A22,#f39a5c)}
+#hist{min-height:22px;color:#5b6478;font-size:.95rem;text-align:right;overflow-wrap:anywhere}
+#saisie{min-height:44px;font-size:clamp(1.5rem,7vw,2.1rem);font-weight:700;text-align:right;overflow-wrap:anywhere;letter-spacing:.01em}
+#saisie .cur{display:inline-block;width:2px;height:1em;background:#EB6A22;vertical-align:-.12em;margin-left:2px;animation:clig 1s steps(1) infinite}
+@keyframes clig{50%{opacity:0}}
+#res{min-height:30px;text-align:right;font-size:1.15rem;font-weight:700;color:#2f6fe0}
+#res.err{color:#c0392b;font-weight:600;font-size:.95rem}
+.conv{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:8px}
+.conv span{font-size:.8rem;color:#5b6478;background:#f2f4f8;border-radius:99px;padding:4px 10px;font-variant-numeric:tabular-nums}
+.prec{display:flex;justify-content:center;gap:6px;margin:12px 0 4px}
+.prec button{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid rgba(30,42,68,.14);background:#fff;font:inherit;font-weight:700;font-size:.85rem;color:#141b2b;cursor:pointer}
+.prec button[aria-pressed=true]{background:#141b2b;color:#fff;border-color:#141b2b}
+.clav{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.clav button{min-height:58px;border-radius:18px;border:0;background:#fff;color:#141b2b;font:inherit;font-size:1.3rem;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(30,42,68,.08);transition:transform .08s,background .15s}
+.clav button:active{transform:scale(.94)}
+.clav .u{background:#fff4ec;color:#b04c10}
+.clav .fr{background:#eef3ff;color:#2f6fe0;font-size:1.05rem}
+.clav .op{background:#e9ecf3;font-size:1.45rem}
+.clav .eg{background:#EB6A22;color:#1d0f06;grid-row:span 2}
+.clav .ef{background:#f7e3e3;color:#a33}
+.aide{margin-top:14px;font-size:.85rem;color:#5b6478;text-align:center}
+.aide b{color:#141b2b}
+@media (min-width:700px){main{padding-top:24px}.clav button{min-height:64px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="tete"><img src="img/metier-plus-icone.svg" alt=""><b>Calculatrice impériale</b><a href="javascript:history.length>1?history.back():location.href='./'">Retour</a></div>
+  <div class="ecran" aria-live="polite">
+    <div id="hist"></div>
+    <div id="saisie" aria-label="Saisie"></div>
+    <div id="res"></div>
+    <div class="conv" id="conv"></div>
+  </div>
+  <div class="prec" role="group" aria-label="Arrondir au"><button data-p="8">1/8</button><button data-p="16">1/16</button><button data-p="32">1/32</button></div>
+  <div class="clav">
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="u" data-k="'" aria-label="pieds">pi&nbsp;'</button><button class="ef" data-k="C" aria-label="Tout effacer">C</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="u" data-k='"' aria-label="pouces">po&nbsp;"</button><button class="ef" data-k="⌫" aria-label="Effacer le dernier">⌫</button>
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="fr" data-k="/" aria-label="fraction">a/b</button><button class="op" data-k="÷" aria-label="diviser">÷</button>
+    <button data-k="0">0</button><button data-k=".">.</button><button class="fr" data-k=" " aria-label="espace (entier et fraction)">␣</button><button class="op" data-k="+" aria-label="plus">+</button><button class="op" data-k="×" aria-label="multiplier">×</button>
+    <button class="fr" data-k="1/2">½</button><button class="fr" data-k="1/4">¼</button><button class="fr" data-k="1/8">⅛</button><button class="op" data-k="−" aria-label="moins">−</button><button class="eg" data-k="=" aria-label="égal">=</button>
+    <button class="fr" data-k="1/16">1/16</button><button class="fr" data-k="3/8">⅜</button><button class="fr" data-k="3/4">¾</button><button class="u" data-k="mm" aria-label="millimètres">mm</button>
+  </div>
+  <p class="aide">Exemple : <b>5' 3 1/2"</b> + <b>2' 9 3/4"</b> = 8' 1 1/4". Un nombre sans unité compte en pouces; après × ou ÷, c'est un multiplicateur.</p>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let S = "", P = +(localStorage.getItem("calcPrec") || 16), HIST = "", DERN = null;
+/* ---- lecture d'une mesure : 5' 3 1/2"  ·  3 1/2  ·  7/8"  ·  2'  ·  1.5'  ·  350mm ---- */
+function nombre(t){ t = t.trim(); if (!t) return 0; let m;
+  if ((m = /^(\d+(?:\.\d+)?)\s+(\d+)\/(\d+)$/.exec(t))) { if (+m[3] === 0) throw "Fraction sur zéro"; return +m[1] + m[2] / m[3]; }
+  if ((m = /^(\d+)\/(\d+)$/.exec(t))) { if (+m[2] === 0) throw "Fraction sur zéro"; return m[1] / m[2]; }
+  if (/^\d+(\.\d+)?$|^\.\d+$/.test(t)) return +t; throw "Mesure illisible : " + t; }
+function terme(t){   /* → { v: valeur (pouces si longueur), l: true si longueur, nu: nombre nu } */
+  t = t.trim(); if (!t) throw "Il manque un nombre";
+  let m = /^(.*?)\s*mm$/.exec(t); if (m) return { v:nombre(m[1]) / 25.4, l:true };
+  let pi = 0, po = t, l = false; const i = t.indexOf("'");
+  if (i >= 0) { pi = nombre(t.slice(0, i)); po = t.slice(i + 1); l = true; }
+  po = po.trim(); if (po.endsWith('"')) { po = po.slice(0, -1); l = true; }
+  if (po.includes("'") || po.includes('"')) throw "Unités mal placées";
+  return { v:pi * 12 + nombre(po), l, nu:!l }; }
+function calculer(s){
+  const morceaux = s.split(/\s*([+−×÷])\s*/).filter(x => x !== ""); if (!morceaux.length) return null;
+  if (/[+−×÷]/.test(morceaux[0])) morceaux.unshift("0");
+  if (/[+−×÷]/.test(morceaux[morceaux.length - 1])) morceaux.pop();
+  /* × et ÷ d'abord */
+  const T = [terme(morceaux[0])], O = [];
+  for (let i = 1; i < morceaux.length; i += 2) { const op = morceaux[i], b = terme(morceaux[i + 1] || "");
+    if (op === "×" || op === "÷") { const a = T.pop();
+      if (op === "×") { if (a.l && b.l) throw "Longueur × longueur : donne un nombre sans unité"; T.push({ v:a.v * b.v, l:a.l || b.l }); }
+      else { if (b.v === 0) throw "Division par zéro"; T.push(a.l && b.l ? { v:a.v / b.v, l:false, combien:true } : { v:a.v / b.v, l:a.l }); } }
+    else { O.push(op); T.push(b); } }
+  let r = T[0]; for (let i = 0; i < O.length; i++) { const b = T[i + 1]; if (r.combien || b.combien) throw "Mélange de longueurs et de nombres";
+    r = { v:O[i] === "+" ? r.v + b.v : r.v - b.v, l:r.l || b.l || r.nu || b.nu }; }
+  if (T.length === 1 && T[0].nu) r.l = true;   /* un nombre seul = des pouces */
+  return r; }
+/* ---- affichage : pieds, pouces, fraction réduite au 1/P ---- */
+const pgcd = (a, b) => b ? pgcd(b, a % b) : a;
+function imperial(po){ const neg = po < 0; let n = Math.round(Math.abs(po) * P); const pi = Math.floor(n / (12 * P)); n -= pi * 12 * P;
+  const e = Math.floor(n / P), f = n % P, g = f ? pgcd(f, P) : 1;
+  const fr = f ? (f / g) + "/" + (P / g) : "", pouces = e || !f ? String(e) + (fr ? " " + fr : "") : fr;
+  return (neg ? "−" : "") + (pi ? pi + "' " : "") + (pi && !e && !f ? "0\"" : pouces + '"'); }
+const ecart = po => { const a = Math.round(Math.abs(po) * P) / P; return Math.abs(Math.abs(po) - a) > 1e-9; };
+function nb(x, d){ return (Math.round(x * 10 ** d) / 10 ** d).toLocaleString("fr-CA", { maximumFractionDigits:d }); }
+function afficher(){
+  $("#saisie").innerHTML = ""; $("#saisie").append(document.createTextNode(S || "")); const c = document.createElement("span"); c.className = "cur"; $("#saisie").append(c);
+  $("#hist").textContent = HIST; const res = $("#res"), conv = $("#conv"); res.className = ""; conv.innerHTML = "";
+  let r = null; try { r = calculer(S); } catch(e){ if (/[0-9'"]$/.test(S.trim())) { res.className = "err"; res.textContent = e; } else res.textContent = ""; return; }
+  if (!r) { res.textContent = ""; return; }
+  if (!r.l) { res.textContent = "= " + nb(r.v, 4) + (r.combien ? " fois" : ""); return; }
+  res.textContent = "= " + imperial(r.v) + (ecart(r.v) ? "  (arrondi au 1/" + P + ")" : "");
+  [nb(r.v, 4) + " po", nb(r.v / 12, 4) + " pi", nb(r.v * 25.4, 1) + " mm", nb(r.v * 0.0254, 3) + " m"].forEach(t => { const s = document.createElement("span"); s.textContent = t; conv.append(s); });
+  DERN = r; }
+let FINI = false;
+function touche(k){
+  if (FINI && /^[\d.]$|^\d+\/\d+$/.test(k)) { S = ""; HIST = ""; } FINI = false;
+  if (k === "C") { S = ""; HIST = ""; }
+  else if (k === "⌫") S = S.replace(/\s*[+−×÷]\s*$|mm$|.$/u, "");
+  else if (k === "=") { let r; try { r = calculer(S); } catch(e){ return afficher(); } if (!r) return; HIST = S + " ="; S = r.l ? imperial(r.v) : nb(r.v, 4).replace(/\s/g, "").replace(",", "."); FINI = true; }
+  else if (/^[+−×÷]$/.test(k)) { S = S.replace(/\s*[+−×÷]\s*$/, ""); if (!S && k !== "−") S = DERN ? imperial(DERN.v) : "0"; S += " " + k + " "; }
+  else if (/^\d+\/\d+$/.test(k)) { if (/[\d']$/.test(S)) S += " "; S += k; }
+  else if (k === " ") { if (/\d$/.test(S)) S += " "; }
+  else if (k === "mm") { if (/\d$/.test(S)) S += "mm"; }
+  else if (k === "'" || k === '"') { if (/\d$/.test(S)) S += k; }
+  else { if (/^\d$/.test(k) && /'$/.test(S)) S += " "; S += k; }
+  afficher(); }
+document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => touche(b.dataset.k));
+document.querySelectorAll("[data-p]").forEach(b => { b.setAttribute("aria-pressed", String(+b.dataset.p === P)); b.onclick = () => { P = +b.dataset.p; try { localStorage.setItem("calcPrec", P); } catch(e){}
+  document.querySelectorAll("[data-p]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); afficher(); }; });
+addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const m = { "*":"×", x:"×", X:"×", "/":"/", "-":"−", "+":"+", Enter:"=", "=":"=", Backspace:"⌫", Escape:"C", Delete:"C", " ":" ", "'":"'", '"':'"', ".":".", ",":"." }[e.key] || (/^\d$/.test(e.key) ? e.key : null);
+  if (!m) return; e.preventDefault();
+  if (m === "/") { if (/\d$/.test(S)) { S += "/"; afficher(); } return; }
+  touche(m); });
+afficher();
+</script>
+</body>
+</html>

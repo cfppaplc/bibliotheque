@@ -35,6 +35,18 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
   await p.close();
 });
 
+/* 1er déc. 15 h 30 (Jeremy : « crée-moi une calculatrice à mesures impériales ») : calculatrice.html (Labo et Mon accès) */
+test("Calculatrice impériale : pieds, pouces, fractions, mm, au 1/16", async b => {
+  const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 } }); await p.goto(BASE + "calculatrice.html");
+  const cas = [["5' 3 1/2\" + 2' 9 3/4\"", "8' 1 1/4\""], ["10' − 3' 7 5/8\"", "6' 4 3/8\""], ["3' 4\" × 3", "10' 0\""], ["10' ÷ 4", "2' 6\""],
+    ["7 3/16 + 1/16", "7 1/4\""], ["12' ÷ 1' 6\"", "8 fois"], ["100mm", "3 15/16\""], ["1 1/2 + 3/4", "2 1/4\""], ["5 ÷ 0", "Division par zéro"]];
+  for (const [e, att] of cas) { const r = await p.evaluate(e => { S = e; afficher(); return document.querySelector("#res").textContent; }, e); vrai(r.includes(att), e + " → " + r + " (attendu " + att + ")"); }
+  await p.evaluate(() => { S = ""; afficher(); });
+  for (const k of ["5", "'", "3", "1/2", "+", "2", "'", "9", "3/4", "="]) await p.evaluate(k => [...document.querySelectorAll("[data-k]")].find(x => x.dataset.k === k).click(), k);
+  vrai((await p.textContent("#saisie")) === "8' 1 1/4\"", "Clavier : " + await p.textContent("#saisie"));
+  await p.close();
+});
+
 /* 1er déc. 15 h (« d'autres idées, genre une roue de la chance ») : js/roue.js — le nom annoncé est bien celui sous la flèche, retirer enlève le gagnant */
 test("Roue de la chance : le nom annoncé est celui sous la flèche; retirer et relancer", async b => {
   const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + "version.json"); await p.setContent("<html><body></body></html>"); await p.addScriptTag({ url: BASE + "js/roue.js" });
