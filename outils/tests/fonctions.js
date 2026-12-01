@@ -36,6 +36,15 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
 });
 
 /* 1er déc. 16 h 10 (Jeremy : « centre à centre, vas-y ») : coupe.html (Mon accès → Outils) */
+test("Bras de siphon : longueur max. et pente selon le diamètre (CNP 2020, 2.5.6.3)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "bras-siphon.html"); await attendre(300);
+  vrai(/^2,4 m$/.test(await p.textContent("#rv")), "Siphon : 2 po par défaut " + await p.textContent("#rv"));
+  await p.click('#dia [data-i="4"]'); vrai(/^9,8 m$/.test(await p.textContent("#rv")) && /1\/100/.test(await p.textContent("#ip")), "Siphon : 4 po");
+  await p.click('#dia [data-i="0"]'); vrai(/^1,5 m$/.test(await p.textContent("#rv")) && /1\/50/.test(await p.textContent("#ip")), "Siphon : 1 1/4 po");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Niveau et pente : pente en po/pi, étalonnage par retournement", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), errs = [];
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); if (window.DeviceOrientationEvent) DeviceOrientationEvent.requestPermission = async () => "granted"; });

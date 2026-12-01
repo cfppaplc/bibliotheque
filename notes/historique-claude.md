@@ -1124,3 +1124,4 @@
 - 2026-12-01 : rappel sonore (2 carillons) sur la page haut-parleur 5 min après t_app si la commande est encore « approuve » (une fois par commande, magasin ouvert), message #hpRap (rappelMag).
 - 2026-12-01 : comptoir iPad : le bouton « Vu » du gyrophare (#gyro .gy-b) remonte au-dessus de la pastille « activer le son » (#sonOff) au lieu de la chevaucher.
 - 2026-12-01 : nouvel outil niveau.html (Mon accès → Outils, 3e carte) : pente po/pi au 1/16 et %, deviceorientation beta lissé, cible ⅛/¼/½ (niveauCible), Figer, Étalonner par retournement (niveauOffset). Écoute avant requestPermission (Chromium l'a maintenant). Pas testé sur un vrai téléphone.
+- 2026-12-01 : nouvel outil bras-siphon.html (Outils, 4e carte) : longueur max. du siphon à l'évent et pente min. selon le diamètre, valeurs CNP 2020 tableau 2.5.6.3 trouvées en ligne (1¼:1,5 m; 1½:1,8; 2:2,4; 3:3,6 à 1/50; 4:9,8 à 1/100), Jeremy : « utilise ça, on changera ». À valider avec le chapitre III (Québec).
