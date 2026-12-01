@@ -2428,6 +2428,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await p.context().addInitScript(() => localStorage.removeItem("hgProf"));
     await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
     await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(P), contentType: "application/json" }));
+    /* 30 nov. : absences signalées (enseignant, clé du magasin sur l'appareil) */
+    await p.context().addInitScript(() => localStorage.setItem("magJeton|essai.prof", JSON.stringify("JETON-ESSAI-0123456789")));
+    await p.route(/rpc\/absence_prof_lire/, r => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ id: "a1", code: "11111", groupe: "2608PLC1", genre: "absence", part: "j", motif: 2, du: "2026-12-01", au: "2026-12-01" }, { id: "a2", code: "22222", groupe: "2608PLC1", genre: "retard", heure: "13:20", motif: 8, du: "2026-12-01", au: "2026-12-01" }]) }));
+    await p.route(/rpc\/absence_juger/, r => { p.juge = JSON.parse(r.request().postData()).p_statut; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "true" }); });
     await p.goto(BASE + "index.html?" + (q || "jour=2026-11-30")); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     if (qui === "michel") { await p.evaluate(() => ACCES.connexion("michel.beauchesne", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "michel.beauchesne", null, { timeout: 15000 }); }
     if (qui === "eleve" || qui === "sans") { const id = qui === "eleve" ? "2608egi1" : "jeremy.raymond";
@@ -2453,6 +2457,15 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     const hs = await p.evaluate(() => { const H = r => Math.max(...[...document.querySelectorAll("#hgOv .hg-sem .hg-cel")].filter(c => getComputedStyle(c).gridRowStart === String(r) && getComputedStyle(c).gridRowEnd !== "span 2").map(c => c.getBoundingClientRect().height));
       const deb = [...document.querySelectorAll("#hgOv .hg-sem .hg-cel")].filter(c => c.scrollHeight > c.clientHeight + 1).length; return { am: H(2), pm: H(3), deb }; });
     vrai(Math.abs(hs.am - hs.pm) <= 2 && !hs.deb, tag + " : AM et PM pas de même hauteur (ou débordement) " + JSON.stringify(hs));
+    /* 30 nov. (Jeremy : « la pastille dans la bonne case; quand on clique, on peut modifier l'absence ») */
+    if (w === 1280 && !clair) {
+      const ab = await p.evaluate(() => { const c = [...document.querySelectorAll("#hgOv .hg-cel")].map(x => ({ c: getComputedStyle(x).getPropertyValue("--c").trim(), r: getComputedStyle(x).getPropertyValue("--r").trim(), a: [...x.querySelectorAll("[data-abs]")].map(b => b.dataset.abs) })).filter(x => x.a.length); return c; });
+      vrai(JSON.stringify(ab) === JSON.stringify([{ c: "3", r: "2", a: ["a1"] }, { c: "3", r: "3", a: ["a1", "a2"] }]), tag + " : absences pas dans la bonne case (mardi AM : journée; PM : journée + retard 13 h 20) " + JSON.stringify(ab));
+      await p.click('#hgOv [data-abs="a2"]'); await attendre(300);
+      vrai(/Retard/.test(await p.locator(".hg-absPop").innerText()), tag + " : la fiche de l'absence ne s'ouvre pas");
+      await p.click('.hg-absPop [data-aj="b"]'); await attendre(500);
+      vrai(p.juge === "b" && !(await p.$(".hg-absPop")) && await p.$('#hgOv .hg-abs.s-b[data-abs="a2"]'), tag + " : « En attente de billet » n'est pas enregistré dans l'horaire");
+    }
     if (CAP && w === 768) await p.screenshot({ path: CAP + "/mobile-ipad-768.png" });
     await p.click('#hgOv [data-dir="-1"]'); await attendre(600);
     vrai(/Non assigné/.test(await texte(p)) && await p.locator("#hgOv .hg-c.na").count() === 1, tag + " : « Non assigné » absent la semaine du 23 nov.");
@@ -2751,7 +2764,12 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   const servir = async (p, regl) => {
     await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
     await p.route(/horaires\/(groupes\.chiffre|groupe-\w+\.chiffre|eleves)\.json/, r => { const f = r.request().url().match(/horaires\/([\w.-]+\.json)/)[1]; r.fulfill({ body: F[f], contentType: "application/json" }); });
-    if (regl) await p.route(/reglages\.json/, async r => { const o = JSON.parse(fs.readFileSync(racine + "/reglages.json", "utf8")); r.fulfill({ body: JSON.stringify(Object.assign(o, regl)), contentType: "application/json" }); }); };
+    if (regl) await p.route(/reglages\.json/, async r => { const o = JSON.parse(fs.readFileSync(racine + "/reglages.json", "utf8")); r.fulfill({ body: JSON.stringify(Object.assign(o, regl)), contentType: "application/json" }); });
+    /* 30 nov. : ses propres absences signalées (chiffrées avec la clé de sa carte) dans son horaire */
+    await p.context().addInitScript(() => sessionStorage.setItem("eleveMoi", JSON.stringify({ c: "12345", k: "ABC123" })));
+    await p.route(/rpc\/absence_eleve/, r => { const k = nc.createHash("sha256").update("metier+|absence|12345|ABC123").digest(), iv = nc.randomBytes(12), ci = nc.createCipheriv("aes-256-gcm", k, iv);
+      const d = Buffer.concat([iv, ci.update(JSON.stringify({ g: "absence", m: 2, p: "am", h: "" })), ci.final(), ci.getAuthTag()]).toString("base64");
+      r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ id: "e1", du: "2026-12-01", au: "2026-12-01", data: d, vu: true }]) }); }); };
   const biblio = async (w, h, qui, regl) => {
     const p = await page(b, { viewport: { width: w, height: h }, serviceWorkers: "block", hasTouch: w < 900, isMobile: w < 500 }); await servir(p, regl);
     await p.goto(BASE + "index.html?jour=2026-11-30&heure=09:15"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
@@ -2770,6 +2788,11 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
     vrai(A.includes("horaireEl") && !A.includes("horaire"), nom + " : menu du groupe " + A.join(","));
     await p.click('#accesMenu [data-a="horaireEl"]'); await p.waitForSelector("#hgOv.vu.hg-el", { timeout: 10000 }); await attendre(700);
     await p.screenshot({ path: CAP + "/biblio-" + nom + ".png" });
+    if (w === 1280) { const ab = await p.evaluate(() => [...document.querySelectorAll("#hgOv .hg-cel")].filter(x => x.querySelector("[data-abs]")).map(x => getComputedStyle(x).getPropertyValue("--c").trim() + "/" + getComputedStyle(x).getPropertyValue("--r").trim()));
+      vrai(ab.join() === "3/2", nom + " : son absence signalée (mardi avant-midi) n'est pas dans sa case " + ab.join());
+      await p.click('#hgOv [data-abs="e1"]'); await attendre(300);
+      vrai(/Absence signalée/.test(await p.locator(".hg-absPop").innerText()) && !(await p.$(".hg-absPop [data-aj]")), nom + " : fiche de l'absence (élève) : texte ou boutons de l'enseignant");
+      await p.click(".hg-absPop .hg-absX"); await attendre(200); }
     const v = await p.evaluate(() => { const o = document.getElementById("hgOv"), cs = getComputedStyle(o.querySelector(".hg-box"));
       return { t: o.innerText, h2: o.querySelector("h2").textContent, flt: o.querySelectorAll(".hg-flt,.hg-dep,.hg-ens,[data-prof],[data-mode],[data-grp]").length, sem: !!o.querySelector(".hg-sem"), bande: !!o.querySelector(".hg-bd"), now: !!o.querySelector(".hg-now"), fond: cs.backgroundColor }; });
     vrai(v.h2 === "Horaire de mon groupe" && !v.flt && v.now, nom + " : fenêtre élève " + JSON.stringify(Object.assign({}, v, { t: v.t.slice(0, 200) })));

@@ -538,6 +538,17 @@ html #hgOv.hg-el .hg-pere svg{--sc:#1c2b4a;filter:drop-shadow(0 1px 0 rgba(255,2
 html #hgOv.hg-el .hg-pass{--sc:#1c2b4a;--sn:#b9d3f0;--fk-o:rgba(255,255,255,.95);--fk-ow:3;--fx-bl:#7fb0f5}
 html #hgOv.hg-el .hg-pass.p-trav svg{filter:drop-shadow(0 1px 0 rgba(255,255,255,.6))}
 
-/* 30 nov. : rappel des absences signalées par les élèves (en-tête du jour, vue enseignant) */
-#hgOv .hg-abs{display:inline-block;margin:3px 0 0 5px;padding:1px 8px;border-radius:999px;background:#fdeee4;color:#b4501a;font:700 11.5px var(--h-police);font-style:normal;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:top}
-#hgOv .hg-jt.auj .hg-abs{background:#fff;color:#b4501a}
+/* 30 nov. : absences signalées dans la case du jour (enseignant : ses élèves; élève : les siennes) + fiche au toucher */
+#hgOv .hg-absL{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#hgOv .hg-abs{border:0;cursor:pointer;padding:3px 9px;border-radius:999px;background:#fdeee4;color:#b4501a;font:700 11.5px var(--h-police);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hgOv .hg-abs.s-m{background:#e3f4ea;color:#1d7a45}#hgOv .hg-abs.s-n{background:#fde4e1;color:#b3261e}#hgOv .hg-abs.s-b{background:#fff3d6;color:#8a5a00}
+#hgOv .hg-absPop{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(10,16,30,.45)}
+#hgOv .hg-absC{position:relative;width:min(360px,90%);background:var(--h-fond,#fff);color:var(--h-txt,#1E2A44);border-radius:18px;padding:18px 20px;box-shadow:0 12px 40px rgba(0,0,0,.35);font:500 14px/1.4 var(--h-police)}
+#hgOv .hg-absC>b{font-size:17px;display:block;margin:0 28px 4px 0}#hgOv .hg-absC p{margin:2px 0}
+#hgOv .hg-absM{opacity:.75;font-size:13px}#hgOv .hg-absE{color:#e5484d;font-size:12.5px}
+#hgOv .hg-absS{display:inline-block;margin-top:6px!important;padding:2px 9px;border-radius:999px;font-weight:700;font-size:12.5px}
+#hgOv .hg-absS.s-m{background:#e3f4ea;color:#1d7a45}#hgOv .hg-absS.s-n{background:#fde4e1;color:#b3261e}#hgOv .hg-absS.s-b{background:#fff3d6;color:#8a5a00}
+#hgOv .hg-absB{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#hgOv .hg-absB button{flex:1 1 auto;border:1px solid var(--h-ligne,#d9dee8);background:transparent;color:inherit;border-radius:12px;padding:10px 12px;font:700 13.5px var(--h-police);cursor:pointer}
+#hgOv .hg-absB [data-aj="m"]{background:#1d7a45;border-color:#1d7a45;color:#fff}#hgOv .hg-absB [data-aj="n"]{color:#e5484d;border-color:#e5484d}
+#hgOv .hg-absX{position:absolute;top:10px;right:10px;border:0;background:transparent;color:inherit;font-size:16px;cursor:pointer;width:32px;height:32px}
