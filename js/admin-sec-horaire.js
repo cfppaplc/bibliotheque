@@ -213,33 +213,50 @@ window.ADMIN_HORAIRE = (function(){
         + '<div class="cl-chp"><span>Type</span><div class="hs-types">' + Object.keys(CAL_NOM).map(k => '<label><input type="radio" name="hcT" value="' + k + '"' + (c.type === k ? ' checked' : '') + '><span>' + CAL_NOM[k] + '</span></label>').join("") + '</div></div>'
         + '<div class="hs-l2"><label class="cl-chp"><span>Du</span><input type="date" id="hcD" value="' + esc(c.d) + '"></label><label class="cl-chp"><span>Au (facultatif)</span><input type="date" id="hcA" value="' + esc(c.a || "") + '"></label></div>'
         + '<label class="cl-chp"><span>Nom (facultatif)</span><input id="hcN" maxlength="40" autocomplete="off" value="' + esc(c.nom || "") + '" placeholder="ex. Congé des fêtes"></label>'
-        + '<div class="cl-chp hs-rep"><span>Reprise des heures le (par groupe; vide = à confirmer)</span><div class="hs-repl">' + Object.keys(D.groupes).sort().map(g => '<label><b>' + esc(D.groupes[g].nom) + '</b><input type="date" data-rep="' + esc(g) + '" value="' + esc((c.rep || {})[g] || "") + '"></label>').join("") + '</div></div>'
+        + '<div class="cl-chp hs-rep"><span>Reprise des heures le</span><div class="hs-repl">' + Object.keys(D.groupes).sort().map(g => '<div class="hs-rl"><b>' + esc(D.groupes[g].nom) + '</b><input type="date" data-rep="' + esc(g) + '" value="' + esc((c.rep || {})[g] || "") + '"' + ((c.rep || {})[g] ? '' : ' disabled') + '><label class="hs-ac"><input type="checkbox" data-acf="' + esc(g) + '"' + ((c.rep || {})[g] ? '' : ' checked') + '><span>À confirmer</span></label></div>').join("") + '</div></div>'
         + '<div class="cl-chp"><span>Groupes</span><div class="hs-jrs">' + Object.keys(D.groupes).sort().map(g => '<label><input type="checkbox" value="' + esc(g) + '"' + ((c.sauf || []).includes(g) ? '' : ' checked') + '><span>' + esc(D.groupes[g].nom) + '</span></label>').join("") + '</div></div>'
         + '<p class="cl-err" hidden></p><div class="cl-pied">' + (i == null ? '' : '<button type="button" class="cl-b hs-sup" data-sup>Effacer</button>') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (i == null ? 'Ajouter' : 'Enregistrer') + '</button></div>';
       const q = s2 => z.querySelector(s2), err = m => { const p0 = q(".cl-err"); p0.textContent = m; p0.hidden = !m; };
+      const typeSel = () => (z.querySelector("input[name=hcT]:checked") || {}).value || "conge";
       const majType = () => { const t = ((z.querySelector("input[name=hcT]:checked") || {}).value) === "tempete"; q(".hs-rep").hidden = !t; q("#hcA").closest("label").hidden = t; q("#hcN").placeholder = t ? "ex. Centre fermé (tempête hivernale)" : "ex. Congé des fêtes"; };
       z.querySelectorAll("input[name=hcT]").forEach(x => x.onchange = majType); majType();
       q("[data-x]").onclick = fermer;
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour effacer", () => { avant(); D.calendrier.splice(i, 1); fermer(); apres("Retiré du calendrier scolaire."); });
-      q("[data-ok]").onclick = () => { const d = q("#hcD").value, a = q("#hcA").value; if (!d) return err("Choisis la date.");
+      z.querySelectorAll("[data-acf]").forEach(x => x.onchange = () => { const dI = z.querySelector('[data-rep="' + CSS.escape(x.dataset.acf) + '"]'); dI.disabled = x.checked; if (x.checked) dI.value = ""; else dI.focus(); });
+      /* 1er déc. (Jeremy : « il faut tenir 20 secondes pour déclencher une journée tempête et éviter d'envoyer l'avis pour rien ») */
+      const ok = q("[data-ok]"), okTxt = ok.textContent, MAINT = window.__mpMaintien || 20000; let tMaint = 0, t0 = 0;
+      const lacher = () => { if (!tMaint) return; clearInterval(tMaint); tMaint = 0; ok.classList.remove("hs-tient"); ok.style.removeProperty("--p"); ok.textContent = typeSel() === "tempete" ? "Maintenir 20 s pour fermer" : okTxt; };
+      const tenir = ev => { if (typeSel() !== "tempete" || tMaint) return; if (ev) ev.preventDefault(); err(""); if (!enregistrer(true)) return;
+        t0 = Date.now(); ok.classList.add("hs-tient"); tMaint = setInterval(() => { const f = Math.min(1, (Date.now() - t0) / MAINT); ok.style.setProperty("--p", (f * 100).toFixed(1) + "%");
+          ok.textContent = "Maintiens… " + Math.ceil((MAINT - (Date.now() - t0)) / 1000) + " s"; if (f >= 1) { clearInterval(tMaint); tMaint = 0; enregistrer(); } }, 50); };
+      ok.addEventListener("pointerdown", tenir); ["pointerup", "pointerleave", "pointercancel"].forEach(t => ok.addEventListener(t, lacher));
+      ok.addEventListener("keydown", e => { if ((e.key === " " || e.key === "Enter") && !e.repeat) tenir(e); }); ok.addEventListener("keyup", e => { if (e.key === " " || e.key === "Enter") lacher(); });
+      ok.addEventListener("contextmenu", e => e.preventDefault());
+      const majOk = () => { ok.textContent = typeSel() === "tempete" ? "Maintenir 20 s pour fermer" : okTxt; ok.classList.toggle("hs-maint", typeSel() === "tempete"); };
+      z.querySelectorAll("input[name=hcT]").forEach(x => x.addEventListener("change", majOk)); majOk();
+      ok.onclick = () => { if (typeSel() !== "tempete") enregistrer(); };
+      function enregistrer(essai){ const d = q("#hcD").value, a = q("#hcA").value; if (!d) return err("Choisis la date.");
         if (a && a < d) return err("La fin doit venir après le début."); if (a && calJours({ d, a }).length > 60) return err("Plus de 60 jours : entre plutôt plusieurs périodes.");
         const n = { d, type:(z.querySelector("input[name=hcT]:checked") || {}).value || "conge" }; if (a && a > d) n.a = a; const nom = q("#hcN").value.trim(); if (nom) n.nom = nom;
         const sauf = [...z.querySelectorAll(".hs-jrs input")].filter(x => !x.checked).map(x => x.value); if (sauf.length) n.sauf = sauf;
         let copie = 0; const occ = [];
         if (n.type === "tempete") { delete n.a; if (calJours(n).length !== 1) return err("Choisis un jour de semaine.");
-          const rep = {}; z.querySelectorAll("[data-rep]").forEach(x => { if (x.value && !sauf.includes(x.dataset.rep)) rep[x.dataset.rep] = x.value; });
+          const rep = {}; let manque = "";
+          z.querySelectorAll("[data-rep]").forEach(x => { const g = x.dataset.rep; if (sauf.includes(g)) return; if (x.value) rep[g] = x.value; else if (!z.querySelector('[data-acf="' + CSS.escape(g) + '"]').checked) manque = manque || D.groupes[g].nom; });
+          if (manque) return err("Reprise de " + manque + " : choisis une date ou coche « À confirmer ».");
           for (const g in rep) { if (rep[g] <= n.d) return err("La reprise de " + D.groupes[g].nom + " doit venir après la fermeture."); if (!calJours({ d:rep[g] }).length) return err("La reprise de " + D.groupes[g].nom + " tombe une fin de semaine."); }
           if (Object.keys(rep).length) n.rep = rep;
           const ancien = i == null ? {} : (D.calendrier[i].rep || {});
+          if (essai) return true;
           avant();
           for (const g in rep) { if (ancien[g] === rep[g] || !D.horaire[g]) continue;   /* déjà copié à cette date */
             const L = D.horaire[g].filter(e => e.d === n.d && e.type === "cours"); if (!L.length) continue;
             if (D.horaire[g].some(e => e.d === rep[g] && e.type === "cours")) { occ.push(D.groupes[g].nom); continue; }   /* reprise déjà occupée : on ne touche à rien */
             L.forEach(e => D.horaire[g].push(Object.assign(JSON.parse(JSON.stringify(e)), { d:rep[g] }))); copie += L.length; } }
-        else avant();
+        else { if (essai) return true; avant(); }
         if (i == null) D.calendrier.push(n); else D.calendrier[i] = n; D.calendrier.sort((x, y) => x.d.localeCompare(y.d)); fermer();
         apres(n.type === "tempete" ? "Journée fermée pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + (copie ? " · " + pl(copie, "cours") + " copié(s) à la reprise" : "") + (occ.length ? " · reprise déjà occupée (rien copié) : " + occ.join(", ") : "") + ". Touche « Publier » pour aviser."
-          : i == null ? "Ajouté au calendrier : " + pl(calJours(n).length, "jour") + " pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + "." : "Calendrier modifié."); };
+          : i == null ? "Ajouté au calendrier : " + pl(calJours(n).length, "jour") + " pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + "." : "Calendrier modifié."); return true; }
     }); }
   /* ---------- heures par module (1er déc.; Jeremy : « heures prévues saisies par moi; n'invente pas les heures du programme ») ----------
      heures d'un cours = durée moins les pauses du Pavillon (9 h 30, 10 h 35, dîner, 14 h, 15 h 05); cours annulés exclus. Enseignants seulement (jamais dans le fichier des élèves). */

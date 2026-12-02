@@ -4769,11 +4769,18 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   e = await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier);
   vrai(e.length === 1 && e[0].type === "ferie" && e[0].sauf.join() === "2508PLC1", "Calendrier : " + JSON.stringify(e));
   vrai(await p.locator(Z + '.hs-j[data-d="2026-12-04"].off .hs-calc').count() === 1, "Calendrier : jour pas montré dans la semaine du groupe");
+  await p.evaluate(() => { window.__mpMaintien = 600; });   /* 20 s en vrai */
   /* 1er déc. : fermeture pour tempête le 3 déc. (DEP 1 repris le 9 déc., DEP 3 à confirmer) : cours copiés, puis Annuler */
   await p.click(Z + '[data-a="calnv"]'); await p.waitForSelector(".hs-tir.on #hcD");
   vrai(!(await p.isVisible(".hs-tir .hs-rep")), "Tempête : reprise visible pour un congé");
   await p.click('.hs-tir .hs-types label:has-text("Fermeture")'); vrai(await p.isVisible(".hs-tir .hs-rep") && !(await p.isVisible("#hcA")), "Tempête : reprise par groupe absente");
-  await p.fill("#hcD", "2026-12-03"); await p.fill('.hs-tir [data-rep="2608PLC1"]', "2026-12-09"); await p.click(".hs-tir [data-ok]"); await attendre(600);
+  await p.fill("#hcD", "2026-12-03"); await p.click('.hs-tir [data-acf="2608PLC1"]'); await p.fill('.hs-tir [data-rep="2608PLC1"]', "2026-12-09");
+  vrai(/Maintenir 20 s/.test(await p.textContent(".hs-tir [data-ok]")), "Tempête : bouton « Maintenir 20 s » absent");
+  await p.click(".hs-tir [data-ok]"); await attendre(400);   /* un simple toucher ne ferme rien */
+  vrai(!(await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.some(x => x.type === "tempete"))), "Tempête : déclenchée par un simple toucher");
+  await p.dispatchEvent(".hs-tir [data-ok]", "pointerdown"); await attendre(250); await p.dispatchEvent(".hs-tir [data-ok]", "pointerup"); await attendre(600);
+  vrai(!(await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.some(x => x.type === "tempete"))), "Tempête : déclenchée en lâchant trop tôt");
+  await p.dispatchEvent(".hs-tir [data-ok]", "pointerdown"); await attendre(1000);
   { const E = await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { c:e.D.calendrier.find(x => x.type === "tempete"), L:e.D.horaire["2608PLC1"].filter(x => x.d === "2026-12-09" && x.type === "cours").map(x => x.module) }; });
     vrai(E.c && E.c.rep["2608PLC1"] === "2026-12-09" && !E.c.rep["2508PLC1"] && E.L.sort().join() === "Mécanique tuyauterie,Raccordement d'appareils", "Tempête : " + JSON.stringify(E));
     vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier"); }
