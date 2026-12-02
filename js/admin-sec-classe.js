@@ -625,7 +625,7 @@ window.ADMIN_CLASSE = (function(){
     if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=3"; sc.onload = go; document.head.appendChild(sc); }
   /* 1er déc. (Jeremy : « choisir qui peut voir quel thème, dans admin à côté des sondages ») : reglages.json → themes[groupe] = thèmes permis
      (Clair toujours). Pas d'entrée = tous permis. Mon accès (carte.html) lit la liste, la garde (localStorage.mpThemesOk) et js/theme-eleve.js revient à Clair sinon. */
-  const THEMES = [["fonce", "Foncé", "Fond bleu nuit, accents orange"], ["milwaukee", "Milwaukee", "Noir et rouge, logo Métier+"], ["rose", "Milwaukee rose", "Blanc et rose, logo Métier+"], ["noel", "Noël", "Vert sapin et rouge, du 25 novembre au 6 janvier"], ["halloween", "Halloween", "Noir, orange et mauve, en octobre"], ["valentin", "Saint-Valentin", "Bordeaux et rose, du 15 janvier au 14 février"], ["patrick", "Saint-Patrick", "Vert et or, du 1er au 17 mars"], ["paques", "Pâques", "Pastel lavande, les 3 semaines avant Pâques"]];
+  const THEMES = [["fonce", "Foncé", "Fond bleu nuit, accents orange"], ["milwaukee", "Milwaukee", "Noir et rouge, logo Métier+"], ["rose", "Milwaukee rose", "Blanc et rose, logo Métier+"], ["noel", "Noël", "Vert sapin et rouge, du 10 décembre au 6 janvier"], ["halloween", "Halloween", "Noir, orange et mauve, du 16 octobre au 1er novembre"], ["valentin", "Saint-Valentin", "Bordeaux et rose, du 30 janvier au 14 février"], ["patrick", "Saint-Patrick", "Vert et or, du 2 au 17 mars"], ["paques", "Pâques", "Pastel lavande, les 15 jours avant Pâques"]];
   function themes(){
     const g = G, AA = window.ACCES_ADMIN || {}, R = AA.regl ? AA.regl() : null;
     tiroir("Apparences · " + g, (z, fermerTir) => {

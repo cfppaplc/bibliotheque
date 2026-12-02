@@ -525,6 +525,130 @@ html.ec[data-th="valentin"] :is(.abM,.abP) button.on{background:color-mix(in srg
 html.ec[data-th="valentin"] :is(.abM,.abP) .av{background:rgba(255,255,255,.12)!important;color:var(--ec-txt)!important}
 html.ec[data-th="valentin"] .fermeN{background:rgba(229,72,77,.16)!important;color:#ffb3b5!important}
 html.ec[data-th="valentin"] .bientotN{background:rgba(245,184,201,.16)!important;color:#f3d49a!important}
+/* -- or (copie du thème Noël) -- */
+html.ec[data-th="or"]{background:var(--ec-fond)}
+html.ec[data-th="or"] :is(h1,h2,h3,b,strong){color:inherit}
+html.ec[data-th="or"] :is(.tete,.salut h1){color:var(--ec-txt)}
+html.ec[data-th="or"] :is(.top,.barre){background:rgba(28,28,32,.82)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.4)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.ec[data-th="or"] .barre .btn:not(.p){background:var(--th-touche)!important;color:var(--ec-txt)!important}
+html.ec[data-th="or"] .tete{background:rgba(255,255,255,.05)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec[data-th="or"] :is(.aide,.ou-c,.carte.abC,#app .carte,.ecran,.dessin,.l,.l2,.inf div,.res-c){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec[data-th="or"] #bBoutons>*:not(.hero){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec[data-th="or"] #bBoutons>*:not(.hero)::after,
+html.ec[data-th="or"] .ou-tx small{color:var(--ec-faible)}
+html.ec[data-th="or"] .ou-ic{background:rgba(255,255,255,.07)}
+html.ec[data-th="or"] .btn.s,
+html.ec[data-th="or"] .cx-sec{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
+html.ec[data-th="or"] :is(input,select,textarea){background:var(--th-champ)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
+html.ec[data-th="or"] .aide{background:var(--ec-carte)!important}
+html.ec[data-th="or"] #voL .vo-c{background:var(--ec-carte);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec[data-th="or"] #oublier{color:var(--ec-faible)!important;background:none!important;box-shadow:none!important;border:0!important}
+html.ec[data-th="or"] #app.ab .abSeg button{background:var(--th-touche);color:var(--ec-txt)}
+html.ec[data-th="or"] #app.ab :is(.abM,.abP) button{background:var(--th-champ);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec[data-th="or"] #app.ab :is(.abM,.abP) button.on{background:color-mix(in srgb,var(--th-acc) 16%,var(--ec-carte));border-color:var(--th-acc)}
+html.ec[data-th="or"] #app.ab .abS{color:var(--ec-txt)}
+html.ec[data-th="or"] #app.ab .abA{background:rgba(235,160,60,.14);color:#f3c98d}
+html.ec[data-th="or"] #app.ab .abA.r{background:rgba(229,72,77,.14);color:#ffe9a8}
+html.ec[data-th="or"] :is(.clav button,.dia button,.chip,.prec button,.bt button,.libre){background:var(--th-touche);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec[data-th="or"] .l2 .c{background:var(--th-champ)}
+html.ec[data-th="or"] .dessin svg text[fill="#141b2b"],
+html.ec[data-th="or"] .dessin svg text[fill="#5b6478"]{fill:#dfe5ef}
+html.ec[data-th="or"] #cxOv .cx-box{background:var(--ec-carte);color:var(--ec-txt)}
+html.ec[data-th="or"] #cxOv h2{color:var(--ec-txt)}
+html.ec[data-th="or"] #cxOv .cx-sous{color:var(--ec-doux)}
+html.ec[data-th="or"] #cxOv .cx-ico{box-shadow:0 12px 28px var(--th-glow),0 0 0 6px var(--ec-carte)}
+html.ec[data-th="or"] #cxOv .cx-cases i{background:var(--th-champ);border-color:rgba(255,255,255,.12);color:var(--ec-txt)}
+html.ec[data-th="or"] #cxOv .cx-pave button{background:var(--th-touche);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec[data-th="or"] #hgOv.hg-el{--h-fond:#141c2c;--h-carte:rgba(220,232,255,.06);--h-fort:rgba(220,232,255,.10);--h-bord:rgba(210,225,255,.10);--h-txt:#f1f4fa;--h-doux:#b0bccf;--h-faible:#8492aa}
+html.ec[data-th="or"] #hgOv.hg-el .hg-box{background:var(--ec-fond2)}
+html.ec[data-th="or"] #hgOv.hg-el .hg-gc{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 26%,#1b2333),#1b2333 85%)}
+html.ec[data-th="or"] #hgOv.hg-el :is(.hg-jm,.hg-avis){background:var(--ec-carte)}
+html.ec[data-th="or"] .prec button[aria-pressed=true]{background:var(--th-acc);color:#fff;border-color:var(--th-acc)}
+html.ec[data-th="or"] #tSortir{background:rgba(255,255,255,.10)!important;color:var(--ec-txt)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:none!important}
+html.ec[data-th="or"] #notifE.avis-l{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec[data-th="or"] #notifE :is(small,.nt small){color:var(--ec-faible)!important}
+html.ec[data-th="or"] #notifE .lien{background:var(--th-touche)!important;color:var(--ec-txt)!important}
+html.ec[data-th="or"] :is(.mesP>summary,details.arch>summary){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec[data-th="or"] :is(.mesP>summary,details.arch>summary) :is(span,small,i){color:var(--ec-doux)!important;background-color:rgba(255,255,255,.08)!important}
+html.ec[data-th="or"] .mesR{background:var(--th-champ)!important;color:var(--ec-txt)}
+html.ec[data-th="or"] .mesR span{color:var(--ec-txt)!important;opacity:1!important}
+html.ec[data-th="or"] .mesR small{color:var(--ec-faible)!important}
+html.ec[data-th="or"] .ph{border-color:rgba(255,255,255,.12)!important}
+html.ec[data-th="or"] .mgEtat.on{background:rgba(30,138,85,.2)!important;color:#5fd796!important}
+html.ec[data-th="or"] .mgEtat.off{background:rgba(229,72,77,.18)!important;color:#ff9a9d!important}
+html.ec[data-th="or"] .mgEtat em,
+html.ec[data-th="or"] .mgEtat small{color:inherit!important;opacity:.85}
+html.ec[data-th="or"] .suivi .bandeau{background:rgba(255,255,255,.05)!important;color:var(--ec-txt)!important}
+html.ec[data-th="or"] .boiteE{background:rgba(255,255,255,.06)!important;color:var(--ec-txt)!important}
+html.ec[data-th="or"] #notifE b{color:var(--ec-txt)!important}
+html.ec[data-th="or"]{--th-acc:#C9962B;--th-acc2:#e8bb4a;--th-glow:rgba(212,165,55,.42);
+  --ec-acc:#C9962B;--ec-acc-fonce:#ffd76a;--ec-fond:#0d0b07;--ec-fond2:#15110a;--ec-carte:#1c170d;--ec-bord:rgba(255,255,255,.08);--ec-txt:#f4f4f4;--ec-doux:#d8ccb0;--ec-faible:#a8987a;
+  --fond:#0d0b07;--carte:#1c170d;--carte2:#15110a;--txt:#f4f4f4;--doux:#d8ccb0;--ligne:rgba(255,255,255,.10);--acc:#C9962B;--th-champ:#100d08;--th-touche:#2c2414;color-scheme:dark}
+html.ec[data-th="or"] body{background:linear-gradient(115deg,transparent 0 62%,rgba(212,165,55,.10) 62% 70%,transparent 70%),radial-gradient(700px 500px at 100% -10%,rgba(212,165,55,.22),transparent 60%),var(--ec-fond) fixed;color:var(--ec-txt)}
+html.ec[data-th="or"] #hgOv.hg-el{--h-fond:#15110a;--h-carte:rgba(255,255,255,.06);--h-acc:#C9962B}
+html.ec[data-th="or"] #hgOv.hg-el .hg-gc{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 26%,#2c2414),#2c2414 85%)}
+html.ec[data-th="or"] .btn:not(.s),
+html.ec[data-th="or"] #bBoutons>.hero,
+html.ec[data-th="or"] #cxOv :is(.cx-prim,.cx-ico,.cx-pave .ok),
+html.ec[data-th="or"] #app.ab :is(#abOk,.abSeg button.on),
+html.ec[data-th="or"] #app.ab .abS[data-n]::before,
+html.ec[data-th="or"] #hgOv.hg-el .hg-jm::before,
+html.ec[data-th="or"] #hgOv.hg-el .hg-dc.auj .hg-dh{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
+html.ec[data-th="or"] .salut h1 span{background-image:linear-gradient(90deg,#ffd76a,#ffe9a8,#ffd76a)}
+html.ec[data-th="or"] .salut i{background:#ffd76a}
+html.ec[data-th="or"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,rgba(212,165,55,.95) 84% 88%,transparent 88% 90%,rgba(212,165,55,.5) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#241d10,#070604)!important;border-color:rgba(255,255,255,.08)}
+html.ec[data-th="or"] #vue .carte :is(.g,.n){color:#ffd76a!important;text-shadow:0 0 18px rgba(212,165,55,.5)}
+html.ec[data-th="or"] #vue .carte.cachee small::before{color:#ffe9a8}
+html.ec[data-th="or"] :is(#cxOv .cx-cases i.on,#app.ab :is(.abM,.abP) button.on){border-color:var(--th-acc)!important}
+html.ec[data-th="or"] #cxOv .cx-cases.masque i.on::after{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2));box-shadow:0 0 12px var(--th-glow)}
+html.ec[data-th="or"] #cxOv .cx-box::before{background:linear-gradient(112deg,transparent 0 58%,rgba(212,165,55,.85) 58% 64%,transparent 64%),linear-gradient(150deg,#241d10,#070604)}
+html.ec[data-th="or"] #app.ab .abHero,
+html.ec[data-th="or"] #hgOv.hg-el .hg-un{background:linear-gradient(112deg,transparent 0 86%,rgba(212,165,55,.95) 86% 90%,transparent 90% 92%,rgba(212,165,55,.5) 92% 93.5%,transparent 93.5%),linear-gradient(150deg,#241d10,#070604)!important}
+html.ec[data-th="or"] #hgOv.hg-el .hg-un-l b,
+html.ec[data-th="or"] #hgOv.hg-el .hg-un-t{color:#ffd76a!important}
+html.ec[data-th="or"] .ou-ic{color:#ffd76a;background:rgba(212,165,55,.16)}
+html.ec[data-th="or"] #bVote{background:linear-gradient(135deg,#241d10,#2a2a2a)!important;box-shadow:0 0 0 2px #C9962B,0 16px 34px rgba(212,165,55,.3)!important}
+html.ec[data-th="or"] #bVote::before{background-color:#C9962B}
+html.ec[data-th="or"] a{color:#ffe9a8}
+html.ec[data-th="or"] img[src*="metier-plus-icone"]{content:url("../img/marques/metier-plus-or.svg")}
+html.ec[data-th="or"] .res:not(.ok):not(.peu):not(.err){background:linear-gradient(135deg,#C9962B,#e8bb4a)!important;box-shadow:0 18px 40px rgba(212,165,55,.35)!important}
+html.ec[data-th="or"] :is(.l i.a,.l i.b,.l2 i){background:#C9962B!important}
+html.ec[data-th="or"] .ecran::before{background:linear-gradient(90deg,#C9962B,#e8bb4a)!important}
+html.ec[data-th="or"] :is(.l.act,.l2 .c.act,.dia button[aria-pressed=true]){border-color:#C9962B!important}
+html.ec[data-th="or"] :is(.chip[aria-pressed=true],.prec button.on,.bt button[aria-pressed=true]){background:#C9962B!important;color:#fff!important;border-color:#C9962B!important}
+html.ec[data-th="or"] .clav :is(.ok,.eg){background:linear-gradient(135deg,#C9962B,#e8bb4a)!important;color:#fff!important}
+html.ec[data-th="or"] #hgOv.hg-el .hg-un.e-now{box-shadow:0 20px 44px rgba(0,0,0,.4),0 0 0 3px #C9962B!important}
+html.ec[data-th="or"] #hgOv.hg-el .hg-ici-l{border-top-color:rgba(255,215,106,.7)}
+html.ec[data-th="or"] #hgOv.hg-el .hg-ici-l::before{background:#ffd76a}
+html.ec[data-th="or"] .mesR b{color:#ffd76a!important}
+html.ec[data-th="or"] .cloche{background:#C9962B!important;color:#fff!important}
+html.ec[data-th="or"] .cloche:not(.on){background:rgba(212,165,55,.18)!important;color:#ffd76a!important}
+html.ec[data-th="or"] :is(.aj,.btn.petit:not(.s)){color:#fff!important}
+html.ec[data-th="or"] .top{box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 -2px 0 #C9962B!important}
+html.ec[data-th="or"]{background:radial-gradient(700px 500px at 100% -10%,rgba(212,165,55,.20),transparent 60%),radial-gradient(600px 600px at -10% 110%,rgba(255,243,207,.12),transparent 60%),#0d0b07 fixed!important}
+html.ec[data-th="or"] body{background:transparent!important}
+html.ec[data-th="or"] .salut i{background:#fff3cf}
+html.ec[data-th="or"] .tete span{color:#ffd76a!important}
+html.ec[data-th="or"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,rgba(212,165,55,.95) 84% 88%,transparent 88% 90%,rgba(255,243,207,.7) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#241d10,#070604)!important}
+html.ec[data-th="or"] #vue .carte::after{display:none}
+html.ec[data-th="or"] :is(#vue .carte,#bBoutons>.hero){position:relative}
+html.ec[data-th="or"] #vide .sous{color:var(--ec-doux)!important}
+html.ec[data-th="or"] #vide summary{color:#ffd76a!important}
+html.ec[data-th="or"] #go{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
+html.ec[data-th="or"] .cur{background:#ffd76a!important}
+html.ec[data-th="or"] #res{color:var(--ec-txt)!important}
+html.ec[data-th="or"] .cur{background:#fff3cf!important}
+html.ec[data-th="or"] #cxOv :is(#cxLien,.cx-lien,a){color:#ffd76a!important}
+html.ec[data-th="or"] svg [fill="#2f6fe0"]{fill:#fff3cf}
+html.ec[data-th="or"] svg [stroke="#2f6fe0"]{stroke:#fff3cf}
+html.ec[data-th="or"] svg [fill="#b04c10"]{fill:#ffd76a}
+html.ec[data-th="or"] svg [stroke="#b04c10"]{stroke:#ffd76a}
+html.ec[data-th="or"] .top button{background:rgba(255,255,255,.12)!important;color:var(--ec-txt)!important;border:1px solid rgba(255,255,255,.22)!important}
+html.ec[data-th="or"] :is(.abM,.abP) button{background:var(--th-champ)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
+html.ec[data-th="or"] :is(.abM,.abP) button.on{background:color-mix(in srgb,var(--th-acc) 18%,var(--ec-carte))!important;border-color:var(--th-acc)!important}
+html.ec[data-th="or"] :is(.abM,.abP) .av{background:rgba(255,255,255,.12)!important;color:var(--ec-txt)!important}
+html.ec[data-th="or"] .fermeN{background:rgba(229,72,77,.16)!important;color:#ffb3b5!important}
+html.ec[data-th="or"] .bientotN{background:rgba(255,243,207,.16)!important;color:#f3d49a!important}
 /* -- patrick (copie du thème Noël) -- */
 html.ec[data-th="patrick"]{background:var(--ec-fond)}
 html.ec[data-th="patrick"] :is(h1,h2,h3,b,strong){color:inherit}
@@ -694,3 +818,19 @@ html.ec[data-th="paques"] img[src*="metier-plus-icone"]{content:url("../img/marq
 html.ec[data-th="paques"] .aide{background:linear-gradient(135deg,#fff,#f4eeff)!important}
 html.ec[data-th="paques"] .aide b{color:#6a45b5!important}
 /* ==== FIN FÊTES GÉNÉRÉES ==== */
+/* ===== Édition Or de l'élève du mois (1er déc.; Jeremy : « du bling bling ») ===== */
+.th-seg [data-th="or"] i{background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.75) 45%,transparent 60%) 0 0/250% 100%,linear-gradient(135deg,#7a5a14,#f6d27a 35%,#b8862a 55%,#ffe9a8 75%,#9c7020);animation:orReflet 3s linear infinite}
+html.ec[data-th="or"]{background:radial-gradient(800px 500px at 100% -10%,rgba(212,165,55,.22),transparent 60%),radial-gradient(600px 600px at -10% 110%,rgba(255,215,106,.10),transparent 60%),#0b0906 fixed!important}
+html.ec[data-th="or"] .salut h1 span,html.ec[data-th="or"] #vue .carte .p{background:linear-gradient(100deg,#b8862a,#fff3cf 30%,#e8bb4a 50%,#fff3cf 70%,#b8862a) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-fill-color:transparent;animation:orReflet 4s linear infinite}
+html.ec[data-th="or"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,rgba(232,187,74,.9) 84% 88%,transparent 88% 90%,rgba(255,243,207,.6) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#241d10,#070604)!important;border:1.5px solid transparent!important;
+  background-clip:padding-box!important;box-shadow:0 0 0 1.5px #c9962b,0 0 34px rgba(212,165,55,.35),0 24px 50px rgba(0,0,0,.5)!important;overflow:hidden}
+html.ec[data-th="or"] #vue .carte::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:linear-gradient(115deg,transparent 35%,rgba(255,236,170,.22) 48%,rgba(255,255,255,.35) 50%,rgba(255,236,170,.22) 52%,transparent 65%) 0 0/300% 100%;animation:orReflet 5s ease-in-out infinite;opacity:1}
+html.ec[data-th="or"] #vue .carte::after{display:none}
+html.ec[data-th="or"] #bBoutons>.hero{background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%) 0 0/300% 100%,linear-gradient(135deg,#8a6418,#e8bb4a 40%,#c9962b 60%,#ffd76a)!important;background-size:300% 100%,auto!important;color:#1a1306!important;box-shadow:0 14px 34px rgba(212,165,55,.4)!important}
+html.ec[data-th="or"] #bBoutons>.hero *{color:#1a1306!important}
+html.ec[data-th="or"] .tete span{color:#ffd76a!important}
+@keyframes orReflet{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.fx-deco-or{top:12px;left:-6px;width:128px;height:34px}
+.fx-tuile-or{right:62px;bottom:6px;width:50px;height:46px;filter:drop-shadow(0 0 10px rgba(255,255,255,.6))}
+.fx-ch-or{transform:rotate(-10deg)!important;filter:drop-shadow(0 0 6px rgba(255,215,106,.8))}
+@media (prefers-reduced-motion:reduce){html.ec[data-th="or"] *, .th-seg [data-th="or"] i{animation:none!important}}

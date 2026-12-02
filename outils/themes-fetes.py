@@ -1,11 +1,13 @@
-"""Génère les thèmes de fête (Halloween, Saint-Valentin, Saint-Patrick, Pâques) dans css/theme-eleve.css (1er déc. 2026).
+"""Génère les thèmes de fête (Halloween, Saint-Valentin, Saint-Patrick, Pâques) et l'édition Or de l'élève du mois dans css/theme-eleve.css (1er déc. 2026).
 Halloween / Valentin / Patrick = copie des règles du thème Noël (foncé) avec une autre palette; Pâques = copie du thème Rose (clair).
 Relancer après toute retouche du thème Noël ou Rose : python3 outils/themes-fetes.py  (remplace le bloc entre les marqueurs)."""
 import re, sys
 F = "css/theme-eleve.css"
 DEB, FIN = "/* ==== FÊTES GÉNÉRÉES (outils/themes-fetes.py) : ne pas modifier à la main ==== */", "/* ==== FIN FÊTES GÉNÉRÉES ==== */"
 s = open(F).read()
-if DEB in s: s = s[:s.index(DEB)] + s[s.index(FIN) + len(FIN):].lstrip("\n")
+AVANT, APRES = s, ""
+if DEB in s: AVANT, APRES = s[:s.index(DEB)], s[s.index(FIN) + len(FIN):].lstrip("\n")   # le bloc garde sa place (l'édition Or est écrite APRÈS lui)
+s = AVANT + APRES
 
 def regles(css):
     out, pos = [], 0
@@ -43,6 +45,8 @@ P = {
                    A="#F07A1F", A2="#ff9440", A3="#ffab5c", A4="#ffc58f", Argb="rgba(240,122,31,", A3rgb="rgba(255,171,92,", B="#9B6BE0", Brgb="rgba(155,107,224,"),
  "valentin": dict(fonds=["#12060b", "#170810", "#1a0a12", "#1e0b15", "#240e1a", "#2c1120", "#331426", "#3c182d"], doux="#dcc0cc", faible="#b0909e", verre="rgba(40,14,26,",
                    A="#E0245E", A2="#f24d82", A3="#ff6f9b", A4="#ffa3c0", Argb="rgba(224,36,94,", A3rgb="rgba(255,111,155,", B="#F5B8C9", Brgb="rgba(245,184,201,"),
+ "or": dict(fonds=["#070604", "#0b0906", "#0d0b07", "#100d08", "#15110a", "#1c170d", "#241d10", "#2c2414"], doux="#d8ccb0", faible="#a8987a", verre="rgba(28,22,12,",
+                   A="#C9962B", A2="#e8bb4a", A3="#ffd76a", A4="#ffe9a8", Argb="rgba(212,165,55,", A3rgb="rgba(255,215,106,", B="#fff3cf", Brgb="rgba(255,243,207,"),
  "patrick": dict(fonds=["#04140f", "#061b14", "#071d16", "#08231a", "#0b2b20", "#0e3628", "#11402f", "#154b37"], doux="#b9d3c6", faible="#88a899", verre="rgba(10,42,30,",
                    A="#1E9E5A", A2="#2fbf72", A3="#4fd88c", A4="#8fe8b6", Argb="rgba(30,158,90,", A3rgb="rgba(79,216,140,", B="#E8B04A", Brgb="rgba(232,176,74,"),
 }
@@ -76,5 +80,5 @@ for nom, p in P.items():   # logo carré de chaque fête (fond du thème, + de l
 r = open("img/marques/metier-plus-rose.svg").read()
 for a, b in ROSE.items(): r = r.replace(a, b)
 open("img/marques/metier-plus-paques.svg", "w").write(r)
-open(F, "w").write(s.rstrip() + "\n" + DEB + "\n" + bloc + "\n" + FIN + "\n")
+open(F, "w").write(AVANT.rstrip() + "\n" + DEB + "\n" + bloc + "\n" + FIN + "\n" + APRES)
 print(len(sortie), "règles")

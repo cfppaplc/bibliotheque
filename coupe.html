@@ -2,7 +2,7 @@
 <html lang="fr-CA" class="ec">
 <head><meta name="color-scheme" content="light">
 <meta charset="utf-8">
-<script src="js/theme-eleve.js?v=5"></script>
+<script src="js/theme-eleve.js?v=6"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Longueur de coupe · Métier+</title>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
@@ -65,8 +65,8 @@ main{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 .clav .ok{background:#141b2b;color:#fff!important;font-size:1rem}
 .aide{margin:10px 2px 0;font-size:.8rem;color:#5b6478;text-align:center}
 </style>
-<link rel="stylesheet" href="css/theme-eleve.css?v=12">
-<script src="js/fete-acces.js?v=8" defer></script>
+<link rel="stylesheet" href="css/theme-eleve.css?v=13">
+<script src="js/fete-acces.js?v=9" defer></script>
 </head>
 <body>
 <main>
@@ -157,6 +157,6 @@ $("#libre").onclick = e => { e.stopPropagation(); LIBRE = !LIBRE; if (LIBRE && /
 addEventListener("keydown", e => { const m = /^\d$/.test(e.key) ? e.key : { "'":"'", Backspace:"⌫", Enter:"ok", Tab:"ok" }[e.key]; if (m) { e.preventDefault(); touche(m); } });
 dessiner();
 </script>
-<script src="js/fete.js?v=7" defer></script>
+<script src="js/fete.js?v=8" defer></script>
 </body>
 </html>
