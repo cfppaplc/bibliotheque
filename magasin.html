@@ -374,6 +374,13 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 @keyframes gyBord{50%{opacity:.25}}
 @keyframes gyLum{0%{background:#EB6A22;box-shadow:0 0 0 0 rgba(235,106,34,.8)}50%{background:#ffd2b3;box-shadow:0 0 0 16px rgba(235,106,34,0)}100%{background:#EB6A22}}
 @media (prefers-reduced-motion:reduce){#gyro .gy-bord,#gyro .gy-l{animation-duration:2.4s}}
+
+/* 2 déc. : absences réduites (une ligne chacune; toucher pour décider) */
+.absTog{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;text-align:left;font:inherit;padding-right:0}
+.absTog .absCh{width:20px;height:20px;margin-left:auto;transition:transform .25s ease;opacity:.7}.absTog.red .absCh{transform:rotate(-90deg)}
+.absL.red .abR{cursor:pointer;padding-top:10px;padding-bottom:10px}.absL.red .abR:not(.ouv) .abJ,.absL.red .abR:not(.ouv) br+small,.absL.red .abR:not(.ouv) .abS,.absL.red>p.sous{display:none}
+.absL.red .abR:not(.ouv)>div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.absL.red .abR:not(.ouv)>div:first-child br{display:none}
+.absL.red .abR:not(.ouv)>div:first-child>small.sous:first-of-type{margin-right:10px}.absL.red .abR:not(.ouv)>div:first-child>small.sous:first-of-type::after{content:" ·"}
 </style>
 <link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=5">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
@@ -1000,7 +1007,12 @@ async function dessinerProf(force){
   flA();
   { const z = $("#absZ"), auj = jourCle(new Date()), nv = ABS.filter(a => !a.vu), V = [];   /* 28 nov. (Jeremy) : une absence vue est archivée dans le dossier de l'élève (Gestion d'atelier) */
     if (z && (nv.length || V.length)) { const l = a => `<div class="abR${a.vu ? "" : " nv"}"><div><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small><br>${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}<br><small class="sous">${a.illisible ? "Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire" : esc(MOTIFS_C[a.motif] || "")}</small></div>${a.vu ? (STATUTS[a.statut] ? `<span class="abS ${a.statut}">${STATUTS[a.statut]}</span>` : "") : `<div class="abJ">${a.statut === "b" ? `<span class="abS b">Billet attendu</span>` : ""}<button class="btn v petit" data-aj="m" data-id="${esc(a.id)}">Motivée</button><button class="btn r petit" data-aj="n" data-id="${esc(a.id)}">Non motivée</button>${a.statut === "b" ? "" : `<button class="btn petit" data-aj="b" data-id="${esc(a.id)}">En attente de billet</button>`}<button class="lien" data-ax="${esc(a.id)}">Annuler l'absence</button></div>`}</div>`;
-      z.innerHTML = `<div class="sec">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}</div><div class="carte" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Motivée ou non motivée : l'absence est classée au dossier de l'élève. En attente de billet : elle reste ici.</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
+      /* 2 déc. (Jeremy : « les absences, on devrait pouvoir les réduire ») : le titre réduit la liste à une ligne par absence (choix gardé sur l'appareil);
+         toucher une ligne réduite l'ouvre pour décider. */
+      const red = LS.get("absReduit", false);
+      z.innerHTML = `<button type="button" class="sec absTog${red ? " red" : ""}" aria-expanded="${!red}">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}<svg class="absCh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="carte absL${red ? " red" : ""}" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Motivée ou non motivée : l'absence est classée au dossier de l'élève. En attente de billet : elle reste ici.</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
+      z.querySelector(".absTog").onclick = () => { LS.set("absReduit", !LS.get("absReduit", false)); dessinerProf(true); };
+      z.querySelectorAll(".absL.red .abR").forEach(r => r.onclick = ev => { if (ev.target.closest("button")) return; r.classList.toggle("ouv"); });
       /* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée ou en attente de billet; outils/absences-motive.sql) */
       z.querySelectorAll("[data-aj]").forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll("button").forEach(x => x.disabled = true); const st = b.dataset.aj, id = b.dataset.id;
         try { const r = await rpc("absence_juger", { p_ens:ENS, p_jeton:JETON, p_id:id, p_statut:st }); if (r !== true) throw 0; }

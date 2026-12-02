@@ -4672,6 +4672,13 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
   const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]"), ax: !!document.querySelector("#absZ [data-ax]"), dos: !!document.querySelector('#ccBar [data-cc="dos"]') }));
   vrai(a.ax, "Portail : pas de bouton « Annuler l'absence »");   /* 30 nov. */
+  /* 2 déc. (Jeremy : « les absences, on devrait pouvoir les réduire ») : titre = réduire / ouvrir; ligne réduite → toucher pour décider */
+  await p.click("#absZ .absTog"); await attendre(600);
+  const rd = await p.evaluate(() => { const r = document.querySelector("#absZ .abR"), j = r && r.querySelector(".abJ"); return { red: !!document.querySelector("#absZ .absL.red"), h: r ? Math.round(r.getBoundingClientRect().height) : 0, bt: j ? getComputedStyle(j).display : "?", ls: localStorage.absReduit }; });
+  await p.click("#absZ .abR > div"); await attendre(300);
+  const ro = await p.evaluate(() => getComputedStyle(document.querySelector("#absZ .abR .abJ")).display);
+  vrai(rd.red && rd.bt === "none" && rd.h < 70 && rd.ls === "true" && ro !== "none", "Absences réduites : " + JSON.stringify({ rd, ro }));
+  await p.click("#absZ .absTog"); await attendre(600); vrai(!(await p.$("#absZ .absL.red")), "Absences : le titre ne rouvre pas la liste");
   vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
   /* 30 nov. (Jeremy : « je n'aime pas les pages dans des pages ») : onglet Dossiers natif (liste + dossier par-dessus le Portail, même adresse) */
   await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
