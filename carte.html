@@ -417,7 +417,7 @@ async function versoRemplir(){ const Z = $("#vs"), K = VS_K; if (!Z || !K) retur
   const MED = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6.5" fill="currentColor"/><path d="M8.5 2h3l1.5 5.5M15.5 2h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 10.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#fff" opacity=".9"/></svg>';
   const COU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1.2-10-5.2 4L12 4 7 12 1.8 8z" fill="currentColor"/></svg>';
   const n = new Date(), auj = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
-  const rendre = () => { const C = VS_F, fin = C ? C.filter(x => x.f < auj).sort((a, b) => b.f.localeCompare(a.f)) : [], pc = C && C.length ? Math.round(fin.length / C.length * 100) : 0;
+  const rendre = () => { const C = VS_F, fin = C ? C.filter(x => x.f < auj || x.t).sort((a, b) => b.f.localeCompare(a.f)) : [], pc = C && C.length ? Math.round(fin.length / C.length * 100) : 0;
     Z.innerHTML = '<p class="vs-t">Mon parcours</p>'
       + (debut ? '<p class="vs-l"><span>Début de ma formation</span><b>' + esc(debut.charAt(0).toUpperCase() + debut.slice(1)) + '</b></p>' : '')
       + '<div class="vs-s"><span>Compétences terminées</span>' + (C === undefined ? '<i class="vs-ch">Chargement…</i>' : !C ? '<p class="vs-p">Tes badges de compétence arrivent dès que ton enseignant publie l\'horaire du groupe.</p>'

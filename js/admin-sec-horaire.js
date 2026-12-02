@@ -69,6 +69,7 @@ window.ADMIN_HORAIRE = (function(){
     for (const k in o.profs) { const c = o.profs[k].compte; o.profs[k] = { nom:o.profs[k].nom, complet:o.profs[k].complet || o.profs[k].nom, couleur:o.profs[k].couleur || "#5b8def" }; if (c) o.profs[k].compte = c; }
     o.etiquettes = JSON.parse(JSON.stringify(H.etiquettes && typeof H.etiquettes === "object" ? H.etiquettes : ETQ_DEF));
     o.heures = H.heures && typeof H.heures === "object" ? JSON.parse(JSON.stringify(H.heures)) : {};   /* 1er déc. : heures prévues par module (saisies par Jeremy), fichier des enseignants seulement */
+    o.fini = H.fini && typeof H.fini === "object" ? JSON.parse(JSON.stringify(H.fini)) : {};   /* 2 déc. : compétences déclarées terminées par l'enseignant { groupe:{ module:date } } (badges de Mon accès) */
     o.avisEl = H.avisEl && typeof H.avisEl === "object" ? JSON.parse(JSON.stringify(H.avisEl)) : {};   /* avis aux élèves (changements des 7 prochains jours), copiés dans le fichier du groupe */
     o.calendrier = Array.isArray(H.calendrier) ? JSON.parse(JSON.stringify(H.calendrier)) : [];   /* 1er déc. : calendrier scolaire commun (jours répétés dans chaque groupe à la publication, cal:true) */
     for (const g in (H.horaire || {})) { o.horaire[g] = (H.horaire[g] || []).filter(e => !e.cal).map(e => { const x = Object.assign({}, e); delete x._k; kDe(x);
@@ -84,7 +85,7 @@ window.ADMIN_HORAIRE = (function(){
     if (e.type === "cours") { x.prof = e.prof || null; if (e.code) x.code = e.code; if (e.local) x.local = e.local; }
     if (e.de >= "17:00") x.soir = true; return x; }
   const trier = L => L.sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de));
-  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, etiquettes:JSON.parse(JSON.stringify(D.etiquettes)), calendrier:JSON.parse(JSON.stringify(D.calendrier || [])), heures:JSON.parse(JSON.stringify(D.heures || {})), avisEl:JSON.parse(JSON.stringify(D.avisEl || {})), horaire:{} };
+  function exporter(maj, source){ const o = { maj:maj || D.maj, source:source || D.source, groupes:{}, profs:{}, etiquettes:JSON.parse(JSON.stringify(D.etiquettes)), calendrier:JSON.parse(JSON.stringify(D.calendrier || [])), heures:JSON.parse(JSON.stringify(D.heures || {})), fini:JSON.parse(JSON.stringify(D.fini || {})), avisEl:JSON.parse(JSON.stringify(D.avisEl || {})), horaire:{} };
     for (const g in D.groupes) o.groupes[g] = { nom:D.groupes[g].nom };
     for (const k in D.profs) { o.profs[k] = { nom:D.profs[k].nom, complet:D.profs[k].complet, couleur:D.profs[k].couleur }; if (D.profs[k].compte) o.profs[k].compte = D.profs[k].compte; }
     for (const g in D.groupes) o.horaire[g] = trier((D.horaire[g] || []).map(propre));
@@ -99,7 +100,7 @@ window.ADMIN_HORAIRE = (function(){
   function nChang(){ if (!D || !B0) return 0; return nChangH() + (clesChangees() ? 1 : 0) + (sansCompetences() ? 1 : 0); }
   /* 2 déc. : horaires/eleves.json publié avant les badges de compétence (pas de « m ») : « Publier » le refait une fois, sans rien changer à l'horaire */
   function sansCompetences(){ const G = PUBL && PUBL.groupes; if (!G || !Object.keys(G).length || !D.horaire) return false;
-    return Object.keys(G).some(g => !G[g].m && (D.horaire[g] || []).some(e => e.type === "cours" && e.module)); }
+    return Object.keys(G).some(g => (!G[g].m || G[g].mv !== 2) && (D.horaire[g] || []).some(e => e.type === "cours" && e.module)); }   /* mv 2 : regroupé par nom */
   function nChangH(){ const a = JSON.parse(signature()), b = JSON.parse(B0); if (JSON.stringify(a) === B0) return 0;
     let n = 0; const J = x => JSON.stringify(x);
     for (const g of new Set([...Object.keys(a.horaire), ...Object.keys(b.horaire)])) { const M = new Map(); (b.horaire[g] || []).forEach(e => M.set(J(e), (M.get(J(e)) || 0) + 1));
@@ -174,9 +175,13 @@ window.ADMIN_HORAIRE = (function(){
       liste[g] = { nom:out.groupes[g].nom, f:"horaires/" + nf };
       /* 2 déc. (Jeremy : « badges par compétence : la matière finie, il reçoit le badge, échec ou pas ») : compétences du groupe et date du dernier cours
          (public, niveau groupe seulement : aucun élève, aucune note). Mon accès (carte.html) donne le badge quand la date est passée. */
-      { const M = new Map(); (out.horaire[g] || []).forEach(e => { if (e.type !== "cours" || e.cal || (e.et || []).includes("annule") || !e.module) return; const k = cleMod(e), x = M.get(k);
-          if (!x) M.set(k, { c:String(e.code || ""), n:String(e.module).slice(0, 80), f:e.d }); else if (e.d > x.f) x.f = e.d; });
-        if (M.size) liste[g].m = [...M.values()].sort((a, b) => a.f.localeCompare(b.f)); } }
+      { const M = new Map(), FI = (out.fini || {})[g] || {}, nm = t => String(t || "").trim().toLowerCase().replace(/\s+/g, " ");
+        /* 2 déc. (Jeremy : « il n'y en a pas à l'horaire, c'est écrit Notions d'énergie ») : regroupé par NOM du module, pas par code
+           (un cours de « Notions d'énergie » portait le code de « Chantier organisme » et repoussait son badge) */
+        (out.horaire[g] || []).forEach(e => { if (e.type !== "cours" || e.cal || (e.et || []).includes("annule") || !e.module) return; const k = nm(e.module), x = M.get(k);
+          if (!x) M.set(k, { c:String(e.code || ""), n:String(e.module).slice(0, 80), f:e.d, ks:new Set([cleMod(e)]) }); else { if (e.d > x.f) x.f = e.d; x.ks.add(cleMod(e)); } });
+        M.forEach(x => { const d = [...x.ks].map(k => FI[k]).filter(Boolean).sort()[0]; if (d) { if (d < x.f) x.f = d; x.t = 1; } delete x.ks; });   /* « Marquer terminée » = badge tout de suite */
+        if (M.size) { liste[g].m = [...M.values()].sort((a, b) => a.f.localeCompare(b.f)); liste[g].mv = 2; } } }
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste }); LISTE_PUB = liste;
     { const a0 = iso(plus(aujd(), -1)); f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })) }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
@@ -305,7 +310,7 @@ window.ADMIN_HORAIRE = (function(){
   const duree = e => { let m = hm(e.a) - hm(e.de); PAUSES.forEach(([x, y]) => { m -= Math.max(0, Math.min(hm(e.a), hm(y)) - Math.max(hm(e.de), hm(x))); }); return Math.max(0, m) / 60; };
   const hTxt = h => (Math.round(h * 10) / 10).toLocaleString("fr-CA") + " h";
   const cleMod = e => e.code || e.module;
-  function heuresCarte(){ const auj = iso(aujd()), P = (D.heures[G] || {}), M = new Map();
+  function heuresCarte(){ const auj = iso(aujd()), P = (D.heures[G] || {}), M = new Map(), FI = (D.fini || {})[G] || {};
     liste().forEach(e => { if (e.type !== "cours" || (e.et || []).includes("annule")) return; const k = cleMod(e), x = M.get(k) || { k, nom:e.module, code:e.code || "", fait:0, tot:0 }; const h = duree(e); x.tot += h; if (e.d <= auj) x.fait += h; M.set(k, x); });
     Object.keys(P).forEach(k => { if (!M.has(k)) M.set(k, { k, nom:k, code:"", fait:0, tot:0 }); });
     const L = [...M.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
@@ -313,8 +318,9 @@ window.ADMIN_HORAIRE = (function(){
       + L.map(x => { const pv = +P[x.k] || 0, man = pv ? pv - x.tot : 0, pc = pv ? Math.min(100, Math.round(100 * x.fait / pv)) : 0;
         return '<div class="hs-hl" data-hk="' + esc(x.k) + '"><span><b>' + esc(x.nom) + '</b>' + (x.code ? '<small>' + esc(x.code) + '</small>' : '') + '<i class="hs-hb"><i style="width:' + pc + '%"></i></i></span>'
           + '<span><input type="number" min="0" max="2000" step="1" inputmode="numeric" value="' + (pv || "") + '" data-hp="' + esc(x.k) + '" aria-label="Heures prévues pour ' + esc(x.nom) + '" placeholder="—"></span><span>' + hTxt(x.fait) + '</span><span>' + hTxt(x.tot) + '</span>'
-          + '<span class="' + (man > 0.05 ? 'hs-hm' : man < -0.05 ? 'hs-hp' : '') + '">' + (!pv ? '' : man > 0.05 ? 'Il manque ' + hTxt(man) : man < -0.05 ? hTxt(-man) + ' de trop' : 'Complet') + '</span></div>'; }).join("") + '</div>'
-      : '<p class="sous">Aucun cours dans ce groupe pour l\'instant.</p>') + '<p class="sous">Entre les heures prévues de chaque module : « Planifiées » compte tous ses cours de l\'horaire du groupe (sans les pauses ni les cours annulés), « Faites » ceux jusqu\'à aujourd\'hui. Enseignants seulement.</p></div>'; }
+          + '<span class="' + (man > 0.05 ? 'hs-hm' : man < -0.05 ? 'hs-hp' : '') + '">' + (!pv ? '' : man > 0.05 ? 'Il manque ' + hTxt(man) : man < -0.05 ? hTxt(-man) + ' de trop' : 'Complet')
+          + '<button type="button" class="hs-fin' + (FI[x.k] ? ' on' : '') + '" data-hfin="' + esc(x.k) + '" aria-pressed="' + !!FI[x.k] + '" title="Les élèves reçoivent le badge de cette compétence dans Mon accès">' + (FI[x.k] ? 'Terminée' : 'Marquer terminée') + '</button></span></div>'; }).join("") + '</div>'
+      : '<p class="sous">Aucun cours dans ce groupe pour l\'instant.</p>') + '<p class="sous">Entre les heures prévues de chaque module : « Planifiées » compte tous ses cours de l\'horaire du groupe (sans les pauses ni les cours annulés), « Faites » ceux jusqu\'à aujourd\'hui. Enseignants seulement. « Marquer terminée » donne tout de suite le badge de la compétence aux élèves (Mon accès), même s\'il reste des cours à l\'horaire.</p></div>'; }
   function calCarte(){ const auj = iso(new Date()), L = (D.calendrier || []).map((c, i) => [c, i]).filter(([c]) => (c.a || c.d) >= auj), fj = d => { const x = dt(d); return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][x.getDay()] + " " + x.getDate() + " " + MC[x.getMonth()]; };
     return '<div class="ad-carte hs-reg hs-etqs hs-calr"><h3>Calendrier scolaire</h3><div class="hs-call">' + (L.length ? L.map(([c, i]) => '<button type="button" data-calj="' + i + '"><b>' + fj(c.d) + (c.a && c.a > c.d ? ' au ' + fj(c.a) : '') + '</b><span>' + esc((c.nom || CAL_NOM[c.type]) + (c.type === "tempete" ? " · " + (Object.keys(c.rep || {}).length ? "reprise : " + Object.keys(c.rep).map(g => (D.groupes[g] || { nom:g }).nom + " le " + jrep(c.rep[g])).join(", ") : "reprise à confirmer") : "")) + ((c.sauf || []).length ? ' · sauf ' + esc(c.sauf.map(g => (D.groupes[g] || { nom:g }).nom).join(", ")) : '') + '</span></button>').join("") : '<p class="sous">Aucun congé, férié ou pédagogique à venir.</p>')
       + '<button type="button" class="hs-etn" data-a="calnv">' + SVG(ICO.nv) + 'Ajouter un jour ou une période</button></div><p class="sous">Congés, fériés et journées pédagogiques communs à tous les groupes (affichés dans l\'horaire de chacun).</p></div>'; }
@@ -625,6 +631,8 @@ window.ADMIN_HORAIRE = (function(){
     Z.querySelectorAll("[data-calj]").forEach(b => b.onclick = () => calJour(+b.dataset.calj));
     Z.querySelectorAll("[data-hp]").forEach(i => i.onchange = () => { const v = Math.max(0, Math.min(2000, Math.round(+i.value || 0))); avant(); D.heures[G] = D.heures[G] || {};
       if (v) D.heures[G][i.dataset.hp] = v; else delete D.heures[G][i.dataset.hp]; if (!Object.keys(D.heures[G]).length) delete D.heures[G]; apres(); });
+    Z.querySelectorAll("[data-hfin]").forEach(b => b.onclick = () => { const k = b.dataset.hfin; avant(); D.fini = D.fini || {}; D.fini[G] = D.fini[G] || {};
+      if (D.fini[G][k]) delete D.fini[G][k]; else D.fini[G][k] = iso(aujd()); if (!Object.keys(D.fini[G]).length) delete D.fini[G]; apres(); });   /* 2 déc. */
     Z.querySelectorAll("[data-etq]").forEach(b => b.onclick = () => etiquette(b.dataset.etq));
     Z.querySelectorAll("[data-a]").forEach(b => { const a = b.dataset.a;
       if (a === "date") b.onchange = () => { if (b.value){ BASE = lundi(dt(b.value)); dessiner(); } };
@@ -841,5 +849,5 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
+  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

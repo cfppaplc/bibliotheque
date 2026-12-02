@@ -5048,7 +5048,19 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   vrai(await p.evaluate(() => ADMIN_HORAIRE._sansComp()) === true || await p.evaluate(() => ADMIN_HORAIRE._sansComp()) === "deja", "Badges de compétence : « Publier » ne refait pas eleves.json sans compétences");
   { const E = await p.evaluate(async () => { const C = (await (await fetch("comptes.json")).json()).comptes; const f = await ADMIN_HORAIRE._preparer(C, ACCES_ADMIN.regl ? ACCES_ADMIN.regl() : {}); return f["horaires/eleves.json"]; });
     const O = JSON.parse(E || "{}"), M = Object.values(O.groupes || {}).flatMap(g => g.m || []);
-    vrai(M.length && M.every(x => Object.keys(x).sort().join() === "c,f,n" && /^\d{4}-\d\d-\d\d$/.test(x.f)) && !/R-\d|local|prof|examen|note/i.test(JSON.stringify(M)), "eleves.json : compétences mal publiées " + String(E).slice(0, 300)); }
+    /* 2 déc. : « Marquer terminée » → t:1 dans eleves.json (badge tout de suite) */
+    const T1 = await p.evaluate(async () => { const st = ADMIN_HORAIRE._etat(), g = Object.keys(st.D.horaire).find(x => (st.D.horaire[x] || []).some(e => e.type === "cours" && e.module)); if (!g) return "aucun";
+      const e = st.D.horaire[g].find(e => e.type === "cours" && e.module && !e.cal && !(e.et || []).includes("annule")), k = e.code || e.module; st.D.fini = { [g]: { [k]: "2026-12-02" } };
+      const C = (await (await fetch("comptes.json")).json()).comptes, f = await ADMIN_HORAIRE._preparer(C, ACCES_ADMIN.regl ? ACCES_ADMIN.regl() : {}); delete st.D.fini[g];
+      const m = JSON.parse(f["horaires/eleves.json"]).groupes[g].m; return m.filter(x => x.t).map(x => x.n + "|" + x.f).join(); });
+    /* 2 déc. (bogue) : un cours d'un autre module qui porte le même code ne repousse pas la fin de la compétence (regroupé par nom) */
+    const T2 = await p.evaluate(async () => { const st = ADMIN_HORAIRE._etat(), g = Object.keys(st.D.horaire).find(x => (st.D.horaire[x] || []).some(e => e.type === "cours" && e.code && !e.cal)); if (!g) return "aucun";
+      const e = st.D.horaire[g].find(e => e.type === "cours" && e.code && !e.cal && !(e.et || []).includes("annule")), faux = { d:"2030-01-19", de:"08:30", a:"11:50", type:"cours", module:"Notions d'énergie", code:e.code };
+      st.D.horaire[g].push(faux); const C = (await (await fetch("comptes.json")).json()).comptes; let m; try { m = JSON.parse((await ADMIN_HORAIRE._preparer(C, ACCES_ADMIN.regl ? ACCES_ADMIN.regl() : {}))["horaires/eleves.json"]).groupes[g].m; } finally { st.D.horaire[g].splice(st.D.horaire[g].indexOf(faux), 1); }
+      const a = m.find(x => x.n === e.module), b = m.find(x => x.n === "Notions d'énergie"); return a && b && a.f !== "2030-01-19" && b.f === "2030-01-19" ? "ok" : JSON.stringify(m); });
+    vrai(T2 === "ok" || T2 === "aucun", "Même code, autre module : " + T2);
+    vrai(T1 === "aucun" || (/\|20\d\d-\d\d-\d\d$/.test(T1) && T1.split(",").length === 1), "Compétence marquée terminée : " + T1);
+    vrai(M.length && M.every(x => /^c,f,n(,t)?$/.test(Object.keys(x).sort().join()) && /^\d{4}-\d\d-\d\d$/.test(x.f)) && !/R-\d|local|prof|examen|note/i.test(JSON.stringify(M)), "eleves.json : compétences mal publiées " + String(E).slice(0, 300)); }
   /* 1er déc. : après « Publier », avis de tempête aux élèves et aux enseignants (outils/tempete-avis.sql), une journée à la fois */
   { const TA = []; await p.route(/rpc\/tempete_aviser/, r => { TA.push(JSON.parse(r.request().postData() || "{}")); r.fulfill({ body: JSON.stringify({ ok: true, deja: false }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
     const avant = await p.evaluate(() => [localStorage.getItem("dernierId"), localStorage.getItem("magJeton|jeremy.raymond")]);

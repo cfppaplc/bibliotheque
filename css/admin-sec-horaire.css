@@ -229,3 +229,6 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-ac{display:flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;white-space:nowrap}.hs-ac input{position:static!important;opacity:1!important;pointer-events:auto!important;width:18px;height:18px;margin:0}
 .cl-b.hs-maint{position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;background:#b3261e!important;border-color:#b3261e!important;color:#fff!important}
 .cl-b.hs-maint::before{content:"";position:absolute;inset:0;width:var(--p,0%);background:rgba(255,255,255,.28);transition:width .05s linear}
+
+/* 2 déc. : « Marquer terminée » (badges de compétence) */
+.hs-fin{display:block;margin-top:4px;padding:4px 10px;border-radius:14px;border:1px solid var(--ad-bord,rgba(127,127,127,.35));background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}.hs-fin.on{background:#1e8a55;border-color:#1e8a55;color:#fff}

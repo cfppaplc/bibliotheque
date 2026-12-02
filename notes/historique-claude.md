@@ -96,6 +96,7 @@
 - 1er déc. : calendrier scolaire commun, étiquettes libres sur les cours (au lieu de boutons par cas), remplacer un enseignant, bloc AM 08:30–11:50; groupe 2608EGI1 importé d'Outlook; lien nom de l'horaire ↔ compte.
 - Absences dans l'horaire : pastilles (AM/PM, durée, prénom), « Modifier / Annuler l'absence »; pas de pastilles au TNI ni en mode classe; l'absence de l'élève remplace la case du cours.
 - 2 déc. : sansCompetences() : si horaires/eleves.json n'a pas encore « m » (badges de compétence), nChang() compte 1 changement → un simple « Publier » le refait (PUBL lu au chargement, mis à jour dans fait()). admin-sec-horaire.js ?v=15 (le v=13 n'avait pas été monté pour « m »).
+- 2 déc. (bogue, Jeremy : « c'est écrit Notions d'énergie ») : badges de compétence regroupés par NOM du module (un cours « Notions d'énergie » de janvier avait le code 254 991 de « Chantier organisme » et repoussait son badge); eleves.json groupes[g].mv = 2 (sansCompetences → un « Publier » refait). Nouveau : Heures par module → « Marquer terminée » (D.fini[g][clé] = date → t:1, badge tout de suite).
 
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.
