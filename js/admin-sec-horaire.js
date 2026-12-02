@@ -80,7 +80,7 @@ window.ADMIN_HORAIRE = (function(){
      « examen:true » encore écrit avec l'étiquette Examen : les anciennes copies de l'horaire (cache) l'affichent toujours. */
   function propre(e){ const x = { d:e.d, de:e.de, a:e.a }, L = (e.et || []).filter(k => D && D.etiquettes[k]);
     if (L.includes("examen")) x.examen = true; if (e.note) x.note = e.note; x.type = e.type; x.module = e.module;
-    if (L.length) x.et = L; if (e.etx) x.etx = e.etx;
+    if (L.length) x.et = L; if (e.etx) x.etx = e.etx; if (e.av && e.etx) x.av = 1;
     if (e.type === "cours") { x.prof = e.prof || null; if (e.code) x.code = e.code; if (e.local) x.local = e.local; }
     if (e.de >= "17:00") x.soir = true; return x; }
   const trier = L => L.sort((a, b) => a.d.localeCompare(b.d) || a.de.localeCompare(b.de));
@@ -123,7 +123,7 @@ window.ADMIN_HORAIRE = (function(){
     return [...S]; }
   /* élève : sans note ni examen; étiquettes « enseignants seulement » retirées des cours ET des définitions; court texte seulement s'il reste une étiquette visible */
   function versionEleve(out, g){ const E = out.etiquettes || {}, vis = Object.keys(E).filter(k => E[k].el === true);
-    const L = out.horaire[g].map(e => { const x = Object.assign({}, e); delete x.note; delete x.examen;
+    const L = out.horaire[g].map(e => { const x = Object.assign({}, e); delete x.note; delete x.examen; delete x.av;
       const et = (x.et || []).filter(k => vis.includes(k)); if (et.length) x.et = et; else { delete x.et; delete x.etx; } return x; });
     const vus = new Set(L.map(e => e.prof).filter(Boolean)), profs = {};
     for (const k in out.profs) if (vus.has(k)) profs[k] = { nom:out.profs[k].nom, couleur:out.profs[k].couleur };
@@ -184,9 +184,27 @@ window.ADMIN_HORAIRE = (function(){
         HA.lu = 0; HA.etat = null; } catch(e){ BAN = { t:"Horaire publié, mais l'horaire des avis n'a pas été chargé : " + e.message, c:"err" }; } }
       else BAN = { t:"Horaire publié. Ouvre « Portail » sur cet appareil (clé d'approbation) pour que les avis suivent aussi ce nouvel horaire.", c:"en" }; }
     await tempeteAviser();
+    await coursAviser();
     if (Z && Z.isConnected) dessiner(); }
   /* 1er déc. (Jeremy : « la tempête devrait déclencher une notif aux élèves ») : après « Publier », chaque journée « Fermeture (tempête) »
      d'aujourd'hui à 14 jours → avis aux élèves et aux enseignants (outils/tempete-avis.sql). Le serveur n'avise qu'une fois par journée. */
+  /* 2 déc. (Jeremy : « envoyer une remarque à mes élèves, genre apportez votre calculatrice », relié à l'étiquette) : cours avec « Aviser les élèves »
+     (av), une précision et une étiquette visible par les élèves, d'aujourd'hui à 14 jours → message au groupe (outils/messages.sql), une seule fois par
+     cours et par texte (localStorage.mpAvisEnv sur cet appareil). */
+  async function coursAviser(){
+    const a0 = iso(aujd()), a14 = iso(plus(aujd(), 14)), E = D.etiquettes || {}; let ENV = {}; try { ENV = JSON.parse(localStorage.getItem("mpAvisEnv") || "{}"); } catch(e){}
+    const A = []; for (const g in D.horaire) for (const e of D.horaire[g]) if (e.av && e.etx && e.d >= a0 && e.d <= a14 && (e.et || []).some(k => E[k] && E[k].el === true)) { const cle = g + "|" + e.d + "|" + e.de + "|" + e.etx; if (!ENV[cle]) A.push({ g, e, cle }); }
+    if (!A.length) return; const c = haCle();
+    if (!c.p_ens || !c.p_jeton) { BAN = { t:(BAN && BAN.c === "ok" ? BAN.t + " " : "") + "Avis aux élèves pas envoyé : ouvre « Portail » sur cet appareil (clé d'approbation), puis publie de nouveau.", c:"en" }; return; }
+    let n = 0, err = "";
+    for (const x of A) { const j = new Date(x.e.d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }), h = x.e.de.replace(":", " h ").replace(/ h 00$/, " h");
+      const texte = (x.e.d === a0 ? "Aujourd'hui" : j.charAt(0).toUpperCase() + j.slice(1)) + ", " + h + " (" + (x.e.module || "cours") + ") : " + x.e.etx, jours = Math.round((new Date(x.e.d + "T12:00") - new Date(a0 + "T12:00")) / 864e5) + 1;
+      try { const r = await haRpc("message_envoyer", Object.assign({}, c, { p_groupe:x.g, p_texte:texte.slice(0, 240), p_jours:Math.min(14, Math.max(1, jours)) }));
+        if (r && r.absent) { err = "installe outils/messages.sql dans Supabase"; break; } if (r && r.ok) { ENV[x.cle] = x.e.d; n++; } else err = "le serveur a refusé l'avis" + (r && r.err === "trop" ? " (trop d'avis aujourd'hui)" : ""); }
+      catch(e){ err = e.message; } }
+    for (const k in ENV) if (ENV[k] < a0) delete ENV[k]; try { localStorage.setItem("mpAvisEnv", JSON.stringify(ENV)); } catch(e){}
+    const t0 = BAN && BAN.c === "ok" ? BAN.t + " " : "";
+    BAN = err ? { t:t0 + (n ? pl(n, "avis") + " envoyé(s) aux élèves; " : "") + "avis non envoyé : " + err + ".", c:"err" } : { t:t0 + pl(n, "avis") + " envoyé(s) aux cellulaires des élèves.", c:"ok" }; }
   async function tempeteAviser(){
     const a0 = iso(aujd()), a14 = iso(plus(aujd(), 14)), L = (D.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0 && c.d <= a14); if (!L.length) return;
     const c = haCle(); if (!c.p_ens || !c.p_jeton) { BAN = { t:"Fermeture publiée, mais l'avis n'est pas parti : ouvre « Portail » sur cet appareil (clé d'approbation), puis publie de nouveau.", c:"en" }; return; }
@@ -732,6 +750,7 @@ window.ADMIN_HORAIRE = (function(){
         + '<div class="cl-chp"><span>Étiquettes <small>(œil barré = enseignants seulement)</small></span><div class="hs-ets">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
             return '<label><input type="checkbox" value="' + esc(k) + '"' + ((x.et || []).includes(k) ? ' checked' : '') + '><span style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</span></label>'; }).join("") + '</div></div>'
         + '<label class="cl-chp"><span>Précision (facultatif)</span><input id="hsEtx" maxlength="60" autocomplete="off" value="' + esc(x.etx || "") + '" placeholder="ex. Apporter : calculatrice"></label>'
+        + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAv"' + (x.av ? ' checked' : '') + '><span>Aviser les élèves sur leur cellulaire <small>(à « Publier », une seule fois; il faut une précision)</small></span></label></div>'
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
         + '<details class="hs-rep"' + (dupl ? ' open' : '') + '><summary>Copier sur d\'autres jours, répéter chaque semaine</summary>'
         + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
@@ -744,7 +763,7 @@ window.ADMIN_HORAIRE = (function(){
         if (chg && (t === "conge" || t === "pedago")) { q("#hsDe").value = "08:30"; q("#hsA").value = "16:20"; }
         q("#hsSoir").checked = q("#hsDe").value >= "17:00"; };
       z.querySelectorAll("input[name=hsT]").forEach(r => r.onchange = () => maj(true)); q("#hsProf").onchange = () => maj(); q("#hsDe").oninput = () => maj(); maj();
-      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx").forEach(n => n.disabled = true);
+      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx, #hsAv").forEach(n => n.disabled = true);
       q("[data-x]").onclick = fermer;
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour supprimer", () => { fermer(); supprimer([e]); });
       q("[data-ok]").onclick = () => {
@@ -753,7 +772,7 @@ window.ADMIN_HORAIRE = (function(){
         if (!/^\d\d:\d\d$/.test(n.de) || !/^\d\d:\d\d$/.test(n.a) || n.a <= n.de) return err("La fin doit venir après le début.");
         if (!n.module) { if (MOD_DEF[t]) n.module = MOD_DEF[t]; else return err("Écris le module ou le titre."); }
         const no = q("#hsNote").value.trim(); if (no) n.note = no;
-        const et = [...z.querySelectorAll(".hs-ets input:checked")].map(i => i.value); if (et.length) n.et = et; const tx = q("#hsEtx").value.trim().replace(/\s+/g, " "); if (tx) n.etx = tx.slice(0, 60);
+        const et = [...z.querySelectorAll(".hs-ets input:checked")].map(i => i.value); if (et.length) n.et = et; const tx = q("#hsEtx").value.trim().replace(/\s+/g, " "); if (tx) n.etx = tx.slice(0, 60); if (tx && q("#hsAv").checked) n.av = 1;   /* 2 déc. (Jeremy) : avis aux élèves relié à l'étiquette */
         if (t === "cours"){ let pr = q("#hsProf").value;
           if (pr === "+"){ const nn = q("#hsNpN").value.trim(), nc = q("#hsNpC").value.trim() || nn; if (!nn) return err("Écris le prénom du nouvel enseignant.");
             let k = sansAcc(nn).replace(/[^a-z0-9]/g, "") || "prof"; while (D.profs[k] && sansAcc(D.profs[k].complet) !== sansAcc(nc)) k += "2";
@@ -812,5 +831,5 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; } };
+  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

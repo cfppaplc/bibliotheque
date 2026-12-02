@@ -2172,6 +2172,17 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves ») sous la salutation; « Vu » le cache", async b => {   /* 2 déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; const o = f === "message_lire" ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }] : f === "vote_lire" ? null : [];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach");
+  await p.waitForSelector("#vMsg .msgE", { timeout: 8000 }); vrai(/calculatrice/.test(await p.textContent("#vMsg")), "Message : texte absent");
+  await p.click("#vMsg .lien"); await attendre(300); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par empreinte; mauvais code refusé)", async b => {   /* 1er déc. */
   const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
   const h = require("crypto").createHash("sha256").update("metier+|or|" + mois + "|OR-7K2P").digest("hex");
@@ -4928,6 +4939,18 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     else vrai(!TA.length, "Tempête : avis envoyé pour une journée passée ou lointaine");
     await p.evaluate(a => { a[0] == null ? localStorage.removeItem("dernierId") : localStorage.setItem("dernierId", a[0]); a[1] == null ? localStorage.removeItem("magJeton|jeremy.raymond") : localStorage.setItem("magJeton|jeremy.raymond", a[1]); }, avant);
     await p.unroute(/rpc\/tempete_aviser/); console.log("   tempête : avis", ecart >= 0 && ecart <= 14 ? "vérifié" : "hors période"); }
+  /* 2 déc. : cours avec étiquette visible + précision + « Aviser les élèves » → message au groupe, une seule fois */
+  { const MS = []; await p.route(/rpc\/message_envoyer/, r => { MS.push(JSON.parse(r.request().postData() || "{}")); r.fulfill({ body: JSON.stringify({ ok: true, id: MS.length }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    const av = await p.evaluate(() => [localStorage.getItem("dernierId"), localStorage.getItem("magJeton|jeremy.raymond")]);
+    await p.evaluate(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")); localStorage.removeItem("mpAvisEnv");
+      const D = ADMIN_HORAIRE._etat().D, d = new Date(); d.setDate(d.getDate() + 2); const j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      const k = Object.keys(D.etiquettes).find(x => D.etiquettes[x].el === true); D.horaire["2608PLC1"].push({ d:j, de:"08:00", a:"11:50", type:"cours", module:"Essai avis", et:[k], etx:"Apporter : calculatrice", av:1 }); });
+    const b1 = await p.evaluate(() => ADMIN_HORAIRE._coursAviser()), b2 = await p.evaluate(() => ADMIN_HORAIRE._coursAviser());
+    vrai(MS.length === 1 && MS[0].p_groupe === "2608PLC1" && /8 h \(Essai avis\) : Apporter : calculatrice$/.test(MS[0].p_texte) && MS[0].p_jours === 3 && /1 avis envoyé/.test(b1 && b1.t) && !b2, "Avis du cours : " + JSON.stringify({ MS, b1, b2 }));
+    const ve = await p.evaluate(() => JSON.stringify(ADMIN_HORAIRE._etat().D.horaire["2608PLC1"].filter(e => e.module === "Essai avis")));
+    await p.evaluate(() => { const D = ADMIN_HORAIRE._etat().D; D.horaire["2608PLC1"] = D.horaire["2608PLC1"].filter(e => e.module !== "Essai avis"); localStorage.removeItem("mpAvisEnv"); });
+    await p.evaluate(a => { a[0] == null ? localStorage.removeItem("dernierId") : localStorage.setItem("dernierId", a[0]); a[1] == null ? localStorage.removeItem("magJeton|jeremy.raymond") : localStorage.setItem("magJeton|jeremy.raymond", a[1]); }, av);
+    await p.unroute(/rpc\/message_envoyer/); }
   await p.click(Z + '[data-a="annuler"]'); await attendre(400);
   vrai(!(await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.some(x => x.type === "tempete"))), "Tempête : Annuler ne l'enlève pas");
   /* importer un fichier Outlook (.ics : répétition hebdomadaire, exception, heure UTC) puis un CSV d'Excel (dates aaaa-mm-jj et jj/mm/aaaa) */

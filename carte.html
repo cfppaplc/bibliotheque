@@ -53,6 +53,10 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 #bVote:not([hidden]){animation:voEntre .45s cubic-bezier(.2,.9,.3,1.3) both}
 #vote .vo-tete{text-align:center;padding:6px 4px 4px;animation:voEntre .5s cubic-bezier(.2,.9,.3,1.2) both}
 #vote h1{margin:10px 0 6px;font-size:1.6rem;line-height:1.2}
+#vMsg{display:grid;gap:8px;margin:12px 0 4px}.msgE{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--ec-carte,#fff);border:1.5px solid var(--th-acc,#EB6A22);box-shadow:0 8px 22px rgba(20,30,60,.08);animation:msgE .5s cubic-bezier(.2,.9,.3,1.2) both}
+.msgE .msgI{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--th-acc,#EB6A22) 14%,transparent);color:var(--th-acc,#EB6A22)}.msgE .msgI svg{width:20px;height:20px}
+.msgE p{flex:1;margin:0;font-weight:700;line-height:1.3}.msgE p small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:2px}.msgE .lien{flex:none;background:none;border:0;font:inherit;font-weight:800;color:var(--th-acc,#EB6A22);padding:8px;cursor:pointer}
+@keyframes msgE{from{opacity:0;transform:translateY(8px)}}@media (prefers-reduced-motion:reduce){.msgE{animation:none}}
 .vo-note{margin:10px auto 2px;max-width:420px;padding:10px 14px;border-radius:14px;background:rgba(235,106,34,.12);font-weight:700;font-size:.95rem}
 .vo-date{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:6px 0 0;padding:14px;border-radius:18px;background:rgba(127,140,170,.10);font-weight:700}
 .vo-date input{font:inherit;font-size:1.05rem;padding:12px;border-radius:14px;border:1.5px solid rgba(30,42,68,.14);background:var(--th-champ,#fff);color:inherit}.vo-date small{font-weight:500;opacity:.75}
@@ -263,6 +267,15 @@ function cacher(code){ clearTimeout(montreT); const v = $("#vue .carte"); v.clas
    les données du site pour de bon (pas d'effacement automatique quand l'espace manque). Sans fenêtre pour l'élève. */
 function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(ok => ok || navigator.storage.persist()).catch(() => {}); } catch(e){} }
 /* 1er déc. : accueil animé (salutation selon l'heure, tuiles à icônes) */
+/* 2 déc. (Jeremy : « envoyer une remarque à mes élèves, genre apportez votre calculatrice ») : messages de l'enseignant au groupe
+   (étiquette du cours + « Aviser les élèves », outils/messages.sql), affichés sous la salutation jusqu'au jour du cours; « Vu » les cache sur cet appareil. */
+async function messagesEleve(K){ if (!K || !K.g) return; let L = []; try { L = await rpc("message_lire", { p_groupe:K.g }); } catch(e){ return; }
+  let vus = []; try { vus = JSON.parse(localStorage.getItem("mpMsgVus") || "[]"); } catch(e){}
+  L = (Array.isArray(L) ? L : []).filter(m => m && !vus.includes(m.id)); let z = document.getElementById("vMsg");
+  if (!L.length) { if (z) z.remove(); return; }
+  if (!z) { z = document.createElement("div"); z.id = "vMsg"; $("#vSub").after(z); }
+  z.innerHTML = L.map(m => '<div class="msgE" data-id="' + m.id + '"><span class="msgI" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span><p><small>Message de ton enseignant</small>' + escH(m.texte) + '</p><button type="button" class="lien">Vu</button></div>').join("");
+  z.querySelectorAll(".msgE button").forEach(b => b.onclick = () => { const id = +b.parentElement.dataset.id; try { localStorage.setItem("mpMsgVus", JSON.stringify(vus.concat(id).slice(-100))); } catch(e){} b.parentElement.remove(); if (!z.children.length) z.remove(); }); }
 function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], d = new Date();
   const sal = h < 12 ? "Bon matin" : h < 18 ? "Bonjour" : "Bonsoir", n = window.sessionDEP ? sessionDEP(K.g) : 0;
   $("#vSal").innerHTML = sal + (K.p ? ", <span></span>" : ""); if (K.p) $("#vSal span").textContent = majP(K.p);
@@ -315,7 +328,7 @@ function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
+  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); messagesEleve(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;

@@ -11,6 +11,7 @@
 //   Le corps ne contient que le manquement (jamais la note, aucun nom). Une seule fois (drapeau sst_signal.avise).
 // 29 nov. : avis au prof selon l'horaire (outils/horaire-avis.sql) : panier.avis_a et absence.avis_a sont choisis par la base (déclencheurs);
 //   ici, l'absence va à avis_a s'il est rempli (la commande et le rappel lisaient déjà avis_a).
+// 2 déc. : POST {message} → appelée par message_envoyer (outils/messages.sql) : message de l'enseignant aux cellulaires de son groupe.
 // 1er déc. : POST {tempete} → appelée par tempete_aviser (outils/tempete-avis.sql) : avis de fermeture aux élèves (eleve_abo + paniers récents) et aux enseignants.
 // À déployer dans Supabase → Edge Functions (nom : panier-avis, « Verify JWT » désactivé).
 import * as webpush from "jsr:@negrel/webpush";
@@ -63,7 +64,7 @@ Deno.serve(async (req) => {
       const raw = new Uint8Array(await crypto.subtle.exportKey("raw", (k as CryptoKeyPair).publicKey));
       return json({ cle: btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") });
     }
-    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst, tempete } = await req.json();
+    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst, tempete, message } = await req.json();
     if (sst) {   /* 29 nov. (Jeremy : « l'élève reçoit un rappel ET c'est ajouté au dossier ») */
       const SST = ["", "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
       const { data: s } = await sb.from("sst_signal").select("id,t,code,regle").eq("id", sst).maybeSingle();
@@ -74,6 +75,19 @@ Deno.serve(async (req) => {
       const msg = JSON.stringify({ title: "Rappel santé-sécurité", body: SST[s.regle] || "Mesures de santé-sécurité", url: "/magasin.html", tag: "sst-" + s.code });
       try { await app.subscribe(abo).pushTextMessage(msg, {}); } catch (_) { return json({ ok: true, n: 0 }); }
       return json({ ok: true, n: 1 });
+    }
+    if (message) {   /* 2 déc. (Jeremy : « envoyer une remarque à mes élèves ») : outils/messages.sql; appareils du groupe seulement */
+      const { data: M } = await sb.from("groupe_message").select("*").eq("id", message).maybeSingle();
+      if (!M || Date.now() - new Date(M.t).getTime() > 120000 || !(await prendre("groupe_message", "avise", message))) return json({ ok: false });
+      const app = await webpush.ApplicationServer.new({ contactInformation: "https://metierplus.app", vapidKeys: k });
+      const { data: A } = await sb.from("eleve_abo").select("endpoint,abo,actif,groupe");
+      const off = new Set((A || []).filter((x: { actif: boolean }) => !x.actif).map((x: { endpoint: string }) => x.endpoint)), vus = new Set<string>(), L: unknown[] = [];
+      for (const x of (A || []) as { endpoint: string, abo: unknown, actif: boolean, groupe: string }[]) if (x.actif && x.abo && x.groupe === M.groupe && !vus.has(x.endpoint)) { vus.add(x.endpoint); L.push(x.abo); }
+      const { data: P } = await sb.from("panier").select("abo,groupe").not("abo", "is", null).gte("t", new Date(Date.now() - 60 * 864e5).toISOString());
+      for (const x of (P || []) as { abo: { endpoint?: string }, groupe: string }[]) { const e = x.abo && x.abo.endpoint; if (e && String(x.groupe || "").replace(/ /g, "").toUpperCase() === M.groupe && !vus.has(e) && !off.has(e)) { vus.add(e); L.push(x.abo); } }
+      const msg = JSON.stringify({ title: "Message de ton enseignant", body: String(M.texte).slice(0, 180), url: "/carte.html", tag: "msg-" + M.id });
+      let n = 0; for (const s of L) { try { await app.subscribe(s as never).pushTextMessage(msg, {}); n++; } catch (_) { /* appareil désabonné */ } }
+      return json({ ok: true, n });
     }
     if (tempete) {   /* 1er déc. (Jeremy : « la tempête devrait déclencher une notif aux élèves ») : outils/tempete-avis.sql
          élèves : appareils de eleve_abo actifs + appareils des paniers des 60 derniers jours (cloche du magasin), sauf désactivés; enseignants : tous. */
