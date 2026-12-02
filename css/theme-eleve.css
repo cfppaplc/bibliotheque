@@ -134,3 +134,26 @@ html.ec[data-th="rose"] img[src*="metier-plus-icone"]{content:url("../img/marque
 .th-seg{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.th-seg button{font-size:.78rem;padding:8px 4px 7px}
 .th-seg [data-th="rose"] i{background:url("../img/marques/milwaukee-rose.png") center/70% auto no-repeat,linear-gradient(112deg,#fff 0 58%,#E2468A 58% 64%,#fff 64%);box-shadow:inset 0 0 0 1px rgba(226,70,138,.25)}
 html.ec[data-th="rose"] .aide{background:linear-gradient(135deg,#fff,#fff0f6)!important}html.ec[data-th="rose"] .aide b{color:#c22a70!important}
+
+/* ---------- 6. Magasin de l'élève en thème foncé / Milwaukee (1er déc., capture iPhone de Jeremy) ---------- */
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #tSortir{background:rgba(255,255,255,.10)!important;color:var(--ec-txt)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:none!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE.avis-l{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE :is(small,.nt small){color:var(--ec-faible)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE .lien{background:var(--th-touche)!important;color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.mesP>summary,details.arch>summary){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.mesP>summary,details.arch>summary) :is(span,small,i){color:var(--ec-doux)!important;background-color:rgba(255,255,255,.08)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mesR{background:var(--th-champ)!important;color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mesR span{color:var(--ec-txt)!important;opacity:1!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mesR small{color:var(--ec-faible)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .ph{border-color:rgba(255,255,255,.12)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat.on{background:rgba(30,138,85,.2)!important;color:#5fd796!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat.off{background:rgba(229,72,77,.18)!important;color:#ff9a9d!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat em,html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat small{color:inherit!important;opacity:.85}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .suivi .bandeau{background:rgba(255,255,255,.05)!important;color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .boiteE{background:rgba(255,255,255,.06)!important;color:var(--ec-txt)!important}
+html.ec[data-th="milwaukee"] .mesR b{color:#ff5a5e!important}
+html.ec[data-th="milwaukee"] .cloche{background:#D0262B!important;color:#fff!important}
+html.ec[data-th="milwaukee"] .cloche:not(.on){background:rgba(208,38,43,.18)!important;color:#ff5a5e!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE b{color:var(--ec-txt)!important}
+html.ec[data-th="milwaukee"] :is(.aj,.btn.petit:not(.s)){color:#fff!important}
+html.ec[data-th="milwaukee"] .top{box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 -2px 0 #D0262B!important}
