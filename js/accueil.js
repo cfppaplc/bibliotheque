@@ -1013,7 +1013,10 @@ function ouvrirFichier(c){
     let ov = $("vid"); if (!ov){ lecteurVideo({ url:"", nom:"" }); fermerVideo(); ov = $("vid"); }
     window.__urlFichier = url; ov.classList.add("doc");
     ov.querySelector(".vid-t").textContent = f.nom;
-    const cadre = ov.querySelector(".vid-cadre"), dl = '<a class="vid-dl" href="' + url + '" download="' + f.nom.replace(/"/g, "") + '">Télécharger et ouvrir</a>';
+    /* 2 déc. (Jeremy : « PowerPoint doit s'ouvrir automatiquement, avec les animations ») : un .pptx est enregistré en .ppsx (même fichier, autre extension) :
+       PowerPoint l'ouvre directement en diaporama plein écran. Ouverture sans clic : outils/windows/ouvrir-powerpoint-auto.reg (une fois par ordinateur). */
+    const nomDl = f.nom.replace(/"/g, "").replace(/\.pptx$/i, ".ppsx").replace(/\.pptm$/i, ".ppsm").replace(/\.ppt$/i, ".pps");
+    const cadre = ov.querySelector(".vid-cadre"), dl = '<a class="vid-dl" href="' + url + '" download="' + nomDl + '">Télécharger et ouvrir</a>';
     if (sorte === "pdf" || sorte === "texte") cadre.innerHTML = '<iframe class="vid-pdf" src="' + url + '#view=FitH" title="' + f.nom.replace(/"/g, "") + '"></iframe>';
     else if (sorte === "image") cadre.innerHTML = '<img class="vid-img" src="' + url + '" alt="">';
     else if (sorte === "video") cadre.innerHTML = '<video src="' + url + '" controls autoplay playsinline></video>';
@@ -1021,7 +1024,7 @@ function ouvrirFichier(c){
     else {
       /* PowerPoint, Word, Excel… : le navigateur ne sait pas les afficher. On lance tout de suite l'ouverture avec le programme de l'ordinateur. */
       const prog = /^pptx?$|^pps/i.test(f.nom.split(".").pop()) ? "PowerPoint" : /^docx?$/i.test(f.nom.split(".").pop()) ? "Word" : /^xlsx?$/i.test(f.nom.split(".").pop()) ? "Excel" : "son programme";
-      cadre.innerHTML = '<div class="vid-autre">' + ico("fichier") + '<b></b><p>Ouverture dans ' + prog + '…</p>'
+      cadre.innerHTML = '<div class="vid-autre">' + ico("fichier") + '<b></b><p>' + (prog === "PowerPoint" ? "Ouverture du diaporama dans PowerPoint…" : "Ouverture dans " + prog + "…") + '</p>'
         + '<p class="vid-astuce"><strong>Pour que ça s\'ouvre tout seul les prochaines fois :</strong> dans Chrome ou Edge, clique sur le fichier dans les téléchargements (en haut à droite) avec le bouton droit, puis « Toujours ouvrir les fichiers de ce type ».</p>'
         + dl.replace("Télécharger et ouvrir", "Ouvrir de nouveau") + '</div>';
       const a = cadre.querySelector(".vid-dl"); setTimeout(() => { try { a.click(); } catch (e) {} }, 60);
