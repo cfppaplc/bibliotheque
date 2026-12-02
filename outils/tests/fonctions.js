@@ -2140,6 +2140,20 @@ test("Plein écran : reste actif en changeant de page (coquille)", async b => { 
   vrai(!errs.length, errs.join(" | ")); await c.close();
 });
 
+test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujourd'hui", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", timezoneId: "America/Toronto" }), errs = [];
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.clock.install({ time: new Date("2026-12-01T10:15:00-05:00") });
+  await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
+  await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
+      horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=32"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
+  await attendre(900);
+  const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", x.style.top, x.dataset.h]));
+  vrai(L.length === 1 && /z-am/.test(L[0][0]) && Math.abs(parseFloat(L[0][1]) - 52.5) < 1 && L[0][2] === "10 h 15", "Ligne ici : " + JSON.stringify(L));
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Prénom : toujours une majuscule au début (Mon accès, magasin, registre)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));

@@ -304,7 +304,7 @@
         if (jr && r === "pm") return;   /* journée « autre » (Mathématiques) : une seule case sur AM et PM */
         const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
-        h += '<div class="hg-cel' + (d === auj ? ' auj' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
+        h += '<div data-r="' + r + '" class="hg-cel' + (d === auj ? ' auj' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
           + (absEleve(d, r) ? absCarte(d, r, E) : (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e) })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA)) + '</div>';
       });
     });
@@ -594,7 +594,18 @@
     return [ST.dec === 0 ? "Cette semaine" : ST.dec === 1 ? "Semaine prochaine" : ST.dec === -1 ? "Semaine passée" : "Semaine du " + d0.getDate() + " " + MC[d0.getMonth()],
       d0.getDate() + " " + MC[d0.getMonth()] + " – " + d4.getDate() + " " + MC[d4.getMonth()] + " " + d4.getFullYear()]; }
 
-  function dessiner(sens, semaineChange){
+  /* 1er déc. (Jeremy : « dans l'horaire, une petite ligne qui nous montre où on est ») : ligne rouge dans les cases d'aujourd'hui, selon l'heure
+     (AM 8 h 30 – 11 h 50, PM 13 h – 16 h 20, soir 17 h – 21 h; au dîner, au bas de l'AM). Remise à jour chaque minute. */
+  const PL_H = { am:[510, 710], pm:[780, 980], soir:[1020, 1260] };
+  function ligneIci(){ if (!OV) return; OV.querySelectorAll(".hg-ici-l").forEach(x => x.remove());
+    const n = aujourdhui(), m = n.getHours() * 60 + n.getMinutes(), hh = n.getHours() + " h " + String(n.getMinutes()).padStart(2, "0");
+    const Z = [...OV.querySelectorAll(".hg-dc.auj .hg-dz:not(.hg-doff), .hg-cel.auj[data-r]")];
+    Z.forEach(z => { const r = z.dataset.r || ((z.className.match(/\bz-(am|pm|soir)\b/) || [])[1]); const P = PL_H[r]; if (!P) return;
+      let f = (m - P[0]) / (P[1] - P[0]); if (r === "am" && m > P[1] && m < PL_H.pm[0]) f = 1; if (f < 0 || f > 1) return;
+      const l = document.createElement("i"); l.className = "hg-ici-l"; l.style.top = (f * 100).toFixed(1) + "%"; l.setAttribute("aria-hidden", "true"); l.dataset.h = hh; if (getComputedStyle(z).position === "static") z.style.position = "relative"; z.appendChild(l); }); }
+  setInterval(ligneIci, 60000);
+  function dessiner(sens, semaineChange){ dessiner0(sens, semaineChange); try { ligneIci(); } catch(e){} setTimeout(() => { try { ligneIci(); } catch(e){} }, 450); }
+  function dessiner0(sens, semaineChange){
     const B = OV.querySelector(".hg-box"), M = B.classList.contains("hg-m"), G = Object.keys(H.groupes);
     if (B.classList.contains("hg-moi")) { const D = B.querySelector(".hg-dep");
       if (D) D.querySelectorAll("[data-grp]").forEach(b => { const on = ST.groupes.includes(b.dataset.grp); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
