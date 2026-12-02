@@ -1314,8 +1314,9 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   await p.waitForSelector("details.mesP", { timeout: 4000 }); await p.$eval("details.mesP", d => d.open = true);
   await p.waitForSelector("[data-mod]", { timeout: 4000 }); await p.click("[data-mod]"); await attendre(400);
   vrai(/Enregistrer les changements/.test(await p.textContent("#pEnv")), "Modifier : le panier ne s'ouvre pas en modification");
-  await p.fill("#pNote", "Cabine 4"); await p.click("#pEnv"); await attendre(1000);
-  vrai(P.length === 1 && P[0].note === "Cabine 4" && P[0].items[0].q === 2, "Modification non enregistrée : " + JSON.stringify(P));
+  vrai(!(await p.$("#pNote")), "Le champ « Pour quel travail ? » est revenu dans le panier");   /* 1er déc. (Jeremy) : retiré */
+  await p.click("#pEnv"); await attendre(1000);
+  vrai(P.length === 1 && !P[0].note && P[0].items[0].q === 2, "Modification non enregistrée : " + JSON.stringify(P));
   await p.click(".art .aj"); await p.click("#bVoir"); await attendre(300); await p.click("#pEnv"); await attendre(1200);
   vrai(P.length === 2, "Deuxième panier non envoyé"); await p.evaluate(() => suivi()); await attendre(800);
   await p.click(`[data-ann="${P[1].id}"]`); await attendre(1000);
