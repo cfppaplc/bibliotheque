@@ -24,7 +24,7 @@ window.ADMIN_CLASSE = (function(){
     pl:'<rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
     eff:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', fl:'<path d="m9 6 6 6-6 6"/>',
     fo:'<path d="M5 4h11l3 3v13H5z"/><path d="m9 13 2 2 4-4"/>', q:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-    x:'<path d="M6 6l12 12M18 6 6 18"/>', th:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>', vo:'<path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
+    x:'<path d="M6 6l12 12M18 6 6 18"/>', or:'<path d="M4 18 3 7l5 4 4-7 4 7 5-4-1 11z"/><path d="M4 21h16"/>', th:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>', vo:'<path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
     cf:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M3 13h18M10 13v2.5h4V13"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
   const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["coffre", "Coffre"]];   /* 30 nov. (Jeremy) : onglet Horaire retiré (#classe=horaire → Groupe) */
   const LIM_SANS = ["dossiers"];
@@ -221,7 +221,7 @@ window.ADMIN_CLASSE = (function(){
       + action("etiquettes", "et", "Étiquettes et Accès étudiant", "Numéros et codes QR à imprimer")
       + action("placer", "pl", "Placer les équipes", "Une équipe par élève")
       + (LIM ? "" : action("vote", "vo", "Sondages", "Élève du mois ou ta question, confidentiel"))
-      + (LIM || !admin() ? "" : action("themes", "th", "Apparences", "Thèmes que les élèves du groupe peuvent choisir")) + '</div>'
+      + (LIM || !admin() ? "" : action("themes", "th", "Apparences", "Thèmes que les élèves du groupe peuvent choisir")) + (LIM || !admin() ? "" : action("or", "or", "Élève du mois", "Code qui débloque l'édition Or pour un élève")) + '</div>'
       + rangee2()
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
@@ -268,6 +268,7 @@ window.ADMIN_CLASSE = (function(){
       case "placer": return placer();
       case "vote": return vote();
       case "themes": return themes();
+      case "or": return eleveDuMois();
       case "ens": return enseignants();
       case "loc": return dlgLocaux();
       case "effacer": return effacer();
@@ -638,6 +639,28 @@ window.ADMIN_CLASSE = (function(){
       z.querySelector("[data-ok]").onclick = () => { const L = [...z.querySelectorAll("[data-th]")].filter(x => x.checked).map(x => x.dataset.th);
         R.themes = R.themes || {}; if (L.length === THEMES.length) delete R.themes[g]; else R.themes[g] = L; if (!Object.keys(R.themes).length) delete R.themes;
         try { ACCES._cx.marquer(); } catch(e){} fermerTir(); toast("Apparences de " + g + " enregistrées. Touche « Publier »."); };
+    });
+  }
+  /* 1er déc. (Jeremy : « édition Or pour l'élève du mois », code à donner à l'élève) : un code par groupe et par mois.
+     reglages.json garde seulement l'empreinte (or : { mois, h:{ groupe: sha256("metier+|or|mois|CODE") } }); le code en clair reste sur cet appareil (localStorage.mpOrCodes). */
+  function eleveDuMois(){
+    const g = G, AA = window.ACCES_ADMIN || {}, R = AA.regl ? AA.regl() : null, d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    const NOMS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"], nomMois = NOMS[d.getMonth()];
+    let C = {}; try { C = JSON.parse(localStorage.getItem("mpOrCodes") || "{}"); } catch(e){}
+    tiroir("Élève du mois · " + g, (z, fermerTir) => {
+      if (!R) { z.innerHTML = '<p class="sous">Ouvre Administration pour créer le code.</p>'; return; }
+      const cle = mois + "|" + g, actif = R.or && R.or.mois === mois && R.or.h && R.or.h[g], code = actif && C[cle];
+      z.innerHTML = '<p class="sous">Donne ce code à l\'élève du mois : il le tape dans Mon accès (« J\'ai un code de l\'élève du mois », en bas). L\'édition Or (noir et or, couronne, reflets) est à lui jusqu\'à la fin de ' + esc(nomMois) + '. Aucun nom n\'est enregistré.</p>'
+        + (actif ? '<div class="cl-orc">' + (code ? '<b>' + esc(code) + '</b>' : '<span>Code créé sur un autre appareil</span>') + '<small>' + esc(g) + ' · ' + esc(nomMois) + '</small></div>' : '')
+        + '<div class="cl-pied"><button type="button" class="ad-prim" data-n>' + (actif ? "Nouveau code (l'ancien ne marchera plus)" : "Créer le code de " + esc(nomMois)) + '</button>' + (actif ? '<button type="button" class="ad-sec" data-x>Retirer le code</button>' : '') + '</div><p class="sous">Effet après « Publier ». Un élève qui l\'a déjà débloqué le garde jusqu\'à la fin du mois.</p>';
+      const pub = () => { try { ACCES._cx.marquer(); } catch(e){} };
+      z.querySelector("[data-n]").onclick = async () => {
+        const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(4)), nv = "OR-" + [...r].map(x => A[x % A.length]).join("");
+        const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|" + nv)), h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+        if (!R.or || R.or.mois !== mois) R.or = { mois, h:{} }; R.or.h[g] = h;
+        Object.keys(C).forEach(k => { if (!k.startsWith(mois + "|")) delete C[k]; }); C[cle] = nv; try { localStorage.setItem("mpOrCodes", JSON.stringify(C)); } catch(e){}
+        pub(); fermerTir(); toast("Code de l'élève du mois : " + nv + ". Touche « Publier », puis donne-le à l'élève."); eleveDuMois(); };
+      const x = z.querySelector("[data-x]"); if (x) x.onclick = () => { delete R.or.h[g]; if (!Object.keys(R.or.h).length) delete R.or; delete C[cle]; try { localStorage.setItem("mpOrCodes", JSON.stringify(C)); } catch(e){} pub(); fermerTir(); toast("Code retiré. Touche « Publier »."); };
     });
   }
   function vote(){

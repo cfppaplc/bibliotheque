@@ -76,6 +76,9 @@ html.ec[data-th="milwaukee"] a{color:#ff7a7d}
 
 /* ---------- 4. Choix du thème (Mon accès) ---------- */
 .th-choix{margin:18px 2px 0;text-align:center}
+.or-code{text-align:center;margin:10px 0 0}.or-code .lien{background:none;border:0;font:inherit;font-size:.86rem;font-weight:700;color:var(--ec-faible,#6c7790);text-decoration:underline;cursor:pointer;padding:8px}
+.or-code form{display:flex;gap:8px;justify-content:center;margin:8px auto 0;max-width:320px}.or-code input{flex:1;min-width:0;font:inherit;font-size:1.05rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:12px;border-radius:14px;border:1.5px solid var(--ec-bord,#d8deea);background:var(--th-champ,#fff);color:var(--ec-txt,#14213d)}
+.or-code .btn{width:auto;padding:0 18px;margin:0}.or-code .sous{margin:8px 0 0;font-weight:700;color:#b8862a}.or-code .sous.err{color:#d9443c}
 .th-choix p{margin:0 0 8px;font-size:.78rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--ec-faible,#6c7790)}
 .th-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .th-seg button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border-radius:18px;border:2px solid var(--ec-bord,rgba(30,42,68,.1));background:var(--ec-carte,#fff);color:var(--ec-txt,#141b2b);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;transition:transform .15s,border-color .2s}

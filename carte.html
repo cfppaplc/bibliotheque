@@ -155,7 +155,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
-<link rel="stylesheet" href="css/theme-eleve.css?v=13">
+<link rel="stylesheet" href="css/theme-eleve.css?v=14">
 <script src="js/fete-acces.js?v=9" defer></script>
 </head>
 <body>
@@ -181,6 +181,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
     <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><button class="btn s" id="bOutils" type="button">Outils</button><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Horaire de mon groupe</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
     <button class="btn s" id="oublier">Changer d'élève</button>
     <div class="th-choix"><p>Apparence</p><div class="th-seg" role="group" aria-label="Apparence"><button type="button" data-th="clair"><i></i>Clair</button><button type="button" data-th="fonce"><i></i>Foncé</button><button type="button" data-th="milwaukee"><i></i>Milwaukee</button><button type="button" data-th="rose"><i></i>Rose</button><button type="button" data-th="or" hidden><i></i>Or</button><button type="button" data-th="noel" hidden><i></i>Noël</button><button type="button" data-th="halloween" hidden><i></i>Halloween</button><button type="button" data-th="valentin" hidden><i></i>Saint-Valentin</button><button type="button" data-th="patrick" hidden><i></i>Saint-Patrick</button><button type="button" data-th="paques" hidden><i></i>Pâques</button></div></div>
+    <div class="or-code"><button type="button" class="lien" id="orB">J'ai un code de l'élève du mois</button><form id="orF" hidden><input id="orI" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="OR-XXXX" aria-label="Code de l'élève du mois"><button type="submit" class="btn">Débloquer</button></form><p id="orM" class="sous" hidden></p></div>
   </div>
   <div id="outils" hidden>
     <div class="vo-tete"><span class="vo-pastille" style="background:#fff4ec;color:#b04c10"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7z"/><path d="M5 5l4 4"/></svg>Outils</span>
@@ -286,7 +287,20 @@ async function themesGroupe(g){ let ok = null; try { const R = await (await fetc
   document.querySelectorAll(".th-seg [data-th]").forEach(b => b.hidden = b.dataset.th === "or" ? !window.mpOrOk : ((!!ok && !ok.includes(b.dataset.th)) || (["noel","halloween","valentin","patrick","paques"].includes(b.dataset.th) && b.dataset.th !== window.mpFete)));   /* Or : seulement avec le code de l'élève du mois, peu importe les apparences permises */   /* fêtes : seulement pendant leur période (js/theme-eleve.js) */
   const v = [...document.querySelectorAll(".th-seg [data-th]")].filter(b => !b.hidden).length; const c = document.querySelector(".th-choix"); if (c) c.hidden = v < 2;
   if (ok && window.mpThemeActuel && mpThemeActuel() !== "or" && !ok.includes(mpThemeActuel())) { mpTheme("clair"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); } }
-function themeChoix(){ document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
+/* 1er déc. (Jeremy : « édition Or pour l'élève du mois », code donné par l'enseignant) : le code (OR-XXXX) est vérifié contre son empreinte
+   publiée dans reglages.json (or : { mois, h:{ groupe: sha256 } }); jamais le code en clair. Valide jusqu'à la fin du mois (localStorage.mpOr = "AAAA-MM"). */
+async function orEmpreinte(mois, code){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|" + code)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+function orCode(){ const B = document.getElementById("orB"), F = document.getElementById("orF"), M = document.getElementById("orM"); if (!B || B.dataset.ok) return; B.dataset.ok = 1;
+  B.onclick = () => { F.hidden = !F.hidden; if (!F.hidden) document.getElementById("orI").focus(); };
+  F.onsubmit = async e => { e.preventDefault(); const code = ("OR-" + document.getElementById("orI").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^OR(?=[A-Z0-9]{4}$)/, "")), d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    let ok = false; try { const R = await (await fetch("reglages.json", { cache:"no-cache" })).json(), O = R && R.or; if (O && O.mois === mois){ const h = await orEmpreinte(mois, code); ok = Object.values(O.h || {}).includes(h); } } catch(er){}
+    M.hidden = false;
+    if (!ok){ M.textContent = "Ce code ne fonctionne pas. Vérifie-le avec ton enseignant."; M.classList.add("err"); return; }
+    try { localStorage.setItem("mpOr", mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
+    const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const c = document.querySelector(".th-choix"); if (c) c.hidden = false;
+    if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); };
+  if (window.mpOrOk) B.hidden = true; }
+function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
   const go = () => ["js/horaire-groupe.js?v=32", "css/horaire-groupe.css?v=32", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=11", "css/carte-connexion.css?v=5"]

@@ -2155,6 +2155,22 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par empreinte; mauvais code refusé)", async b => {   /* 1er déc. */
+  const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const h = require("crypto").createHash("sha256").update("metier+|or|" + mois + "|OR-7K2P").digest("hex");
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ or: { mois, h: { "2608PLC1": h } } }) }));
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1200);
+  vrai(await p.$eval('.th-seg [data-th="or"]', x => x.hidden), "Or : bouton visible sans code");
+  await p.click("#orB"); await p.type("#orI", "OR-AAAA"); await p.click("#orF .btn"); await attendre(600);
+  vrai(/ne fonctionne pas/.test(await p.textContent("#orM")) && await p.getAttribute("html", "data-th") !== "or", "Or : mauvais code accepté");
+  await p.fill("#orI", ""); await p.type("#orI", "or 7k2p"); await p.click("#orF .btn"); await attendre(800);
+  const ob = await p.evaluate(() => [document.documentElement.dataset.th, localStorage.mpOr, document.getElementById("orM").textContent]);
+  vrai(ob[0] === "or" && ob[1] === mois, "Or : bon code refusé " + JSON.stringify(ob));
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil, partout, jamais au Portail)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: "{}" }));   /* indépendant des apparences réglées par Jeremy */
@@ -4037,8 +4053,14 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   if (await p.$('[data-a="themes"]')) { await p.evaluate(() => document.querySelector('[data-a="themes"]').click()); await p.waitForSelector(".ad-tiroir.on [data-th]", { timeout: 8000 });
     await p.evaluate(() => { document.querySelector('.ad-tiroir.on [data-th="milwaukee"]').click(); document.querySelector('.ad-tiroir.on [data-th="rose"]').click(); document.querySelector(".ad-tiroir.on [data-ok]").click(); }); await attendre(500);
     const R = await p.evaluate(() => JSON.stringify(ACCES_ADMIN.regl().themes || null));
-    vrai(/"fonce"\]/.test(R) && !/milwaukee|rose/.test(R), "Apparences : reglages.themes " + R); }
+    vrai(/"fonce"/.test(R) && !/milwaukee|rose/.test(R), "Apparences : reglages.themes " + R); }
   else vrai(false, "Apparences : action absente de la fiche du groupe");
+  /* 1er déc. : Élève du mois → code OR-XXXX, seulement l'empreinte dans reglages.json */
+  if (await p.$('[data-a="or"]')) { await attendre(400); await p.evaluate(() => document.querySelector('[data-a="or"]').click()); await p.waitForSelector(".ad-tiroir.on [data-n]", { timeout: 8000 });
+    await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-n]").click()); await attendre(800);
+    const O = await p.evaluate(() => ({ or: ACCES_ADMIN.regl().or, codes: localStorage.mpOrCodes }));
+    vrai(O.or && /^\d{4}-\d\d$/.test(O.or.mois) && Object.values(O.or.h || {}).every(h => /^[0-9a-f]{64}$/.test(h)) && /OR-[A-Z0-9]{4}/.test(O.codes || "") && !JSON.stringify(O.or).includes("OR-"), "Élève du mois : code mal publié " + JSON.stringify(O)); }
+  else vrai(false, "Élève du mois : action absente de la fiche du groupe");
   /* Formations : registre du groupe; démonstration validée (même écriture que le registre) */
   await aller(p, "formations");
   e = await p.evaluate(() => ({ n: document.querySelectorAll(".cl-fe").length, ch: document.querySelectorAll(".cl-fc button").length, f: document.querySelectorAll(".cl-fc button.f").length, d: document.querySelectorAll(".cl-fc button.d").length, af: document.querySelectorAll(".cl-af").length }));
