@@ -2419,8 +2419,8 @@ test("Pages élèves (version claire, 28 nov.) : Mon accès est clair; magasin �
       fond: lum(getComputedStyle(document.body).backgroundColor), txt: lum(getComputedStyle(document.body).color), theme: (document.querySelector('meta[name="theme-color"]') || {}).content }; });
   await p.goto(BASE + "carte.html#c=MP-12345-K7Q9X2&g=2608PLCA1&p=Lucas"); await attendre(700);
   let r = await clair(); vrai(r.ec && r.fond > 200 && r.txt < 80 && r.theme === "#f2f4f8", "Mon accès n'est pas clair " + JSON.stringify(r));
-  vrai(await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#vue .carte")), b = getComputedStyle(document.querySelector("#bBoutons .btn"));
-    return parseFloat(c.borderTopLeftRadius) >= 24 && parseFloat(b.borderTopLeftRadius) >= 20 && /235, 106, 34/.test(b.backgroundColor); }), "Mon accès : carte ou boutons pas dans le nouveau style (arrondis, pastille orange)");
+  vrai(await p.evaluate(() => { const c = getComputedStyle(document.querySelector("#vue .carte")), b = getComputedStyle(document.querySelector('#bBoutons .hero[href="magasin.html"]'));   /* 1er déc. : tuiles, Magasin = grande tuile orange */
+    return parseFloat(c.borderTopLeftRadius) >= 24 && parseFloat(b.borderTopLeftRadius) >= 20 && /235, 106, 34/.test(b.backgroundImage); }), "Mon accès : carte ou boutons pas dans le nouveau style (arrondis, tuile Magasin orange)");
   vrai(await p.evaluate(() => !!document.querySelector("#vQr svg") && !!document.querySelector("#bFac") && !!document.querySelector("#oublier") && !!document.querySelector("#aide #inst")), "Mon accès : une fonction a disparu (QR, facture, oublier, installer)");
   for (const u of ["magasin.html", "magasin.html?mode=prof", "magasin.html?mode=magasin", "facture.html", "recuperer.html", "partage.html"]) {
     await p.goto(BASE + u); await attendre(600); r = await clair();

@@ -93,6 +93,58 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 @keyframes voTrace{to{stroke-dashoffset:0}}
 @keyframes voEclat{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-78px) scale(.4)}}
 @media (prefers-reduced-motion:reduce){#vote *,#bVote{animation:none!important;transition:none!important}.vo-rond,.vo-crochet{stroke-dashoffset:0}}
+/* 1er déc. (Jeremy : « le home screen de l'accès… anime-la plus ») : accueil refait — salutation, carte « membre » foncée avec reflet, tuiles à icônes animées */
+.salut{margin:2px 4px 14px;animation:caIn .6s cubic-bezier(.16,1,.3,1) both}
+.salut h1{margin:0;font-size:1.9rem;line-height:1.1;letter-spacing:-.02em}
+.salut h1 span{display:inline-block;background:linear-gradient(90deg,#EB6A22,#f5a15f,#EB6A22);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:saBrille 4s linear infinite}
+.salut p{margin:4px 0 0;color:#5b6478;font-weight:600;font-size:.95rem}
+.salut i{display:inline-block;width:8px;height:8px;margin:0 6px 1px 0;border-radius:50%;background:#1E8A55;box-shadow:0 0 0 0 rgba(30,138,85,.5);animation:saPouls 2s ease-out infinite;vertical-align:middle}
+@keyframes saBrille{to{background-position:-200% 0}}
+@keyframes saPouls{70%{box-shadow:0 0 0 8px rgba(30,138,85,0)}100%{box-shadow:0 0 0 0 rgba(30,138,85,0)}}
+html.ec #vue .carte{background:radial-gradient(120% 90% at 100% 0%,#3a2a3a 0%,transparent 55%),radial-gradient(90% 70% at 0% 100%,rgba(235,106,34,.45),transparent 60%),linear-gradient(150deg,#1b2538,#0f1626)!important;color:#fff;border:1px solid rgba(255,255,255,.10);box-shadow:0 26px 60px rgba(15,22,38,.35)!important;animation:caCarte .8s cubic-bezier(.16,1,.3,1) both}
+html.ec #vue .carte::before{height:auto;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);transform:rotate(18deg);animation:caReflet 5.5s ease-in-out 1s infinite}
+html.ec #vue .carte::after{content:"";position:absolute;width:220px;height:220px;right:-80px;top:-80px;border-radius:50%;background:radial-gradient(closest-side,rgba(235,106,34,.55),transparent);filter:blur(6px);animation:caOrbe 7s ease-in-out infinite alternate;pointer-events:none}
+html.ec #vue .carte>*{position:relative;z-index:1}
+html.ec #vue .carte .g{color:#f5a15f}html.ec #vue .carte .p{color:#fff}html.ec #vue .carte .n{color:#f5a15f;text-shadow:0 0 22px rgba(235,106,34,.55)}
+html.ec #vue .carte small{color:#aab4c8}html.ec #vue .carte.cachee small::before{color:#f5a15f}
+html.ec #vue .carte .qr{background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+html.ec #vue .carte.cachee .n{animation:caPoints 1.6s ease-in-out infinite}
+@keyframes caCarte{from{opacity:0;transform:perspective(900px) rotateX(18deg) translateY(30px) scale(.94)}}
+@keyframes caReflet{0%,60%{transform:translateX(0) rotate(18deg)}100%{transform:translateX(520%) rotate(18deg)}}
+@keyframes caOrbe{to{transform:translate(-60px,50px) scale(1.25)}}
+@keyframes caPoints{50%{opacity:.55}}
+html.ec .aide{padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,#fff,#fff6ef)}
+html.ec .aide #inst{min-height:46px;line-height:46px;font-size:1rem!important;margin-top:10px!important}
+html.ec #bBoutons{grid-template-columns:1fr 1fr!important;gap:10px!important;animation:none}
+html.ec #bBoutons>[hidden]{display:none!important}
+html.ec #bBoutons>*{grid-column:auto!important;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;min-height:112px;margin:0!important;padding:66px 16px 14px;line-height:1.2!important;text-align:left!important;border-radius:24px!important;
+  background:#fff!important;color:#141b2b!important;border:1px solid rgba(30,42,68,.08)!important;box-shadow:0 2px 4px rgba(30,42,68,.04),0 10px 24px rgba(30,42,68,.08)!important;font-size:1.05rem!important;
+  opacity:0;animation:tuIn .55s cubic-bezier(.2,.9,.3,1.25) forwards;animation-delay:calc(.25s + var(--k,0) * 70ms);transition:transform .18s,box-shadow .18s}
+html.ec #bBoutons>*:active{transform:scale(.95);box-shadow:0 2px 6px rgba(30,42,68,.1)!important}
+html.ec #bBoutons>*::before{content:"";position:absolute;left:14px;top:14px;width:42px;height:42px;border-radius:14px;background:var(--tc,#fff1e6) var(--ti) center/24px no-repeat;transition:transform .3s cubic-bezier(.2,.9,.3,1.5)}
+html.ec #bBoutons>*:hover::before{transform:scale(1.1) rotate(-6deg)}
+html.ec #bBoutons>*::after{content:attr(data-sous);font-size:.78rem;font-weight:600;color:#6c7790}
+html.ec #bBoutons>.large{grid-column:1/-1!important}
+html.ec #bBoutons>.hero{order:-1;grid-column:1/-1!important;min-height:120px;background:linear-gradient(135deg,#EB6A22,#f39a5c)!important;color:#fff!important;border:0!important;box-shadow:0 16px 34px rgba(235,106,34,.35)!important}
+html.ec #bBoutons>.hero::before{background-color:rgba(255,255,255,.22);animation:tuFlotte 3s ease-in-out infinite}
+html.ec #bBoutons>.hero::after{color:rgba(255,255,255,.85)}
+html.ec #bBoutons>.hero b.fl{position:absolute;right:18px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:1.3rem;animation:tuFleche 1.8s ease-in-out infinite}
+@keyframes tuIn{from{opacity:0;transform:translateY(22px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes tuFlotte{50%{transform:translateY(-4px) rotate(-4deg)}}
+@keyframes tuFleche{50%{transform:translateX(5px)}}
+/* 1er déc. : bouton du sondage = grande tuile bleue animée, au-dessus des tuiles */
+html.ec #bVote{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;width:100%;min-height:96px;margin:0 0 10px!important;padding:14px 64px 14px 76px;line-height:1.2!important;text-align:left;border-radius:24px;font-size:1.08rem;
+  background:linear-gradient(135deg,#2f6fe0,#5b8ff0 60%,#7aa6f5)!important;color:#fff!important;box-shadow:0 16px 34px rgba(47,111,224,.38)!important;animation:tuIn .6s cubic-bezier(.2,.9,.3,1.25) .2s both,voLueur 2.4s ease-in-out 1s infinite}
+html.ec #bVote::before{content:"";position:absolute;left:16px;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:15px;background:rgba(255,255,255,.22) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z'/%3E%3C/svg%3E") center/26px no-repeat;animation:voEtoile 3s ease-in-out infinite}
+html.ec #bVote::after{content:attr(data-sous);font-size:.8rem;font-weight:600;color:rgba(255,255,255,.88)}
+html.ec #bVote:not(.fait){background-size:200% 100%!important}
+html.ec #bVote .vo-fl{position:absolute;right:18px;top:50%;margin-top:-17px;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center}
+html.ec #bVote.fait{background:linear-gradient(135deg,#e8efff,#f3f7ff)!important;color:#1d3f86!important;box-shadow:0 2px 6px rgba(47,111,224,.12)!important;animation:tuIn .6s cubic-bezier(.2,.9,.3,1.25) .2s both}
+html.ec #bVote.fait::before{background:#2f6fe0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/24px no-repeat;animation:none}
+html.ec #bVote.fait::after{color:#4a6aa8}
+@keyframes voLueur{50%{box-shadow:0 16px 44px rgba(47,111,224,.6),0 0 0 6px rgba(47,111,224,.12)}}
+@keyframes voEtoile{0%,70%,100%{transform:rotate(0) scale(1)}80%{transform:rotate(-14deg) scale(1.12)}90%{transform:rotate(10deg) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){html.ec #vue *,html.ec #vue .carte::before,html.ec #vue .carte::after,.salut *{animation:none!important}html.ec #bBoutons>*{opacity:1}}
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
@@ -113,10 +165,11 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
     <button class="btn" id="ok">Afficher mon accès</button></div></details>
   </div>
   <div id="vue" hidden>
+    <div class="salut"><h1 id="vSal"></h1><p id="vSub"></p></div>
     <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small></div>
     <div class="aide" id="aide"></div>
+    <button class="btn" id="bVote" hidden>Voter pour l'élève du mois</button>
     <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><button class="btn s" id="bOutils" type="button">Outils</button><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Horaire de mon groupe</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
-    <button class="btn" id="bVote" hidden style="margin-top:12px">Voter pour l'élève du mois</button>
     <button class="btn s" id="oublier">Changer d'élève</button>
   </div>
   <div id="outils" hidden>
@@ -194,11 +247,29 @@ function cacher(code){ clearTimeout(montreT); const v = $("#vue .carte"); v.clas
 /* 27 nov. (Jeremy : « je ne veux pas gérer les déconnexions, ça doit être stable ») : on demande au navigateur de garder
    les données du site pour de bon (pas d'effacement automatique quand l'espace manque). Sans fenêtre pour l'élève. */
 function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(ok => ok || navigator.storage.persist()).catch(() => {}); } catch(e){} }
+/* 1er déc. : accueil animé (salutation selon l'heure, tuiles à icônes) */
+function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], d = new Date();
+  const sal = h < 12 ? "Bon matin" : h < 18 ? "Bonjour" : "Bonsoir", n = window.sessionDEP ? sessionDEP(K.g) : 0;
+  $("#vSal").innerHTML = sal + (K.p ? ", <span></span>" : ""); if (K.p) $("#vSal span").textContent = K.p;
+  $("#vSub").innerHTML = '<i></i>' + (JS[d.getDay()][0].toUpperCase() + JS[d.getDay()].slice(1)) + " " + d.getDate() + " " + MS[d.getMonth()] + (n ? " · DEP " + n : "");
+  const ic = p => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + p[0] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p[1] + '</svg>') + '")';
+  const T = [['a[href="magasin.html"]', "Commander des raccords", ["#fff", '<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9M9 20v-6h6v6"/>'], "", "hero"],
+    ['a[href^="index.html"]', "Tes livres du cours", ["#EB6A22", '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 7h6"/>'], "#fff1e6"],
+    ["#bOutils", "Calculs et niveau", ["#2f6fe0", '<path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7z"/><path d="M5 5l4 4"/>'], "#eaf1ff"],
+    ["#bFac", "Ma facture", ["#1E8A55", '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'], "#e5f5ec"],
+    ["#bHor", "Mes cours de la semaine", ["#7b4fd6", '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'], "#f1ebff"],
+    ['a[href*="mode=absence"]', "Absence, retard ou départ", ["#C2382B", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'], "#fdeceb"]];
+  let k = 0; T.forEach(([s, sous, p, fond, cl]) => { const b = document.querySelector("#bBoutons " + s); if (!b) return; b.dataset.sous = sous; b.style.setProperty("--ti", ic(p)); if (fond) b.style.setProperty("--tc", fond); if (cl) b.classList.add(cl);
+    if (cl === "hero" && !b.querySelector(".fl")) b.insertAdjacentHTML("beforeend", '<b class="fl" aria-hidden="true">›</b>'); });
+  const tuiles = () => { const V = [...document.querySelectorAll("#bBoutons>*")].filter(x => !x.hidden).sort((a, b) => b.classList.contains("hero") - a.classList.contains("hero")); let i = 0; V.forEach(x => { x.classList.remove("large"); x.style.setProperty("--k", i++); });
+    const reste = V.filter(x => !x.classList.contains("hero")); if (reste.length % 2) reste[reste.length - 1].classList.add("large"); };
+  tuiles(); if (!accueilV2.obs) { accueilV2.obs = new MutationObserver(tuiles); accueilV2.obs.observe($("#bBoutons"), { attributes:true, subtree:true, attributeFilter:["hidden"] }); } }
+
 function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code;
+  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
@@ -263,7 +334,7 @@ async function voteOffert(K){
     const kk = await S.importKey("raw", Kv, "AES-GCM", false, ["decrypt"]), l = u(V.data.l);
     const L = JSON.parse(new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv:l.subarray(0, 12) }, kk, l.subarray(12))));
     VOTE = { g, mois:V.mois, code, cle, q:V.data.q || "Élève du mois", L:L.filter(x => x.c !== code || V.data.s).sort((a, b) => a.p.localeCompare(b.p, "fr")), deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) }; }
-    const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? (VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté") : (VOTE.op ? "Répondre au sondage" : "Voter pour l'élève du mois"); b.onclick = voteOuvrir;
+    const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? (VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté") : (VOTE.op ? "Répondre au sondage" : "Voter pour l'élève du mois"); b.onclick = voteOuvrir; b.dataset.sous = VOTE.deja ? "Merci! Ta réponse reste confidentielle." : "En cours · c'est confidentiel"; b.classList.toggle("fait", !!VOTE.deja);
     if (/[?&]vote\b/.test(location.search) && !voteOffert.vu) { voteOffert.vu = true; voteOuvrir(); }
   } catch(e){} }
 function voteFin(t, neuf){ $("#voL").innerHTML = ""; $("#voS").textContent = t; $("#voE").textContent = ""; $("#voR").textContent = "Retour à mon accès";
@@ -282,7 +353,7 @@ function voteOuvrir(){
   $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; go.classList.add("pret"); try { navigator.vibrate && navigator.vibrate(10); } catch(e){} }; });
   $("#voGo").onclick = async () => { const go = $("#voGo"); go.disabled = true; go.textContent = "Envoi…"; $("#voE").textContent = "";
     let r; try { r = await rpc("vote_envoyer", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix }); } catch(e){ r = { ok:false, err:"reseau" }; }
-    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté"; return voteFin(r.ok ? (VOTE.op ? "Merci ! Ta réponse est comptée. Elle reste confidentielle." : "Merci ! Ton vote est compté. Il reste confidentiel.") : (VOTE.op ? "Tu as déjà répondu. Ta première réponse est gardée." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé."), r.ok); }
+    if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté"; $("#bVote").dataset.sous = "Merci! Ta réponse reste confidentielle."; $("#bVote").classList.add("fait"); return voteFin(r.ok ? (VOTE.op ? "Merci ! Ta réponse est comptée. Elle reste confidentielle." : "Merci ! Ton vote est compté. Il reste confidentiel.") : (VOTE.op ? "Tu as déjà répondu. Ta première réponse est gardée." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé."), r.ok); }
     go.disabled = false; go.textContent = "Réessayer";
     $("#voE").textContent = { ferme:"Le vote est fermé.", carte:"Ta carte n'est pas reconnue. Demande à ton enseignant.", reseau:"Pas de connexion. Réessaie." }[r.err] || "Vote refusé. Réessaie."; };
 }
