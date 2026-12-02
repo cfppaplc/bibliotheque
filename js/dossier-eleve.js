@@ -206,7 +206,7 @@
           t.querySelector("[data-g]").innerHTML = barre([[ok, "ok"], [C.length - ok - rf, "acc"], [rf, "rouge"]]);
           const ET = { attente:["dm", "◐", "en attente"], approuve:["ok", "✓", "approuvé"], refuse:["r", "✕", "refusé"], remis:["ok", "✓", "remis"] };
           L.innerHTML = C.length ? C.map(p => { const et = ET[p.etat] || ["", "◐", p.etat], n = (p.items || []).reduce((s, i) => s + (+i.q || 1), 0);
-            return `<div><span class="s ${et[0]}">${et[1]}</span>${n} article${n > 1 ? "s" : ""} · ${esc(et[2])}${p.motif ? " (" + esc(p.motif) + ")" : ""}${p.note ? " · " + esc(p.note) : ""}<small>${esc(fT(p.t))}</small>${o.vider && p.id ? `<button class="de-del" data-del="c|${esc(p.id)}" aria-label="Effacer cette commande">✕</button>` : ""}</div>`
+            return `<div><span class="s ${et[0]}">${et[1]}</span>${n} article${n > 1 ? "s" : ""} · ${esc(et[2])}${p.motif ? " (" + esc(p.motif) + ")" : ""}${p.note && p.note !== "§or" ? " · " + esc(p.note) : p.note === "§or" ? " · élève du mois" : ""}<small>${esc(fT(p.t))}</small>${o.vider && p.id ? `<button class="de-del" data-del="c|${esc(p.id)}" aria-label="Effacer cette commande">✕</button>` : ""}</div>`
               + `<div class="de-art">${(p.items || []).map(i => (+i.q || 1) + " × " + esc(i.nom)).join(", ")}</div>`; }).join("") : `<div><span class="s">–</span>Aucune commande pour cette période</div>`; } }
       /* frise : absences et avis, du plus récent */
       if (A !== undefined && V !== undefined && S !== undefined){

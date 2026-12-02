@@ -1284,6 +1284,26 @@ test("Ancien système des élèves retiré (29 nov.) : mot de passe de groupe re
   vrai(!p.errs.length && !q.errs.length, p.errs.concat(q.errs).join(" | ")); await p.context().close(); await q.context().close();
 });
 
+/* 2 déc. (Jeremy : « l'élève du mois pourrait avoir une couronne sur ses commandes pour que les profs et le magasinier le sachent ») */
+test("Magasin : la commande de l'élève du mois (édition Or ce mois-ci) porte une couronne chez l'enseignant et au comptoir", async b => {
+  const ENV = [], d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1].replace(/_c$/, ""), a = JSON.parse(r.request().postData() || "{}"); let o = f === "magasin_cle_verifier" ? true : [];
+    if (f === "coffre_lire") o = [{ data: JSON.stringify({ grp: ["2608 EGI"], codes: { "2608 EGI": ["12345"] } }) }];
+    else if (f === "panier_envoyer") { ENV.push(a); o = { ok: true, id: "e1" }; }
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(m => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("mpOr", m); }, mois);
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message));
+  await p.goto(BASE + "magasin.html?e=jeremy.raymond"); await attendre(800);
+  await p.fill("#cCode", "MP-12345-K7Q9X2"); await p.keyboard.press("Enter"); await attendre(1200);
+  await p.fill("#fQ", "coude 90 abs 2"); await attendre(300); await p.click(".art .aj"); await p.click("#bVoir"); await attendre(300); await p.click("#pEnv"); await attendre(1200);
+  vrai(ENV.length === 1 && ENV[0].p_note === "§or" && !/12345|Essai/.test(String(ENV[0].p_note)), "Commande de l'élève du mois : marque absente " + JSON.stringify(ENV[0] && ENV[0].p_note));
+  const R = await p.evaluate(() => { const L = [{ id: "x", etat: "attente", note: "§or", code: "12345", groupe: "2608 EGI", ens: "jeremy.raymond", items: [], t: new Date().toISOString() }, { id: "y", etat: "attente", note: null, code: "45678", groupe: "2608 EGI", items: [], t: new Date().toISOString() }];
+    marqueOr(L); return [L[0].or, L[0].note, cmdHtml(L[0], true).includes('class="cour"'), cmdHtml(L[1], true).includes('class="cour"')]; });
+  vrai(R[0] === true && R[1] === null && R[2] && !R[3], "Couronne de l'élève du mois : " + JSON.stringify(R));
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant approuve, le magasinier filtre par code et remet", async b => {
   const P = [], A = [];
   /* 25 nov. : prénom publié chiffré avec la clé de la carte (comme passeport.html nomsPub) */

@@ -86,6 +86,7 @@
 - Retirés à la demande de Jeremy : « Magasin en direct » (`mode=ecran`), page « Numéros des élèves » (`mode=codes`), « Recevoir aussi sur mon cellulaire ».
 - Avis enseignant : corps court « N article(s) · touche pour approuver »; clé d'approbation automatique (`js/cle-approb.js`, suit le compte dans le coffre « biblio »).
 - `facture.html` (élèves, entreprise fictive de l'équipe, 4 étapes).
+- 2 déc. : couronne de l'élève du mois sur ses commandes : si localStorage.mpOr = mois courant, panier_envoyer/panier_modifier envoient p_note « §or »; rpc() → marqueOr() (p.or = true, note effacée); COUR après le nom (enseignant, comptoir, préparation, bannière). Dossier élève : « élève du mois ».
 
 ## 8. Horaires
 - `horaire.html` (admin) + Administration → Horaire (`js/admin-sec-horaire.js`, `css/admin-sec-horaire.css`), « Horaire du groupe » / « Mon horaire » (`horaire-groupe.js`; bande de jours au cellulaire, vue Mois, fêtes `FT`), horaire de l'élève dans Mon accès, PDF (`js/horaire-pdf.js`). Données suivent le compte (`COFFRE.demarrer("horaire")`), paquets chiffrés `horaires/<id>.json`, `horaires/groupes.chiffre.json`.
