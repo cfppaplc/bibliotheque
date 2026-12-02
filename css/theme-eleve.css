@@ -59,9 +59,9 @@ html.ec[data-th="milwaukee"] .btn:not(.s),html.ec[data-th="milwaukee"] #bBoutons
 html.ec[data-th="milwaukee"] #app.ab .abS[data-n]::before,html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-jm::before,html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-dc.auj .hg-dh{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
 html.ec[data-th="milwaukee"] .salut h1 span{background-image:linear-gradient(90deg,#ff4a4e,#ff8a8c,#ff4a4e)}
 html.ec[data-th="milwaukee"] .salut i{background:#ff4a4e}
-html.ec[data-th="milwaukee"] .tete span{font-size:0!important;width:104px;height:30px;padding:0!important;background:url("../img/marques/metier-plus-mot-milwaukee.svg") center/contain no-repeat}
+html.ec[data-th="milwaukee"] .tete span{font-size:0!important;width:96px;height:30px;padding:0!important;background:url("../img/marques/milwaukee-blanc.png") center/contain no-repeat}
 html.ec[data-th="milwaukee"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,rgba(208,38,43,.95) 84% 88%,transparent 88% 90%,rgba(208,38,43,.5) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#1d1d1d,#090909)!important;border-color:rgba(255,255,255,.08)}
-html.ec[data-th="milwaukee"] #vue .carte::after{width:110px;height:54px;left:16px;right:auto;top:14px;border-radius:0;filter:none;opacity:.9;background:url("../img/marques/metier-plus-mot-milwaukee.svg") center/contain no-repeat;animation:none}
+html.ec[data-th="milwaukee"] #vue .carte::after{width:110px;height:54px;left:16px;right:auto;top:14px;border-radius:0;filter:none;opacity:.9;background:url("../img/marques/milwaukee-blanc.png") center/contain no-repeat;animation:none}
 html.ec[data-th="milwaukee"] #vue .carte :is(.g,.n){color:#ff5a5e!important;text-shadow:0 0 18px rgba(208,38,43,.5)}
 html.ec[data-th="milwaukee"] #vue .carte.cachee small::before{color:#ff7a7d}
 html.ec[data-th="milwaukee"] :is(#cxOv .cx-cases i.on,#app.ab :is(.abM,.abP) button.on){border-color:var(--th-acc)!important}
@@ -87,7 +87,7 @@ html.ec[data-th="milwaukee"] a{color:#ff7a7d}
 .th-seg i{display:block;width:100%;height:34px;border-radius:10px}
 .th-seg [data-th="clair"] i{background:linear-gradient(135deg,#f2f4f8 0 55%,#EB6A22 55%)}
 .th-seg [data-th="fonce"] i{background:linear-gradient(135deg,#0d1320 0 55%,#EB6A22 55%)}
-.th-seg [data-th="milwaukee"] i{background:url("../img/marques/metier-plus-mot-milwaukee.svg") center/70% auto no-repeat,linear-gradient(112deg,#111 0 58%,#D0262B 58% 64%,#111 64%)}
+.th-seg [data-th="milwaukee"] i{background:url("../img/marques/milwaukee-blanc.png") center/70% auto no-repeat,linear-gradient(112deg,#111 0 58%,#D0262B 58% 64%,#111 64%)}
 @media (prefers-reduced-motion:reduce){.th-seg button{transition:none}}
 /* logo Métier+ aux couleurs Milwaukee (noir et rouge) */
 html.ec[data-th="milwaukee"] img[src*="metier-plus-icone"]{content:url("../img/marques/metier-plus-milwaukee.svg")}
@@ -110,9 +110,9 @@ html.ec[data-th="rose"] .btn:not(.s),html.ec[data-th="rose"] #bBoutons>.hero,htm
 html.ec[data-th="rose"] #app.ab .abS[data-n]::before,html.ec[data-th="rose"] #hgOv.hg-el .hg-jm::before,html.ec[data-th="rose"] #hgOv.hg-el .hg-dc.auj .hg-dh,html.ec[data-th="rose"] .clav :is(.ok,.eg){background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
 html.ec[data-th="rose"] .salut h1 span{background-image:linear-gradient(90deg,#E2468A,#f7a3c8,#E2468A)}
 html.ec[data-th="rose"] .salut i{background:#E2468A}
-html.ec[data-th="rose"] .tete span{font-size:0!important;width:104px;height:30px;padding:0!important;background:url("../img/marques/metier-plus-mot-rose.svg") center/contain no-repeat}
+html.ec[data-th="rose"] .tete span{font-size:0!important;width:96px;height:30px;padding:0!important;background:url("../img/marques/milwaukee-rose.png") center/contain no-repeat}
 html.ec[data-th="rose"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,#E2468A 84% 88%,transparent 88% 90%,rgba(226,70,138,.45) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#ffffff,#fff0f6)!important;color:#1c1c1c;border:1px solid rgba(226,70,138,.2);box-shadow:0 22px 50px rgba(226,70,138,.18)!important}
-html.ec[data-th="rose"] #vue .carte::after{width:110px;height:54px;left:16px;right:auto;top:14px;border-radius:0;filter:none;opacity:1;background:url("../img/marques/metier-plus-mot-rose.svg") center/contain no-repeat;animation:none}
+html.ec[data-th="rose"] #vue .carte::after{width:110px;height:54px;left:16px;right:auto;top:14px;border-radius:0;filter:none;opacity:1;background:url("../img/marques/milwaukee-rose.png") center/contain no-repeat;animation:none}
 html.ec[data-th="rose"] #vue .carte::before{background:linear-gradient(100deg,transparent,rgba(226,70,138,.12),transparent)}
 html.ec[data-th="rose"] #vue .carte .p{color:#1c1c1c!important}html.ec[data-th="rose"] #vue .carte small{color:#7a6470!important}
 html.ec[data-th="rose"] #vue .carte :is(.g,.n){color:#E2468A!important;text-shadow:none}
@@ -135,7 +135,7 @@ html.ec[data-th="rose"] #hgOv.hg-el{--h-acc:#E2468A}
 html.ec[data-th="rose"] #hgOv.hg-el .hg-ici-l{border-top-color:rgba(226,70,138,.7)}html.ec[data-th="rose"] #hgOv.hg-el .hg-ici-l::before{background:#E2468A}
 html.ec[data-th="rose"] img[src*="metier-plus-icone"]{content:url("../img/marques/metier-plus-rose.svg")}
 .th-seg{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.th-seg button{font-size:.78rem;padding:8px 4px 7px}
-.th-seg [data-th="rose"] i{background:url("../img/marques/metier-plus-mot-rose.svg") center/70% auto no-repeat,linear-gradient(112deg,#fff 0 58%,#E2468A 58% 64%,#fff 64%);box-shadow:inset 0 0 0 1px rgba(226,70,138,.25)}
+.th-seg [data-th="rose"] i{background:url("../img/marques/milwaukee-rose.png") center/70% auto no-repeat,linear-gradient(112deg,#fff 0 58%,#E2468A 58% 64%,#fff 64%);box-shadow:inset 0 0 0 1px rgba(226,70,138,.25)}
 html.ec[data-th="rose"] .aide{background:linear-gradient(135deg,#fff,#fff0f6)!important}html.ec[data-th="rose"] .aide b{color:#c22a70!important}
 
 /* ---------- 6. Magasin de l'élève en thème foncé / Milwaukee (1er déc., capture iPhone de Jeremy) ---------- */

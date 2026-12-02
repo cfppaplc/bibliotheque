@@ -68,7 +68,7 @@ for nom, p in P.items():
         if ps: sortie.append(",\n".join(ps) + peindre(body, p).replace("metier-plus-noel.svg", "metier-plus-%s.svg" % nom))
 sortie.append("/* -- paques (copie du thème Rose) -- */")
 for sel, body in R:
-    if sel.startswith("@") or '"rose"' not in sel or ".th-seg" in sel or "metier-plus-mot" in body: continue
+    if sel.startswith("@") or '"rose"' not in sel or ".th-seg" in sel or "metier-plus-mot" in body or "milwaukee-" in body: continue
     ps = [x for x in parties(is_vers(sel, "rose", "paques")) if '"paques"' in x]
     if not ps: continue
     for a, b in ROSE.items(): body = re.sub(re.escape(a) + (r"(?![0-9a-fA-F])" if a.startswith("#") else ""), b, body, flags=re.I)
