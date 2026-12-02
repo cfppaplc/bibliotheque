@@ -2140,6 +2140,18 @@ test("Plein écran : reste actif en changeant de page (coquille)", async b => { 
   vrai(!errs.length, errs.join(" | ")); await c.close();
 });
 
+test("Prénom : toujours une majuscule au début (Mon accès, magasin, registre)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=zach"); await attendre(1200);
+  vrai(await p.textContent("#vP") === "Zach" && /Zach/.test(await p.textContent("#vSal")), "Mon accès : prénom sans majuscule " + await p.textContent("#vP"));
+  vrai(await p.evaluate(() => majP("marie-ève") === "Marie-Ève" && majP("  jean ") === "Jean"), "majP");
+  await p.goto(BASE + "magasin.html"); await attendre(600); vrai(await p.evaluate(() => majP("zoé") === "Zoé"), "Magasin : majP");
+  { const src = require("fs").readFileSync(__dirname + "/../../js/classe-donnees.js", "utf8"); const m = src.match(/function prenom\(v\)\{[\s\S]*?return p; \}/);
+    vrai(m && new Function(m[0] + "; return prenom;")()("léa b") === "Léa B.", "Registre : prénom sans majuscule"); }
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Absences : l'élève signale une absence depuis Ma carte (motif, enseignant, avertissements)", async b => {   /* 27 nov. */
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); let sent = null; const errs = [];
   await c.addInitScript(() => { localStorage.mpCarte = JSON.stringify({ c: "MP-48213-K7Q9X2", g: "2602PLCA1", p: "Marc", t: 1 }); });

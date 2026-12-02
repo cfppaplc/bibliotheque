@@ -28,6 +28,7 @@
   const sansAcc = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   /* prénom : un mot (+ une initiale facultative), jamais un nom complet (Loi 25) */
   function prenom(v){ const m = String(v || "").trim().split(/\s+/); let p = (m[0] || "").replace(/[^\p{L}'-]/gu, "").slice(0, 16);
+    p = p.replace(/(^|['-])(\p{L})/gu, (x, a, b) => a + b.toUpperCase());   /* 1er déc. (Jeremy) : majuscule au début (et après le trait d'union) */
     if (m[1] && /^\p{L}\.?$/u.test(m[1])) p += " " + m[1][0].toUpperCase() + "."; return p; }
   const moi = () => window.__moi;
 

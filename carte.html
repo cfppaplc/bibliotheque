@@ -250,7 +250,7 @@ function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.per
 /* 1er déc. : accueil animé (salutation selon l'heure, tuiles à icônes) */
 function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], d = new Date();
   const sal = h < 12 ? "Bon matin" : h < 18 ? "Bonjour" : "Bonsoir", n = window.sessionDEP ? sessionDEP(K.g) : 0;
-  $("#vSal").innerHTML = sal + (K.p ? ", <span></span>" : ""); if (K.p) $("#vSal span").textContent = K.p;
+  $("#vSal").innerHTML = sal + (K.p ? ", <span></span>" : ""); if (K.p) $("#vSal span").textContent = majP(K.p);
   $("#vSub").innerHTML = '<i></i>' + (JS[d.getDay()][0].toUpperCase() + JS[d.getDay()].slice(1)) + " " + d.getDate() + " " + MS[d.getMonth()] + (n ? " · DEP " + n : "");
   const ic = p => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + p[0] + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p[1] + '</svg>') + '")';
   const T = [['a[href="magasin.html"]', "Commander des raccords", ["#fff", '<path d="M3 9l2-5h14l2 5"/><path d="M4 9v11h16V9M9 20v-6h6v6"/>'], "", "hero"],
@@ -265,11 +265,12 @@ function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi
     const reste = V.filter(x => !x.classList.contains("hero")); if (reste.length % 2) reste[reste.length - 1].classList.add("large"); };
   tuiles(); if (!accueilV2.obs) { accueilV2.obs = new MutationObserver(tuiles); accueilV2.obs.observe($("#bBoutons"), { attributes:true, subtree:true, attributeFilter:["hidden"] }); } }
 
+function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
 function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = K.p || ""; completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K);
+  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
@@ -444,7 +445,7 @@ function retenir(K){ if (!K || !valide(K.c)) return; const L = memoire().filter(
 $("#oublier").onclick = () => { const K = LS.get("mpCarte"); retenir(K); try { localStorage.removeItem("mpCarte"); } catch(e){} PRENOM_FAIT = false; afficher(); };
 function derniere(){ const z = $("#dern"), L = memoire(); LS.set("mpCartes", L); z.hidden = !L.length; if (z.hidden) return;
   z.innerHTML = '<p class="sous" style="margin:0 0 6px">' + (L.length > 1 ? "Accès gardés sur cet appareil" : "Dernière connexion sur cet appareil") + '</p>'
-    + L.map((D, i) => '<div style="display:flex;gap:6px;margin:0 0 6px"><button class="btn s" data-rep="' + i + '" style="flex:1;font-size:1.1rem;margin:0">' + escH([D.p, D.g].filter(Boolean).join(" · ") || "Élève " + D.c.split("-")[1]) + '</button><button class="btn s" data-oub="' + i + '" aria-label="Oublier cet accès" style="margin:0;width:auto;padding:0 16px;background:none;box-shadow:none;border:0;color:#6b7385;font-size:.95rem">Oublier</button></div>').join("");
+    + L.map((D, i) => '<div style="display:flex;gap:6px;margin:0 0 6px"><button class="btn s" data-rep="' + i + '" style="flex:1;font-size:1.1rem;margin:0">' + escH([majP(D.p), D.g].filter(Boolean).join(" · ") || "Élève " + D.c.split("-")[1]) + '</button><button class="btn s" data-oub="' + i + '" aria-label="Oublier cet accès" style="margin:0;width:auto;padding:0 16px;background:none;box-shadow:none;border:0;color:#6b7385;font-size:.95rem">Oublier</button></div>').join("");
   z.querySelectorAll("[data-rep]").forEach(b => b.onclick = () => { LS.set("mpCarte", L[+b.dataset.rep]); PRENOM_FAIT = false; afficher(); });
   z.querySelectorAll("[data-oub]").forEach(b => b.onclick = () => { LS.set("mpCartes", L.filter((_, i) => i !== +b.dataset.oub)); derniere(); }); }
 afficher();

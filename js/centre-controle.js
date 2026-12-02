@@ -163,7 +163,7 @@
       } catch(e){}
       liste(); } }
   function classeIci(){ const charge = src => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
-    return (async () => { if (!window.COFFRE) await charge("coffre.js?v=291"); if (!window.SYNC) await charge("sync-partage.js"); if (!window.CLASSE) await charge("js/classe-donnees.js?v=4");
+    return (async () => { if (!window.COFFRE) await charge("coffre.js?v=291"); if (!window.SYNC) await charge("sync-partage.js"); if (!window.CLASSE) await charge("js/classe-donnees.js?v=5");
       await window.CLASSE.pret(); try { await window.CLASSE._.releve(); } catch(e){} })(); }   /* releve : élèves envoyés par le collègue qui partage le groupe */
   function etat(anim){
     const a = $("#ccSig .cc-a"), b = $("#ccSig .cc-b"); a.hidden = !!SIG.el; b.hidden = !SIG.el;

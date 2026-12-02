@@ -500,7 +500,7 @@ function eleveEntree(msg){
     if (!pre) for (const x of L) { pre = await prenomDeCarte(c.code, c.cle, x.enc); if (pre) break; }   /* carte scannée : le prénom vient du registre */
     if (!pre && !POSTE) { const K = LS.get("mpCarte", null); if (K && K.p && String(K.c || "").includes("-" + c.code + "-")) pre = String(K.p).split(/\s+/)[0]; }
     /* 27 nov. (Jeremy) : on ne demande plus le prénom. Sans carte, l'enseignant met le prénom de son dossier en approuvant; le magasinier le voit. */
-    LS.set("magPrenom", pre || "");
+    LS.set("magPrenom", majP(pre || ""));
     if (!POSTE) { const K = LS.get("mpCarte", null); if (K && K.c && String(K.c).includes("-" + c.code + "-") && !K.p) { K.p = pre; LS.set("mpCarte", K); } }   /* une seule fois : la carte de ce cellulaire garde le prénom */
     if (L.length === 1) return connecter(c.code, L[0]);
     $("#cErr").innerHTML = "Quel est ton groupe ? " + L.map((x, k) => `<button class="btn" data-k="${k}" style="margin:6px 6px 0 0">${esc(x.groupe)} · ${esc(nomEns(x.ens))}</button>`).join("");
@@ -511,7 +511,9 @@ function eleveEntree(msg){
   if (POSTE || !matchMedia("(pointer:coarse)").matches) i.focus();
 }
 let CLE_ENTREE = "";
-function connecter(code, x){ MOI = { code, cle:CLE_ENTREE, ens:x.ens, groupe:x.groupe, profs:(x.profs || []).filter(id => id !== x.ens), prenom:LS.get("magPrenom", "") }; LS.set("magEleve", MOI); eleveCatalogue(); }
+/* 1er déc. (Jeremy : « le prénom commence toujours par une majuscule ») : Zach, Marie-Ève */
+function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
+function connecter(code, x){ MOI = { code, cle:CLE_ENTREE, ens:x.ens, groupe:x.groupe, profs:(x.profs || []).filter(id => id !== x.ens), prenom:majP(LS.get("magPrenom", "")) }; LS.set("magEleve", MOI); eleveCatalogue(); }
 function enTete(){ $("#tQui").innerHTML = MOI.prenom ? `<b>Bonjour ${esc(MOI.prenom)}</b><span class="gp"> · ${esc(MOI.groupe)}</span>`   /* 27 nov. (Jeremy) : le prénom en haut, pas le numéro */
     : `<b>${MOI.groupe === "ESSAI" ? "Kaleb" : "Élève " + esc(MOI.code)}</b><span class="gp"> · ${esc(MOI.groupe)}</span>`; $("#tSortir").hidden = false;
   $("#tSortir").onclick = () => { if (nbPanier() && !confirm("Ton panier sera vidé. Changer d'élève ?")) return; MOI = null; PANIER = {}; LS.set("magEleve", null); sauverPanier(); eleveEntree(); }; }
@@ -618,7 +620,7 @@ async function absences(){
   $("#app").innerHTML = `<p class="vide">Recherche de ton groupe…</p>`;
   let L = []; try { L = await trouverEleve(code); } catch(e){}
   if (!L.length) { $("#app").innerHTML = `<div class="constr"><h1>Groupe introuvable</h1><p class="sous">Ton accès n'est dans aucun groupe pour l'instant. Demande à ton enseignant.</p><a class="btn" href="carte.html" style="margin-top:12px">‹ Mon accès</a></div>`; return; }
-  const G = L[0], PROFS = [...new Set([G.ens, ...(G.profs || [])])].filter(Boolean), prenom = String((K && K.p) || LS.get("magPrenom", "") || "").split(/\s+/)[0];
+  const G = L[0], PROFS = [...new Set([G.ens, ...(G.profs || [])])].filter(Boolean), prenom = majP(String((K && K.p) || LS.get("magPrenom", "") || "").split(/\s+/)[0]);
   const der = (LS.get("absProfs", []) || []).filter(x => PROFS.includes(x));
   const S = { genre:"absence", du:auj, au:auj, part:"j", heure:"", motif:0, profs:der.length ? der : (PROFS.length === 1 ? [PROFS[0]] : []) };
   const avert = () => { const A = [`<div class="abA">Garde ton billet : une absence justifiée exige un billet.</div>`];
@@ -925,7 +927,7 @@ async function nommer(L){ if (!L || !L.length) return; const N = await prenomsDo
     if (!t && chiffre(srv)) { if (pc === undefined) { pc = null; try { const j = LS.get("magPriv", null); if (j) pc = await crypto.subtle.importKey("jwk", j, { name:"ECDH", namedCurve:"P-256" }, false, ["deriveBits"]); } catch(e){} }
       if (pc) { try { t = await ouvrirEnv(srv, pc); } catch(e){} } }
     if (!t && (p.groupe === "ESSAI" || (window.codeEssai && await codeEssai(p.code)))) t = "Kaleb";
-    p.prenom = t; } }
+    p.prenom = majP(t); } }
 const nomCmd = p => p.prenom || "Élève " + (p.code || "");   /* jamais « Élève » tout court : au moins le code */
 async function dessinerProf(force){
   clearTimeout(profT);
@@ -1088,7 +1090,7 @@ async function prenomsComptoir0(L){
   if (!j) await sessionCoffre();
   const ks = [await imp(j), await imp(LS.get("magPrivAnc", null)), SESS_C && SESS_C.priv];
   let n = 0, rate = 0;
-  for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = t; n++; if (!t) rate++; }
+  for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = majP(t); n++; if (!t) rate++; }
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
 async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=291"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
