@@ -1057,3 +1057,4 @@ html.style-pro .app > .barre .brand-text{font-size:16px}
 body:has(> #accAccueil:not([hidden]), > .sheet:not([hidden]), > .menu:not([hidden]), > .comppick:not([hidden])) > .app{filter:blur(6px) saturate(.85);transition:filter .3s ease}
 .app{transition:filter .3s ease}
 @media (prefers-reduced-motion:reduce){.app{transition:none}}
+body:has(> #accAccueil:not([hidden]), > .sheet:not([hidden]), > .menu:not([hidden]), > .comppick:not([hidden])) > .app *{animation-play-state:paused!important}

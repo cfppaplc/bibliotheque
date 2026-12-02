@@ -394,7 +394,12 @@ function majBilan(rows, cur, nowMin){
   tx("biFinK", cur && cur.end - cur.start < SPAN ? "Fin du cours" : "Fin de la période"); tx("biFin", finT);
   let pc = ""; try { pc = prochainCours(cur); } catch(e){} tx("biProch", pc || "—");
 }
+/* 1er déc. (Jeremy : « un flou qui stoppe tout en arrière-plan ») : quand une fenêtre est ouverte, l'accueil derrière est figé
+   (horloge et animations arrêtées) pour que le TNI n'ait pas à recalculer le flou. Il repart dès que la fenêtre se ferme. */
+const FIGE_SEL = "body > #accAccueil:not([hidden]), body > .sheet:not([hidden]), body > .menu:not([hidden]), body > .comppick:not([hidden])";
+function accFige(){ return !!document.querySelector(FIGE_SEL); }
 function tick() {
+  if (accFige()) return;
   if (document.hidden) return;   /* 29 nov. (ménage TNI) : horloge en pause quand l'onglet est caché (reprise au retour, plus bas) */
   if (jourCouleurs && jourCouleurs !== jourAuj()) couleursDuJour();
   const now = new Date();
