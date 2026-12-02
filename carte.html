@@ -63,8 +63,9 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 .msgE.nv .msgI{position:relative;z-index:2;animation:msgPop 1.5s cubic-bezier(.3,1.4,.5,1) both}
 .msgE.nv .ev-r{animation:evRabat 1.5s ease both}.msgE.nv .ev-l{animation:evLettre 1.5s cubic-bezier(.3,1.8,.5,1) both}
 .msgE.nv p,.msgE.nv .lien{animation:msgTexte .5s cubic-bezier(.2,1.4,.4,1) 1.15s both}
+/* 2 déc. (Jeremy : « les couleurs suivent le thème ? ») : éclat aux couleurs du thème */
 .msgE.nv::after{content:"";position:absolute;left:31px;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;pointer-events:none;z-index:3;opacity:0;
-  box-shadow:0 -38px 0 var(--th-acc,#EB6A22),27px -27px 0 #f5c542,38px 0 0 var(--th-acc,#EB6A22),27px 27px 0 #2fbf72,0 38px 0 #f5c542,-27px 27px 0 var(--th-acc,#EB6A22),-38px 0 0 #3b82f6,-27px -27px 0 #f5c542;animation:msgEclat .7s ease-out .95s both}
+  --c1:var(--th-acc,#EB6A22);--c2:var(--th-acc2,#f5a15f);--c3:color-mix(in srgb,var(--th-acc,#EB6A22) 45%,#fff);box-shadow:0 -38px 0 var(--c1),27px -27px 0 var(--c3),38px 0 0 var(--c2),27px 27px 0 var(--c1),0 38px 0 var(--c3),-27px 27px 0 var(--c2),-38px 0 0 var(--c1),-27px -27px 0 var(--c3);animation:msgEclat .7s ease-out .95s both}
 @keyframes msgEnv{0%{transform:scale(.96)}35%{transform:scale(1.045)}100%{transform:none}}
 @keyframes msgPop{0%{transform:translateY(-90px) scale(2.6) rotate(-25deg);opacity:0}22%{transform:translateY(0) scale(2.4) rotate(8deg);opacity:1}30%{transform:scale(2.6,2.1) rotate(0)}38%{transform:scale(2.3,2.5)}46%{transform:scale(2.4)}72%{transform:scale(2.4)}86%{transform:scale(.85)}100%{transform:scale(1)}}
 @keyframes evRabat{0%,44%{transform:scaleY(1)}54%,100%{transform:scaleY(-1)}}
