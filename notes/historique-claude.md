@@ -95,6 +95,7 @@
 - Assistant pas à pas (enseignants, tâches S1/S2, chef de groupe, enseignant prioritaire, sessions à bâtir) puis `autoRegler`. Programme 5333 entré (S1 1,2,3,4,5,13,20,10 · S2 7,8,11,12,21 · S3 9A,14,15,16,18 · S4 9B,17,19…). Congés fériés de départ mis par Claude : **à vérifier**.
 - 1er déc. : calendrier scolaire commun, étiquettes libres sur les cours (au lieu de boutons par cas), remplacer un enseignant, bloc AM 08:30–11:50; groupe 2608EGI1 importé d'Outlook; lien nom de l'horaire ↔ compte.
 - Absences dans l'horaire : pastilles (AM/PM, durée, prénom), « Modifier / Annuler l'absence »; pas de pastilles au TNI ni en mode classe; l'absence de l'élève remplace la case du cours.
+- 2 déc. : sansCompetences() : si horaires/eleves.json n'a pas encore « m » (badges de compétence), nChang() compte 1 changement → un simple « Publier » le refait (PUBL lu au chargement, mis à jour dans fait()). admin-sec-horaire.js ?v=15 (le v=13 n'avait pas été monté pour « m »).
 
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.

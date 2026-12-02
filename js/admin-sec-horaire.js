@@ -96,7 +96,10 @@ window.ADMIN_HORAIRE = (function(){
   let CLES0 = null;
   const comptesAct = () => (cx() && cx().brouillon && cx().brouillon()) ? cx().brouillon().comptes : ((ACCES.data && ACCES.data.comptes) || {});
   function clesChangees(){ if (!D || !CLES0) return false; try { return idsEnseignants(comptesAct()).sort().join() !== CLES0; } catch(e){ return false; } }
-  function nChang(){ if (!D || !B0) return 0; return nChangH() + (clesChangees() ? 1 : 0); }
+  function nChang(){ if (!D || !B0) return 0; return nChangH() + (clesChangees() ? 1 : 0) + (sansCompetences() ? 1 : 0); }
+  /* 2 déc. : horaires/eleves.json publié avant les badges de compétence (pas de « m ») : « Publier » le refait une fois, sans rien changer à l'horaire */
+  function sansCompetences(){ const G = PUBL && PUBL.groupes; if (!G || !Object.keys(G).length || !D.horaire) return false;
+    return Object.keys(G).some(g => !G[g].m && (D.horaire[g] || []).some(e => e.type === "cours" && e.module)); }
   function nChangH(){ const a = JSON.parse(signature()), b = JSON.parse(B0); if (JSON.stringify(a) === B0) return 0;
     let n = 0; const J = x => JSON.stringify(x);
     for (const g of new Set([...Object.keys(a.horaire), ...Object.keys(b.horaire)])) { const M = new Map(); (b.horaire[g] || []).forEach(e => M.set(J(e), (M.get(J(e)) || 0) + 1));
@@ -174,12 +177,13 @@ window.ADMIN_HORAIRE = (function(){
       { const M = new Map(); (out.horaire[g] || []).forEach(e => { if (e.type !== "cours" || e.cal || (e.et || []).includes("annule") || !e.module) return; const k = cleMod(e), x = M.get(k);
           if (!x) M.set(k, { c:String(e.code || ""), n:String(e.module).slice(0, 80), f:e.d }); else if (e.d > x.f) x.f = e.d; });
         if (M.size) liste[g].m = [...M.values()].sort((a, b) => a.f.localeCompare(b.f)); } }
-    f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste });
+    f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste }); LISTE_PUB = liste;
     { const a0 = iso(plus(aujd(), -1)); f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })) }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
     return f; }
   let IDS_PUB = null;
-  async function fait(){ if (IDS_PUB != null) CLES0 = IDS_PUB;   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
+  let LISTE_PUB = null;
+  async function fait(){ if (IDS_PUB != null) CLES0 = IDS_PUB; if (LISTE_PUB) { PUBL = Object.assign(PUBL || {}, { groupes:LISTE_PUB }); LISTE_PUB = null; }   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
     B0 = signature(); if (PUBL && LIGNES) PUBL.maj = LIGNES.maj; Object.keys(D.groupes).forEach(g => { try { cx().oublierProtege("horaires/groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json"); } catch(e){} });
     try { cx().oublierProtege(F_ENS); } catch(e){}
     if (LIGNES) { const c = haCle(); if (c.p_ens && c.p_jeton) {
@@ -526,6 +530,7 @@ window.ADMIN_HORAIRE = (function(){
       let H = null; ERR = ""; try { H = await ACCES.lireProtege(F_ENS); } catch(e){ if (!/introuvable/.test(e.message)) { ERR = e.message.replace(/^./, c => c.toUpperCase()); } }
       if (ERR) { ETAT = ""; return false; }
       try { const P = await fetch(F_ENS + "?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null); CLES0 = P && P.cles ? Object.keys(P.cles).sort().join() : null; } catch(e){ CLES0 = null; }
+      if (!PUBL) try { PUBL = await fetch("horaires/eleves.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : {}); } catch(e){ PUBL = {}; }   /* 2 déc. : sansCompetences() */
       D = normaliser(H); await groupesClasse(); B0 = signature(); G = Object.keys(D.groupes).sort()[0] || ""; ETAT = "";
       try { G = (sessionStorage.getItem("hsGroupe") && D.groupes[sessionStorage.getItem("hsGroupe")]) ? sessionStorage.getItem("hsGroupe") : G; } catch(e){}
       try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} return true; })().finally(() => { CHARGE = null; });
@@ -836,5 +841,5 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
+  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

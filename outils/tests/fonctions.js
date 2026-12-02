@@ -5044,6 +5044,8 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     vrai(E.c && E.c.rep["2608PLC1"] === "2026-12-09" && !E.c.rep["2508PLC1"] && E.L.sort().join() === "Mécanique tuyauterie,Raccordement d'appareils", "Tempête : " + JSON.stringify(E));
     vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier"); }
   /* 2 déc. : badges de compétence : horaires/eleves.json publie, par groupe, les compétences et la date du dernier cours (rien d'autre : ni local, ni prof, ni note) */
+  /* 2 déc. : eleves.json sans « m » (publié avant les badges) → « Publier » compte un changement pour le refaire */
+  vrai(await p.evaluate(() => ADMIN_HORAIRE._sansComp()) === true || await p.evaluate(() => ADMIN_HORAIRE._sansComp()) === "deja", "Badges de compétence : « Publier » ne refait pas eleves.json sans compétences");
   { const E = await p.evaluate(async () => { const C = (await (await fetch("comptes.json")).json()).comptes; const f = await ADMIN_HORAIRE._preparer(C, ACCES_ADMIN.regl ? ACCES_ADMIN.regl() : {}); return f["horaires/eleves.json"]; });
     const O = JSON.parse(E || "{}"), M = Object.values(O.groupes || {}).flatMap(g => g.m || []);
     vrai(M.length && M.every(x => Object.keys(x).sort().join() === "c,f,n" && /^\d{4}-\d\d-\d\d$/.test(x.f)) && !/R-\d|local|prof|examen|note/i.test(JSON.stringify(M)), "eleves.json : compétences mal publiées " + String(E).slice(0, 300)); }
