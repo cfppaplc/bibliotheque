@@ -1647,6 +1647,14 @@ test("Magasin : « Les plus commandés » en haut du catalogue (panier_stats, 60
   vrai(!v.context().errs.length, "Erreurs (sans historique) : " + v.context().errs.join(" | ")); await v.context().close();
 });
 /* 1er déc. 16 h 50 (Jeremy : « j'aimerais que son ordi serve juste au son ») : magasin.html?mode=magasin&son = haut-parleur */
+test("Comptoir : le son démarre seul si le navigateur le permet; sinon un toucher n'importe où l'active", async b => {   /* 2 déc. (Jeremy) */
+  const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2200);
+  const a = await p.evaluate(() => [SON ? SON.state : "?", !!document.getElementById("sonOff")]);
+  vrai(a[0] === "running" ? !a[1] : a[1], "Son : pastille incohérente " + JSON.stringify(a));
+  if (a[1]) { await p.mouse.click(30, 300); await attendre(500); const c = await p.evaluate(() => [SON.state, !!document.getElementById("sonOff")]); vrai(c[0] === "running" && !c[1], "Son : un toucher ailleurs ne l'active pas " + JSON.stringify(c)); }
+  await p.close();
+});
+
 test("Comptoir : mode haut-parleur (son seulement, sans voyant ni bandeau)", async b => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = []; let n = 1;
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
