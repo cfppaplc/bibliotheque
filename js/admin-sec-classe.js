@@ -622,7 +622,7 @@ window.ADMIN_CLASSE = (function(){
   const MODELES = [["Élève du mois", "el", ""], ["Activité de fin de mois", "op", "Sortie à l'extérieur\nDîner pizza\nTournoi en atelier"],
     ["Ton appréciation du module", "op", "Très satisfait\nSatisfait\nPeu satisfait\nPas satisfait"], ["Oui ou non", "op", "Oui\nNon"],
     /* 1er déc. (Jeremy) : modèle complet du souper de Noël : ouvre demain 8 h, note sur le paiement, date suggérée jusqu'au 23 décembre */
-    ["Souper de Noël", "op", "Tournesol\nEstaminet\nLoft\nIntercolonial\nPiloup\nJe ne pense pas y aller", { q:"Souper de Noël : à quel restaurant veux-tu aller ?", n:"Chaque élève paie son propre repas.", dq:"Suggère une date pour le souper", demain:true, dmax:"12-23" }]];
+    ["Souper de Noël", "op", "Tournesol\nEstaminet\nLoft\nIntercolonial\nPiloup\nPizzeria des Battures\nJe ne pense pas y aller", { q:"Souper de Noël : à quel restaurant veux-tu aller ?", n:"Chaque élève paie son propre repas.", dq:"Suggère une date pour le souper", demain:true, dmax:"12-23" }]];
   /* aaaa-mm-jjThh:mm local (pour <input type=datetime-local>) */
   const isoLocal = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "T" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   /* roue de la chance (js/roue.js) : tirer un élève au hasard, ou départager une égalité ; projetable au TNI */

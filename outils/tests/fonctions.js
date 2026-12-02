@@ -4087,7 +4087,7 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
     await p.evaluate(() => [...document.querySelectorAll(".ad-tiroir.on [data-m]")].find(b => /Souper/.test(b.textContent)).click()); await attendre(200);
     const okb = await p.$(".ad-tiroir.on #voOk:not([disabled])");
     if (okb) { await p.evaluate(() => document.querySelector(".ad-tiroir.on #voOk").click()); await attendre(1200);
-      const D = VO[0] && VO[0].p_data; vrai(D && D.o.length === 6 && /propre repas/.test(D.n) && D.d && new Date(D.d) > new Date() && D.dq && /-12-23$/.test(D.dmax), "Souper de Noël : données " + JSON.stringify(D && { o: D.o, n: D.n, d: D.d, dq: D.dq, dmin: D.dmin, dmax: D.dmax }));
+      const D = VO[0] && VO[0].p_data; vrai(D && D.o.length === 7 && /propre repas/.test(D.n) && D.d && new Date(D.d) > new Date() && D.dq && /-12-23$/.test(D.dmax), "Souper de Noël : données " + JSON.stringify(D && { o: D.o, n: D.n, d: D.d, dq: D.dq, dmin: D.dmin, dmax: D.dmax }));
       vrai(/Programmé/.test(await p.textContent(".ad-tiroir.on")) && /18 décembre/.test(await p.textContent(".ad-tiroir.on")), "Souper de Noël : résultats sans « Programmé » ni dates"); }
     else vrai(false, "Souper de Noël : bouton « Ouvrir le sondage » désactivé");
     await p.evaluate(() => document.querySelectorAll(".ad-tiroir .ad-tf").forEach(x => x.click())); await attendre(700);
