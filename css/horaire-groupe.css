@@ -582,3 +582,39 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-pdf{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;margin-right:6px;border-radius:20px;border:1px solid var(--h-bord);background:none;color:inherit;font:600 13px var(--h-police);cursor:pointer;opacity:.85}
 #hgOv .hg-pdf:hover{opacity:1}#hgOv .hg-pdf:disabled{opacity:.4}
 #hgOv .hg-pdf svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* 1er déc. (Jeremy : « l'horaire, un style plus beau ») : version élève (Mon accès) seulement — carte du prochain cours foncée comme la carte d'accès,
+   avis en bandeau doux, jours en pastilles, cours en cartes teintées qui arrivent en cascade, journée fermée bleu givre */
+#hgOv.hg-el .hg-box{background:linear-gradient(180deg,#f8f9fc 0%,#eef2f8 100%) #f8f9fc}
+#hgOv.hg-el .hg-tete h2,#hgOv.hg-el .hg-tete h1{letter-spacing:-.02em}
+#hgOv.hg-el .hg-avis{border:0!important;border-radius:20px;background:linear-gradient(135deg,#fff7ef,#fff);box-shadow:0 8px 22px rgba(235,106,34,.14),inset 0 0 0 1px rgba(235,106,34,.18);animation:hgElIn .5s cubic-bezier(.2,.9,.3,1.2) both}
+#hgOv.hg-el .hg-jm{background:#fff;box-shadow:0 2px 8px rgba(30,42,68,.06),inset 0 0 0 1px rgba(30,42,68,.06)}
+#hgOv.hg-el .hg-jm::before{background:linear-gradient(135deg,#EB6A22,#f39a5c);box-shadow:0 6px 16px rgba(235,106,34,.35)}
+#hgOv.hg-el .hg-jm button.on{color:#fff}
+#hgOv.hg-el .hg-un{position:relative;overflow:hidden;border-left:0;border-radius:26px;color:#fff;
+  background:radial-gradient(110% 90% at 100% 0%,rgba(235,106,34,.42),transparent 55%),linear-gradient(150deg,#1b2538,#0f1626);box-shadow:0 20px 44px rgba(15,22,38,.3);animation:hgElCarte .7s cubic-bezier(.16,1,.3,1) both}
+#hgOv.hg-el .hg-un::before{content:"";position:absolute;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.14),transparent);transform:rotate(18deg);animation:hgElReflet 6s ease-in-out 1.2s infinite;pointer-events:none}
+#hgOv.hg-el .hg-un>*{position:relative}
+#hgOv.hg-el .hg-un-t{color:#f5a15f!important}
+#hgOv.hg-el .hg-un-mod,#hgOv.hg-el .hg-un-q{color:#fff}
+#hgOv.hg-el .hg-un-g{color:#aab4c8}
+#hgOv.hg-el .hg-un-l{background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+#hgOv.hg-el .hg-un-l span{color:#aab4c8}
+#hgOv.hg-el .hg-un-l b{color:#f5a15f;text-shadow:0 0 18px rgba(235,106,34,.5)}
+#hgOv.hg-el .hg-un.e-now{box-shadow:0 20px 44px rgba(15,22,38,.3),0 0 0 3px #EB6A22}
+#hgOv.hg-el .hg-dh{border-radius:16px;box-shadow:0 2px 8px rgba(30,42,68,.07)}
+#hgOv.hg-el .hg-dc.auj .hg-dh{background:linear-gradient(135deg,#EB6A22,#f39a5c);color:#fff;box-shadow:0 8px 20px rgba(235,106,34,.35)}
+#hgOv.hg-el .hg-dc.auj .hg-dh b{color:#fff}
+#hgOv.hg-el .hg-gc{border-left:0;border-radius:16px;padding:8px 9px;background:linear-gradient(160deg,color-mix(in srgb,var(--p) 18%,#fff),#fff 85%);box-shadow:0 4px 12px rgba(30,42,68,.08),inset 3px 0 0 var(--p);
+  opacity:0;animation:hgElIn .5s cubic-bezier(.2,.9,.3,1.2) forwards}
+#hgOv.hg-el .hg-dc:nth-child(2) .hg-gc{animation-delay:.08s}#hgOv.hg-el .hg-dc:nth-child(3) .hg-gc{animation-delay:.16s}#hgOv.hg-el .hg-dc:nth-child(4) .hg-gc{animation-delay:.24s}
+#hgOv.hg-el .hg-dc:nth-child(5) .hg-gc{animation-delay:.32s}#hgOv.hg-el .hg-dc:nth-child(6) .hg-gc{animation-delay:.4s}
+#hgOv.hg-el .hg-gc.t-plage{background:linear-gradient(160deg,#25a466,#1E8A55);box-shadow:0 4px 12px rgba(30,138,85,.25)}
+#hgOv.hg-el .hg-doff{border-radius:18px;background:linear-gradient(170deg,#f1f3f8,#e6eaf2);box-shadow:inset 0 0 0 1px rgba(30,42,68,.08)}
+#hgOv.hg-el .hg-doff.tp{border-radius:18px;background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.9) 0 2px,transparent 3px) 0 0/22px 22px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.7) 0 1.5px,transparent 2.5px) 0 0/30px 30px,linear-gradient(170deg,#dfe9f7,#c7d6ee);box-shadow:inset 0 0 0 1px rgba(47,111,224,.12);animation:hgElNeige 12s linear infinite}
+#hgOv.hg-el .hg-doff span{color:#5b6478}#hgOv.hg-el .hg-doff.tp span{color:#2a4a7c}
+@keyframes hgElIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes hgElCarte{from{opacity:0;transform:perspective(800px) rotateX(14deg) translateY(20px)}}
+@keyframes hgElReflet{0%,60%{transform:translateX(0) rotate(18deg)}100%{transform:translateX(520%) rotate(18deg)}}
+@keyframes hgElNeige{to{background-position:0 220px,0 300px,0 0}}
+@media (prefers-reduced-motion:reduce){#hgOv.hg-el *{animation:none!important;opacity:1!important}}

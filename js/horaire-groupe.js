@@ -485,7 +485,7 @@
   function colonne(d, R){
     const L1 = srcJour(d), off = offJour(L1), jr = off || L1.find(([, e]) => plageDe(e) === "jour" && e.type === "autre"), cf = conflits(L1), multi = grs() && ST.groupes.length > 1 || !grs() && L1.filter(([, e]) => e.type === "cours").length > 1 && cf.size > 0;
     const fete = grandF(d, L1.map(y => y[1]));
-    if (!fete && jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff" style="--rs:' + R.length + '"><span>' + esc(jr[1].module) + '</span></div>';
+    if (!fete && jr && (jr[1].type === "conge" || jr[1].type === "pedago")) return '<div class="hg-dz hg-doff' + (/temp[êe]te/i.test(jr[1].module) ? ' tp' : '') + '" style="--rs:' + R.length + '"><span>'  + esc(jr[1].module) + '</span></div>';
     return (fete ? '<div class="hg-dz hg-dfete' + fcl(fete) + '"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>' : '') + R.filter(r => !fete || r === "soir").map(r => { if (jr && !fete && r === "pm") return "";
       const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
       if (absEleve(d, r)) return '<div class="hg-dz z-' + r + '">' + absCarte(d, r, E.map(y => y[1])) + '</div>';
