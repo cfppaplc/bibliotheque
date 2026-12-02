@@ -157,3 +157,5 @@ html.ec[data-th="milwaukee"] .cloche:not(.on){background:rgba(208,38,43,.18)!imp
 html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE b{color:var(--ec-txt)!important}
 html.ec[data-th="milwaukee"] :is(.aj,.btn.petit:not(.s)){color:#fff!important}
 html.ec[data-th="milwaukee"] .top{box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 -2px 0 #D0262B!important}
+.th-seg button[hidden]{display:none!important}
+.th-seg{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}

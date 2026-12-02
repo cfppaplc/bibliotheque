@@ -24,7 +24,7 @@ window.ADMIN_CLASSE = (function(){
     pl:'<rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="M17.5 14v7M14 17.5h7"/>',
     eff:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', fl:'<path d="m9 6 6 6-6 6"/>',
     fo:'<path d="M5 4h11l3 3v13H5z"/><path d="m9 13 2 2 4-4"/>', q:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
-    x:'<path d="M6 6l12 12M18 6 6 18"/>', vo:'<path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
+    x:'<path d="M6 6l12 12M18 6 6 18"/>', th:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>', vo:'<path d="m12 3 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8-4.3-4.1 5.9-.8z"/>', men:'<path d="M19.5 3.5l-7 7"/><path d="M11 9.5c-2.8-.6-5 .6-6.3 3L3 20.5l7.4-1.9c2.4-1.4 3.4-3.6 2.6-6.4z"/><path d="M7.5 16.5 6 18"/>',
     cf:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V8M3 13h18M10 13v2.5h4V13"/>', imp:'<path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>' };
   const ONG = [["groupe", "Groupe"], ["dossiers", "Dossiers"], ["formations", "Formations"], ["coffre", "Coffre"]];   /* 30 nov. (Jeremy) : onglet Horaire retiré (#classe=horaire → Groupe) */
   const LIM_SANS = ["dossiers"];
@@ -220,7 +220,8 @@ window.ADMIN_CLASSE = (function(){
       + action("ajouter", "nv", "Ajouter des élèves", "Prénom seulement")
       + action("etiquettes", "et", "Étiquettes et Accès étudiant", "Numéros et codes QR à imprimer")
       + action("placer", "pl", "Placer les équipes", "Une équipe par élève")
-      + (LIM ? "" : action("vote", "vo", "Sondages", "Élève du mois ou ta question, confidentiel")) + '</div>'
+      + (LIM ? "" : action("vote", "vo", "Sondages", "Élève du mois ou ta question, confidentiel"))
+      + (LIM || !admin() ? "" : action("themes", "th", "Apparences", "Thèmes que les élèves du groupe peuvent choisir")) + '</div>'
       + rangee2()
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
@@ -266,6 +267,7 @@ window.ADMIN_CLASSE = (function(){
       case "etiquettes": return etiquettes();
       case "placer": return placer();
       case "vote": return vote();
+      case "themes": return themes();
       case "ens": return enseignants();
       case "loc": return dlgLocaux();
       case "effacer": return effacer();
@@ -621,6 +623,23 @@ window.ADMIN_CLASSE = (function(){
   /* roue de la chance (js/roue.js) : tirer un élève au hasard, ou départager une égalité ; projetable au TNI */
   function roue(noms, titre){ const go = () => window.ROUE.ouvrir(noms, { titre });
     if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=2"; sc.onload = go; document.head.appendChild(sc); }
+  /* 1er déc. (Jeremy : « choisir qui peut voir quel thème, dans admin à côté des sondages ») : reglages.json → themes[groupe] = thèmes permis
+     (Clair toujours). Pas d'entrée = tous permis. Mon accès (carte.html) lit la liste, la garde (localStorage.mpThemesOk) et js/theme-eleve.js revient à Clair sinon. */
+  const THEMES = [["fonce", "Foncé", "Fond bleu nuit, accents orange"], ["milwaukee", "Milwaukee", "Noir et rouge, logo Milwaukee"], ["rose", "Milwaukee rose", "Blanc et rose, logo Milwaukee"]];
+  function themes(){
+    const g = G, AA = window.ACCES_ADMIN || {}, R = AA.regl ? AA.regl() : null;
+    tiroir("Apparences · " + g, (z, fermerTir) => {
+      if (!R) { z.innerHTML = '<p class="sous">Ouvre Administration pour régler les apparences.</p>'; return; }
+      const ok = (R.themes && R.themes[g]) || THEMES.map(t => t[0]);
+      z.innerHTML = '<p class="sous">Ce que les élèves du groupe peuvent choisir dans « Apparence », en bas de Mon accès. Clair est toujours offert.</p>'
+        + '<div class="cl-th"><label class="cl-thl"><input type="checkbox" checked disabled><span><b>Clair</b><small>Toujours offert</small></span></label>'
+        + THEMES.map(t => '<label class="cl-thl"><input type="checkbox" data-th="' + t[0] + '"' + (ok.includes(t[0]) ? " checked" : "") + '><span><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span></label>').join("") + '</div>'
+        + '<div class="cl-pied"><button type="button" class="ad-prim" data-ok>Enregistrer</button></div><p class="sous">Effet après « Publier ». Un élève qui avait un thème retiré revient à Clair.</p>';
+      z.querySelector("[data-ok]").onclick = () => { const L = [...z.querySelectorAll("[data-th]")].filter(x => x.checked).map(x => x.dataset.th);
+        R.themes = R.themes || {}; if (L.length === THEMES.length) delete R.themes[g]; else R.themes[g] = L; if (!Object.keys(R.themes).length) delete R.themes;
+        try { ACCES._cx.marquer(); } catch(e){} fermerTir(); toast("Apparences de " + g + " enregistrées. Touche « Publier »."); };
+    });
+  }
   function vote(){
     const g = G, lien = "https://metierplus.app/carte.html?vote", J = () => Object.assign(jetonV(), { p_groupe:g });
     const L = ELS.filter(e => e.c && e.k && !e.x).map(e => ({ c:String(e.c), k:String(e.k), p:String(e.p || "").trim().split(/\s+/)[0].slice(0, 20) })).filter(e => e.p);

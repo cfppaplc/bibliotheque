@@ -333,3 +333,6 @@ html.cl-fige{overflow:hidden}
 #voO{width:100%;font:inherit;border-radius:12px;padding:10px;min-height:120px}
 .cl-vo-bt{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cl-vo-bt .btn{margin:0}
+
+/* 1er déc. : Apparences du groupe */
+.cl-th{display:grid;gap:8px;margin:10px 0 14px}.cl-thl{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(127,140,170,.10);cursor:pointer}.cl-thl input{position:static!important;opacity:1!important;pointer-events:auto!important;width:20px;height:20px;margin:0;accent-color:#EB6A22}.cl-thl span{display:flex;flex-direction:column}.cl-thl small{opacity:.75;font-size:.82rem}

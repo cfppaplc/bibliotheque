@@ -2170,6 +2170,18 @@ test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil,
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Mon accès : thèmes permis par l'enseignant pour le groupe (reglages.json themes)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ themes: { "2608PLC1": ["fonce"] } }) }));
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); if (!sessionStorage.vu) { localStorage.setItem("mpTheme", "milwaukee"); sessionStorage.vu = 1; } });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
+  vrai(await p.getAttribute("html", "data-th") === "clair", "Thèmes permis : Milwaukee retiré mais encore appliqué");
+  vrai(await p.isVisible('.th-seg [data-th="fonce"]') && !(await p.isVisible('.th-seg [data-th="milwaukee"]')) && !(await p.isVisible('.th-seg [data-th="rose"]')), "Thèmes permis : mauvais choix offerts");
+  await p.goto(BASE + "coupe.html"); await attendre(300); await p.evaluate(() => localStorage.setItem("mpTheme", "milwaukee")); await p.reload(); await attendre(300);
+  vrai(await p.getAttribute("html", "data-th") === "clair", "Thèmes permis : un outil applique un thème retiré");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Prénom : toujours une majuscule au début (Mon accès, magasin, registre)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
@@ -4000,6 +4012,12 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   vrai(e.nom === "Kaleb" && e.r >= e.w - 40 && e.l > 300 && e.fo && e.cle, "Dossier : pas en tiroir à droite " + JSON.stringify(e));
   await p.evaluate(() => document.querySelector(".ad-tiroir.cl-tir [data-x]").click()); await attendre(700);
   vrai(!(await p.$(".ad-tiroir")), "Dossier : le tiroir ne se ferme pas");
+  /* 1er déc. : Apparences du groupe (à côté de Sondages) → reglages.json themes[groupe] */
+  if (await p.$('[data-a="themes"]')) { await p.evaluate(() => document.querySelector('[data-a="themes"]').click()); await p.waitForSelector(".ad-tiroir.on [data-th]", { timeout: 8000 });
+    await p.evaluate(() => { document.querySelector('.ad-tiroir.on [data-th="milwaukee"]').click(); document.querySelector('.ad-tiroir.on [data-th="rose"]').click(); document.querySelector(".ad-tiroir.on [data-ok]").click(); }); await attendre(500);
+    const R = await p.evaluate(() => JSON.stringify(ACCES_ADMIN.regl().themes || null));
+    vrai(/"fonce"\]/.test(R) && !/milwaukee|rose/.test(R), "Apparences : reglages.themes " + R); }
+  else vrai(false, "Apparences : action absente de la fiche du groupe");
   /* Formations : registre du groupe; démonstration validée (même écriture que le registre) */
   await aller(p, "formations");
   e = await p.evaluate(() => ({ n: document.querySelectorAll(".cl-fe").length, ch: document.querySelectorAll(".cl-fc button").length, f: document.querySelectorAll(".cl-fc button.f").length, d: document.querySelectorAll(".cl-fc button.d").length, af: document.querySelectorAll(".cl-af").length }));

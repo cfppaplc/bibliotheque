@@ -2,7 +2,7 @@
 <html lang="fr-CA" class="ec">
 <head><meta name="color-scheme" content="light">
 <meta charset="utf-8">
-<script src="js/theme-eleve.js?v=2"></script>
+<script src="js/theme-eleve.js?v=3"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon accès Métier+</title>
@@ -149,7 +149,7 @@ html.ec #bVote.fait::after{color:#4a6aa8}
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
-<link rel="stylesheet" href="css/theme-eleve.css?v=4">
+<link rel="stylesheet" href="css/theme-eleve.css?v=5">
 </head>
 <body>
 <main>
@@ -272,13 +272,19 @@ function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi
   tuiles(); if (!accueilV2.obs) { accueilV2.obs = new MutationObserver(tuiles); accueilV2.obs.observe($("#bBoutons"), { attributes:true, subtree:true, attributeFilter:["hidden"] }); } }
 
 /* 1er déc. : choix de l'apparence (js/theme-eleve.js) */
+/* thèmes permis pour le groupe (Administration → Gestion de classe → Apparences, reglages.json themes[groupe]) */
+async function themesGroupe(g){ let ok = null; try { const R = await (await fetch("reglages.json", { cache:"no-cache" })).json(); ok = R && R.themes && R.themes[g] ? ["clair"].concat(R.themes[g]) : null; } catch(e){ return; }
+  try { if (ok) localStorage.setItem("mpThemesOk", JSON.stringify(ok)); else localStorage.removeItem("mpThemesOk"); } catch(e){}
+  document.querySelectorAll(".th-seg [data-th]").forEach(b => b.hidden = !!ok && !ok.includes(b.dataset.th));
+  const v = [...document.querySelectorAll(".th-seg [data-th]")].filter(b => !b.hidden).length; const c = document.querySelector(".th-choix"); if (c) c.hidden = v < 2;
+  if (ok && window.mpThemeActuel && !ok.includes(mpThemeActuel())) { mpTheme("clair"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); } }
 function themeChoix(){ document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
 function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix();
+  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
