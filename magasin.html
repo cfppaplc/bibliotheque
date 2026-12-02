@@ -252,6 +252,34 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 .abA{background:#FFF1E0;color:#8a4a0f;border-radius:12px;padding:10px 12px;font-size:.88rem;font-weight:600;margin-top:8px}.abA.r{background:#FBE9E7;color:#8f2a22}
 .abJ{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;max-width:52%}.abJ .btn{margin:0;width:auto;padding:8px 12px;font-size:.9rem}
 .abS{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap}.abS.m{background:#e3f4ea;color:#1d7a45}.abS.n{background:#fde4e1;color:#b3261e}.abS.b{background:#fff3d6;color:#8a5a00}
+/* 1er déc. (Jeremy : « la déclaration d'absence fait dur ») : même langage que Mon accès — en-tête foncé, étapes numérotées, choix orange, entrée en cascade */
+#app.ab .abHero{display:flex;align-items:center;gap:14px;margin:10px 0 14px;padding:18px;border-radius:26px;color:#fff;position:relative;overflow:hidden;
+  background:radial-gradient(110% 90% at 100% 0%,rgba(194,56,43,.45),transparent 55%),linear-gradient(150deg,#1b2538,#0f1626);box-shadow:0 18px 40px rgba(15,22,38,.28)}
+#app.ab .abHero::after{content:"";position:absolute;inset:-40% auto -40% -60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.13),transparent);transform:rotate(18deg);animation:abReflet 6s ease-in-out 1s infinite;pointer-events:none}
+#app.ab .abHi{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:17px;background:rgba(255,255,255,.14);color:#ffb4a8}
+#app.ab .abHero h1{margin:0;font-size:1.45rem;line-height:1.15;color:#fff}#app.ab .abHero p{margin:2px 0 0;color:#aab4c8;font-weight:600;font-size:.92rem}
+#app.ab .abC{border-radius:24px!important;padding:16px 16px 18px;box-shadow:0 2px 4px rgba(30,42,68,.04),0 10px 24px rgba(30,42,68,.08)!important;border:1px solid rgba(30,42,68,.06)}
+#app.ab .abS{display:flex;align-items:center;gap:8px;color:#141b2b;font-size:.82rem;letter-spacing:.06em;margin:6px 0 10px}
+#app.ab .abS[data-n]::before{content:attr(data-n);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#EB6A22,#f39a5c);color:#fff;font-size:.8rem;letter-spacing:0;box-shadow:0 4px 10px rgba(235,106,34,.35)}
+#app.ab .abS[data-n="2"]{margin-top:18px}
+#app.ab .abSeg{gap:8px}
+#app.ab .abSeg button{border-radius:14px;background:#f2f4f8;padding:12px 4px;transition:background .2s,color .2s,transform .15s,box-shadow .2s}
+#app.ab .abSeg button:active,#app.ab .abM button:active,#app.ab .abP button:active{transform:scale(.96)}
+#app.ab .abSeg button.on{background:linear-gradient(135deg,#EB6A22,#f39a5c);color:#fff;box-shadow:0 6px 16px rgba(235,106,34,.35)}
+#app.ab .abD input{border-radius:14px;background:#f8f9fc;border-color:rgba(30,42,68,.12)}
+#app.ab .abM{gap:8px}
+#app.ab .abM button,#app.ab .abP button{border-radius:16px;border-color:rgba(30,42,68,.10);padding:12px 14px;transition:border-color .2s,background .2s,box-shadow .2s,transform .15s}
+#app.ab .abM button.on,#app.ab .abP button.on{border-color:#EB6A22;background:#fff6ef;box-shadow:0 0 0 3px rgba(235,106,34,.14)}
+#app.ab .abM button.on i{border:5px solid #EB6A22}
+#app.ab .abP .av{background:linear-gradient(135deg,#2f6fe0,#5b8ff0)}
+#app.ab .abP button.on .av{background:linear-gradient(135deg,#EB6A22,#f39a5c)}
+#app.ab .abSav .abA{border-radius:14px}
+#app.ab #abOk{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;min-height:58px;border-radius:20px;font-size:1.08rem;background:linear-gradient(135deg,#EB6A22,#f39a5c);color:#fff;box-shadow:0 14px 30px rgba(235,106,34,.4)}
+#app.ab-in .abHero,#app.ab-in .abC,#app.ab-in #abOk{animation:abIn .55s cubic-bezier(.2,.9,.3,1.2) both}
+#app.ab-in .abC:nth-of-type(1){animation-delay:.08s}#app.ab-in .abC:nth-of-type(2){animation-delay:.16s}#app.ab-in .abC:nth-of-type(3){animation-delay:.24s}#app.ab-in .abC:nth-of-type(4){animation-delay:.32s}#app.ab-in #abOk{animation-delay:.4s}
+@keyframes abIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes abReflet{0%,60%{transform:translateX(0) rotate(18deg)}100%{transform:translateX(520%) rotate(18deg)}}
+@media (prefers-reduced-motion:reduce){#app.ab *{animation:none!important}}
 @media (max-width:560px){.abR{flex-wrap:wrap}.abJ{max-width:none;justify-content:flex-start}}
 .abR{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}.abR:last-child{border:0}.abR.nv{background:linear-gradient(90deg,#FFF6EC,transparent);margin:0 -16px;padding:10px 16px}
 .abOk{width:76px;height:76px;border-radius:50%;background:var(--vert);margin:0 auto 12px;display:grid;place-items:center}.pastN{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:.8rem;margin-left:6px}
@@ -602,15 +630,16 @@ async function absences(){
       if (n >= 5) A.push(`<div class="abA r">5 jours d'absence de suite = abandon présumé de ta formation. Parles-en à ton enseignant.</div>`); }
     return A.join(""); };
   const dessiner = () => {
-    $("#app").innerHTML = `<a class="lien" href="carte.html">‹ Mon accès</a><h1 style="margin-top:6px">Signaler une absence</h1><p class="sous">${esc(prenom || "Élève")} · ${esc(G.groupe)}</p>
-      <div class="carte abC"><div class="abS">Quoi ?</div><div class="abSeg">${Object.entries(GENRES).map(([k, t]) => `<button data-g="${k}" class="${S.genre === k ? "on" : ""}">${t}</button>`).join("")}</div>
-        <div class="abS">Quand ?</div><div class="abD"><label>${S.genre === "absence" ? "Du" : "Le"}<input type="date" id="abDu" value="${S.du}"></label>${S.genre === "absence" ? `<label>Au<input type="date" id="abAu" value="${S.au}" min="${S.du}"></label>` : `<label>${S.genre === "retard" ? "J'arrive à" : "Je pars à"}<input type="time" id="abH" value="${S.heure}"></label>`}</div>
+    $("#app").innerHTML = `<a class="lien" href="carte.html">‹ Mon accès</a><div class="abHero"><span class="abHi" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h1>Signaler une absence</h1><p>${esc(prenom || "Élève")} · ${esc(G.groupe)}</p></div></div>
+      <div class="carte abC"><div class="abS" data-n="1">Quoi ?</div><div class="abSeg">${Object.entries(GENRES).map(([k, t]) => `<button data-g="${k}" class="${S.genre === k ? "on" : ""}">${t}</button>`).join("")}</div>
+        <div class="abS" data-n="2">Quand ?</div><div class="abD"><label>${S.genre === "absence" ? "Du" : "Le"}<input type="date" id="abDu" value="${S.du}"></label>${S.genre === "absence" ? `<label>Au<input type="date" id="abAu" value="${S.au}" min="${S.du}"></label>` : `<label>${S.genre === "retard" ? "J'arrive à" : "Je pars à"}<input type="time" id="abH" value="${S.heure}"></label>`}</div>
         ${S.genre === "absence" ? `<div class="abSeg" style="margin-top:8px">${[["j", "Journée"], ["am", "Avant-midi"], ["pm", "Après-midi"]].map(([k, t]) => `<button data-p="${k}" class="${S.part === k ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}</div>
-      <div class="carte abC"><div class="abS" style="display:flex;align-items:center;gap:8px">Motif <button type="button" id="abReg" aria-label="Règlement des absences" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--orange,#EB6A22);background:#fff;color:var(--orange,#EB6A22);font:700 14px/1 Georgia,serif;cursor:pointer">i</button></div><div id="abRegT" hidden style="font-size:.9rem;line-height:1.45;background:#FFF6EE;border-radius:12px;padding:10px 12px;margin:0 0 10px">${REGLEMENT}</div><div class="abM">${[7, 1, 10, 8, 9, 6].map(i => `<button data-m="${i}" class="${S.motif === i ? "on" : ""}"><i></i>${MOTIFS[i]}</button>`).join("")}</div><p class="sous" style="margin:8px 0 0;font-size:.85rem">N'écris aucun détail sur ta santé : le billet se remet directement au centre.</p></div>
-      <div class="carte abC"><div class="abS">Ton enseignant à l'horaire</div><p class="sous" style="margin:0 0 8px">Avec qui étais-tu (ou seras-tu) pendant cette absence ?</p><div class="abP">${PROFS.map(id => `<button data-e="${esc(id)}" class="${S.profs.includes(id) ? "on" : ""}"><span class="av">${esc(nomEns(id).charAt(0))}</span>${esc(nomEns(id))}</button>`).join("")}</div></div>
-      <div class="carte abC"><div class="abS">À savoir</div>${avert()}</div>
+      <div class="carte abC"><div class="abS" data-n="3" style="display:flex;align-items:center;gap:8px">Motif <button type="button" id="abReg" aria-label="Règlement des absences" style="width:26px;height:26px;border-radius:50%;border:2px solid var(--orange,#EB6A22);background:#fff;color:var(--orange,#EB6A22);font:700 14px/1 Georgia,serif;cursor:pointer">i</button></div><div id="abRegT" hidden style="font-size:.9rem;line-height:1.45;background:#FFF6EE;border-radius:12px;padding:10px 12px;margin:0 0 10px">${REGLEMENT}</div><div class="abM">${[7, 1, 10, 8, 9, 6].map(i => `<button data-m="${i}" class="${S.motif === i ? "on" : ""}"><i></i>${MOTIFS[i]}</button>`).join("")}</div><p class="sous" style="margin:8px 0 0;font-size:.85rem">N'écris aucun détail sur ta santé : le billet se remet directement au centre.</p></div>
+      <div class="carte abC"><div class="abS" data-n="4">Ton enseignant à l'horaire</div><p class="sous" style="margin:0 0 8px">Avec qui étais-tu (ou seras-tu) pendant cette absence ?</p><div class="abP">${PROFS.map(id => `<button data-e="${esc(id)}" class="${S.profs.includes(id) ? "on" : ""}"><span class="av">${esc(nomEns(id).charAt(0))}</span>${esc(nomEns(id))}</button>`).join("")}</div></div>
+      <div class="carte abC abSav"><div class="abS">À savoir</div>${avert()}</div>
       <p class="err" id="abE"></p><button class="btn p" id="abOk" style="width:100%">Signaler à mon enseignant</button>
       <div class="sec" style="margin-top:22px">Mes signalements</div><div id="abL"><p class="vide">Chargement…</p></div>`;
+    $("#app").classList.add("ab"); $("#app").classList.toggle("ab-in", !dessiner.vu); dessiner.vu = true;   /* 1er déc. : animation d'entrée la première fois seulement */
     document.querySelectorAll("[data-g]").forEach(b => b.onclick = () => { S.genre = b.dataset.g; if (S.genre !== "absence") { S.au = S.du; S.part = "j"; } dessiner(); });
     document.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { S.part = b.dataset.p; dessiner(); });
     document.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { S.motif = +b.dataset.m; dessiner(); });
