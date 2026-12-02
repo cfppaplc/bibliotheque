@@ -2164,6 +2164,8 @@ test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil,
   vrai(await p.evaluate(() => /ff4a4e/i.test(decodeURIComponent(getComputedStyle(document.querySelector('#bBoutons a[href^="index.html"]')).getPropertyValue("--ti")))), "Apparence : icônes pas rouges en Milwaukee");
   vrai(await p.evaluate(() => /rgb\(14, 14, 14\)/.test(getComputedStyle(document.documentElement).backgroundColor)), "Apparence : fond pas noir");
   await p.goto(BASE + "coupe.html"); await attendre(400); vrai(await p.getAttribute("html", "data-th") === "milwaukee", "Apparence : pas suivie dans les outils");
+  await p.goto(BASE + "carte.html"); await attendre(800); await p.click('.th-seg [data-th="rose"]'); await attendre(300);
+  vrai(await p.getAttribute("html", "data-th") === "rose" && await p.evaluate(() => /d93a82/i.test(decodeURIComponent(getComputedStyle(document.querySelector('#bBoutons a[href^="index.html"]')).getPropertyValue("--ti")))), "Apparence : Rose (icônes roses)");
   await p.goto(BASE + "magasin.html?mode=prof"); await attendre(400); vrai(await p.getAttribute("html", "data-th") !== "milwaukee", "Apparence : appliquée au Portail des enseignants");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });

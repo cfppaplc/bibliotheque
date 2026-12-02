@@ -99,3 +99,38 @@ html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-un.e-now{box-shadow:0 20px 44px rgb
 html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-ici-l{border-top-color:rgba(255,90,94,.7)}
 html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-ici-l::before{background:#ff5a5e}
 html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .prec button[aria-pressed=true]{background:var(--th-acc);color:#fff;border-color:var(--th-acc)}
+
+/* ---------- 5. Milwaukee rose et blanc (1er déc.; Jeremy : « un Milwaukee rose et blanc aussi ») : fond blanc, accents roses, logo rose ---------- */
+html.ec[data-th="rose"]{--th-acc:#E2468A;--th-acc2:#f27bb0;--th-glow:rgba(226,70,138,.32);--ec-acc:#E2468A;--ec-acc-fonce:#b8246a;--acc:#E2468A;--bleu:#b8246a;--ec-fond:#fff7fa;--fond:#fff7fa;background:#fff7fa}
+html.ec[data-th="rose"] body{background:linear-gradient(115deg,transparent 0 62%,rgba(226,70,138,.07) 62% 70%,transparent 70%),radial-gradient(700px 500px at 100% -10%,rgba(226,70,138,.16),transparent 60%),#fff7fa fixed}
+html.ec[data-th="rose"] .btn:not(.s),html.ec[data-th="rose"] #bBoutons>.hero,html.ec[data-th="rose"] #cxOv :is(.cx-prim,.cx-ico,.cx-pave .ok),html.ec[data-th="rose"] #app.ab :is(#abOk,.abSeg button.on),
+html.ec[data-th="rose"] #app.ab .abS[data-n]::before,html.ec[data-th="rose"] #hgOv.hg-el .hg-jm::before,html.ec[data-th="rose"] #hgOv.hg-el .hg-dc.auj .hg-dh,html.ec[data-th="rose"] .clav :is(.ok,.eg){background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
+html.ec[data-th="rose"] .salut h1 span{background-image:linear-gradient(90deg,#E2468A,#f7a3c8,#E2468A)}
+html.ec[data-th="rose"] .salut i{background:#E2468A}
+html.ec[data-th="rose"] .tete span{font-size:0!important;width:96px;height:30px;padding:0!important;background:url("../img/marques/milwaukee-rose.png") center/contain no-repeat}
+html.ec[data-th="rose"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,#E2468A 84% 88%,transparent 88% 90%,rgba(226,70,138,.45) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#ffffff,#fff0f6)!important;color:#1c1c1c;border:1px solid rgba(226,70,138,.2);box-shadow:0 22px 50px rgba(226,70,138,.18)!important}
+html.ec[data-th="rose"] #vue .carte::after{width:110px;height:54px;left:16px;right:auto;top:14px;border-radius:0;filter:none;opacity:1;background:url("../img/marques/milwaukee-rose.png") center/contain no-repeat;animation:none}
+html.ec[data-th="rose"] #vue .carte::before{background:linear-gradient(100deg,transparent,rgba(226,70,138,.12),transparent)}
+html.ec[data-th="rose"] #vue .carte .p{color:#1c1c1c!important}html.ec[data-th="rose"] #vue .carte small{color:#7a6470!important}
+html.ec[data-th="rose"] #vue .carte :is(.g,.n){color:#E2468A!important;text-shadow:none}
+html.ec[data-th="rose"] #vue .carte.cachee small::before{color:#b8246a}
+html.ec[data-th="rose"] :is(#cxOv .cx-cases i.on,#app.ab :is(.abM,.abP) button.on){border-color:var(--th-acc)!important;background:#fff0f6!important}
+html.ec[data-th="rose"] #cxOv .cx-cases.masque i.on::after{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2));box-shadow:0 0 12px var(--th-glow)}
+html.ec[data-th="rose"] #cxOv .cx-box::before,html.ec[data-th="rose"] #app.ab .abHero,html.ec[data-th="rose"] #hgOv.hg-el .hg-un{background:linear-gradient(112deg,transparent 0 86%,#E2468A 86% 90%,transparent 90% 92%,rgba(226,70,138,.45) 92% 93.5%,transparent 93.5%),linear-gradient(150deg,#2a1420,#1a0c14)!important}
+html.ec[data-th="rose"] #hgOv.hg-el .hg-un-l b,html.ec[data-th="rose"] #hgOv.hg-el .hg-un-t,html.ec[data-th="rose"] #app.ab .abHi{color:#f7a3c8!important}
+html.ec[data-th="rose"] #hgOv.hg-el .hg-un.e-now{box-shadow:0 20px 44px rgba(226,70,138,.25),0 0 0 3px #E2468A!important}
+html.ec[data-th="rose"] .res:not(.ok):not(.peu):not(.err){background:linear-gradient(135deg,#E2468A,#f27bb0)!important;box-shadow:0 18px 40px rgba(226,70,138,.3)!important}
+html.ec[data-th="rose"] :is(.l i.a,.l i.b,.l2 i){background:#E2468A!important}
+html.ec[data-th="rose"] .ecran::before{background:linear-gradient(90deg,#E2468A,#f27bb0)!important}
+html.ec[data-th="rose"] :is(.l.act,.l2 .c.act,.dia button[aria-pressed=true]){border-color:#E2468A!important}
+html.ec[data-th="rose"] :is(.chip[aria-pressed=true],.prec button[aria-pressed=true],.bt button[aria-pressed=true]){background:#E2468A!important;color:#fff!important;border-color:#E2468A!important}
+html.ec[data-th="rose"] .ou-ic{color:#d93a82;background:rgba(226,70,138,.12)}
+html.ec[data-th="rose"] #bVote{background:linear-gradient(135deg,#fff,#fff0f6)!important;color:#b8246a!important;box-shadow:0 0 0 2px #E2468A,0 16px 34px rgba(226,70,138,.2)!important}
+html.ec[data-th="rose"] #bVote::before{background-color:#E2468A}html.ec[data-th="rose"] #bVote::after{color:#b8246a}
+html.ec[data-th="rose"] a{color:#c22a70}
+html.ec[data-th="rose"] #hgOv.hg-el{--h-acc:#E2468A}
+html.ec[data-th="rose"] #hgOv.hg-el .hg-ici-l{border-top-color:rgba(226,70,138,.7)}html.ec[data-th="rose"] #hgOv.hg-el .hg-ici-l::before{background:#E2468A}
+html.ec[data-th="rose"] img[src*="metier-plus-icone"]{content:url("../img/marques/metier-plus-rose.svg")}
+.th-seg{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}.th-seg button{font-size:.78rem;padding:8px 4px 7px}
+.th-seg [data-th="rose"] i{background:url("../img/marques/milwaukee-rose.png") center/70% auto no-repeat,linear-gradient(112deg,#fff 0 58%,#E2468A 58% 64%,#fff 64%);box-shadow:inset 0 0 0 1px rgba(226,70,138,.25)}
+html.ec[data-th="rose"] .aide{background:linear-gradient(135deg,#fff,#fff0f6)!important}html.ec[data-th="rose"] .aide b{color:#c22a70!important}
