@@ -112,7 +112,10 @@
   const calc = document.createElement("div"); calc.id = "wbCalc"; calc.hidden = true;
   const T = [["C","pt"],["⌫","pt"],["(","pt"],[")","pt"], ["7"],["8"],["9"],["÷","op"], ["4"],["5"],["6"],["×","op"], ["1"],["2"],["3"],["−","op"], ["0"],[","],["=","eg"],["+","op"], ["√","pt"],["x²","pt"],["π","pt"],["%","pt"]];
   const SCI = ["sin(", "cos(", "tan(", "xʸ", "sin⁻¹(", "cos⁻¹(", "tan⁻¹(", "log("];
-  calc.innerHTML = '<div class="ct">Calculatrice<button type="button" class="bsci" data-sci aria-label="Fonctions scientifiques">Sci</button><button type="button" data-x aria-label="Fermer">✕</button></div><div class="cexp"></div><div class="cres">0</div><div class="ck sci">' + SCI.map(t => `<button type="button" class="pt" data-t="${t === "xʸ" ? "^" : t}">${t.replace("(", "")}</button>`).join("") + '</div><div class="ck">' + T.map(([t, c]) => `<button type="button" class="${c || ""}" data-t="${t}">${t}</button>`).join("") + '</div>';
+  calc.innerHTML = '<div class="ct">Calculatrice<button type="button" class="bsci bimp" data-imp aria-label="Mesures impériales (pieds, pouces, fractions)">Pi-po</button><button type="button" class="bsci" data-sci aria-label="Fonctions scientifiques">Sci</button><button type="button" data-x aria-label="Fermer">✕</button></div><div class="cexp"></div><div class="cres">0</div><div class="ck sci">' + SCI.map(t => `<button type="button" class="pt" data-t="${t === "xʸ" ? "^" : t}">${t.replace("(", "")}</button>`).join("") + '</div><div class="ck nrm">' + T.map(([t, c]) => `<button type="button" class="${c || ""}" data-t="${t}">${t}</button>`).join("") + '</div>'
+    /* 2 déc. (Jeremy : « la calculatrice du tableau blanc, aussi en impérial en un petit clic ») : pieds, pouces, fractions (js/calc-imperial.js) */
+    + '<div class="ck imp">' + [["C","pt"],["⌫","pt"],["\'","op","pi"],["\"","op","po"], ["7"],["8"],["9"],["÷","op"], ["4"],["5"],["6"],["×","op"], ["1"],["2"],["3"],["−","op"], ["0"],[" ","pt","␣"],["/","pt","a/b"],["+","op"], ["1/4","fr","¼"],["1/2","fr","½"],["3/4","fr","¾"],["=","eg"]]
+      .map(([t, c, l]) => `<button type="button" class="${c || ""}" data-i="${t.replace(/"/g, "&quot;")}">${l || t}</button>`).join("") + '</div>';
   document.body.appendChild(calc);
   let exp = "", fait = false;
   const fr = n => { if (!isFinite(n)) return "Erreur"; const r = Math.round(n * 1e10) / 1e10; return String(r).replace(".", ","); };
@@ -126,6 +129,14 @@
     const R = calc.querySelector(".cres"); R.style.fontSize = v.length > 11 ? (v.length > 16 ? "24px" : "32px") : "44px"; };
   const sci = v => { calc.classList.toggle("sci", v); try { localStorage.calcSci = v ? "1" : "0"; } catch(x){} }; try { sci(localStorage.calcSci === "1"); } catch(x){}
   calc.querySelector("[data-sci]").onclick = () => sci(!calc.classList.contains("sci"));
+  const IST = { s:"", fini:false }, impV = v => { calc.classList.toggle("imp", v); if (v) calc.classList.remove("sci"); try { localStorage.calcImp = v ? "1" : "0"; } catch(x){} if (v) montreI(); else montre(); };
+  const montreI = () => { const E = window.mpCalcImp; if (!E) return; let r = null, v = IST.s || "0", sous = IST.fini ? (IST.hist || "") : "";
+    if (!IST.fini && IST.s) { try { r = E.calculer(IST.s); } catch(e){ r = null; } if (r) sous = "= " + (r.l ? E.imperial(r.v) : E.nb(r.v, 4)) + (r.l ? "  ·  " + E.nb(r.v * 25.4, 1) + " mm" : ""); }
+    if (IST.fini && IST.dern && IST.dern.l) sous += "  ·  " + E.nb(IST.dern.v * 25.4, 1) + " mm";
+    calc.querySelector(".cexp").textContent = sous; const R = calc.querySelector(".cres"); R.textContent = v; R.style.fontSize = v.length > 11 ? (v.length > 16 ? "24px" : "32px") : "44px"; };
+  calc.querySelector("[data-imp]").onclick = () => impV(!calc.classList.contains("imp"));
+  calc.querySelector(".ck.imp").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b || !window.mpCalcImp) return; mpCalcImp.touche(IST, b.dataset.i); montreI(); });
+  try { if (localStorage.calcImp === "1") impV(true); } catch(x){}
   calc.addEventListener("click", e => { if (!e.target.closest(".ck")) return; const b = e.target.closest("[data-t]"); if (!b) return; const t = b.dataset.t;
     if (t === "C"){ exp = ""; fait = false; }
     else if (t === "⌫"){ if (fait){ fait = false; } else exp = exp.slice(0, -1); }

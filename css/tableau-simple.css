@@ -90,7 +90,8 @@ body:has(.reader.open:not(.wbon)) .toast{bottom:calc(98px + env(safe-area-inset-
 #wbCalc .ck button.eg{background:#EB6A22}
 #wbCalc .ck button.pt{font-size:18px;color:#c9d1e0}
 #wbCalc .ck.sci{display:none;margin-bottom:8px}#wbCalc.sci .ck.sci{display:grid}#wbCalc .ck.sci button{height:46px;font-size:16px;background:#1b2233}
-#wbCalc .ct .bsci{width:auto;padding:0 12px;font-size:13px;font-weight:700;margin-right:8px}#wbCalc.sci .ct .bsci{background:#EB6A22}#wbCalc .ct .bsci+button{margin-left:0}
+#wbCalc .ct .bsci{width:auto;padding:0 12px;font-size:13px;font-weight:700;margin-right:8px}#wbCalc .ct .bimp{margin-left:auto}#wbCalc.imp .ct .bimp{background:#EB6A22}
+#wbCalc .ck.imp{display:none}#wbCalc.imp .ck.imp{display:grid}#wbCalc.imp .ck.nrm,#wbCalc.imp .ck.sci{display:none}#wbCalc .ck button.fr{font-size:20px;background:#1b2233;color:#ffd7b8}#wbCalc.imp .cexp{color:#ffd7b8;font-weight:700}#wbCalc.sci .ct .bsci{background:#EB6A22}#wbCalc .ct .bsci+button{margin-left:0}
 /* règle */
 #wbRegle{position:fixed;z-index:100000;left:50%;top:45%;height:96px;transform-origin:0 0;touch-action:none;user-select:none;cursor:grab;
   background:rgba(30,42,68,.9);border:2px solid #EB6A22;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.3);color:#fff;font-family:system-ui,"Segoe UI",Roboto,sans-serif}

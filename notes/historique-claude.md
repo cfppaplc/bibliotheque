@@ -166,3 +166,4 @@
 - 2026-12-02 : comptoir (écran et haut-parleur) : sonAuto() au chargement et au retour à l'écran (son démarré seul si Chrome le permet, ex. page installée comme application); sinon pastille « Touche n'importe où » et n'importe quel toucher l'active.
 - 2026-12-02 : « Horaire de mon groupe » renommé « Mon horaire » (Mon accès, fenêtre de l'horaire élève, menu du compte de groupe).
 - 2026-12-02 : comptoir : bouton « Statistiques » (outils/magasin-stats.sql exécuté : magasin_stats_c clé du comptoir, magasin_stats_p enseignant) : commandes, raccords, temps de traitement (approbation, préparation médiane/moyenne/90 %, % en 10 min, total), par jour, heure, jour de semaine, groupe, raccords les plus demandés; 7 j / 30 j / 3 mois / 1 an. Totaux seulement.
+- 2026-12-02 : tableau blanc, calculatrice : bouton « Pi-po » (pieds, pouces, fractions; moteur partagé js/calc-imperial.js, mêmes règles que calculatrice.html), choix gardé (localStorage.calcImp).

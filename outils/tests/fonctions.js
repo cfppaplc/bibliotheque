@@ -1647,6 +1647,16 @@ test("Magasin : « Les plus commandés » en haut du catalogue (panier_stats, 60
   vrai(!v.context().errs.length, "Erreurs (sans historique) : " + v.context().errs.join(" | ")); await v.context().close();
 });
 /* 1er déc. 16 h 50 (Jeremy : « j'aimerais que son ordi serve juste au son ») : magasin.html?mode=magasin&son = haut-parleur */
+test("Tableau blanc : calculatrice en pieds-pouces en un clic (5' 3 1/2\" + 2' 9 3/4\" = 8' 1 1/4\")", async b => {   /* 2 déc. (Jeremy) */
+  const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + "index.html"); await attendre(2000);
+  await p.evaluate(() => { const c = document.getElementById("wbCalc"); c.hidden = false; c.querySelector("[data-imp]").click(); });
+  for (const k of ["5", "'", "3", "1/2", "+", "2", "'", "9", " ", "3", "/", "4", "="]) await p.evaluate(k => [...document.querySelectorAll("#wbCalc .ck.imp [data-i]")].find(x => x.dataset.i === k).click(), k);
+  const r = await p.evaluate(() => [document.querySelector("#wbCalc .cres").textContent, getComputedStyle(document.querySelector("#wbCalc .ck.nrm")).display, localStorage.calcImp]);
+  vrai(r[0] === "8' 1 1/4\"" && r[1] === "none" && r[2] === "1", "Calculatrice pieds-pouces : " + JSON.stringify(r));
+  await p.evaluate(() => document.querySelector("#wbCalc [data-imp]").click()); vrai(await p.evaluate(() => getComputedStyle(document.querySelector("#wbCalc .ck.nrm")).display !== "none"), "Calculatrice : retour au mode normal impossible");
+  await p.close();
+});
+
 test("Comptoir : statistiques du magasin (totaux, temps de traitement, raccords; aucun élève)", async b => {   /* 2 déc. */
   const p = await page(b, { serviceWorkers: "block" }); let arg = null;
   await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; if (f === "magasin_stats_c") arg = JSON.parse(r.request().postData());
