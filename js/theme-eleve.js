@@ -3,15 +3,31 @@
    Logo Milwaukee : fourni par Jeremy, utilisation approuvée par Milwaukee (img/marques/). */
 (function(){
   /* 1er déc. (Jeremy : « un thème qui respecte la fête, 30 jours avant ») : Noël offert du 25 novembre au 6 janvier */
-  var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(); window.mpFeteNoel = md >= 1125 || md <= 106;
-  var T = ["clair", "fonce", "milwaukee", "rose", "noel"], t = "clair";
+  /* 1er déc. (suite) : Halloween, Saint-Valentin, Saint-Patrick et Pâques (date de Pâques calculée). Une seule fête à la fois.
+     Essai : localStorage.mpFeteEssai = "halloween" (etc.) force la fête sur cet appareil. Même calcul dans js/fete.js. */
+  window.mpFeteDe = function(d){
+    var md = (d.getMonth() + 1) * 100 + d.getDate(), y = d.getFullYear();
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, e = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30,
+        l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - e - (c % 4)) % 7, m = Math.floor((a + 11 * e + 22 * l) / 451),
+        P = new Date(y, Math.floor((e + l - 7 * m + 114) / 31) - 1, ((e + l - 7 * m + 114) % 31) + 1), j = Math.round((new Date(y, d.getMonth(), d.getDate()) - P) / 864e5);
+    if (md >= 1125 || md <= 106) return "noel";
+    if (md >= 1001 && md <= 1101) return "halloween";
+    if (md >= 115 && md <= 214) return "valentin";
+    if (md >= 301 && md <= 317) return "patrick";
+    if (j >= -21 && j <= 1 && md > 317) return "paques";
+    return null; };
+  var d = new Date(), essai = null; try { essai = localStorage.getItem("mpFeteEssai"); } catch(e){}
+  window.mpFete = essai || window.mpFeteDe(d); window.mpFeteNoel = window.mpFete === "noel";
+  var FETES = ["noel", "halloween", "valentin", "patrick", "paques"];
+  var T = ["clair", "fonce", "milwaukee", "rose"].concat(FETES), t = "clair";
+  function horsFete(n){ return FETES.indexOf(n) >= 0 && n !== window.mpFete; }
   if (/[?&]mode=(prof|magasin|codes)\b/.test(location.search)) { window.mpTheme = function(){ return "clair"; }; window.mpThemeActuel = function(){ return "clair"; }; return; }   /* pages des enseignants et du comptoir : toujours clair */
   try { t = localStorage.getItem("mpTheme") || "clair"; } catch(e){}
-  if (T.indexOf(t) < 0 || (t === "noel" && !window.mpFeteNoel)) t = "clair";
+  if (T.indexOf(t) < 0 || horsFete(t)) t = "clair";
   try { var ok = JSON.parse(localStorage.getItem("mpThemesOk") || "null"); if (ok && ok.indexOf(t) < 0) t = "clair"; } catch(e){}   /* thèmes permis par l'enseignant pour le groupe */
   document.documentElement.setAttribute("data-th", t);
-  var m = document.querySelector('meta[name="theme-color"]'); var CM = { clair:"#f2f4f8", fonce:"#0f1522", milwaukee:"#121212", rose:"#fff5f9", noel:"#0d2419" }; if (m && t !== "clair") m.setAttribute("content", CM[t]);
-  window.mpTheme = function(n){ if (T.indexOf(n) < 0 || (n === "noel" && !window.mpFeteNoel)) return t; t = n; try { localStorage.setItem("mpTheme", n); } catch(e){}
+  var m = document.querySelector('meta[name="theme-color"]'); var CM = { clair:"#f2f4f8", fonce:"#0f1522", milwaukee:"#121212", rose:"#fff5f9", noel:"#0d2419", halloween:"#120c1a", valentin:"#1a0a12", patrick:"#071d16", paques:"#fbf8ff" }; if (m && t !== "clair") m.setAttribute("content", CM[t]);
+  window.mpTheme = function(n){ if (T.indexOf(n) < 0 || horsFete(n)) return t; t = n; try { localStorage.setItem("mpTheme", n); } catch(e){}
     document.documentElement.setAttribute("data-th", n); var mm = document.querySelector('meta[name="theme-color"]'); if (mm) mm.setAttribute("content", CM[n]); return n; };
   window.mpThemeActuel = function(){ return t; };
 })();
