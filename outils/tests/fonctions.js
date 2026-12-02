@@ -194,6 +194,12 @@ test("Élève du mois : l'élève vote avec sa carte, une fois, pas pour lui-mê
   /* 1er déc. 14 h 30 (« j'ai un élève que le vote ne marche pas ») : sans ?vote, le bouton doit paraître dès le premier chargement */
   await p.goto(BASE + "carte.html"); await p.waitForSelector("#bVote:not([hidden])", { timeout: 10000 });
   vrai(/compté/.test(await p.textContent("#bVote")), "Bouton du vote au premier chargement : " + await p.textContent("#bVote"));
+  /* 2 déc. (64410 ne voyait pas le bouton) : carte dont la clé ne correspond plus à la liste → bouton + message, avis dans la boîte */
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41052-QQQQ11", g: "2608PLC1", p: "Kaleb", t: Date.now() })));
+  await p.goto(BASE + "carte.html"); await p.waitForSelector("#bVote:not([hidden])", { timeout: 10000 });
+  vrai(/ne fonctionne pas/.test(await p.getAttribute("#bVote", "data-sous")), "Carte refusée : pas de message sur le bouton");
+  await p.click("#bVote"); vrai(/ne fonctionne pas/.test(await p.textContent("#voS")) && await p.isHidden("#voOk"), "Carte refusée : écran sans explication");
+  vrai(appels.some(x => x[0] === "boite_poster" && /41052/.test(x[1].p_corps)), "Carte refusée : pas d'avis dans la boîte");
   await p.close();
 });
 

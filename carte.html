@@ -410,13 +410,19 @@ async function voteOffert(K){
     else {
     const S = crypto.subtle, te = new TextEncoder(), u = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
     const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + code + "|" + cle)), "AES-GCM", false, ["decrypt"]);
-    const e = u(V.data.c[code]), Kv = await S.decrypt({ name:"AES-GCM", iv:e.subarray(0, 12) }, ck, e.subarray(12));
+    let Kv; try { const e = u(V.data.c[code]); Kv = await S.decrypt({ name:"AES-GCM", iv:e.subarray(0, 12) }, ck, e.subarray(12)); }
+    catch(er){   /* 2 déc. (64410 ne voyait pas le bouton) : la clé de sa carte ne correspond pas à celle de la liste du vote → bouton + message, avis dans la boîte */
+      const b = $("#bVote"); b.hidden = false; b.textContent = "Voter pour l'élève du mois"; b.dataset.sous = "Ta carte ne fonctionne pas pour ce vote"; b.classList.remove("fait");
+      b.onclick = () => alerteVote(); try { rpc("boite_poster", { p_sujet:"metierplus-signal-f3ce60fd2f6c0f46", p_corps:"Vote : la carte " + code + " (" + g + ") ne déverrouille pas la liste du vote " + V.mois + ". Sa clé de carte ne correspond pas à celle de la liste (nouvelle carte ?).", p_titre:"Vote : carte refusée", p_prio:3, p_tags:null }).catch(() => {}); } catch(x){}
+      return; }
     const kk = await S.importKey("raw", Kv, "AES-GCM", false, ["decrypt"]), l = u(V.data.l);
     const L = JSON.parse(new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv:l.subarray(0, 12) }, kk, l.subarray(12))));
     VOTE = { g, mois:V.mois, code, cle, q:V.data.q || "Élève du mois", L:L.filter(x => x.c !== code || V.data.s).sort((a, b) => a.p.localeCompare(b.p, "fr")), deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) }; }
     const b = $("#bVote"); b.hidden = false; b.textContent = VOTE.deja ? (VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté") : (VOTE.op ? "Répondre au sondage" : "Voter pour l'élève du mois"); b.onclick = voteOuvrir; b.dataset.sous = VOTE.deja ? "Merci! Ta réponse reste confidentielle." : "En cours · c'est confidentiel"; b.classList.toggle("fait", !!VOTE.deja);
     if (/[?&]vote\b/.test(location.search) && !voteOffert.vu) { voteOffert.vu = true; voteOuvrir(); }
   } catch(e){} }
+function alerteVote(){ $("#vue").hidden = true; $("#vote").hidden = false; window.scrollTo(0, 0); $("#vote h1").textContent = "Élève du mois"; $("#voT").textContent = "Élève du mois"; $("#voOk").hidden = true; { const no = $("#voNo"); if (no) no.hidden = true; }
+  $("#voR").onclick = () => { $("#vote").hidden = true; $("#vue").hidden = false; }; voteFin("Ta carte ne fonctionne pas pour ce vote. Montre cet écran à ton enseignant : il doit refaire la liste du vote avec ta carte actuelle."); $("#voOk").hidden = true; }
 function voteFin(t, neuf){ $("#voL").innerHTML = ""; $("#voS").textContent = t; $("#voE").textContent = ""; $("#voR").textContent = "Retour à mon accès";
   const o = $("#voOk"); o.hidden = false; if (neuf) { const c = o.cloneNode(true); o.replaceWith(c); }   /* animation rejouée */
   try { navigator.vibrate && navigator.vibrate(neuf ? [30, 60, 30] : 0); } catch(e){} }
