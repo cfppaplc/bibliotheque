@@ -281,6 +281,18 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 @keyframes abIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes abReflet{0%,60%{transform:translateX(0) rotate(18deg)}100%{transform:translateX(520%) rotate(18deg)}}
 @media (prefers-reduced-motion:reduce){#app.ab *{animation:none!important}}
+/* 1er déc. : barre « Annuler » avant l'envoi */
+#mpAnn{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9500;display:flex;justify-content:center;animation:annIn .35s cubic-bezier(.2,.9,.3,1.2)}
+#mpAnn .ann-b{display:flex;align-items:center;gap:12px;width:100%;max-width:460px;padding:10px 10px 10px 12px;border-radius:22px;background:#141b2b;color:#fff;box-shadow:0 20px 50px rgba(10,15,28,.45)}
+#mpAnn .ann-r{position:relative;flex:none;width:44px;height:44px;display:grid;place-items:center}
+#mpAnn .ann-r svg{position:absolute;inset:0;transform:rotate(-90deg)}#mpAnn .ann-r circle{fill:none;stroke-width:3.5}
+#mpAnn .ann-r .f{stroke:rgba(255,255,255,.15)}#mpAnn .ann-r .p{stroke:#EB6A22;stroke-linecap:round;stroke-dasharray:94.25;stroke-dashoffset:0;animation:annP var(--d,5s) linear forwards}
+#mpAnn .ann-r b{font-size:1.05rem}
+#mpAnn .ann-t{flex:1;display:flex;flex-direction:column;line-height:1.25}#mpAnn .ann-t small{color:#aab4c8;font-size:.8rem}
+#mpAnn button{flex:none;min-height:46px;padding:0 18px;border:0;border-radius:15px;background:#fff;color:#141b2b;font:inherit;font-weight:800;font-size:1rem;cursor:pointer}
+#mpAnn.annule .ann-b{background:#1E8A55}#mpAnn.annule .ann-r{display:none}#mpAnn.parti{animation:annOut .3s ease-in forwards}
+html[data-th="milwaukee"] #mpAnn .ann-r .p{stroke:#D0262B}html[data-th="rose"] #mpAnn .ann-r .p{stroke:#E2468A}
+@keyframes annIn{from{opacity:0;transform:translateY(30px)}}@keyframes annOut{to{opacity:0;transform:translateY(30px)}}@keyframes annP{to{stroke-dashoffset:94.25}}
 @media (max-width:560px){.abR{flex-wrap:wrap}.abJ{max-width:none;justify-content:flex-start}}
 .abR{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}.abR:last-child{border:0}.abR.nv{background:linear-gradient(90deg,#FFF6EC,transparent);margin:0 -16px;padding:10px 16px}
 .abOk{width:76px;height:76px;border-radius:50%;background:var(--vert);margin:0 auto 12px;display:grid;place-items:center}.pastN{background:var(--acc);color:#fff;border-radius:999px;padding:1px 8px;font-size:.8rem;margin-left:6px}
@@ -513,6 +525,15 @@ function eleveEntree(msg){
   if (POSTE || !matchMedia("(pointer:coarse)").matches) i.focus();
 }
 let CLE_ENTREE = "";
+/* 1er déc. (Jeremy, vidéo « Envoyé ? Pas encore. ») : le panier et l'absence partent après 5 s, avec « Annuler » (erreurs de toucher).
+   Sans délai sous les tests automatiques, sauf si window.__mpDelaiEnvoi est réglé. */
+function attendreAnnuler(titre){ const D = typeof window.__mpDelaiEnvoi === "number" ? window.__mpDelaiEnvoi : navigator.webdriver ? 0 : 5;
+  if (!D) return Promise.resolve(true);
+  return new Promise(res => { document.getElementById("mpAnn")?.remove(); const o = document.createElement("div"); o.id = "mpAnn"; o.setAttribute("role", "status"); o.style.setProperty("--d", D + "s");
+    o.innerHTML = '<div class="ann-b"><span class="ann-r"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" class="f"/><circle cx="18" cy="18" r="15" class="p"/></svg><b>' + D + '</b></span><span class="ann-t"><b>' + esc(titre) + '</b><small>Envoi dans quelques secondes</small></span><button type="button">Annuler</button></div>';
+    document.body.appendChild(o); let n = D, fini = false;
+    const t = setInterval(() => { n--; const b = o.querySelector(".ann-r b"); if (b) b.textContent = Math.max(0, n); if (n <= 0) { clearInterval(t); fini = true; o.classList.add("parti"); setTimeout(() => o.remove(), 300); res(true); } }, 1000);
+    o.querySelector("button").onclick = () => { if (fini) return; fini = true; clearInterval(t); o.classList.add("annule"); o.querySelector(".ann-t b").textContent = "Envoi annulé"; o.querySelector(".ann-t small").textContent = "Rien n'est parti."; o.querySelector("button").hidden = true; setTimeout(() => o.remove(), 1400); res(false); }; }); }
 /* 1er déc. (Jeremy : « le prénom commence toujours par une majuscule ») : Zach, Marie-Ève */
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }
 function connecter(code, x){ MOI = { code, cle:CLE_ENTREE, ens:x.ens, groupe:x.groupe, profs:(x.profs || []).filter(id => id !== x.ens), prenom:majP(LS.get("magPrenom", "")) }; LS.set("magEleve", MOI); eleveCatalogue(); }
@@ -655,7 +676,9 @@ async function absences(){
     $("#abOk").onclick = async () => { const er = $("#abE"); er.textContent = "";
       if (!S.motif) { er.textContent = "Choisis un motif."; return; } if (!S.profs.length) { er.textContent = "Choisis ton enseignant."; return; }
       if (S.genre !== "absence" && !S.heure) { er.textContent = S.genre === "retard" ? "Écris l'heure de ton arrivée." : "Écris l'heure de ton départ."; return; }
-      const b = $("#abOk"); b.disabled = true; b.textContent = "Envoi…";
+      const b = $("#abOk"); b.disabled = true;
+      if (!(await attendreAnnuler((S.genre === "absence" ? "Absence" : S.genre === "retard" ? "Retard" : "Départ") + " signalé à ton enseignant"))) { b.disabled = false; return; }
+      b.textContent = "Envoi…";
       try { const txt = JSON.stringify({ g:S.genre, m:S.motif, p:S.genre === "absence" ? S.part : "j", h:S.genre === "absence" ? "" : S.heure }), D = {};
         for (const id of S.profs) { const e = await envPour((COMPTES[id] || {}).pub, txt); if (!e) throw new Error(nomEns(id) + " ne peut pas encore recevoir de signalement chiffré. Avise-le de vive voix."); D[id] = e; }
         { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await cleAbs(code, cle), new TextEncoder().encode(txt))), u = new Uint8Array(12 + ct.length); u.set(iv); u.set(ct, 12); D._e = b64e(u); }
@@ -777,7 +800,9 @@ function panier(){
   brancherQte($("#pL"), () => { if (!nbPanier()) $("#pEnv").disabled = true; });
   $("#pEnv").onclick = async () => { const b = $("#pEnv"); if (!EDIT && !etatMag().ouvert && !essai()) { majEtat(); return; }
     { await relireFermeture(); if (FERME.ferme) { ecranFerme(); return; } }   /* 30 nov. : fermeture manuelle (vérifiée au moment d'envoyer) */
-    if (QUI && !avec) { $("#pErr").textContent = "Choisis avec qui tu es avant d'envoyer."; $("#pQui").scrollIntoView({ block:"center", behavior:"smooth" }); return; } b.dataset.envoi = "1"; b.disabled = true; b.textContent = "Envoi…";
+    if (QUI && !avec) { $("#pErr").textContent = "Choisis avec qui tu es avant d'envoyer."; $("#pQui").scrollIntoView({ block:"center", behavior:"smooth" }); return; } b.disabled = true;
+    if (!EDIT && !(await attendreAnnuler("Panier envoyé à ton enseignant"))) { b.disabled = false; return; }
+    b.dataset.envoi = "1"; b.textContent = "Envoi…";
     const items = Object.keys(PANIER).map(id => { const a = CAT.find(x => x.id === id); return a && { id, n:a.n, nom:a.nom, q:PANIER[id], r:a.r || "" }; }).filter(Boolean);
     if (EDIT) { try { const r = await rpc("panier_modifier", { p_id:EDIT, p_code:MOI.code, p_cle:MOI.cle || "", p_items:items, p_note:$("#pNote").value || null });   /* 25 nov. : modifier jusqu'à l'approbation */
         if (!r || !r.ok) throw new Error(r && r.err || "refus");

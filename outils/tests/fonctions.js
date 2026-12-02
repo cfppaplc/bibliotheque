@@ -2182,6 +2182,18 @@ test("Mon accès : thèmes permis par l'enseignant pour le groupe (reglages.json
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Magasin : « Annuler » 5 s avant l'envoi du panier ou de l'absence", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html"); await attendre(500);
+  await p.evaluate(() => { window.__mpDelaiEnvoi = 2; window.__r1 = attendreAnnuler("Panier envoyé à ton enseignant").then(v => window.__v1 = v); });
+  await attendre(400); vrai(await p.isVisible("#mpAnn button"), "Annuler : barre absente"); await p.click("#mpAnn button"); await attendre(300);
+  vrai(await p.evaluate(() => window.__v1) === false && /annulé/.test(await p.textContent("#mpAnn")), "Annuler : l'envoi n'est pas annulé");
+  await attendre(1600); await p.evaluate(() => attendreAnnuler("Absence").then(v => window.__v2 = v)); await attendre(2600);
+  vrai(await p.evaluate(() => window.__v2) === true && !(await p.$("#mpAnn")), "Annuler : l'envoi ne part pas après le délai");
+  await p.evaluate(() => { window.__mpDelaiEnvoi = undefined; }); vrai(await p.evaluate(() => attendreAnnuler("x")) === true, "Annuler : délai sous les tests automatiques");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Prénom : toujours une majuscule au début (Mon accès, magasin, registre)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));

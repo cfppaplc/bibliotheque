@@ -102,6 +102,9 @@
     function lancer(duree, fini){
       if (tourne || !L.length) return; duree = typeof duree === "number" ? duree : 5200; tourne = true; go.disabled = true; ret.hidden = true; q(".roue-g").innerHTML = "<small>…</small>";
       const n = L.length, pas = 360 / n; gagnant = hasard(n);
+      /* 1er déc. (Jeremy, « le hasard n'est pas vraiment au hasard ») : jamais le même nom deux fois de suite quand on relance sans retirer */
+      if (n > 2 && L[gagnant] === lancer.dernier) gagnant = (gagnant + 1 + hasard(n - 1)) % n;
+      lancer.dernier = L[gagnant];
       const cible = 360 - (gagnant + .2 + .6 * (hasard(1000) / 1000)) * pas;   /* la flèche est en haut : la case gagnante vient sous elle */
       const depart = angle % 360, fin = angle - depart + 360 * (duree < 3000 ? 2 + hasard(2) : 6 + hasard(3)) + cible, t0 = performance.now(), rr = q(".rr"), f = q(".f");
       let derniere = Math.floor(depart / pas);
