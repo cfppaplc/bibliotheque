@@ -168,7 +168,12 @@ window.ADMIN_HORAIRE = (function(){
     f[F_ENS] = JSON.stringify(await cx().proteger(out, ids, C));
     for (const g of Object.keys(out.groupes).sort()) { const el = comptesEleves(g, C, R || regl()), nf = "groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json";
       f["horaires/" + nf] = JSON.stringify(await cx().proteger(versionEleve(out, g), ids.concat(el.filter(i => !ids.includes(i))), C));
-      liste[g] = { nom:out.groupes[g].nom, f:"horaires/" + nf }; }
+      liste[g] = { nom:out.groupes[g].nom, f:"horaires/" + nf };
+      /* 2 déc. (Jeremy : « badges par compétence : la matière finie, il reçoit le badge, échec ou pas ») : compétences du groupe et date du dernier cours
+         (public, niveau groupe seulement : aucun élève, aucune note). Mon accès (carte.html) donne le badge quand la date est passée. */
+      { const M = new Map(); (out.horaire[g] || []).forEach(e => { if (e.type !== "cours" || e.cal || (e.et || []).includes("annule") || !e.module) return; const k = cleMod(e), x = M.get(k);
+          if (!x) M.set(k, { c:String(e.code || ""), n:String(e.module).slice(0, 80), f:e.d }); else if (e.d > x.f) x.f = e.d; });
+        if (M.size) liste[g].m = [...M.values()].sort((a, b) => a.f.localeCompare(b.f)); } }
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste });
     { const a0 = iso(plus(aujd(), -1)); f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })) }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;

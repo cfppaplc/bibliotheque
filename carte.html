@@ -175,6 +175,21 @@ html.ec #bVote.fait{background:linear-gradient(135deg,#fff,#fff6ef)!important;co
 html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{color:#8a5a3a}
 @keyframes voLueur2{50%{box-shadow:0 16px 44px rgba(15,22,38,.38),0 0 0 6px rgba(235,106,34,.12)}}
 @media (prefers-reduced-motion:reduce){html.ec #vue *,html.ec #vue .carte::before,html.ec #vue .carte::after,.salut *{animation:none!important}html.ec #bBoutons>*{opacity:1}}
+/* 2 déc. : carte qui se retourne (verso = mon parcours) */
+#vue .carte .vsB{position:absolute!important;top:12px!important;right:12px!important;left:auto!important;bottom:auto!important;margin:0!important;z-index:4;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:inherit;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#vue .carte .vsB svg{width:19px;height:19px}#vue .carte .vsB:active{transform:scale(.92)}
+#vue .carte .vs{display:none}
+#vue .carte.verso>:not(.vs):not(.vsB){visibility:hidden}
+#vue .carte.verso>small,#vue .carte.verso>small::before,#vue .carte.verso>small::after{visibility:hidden!important}#vue .carte.verso::after{opacity:0!important}
+#vue .carte.verso .vs{display:flex;flex-direction:column;gap:12px;position:absolute;inset:0;z-index:3;padding:20px 20px 16px;text-align:left;overflow:hidden}
+.vs .vs-t{margin:0;padding-right:44px;font-size:.78rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.vs .vs-l{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.vs .vs-l span,.vs .vs-s>span{font-size:.82rem;opacity:.75}
+.vs .vs-s{display:flex;flex-direction:column;gap:6px}.vs .vs-s>b{font-size:1.5rem;line-height:1}.vs .vs-p{margin:0;font-size:.8rem;opacity:.7;line-height:1.35}
+.vs .vs-bar{height:8px;border-radius:5px;background:rgba(127,127,127,.25);overflow:hidden}.vs .vs-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--th-acc,#eb6a22),var(--th-acc2,#f59a5b));transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.vs .vs-chips{display:flex;flex-wrap:wrap;gap:6px}.vs .vs-chips em{font-style:normal;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18)}
+.vs .vs-chips.cp em{display:inline-flex;align-items:center;gap:5px}.vs .vs-chips.cp svg{width:15px;height:15px;color:var(--th-acc,#eb6a22)}
+.vs .vs-chips.or em{display:inline-flex;align-items:center;gap:5px;color:#3a2a06;background:linear-gradient(110deg,#c9952f,#f2cf73 45%,#e8bb4a)}.vs .vs-chips.or svg{width:14px;height:14px}
+.vs .vs-ch{font-style:normal;font-size:.85rem;opacity:.7}.vs .vs-r{margin:auto 0 0;text-align:center;font-size:.78rem;opacity:.6}
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
@@ -198,7 +213,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
   </div>
   <div id="vue" hidden>
     <div class="salut"><h1 id="vSal"></h1><p id="vSub"></p></div>
-    <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small></div>
+    <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small><button type="button" class="vsB" id="vsB" aria-label="Retourner la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="vs" id="vs" aria-live="polite"></div></div>
     <div class="aide" id="aide"></div>
     <button class="btn" id="bVote" hidden>Voter pour l'élève du mois</button>
     <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><button class="btn s" id="bOutils" type="button">Outils</button><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Mon horaire</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
@@ -334,7 +349,7 @@ async function themesGroupe(g){ let ok = null; try { const R = await (await fetc
 async function orAuto(R){ const O = R && R.or, K = LS.get("mpCarte"), d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
   if (!O || O.mois !== mois || !O.e || !K || !K.c || window.mpOrOk) return; const p = K.c.split("-");
   const h = await orEmpreinte(mois, "carte|" + p[1] + "|" + p[2]); if (!Object.values(O.e).includes(h)) return;
-  try { localStorage.setItem("mpOr", mois); } catch(e){} window.mpOrOk = true;
+  try { localStorage.setItem("mpOr", mois); orHist(mois); } catch(e){} window.mpOrOk = true;
   const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const B = document.getElementById("orB"); if (B) B.hidden = true;
   const M = document.getElementById("orM"); if (M) { M.hidden = false; M.classList.remove("err"); M.textContent = "Bravo ! Tu es l'élève du mois : l'édition Or est à toi jusqu'à la fin du mois."; }
   if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K);  orReveler(); }
@@ -363,7 +378,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
     let ok = false; try { const R = await (await fetch("reglages.json", { cache:"no-cache" })).json(), O = R && R.or; if (O && O.mois === mois){ const h = await orEmpreinte(mois, code); ok = Object.values(O.h || {}).includes(h); } } catch(er){}
     M.hidden = false;
     if (!ok){ M.textContent = "Ce code ne fonctionne pas. Vérifie-le avec ton enseignant."; M.classList.add("err"); return; }
-    try { localStorage.setItem("mpOr", mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
+    try { localStorage.setItem("mpOr", mois); orHist(mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
     const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const c = document.querySelector(".th-choix"); if (c) c.hidden = false;
     if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); orReveler(); };
   if (window.mpOrOk) B.hidden = true;
@@ -376,11 +391,48 @@ function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection &&
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
+/* 2 déc. (Jeremy : « carte qui se retourne ») : verso de la carte = mon parcours : début de la formation (code du groupe AAMM),
+   outils autorisés (formations validées au registre, formes publiés par numéro seulement) et badges (élève du mois, gardés sur l'appareil). */
+const MOIS_N = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function orHist(m){ try { const H = JSON.parse(localStorage.getItem("mpOrHist") || "[]"); if (!H.includes(m)) { H.push(m); localStorage.setItem("mpOrHist", JSON.stringify(H.slice(-24))); } } catch(e){} }
+let VS_K = null, VS_F = null;
+function versoPret(K){ VS_K = K; VS_F = null; const v = $("#vue .carte"), b = $("#vsB"); if (!v || !b) return; v.classList.remove("verso");
+  if (window.mpOrOk) try { orHist(localStorage.getItem("mpOr")); } catch(e){}
+  b.onclick = ev => { ev.stopPropagation(); retourner(); };
+  if (!v.dataset.vs) { v.dataset.vs = 1; v.addEventListener("click", ev => { if (v.classList.contains("verso")) { ev.stopImmediatePropagation(); retourner(); } }, true); } }
+function retourner(){ const v = $("#vue .carte"); if (!v || v.dataset.tourne) return; v.dataset.tourne = 1; const vers = !v.classList.contains("verso");
+  if (vers) versoRemplir();
+  const fin = () => { delete v.dataset.tourne; }, P = "perspective(1000px) ";
+  if (!v.animate || matchMedia("(prefers-reduced-motion:reduce)").matches) { v.classList.toggle("verso", vers); return fin(); }
+  try { navigator.vibrate && navigator.vibrate(12); } catch(e){}
+  v.animate([{ transform:P + "rotateY(0)" }, { transform:P + "rotateY(90deg) scale(.96)" }], { duration:200, easing:"cubic-bezier(.5,0,.9,.6)" }).onfinish = () => {
+    v.classList.toggle("verso", vers); v.animate([{ transform:P + "rotateY(-90deg) scale(.96)" }, { transform:P + "rotateY(0)" }], { duration:260, easing:"cubic-bezier(.2,.7,.3,1.15)" }).onfinish = fin; }; }
+async function competencesGroupe(g){ const L = await (await fetch("horaires/eleves.json", { cache:"no-cache" })).json(), G = Object.entries((L && L.groupes) || {});
+  const e = g === "ESSAI" ? (G.find(([k]) => k === "2608PLC1") || G[0]) : G.find(([k]) => cleG(k) === cleG(g)); return e && Array.isArray(e[1].m) ? e[1].m : null; }
+async function versoRemplir(){ const Z = $("#vs"), K = VS_K; if (!Z || !K) return; const g = String(K.g || "");
+  const m = /^(\d\d)(\d\d)/.exec(g), debut = m && +m[2] >= 1 && +m[2] <= 12 ? MOIS_N[+m[2] - 1] + " 20" + m[1] : "";
+  let H = []; try { H = JSON.parse(localStorage.getItem("mpOrHist") || "[]"); } catch(e){}
+  const OR = H.map(x => { const [a, mm] = x.split("-"); return "Élève du mois · " + MOIS_N[+mm - 1] + " " + a; });
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+  const MED = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6.5" fill="currentColor"/><path d="M8.5 2h3l1.5 5.5M15.5 2h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 10.8l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#fff" opacity=".9"/></svg>';
+  const COU = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1.2-10-5.2 4L12 4 7 12 1.8 8z" fill="currentColor"/></svg>';
+  const n = new Date(), auj = n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0");
+  const rendre = () => { const C = VS_F, fin = C ? C.filter(x => x.f < auj).sort((a, b) => b.f.localeCompare(a.f)) : [], pc = C && C.length ? Math.round(fin.length / C.length * 100) : 0;
+    Z.innerHTML = '<p class="vs-t">Mon parcours</p>'
+      + (debut ? '<p class="vs-l"><span>Début de ma formation</span><b>' + esc(debut.charAt(0).toUpperCase() + debut.slice(1)) + '</b></p>' : '')
+      + '<div class="vs-s"><span>Compétences terminées</span>' + (C === undefined ? '<i class="vs-ch">Chargement…</i>' : !C ? '<p class="vs-p">Tes badges de compétence arrivent dès que ton enseignant publie l\'horaire du groupe.</p>'
+        : '<b>' + fin.length + ' sur ' + C.length + '</b><div class="vs-bar"><i style="width:' + pc + '%"></i></div>'
+        + (fin.length ? '<div class="vs-chips cp">' + fin.slice(0, 4).map(x => '<em title="' + esc(x.n) + '">' + MED + esc(x.n.length > 24 ? x.n.slice(0, 23).trim() + "…" : x.n) + '</em>').join("") + (fin.length > 4 ? '<em>+ ' + (fin.length - 4) + '</em>' : '') + '</div>'
+          : '<p class="vs-p">Chaque compétence terminée te donne un badge.</p>')) + '</div>'
+      + (OR.length ? '<div class="vs-s"><span>Distinctions</span><div class="vs-chips or">' + OR.map(t => '<em>' + COU + esc(t) + '</em>').join("") + '</div></div>' : '')
+      + '<p class="vs-r">Touche la carte pour la retourner</p>'; };
+  if (VS_F === null) VS_F = undefined; rendre();
+  if (VS_F === undefined) { try { VS_F = await competencesGroupe(g); } catch(e){ VS_F = null; } if (VS_K === K) rendre(); } }
 function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); messagesEleve(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
+  versoPret(K);   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); messagesEleve(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;

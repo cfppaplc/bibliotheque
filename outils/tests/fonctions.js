@@ -2247,6 +2247,24 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+/* 2 déc. (Jeremy : « carte qui se retourne ») : verso = mon parcours (début, outils autorisés publiés par numéro, badges élève du mois) */
+test("Mon accès : la carte se retourne (verso = parcours, badges de compétence terminées, élève du mois) et revient au recto", async b => {
+  const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), j = n => { const x = new Date(Date.now() + n * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
+  const M = [{ c: "C1", n: "Métier et formation", f: j(-60) }, { c: "C2", n: "Santé et sécurité", f: j(-20) }, { c: "C9", n: "Dispositifs électriques", f: j(0) }, { c: "C7", n: "Réseaux d'évacuation", f: j(30) }];
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/horaires\/eleves\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ v: 1, groupes: { "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json", m: M } } }) }));
+  await ctx.addInitScript(m => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("mpOr", m); localStorage.setItem("mpOrRevele", m); }, mois);
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
+  const h0 = await p.$eval("#vue .carte", x => x.offsetHeight);
+  await p.click("#vsB"); await p.waitForFunction(() => /sur 4/.test((document.getElementById("vs") || {}).textContent || ""), null, { timeout: 8000 }); await attendre(600);
+  const V = await p.evaluate(() => ({ v: document.querySelector("#vue .carte").classList.contains("verso"), t: document.getElementById("vs").textContent, h: document.querySelector("#vue .carte").offsetHeight }));
+  vrai(V.v && /Août 2026/.test(V.t) && /2 sur 4/.test(V.t) && /Santé et sécurité/.test(V.t) && !/Dispositifs|évacuation/.test(V.t) && /Élève du mois · /.test(V.t), "Verso : " + V.t);
+  vrai(V.h === h0, "La carte change de taille en se retournant (" + h0 + " → " + V.h + ")");
+  await p.click("#vue .carte"); await attendre(700);
+  vrai(await p.evaluate(() => { const c = document.querySelector("#vue .carte"); return !c.classList.contains("verso") && c.classList.contains("cachee"); }), "Toucher le verso : ne revient pas au recto (ou montre le code)");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par empreinte; mauvais code refusé)", async b => {   /* 1er déc. */
   const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
   const h = require("crypto").createHash("sha256").update("metier+|or|" + mois + "|OR-7K2P").digest("hex");
@@ -5025,6 +5043,10 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   { const E = await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { c:e.D.calendrier.find(x => x.type === "tempete"), L:e.D.horaire["2608PLC1"].filter(x => x.d === "2026-12-09" && x.type === "cours").map(x => x.module) }; });
     vrai(E.c && E.c.rep["2608PLC1"] === "2026-12-09" && !E.c.rep["2508PLC1"] && E.L.sort().join() === "Mécanique tuyauterie,Raccordement d'appareils", "Tempête : " + JSON.stringify(E));
     vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier"); }
+  /* 2 déc. : badges de compétence : horaires/eleves.json publie, par groupe, les compétences et la date du dernier cours (rien d'autre : ni local, ni prof, ni note) */
+  { const E = await p.evaluate(async () => { const C = (await (await fetch("comptes.json")).json()).comptes; const f = await ADMIN_HORAIRE._preparer(C, ACCES_ADMIN.regl ? ACCES_ADMIN.regl() : {}); return f["horaires/eleves.json"]; });
+    const O = JSON.parse(E || "{}"), M = Object.values(O.groupes || {}).flatMap(g => g.m || []);
+    vrai(M.length && M.every(x => Object.keys(x).sort().join() === "c,f,n" && /^\d{4}-\d\d-\d\d$/.test(x.f)) && !/R-\d|local|prof|examen|note/i.test(JSON.stringify(M)), "eleves.json : compétences mal publiées " + String(E).slice(0, 300)); }
   /* 1er déc. : après « Publier », avis de tempête aux élèves et aux enseignants (outils/tempete-avis.sql), une journée à la fois */
   { const TA = []; await p.route(/rpc\/tempete_aviser/, r => { TA.push(JSON.parse(r.request().postData() || "{}")); r.fulfill({ body: JSON.stringify({ ok: true, deja: false }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
     const avant = await p.evaluate(() => [localStorage.getItem("dernierId"), localStorage.getItem("magJeton|jeremy.raymond")]);
@@ -5105,7 +5127,10 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   const F = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
   vrai(Object.keys(F).sort().join() === "horaires/eleves.json,horaires/fermetures.json,horaires/groupe-2508PLC1.chiffre.json,horaires/groupe-2608PLC1.chiffre.json,horaires/groupe-2708PLC1.chiffre.json,horaires/groupes.chiffre.json", "Fichiers : " + Object.keys(F).join());
   const PE = JSON.parse(F["horaires/groupes.chiffre.json"]), PG = JSON.parse(F["horaires/groupe-2608PLC1.chiffre.json"]), EL = JSON.parse(F["horaires/eleves.json"]);
-  vrai(Object.values(F).every(t => !/Raccordement|Note secrète|Mécanique/.test(t)), "Horaire en clair dans un fichier publié");
+  /* 2 déc. (Jeremy, badges de compétence, approuvé) : seule exception, le nom des compétences et leur date de fin dans horaires/eleves.json (m) */
+  const sansM = (k, t) => k === "horaires/eleves.json" ? JSON.stringify(Object.assign(JSON.parse(t), { groupes: Object.fromEntries(Object.entries(JSON.parse(t).groupes || {}).map(([g, o]) => [g, Object.assign({}, o, { m: undefined })])) })) : t;
+  vrai(Object.entries(F).every(([k, t]) => !/Raccordement|Note secrète|Mécanique/.test(sansM(k, t))), "Horaire en clair dans un fichier publié");
+  vrai(!/Note secrète|R-\d{3,}/.test(F["horaires/eleves.json"] || ""), "eleves.json : note ou local publié");
   vrai(PE.cles["essai.admin"] && PE.cles["michel.beauchesne"] && !PE.cles["2608plc1"], "Fichier des enseignants : destinataires " + Object.keys(PE.cles));
   vrai(PG.cles["2608plc1"] && PG.cles["michel.beauchesne"] && !JSON.parse(F["horaires/groupe-2508PLC1.chiffre.json"]).cles["2608plc1"], "Fichier du groupe : destinataires " + Object.keys(PG.cles));
   const HE = await ouvrirF(PE, "michel.beauchesne", M.jwk), HG = await ouvrirF(PG, "2608plc1", Gk.jwk);
