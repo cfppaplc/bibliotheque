@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       for (const x of (P || []) as { abo: { endpoint?: string }, groupe: string, code: string }[]) { const e = x.abo && x.abo.endpoint;
         if (!e || vus.has(e) || off.has(e) || String(x.groupe || "").replace(/ /g, "").toUpperCase() !== M.groupe) continue;
         if (M.code_h && (await h(String(x.code))) !== M.code_h) continue; vus.add(e); L.push(x.abo); }
-      const msg = JSON.stringify({ title: M.code_h ? "Message personnel de ton enseignant" : "Message de ton enseignant", body: String(M.texte).slice(0, 180), url: "/carte.html", tag: "msg-" + M.id });
+      const msg = JSON.stringify({ title: M.rdv ? "Rendez-vous ajouté à ton horaire" : M.code_h ? "Message personnel de ton enseignant" : "Message de ton enseignant", body: String(M.texte).slice(0, 180), url: "/carte.html", tag: "msg-" + M.id });
       let n = 0; for (const s of L) { try { await app.subscribe(s as never).pushTextMessage(msg, {}); n++; } catch (_) { /* appareil désabonné */ } }
       return json({ ok: true, n });
     }

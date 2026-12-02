@@ -714,6 +714,13 @@
     if (!AC || !AC.session || (EL ? !(o.groupe && /^horaires\/groupe-[A-Za-z0-9]+\.chiffre\.json$/.test(o.fichier || "")) : (!o.enseignant || AC.eleve))) return false;
     await donnees(EL ? o.fichier : null);
     if (EL && (!H.horaire || !H.horaire[o.groupe] || Object.keys(H.horaire).length !== 1)) return false;
+    /* 2 déc. (Jeremy : « récup avec Jeremy dans l'horaire d'un élève ») : rendez-vous personnels (outils/rdv-eleve.sql), donnés par Mon accès (o.perso),
+       ajoutés à l'horaire de cet élève seulement, avec l'étiquette « Pour toi ». */
+    if (EL && Array.isArray(o.perso)) { H.horaire[o.groupe] = H.horaire[o.groupe].filter(e => !e.perso);
+      H.etiquettes = H.etiquettes || {}; H.etiquettes.pourtoi = { nom:"Pour toi", c:"#0f9d8a", el:true };
+      o.perso.forEach(r => { if (r && /^\d{4}-\d\d-\d\d$/.test(r.d) && /^\d\d:\d\d$/.test(r.de) && /^\d\d:\d\d$/.test(r.a))
+        H.horaire[o.groupe].push({ d:r.d, de:r.de, a:r.a, type:"cours", module:String(r.type || "Rendez-vous") + (r.avec ? " avec " + r.avec : ""), et:["pourtoi"], etx:String(r.etx || "").slice(0, 60), prof:null, perso:true }); });
+      H.horaire[o.groupe].sort((x, y) => (x.d + x.de).localeCompare(y.d + y.de)); }
     const G = Object.keys(H.groupes);
     let g = o.groupe && H.groupes[o.groupe] ? o.groupe : null;
     /* 29 nov. (Gestion de classe) : code du registre (2608PLCA1) → groupe de l'horaire (2608PLC1), même règle que hp_cle */

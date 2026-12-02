@@ -289,13 +289,14 @@ async function messagesEleve(K){ if (!K || !K.g) return; let L = []; const cc = 
   try { L = cc[1] && cc[2] ? await rpc("message_lire_eleve", { p_code:cc[1], p_cle:cc[2], p_groupe:K.g }) : await rpc("message_lire", { p_groupe:K.g }); }
   catch(e){ try { L = await rpc("message_lire", { p_groupe:K.g }); } catch(e2){ return; } }   /* 2 déc. : messages à un seul élève (outils/messages-eleve.sql) */
   let vus = []; try { vus = JSON.parse(localStorage.getItem("mpMsgVus") || "[]"); } catch(e){}
+  window.mpRdvPerso = (Array.isArray(L) ? L : []).filter(m => m && m.rdv).map(m => m.rdv);   /* 2 déc. : rendez-vous → horaire de l'élève */
   L = (Array.isArray(L) ? L : []).filter(m => m && !vus.includes(m.id)); let z = document.getElementById("vMsg");
   if (!L.length) { if (z) z.remove(); return; }
   if (!z) { z = document.createElement("div"); z.id = "vMsg"; $("#vSub").after(z); }
   let anim = []; try { anim = JSON.parse(localStorage.getItem("mpMsgAnim") || "[]"); } catch(e){}   /* 2 déc. (Jeremy : « on voit le message sortir de l'enveloppe ») : une fois par message */
-  z.innerHTML = L.map(m => '<div class="msgE' + (anim.includes(m.id) ? '' : ' nv') + '" data-id="' + m.id + '"><span class="msgI" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="ev-l" x="7" y="5" width="10" height="9" rx="1" fill="currentColor" fill-opacity=".18"/><path class="ev-c" d="M3 9.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5"/><path class="ev-c" d="M3 9.5l9 6 9-6"/><path class="ev-r" d="M3 9.5l9-6 9 6"/></svg></span><p><small>' + (m.perso ? "Message pour toi" : "Message de ton enseignant") + '</small>' + escH(m.texte) + '</p><button type="button" class="lien">Vu</button></div>').join("");
+  z.innerHTML = L.map(m => '<div class="msgE' + (anim.includes(m.id) ? '' : ' nv') + '" data-id="' + m.id + '"><span class="msgI" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="ev-l" x="7" y="5" width="10" height="9" rx="1" fill="currentColor" fill-opacity=".18"/><path class="ev-c" d="M3 9.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5"/><path class="ev-c" d="M3 9.5l9 6 9-6"/><path class="ev-r" d="M3 9.5l9-6 9 6"/></svg></span><p><small>' + (m.rdv ? "Rendez-vous pour toi" : m.perso ? "Message pour toi" : "Message de ton enseignant") + '</small>' + escH(m.texte) + '</p><button type="button" class="lien">Vu</button></div>').join("");
   try { localStorage.setItem("mpMsgAnim", JSON.stringify(anim.concat(L.map(m => m.id)).slice(-100))); } catch(e){}
-  z.querySelectorAll(".msgE button").forEach(b => b.onclick = () => { const id = +b.parentElement.dataset.id; try { localStorage.setItem("mpMsgVus", JSON.stringify(vus.concat(id).slice(-100))); } catch(e){} b.parentElement.remove(); if (!z.children.length) z.remove(); }); }
+  z.querySelectorAll(".msgE button").forEach(b => b.onclick = () => { const id = +b.parentElement.dataset.id; try { const V = JSON.parse(localStorage.getItem("mpMsgVus") || "[]"); localStorage.setItem("mpMsgVus", JSON.stringify(V.concat(id).slice(-100))); } catch(e){}   /* 2 déc. : relu à chaque « Vu » (sinon le dernier effaçait les autres) */ b.parentElement.remove(); if (!z.children.length) z.remove(); }); }
 function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], d = new Date();
   const sal = h < 12 ? "Bon matin" : h < 18 ? "Bonjour" : "Bonsoir", n = window.sessionDEP ? sessionDEP(K.g) : 0;
   $("#vSal").innerHTML = sal + (K.p ? ", <span></span>" : ""); if (K.p) $("#vSal span").textContent = majP(K.p);
@@ -340,7 +341,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
-  const go = () => ["js/horaire-groupe.js?v=32", "css/horaire-groupe.css?v=32", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=11", "css/carte-connexion.css?v=5"]
+  const go = () => ["js/horaire-groupe.js?v=33", "css/horaire-groupe.css?v=32", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=11", "css/carte-connexion.css?v=5"]
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
@@ -506,8 +507,8 @@ async function horaireOuvrir(){
       const k = await sub.importKey("raw", await sub.decrypt({ name:"AES-GCM", iv:e.subarray(65, 77) }, await sub.importKey("raw", await sub.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]), e.subarray(77)), "AES-GCM", false, ["decrypt"]);
       const dd = u8(Q.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
       return JSON.parse(new TextDecoder().decode(await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())); } };
-    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=32", "css/horaire-groupe.css?v=32");
-    if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
+    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=33", "css/horaire-groupe.css?v=32");
+    if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC, perso:window.mpRdvPerso || [] }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
   } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError|InvalidAccessError|DataError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }
   b.textContent = t0; }
 $("#bHor").onclick = e => { e.preventDefault(); horaireOuvrir(); };

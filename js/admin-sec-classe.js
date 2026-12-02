@@ -572,6 +572,7 @@ window.ADMIN_CLASSE = (function(){
     slot.innerHTML = '<h4>Accès de l\'élève</h4><div class="fi-l"><div><span class="s">▦</span>Clé : <b data-cle class="cl-num">MP-' + esc(e.c) + '-••••••</b><button type="button" class="de-lien" data-voircle>Afficher</button></div>'
       + '<div><button type="button" class="de-lien" data-rep>Voir ses réponses dans ses livres</button></div><div data-repl hidden></div>'
       + '<div><button type="button" class="de-lien" data-msg>Lui envoyer un message</button></div><div data-msgz hidden></div>'
+      + '<div><button type="button" class="de-lien" data-rdv>Lui ajouter un rendez-vous (horaire)</button></div><div data-rdvz hidden></div>'
       + '<div><button type="button" class="de-lien rouge" data-nouv>Carte perdue ou volée : nouvelle carte</button></div></div>'; slot.hidden = false;
     let k = e.k; const $ = s => slot.querySelector(s);
     /* 2 déc. (Jeremy : « envoyer une modif ou une récup à un seul élève ») : message à cet élève seulement (outils/messages-eleve.sql) :
@@ -587,6 +588,30 @@ window.ADMIN_CLASSE = (function(){
           R.textContent = "Envoyé. " + (r.appareils ? "Avis sur " + r.appareils + " cellulaire(s)." : "Son cellulaire n'est pas encore inscrit aux avis : il le verra en ouvrant Mon accès.");
           Z.querySelector("[data-mt]").value = ""; b.textContent = "Envoyer à cet élève"; b.disabled = false; }
         catch(er){ R.textContent = "Pas envoyé : " + (/installé|404/.test(er.message) ? "installe outils/messages-eleve.sql dans Supabase" : er.message) + "."; b.textContent = "Envoyer à cet élève"; b.disabled = false; } }; };
+    /* 2 déc. (Jeremy : « récup avec Jeremy dans l'horaire d'un élève ») : rendez-vous dans l'horaire de CET élève (outils/rdv-eleve.sql) + avis sur son cellulaire */
+    $("[data-rdv]").onclick = async () => { const Z = $("[data-rdvz]"); Z.hidden = !Z.hidden; if (Z.hidden) return;
+      const moi = (localStorage.getItem("dernierId") || CL().moi() || "").split(".")[0], avec = moi ? moi.charAt(0).toUpperCase() + moi.slice(1) : "";
+      const dm = new Date(); dm.setDate(dm.getDate() + 1); const j0 = dm.getFullYear() + "-" + String(dm.getMonth() + 1).padStart(2, "0") + "-" + String(dm.getDate()).padStart(2, "0");
+      Z.innerHTML = '<label class="cl-chp">Type<select data-rt><option>Récupération</option><option>Rencontre</option><option>Reprise d\'examen</option><option>Rattrapage</option><option>Suivi</option></select></label>'
+        + '<label class="cl-chp">Avec<input data-ra maxlength="40" value="' + esc(avec) + '"></label>'
+        + '<div class="cl-vo-dd"><label class="cl-chp">Date<input type="date" data-rd value="' + j0 + '"></label><label class="cl-chp">Précision <small class="sous">(facultatif)</small><input data-rx maxlength="60" placeholder="ex. Local de plomberie"></label></div>'
+        + '<div class="cl-vo-dd"><label class="cl-chp">De<input type="time" data-r1 value="13:00" step="300"></label><label class="cl-chp">À<input type="time" data-r2 value="14:00" step="300"></label></div>'
+        + '<div class="cl-pied"><button type="button" class="ad-prim" data-re>Ajouter à son horaire</button></div><p class="sous" data-rr></p><div data-rl></div>';
+      const liste = async () => { const B = Z.querySelector("[data-rl]"); let L = []; try { L = await rpcV("message_liste_eleve", Object.assign(jetonV(), { p_groupe:G, p_code:String(e.c) })); } catch(er){ return; }
+        L = (L || []).filter(m => m.rdv); B.innerHTML = L.length ? '<small>À venir pour cet élève :</small>' + L.map(m => '<div class="cl-rdv"><span>' + esc(m.texte) + '</span><button type="button" class="de-lien rouge" data-rx2="' + m.id + '">Retirer</button></div>').join("") : "";
+        B.querySelectorAll("[data-rx2]").forEach(b => b.onclick = async () => { try { await rpcV("message_retirer", Object.assign(jetonV(), { p_id:+b.dataset.rx2 })); } catch(er){} liste(); }); };
+      liste();
+      Z.querySelector("[data-re]").onclick = async ev => { const b = ev.currentTarget, R = Z.querySelector("[data-rr]"), q = s => Z.querySelector(s).value.trim();
+        const r = { d:q("[data-rd]"), de:q("[data-r1]"), a:q("[data-r2]"), type:q("[data-rt]"), avec:q("[data-ra]"), etx:q("[data-rx]") }; if (!r.etx) delete r.etx; if (!r.avec) delete r.avec;
+        if (!r.d || !r.de || !r.a || r.a <= r.de) { R.textContent = "Choisis la date et une heure de fin après le début."; return; }
+        const jl = new Date(r.d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }), h = x => x.replace(":", " h ").replace(/ h 00$/, " h");
+        const texte = r.type + (r.avec ? " avec " + r.avec : "") + ", " + jl + ", " + h(r.de) + " à " + h(r.a) + (r.etx ? " (" + r.etx + ")" : "");
+        b.disabled = true; b.textContent = "Envoi…";
+        try { const x = await rpcV("rdv_envoyer_eleve", Object.assign(jetonV(), { p_groupe:G, p_code:String(e.c), p_rdv:r, p_texte:texte }));
+          if (!x || !x.ok) throw new Error(x && x.err === "cle" ? "ouvre « Portail » sur cet appareil (clé d'approbation)" : x && x.err === "date" ? "date passée ou trop loin" : "refusé par le serveur");
+          R.textContent = "Ajouté à son horaire. " + (x.appareils ? "Avis sur " + x.appareils + " cellulaire(s)." : "Son cellulaire n'est pas inscrit aux avis : il le verra dans Mon accès."); liste(); }
+        catch(er){ R.textContent = "Pas ajouté : " + (/installé|404/.test(er.message) ? "installe outils/rdv-eleve.sql dans Supabase" : er.message) + "."; }
+        b.disabled = false; b.textContent = "Ajouter à son horaire"; }; };
     $("[data-voircle]").onclick = ev => { $("[data-cle]").textContent = "MP-" + e.c + "-" + k; ev.currentTarget.remove(); };
     $("[data-rep]").onclick = async () => { const L = $("[data-repl]"); L.hidden = false; L.innerHTML = '<small>Chargement…</small>';
       const livres = window.ELEVE_CARTES ? await ELEVE_CARTES.livres(e.c, k) : [], nom = f => { try { const l = LIVRES.find(y => y.fichier === f); return l ? l.titre : f; } catch(x){ return f; } };
