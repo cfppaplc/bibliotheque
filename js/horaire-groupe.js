@@ -636,7 +636,7 @@
     const seg = '<div class="hg-seg"><button data-vue="semaine">' + (M ? 'Jour' : 'Semaine') + '</button><button data-vue="mois">Mois</button></div>';
     if (M && grs()) {
       const G = Object.keys(H.groupes);
-      OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>' + (ST.el ? 'Horaire de mon groupe</h2><p class="hg-sous">' + esc(nomG(ST.groupe)) + ' · ' + esc(ST.groupe) + '</p>' : 'Horaire des groupes</h2>') + '</div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
+      OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire</h2><p class="hg-sous">' + esc(nomG(ST.groupe)) + ' · ' + esc(ST.groupe) + '</p>' : 'Horaire des groupes</h2>') + '</div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + (ST.el ? '' : '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>')
         + JM() + '</div><div class="hg-mliste"></div></div>';
       gestes(); avisPoser(); return; }
@@ -649,7 +649,7 @@
         + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button></div>'
         + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant">' + (ST.moi ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + '<div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
-      : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Horaire de mon groupe' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
+      : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
         + (ST.moi || ST.el ? '<div class="hg-nowd"></div>' : '')
         + '<div class="hg-barre">' + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
         + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
@@ -738,7 +738,7 @@
     ABS = []; if (EL || !ecranClasse()) chargerAbs().then(n => { if (n && ST && OV) dessiner(); });
     ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgMode") === "groupes" ? "groupes" : "moi"; if (o.seul) ST.mode = "groupes"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     fermer(true);
-    OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Horaire de mon groupe" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
+    OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Mon horaire" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
     if (o.dans) { OV.classList.add("hg-dans"); o.dans.appendChild(OV); }
     else { OV.setAttribute("role", "dialog"); OV.setAttribute("aria-modal", "true"); document.body.appendChild(OV); }
     construire();

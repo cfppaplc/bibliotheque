@@ -164,3 +164,4 @@
 - 2026-12-02 : Portail, absences signalées : le titre réduit/ouvre la liste (LS absReduit); réduite = une ligne par absence, toucher une ligne l'ouvre pour décider. Test ajouté (Portail : absence signalée).
 - 2026-12-02 : Mon accès, tuile Outils : icône remplacée par une vraie clé (ancien tracé brisé).
 - 2026-12-02 : comptoir (écran et haut-parleur) : sonAuto() au chargement et au retour à l'écran (son démarré seul si Chrome le permet, ex. page installée comme application); sinon pastille « Touche n'importe où » et n'importe quel toucher l'active.
+- 2026-12-02 : « Horaire de mon groupe » renommé « Mon horaire » (Mon accès, fenêtre de l'horaire élève, menu du compte de groupe).

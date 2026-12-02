@@ -2172,7 +2172,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=33"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=34"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", x.style.top, x.dataset.h]));
@@ -2192,7 +2192,7 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(/Rendez-vous pour toi/.test(await p.textContent("#vMsg")) && await p.evaluate(() => (window.mpRdvPerso || []).length === 1 && mpRdvPerso[0].de === "13:00"), "Rendez-vous : pas transmis à l'horaire");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=33"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=34"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
@@ -3248,7 +3248,7 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
       await p.click(".hg-absPop .hg-absX"); await attendre(200); }
     const v = await p.evaluate(() => { const o = document.getElementById("hgOv"), cs = getComputedStyle(o.querySelector(".hg-box"));
       return { t: o.innerText, h2: o.querySelector("h2").textContent, flt: o.querySelectorAll(".hg-flt,.hg-dep,.hg-ens,[data-prof],[data-mode],[data-grp]").length, sem: !!o.querySelector(".hg-sem"), bande: !!o.querySelector(".hg-bd"), now: !!o.querySelector(".hg-now"), fond: cs.backgroundColor }; });
-    vrai(v.h2 === "Horaire de mon groupe" && !v.flt && v.now, nom + " : fenêtre élève " + JSON.stringify(Object.assign({}, v, { t: v.t.slice(0, 200) })));
+    vrai(v.h2 === "Mon horaire" && !v.flt && v.now, nom + " : fenêtre élève " + JSON.stringify(Object.assign({}, v, { t: v.t.slice(0, 200) })));
     vrai(w < 761 ? v.bande : v.sem, nom + " : vue attendue (bande au cellulaire, semaine ailleurs)");
     vrai(/Maintenant/i.test(v.t) && /R-1024/.test(v.t) && !/Radiant|SECRET|SYLVAIN|DEP 3/.test(v.t), nom + " : contenu " + v.t.slice(0, 400).replace(/\n/g, " / "));
     vrai(/248, 249, 252|255, 255, 255/.test(v.fond), nom + " : pas clair (" + v.fond + ")");
@@ -3283,7 +3283,7 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
     if (w === 390) await p.screenshot({ path: CAP + "/acces-" + nom + "-menu.png", fullPage: true });
     await p.click("#bHor"); await p.waitForSelector("#hgOv.vu.hg-el", { timeout: 10000 }); await attendre(700);
     const t = await p.locator("#hgOv").innerText();
-    vrai(/Horaire de mon groupe/.test(t) && /Maintenant/i.test(t) && /R-1024/.test(t) && !/SECRET|Radiant|DEP 3/.test(t) && !(await p.locator("#hgOv [data-prof],#hgOv [data-mode],#hgOv .hg-dep,#hgOv .hg-ens").count()), nom + " : Mon accès, horaire " + t.slice(0, 200));
+    vrai(/Mon horaire/.test(t) && /Maintenant/i.test(t) && /R-1024/.test(t) && !/SECRET|Radiant|DEP 3/.test(t) && !(await p.locator("#hgOv [data-prof],#hgOv [data-mode],#hgOv .hg-dep,#hgOv .hg-ens").count()), nom + " : Mon accès, horaire " + t.slice(0, 200));
     await p.screenshot({ path: CAP + "/acces-" + nom + ".png" });
     vrai(!p.errs.length, nom + " (Mon accès) : " + p.errs.join(" | ")); await p.context().close(); }
   { const p = await acces(390, 844, carte, { horaireEleves: false }); vrai(!(await p.locator("#bHor").isVisible()), "Mon accès : entrée offerte malgré le réglage désactivé"); await p.context().close(); }
