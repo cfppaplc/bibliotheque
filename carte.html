@@ -145,6 +145,12 @@ html.ec #bVote.fait::before{background:#2f6fe0 url("data:image/svg+xml,%3Csvg xm
 html.ec #bVote.fait::after{color:#4a6aa8}
 @keyframes voLueur{50%{box-shadow:0 16px 44px rgba(47,111,224,.6),0 0 0 6px rgba(47,111,224,.12)}}
 @keyframes voEtoile{0%,70%,100%{transform:rotate(0) scale(1)}80%{transform:rotate(-14deg) scale(1.12)}90%{transform:rotate(10deg) scale(1.05)}}
+/* 1er déc. (Jeremy : « trop de couleurs ») : tuile du sondage en marine avec l'étoile orange (plus de bleu à côté de l'orange) */
+html.ec #bVote:not(.fait){background:radial-gradient(110% 120% at 100% 0%,rgba(235,106,34,.35),transparent 55%),linear-gradient(150deg,#1b2538,#0f1626)!important;box-shadow:0 16px 34px rgba(15,22,38,.3)!important;animation:tuIn .6s cubic-bezier(.2,.9,.3,1.25) .2s both,voLueur2 2.4s ease-in-out 1s infinite}
+html.ec #bVote:not(.fait)::before{background-color:#EB6A22}
+html.ec #bVote.fait{background:linear-gradient(135deg,#fff,#fff6ef)!important;color:#B2470F!important;box-shadow:0 0 0 1.5px rgba(235,106,34,.25),0 2px 6px rgba(30,42,68,.06)!important}
+html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{color:#8a5a3a}
+@keyframes voLueur2{50%{box-shadow:0 16px 44px rgba(15,22,38,.38),0 0 0 6px rgba(235,106,34,.12)}}
 @media (prefers-reduced-motion:reduce){html.ec #vue *,html.ec #vue .carte::before,html.ec #vue .carte::after,.salut *{animation:none!important}html.ec #bBoutons>*{opacity:1}}
 </style>
 <script src="js/session-dep.js?v=6"></script>
@@ -265,6 +271,7 @@ function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi
   accueilV2.K = K; const thA = window.mpThemeActuel ? mpThemeActuel() : "clair", mil = thA === "milwaukee" || thA === "rose", icC = thA === "rose" ? ["#d93a82", "rgba(226,70,138,.12)"] : ["#ff4a4e", "rgba(208,38,43,.16)"];   /* 1er déc. (Jeremy) : en Milwaukee (rouge ou rose), toutes les icônes de la couleur du thème */
   let k = 0; T.forEach(([s, sous, p, fond, cl]) => { const b = document.querySelector("#bBoutons " + s); if (!b) return; b.dataset.sous = sous;
     if (mil && cl !== "hero") { p = [icC[0], p[1]]; fond = icC[1]; }
+    else if (cl !== "hero") { p = [thA === "fonce" ? "#f5a15f" : "#EB6A22", p[1]]; fond = thA === "fonce" ? "rgba(235,106,34,.14)" : "#fff1e6"; }   /* 1er déc. (Jeremy : trop de couleurs) : une seule couleur d'icône, l'orange */
     b.style.setProperty("--ti", ic(p)); if (fond) b.style.setProperty("--tc", fond); else b.style.removeProperty("--tc"); if (cl) b.classList.add(cl);
     if (cl === "hero" && !b.querySelector(".fl")) b.insertAdjacentHTML("beforeend", '<b class="fl" aria-hidden="true">›</b>'); });
   const tuiles = () => { const V = [...document.querySelectorAll("#bBoutons>*")].filter(x => !x.hidden).sort((a, b) => b.classList.contains("hero") - a.classList.contains("hero")); let i = 0; V.forEach(x => { x.classList.remove("large"); x.style.setProperty("--k", i++); });

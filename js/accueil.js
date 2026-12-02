@@ -1594,13 +1594,17 @@ setInterval(() => { const s = slotActif() || isoJour(new Date()); if (s !== jour
    window.ambApercuBienvenue(code, jour, debut) : aperçu de la carte à n'importe quelle heure; toucher = fermer. */
 (function(){
   const carte = document.createElement("div"); carte.id = "accAccueil"; carte.hidden = true; carte.setAttribute("role", "status");
-  carte.innerHTML = '<div class="aa-hey">Bienvenue<span>!</span></div><div class="aa-code"></div><div class="aa-comp"></div><div class="aa-dans"><i></i><span></span></div><div class="aa-x">Touche pour fermer</div>';
+  carte.innerHTML = '<div class="aa-hey">Bienvenue<span>!</span></div><div class="aa-code"></div><div class="aa-comp"></div>'
+    + '<div class="aa-ring" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="f" cx="60" cy="60" r="54"/><circle class="p" cx="60" cy="60" r="54"/></svg><b></b><small>avant le cours</small></div>'   /* 1er déc. (Jeremy) : compte à rebours en anneau */
+    + '<div class="aa-dans"><i></i><span></span></div><div class="aa-x">Touche pour fermer</div>';
   document.body.append(carte);
   let carteFermee = "", apercu = false;
   const jourCle = () => new Date().toDateString() + "|" + (periods().find(p => p.start > new Date().getHours() * 60 + new Date().getMinutes()) || {}).start;
   const partir = () => { if (carte.hidden) return; carte.classList.remove("vu"); carte.classList.add("part"); setTimeout(() => { carte.hidden = true; carte.classList.remove("part", "apercu"); carte.querySelector(".aa-x").textContent = "Touche pour fermer"; }, 850); };
   carte.onclick = () => { if (apercu){ apercu = false; partir(); return; } carteFermee = jourCle(); partir(); };
-  function remplirCarte(texteDans, code){
+  function remplirCarte(texteDans, code, sec){
+    const r = carte.querySelector(".aa-ring"); r.hidden = typeof sec !== "number";
+    if (!r.hidden) { r.querySelector("b").textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); r.querySelector(".p").style.strokeDashoffset = (339.3 * (1 - Math.min(1, sec / 300))).toFixed(1); }
     const c = compInfo(code || cfg.comp);
     carte.querySelector(".aa-code").textContent = c ? c[0] + (cfg.group ? " · " + cfg.group : "") : (cfg.group || "");
     carte.querySelector(".aa-comp").textContent = c ? titreComp(c[0]) : (cfg.module || cfg.title || "");
@@ -1620,7 +1624,7 @@ setInterval(() => { const s = slotActif() || isoJour(new Date()); if (s !== jour
     const cur = ps.find(p => m >= p.start && m < p.end), next = ps.find(p => p.start > m);
     if (!cur && next && next.start - m <= 5 && carteFermee !== jourCle()){
       const sec = Math.max(0, Math.round((next.start - m) * 60));
-      remplirCarte(sec > 0 ? "Le cours commence dans " + dur(sec) : "On commence !"); montrerCarte();
+      remplirCarte(sec > 0 ? "Le cours commence dans " + dur(sec) : "On commence !", undefined, sec); montrerCarte();
     } else if (!carte.hidden) partir();
   }
   setInterval(verifierCarte, 1000); verifierCarte();
