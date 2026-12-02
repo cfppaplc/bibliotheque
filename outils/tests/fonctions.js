@@ -2156,6 +2156,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
 
 test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil, partout, jamais au Portail)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: "{}" }));   /* indépendant des apparences réglées par Jeremy */
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1200);
   vrai(await p.getAttribute("html", "data-th") === "clair" && await p.getAttribute('.th-seg [data-th="clair"]', "aria-pressed") === "true", "Apparence : Clair par défaut");
@@ -2192,6 +2193,13 @@ test("Magasin : « Annuler » 5 s avant l'envoi du panier ou de l'absence", asyn
   vrai(await p.evaluate(() => window.__v2) === true && !(await p.$("#mpAnn")), "Annuler : l'envoi ne part pas après le délai");
   await p.evaluate(() => { window.__mpDelaiEnvoi = undefined; }); vrai(await p.evaluate(() => attendreAnnuler("x")) === true, "Annuler : délai sous les tests automatiques");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
+test("Garde « Réservé aux enseignants » : titre lisible sur la Gestion d'atelier (pas foncé sur foncé)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
+  const p = await ctx.newPage(); await p.goto(BASE + "outils-atelier.html"); await attendre(2500);
+  vrai(await p.evaluate(() => { const h = document.querySelector("#gardeOv h1"); return !h || getComputedStyle(h).color === "rgb(242, 239, 234)"; }), "Garde : titre foncé sur fond foncé");
+  await ctx.close();
 });
 
 test("Prénom : toujours une majuscule au début (Mon accès, magasin, registre)", async b => {   /* 1er déc. */

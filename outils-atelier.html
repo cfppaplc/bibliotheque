@@ -10,9 +10,9 @@
 <!-- © 2026 Jérémy Raymond. Tous droits réservés. Copie, modification ou revente interdites sans autorisation écrite (voir LICENCE.md). -->
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=291"></script><script src="signaler.js?v=291"></script><script src="plein-ecran.js?v=291"></script>
+<link rel="manifest" href="manifest.webmanifest"><script src="vieux-navigateur.js?v=292"></script><script src="signaler.js?v=292"></script><script src="plein-ecran.js?v=292"></script>
 <link rel="icon" href="img/metier-plus-icone.svg" type="image/svg+xml">
-<script src="garde.js?v=291"></script><script src="garde-nav.js?v=291"></script><link rel="stylesheet" href="css/coquille.css?v=9"><link rel="stylesheet" href="css/atelier-mc.css?v=2"><script src="js/atelier-mc.js?v=2" defer></script>
+<script src="garde.js?v=292"></script><script src="garde-nav.js?v=292"></script><link rel="stylesheet" href="css/coquille.css?v=9"><link rel="stylesheet" href="css/atelier-mc.css?v=2"><script src="js/atelier-mc.js?v=2" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Métier+ — Gestion d'atelier</title>
@@ -434,7 +434,7 @@ try { for (let w = window; ; w = w.parent){ if (/[?&]gestion=1/.test(w.location.
     L.innerHTML = `<div><span class="s">…</span>Chargement…</div>`; b.appendChild(h); b.appendChild(L);
     let A = []; try { const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/absence_prof_eleve", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:ens, p_jeton:j, p_code:String(e.c) }) }); A = r.ok ? await r.json() : []; } catch(x){}
     if (!A.length) { L.innerHTML = `<div><span class="s">–</span>Aucune absence classée</div>`; return; }
-    let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=291"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
+    let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=292"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
     const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
     const ouvrir = async env => { const u = u8(String(env).slice(1));
       if (env[0] === "E") { const bits = await S.deriveBits({ name:"ECDH", public:await S.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []) }, priv, 256);
