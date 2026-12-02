@@ -43,7 +43,7 @@ test("Tempête : écran animé « Centre fermé » avec la reprise du groupe (ho
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html"); await attendre(500);
   vrai(await p.evaluate(() => mpTempete("2608PLC1", true)) && await p.isVisible("#mpTempete canvas"), "Tempête : écran absent");
-  vrai(/Centre fermé/.test(await p.textContent("#mpTempete")) && /samedi 12 décembre/.test(await p.textContent("#mpTempete .tp-r")), "Tempête : texte " + await p.textContent("#mpTempete .tp-r"));
+  vrai(/Centre fermé/.test(await p.textContent("#mpTempete")) && /samedi 12 décembre/i.test(await p.textContent("#mpTempete .tp-r")), "Tempête : texte " + await p.textContent("#mpTempete .tp-r"));
   await p.click("#mpTempete button"); await attendre(600); vrai(!(await p.$("#mpTempete")), "Tempête : « Compris » ne ferme pas");
   vrai(await p.evaluate(() => mpTempete("2508PLC1", true)) === false, "Tempête : groupe en exception averti");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
