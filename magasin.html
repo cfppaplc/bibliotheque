@@ -2,7 +2,7 @@
 <html lang="fr-CA" class="ec">
 <head><meta name="color-scheme" content="light">
 <meta charset="utf-8">
-<script src="js/theme-eleve.js?v=3"></script>
+<script src="js/theme-eleve.js?v=4"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Magasin · Métier+</title>
@@ -291,7 +291,7 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 #mpAnn .ann-t{flex:1;display:flex;flex-direction:column;line-height:1.25}#mpAnn .ann-t small{color:#aab4c8;font-size:.8rem}
 #mpAnn button{flex:none;min-height:46px;padding:0 18px;border:0;border-radius:15px;background:#fff;color:#141b2b;font:inherit;font-weight:800;font-size:1rem;cursor:pointer}
 #mpAnn.annule .ann-b{background:#1E8A55}#mpAnn.annule .ann-r{display:none}#mpAnn.parti{animation:annOut .3s ease-in forwards}
-html[data-th="milwaukee"] #mpAnn .ann-r .p{stroke:#D0262B}html[data-th="rose"] #mpAnn .ann-r .p{stroke:#E2468A}
+html[data-th="milwaukee"] #mpAnn .ann-r .p{stroke:#D0262B}html[data-th="rose"] #mpAnn .ann-r .p{stroke:#E2468A}html[data-th="noel"] #mpAnn .ann-r .p{stroke:#D0262B}
 @keyframes annIn{from{opacity:0;transform:translateY(30px)}}@keyframes annOut{to{opacity:0;transform:translateY(30px)}}@keyframes annP{to{stroke-dashoffset:94.25}}
 @media (max-width:560px){.abR{flex-wrap:wrap}.abJ{max-width:none;justify-content:flex-start}}
 .abR{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--ligne)}.abR:last-child{border:0}.abR.nv{background:linear-gradient(90deg,#FFF6EC,transparent);margin:0 -16px;padding:10px 16px}
@@ -377,7 +377,8 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 </style>
 <link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=5">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
-<link rel="stylesheet" href="css/theme-eleve.css?v=6">
+<link rel="stylesheet" href="css/theme-eleve.css?v=8">
+<script src="js/fete-acces.js?v=2" defer></script>
 </head>
 <body>
 <div class="top"><img src="img/metier-plus-icone.svg" alt="Métier+"><b id="tTitre">Magasin</b><span class="sp"></span><span class="qui" id="tQui"></span><button id="tSortir" hidden>Changer<span class="gp"> d'élève</span></button></div>
@@ -1448,5 +1449,6 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
     if (v && v !== V0 && !occupe) location.reload(); }); })();
 </script>
 <script src="js/journal-perf.js?v=10"></script>
+<script src="js/fete.js?v=2" defer></script>
 </body>
 </html>

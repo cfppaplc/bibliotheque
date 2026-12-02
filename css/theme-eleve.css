@@ -8,49 +8,49 @@ html.ec[data-th="fonce"]{--th-acc:#EB6A22;--th-acc2:#f39a5c;--th-glow:rgba(235,1
 html.ec[data-th="milwaukee"]{--th-acc:#D0262B;--th-acc2:#ef3b3f;--th-glow:rgba(208,38,43,.42);
   --ec-acc:#D0262B;--ec-acc-fonce:#ff5a5e;--ec-fond:#0e0e0e;--ec-fond2:#161616;--ec-carte:#1c1c1c;--ec-bord:rgba(255,255,255,.08);--ec-txt:#f4f4f4;--ec-doux:#b5b5b5;--ec-faible:#8e8e8e;
   --fond:#0e0e0e;--carte:#1c1c1c;--carte2:#161616;--txt:#f4f4f4;--doux:#b5b5b5;--ligne:rgba(255,255,255,.10);--acc:#D0262B;--th-champ:#121212;--th-touche:#242424;color-scheme:dark}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]){background:var(--ec-fond)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]){background:var(--ec-fond)}
 html.ec[data-th="fonce"] body{background:radial-gradient(760px 520px at 88% -8%,rgba(235,106,34,.14),transparent 62%),radial-gradient(640px 640px at -10% 108%,rgba(60,90,160,.25),transparent 62%),var(--ec-fond) fixed;color:var(--ec-txt)}
 html.ec[data-th="milwaukee"] body{background:linear-gradient(115deg,transparent 0 62%,rgba(208,38,43,.10) 62% 70%,transparent 70%),radial-gradient(700px 500px at 100% -10%,rgba(208,38,43,.22),transparent 60%),var(--ec-fond) fixed;color:var(--ec-txt)}
 
 /* ---------- 2. Surfaces sombres (les deux thèmes foncés) ---------- */
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(h1,h2,h3,b,strong){color:inherit}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.tete,.salut h1){color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.top,.barre){background:rgba(28,28,32,.82)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.4)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .barre .btn:not(.p){background:var(--th-touche)!important;color:var(--ec-txt)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .tete{background:rgba(255,255,255,.05)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.aide,.ou-c,.carte.abC,#app .carte,.ecran,.dessin,.l,.l2,.inf div,.res-c){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #bBoutons>*:not(.hero){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #bBoutons>*:not(.hero)::after,html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .ou-tx small{color:var(--ec-faible)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(h1,h2,h3,b,strong){color:inherit}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(.tete,.salut h1){color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(.top,.barre){background:rgba(28,28,32,.82)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.4)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .barre .btn:not(.p){background:var(--th-touche)!important;color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .tete{background:rgba(255,255,255,.05)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(.aide,.ou-c,.carte.abC,#app .carte,.ecran,.dessin,.l,.l2,.inf div,.res-c){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #bBoutons>*:not(.hero){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #bBoutons>*:not(.hero)::after,html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .ou-tx small{color:var(--ec-faible)}
 html.ec[data-th="fonce"] #bBoutons>*:not(.hero)::before{background-color:rgba(255,255,255,.07)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .ou-ic{background:rgba(255,255,255,.07)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .btn.s,html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .cx-sec{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(input,select,textarea){background:var(--th-champ)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .aide{background:var(--ec-carte)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #voL .vo-c{background:var(--ec-carte);color:var(--ec-txt);border-color:var(--ec-bord)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #oublier{color:var(--ec-faible)!important;background:none!important;box-shadow:none!important;border:0!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .ou-ic{background:rgba(255,255,255,.07)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .btn.s,html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .cx-sec{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(input,select,textarea){background:var(--th-champ)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .aide{background:var(--ec-carte)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #voL .vo-c{background:var(--ec-carte);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #oublier{color:var(--ec-faible)!important;background:none!important;box-shadow:none!important;border:0!important}
 /* absences */
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #app.ab .abSeg button{background:var(--th-touche);color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #app.ab :is(.abM,.abP) button{background:var(--th-champ);color:var(--ec-txt);border-color:var(--ec-bord)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #app.ab :is(.abM,.abP) button.on{background:color-mix(in srgb,var(--th-acc) 16%,var(--ec-carte));border-color:var(--th-acc)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #app.ab .abS{color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #app.ab .abA{background:rgba(235,160,60,.14);color:#f3c98d}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #app.ab .abA.r{background:rgba(229,72,77,.14);color:#ffb1ad}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #app.ab .abSeg button{background:var(--th-touche);color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #app.ab :is(.abM,.abP) button{background:var(--th-champ);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #app.ab :is(.abM,.abP) button.on{background:color-mix(in srgb,var(--th-acc) 16%,var(--ec-carte));border-color:var(--th-acc)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #app.ab .abS{color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #app.ab .abA{background:rgba(235,160,60,.14);color:#f3c98d}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #app.ab .abA.r{background:rgba(229,72,77,.14);color:#ffb1ad}
 /* outils */
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.clav button,.dia button,.chip,.prec button,.bt button,.libre){background:var(--th-touche);color:var(--ec-txt);border-color:var(--ec-bord)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .l2 .c{background:var(--th-champ)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .dessin svg text[fill="#141b2b"],html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .dessin svg text[fill="#5b6478"]{fill:#dfe5ef}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(.clav button,.dia button,.chip,.prec button,.bt button,.libre){background:var(--th-touche);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .l2 .c{background:var(--th-champ)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .dessin svg text[fill="#141b2b"],html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .dessin svg text[fill="#5b6478"]{fill:#dfe5ef}
 /* NIP */
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #cxOv .cx-box{background:var(--ec-carte);color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #cxOv h2{color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #cxOv .cx-sous{color:var(--ec-doux)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #cxOv .cx-ico{box-shadow:0 12px 28px var(--th-glow),0 0 0 6px var(--ec-carte)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #cxOv .cx-cases i{background:var(--th-champ);border-color:rgba(255,255,255,.12);color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #cxOv .cx-pave button{background:var(--th-touche);color:var(--ec-txt);border-color:var(--ec-bord)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #cxOv .cx-box{background:var(--ec-carte);color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #cxOv h2{color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #cxOv .cx-sous{color:var(--ec-doux)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #cxOv .cx-ico{box-shadow:0 12px 28px var(--th-glow),0 0 0 6px var(--ec-carte)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #cxOv .cx-cases i{background:var(--th-champ);border-color:rgba(255,255,255,.12);color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #cxOv .cx-pave button{background:var(--th-touche);color:var(--ec-txt);border-color:var(--ec-bord)}
 /* horaire des élèves */
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #hgOv.hg-el{--h-fond:#141c2c;--h-carte:rgba(220,232,255,.06);--h-fort:rgba(220,232,255,.10);--h-bord:rgba(210,225,255,.10);--h-txt:#f1f4fa;--h-doux:#b0bccf;--h-faible:#8492aa}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #hgOv.hg-el .hg-box{background:var(--ec-fond2)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #hgOv.hg-el .hg-gc{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 26%,#1b2333),#1b2333 85%)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #hgOv.hg-el :is(.hg-jm,.hg-avis){background:var(--ec-carte)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #hgOv.hg-el{--h-fond:#141c2c;--h-carte:rgba(220,232,255,.06);--h-fort:rgba(220,232,255,.10);--h-bord:rgba(210,225,255,.10);--h-txt:#f1f4fa;--h-doux:#b0bccf;--h-faible:#8492aa}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #hgOv.hg-el .hg-box{background:var(--ec-fond2)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #hgOv.hg-el .hg-gc{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 26%,#1b2333),#1b2333 85%)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #hgOv.hg-el :is(.hg-jm,.hg-avis){background:var(--ec-carte)}
 html.ec[data-th="milwaukee"] #hgOv.hg-el{--h-fond:#161616;--h-carte:rgba(255,255,255,.06);--h-acc:#D0262B}
 html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-gc{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 26%,#202020),#202020 85%)}
 
@@ -98,7 +98,7 @@ html.ec[data-th="milwaukee"] .clav :is(.ok,.eg){background:linear-gradient(135de
 html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-un.e-now{box-shadow:0 20px 44px rgba(0,0,0,.4),0 0 0 3px #D0262B!important}
 html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-ici-l{border-top-color:rgba(255,90,94,.7)}
 html.ec[data-th="milwaukee"] #hgOv.hg-el .hg-ici-l::before{background:#ff5a5e}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .prec button[aria-pressed=true]{background:var(--th-acc);color:#fff;border-color:var(--th-acc)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .prec button[aria-pressed=true]{background:var(--th-acc);color:#fff;border-color:var(--th-acc)}
 
 /* ---------- 5. Milwaukee rose et blanc (1er déc.; Jeremy : « un Milwaukee rose et blanc aussi ») : fond blanc, accents roses, logo rose ---------- */
 html.ec[data-th="rose"]{--th-acc:#E2468A;--th-acc2:#f27bb0;--th-glow:rgba(226,70,138,.32);--ec-acc:#E2468A;--ec-acc-fonce:#b8246a;--acc:#E2468A;--bleu:#b8246a;--ec-fond:#fff7fa;--fond:#fff7fa;background:#fff7fa}
@@ -136,26 +136,105 @@ html.ec[data-th="rose"] img[src*="metier-plus-icone"]{content:url("../img/marque
 html.ec[data-th="rose"] .aide{background:linear-gradient(135deg,#fff,#fff0f6)!important}html.ec[data-th="rose"] .aide b{color:#c22a70!important}
 
 /* ---------- 6. Magasin de l'élève en thème foncé / Milwaukee (1er déc., capture iPhone de Jeremy) ---------- */
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #tSortir{background:rgba(255,255,255,.10)!important;color:var(--ec-txt)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:none!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE.avis-l{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE :is(small,.nt small){color:var(--ec-faible)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE .lien{background:var(--th-touche)!important;color:var(--ec-txt)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.mesP>summary,details.arch>summary){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) :is(.mesP>summary,details.arch>summary) :is(span,small,i){color:var(--ec-doux)!important;background-color:rgba(255,255,255,.08)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mesR{background:var(--th-champ)!important;color:var(--ec-txt)}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mesR span{color:var(--ec-txt)!important;opacity:1!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mesR small{color:var(--ec-faible)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .ph{border-color:rgba(255,255,255,.12)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat.on{background:rgba(30,138,85,.2)!important;color:#5fd796!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat.off{background:rgba(229,72,77,.18)!important;color:#ff9a9d!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat em,html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .mgEtat small{color:inherit!important;opacity:.85}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .suivi .bandeau{background:rgba(255,255,255,.05)!important;color:var(--ec-txt)!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) .boiteE{background:rgba(255,255,255,.06)!important;color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #tSortir{background:rgba(255,255,255,.10)!important;color:var(--ec-txt)!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:none!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #notifE.avis-l{background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #notifE :is(small,.nt small){color:var(--ec-faible)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #notifE .lien{background:var(--th-touche)!important;color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(.mesP>summary,details.arch>summary){background:var(--ec-carte)!important;color:var(--ec-txt)!important;border-color:var(--ec-bord)!important;box-shadow:0 10px 26px rgba(0,0,0,.35)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) :is(.mesP>summary,details.arch>summary) :is(span,small,i){color:var(--ec-doux)!important;background-color:rgba(255,255,255,.08)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mesR{background:var(--th-champ)!important;color:var(--ec-txt)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mesR span{color:var(--ec-txt)!important;opacity:1!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mesR small{color:var(--ec-faible)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .ph{border-color:rgba(255,255,255,.12)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mgEtat.on{background:rgba(30,138,85,.2)!important;color:#5fd796!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mgEtat.off{background:rgba(229,72,77,.18)!important;color:#ff9a9d!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mgEtat em,html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .mgEtat small{color:inherit!important;opacity:.85}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .suivi .bandeau{background:rgba(255,255,255,.05)!important;color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) .boiteE{background:rgba(255,255,255,.06)!important;color:var(--ec-txt)!important}
 html.ec[data-th="milwaukee"] .mesR b{color:#ff5a5e!important}
 html.ec[data-th="milwaukee"] .cloche{background:#D0262B!important;color:#fff!important}
 html.ec[data-th="milwaukee"] .cloche:not(.on){background:rgba(208,38,43,.18)!important;color:#ff5a5e!important}
-html.ec:is([data-th="fonce"],[data-th="milwaukee"]) #notifE b{color:var(--ec-txt)!important}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #notifE b{color:var(--ec-txt)!important}
 html.ec[data-th="milwaukee"] :is(.aj,.btn.petit:not(.s)){color:#fff!important}
 html.ec[data-th="milwaukee"] .top{box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 -2px 0 #D0262B!important}
 .th-seg button[hidden]{display:none!important}
 .th-seg{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+
+/* ---------- Thème Noël (1er déc.; offert du 25 nov. au 6 janv.) : copie générée du thème Milwaukee (vert sapin au lieu du noir), sans le logo ---------- */
+html.ec[data-th="noel"]{--th-acc:#D0262B;--th-acc2:#ef3b3f;--th-glow:rgba(208,38,43,.42);
+  --ec-acc:#D0262B;--ec-acc-fonce:#ff5a5e;--ec-fond:#0b1f16;--ec-fond2:#10291d;--ec-carte:#143325;--ec-bord:rgba(255,255,255,.08);--ec-txt:#f4f4f4;--ec-doux:#b9c7bd;--ec-faible:#8fa496;
+  --fond:#0b1f16;--carte:#143325;--carte2:#10291d;--txt:#f4f4f4;--doux:#b9c7bd;--ligne:rgba(255,255,255,.10);--acc:#D0262B;--th-champ:#0d2419;--th-touche:#1b4532;color-scheme:dark}
+html.ec[data-th="noel"] body{background:linear-gradient(115deg,transparent 0 62%,rgba(208,38,43,.10) 62% 70%,transparent 70%),radial-gradient(700px 500px at 100% -10%,rgba(208,38,43,.22),transparent 60%),var(--ec-fond) fixed;color:var(--ec-txt)}
+html.ec[data-th="noel"] #hgOv.hg-el{--h-fond:#10291d;--h-carte:rgba(255,255,255,.06);--h-acc:#D0262B}
+html.ec[data-th="noel"] #hgOv.hg-el .hg-gc{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 26%,#1b4532),#1b4532 85%)}
+html.ec[data-th="noel"] .btn:not(.s),
+html.ec[data-th="noel"] #bBoutons>.hero,
+html.ec[data-th="noel"] #cxOv :is(.cx-prim,.cx-ico,.cx-pave .ok),
+html.ec[data-th="noel"] #app.ab :is(#abOk,.abSeg button.on),
+html.ec[data-th="noel"] #app.ab .abS[data-n]::before,
+html.ec[data-th="noel"] #hgOv.hg-el .hg-jm::before,
+html.ec[data-th="noel"] #hgOv.hg-el .hg-dc.auj .hg-dh{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
+html.ec[data-th="noel"] .salut h1 span{background-image:linear-gradient(90deg,#ff4a4e,#ff8a8c,#ff4a4e)}
+html.ec[data-th="noel"] .salut i{background:#ff4a4e}
+html.ec[data-th="noel"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,rgba(208,38,43,.95) 84% 88%,transparent 88% 90%,rgba(208,38,43,.5) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#17402e,#06150f)!important;border-color:rgba(255,255,255,.08)}
+html.ec[data-th="noel"] #vue .carte :is(.g,.n){color:#ff5a5e!important;text-shadow:0 0 18px rgba(208,38,43,.5)}
+html.ec[data-th="noel"] #vue .carte.cachee small::before{color:#ff7a7d}
+html.ec[data-th="noel"] :is(#cxOv .cx-cases i.on,#app.ab :is(.abM,.abP) button.on){border-color:var(--th-acc)!important}
+html.ec[data-th="noel"] #cxOv .cx-cases.masque i.on::after{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2));box-shadow:0 0 12px var(--th-glow)}
+html.ec[data-th="noel"] #cxOv .cx-box::before{background:linear-gradient(112deg,transparent 0 58%,rgba(208,38,43,.85) 58% 64%,transparent 64%),linear-gradient(150deg,#17402e,#06150f)}
+html.ec[data-th="noel"] #app.ab .abHero,
+html.ec[data-th="noel"] #hgOv.hg-el .hg-un{background:linear-gradient(112deg,transparent 0 86%,rgba(208,38,43,.95) 86% 90%,transparent 90% 92%,rgba(208,38,43,.5) 92% 93.5%,transparent 93.5%),linear-gradient(150deg,#17402e,#06150f)!important}
+html.ec[data-th="noel"] #hgOv.hg-el .hg-un-l b,
+html.ec[data-th="noel"] #hgOv.hg-el .hg-un-t{color:#ff5a5e!important}
+html.ec[data-th="noel"] .ou-ic{color:#ff5a5e;background:rgba(208,38,43,.16)}
+html.ec[data-th="noel"] #bVote{background:linear-gradient(135deg,#17402e,#2a2a2a)!important;box-shadow:0 0 0 2px #D0262B,0 16px 34px rgba(208,38,43,.3)!important}
+html.ec[data-th="noel"] #bVote::before{background-color:#D0262B}
+html.ec[data-th="noel"] a{color:#ff7a7d}
+html.ec[data-th="noel"] img[src*="metier-plus-icone"]{content:url("../img/marques/metier-plus-noel.svg")}
+html.ec[data-th="noel"] .res:not(.ok):not(.peu):not(.err){background:linear-gradient(135deg,#D0262B,#ef3b3f)!important;box-shadow:0 18px 40px rgba(208,38,43,.35)!important}
+html.ec[data-th="noel"] :is(.l i.a,.l i.b,.l2 i){background:#D0262B!important}
+html.ec[data-th="noel"] .ecran::before{background:linear-gradient(90deg,#D0262B,#ef3b3f)!important}
+html.ec[data-th="noel"] :is(.l.act,.l2 .c.act,.dia button[aria-pressed=true]){border-color:#D0262B!important}
+html.ec[data-th="noel"] :is(.chip[aria-pressed=true],.prec button.on,.bt button[aria-pressed=true]){background:#D0262B!important;color:#fff!important;border-color:#D0262B!important}
+html.ec[data-th="noel"] .clav :is(.ok,.eg){background:linear-gradient(135deg,#D0262B,#ef3b3f)!important;color:#fff!important}
+html.ec[data-th="noel"] #hgOv.hg-el .hg-un.e-now{box-shadow:0 20px 44px rgba(0,0,0,.4),0 0 0 3px #D0262B!important}
+html.ec[data-th="noel"] #hgOv.hg-el .hg-ici-l{border-top-color:rgba(255,90,94,.7)}
+html.ec[data-th="noel"] #hgOv.hg-el .hg-ici-l::before{background:#ff5a5e}
+html.ec[data-th="noel"] .mesR b{color:#ff5a5e!important}
+html.ec[data-th="noel"] .cloche{background:#D0262B!important;color:#fff!important}
+html.ec[data-th="noel"] .cloche:not(.on){background:rgba(208,38,43,.18)!important;color:#ff5a5e!important}
+html.ec[data-th="noel"] :is(.aj,.btn.petit:not(.s)){color:#fff!important}
+html.ec[data-th="noel"] .top{box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 -2px 0 #D0262B!important}
+html.ec[data-th="noel"]{background:radial-gradient(700px 500px at 100% -10%,rgba(208,38,43,.20),transparent 60%),radial-gradient(600px 600px at -10% 110%,rgba(232,176,74,.12),transparent 60%),#0b1f16 fixed!important}
+html.ec[data-th="noel"] body{background:transparent!important}
+.th-seg [data-th="noel"] i{background:radial-gradient(circle at 30% 35%,#fff 0 1.6px,transparent 2.2px),radial-gradient(circle at 70% 60%,#fff 0 1.3px,transparent 1.9px),radial-gradient(circle at 52% 22%,#fff 0 1px,transparent 1.6px),linear-gradient(112deg,#0d2419 0 58%,#D0262B 58% 64%,#E8B04A 64% 67%,#0d2419 67%)}
+html.ec[data-th="noel"] .salut i{background:#E8B04A}
+html.ec[data-th="noel"] .tete span{color:#ff5a5e!important}
+html.ec[data-th="noel"] #vue .carte{background:linear-gradient(112deg,transparent 0 84%,rgba(208,38,43,.95) 84% 88%,transparent 88% 90%,rgba(232,176,74,.7) 90% 91.5%,transparent 91.5%),linear-gradient(150deg,#17402e,#06150f)!important}
+html.ec[data-th="noel"] #vue .carte::after{display:none}
+html.ec[data-th="noel"] :is(#vue .carte,#bBoutons>.hero){position:relative}
+/* décor de Noël de Mon accès (js/fete-acces.js) */
+.fx-noel{pointer-events:none}
+#fxNeige{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.fx-cap{position:absolute!important;margin:0!important;padding:0!important;left:0;right:0;top:0;height:15px;z-index:3;pointer-events:none;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0;overflow:hidden}
+.fx-cap svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.fx-tuque{position:absolute;left:6px;top:-8px;width:38px;height:34px;transform:rotate(16deg);z-index:2;margin:0;padding:0}.fx-tuque svg{width:100%;height:100%;display:block}
+.tete{position:relative}
+.fx-guirl{position:fixed;left:0;right:0;top:0;height:24px;z-index:60;pointer-events:none;overflow:hidden}
+.fx-guirl svg{width:100%;height:24px;display:block}
+.fx-guirl.fx-sous{position:absolute!important;top:9px;left:0;right:0;z-index:4;margin:0!important;padding:0!important}
+.fx-guirl ellipse{filter:drop-shadow(0 0 3px currentColor)}
+.fx-guirl .lm{animation:fxLum 2.8s ease-in-out infinite}
+@keyframes fxLum{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.fx-guirl .lm{animation:none}}
+/* 1er déc. (Jeremy : « il reste du orange et du bleu ») : écran de connexion, niveau, calculatrice en thèmes foncés */
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"]) #vide .sous{color:var(--ec-doux)!important}
+html.ec:is([data-th="milwaukee"],[data-th="noel"]) #vide summary{color:#ff5a5e!important}
+html.ec:is([data-th="milwaukee"],[data-th="noel"]) #go{background:linear-gradient(135deg,var(--th-acc),var(--th-acc2))!important;color:#fff!important;box-shadow:0 12px 28px var(--th-glow)!important}
+html.ec:is([data-th="milwaukee"],[data-th="noel"]) .cur{background:#ff5a5e!important}
+html.ec:is([data-th="milwaukee"],[data-th="noel"]) #res{color:var(--ec-txt)!important}
+html.ec[data-th="noel"] .cur{background:#E8B04A!important}
+html.ec:is([data-th="milwaukee"],[data-th="noel"]) #cxOv :is(#cxLien,.cx-lien,a){color:#ff5a5e!important}
+html.ec[data-th="noel"] svg [fill="#2f6fe0"]{fill:#E8B04A}html.ec[data-th="noel"] svg [stroke="#2f6fe0"]{stroke:#E8B04A}
+html.ec[data-th="milwaukee"] svg [fill="#2f6fe0"]{fill:#ff5a5e}html.ec[data-th="milwaukee"] svg [stroke="#2f6fe0"]{stroke:#ff5a5e}
+html.ec:is([data-th="milwaukee"],[data-th="noel"]) svg [fill="#b04c10"]{fill:#ff5a5e}html.ec:is([data-th="milwaukee"],[data-th="noel"]) svg [stroke="#b04c10"]{stroke:#ff5a5e}

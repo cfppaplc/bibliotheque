@@ -625,7 +625,7 @@ window.ADMIN_CLASSE = (function(){
     if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=3"; sc.onload = go; document.head.appendChild(sc); }
   /* 1er déc. (Jeremy : « choisir qui peut voir quel thème, dans admin à côté des sondages ») : reglages.json → themes[groupe] = thèmes permis
      (Clair toujours). Pas d'entrée = tous permis. Mon accès (carte.html) lit la liste, la garde (localStorage.mpThemesOk) et js/theme-eleve.js revient à Clair sinon. */
-  const THEMES = [["fonce", "Foncé", "Fond bleu nuit, accents orange"], ["milwaukee", "Milwaukee", "Noir et rouge, logo Milwaukee"], ["rose", "Milwaukee rose", "Blanc et rose, logo Milwaukee"]];
+  const THEMES = [["fonce", "Foncé", "Fond bleu nuit, accents orange"], ["milwaukee", "Milwaukee", "Noir et rouge, logo Métier+"], ["rose", "Milwaukee rose", "Blanc et rose, logo Métier+"], ["noel", "Noël", "Vert sapin et rouge, offert du 25 novembre au 6 janvier"]];
   function themes(){
     const g = G, AA = window.ACCES_ADMIN || {}, R = AA.regl ? AA.regl() : null;
     tiroir("Apparences · " + g, (z, fermerTir) => {
