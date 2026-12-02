@@ -2174,11 +2174,13 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
 
 test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves ») sous la salutation; « Vu » le cache", async b => {   /* 2 déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
-  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; const o = f === "message_lire" ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }] : f === "vote_lire" ? null : [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; const o = /^message_lire/.test(f) ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }].concat(f === "message_lire_eleve" ? [{ id: 8, texte: "Récupération jeudi 13 h", perso: true }] : []) : f === "vote_lire" ? null : [];
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach");
   await p.waitForSelector("#vMsg .msgE", { timeout: 8000 }); vrai(/calculatrice/.test(await p.textContent("#vMsg")), "Message : texte absent");
+  vrai(/Message pour toi\s*Récupération jeudi/.test(await p.textContent("#vMsg")), "Message à un seul élève : absent ou mal étiqueté");   /* 2 déc. : message_lire_eleve */
+  await p.click('#vMsg [data-id="8"] .lien'); await attendre(200);
   await p.click("#vMsg .lien"); await attendre(300); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
@@ -4081,7 +4083,7 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   if (await p.$('[data-a="themes"]')) { await p.evaluate(() => document.querySelector('[data-a="themes"]').click()); await p.waitForSelector(".ad-tiroir.on [data-th]", { timeout: 8000 });
     await p.evaluate(() => { document.querySelector('.ad-tiroir.on [data-th="milwaukee"]').click(); document.querySelector('.ad-tiroir.on [data-th="rose"]').click(); document.querySelector(".ad-tiroir.on [data-ok]").click(); }); await attendre(500);
     const R = await p.evaluate(() => JSON.stringify(ACCES_ADMIN.regl().themes || null));
-    vrai(/"fonce"/.test(R) && !/milwaukee|rose/.test(R), "Apparences : reglages.themes " + R); }
+    vrai(Object.values(JSON.parse(R || "{}")).some(L => L.includes("fonce") && !L.includes("milwaukee") && !L.includes("rose")), "Apparences : reglages.themes " + R); }   /* 2 déc. : les autres groupes gardent leurs vrais réglages */
   else vrai(false, "Apparences : action absente de la fiche du groupe");
   /* 1er déc. : Élève du mois → code OR-XXXX, seulement l'empreinte dans reglages.json */
   if (await p.$('[data-a="or"]')) { await attendre(400); await p.evaluate(() => document.querySelector('[data-a="or"]').click()); await p.waitForSelector(".ad-tiroir.on [data-n]", { timeout: 8000 });

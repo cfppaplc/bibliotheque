@@ -571,8 +571,22 @@ window.ADMIN_CLASSE = (function(){
     if (!slot || !e.c || !e.k) return;
     slot.innerHTML = '<h4>Accès de l\'élève</h4><div class="fi-l"><div><span class="s">▦</span>Clé : <b data-cle class="cl-num">MP-' + esc(e.c) + '-••••••</b><button type="button" class="de-lien" data-voircle>Afficher</button></div>'
       + '<div><button type="button" class="de-lien" data-rep>Voir ses réponses dans ses livres</button></div><div data-repl hidden></div>'
+      + '<div><button type="button" class="de-lien" data-msg>Lui envoyer un message</button></div><div data-msgz hidden></div>'
       + '<div><button type="button" class="de-lien rouge" data-nouv>Carte perdue ou volée : nouvelle carte</button></div></div>'; slot.hidden = false;
     let k = e.k; const $ = s => slot.querySelector(s);
+    /* 2 déc. (Jeremy : « envoyer une modif ou une récup à un seul élève ») : message à cet élève seulement (outils/messages-eleve.sql) :
+       avis sur ses cellulaires + encadré « Message pour toi » dans son Mon accès. Jamais de nom dans le texte (Loi 25). */
+    $("[data-msg]").onclick = () => { const Z = $("[data-msgz]"); Z.hidden = !Z.hidden; if (Z.hidden || Z.dataset.ok) return; Z.dataset.ok = 1;
+      Z.innerHTML = '<label class="cl-chp">Message <small class="sous">(240 caractères, sans nom)</small><textarea rows="3" maxlength="240" data-mt placeholder="Ex. : Récupération jeudi 13 h au local de plomberie."></textarea></label>'
+        + '<label class="cl-chp">Affiché dans son Mon accès<select data-mj><option value="1">Aujourd\'hui</option><option value="3" selected>3 jours</option><option value="7">1 semaine</option><option value="14">2 semaines</option></select></label>'
+        + '<div class="cl-pied"><button type="button" class="ad-prim" data-me>Envoyer à cet élève</button></div><p class="sous" data-mr></p>';
+      Z.querySelector("[data-me]").onclick = async ev => { const b = ev.currentTarget, t = Z.querySelector("[data-mt]").value.trim(), R = Z.querySelector("[data-mr]");
+        if (t.length < 3) { R.textContent = "Écris le message."; return; } b.disabled = true; b.textContent = "Envoi…";
+        try { const r = await rpcV("message_envoyer_eleve", Object.assign(jetonV(), { p_groupe:G, p_code:String(e.c), p_texte:t, p_jours:+Z.querySelector("[data-mj]").value }));
+          if (!r || !r.ok) throw new Error(r && r.err === "cle" ? "ouvre « Portail » sur cet appareil (clé d'approbation)" : r && r.err === "trop" ? "trop de messages aujourd'hui" : "refusé par le serveur");
+          R.textContent = "Envoyé. " + (r.appareils ? "Avis sur " + r.appareils + " cellulaire(s)." : "Son cellulaire n'est pas encore inscrit aux avis : il le verra en ouvrant Mon accès.");
+          Z.querySelector("[data-mt]").value = ""; b.textContent = "Envoyer à cet élève"; b.disabled = false; }
+        catch(er){ R.textContent = "Pas envoyé : " + (/installé|404/.test(er.message) ? "installe outils/messages-eleve.sql dans Supabase" : er.message) + "."; b.textContent = "Envoyer à cet élève"; b.disabled = false; } }; };
     $("[data-voircle]").onclick = ev => { $("[data-cle]").textContent = "MP-" + e.c + "-" + k; ev.currentTarget.remove(); };
     $("[data-rep]").onclick = async () => { const L = $("[data-repl]"); L.hidden = false; L.innerHTML = '<small>Chargement…</small>';
       const livres = window.ELEVE_CARTES ? await ELEVE_CARTES.livres(e.c, k) : [], nom = f => { try { const l = LIVRES.find(y => y.fichier === f); return l ? l.titre : f; } catch(x){ return f; } };

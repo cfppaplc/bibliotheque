@@ -285,13 +285,15 @@ function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.per
 /* 1er déc. : accueil animé (salutation selon l'heure, tuiles à icônes) */
 /* 2 déc. (Jeremy : « envoyer une remarque à mes élèves, genre apportez votre calculatrice ») : messages de l'enseignant au groupe
    (étiquette du cours + « Aviser les élèves », outils/messages.sql), affichés sous la salutation jusqu'au jour du cours; « Vu » les cache sur cet appareil. */
-async function messagesEleve(K){ if (!K || !K.g) return; let L = []; try { L = await rpc("message_lire", { p_groupe:K.g }); } catch(e){ return; }
+async function messagesEleve(K){ if (!K || !K.g) return; let L = []; const cc = String(K.c || "").split("-");
+  try { L = cc[1] && cc[2] ? await rpc("message_lire_eleve", { p_code:cc[1], p_cle:cc[2], p_groupe:K.g }) : await rpc("message_lire", { p_groupe:K.g }); }
+  catch(e){ try { L = await rpc("message_lire", { p_groupe:K.g }); } catch(e2){ return; } }   /* 2 déc. : messages à un seul élève (outils/messages-eleve.sql) */
   let vus = []; try { vus = JSON.parse(localStorage.getItem("mpMsgVus") || "[]"); } catch(e){}
   L = (Array.isArray(L) ? L : []).filter(m => m && !vus.includes(m.id)); let z = document.getElementById("vMsg");
   if (!L.length) { if (z) z.remove(); return; }
   if (!z) { z = document.createElement("div"); z.id = "vMsg"; $("#vSub").after(z); }
   let anim = []; try { anim = JSON.parse(localStorage.getItem("mpMsgAnim") || "[]"); } catch(e){}   /* 2 déc. (Jeremy : « on voit le message sortir de l'enveloppe ») : une fois par message */
-  z.innerHTML = L.map(m => '<div class="msgE' + (anim.includes(m.id) ? '' : ' nv') + '" data-id="' + m.id + '"><span class="msgI" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="ev-l" x="7" y="5" width="10" height="9" rx="1" fill="currentColor" fill-opacity=".18"/><path class="ev-c" d="M3 9.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5"/><path class="ev-c" d="M3 9.5l9 6 9-6"/><path class="ev-r" d="M3 9.5l9-6 9 6"/></svg></span><p><small>Message de ton enseignant</small>' + escH(m.texte) + '</p><button type="button" class="lien">Vu</button></div>').join("");
+  z.innerHTML = L.map(m => '<div class="msgE' + (anim.includes(m.id) ? '' : ' nv') + '" data-id="' + m.id + '"><span class="msgI" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="ev-l" x="7" y="5" width="10" height="9" rx="1" fill="currentColor" fill-opacity=".18"/><path class="ev-c" d="M3 9.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5"/><path class="ev-c" d="M3 9.5l9 6 9-6"/><path class="ev-r" d="M3 9.5l9-6 9 6"/></svg></span><p><small>' + (m.perso ? "Message pour toi" : "Message de ton enseignant") + '</small>' + escH(m.texte) + '</p><button type="button" class="lien">Vu</button></div>').join("");
   try { localStorage.setItem("mpMsgAnim", JSON.stringify(anim.concat(L.map(m => m.id)).slice(-100))); } catch(e){}
   z.querySelectorAll(".msgE button").forEach(b => b.onclick = () => { const id = +b.parentElement.dataset.id; try { localStorage.setItem("mpMsgVus", JSON.stringify(vus.concat(id).slice(-100))); } catch(e){} b.parentElement.remove(); if (!z.children.length) z.remove(); }); }
 function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], d = new Date();
@@ -532,6 +534,6 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 </script>
 <script src="js/tempete.js?v=2"></script>
 <script src="js/fete.js?v=10" defer></script>
-<script src="js/avis-eleve.js?v=1" defer></script>
+<script src="js/avis-eleve.js?v=2" defer></script>
 </body>
 </html>

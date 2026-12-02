@@ -80,12 +80,16 @@ Deno.serve(async (req) => {
       const { data: M } = await sb.from("groupe_message").select("*").eq("id", message).maybeSingle();
       if (!M || Date.now() - new Date(M.t).getTime() > 120000 || !(await prendre("groupe_message", "avise", message))) return json({ ok: false });
       const app = await webpush.ApplicationServer.new({ contactInformation: "https://metierplus.app", vapidKeys: k });
-      const { data: A } = await sb.from("eleve_abo").select("endpoint,abo,actif,groupe");
+      const { data: A } = await sb.from("eleve_abo").select("endpoint,abo,actif,groupe,code_h");
       const off = new Set((A || []).filter((x: { actif: boolean }) => !x.actif).map((x: { endpoint: string }) => x.endpoint)), vus = new Set<string>(), L: unknown[] = [];
-      for (const x of (A || []) as { endpoint: string, abo: unknown, actif: boolean, groupe: string }[]) if (x.actif && x.abo && x.groupe === M.groupe && !vus.has(x.endpoint)) { vus.add(x.endpoint); L.push(x.abo); }
-      const { data: P } = await sb.from("panier").select("abo,groupe").not("abo", "is", null).gte("t", new Date(Date.now() - 60 * 864e5).toISOString());
-      for (const x of (P || []) as { abo: { endpoint?: string }, groupe: string }[]) { const e = x.abo && x.abo.endpoint; if (e && String(x.groupe || "").replace(/ /g, "").toUpperCase() === M.groupe && !vus.has(e) && !off.has(e)) { vus.add(e); L.push(x.abo); } }
-      const msg = JSON.stringify({ title: "Message de ton enseignant", body: String(M.texte).slice(0, 180), url: "/carte.html", tag: "msg-" + M.id });
+      /* 2 déc. : M.code_h rempli = message pour UN élève (outils/messages-eleve.sql) : seulement ses appareils */
+      const h = async (c: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|eleve|" + c)))].map(b => b.toString(16).padStart(2, "0")).join("");
+      for (const x of (A || []) as { endpoint: string, abo: unknown, actif: boolean, groupe: string, code_h?: string }[]) if (x.actif && x.abo && (M.code_h ? x.code_h === M.code_h : x.groupe === M.groupe) && !vus.has(x.endpoint)) { vus.add(x.endpoint); L.push(x.abo); }
+      const { data: P } = await sb.from("panier").select("abo,groupe,code").not("abo", "is", null).gte("t", new Date(Date.now() - 60 * 864e5).toISOString());
+      for (const x of (P || []) as { abo: { endpoint?: string }, groupe: string, code: string }[]) { const e = x.abo && x.abo.endpoint;
+        if (!e || vus.has(e) || off.has(e) || String(x.groupe || "").replace(/ /g, "").toUpperCase() !== M.groupe) continue;
+        if (M.code_h && (await h(String(x.code))) !== M.code_h) continue; vus.add(e); L.push(x.abo); }
+      const msg = JSON.stringify({ title: M.code_h ? "Message personnel de ton enseignant" : "Message de ton enseignant", body: String(M.texte).slice(0, 180), url: "/carte.html", tag: "msg-" + M.id });
       let n = 0; for (const s of L) { try { await app.subscribe(s as never).pushTextMessage(msg, {}); n++; } catch (_) { /* appareil désabonné */ } }
       return json({ ok: true, n });
     }
