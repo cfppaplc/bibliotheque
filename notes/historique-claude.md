@@ -135,3 +135,4 @@
 - 2026-12-01 : horaire : ligne rouge « on est ici » (ligneIci, heure en étiquette) dans les cases d'aujourd'hui (mobile .hg-dc.auj .hg-dz, ordinateur .hg-cel.auj[data-r]); AM 8 h 30–11 h 50, PM 13 h–16 h 20, soir 17–21 h; dîner = bas de l'AM; mise à jour chaque minute. js v32, css v31.
 - 2026-12-01 : ligne « on est ici » adoucie (pointillé orange translucide, étiquette blanche) à la demande de Jeremy (css v32).
 - 2026-12-01 : centre-controle.js v35 et acces.js v87 montés pour que le Portail et la bibliothèque chargent horaire-groupe v32 (ligne « on est ici »); vérifié dans l'horaire intégré (hg-dans).
+- 2026-12-01 : écran du NIP / carte (css/carte-connexion.css v5, js v11) refait : bandeau foncé, cadenas en pastille orange, cases arrondies avec point orange, case active qui pulse, vague verte au NIP complet. Schéma Android discuté et écarté (regard par-dessus l'épaule : 64 % vs NIP).

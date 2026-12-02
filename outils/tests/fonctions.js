@@ -4428,7 +4428,7 @@ test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : c
   await p.evaluate(async () => { if (!window.QRLib) { const s = document.createElement("script"); s.src = "js/qrcode.js?v=2"; document.head.appendChild(s); await new Promise(r => s.onload = r); }
     await QRLib.logoPret(); const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#MP-12345-ABC123", { logo: true });
     window.__qr = im; window.__qrPret = new Promise(r => im.onload = r);
-    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=10"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=11"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     CARTE_CX.entrer(null, { scan: true }).catch(() => {}); });
   await p.waitForFunction(() => window.jsQR, null, { timeout: 10000 });
   for (let i = 0; i < 40 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);

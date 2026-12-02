@@ -52,3 +52,35 @@
 #cxOv .cx-cases.pret i:nth-child(2){animation-delay:.05s}#cxOv .cx-cases.pret i:nth-child(3){animation-delay:.1s}#cxOv .cx-cases.pret i:nth-child(4){animation-delay:.15s}#cxOv .cx-cases.pret i:nth-child(5){animation-delay:.2s}
 @keyframes cxVague{0%{transform:translateY(0)}40%{transform:translateY(-8px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){#cxOv .cx-cases i.nv,#cxOv .cx-cases.pret i{animation:none}}
+/* 1er déc. (Jeremy : « ton NIP, améliore ça ») : même langage que Mon accès — bandeau foncé avec lueur, icône en pastille orange, cases arrondies, orange */
+#cxOv{background:rgba(10,15,28,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:cxFondu .3s ease-out}
+#cxOv .cx-box{overflow:hidden auto;padding:0 22px 22px;border-radius:30px;box-shadow:0 40px 90px rgba(10,15,28,.45);animation:cxEntre .5s cubic-bezier(.2,.9,.3,1.2)}
+#cxOv .cx-box::before{content:"";display:block;height:96px;margin:0 -22px -48px;background:radial-gradient(90% 120% at 100% 0%,rgba(235,106,34,.55),transparent 60%),linear-gradient(150deg,#1b2538,#0f1626)}
+#cxOv .cx-x{z-index:2;background:rgba(255,255,255,.14);color:#fff}
+#cxOv .cx-ico{position:relative;z-index:1;width:76px;height:76px;margin:0 auto 12px;padding:18px;box-sizing:border-box;border-radius:24px;color:#fff;background:linear-gradient(135deg,#EB6A22,#f39a5c);box-shadow:0 12px 28px rgba(235,106,34,.45),0 0 0 6px #fff;animation:cxIco .6s cubic-bezier(.2,.9,.3,1.4) .1s both}
+#cxOv h2{font-size:1.5rem;letter-spacing:-.01em;color:#141b2b}
+#cxOv .cx-sous{color:#5b6478}
+#cxOv .cx-cases{gap:10px}
+#cxOv .cx-cases i{width:50px;height:60px;border-radius:16px;border:2px solid #e1e6ef;background:#f5f7fb;font-size:1.7rem}
+#cxOv .cx-cases i.on{border-color:#EB6A22;background:#fff6ef}
+#cxOv .cx-nipz:focus-within .cx-cases i:not(.on){border-color:#cfd6e2}
+#cxOv .cx-nipz:focus-within .cx-cases i:not(.on):first-of-type,#cxOv .cx-nipz:focus-within .cx-cases i.on+i:not(.on){border-color:#EB6A22;box-shadow:0 0 0 4px rgba(235,106,34,.15);animation:cxCurseur 1.1s ease-in-out infinite}
+#cxOv .cx-cases.masque i{width:50px;height:60px;border-radius:16px;margin:0;position:relative}
+#cxOv .cx-cases.masque i.on{background:#fff6ef;border-color:#EB6A22}
+#cxOv .cx-cases.masque i.on::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:linear-gradient(135deg,#EB6A22,#f39a5c);box-shadow:0 0 12px rgba(235,106,34,.6)}
+#cxOv .cx-cases.pret i,#cxOv .cx-cases.masque.pret i{background:#1E8A55;border-color:#1E8A55;color:#fff;box-shadow:0 8px 18px rgba(30,138,85,.35)}
+#cxOv .cx-cases.masque.pret i::after{background:#fff;box-shadow:none}
+#cxOv .cx-prim{border:0;border-radius:18px;background:linear-gradient(135deg,#EB6A22,#f39a5c);color:#fff;box-shadow:0 12px 26px rgba(235,106,34,.35)}
+#cxOv .cx-sec{border:1.5px solid rgba(30,42,68,.14);border-radius:18px;background:#fff;color:#141b2b}
+#cxOv .cx-prim:active,#cxOv .cx-sec:active{transform:scale(.97)}
+#cxOv .cx-pave{gap:10px}
+#cxOv .cx-pave button{background:#fff;border:1px solid rgba(30,42,68,.08);box-shadow:0 2px 6px rgba(30,42,68,.08);border-radius:18px;transition:transform .08s}
+#cxOv .cx-pave button.ok{background:linear-gradient(135deg,#EB6A22,#f39a5c);border:0;box-shadow:0 8px 18px rgba(235,106,34,.35)}
+#cxOv .cx-prog i{background:linear-gradient(90deg,#EB6A22 30%,#f1e4da 30%);background-size:200% 100%}
+#cxOv .cx-err{padding:10px 12px;border-radius:14px;background:#fdeceb}
+#cxOv .cx-lien{color:#b04c10}
+@keyframes cxFondu{from{opacity:0}}
+@keyframes cxEntre{from{opacity:0;transform:translateY(30px) scale(.94)}}
+@keyframes cxIco{from{opacity:0;transform:scale(.6) rotate(-12deg)}}
+@keyframes cxCurseur{50%{box-shadow:0 0 0 7px rgba(235,106,34,.06)}}
+@media (prefers-reduced-motion:reduce){#cxOv,#cxOv .cx-box,#cxOv .cx-ico,#cxOv .cx-cases i{animation:none!important}}

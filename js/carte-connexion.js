@@ -48,7 +48,7 @@ window.CARTE_CX = (function(){
   /* 29 nov. (Jeremy) : NIP = 5 caractères, lettres ET chiffres, au moins 2 lettres; en majuscules avant l'empreinte (insensible à la casse) */
   const REGLE_NIP = "Ton NIP : 5 lettres et chiffres, au moins 2 lettres.";
   const nipNorm = v => String(v || "").toUpperCase();
-  function css(){ if (document.getElementById("cxCss")) return; const l = document.createElement("link"); l.id = "cxCss"; l.rel = "stylesheet"; l.href = "css/carte-connexion.css?v=4"; document.head.appendChild(l); }
+  function css(){ if (document.getElementById("cxCss")) return; const l = document.createElement("link"); l.id = "cxCss"; l.rel = "stylesheet"; l.href = "css/carte-connexion.css?v=5"; document.head.appendChild(l); }
   function fermer(raison){ arreterCam(); if (OV) { OV.remove(); OV = null; } const f = FIN; FIN = null; if (f) f.ko(new Error(raison || "annulé")); }
   function cadre(html){
     css(); if (!OV || !OV.isConnected) { OV = document.createElement("div"); OV.id = "cxOv"; OV.setAttribute("role", "dialog"); OV.setAttribute("aria-modal", "true"); document.body.appendChild(OV); }

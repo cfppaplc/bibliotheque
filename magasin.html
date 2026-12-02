@@ -603,7 +603,7 @@ const GENRES = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" };
 const jourTxt = d => new Date(d + "T12:00:00").toLocaleDateString("fr-CA", { weekday:"short", day:"numeric", month:"short" });
 const quandTxt = a => (a.du === a.au ? jourTxt(a.du) : jourTxt(a.du) + " au " + jourTxt(a.au)) + (a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : a.genre === "absence" ? " · journée" : "") + (a.heure ? " · " + hTxt(a.heure) : "");
 async function nipVerifie(code, cle){
-  try { if (!window.CARTE_CX) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/carte-connexion.js?v=10"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  try { if (!window.CARTE_CX) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/carte-connexion.js?v=11"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     if (!window.ACCES) { let D = null; try { D = await (await fetch("comptes.json", { cache:"no-cache" })).json(); } catch(e){} window.ACCES = { data:D, _cx:{ async ouvrirGroupe(){} } }; }   /* vérification seulement : rien n'est ouvert ici */
     let av = null; try { av = localStorage.getItem("cxCode"); localStorage.removeItem("cxCode"); } catch(e){}
     try { await window.CARTE_CX.entrer({ c:code, k:cle }); } catch(e){ try { if (av && !localStorage.getItem("cxCode")) localStorage.setItem("cxCode", av); } catch(x){} return false; }
