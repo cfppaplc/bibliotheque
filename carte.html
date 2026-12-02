@@ -53,6 +53,9 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 #bVote:not([hidden]){animation:voEntre .45s cubic-bezier(.2,.9,.3,1.3) both}
 #vote .vo-tete{text-align:center;padding:6px 4px 4px;animation:voEntre .5s cubic-bezier(.2,.9,.3,1.2) both}
 #vote h1{margin:10px 0 6px;font-size:1.6rem;line-height:1.2}
+.vo-note{margin:10px auto 2px;max-width:420px;padding:10px 14px;border-radius:14px;background:rgba(235,106,34,.12);font-weight:700;font-size:.95rem}
+.vo-date{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:6px 0 0;padding:14px;border-radius:18px;background:rgba(127,140,170,.10);font-weight:700}
+.vo-date input{font:inherit;font-size:1.05rem;padding:12px;border-radius:14px;border:1.5px solid rgba(30,42,68,.14);background:var(--th-champ,#fff);color:inherit}.vo-date small{font-weight:500;opacity:.75}
 .vo-pastille{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;background:#e8efff;color:#2f6fe0;font-weight:700;font-size:.85rem}
 .vo-cad{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;font-size:.82rem;color:#5b6478}
 /* 1er déc. 15 h 35 (Jeremy : « rajoute un onglet Outils sur leur carte d'accès ; leur premier outil, c'est la calculatrice ») */
@@ -202,6 +205,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
     <div class="vo-tete"><span class="vo-pastille"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3.5l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7z"/></svg><span id="voT">Élève du mois</span></span>
       <h1>Élève du mois</h1>
       <p class="sous" id="voS">Choisis un ou une camarade de ton groupe. Ton vote est confidentiel : personne ne voit pour qui tu as voté.</p>
+      <p class="vo-note" id="voNo" hidden></p>
       <p class="vo-cad"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Confidentiel · une seule réponse</p></div>
     <div id="voOk" hidden><svg viewBox="0 0 120 120" width="120" height="120"><circle class="vo-rond" cx="60" cy="60" r="50"/><path class="vo-crochet" d="M38 62l15 15 30-32"/></svg><div class="vo-eclats"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div id="voL"></div>
@@ -368,7 +372,7 @@ async function voteOffert(K){
   try { const V = await rpc("vote_lire", { p_groupe:g }); if (!V || !V.data || !V.data.c || !V.data.c[code]) return;
     /* 1er déc. 14 h 55 : sondage « question avec choix » (data.t = "op") : question et choix en clair, pas de liste d'élèves */
     if (V.data.t === "op") { const o = (V.data.o || []).map((t, i) => ({ c:"o" + (i + 1), p:String(t) }));
-      VOTE = { g, mois:V.mois, code, cle, q:V.data.q || "Sondage", op:true, L:o, deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) }; }
+      VOTE = { g, mois:V.mois, code, cle, q:V.data.q || "Sondage", op:true, L:o, n:V.data.n || "", dq:V.data.dq || "", dmin:V.data.dmin || "", dmax:V.data.dmax || "", deja:await rpc("vote_deja", { p_code:code, p_cle:cle, p_groupe:g, p_mois:V.mois }) }; }
     else {
     const S = crypto.subtle, te = new TextEncoder(), u = x => Uint8Array.from(atob(x), ch => ch.charCodeAt(0));
     const ck = await S.importKey("raw", await S.digest("SHA-256", te.encode("metier+|carte|" + code + "|" + cle)), "AES-GCM", false, ["decrypt"]);
@@ -385,19 +389,22 @@ function voteFin(t, neuf){ $("#voL").innerHTML = ""; $("#voS").textContent = t; 
 function voteOuvrir(){
   if (!VOTE) return; $("#vue").hidden = true; $("#vote").hidden = false; window.scrollTo(0, 0);
   $("#voR").onclick = () => { $("#vote").hidden = true; $("#vue").hidden = false; };
-  $("#vote h1").textContent = VOTE.q; $("#voT").textContent = VOTE.op ? "Sondage" : "Élève du mois"; $("#voOk").hidden = true;
+  $("#vote h1").textContent = VOTE.q; { const no = $("#voNo"); no.hidden = !VOTE.n; no.textContent = VOTE.n || ""; }   /* 1er déc. : note de l'enseignant */ $("#voT").textContent = VOTE.op ? "Sondage" : "Élève du mois"; $("#voOk").hidden = true;
   if (VOTE.deja) return voteFin(VOTE.op ? "Merci ! Ta réponse est déjà comptée. Elle reste confidentielle." : "Merci ! Ton vote est déjà compté pour ce mois-ci. Il reste confidentiel.");
   $("#voS").textContent = VOTE.op ? "Choisis ta réponse, puis touche « Voter ». C'est confidentiel : personne ne voit ce que tu as répondu." : "Choisis un ou une camarade de ton groupe, puis touche « Voter ». Ton vote est confidentiel : personne ne voit pour qui tu as voté.";
   $("#voR").textContent = "Retour"; let choix = null;
   const teinte = t => [...String(t)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
-  $("#voL").innerHTML = VOTE.L.map((x, i) => `<button class="vo-c${VOTE.op ? " op" : ""}" data-c="${x.c}" style="--i:${Math.min(i, 16)};--h:${teinte(x.p)}"></button>`).join("") + `<button class="btn" id="voGo" disabled>Voter</button>`;
+  $("#voL").innerHTML = VOTE.L.map((x, i) => `<button class="vo-c${VOTE.op ? " op" : ""}" data-c="${x.c}" style="--i:${Math.min(i, 16)};--h:${teinte(x.p)}"></button>`).join("") + (VOTE.dq ? `<label class="vo-date">${escH(VOTE.dq)}<input type="date" id="voDt"${VOTE.dmin ? ` min="${VOTE.dmin}"` : ""}${VOTE.dmax ? ` max="${VOTE.dmax}"` : ""}><small>Facultatif</small></label>` : "") + `<button class="btn" id="voGo" disabled>Voter</button>`;
   $("#voL").querySelectorAll("[data-c]").forEach((b, i) => b.dataset.i = (VOTE.L[i].p || "?").charAt(0).toUpperCase());
   $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; go.classList.add("pret"); try { navigator.vibrate && navigator.vibrate(10); } catch(e){} }; });
   $("#voGo").onclick = async () => { const go = $("#voGo"); go.disabled = true; go.textContent = "Envoi…"; $("#voE").textContent = "";
-    let r; try { r = await rpc("vote_envoyer", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix }); } catch(e){ r = { ok:false, err:"reseau" }; }
+    const dt = VOTE.dq && $("#voDt") ? $("#voDt").value : "";
+    if (dt && ((VOTE.dmin && dt < VOTE.dmin) || (VOTE.dmax && dt > VOTE.dmax))) { go.disabled = false; go.textContent = "Réessayer"; $("#voE").textContent = "Choisis une date entre le " + VOTE.dmin + " et le " + VOTE.dmax + "."; return; }
+    let r; try { r = VOTE.dq ? await rpc("vote_envoyer_d", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix, p_date:dt || null }) : null; } catch(e){ r = null; }   /* serveur pas à jour (outils/vote-plus.sql) : réponse sans la date */
+    if (!r) { try { r = await rpc("vote_envoyer", { p_code:VOTE.code, p_cle:VOTE.cle, p_groupe:VOTE.g, p_mois:VOTE.mois, p_choix:choix }); } catch(e){ r = { ok:false, err:"reseau" }; } }
     if (r.ok || r.err === "deja") { VOTE.deja = true; $("#bVote").textContent = VOTE.op ? "Sondage : ta réponse est comptée" : "Élève du mois : ton vote est compté"; $("#bVote").dataset.sous = "Merci! Ta réponse reste confidentielle."; $("#bVote").classList.add("fait"); return voteFin(r.ok ? (VOTE.op ? "Merci ! Ta réponse est comptée. Elle reste confidentielle." : "Merci ! Ton vote est compté. Il reste confidentiel.") : (VOTE.op ? "Tu as déjà répondu. Ta première réponse est gardée." : "Tu as déjà voté ce mois-ci. Ton premier vote est gardé."), r.ok); }
     go.disabled = false; go.textContent = "Réessayer";
-    $("#voE").textContent = { ferme:"Le vote est fermé.", carte:"Ta carte n'est pas reconnue. Demande à ton enseignant.", reseau:"Pas de connexion. Réessaie." }[r.err] || "Vote refusé. Réessaie."; };
+    $("#voE").textContent = { date:"Cette date n'est pas permise.", ferme:"Le vote est fermé.", carte:"Ta carte n'est pas reconnue. Demande à ton enseignant.", reseau:"Pas de connexion. Réessaie." }[r.err] || "Vote refusé. Réessaie."; };
 }
 /* 29 nov. (Jeremy : « sur Accès, les élèves pourraient voir leur horaire ») : horaire de SON groupe, en lecture (js/horaire-groupe.js, mode élève).
    Ligne offerte si Administration → Site le permet (reglages.horaireEleves) et si horaires/eleves.json a un fichier pour le groupe de la carte

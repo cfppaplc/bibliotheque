@@ -148,6 +148,23 @@ test("Sondage avec choix : l'élève répond à la question de l'enseignant", as
   await p.close();
 });
 
+test("Sondage du souper de Noël : note, date suggérée (bornée), réponse avec la date", async b => {   /* 1er déc. : outils/vote-plus.sql */
+  const p = await page(b, { serviceWorkers: "block" }); const appels = []; let deja = false;
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
+    let o = null; if (f === "vote_lire") o = { mois: "snoel", data: { t: "op", q: "Souper de Noël : à quel restaurant veux-tu aller ?", n: "Chaque élève paie son propre repas.", dq: "Suggère une date pour le souper", dmin: "2026-12-02", dmax: "2026-12-23", o: ["Tournesol", "Estaminet", "Loft", "Intercolonial", "Piloup", "Je ne pense pas y aller"], c: { "41000": 1 } } };
+    else if (f === "vote_deja") o = deja; else if (f === "vote_envoyer_d") { o = { ok: true }; deja = true; } else o = [];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
+  await p.goto(BASE + "carte.html"); await p.waitForSelector("#bVote:not([hidden])", { timeout: 10000 }); await p.click("#bVote");
+  vrai(/paie son propre repas/.test(await p.textContent("#voNo")) && await p.isVisible("#voNo"), "Note pas affichée");
+  vrai(await p.getAttribute("#voDt", "min") === "2026-12-02" && await p.getAttribute("#voDt", "max") === "2026-12-23", "Date : bornes absentes");
+  await p.click('#voL [data-c="o3"]'); await p.fill("#voDt", "2026-12-30"); await p.click("#voGo"); await attendre(400);
+  vrai(/entre le/.test(await p.textContent("#voE")) && !appels.some(x => x[0] === "vote_envoyer_d"), "Date hors limites acceptée");
+  await p.fill("#voDt", "2026-12-18"); await p.click("#voGo"); await p.waitForFunction(() => /comptée/.test(document.querySelector("#voS").textContent), null, { timeout: 8000 });
+  const env = appels.find(x => x[0] === "vote_envoyer_d"); vrai(env && env[1].p_choix === "o3" && env[1].p_date === "2026-12-18", "Réponse envoyée : " + JSON.stringify(env && env[1]));
+  await p.close();
+});
+
 /* 1er déc. (Jeremy : « un lien pour voter pour l'élève du mois, vote confidentiel, je reçois les résultats ») : côté élève (carte.html?vote) */
 test("Élève du mois : l'élève vote avec sa carte, une fois, pas pour lui-même", async b => {
   const S = crypto.subtle, te = new TextEncoder(), B = u => Buffer.from(u).toString("base64");
@@ -4061,6 +4078,20 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
     const O = await p.evaluate(() => ({ or: ACCES_ADMIN.regl().or, codes: localStorage.mpOrCodes }));
     vrai(O.or && /^\d{4}-\d\d$/.test(O.or.mois) && Object.values(O.or.h || {}).every(h => /^[0-9a-f]{64}$/.test(h)) && /OR-[A-Z0-9]{4}/.test(O.codes || "") && !JSON.stringify(O.or).includes("OR-"), "Élève du mois : code mal publié " + JSON.stringify(O)); }
   else vrai(false, "Élève du mois : action absente de la fiche du groupe");
+  /* 1er déc. : modèle « Souper de Noël » (note, ouverture demain 8 h, date à suggérer) → données envoyées à vote_ouvrir */
+  await p.evaluate(() => document.querySelectorAll(".ad-tiroir .ad-tf").forEach(x => x.click())); await attendre(700);   /* le tiroir de l'élève du mois se rouvre avec le code */
+  if (await p.$('[data-a="vote"]')) { const VO = []; await p.route(/rpc\/vote_(ouvrir|liste|resultats)/, r => { const f = r.request().url().match(/vote_(\w+)/)[1]; if (f === "ouvrir") VO.push(JSON.parse(r.request().postData() || "{}"));
+      r.fulfill({ body: JSON.stringify(f === "liste" ? [] : f === "ouvrir" ? { ok: true } : { ok: true, existe: true, ouvert: true, t: "op", q: "x", o: ["a", "b"], n: "Chaque élève paie son propre repas.", d: new Date(Date.now() + 864e5).toISOString(), dq: "Suggère une date", dates: { "2026-12-18": 2 }, votes: {}, inscrits: 3, total: 0 }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    await attendre(400); await p.evaluate(() => document.querySelector('[data-a="vote"]').click()); await p.waitForSelector('.ad-tiroir.on [data-v="nouveau"]', { timeout: 8000 });
+    await p.evaluate(() => document.querySelector('.ad-tiroir.on [data-v="nouveau"]').click()); await p.waitForSelector(".ad-tiroir.on [data-m]", { timeout: 5000 });
+    await p.evaluate(() => [...document.querySelectorAll(".ad-tiroir.on [data-m]")].find(b => /Souper/.test(b.textContent)).click()); await attendre(200);
+    const okb = await p.$(".ad-tiroir.on #voOk:not([disabled])");
+    if (okb) { await p.evaluate(() => document.querySelector(".ad-tiroir.on #voOk").click()); await attendre(1200);
+      const D = VO[0] && VO[0].p_data; vrai(D && D.o.length === 6 && /propre repas/.test(D.n) && D.d && new Date(D.d) > new Date() && D.dq && /-12-23$/.test(D.dmax), "Souper de Noël : données " + JSON.stringify(D && { o: D.o, n: D.n, d: D.d, dq: D.dq, dmin: D.dmin, dmax: D.dmax }));
+      vrai(/Programmé/.test(await p.textContent(".ad-tiroir.on")) && /18 décembre/.test(await p.textContent(".ad-tiroir.on")), "Souper de Noël : résultats sans « Programmé » ni dates"); }
+    else vrai(false, "Souper de Noël : bouton « Ouvrir le sondage » désactivé");
+    await p.evaluate(() => document.querySelectorAll(".ad-tiroir .ad-tf").forEach(x => x.click())); await attendre(700);
+    await p.unroute(/rpc\/vote_(ouvrir|liste|resultats)/); }
   /* Formations : registre du groupe; démonstration validée (même écriture que le registre) */
   await aller(p, "formations");
   e = await p.evaluate(() => ({ n: document.querySelectorAll(".cl-fe").length, ch: document.querySelectorAll(".cl-fc button").length, f: document.querySelectorAll(".cl-fc button.f").length, d: document.querySelectorAll(".cl-fc button.d").length, af: document.querySelectorAll(".cl-af").length }));

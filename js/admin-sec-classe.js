@@ -620,7 +620,11 @@ window.ADMIN_CLASSE = (function(){
      personnaliser le sondage ») : Sondages = élève du mois (choisir un élève du groupe) OU question avec 2 à 8 choix écrits ici.
      Toujours confidentiel (total par choix), un seul sondage ouvert à la fois par groupe, liste des sondages passés. outils/vote-sondages.sql */
   const MODELES = [["Élève du mois", "el", ""], ["Activité de fin de mois", "op", "Sortie à l'extérieur\nDîner pizza\nTournoi en atelier"],
-    ["Ton appréciation du module", "op", "Très satisfait\nSatisfait\nPeu satisfait\nPas satisfait"], ["Oui ou non", "op", "Oui\nNon"]];
+    ["Ton appréciation du module", "op", "Très satisfait\nSatisfait\nPeu satisfait\nPas satisfait"], ["Oui ou non", "op", "Oui\nNon"],
+    /* 1er déc. (Jeremy) : modèle complet du souper de Noël : ouvre demain 8 h, note sur le paiement, date suggérée jusqu'au 23 décembre */
+    ["Souper de Noël", "op", "Tournesol\nEstaminet\nLoft\nIntercolonial\nPiloup\nJe ne pense pas y aller", { q:"Souper de Noël : à quel restaurant veux-tu aller ?", n:"Chaque élève paie son propre repas.", dq:"Suggère une date pour le souper", demain:true, dmax:"12-23" }]];
+  /* aaaa-mm-jjThh:mm local (pour <input type=datetime-local>) */
+  const isoLocal = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + "T" + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
   /* roue de la chance (js/roue.js) : tirer un élève au hasard, ou départager une égalité ; projetable au TNI */
   function roue(noms, titre){ const go = () => window.ROUE.ouvrir(noms, { titre });
     if (window.ROUE) return go(); const sc = document.createElement("script"); sc.src = "js/roue.js?v=3"; sc.onload = go; document.head.appendChild(sc); }
@@ -689,7 +693,7 @@ window.ADMIN_CLASSE = (function(){
           z.innerHTML = '<p class="sous">Sondages confidentiels du groupe : élève du mois ou ta propre question. Un seul ouvert à la fois.</p>'
             + '<div class="cl-vo-bt"><button type="button" class="btn p" data-v="nouveau">Nouveau sondage</button><button type="button" class="btn" data-v="roue">Roue de la chance</button></div>'
             + (S.length ? '<div class="cl-vo-liste">' + S.map(s => '<button type="button" class="ad-carte cl-a" data-s="' + esc(s.id) + '"><span class="cl-ic">' + SVG(ICO.vo) + '</span><span class="tx"><b>' + esc(s.q || (s.t === "el" ? "Élève du mois · " + nomMois(s.id) : "Sondage")) + '</b><span>'
-                + (s.ouvert ? "Ouvert" : "Fermé") + ' · ' + s.total + ' réponse' + (s.total > 1 ? "s" : "") + ' · ' + esc(new Date(s.cree).toLocaleDateString("fr-CA", { day:"numeric", month:"long" })) + '</span></span></button>').join("") + '</div>'
+                + (s.ouvert ? (s.d && new Date(s.d) > new Date() ? "Programmé" : "Ouvert") : "Fermé") + ' · ' + s.total + ' réponse' + (s.total > 1 ? "s" : "") + ' · ' + esc(new Date(s.cree).toLocaleDateString("fr-CA", { day:"numeric", month:"long" })) + '</span></span></button>').join("") + '</div>'
               : vide("Aucun sondage pour ce groupe."));
           return brancher(); }
         let R; try { R = await rpcV("vote_resultats", Object.assign(J(), { p_mois:choisi })); } catch(e){ z.innerHTML = vide(esc(e.message)); return; }
@@ -699,8 +703,10 @@ window.ADMIN_CLASSE = (function(){
         const max = Math.max(1, ...Object.values(N)), egaux = R.total ? items.filter(e => (N[e.k] || 0) === max).map(e => e.n) : [], tri = items.slice().sort((a, b) => (N[b.k] || 0) - (N[a.k] || 0) || (R.t === "op" ? 0 : a.n.localeCompare(b.n, "fr")));
         z.innerHTML = '<button type="button" class="btn s cl-vo-ret" data-v="retour">‹ Tous les sondages</button>'
           + '<h3 class="cl-vo-q">' + esc(R.q || (R.t === "el" ? "Élève du mois · " + nomMois(choisi) : "Sondage")) + '</h3>'
-          + '<p class="sous"><b>' + (R.ouvert ? "Ouvert" : "Fermé") + '</b> · ' + R.total + ' réponse' + (R.total > 1 ? "s" : "") + ' sur ' + R.inscrits + ' élèves</p>'
+          + (R.n ? '<p class="cl-vo-note">' + esc(R.n) + '</p>' : "")
+          + '<p class="sous"><b>' + (R.ouvert ? (R.d && new Date(R.d) > new Date() ? "Programmé : s'ouvre le " + esc(new Date(R.d).toLocaleString("fr-CA", { weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit" })) : "Ouvert") : "Fermé") + '</b> · ' + R.total + ' réponse' + (R.total > 1 ? "s" : "") + ' sur ' + R.inscrits + ' élèves</p>'
           + '<div class="cl-vo-res">' + tri.map((e, i) => { const n = N[e.k] || 0; return '<div class="cl-vo-l' + (i === 0 && n ? " un" : "") + '"><span>' + esc(e.n) + '</span><i style="--w:' + Math.round(n / max * 100) + '%"></i><b>' + n + '</b></div>'; }).join("") + '</div>'
+          + (R.dq ? '<h4 class="cl-vo-dq">' + esc(R.dq) + '</h4>' + (Object.keys(R.dates || {}).length ? '<div class="cl-vo-res">' + Object.entries(R.dates).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([d, n], i, A) => '<div class="cl-vo-l' + (i === 0 ? " un" : "") + '"><span>' + esc(new Date(d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" })) + '</span><i style="--w:' + Math.round(n / A[0][1] * 100) + '%"></i><b>' + n + '</b></div>').join("") + '</div>' : '<p class="sous">Aucune date suggérée pour l\'instant.</p>') : "")
           + (egaux.length > 1 ? '<button type="button" class="btn p" data-v="egal" data-n="' + esc(JSON.stringify(egaux)) + '">Départager à la roue (' + egaux.length + ' à égalité)</button>' : "")
           + (R.ouvert ? lienH() + '<button type="button" class="btn" data-v="fermer">Fermer le sondage</button>' : '<button type="button" class="btn" data-v="rouvrir">Rouvrir le sondage</button>');
         brancher(); };
@@ -712,18 +718,33 @@ window.ADMIN_CLASSE = (function(){
           + '<div class="cl-vo-type" role="radiogroup" aria-label="Type de réponse"><label><input type="radio" name="voT" value="el" checked> Choisir un élève du groupe</label><label><input type="radio" name="voT" value="op"> Choix que j\'écris</label></div>'
           + '<label class="cl-chp" id="voOz" hidden>Choix (un par ligne, 2 à 8)<textarea id="voO" rows="5" maxlength="800" placeholder="Oui&#10;Non"></textarea><small class="sous">Pas de nom d\'élève dans les choix : ils sont gardés en clair.</small></label>'
           + '<label class="cl-vo-soi" id="voSz"><input type="checkbox" id="voS"> L\'élève peut voter pour lui-même</label>'
+          + '<label class="cl-chp">Note pour les élèves <small class="sous">(facultatif)</small><textarea id="voN" rows="2" maxlength="300" placeholder="Ex. : chaque élève paie son propre repas."></textarea></label>'
+          + '<div class="cl-vo-type" role="radiogroup" aria-label="Ouverture"><label><input type="radio" name="voW" value="now" checked> Ouvrir maintenant</label><label><input type="radio" name="voW" value="plus"> Ouvrir le…</label></div>'
+          + '<label class="cl-chp" id="voWz" hidden>Date et heure d\'ouverture<input type="datetime-local" id="voW"></label>'
+          + '<label class="cl-vo-soi"><input type="checkbox" id="voDq"> Ajouter une date à suggérer</label>'
+          + '<div id="voDz" hidden><label class="cl-chp">Question date<input id="voDqT" maxlength="100" value="Suggère une date"></label><div class="cl-vo-dd"><label class="cl-chp">Du<input type="date" id="voD1"></label><label class="cl-chp">Au<input type="date" id="voD2"></label></div></div>'
           + '<p class="sous">' + L.length + ' élève' + (L.length > 1 ? "s" : "") + ' avec une carte pourront répondre. Ouvrir ce sondage ferme celui qui est ouvert, s\'il y en a un.</p>'
           + '<p class="cl-r" id="voErr"></p><button type="button" class="btn p" id="voOk"' + (L.length ? "" : " disabled") + '>Ouvrir le sondage</button>';
         const type = () => z.querySelector('[name="voT"]:checked').value, maj = () => { const op = type() === "op"; z.querySelector("#voOz").hidden = !op; z.querySelector("#voSz").hidden = op; };
         z.querySelectorAll('[name="voT"]').forEach(r => r.onchange = maj);
+        const quand = () => { z.querySelector("#voWz").hidden = z.querySelector('[name="voW"]:checked').value !== "plus"; }, dqm = () => { z.querySelector("#voDz").hidden = !z.querySelector("#voDq").checked; };
+        z.querySelectorAll('[name="voW"]').forEach(r => r.onchange = quand); z.querySelector("#voDq").onchange = dqm;
+        { const dm = new Date(); dm.setDate(dm.getDate() + 1); z.querySelector("#voD1").value = isoLocal(dm).slice(0, 10); dm.setHours(8, 0, 0, 0); z.querySelector("#voW").value = isoLocal(dm); }
         z.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { const m = MODELES[+b.dataset.m]; z.querySelector("#voQ").value = m[1] === "el" ? "Élève du mois · " + nomMois(mois) : m[0];
-          z.querySelector('[name="voT"][value="' + m[1] + '"]').checked = true; z.querySelector("#voO").value = m[2]; maj(); });
+          z.querySelector('[name="voT"][value="' + m[1] + '"]').checked = true; z.querySelector("#voO").value = m[2];
+          const x = m[3] || {}; z.querySelector("#voN").value = x.n || ""; if (x.q) z.querySelector("#voQ").value = x.q;
+          z.querySelector('[name="voW"][value="' + (x.demain ? "plus" : "now") + '"]').checked = true;
+          z.querySelector("#voDq").checked = !!x.dq; if (x.dq) z.querySelector("#voDqT").value = x.dq; if (x.dmax) z.querySelector("#voD2").value = new Date().getFullYear() + "-" + x.dmax;
+          maj(); quand(); dqm(); });
         z.querySelector("#voOk").onclick = async () => { const x = z.querySelector("#voOk"), err = z.querySelector("#voErr"), t = type(), q = z.querySelector("#voQ").value.trim().slice(0, 160);
           const o = z.querySelector("#voO").value.split("\n").map(s => s.trim().slice(0, 60)).filter(Boolean);
           if (!q) { err.textContent = "Écris la question."; return; } if (t === "op" && (o.length < 2 || o.length > 8)) { err.textContent = "Écris de 2 à 8 choix, un par ligne."; return; }
           x.disabled = true; x.textContent = "Ouverture…"; err.textContent = "";
           try { let data; if (t === "el") data = Object.assign(await chiffrerVote(L), { t, q, s:z.querySelector("#voS").checked });
               else { const c = {}; L.forEach(e => c[e.c] = 1); data = { t, q, o, c }; }
+            const n = z.querySelector("#voN").value.trim().slice(0, 300); if (n) data.n = n;
+            if (z.querySelector('[name="voW"]:checked').value === "plus"){ const w = z.querySelector("#voW").value; if (!w) throw new Error("Choisis la date d'ouverture."); data.d = new Date(w).toISOString(); }
+            if (z.querySelector("#voDq").checked){ data.dq = z.querySelector("#voDqT").value.trim().slice(0, 100) || "Suggère une date"; const d1 = z.querySelector("#voD1").value, d2 = z.querySelector("#voD2").value; if (d1) data.dmin = d1; if (d2) data.dmax = d2; if (d1 && d2 && d2 < d1) throw new Error("La 2e date doit être après la 1re."); }
             const id = t === "el" ? mois : "s" + Date.now().toString(36);
             const r = await rpcV("vote_ouvrir", Object.assign(J(), { p_mois:id, p_data:data })); if (!r.ok) throw new Error(r.err === "cle" ? "Clé d'enseignant refusée." : "Le serveur a refusé ce sondage (mise à jour du serveur à faire ?).");
             choisi = id; vue = "res"; dessiner(); }
