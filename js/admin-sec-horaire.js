@@ -170,6 +170,7 @@ window.ADMIN_HORAIRE = (function(){
       f["horaires/" + nf] = JSON.stringify(await cx().proteger(versionEleve(out, g), ids.concat(el.filter(i => !ids.includes(i))), C));
       liste[g] = { nom:out.groupes[g].nom, f:"horaires/" + nf }; }
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste });
+    { const a0 = iso(plus(aujd(), -1)); f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })) }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
     return f; }
   let IDS_PUB = null;
@@ -196,10 +197,15 @@ window.ADMIN_HORAIRE = (function(){
   /* ---------- calendrier scolaire commun (1er déc.; Jeremy : « congés, fériés, pédagos entrés une fois, pour tous les groupes; un groupe peut avoir une exception ») ----------
      D.calendrier = [{ d, a?, type:"conge"|"ferie"|"pedago", nom?, sauf:[groupes] }] : à la publication, une journée (8 h – 16 h 20, cal:true) par jour ouvrable dans chaque groupe
      (sauf les exceptions); à la lecture, ces journées sont retirées (elles reviennent du calendrier). */
-  const CAL_NOM = { conge:"Congé", ferie:"Férié", pedago:"Pédagogique" };
+  const CAL_NOM = { conge:"Congé", ferie:"Férié", pedago:"Pédagogique", tempete:"Fermeture (tempête)" };
+  /* 1er déc. (Jeremy : « fermer une journée en cas de tempête, reprise des heures le : »; « entre les groupes, les journées peuvent ne pas être reprises à la même date ») :
+     type « tempete » = une seule journée, tous les groupes; c.rep = { groupe: date de reprise }. À l'enregistrement, les cours du groupe ce jour-là sont copiés à sa date de reprise.
+     À « Publier » : avis de changement aux élèves + horaires/fermetures.json (public, sans nom) pour l'animation de tempête (js/tempete.js). */
+  const jrep = d => { const x = dt(d); return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][x.getDay()] + " " + x.getDate() + " " + MC[x.getMonth()]; };
+  const calNom = (c, g) => (c.nom || CAL_NOM[c.type] || "Congé") + (c.type === "tempete" ? (c.rep && c.rep[g] ? " · reprise le " + jrep(c.rep[g]) : " · reprise à confirmer") : "");
   function calJours(c){ const R = []; let x = dt(c.d); const fin = c.a && c.a > c.d ? c.a : c.d; for (let i = 0; i < 400 && iso(x) <= fin; i++, x = plus(x, 1)) if (x.getDay() && x.getDay() !== 6) R.push(iso(x)); return R; }
   function calDeploie(g, L){ const R = []; (L || D.calendrier || []).forEach((c, i) => { if ((c.sauf || []).includes(g)) return;
-    calJours(c).forEach(d => R.push({ d, de:"08:30", a:"16:20", type:c.type === "pedago" ? "pedago" : "conge", module:c.nom || CAL_NOM[c.type] || "Congé", _cal:i })); }); return R; }
+    calJours(c).forEach(d => R.push({ d, de:"08:30", a:"16:20", type:c.type === "pedago" ? "pedago" : "conge", module:calNom(c, g), _cal:i })); }); return R; }
   const calPour = (g, d) => calDeploie(g).filter(e => e.d === d);
   function calJour(i){ const c = i == null ? { d:iso(BASE), type:"conge", nom:"", sauf:[] } : D.calendrier[i]; if (!c) return;
     tiroir(i == null ? "Ajouter au calendrier scolaire" : "Calendrier scolaire", (z, fermer) => {
@@ -207,16 +213,33 @@ window.ADMIN_HORAIRE = (function(){
         + '<div class="cl-chp"><span>Type</span><div class="hs-types">' + Object.keys(CAL_NOM).map(k => '<label><input type="radio" name="hcT" value="' + k + '"' + (c.type === k ? ' checked' : '') + '><span>' + CAL_NOM[k] + '</span></label>').join("") + '</div></div>'
         + '<div class="hs-l2"><label class="cl-chp"><span>Du</span><input type="date" id="hcD" value="' + esc(c.d) + '"></label><label class="cl-chp"><span>Au (facultatif)</span><input type="date" id="hcA" value="' + esc(c.a || "") + '"></label></div>'
         + '<label class="cl-chp"><span>Nom (facultatif)</span><input id="hcN" maxlength="40" autocomplete="off" value="' + esc(c.nom || "") + '" placeholder="ex. Congé des fêtes"></label>'
+        + '<div class="cl-chp hs-rep"><span>Reprise des heures le (par groupe; vide = à confirmer)</span><div class="hs-repl">' + Object.keys(D.groupes).sort().map(g => '<label><b>' + esc(D.groupes[g].nom) + '</b><input type="date" data-rep="' + esc(g) + '" value="' + esc((c.rep || {})[g] || "") + '"></label>').join("") + '</div></div>'
         + '<div class="cl-chp"><span>Groupes</span><div class="hs-jrs">' + Object.keys(D.groupes).sort().map(g => '<label><input type="checkbox" value="' + esc(g) + '"' + ((c.sauf || []).includes(g) ? '' : ' checked') + '><span>' + esc(D.groupes[g].nom) + '</span></label>').join("") + '</div></div>'
         + '<p class="cl-err" hidden></p><div class="cl-pied">' + (i == null ? '' : '<button type="button" class="cl-b hs-sup" data-sup>Effacer</button>') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (i == null ? 'Ajouter' : 'Enregistrer') + '</button></div>';
       const q = s2 => z.querySelector(s2), err = m => { const p0 = q(".cl-err"); p0.textContent = m; p0.hidden = !m; };
+      const majType = () => { const t = ((z.querySelector("input[name=hcT]:checked") || {}).value) === "tempete"; q(".hs-rep").hidden = !t; q("#hcA").closest("label").hidden = t; q("#hcN").placeholder = t ? "ex. Centre fermé (tempête hivernale)" : "ex. Congé des fêtes"; };
+      z.querySelectorAll("input[name=hcT]").forEach(x => x.onchange = majType); majType();
       q("[data-x]").onclick = fermer;
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour effacer", () => { avant(); D.calendrier.splice(i, 1); fermer(); apres("Retiré du calendrier scolaire."); });
       q("[data-ok]").onclick = () => { const d = q("#hcD").value, a = q("#hcA").value; if (!d) return err("Choisis la date.");
         if (a && a < d) return err("La fin doit venir après le début."); if (a && calJours({ d, a }).length > 60) return err("Plus de 60 jours : entre plutôt plusieurs périodes.");
         const n = { d, type:(z.querySelector("input[name=hcT]:checked") || {}).value || "conge" }; if (a && a > d) n.a = a; const nom = q("#hcN").value.trim(); if (nom) n.nom = nom;
         const sauf = [...z.querySelectorAll(".hs-jrs input")].filter(x => !x.checked).map(x => x.value); if (sauf.length) n.sauf = sauf;
-        avant(); if (i == null) D.calendrier.push(n); else D.calendrier[i] = n; D.calendrier.sort((x, y) => x.d.localeCompare(y.d)); fermer(); apres(i == null ? "Ajouté au calendrier : " + pl(calJours(n).length, "jour") + " pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + "." : "Calendrier modifié."); };
+        let copie = 0; const occ = [];
+        if (n.type === "tempete") { delete n.a; if (calJours(n).length !== 1) return err("Choisis un jour de semaine.");
+          const rep = {}; z.querySelectorAll("[data-rep]").forEach(x => { if (x.value && !sauf.includes(x.dataset.rep)) rep[x.dataset.rep] = x.value; });
+          for (const g in rep) { if (rep[g] <= n.d) return err("La reprise de " + D.groupes[g].nom + " doit venir après la fermeture."); if (!calJours({ d:rep[g] }).length) return err("La reprise de " + D.groupes[g].nom + " tombe une fin de semaine."); }
+          if (Object.keys(rep).length) n.rep = rep;
+          const ancien = i == null ? {} : (D.calendrier[i].rep || {});
+          avant();
+          for (const g in rep) { if (ancien[g] === rep[g] || !D.horaire[g]) continue;   /* déjà copié à cette date */
+            const L = D.horaire[g].filter(e => e.d === n.d && e.type === "cours"); if (!L.length) continue;
+            if (D.horaire[g].some(e => e.d === rep[g] && e.type === "cours")) { occ.push(D.groupes[g].nom); continue; }   /* reprise déjà occupée : on ne touche à rien */
+            L.forEach(e => D.horaire[g].push(Object.assign(JSON.parse(JSON.stringify(e)), { d:rep[g] }))); copie += L.length; } }
+        else avant();
+        if (i == null) D.calendrier.push(n); else D.calendrier[i] = n; D.calendrier.sort((x, y) => x.d.localeCompare(y.d)); fermer();
+        apres(n.type === "tempete" ? "Journée fermée pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + (copie ? " · " + pl(copie, "cours") + " copié(s) à la reprise" : "") + (occ.length ? " · reprise déjà occupée (rien copié) : " + occ.join(", ") : "") + ". Touche « Publier » pour aviser."
+          : i == null ? "Ajouté au calendrier : " + pl(calJours(n).length, "jour") + " pour " + pl(Object.keys(D.groupes).length - sauf.length, "groupe") + "." : "Calendrier modifié."); };
     }); }
   /* ---------- heures par module (1er déc.; Jeremy : « heures prévues saisies par moi; n'invente pas les heures du programme ») ----------
      heures d'un cours = durée moins les pauses du Pavillon (9 h 30, 10 h 35, dîner, 14 h, 15 h 05); cours annulés exclus. Enseignants seulement (jamais dans le fichier des élèves). */
@@ -235,7 +258,7 @@ window.ADMIN_HORAIRE = (function(){
           + '<span class="' + (man > 0.05 ? 'hs-hm' : man < -0.05 ? 'hs-hp' : '') + '">' + (!pv ? '' : man > 0.05 ? 'Il manque ' + hTxt(man) : man < -0.05 ? hTxt(-man) + ' de trop' : 'Complet') + '</span></div>'; }).join("") + '</div>'
       : '<p class="sous">Aucun cours dans ce groupe pour l\'instant.</p>') + '<p class="sous">Entre les heures prévues de chaque module : « Planifiées » compte tous ses cours de l\'horaire du groupe (sans les pauses ni les cours annulés), « Faites » ceux jusqu\'à aujourd\'hui. Enseignants seulement.</p></div>'; }
   function calCarte(){ const auj = iso(new Date()), L = (D.calendrier || []).map((c, i) => [c, i]).filter(([c]) => (c.a || c.d) >= auj), fj = d => { const x = dt(d); return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][x.getDay()] + " " + x.getDate() + " " + MC[x.getMonth()]; };
-    return '<div class="ad-carte hs-reg hs-etqs hs-calr"><h3>Calendrier scolaire</h3><div class="hs-call">' + (L.length ? L.map(([c, i]) => '<button type="button" data-calj="' + i + '"><b>' + fj(c.d) + (c.a && c.a > c.d ? ' au ' + fj(c.a) : '') + '</b><span>' + esc(c.nom || CAL_NOM[c.type]) + ((c.sauf || []).length ? ' · sauf ' + esc(c.sauf.map(g => (D.groupes[g] || { nom:g }).nom).join(", ")) : '') + '</span></button>').join("") : '<p class="sous">Aucun congé, férié ou pédagogique à venir.</p>')
+    return '<div class="ad-carte hs-reg hs-etqs hs-calr"><h3>Calendrier scolaire</h3><div class="hs-call">' + (L.length ? L.map(([c, i]) => '<button type="button" data-calj="' + i + '"><b>' + fj(c.d) + (c.a && c.a > c.d ? ' au ' + fj(c.a) : '') + '</b><span>' + esc((c.nom || CAL_NOM[c.type]) + (c.type === "tempete" ? " · " + (Object.keys(c.rep || {}).length ? "reprise : " + Object.keys(c.rep).map(g => (D.groupes[g] || { nom:g }).nom + " le " + jrep(c.rep[g])).join(", ") : "reprise à confirmer") : "")) + ((c.sauf || []).length ? ' · sauf ' + esc(c.sauf.map(g => (D.groupes[g] || { nom:g }).nom).join(", ")) : '') + '</span></button>').join("") : '<p class="sous">Aucun congé, férié ou pédagogique à venir.</p>')
       + '<button type="button" class="hs-etn" data-a="calnv">' + SVG(ICO.nv) + 'Ajouter un jour ou une période</button></div><p class="sous">Congés, fériés et journées pédagogiques communs à tous les groupes (affichés dans l\'horaire de chacun).</p></div>'; }
 
   /* ---------- importer un horaire (Outlook .ics, Excel enregistré en .csv) : lu sur cet appareil, rien n'est envoyé (1er déc.) ----------

@@ -36,6 +36,19 @@ test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", asyn
 });
 
 /* 1er déc. 16 h 10 (Jeremy : « centre à centre, vas-y ») : coupe.html (Mon accès → Outils) */
+test("Tempête : écran animé « Centre fermé » avec la reprise du groupe (horaires/fermetures.json)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", timezoneId: "America/Toronto" }), errs = [];
+  const n = new Date(), auj = new Date(n.getTime() - n.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  await ctx.route(/horaires\/fermetures\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ v: 1, L: [{ d: auj, nom: "Tempête hivernale", rep: { "2608PLC1": "2026-12-12" }, sauf: ["2508PLC1"] }] }) }));
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html"); await attendre(500);
+  vrai(await p.evaluate(() => mpTempete("2608PLC1", true)) && await p.isVisible("#mpTempete canvas"), "Tempête : écran absent");
+  vrai(/Centre fermé/.test(await p.textContent("#mpTempete")) && /samedi 12 décembre/.test(await p.textContent("#mpTempete .tp-r")), "Tempête : texte " + await p.textContent("#mpTempete .tp-r"));
+  await p.click("#mpTempete button"); await attendre(600); vrai(!(await p.$("#mpTempete")), "Tempête : « Compris » ne ferme pas");
+  vrai(await p.evaluate(() => mpTempete("2508PLC1", true)) === false, "Tempête : groupe en exception averti");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Bras de siphon : longueur max. et pente selon le diamètre (CNP 2020, 2.5.6.3)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "bras-siphon.html"); await attendre(300);
@@ -4756,6 +4769,16 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   e = await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier);
   vrai(e.length === 1 && e[0].type === "ferie" && e[0].sauf.join() === "2508PLC1", "Calendrier : " + JSON.stringify(e));
   vrai(await p.locator(Z + '.hs-j[data-d="2026-12-04"].off .hs-calc').count() === 1, "Calendrier : jour pas montré dans la semaine du groupe");
+  /* 1er déc. : fermeture pour tempête le 3 déc. (DEP 1 repris le 9 déc., DEP 3 à confirmer) : cours copiés, puis Annuler */
+  await p.click(Z + '[data-a="calnv"]'); await p.waitForSelector(".hs-tir.on #hcD");
+  vrai(!(await p.isVisible(".hs-tir .hs-rep")), "Tempête : reprise visible pour un congé");
+  await p.click('.hs-tir .hs-types label:has-text("Fermeture")'); vrai(await p.isVisible(".hs-tir .hs-rep") && !(await p.isVisible("#hcA")), "Tempête : reprise par groupe absente");
+  await p.fill("#hcD", "2026-12-03"); await p.fill('.hs-tir [data-rep="2608PLC1"]', "2026-12-09"); await p.click(".hs-tir [data-ok]"); await attendre(600);
+  { const E = await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { c:e.D.calendrier.find(x => x.type === "tempete"), L:e.D.horaire["2608PLC1"].filter(x => x.d === "2026-12-09" && x.type === "cours").map(x => x.module) }; });
+    vrai(E.c && E.c.rep["2608PLC1"] === "2026-12-09" && !E.c.rep["2508PLC1"] && E.L.sort().join() === "Mécanique tuyauterie,Raccordement d'appareils", "Tempête : " + JSON.stringify(E));
+    vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier"); }
+  await p.click(Z + '[data-a="annuler"]'); await attendre(400);
+  vrai(!(await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.some(x => x.type === "tempete"))), "Tempête : Annuler ne l'enlève pas");
   /* importer un fichier Outlook (.ics : répétition hebdomadaire, exception, heure UTC) puis un CSV d'Excel (dates aaaa-mm-jj et jj/mm/aaaa) */
   const ICS = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "DTSTART;TZID=America/Toronto:20261207T080000", "DTEND;TZID=America/Toronto:20261207T115000", "RRULE:FREQ=WEEKLY;COUNT=3;BYDAY=MO", "EXDATE;TZID=America/Toronto:20261214T080000",
     "SUMMARY:Soudage 307 485 local R-1030 Michel Beauchesne (examen)", "END:VEVENT", "BEGIN:VEVENT", "DTSTART:20261208T180000Z", "DTEND:20261208T212000Z", "SUMMARY:Lecture de plans Jérémy Raymond", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
@@ -4810,7 +4833,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.locator(Z + '[data-hcpt="jeremy"]').selectOption(""); await attendre(300);
   /* 10. fichiers régénérés à « Publier » (même préparation que acces.js), déchiffrés ici */
   const F = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
-  vrai(Object.keys(F).sort().join() === "horaires/eleves.json,horaires/groupe-2508PLC1.chiffre.json,horaires/groupe-2608PLC1.chiffre.json,horaires/groupe-2708PLC1.chiffre.json,horaires/groupes.chiffre.json", "Fichiers : " + Object.keys(F).join());
+  vrai(Object.keys(F).sort().join() === "horaires/eleves.json,horaires/fermetures.json,horaires/groupe-2508PLC1.chiffre.json,horaires/groupe-2608PLC1.chiffre.json,horaires/groupe-2708PLC1.chiffre.json,horaires/groupes.chiffre.json", "Fichiers : " + Object.keys(F).join());
   const PE = JSON.parse(F["horaires/groupes.chiffre.json"]), PG = JSON.parse(F["horaires/groupe-2608PLC1.chiffre.json"]), EL = JSON.parse(F["horaires/eleves.json"]);
   vrai(Object.values(F).every(t => !/Raccordement|Note secrète|Mécanique/.test(t)), "Horaire en clair dans un fichier publié");
   vrai(PE.cles["essai.admin"] && PE.cles["michel.beauchesne"] && !PE.cles["2608plc1"], "Fichier des enseignants : destinataires " + Object.keys(PE.cles));

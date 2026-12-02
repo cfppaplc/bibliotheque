@@ -222,3 +222,6 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-cpts .hs-r>span{display:flex;align-items:center;gap:8px;font-weight:600}
 .hs-cpts select{min-height:40px;max-width:100%;flex:0 1 260px}
 .hs-pt{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+
+/* 1er déc. : fermeture (tempête), reprise par groupe */
+.hs-repl{display:grid;gap:6px}.hs-repl label{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:6px 10px;border-radius:12px;background:rgba(127,140,170,.10)}.hs-repl b{font-weight:700;font-size:.92rem}.hs-repl input{position:static;opacity:1;pointer-events:auto;width:auto}

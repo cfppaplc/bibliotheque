@@ -214,6 +214,7 @@ function afficher(){
   if (/[?&]installer\b/.test(location.search) && !installe && !afficher.vu) { afficher.vu = true; if (ios) setTimeout(guideIos, 400); else if (INSTALLER) setTimeout(() => ib && ib.scrollIntoView({ block:"center" }), 300); }
   try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch(e){}   /* l'écran ne s'éteint pas pendant qu'on scanne */
   setTimeout(() => voteOffert(K), 0);
+  setTimeout(() => { if (window.mpTempete && K.g !== "ESSAI") mpTempete(K.g); }, 400);   /* 1er déc. : fermeture pour tempête */
   let ou = null; try { ou = sessionStorage.getItem("mpOutils"); sessionStorage.removeItem("mpOutils"); } catch(e){}
   if (ou) { $("#vue").hidden = true; $("#outils").hidden = false; }   /* retour d'un outil (calculatrice) : on revient dans Outils */   /* 1er déc. : afficher() est appelé avant la fin du script (VOTE, rpc pas encore créés) : le bouton du vote n'apparaissait pas au premier chargement */
 }
@@ -378,5 +379,6 @@ function derniere(){ const z = $("#dern"), L = memoire(); LS.set("mpCartes", L);
 afficher();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
+<script src="js/tempete.js?v=1"></script>
 </body>
 </html>
