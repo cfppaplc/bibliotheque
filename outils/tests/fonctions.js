@@ -4615,7 +4615,7 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
   /* ---- iPad : écrans ---- */
   if (CAP) { const ip = await eleve(null, { width: 820, height: 1180 }); await dlg(ip); await ip.screenshot({ path: CAP + "/ipad-connexion.png" }); await ip.evaluate(() => document.getElementById("acCode").click()); await attendre(400); await pave(ip, "123"); await ip.screenshot({ path: CAP + "/ipad-code-eleve.png" }); await ip.context().close(); }
   /* ---- aucun prénom ni code de carte en clair au serveur ---- */
-  const fuite = ENVOIS.filter(x => /^carte_/.test(x) && /Kaleb|L[ée]a\b|Zo[ée]|K7Q9X2|QW12ER|ESS4I9|"12345"|"23456"|"69696"/.test(x));
+  const fuite = ENVOIS.filter(x => /^carte_/.test(x) && /Kaleb|L[ée]a\b|Zo[ée]|K7Q9X2|QW12ER|ESS4I9|"12345"|"23456"|"69696"/.test(x.replace(/[A-Za-z0-9+\/=_-]{40,}/g, "")));   /* 2 déc. (Gardien) : on ignore les longues chaînes chiffrées (base64 au hasard pouvait contenir « Zoe », échec GitHub) */
   vrai(!fuite.length, "Envoyé au serveur en clair : " + fuite.join(" | ").slice(0, 200));
   vrai(PG || T.audit.includes("mdp_groupe_retire") && T.audit.includes("horaire_donne"), "Actions non journalisées : " + T.audit);
   const errs = [p, q, r2, r3, e].flatMap(x => x.errs).filter(m => !/COFFRE is not defined/.test(m)); vrai(!errs.length, errs.join(" | "));   /* coffre.js retiré exprès (voir prep) */
