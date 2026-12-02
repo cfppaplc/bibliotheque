@@ -133,3 +133,4 @@
 - 2026-12-01 : Signaler une absence (magasin.html?mode=absence) restylé sous #app.ab : en-tête foncé, étapes numérotées (data-n), choix orange, bouton collé en bas, entrée en cascade une seule fois (#app.ab-in).
 - 2026-12-01 : prénoms avec majuscule : majP() dans carte.html (carte, salutation, accès gardés) et magasin.html (prénoms déchiffrés, magPrenom, absences); CLASSE prenom() met la majuscule aux nouveaux prénoms (classe-donnees v5). Les prénoms déjà au registre en minuscules restent tels quels côté enseignant.
 - 2026-12-01 : horaire : ligne rouge « on est ici » (ligneIci, heure en étiquette) dans les cases d'aujourd'hui (mobile .hg-dc.auj .hg-dz, ordinateur .hg-cel.auj[data-r]); AM 8 h 30–11 h 50, PM 13 h–16 h 20, soir 17–21 h; dîner = bas de l'AM; mise à jour chaque minute. js v32, css v31.
+- 2026-12-01 : ligne « on est ici » adoucie (pointillé orange translucide, étiquette blanche) à la demande de Jeremy (css v32).
