@@ -11,6 +11,7 @@
 //   Le corps ne contient que le manquement (jamais la note, aucun nom). Une seule fois (drapeau sst_signal.avise).
 // 29 nov. : avis au prof selon l'horaire (outils/horaire-avis.sql) : panier.avis_a et absence.avis_a sont choisis par la base (déclencheurs);
 //   ici, l'absence va à avis_a s'il est rempli (la commande et le rappel lisaient déjà avis_a).
+// 1er déc. : POST {tempete} → appelée par tempete_aviser (outils/tempete-avis.sql) : avis de fermeture aux élèves (eleve_abo + paniers récents) et aux enseignants.
 // À déployer dans Supabase → Edge Functions (nom : panier-avis, « Verify JWT » désactivé).
 import * as webpush from "jsr:@negrel/webpush";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -62,7 +63,7 @@ Deno.serve(async (req) => {
       const raw = new Uint8Array(await crypto.subtle.exportKey("raw", (k as CryptoKeyPair).publicKey));
       return json({ cle: btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") });
     }
-    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst } = await req.json();
+    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst, tempete } = await req.json();
     if (sst) {   /* 29 nov. (Jeremy : « l'élève reçoit un rappel ET c'est ajouté au dossier ») */
       const SST = ["", "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
       const { data: s } = await sb.from("sst_signal").select("id,t,code,regle").eq("id", sst).maybeSingle();
@@ -73,6 +74,22 @@ Deno.serve(async (req) => {
       const msg = JSON.stringify({ title: "Rappel santé-sécurité", body: SST[s.regle] || "Mesures de santé-sécurité", url: "/magasin.html", tag: "sst-" + s.code });
       try { await app.subscribe(abo).pushTextMessage(msg, {}); } catch (_) { return json({ ok: true, n: 0 }); }
       return json({ ok: true, n: 1 });
+    }
+    if (tempete) {   /* 1er déc. (Jeremy : « la tempête devrait déclencher une notif aux élèves ») : outils/tempete-avis.sql
+         élèves : appareils de eleve_abo actifs + appareils des paniers des 60 derniers jours (cloche du magasin), sauf désactivés; enseignants : tous. */
+      const { data: T } = await sb.from("tempete_avis").select("*").eq("id", tempete).maybeSingle();
+      if (!T || Date.now() - new Date(T.t).getTime() > 120000 || !(await prendre("tempete_avis", "avise", tempete))) return json({ ok: false });
+      const app = await webpush.ApplicationServer.new({ contactInformation: "https://metierplus.app", vapidKeys: k });
+      const { data: A } = await sb.from("eleve_abo").select("endpoint,abo,actif");
+      const off = new Set((A || []).filter((x: { actif: boolean }) => !x.actif).map((x: { endpoint: string }) => x.endpoint)), vus = new Set<string>(), L: unknown[] = [];
+      for (const x of (A || []) as { endpoint: string, abo: unknown, actif: boolean }[]) if (x.actif && x.abo && !vus.has(x.endpoint)) { vus.add(x.endpoint); L.push(x.abo); }
+      const { data: P } = await sb.from("panier").select("abo").not("abo", "is", null).gte("t", new Date(Date.now() - 60 * 864e5).toISOString());
+      for (const x of (P || []) as { abo: { endpoint?: string } }[]) { const e = x.abo && x.abo.endpoint; if (e && !vus.has(e) && !off.has(e)) { vus.add(e); L.push(x.abo); } }
+      const msgE = JSON.stringify({ title: "Centre fermé (tempête)", body: String(T.texte).slice(0, 180), url: "/carte.html", tag: "tempete-" + T.jour });
+      let n = 0; for (const s of L) { try { await app.subscribe(s as never).pushTextMessage(msgE, {}); n++; } catch (_) { /* appareil désabonné */ } }
+      let ens: string[] = []; try { const { data: E } = await sb.from("enseignants").select("id"); ens = (E || []).map((x: { id: string }) => x.id); } catch (_) { ens = []; }
+      const msgP = JSON.stringify({ title: "Centre fermé (tempête)", body: String(T.texte).slice(0, 180), url: "/index.html", tag: "tempete-" + T.jour });
+      return json({ ok: true, eleves: n, enseignants: await envoyer(ens, msgP, k) });
     }
     if (boite) {   /* 27 nov. (Loi 25) : la boîte remplace ntfy.sh; demandes d'accès, propositions, signalements et pannes → cellulaire des administrateurs */
       const { data: m } = await sb.from("boite").select("*").eq("id", boite).maybeSingle();

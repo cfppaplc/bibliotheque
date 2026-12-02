@@ -4918,6 +4918,16 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   { const E = await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { c:e.D.calendrier.find(x => x.type === "tempete"), L:e.D.horaire["2608PLC1"].filter(x => x.d === "2026-12-09" && x.type === "cours").map(x => x.module) }; });
     vrai(E.c && E.c.rep["2608PLC1"] === "2026-12-09" && !E.c.rep["2508PLC1"] && E.L.sort().join() === "Mécanique tuyauterie,Raccordement d'appareils", "Tempête : " + JSON.stringify(E));
     vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier"); }
+  /* 1er déc. : après « Publier », avis de tempête aux élèves et aux enseignants (outils/tempete-avis.sql), une journée à la fois */
+  { const TA = []; await p.route(/rpc\/tempete_aviser/, r => { TA.push(JSON.parse(r.request().postData() || "{}")); r.fulfill({ body: JSON.stringify({ ok: true, deja: false }), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    const avant = await p.evaluate(() => [localStorage.getItem("dernierId"), localStorage.getItem("magJeton|jeremy.raymond")]);
+    await p.evaluate(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")); });
+    const ban = await p.evaluate(() => ADMIN_HORAIRE._tempeteAviser()), d = await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.find(x => x.type === "tempete").d);
+    const aujd = new Date(), ecart = (new Date(d + "T12:00") - new Date(aujd.getFullYear(), aujd.getMonth(), aujd.getDate(), 12)) / 864e5;
+    if (ecart >= 0 && ecart <= 14) vrai(TA.length === 1 && TA[0].p_jour === d && /fermé/.test(TA[0].p_texte) && /reprise/.test(TA[0].p_texte) && TA[0].p_jeton === "jeton-essai" && /Avis envoyé/.test(ban && ban.t), "Tempête : avis " + JSON.stringify({ TA, ban }));
+    else vrai(!TA.length, "Tempête : avis envoyé pour une journée passée ou lointaine");
+    await p.evaluate(a => { a[0] == null ? localStorage.removeItem("dernierId") : localStorage.setItem("dernierId", a[0]); a[1] == null ? localStorage.removeItem("magJeton|jeremy.raymond") : localStorage.setItem("magJeton|jeremy.raymond", a[1]); }, avant);
+    await p.unroute(/rpc\/tempete_aviser/); console.log("   tempête : avis", ecart >= 0 && ecart <= 14 ? "vérifié" : "hors période"); }
   await p.click(Z + '[data-a="annuler"]'); await attendre(400);
   vrai(!(await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.some(x => x.type === "tempete"))), "Tempête : Annuler ne l'enlève pas");
   /* importer un fichier Outlook (.ics : répétition hebdomadaire, exception, heure UTC) puis un CSV d'Excel (dates aaaa-mm-jj et jj/mm/aaaa) */

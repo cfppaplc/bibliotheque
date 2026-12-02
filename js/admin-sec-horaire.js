@@ -183,7 +183,21 @@ window.ADMIN_HORAIRE = (function(){
           : typeof r === "number" ? { t:"Horaire publié" + (AVN ? " (" + pl(AVN, "avis") + " aux élèves)" : "") + ". Avis au prof : " + pl(r, "cours chargé") + " au serveur.", c:"ok" } : { t:"Horaire publié, mais l'horaire des avis n'a pas été chargé (réservé à l'administrateur).", c:"err" };
         HA.lu = 0; HA.etat = null; } catch(e){ BAN = { t:"Horaire publié, mais l'horaire des avis n'a pas été chargé : " + e.message, c:"err" }; } }
       else BAN = { t:"Horaire publié. Ouvre « Portail » sur cet appareil (clé d'approbation) pour que les avis suivent aussi ce nouvel horaire.", c:"en" }; }
+    await tempeteAviser();
     if (Z && Z.isConnected) dessiner(); }
+  /* 1er déc. (Jeremy : « la tempête devrait déclencher une notif aux élèves ») : après « Publier », chaque journée « Fermeture (tempête) »
+     d'aujourd'hui à 14 jours → avis aux élèves et aux enseignants (outils/tempete-avis.sql). Le serveur n'avise qu'une fois par journée. */
+  async function tempeteAviser(){
+    const a0 = iso(aujd()), a14 = iso(plus(aujd(), 14)), L = (D.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0 && c.d <= a14); if (!L.length) return;
+    const c = haCle(); if (!c.p_ens || !c.p_jeton) { BAN = { t:"Fermeture publiée, mais l'avis n'est pas parti : ouvre « Portail » sur cet appareil (clé d'approbation), puis publie de nouveau.", c:"en" }; return; }
+    let n = 0, deja = 0, err = "";
+    for (const f of L) { const j = new Date(f.d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" });
+      const texte = "Le centre est fermé " + (f.d === a0 ? "aujourd'hui, " : "le ") + j + " (" + (f.nom || "tempête") + "). Ouvre Mon accès pour la date de reprise de ton groupe.";
+      try { const r = await haRpc("tempete_aviser", Object.assign({}, c, { p_jour:f.d, p_texte:texte.slice(0, 200) }));
+        if (r && r.absent) { err = "installe outils/tempete-avis.sql dans Supabase pour envoyer l'avis"; break; } if (r && r.ok) { if (r.deja) deja++; else n++; } else err = "le serveur a refusé l'avis"; }
+      catch(e){ err = e.message; } }
+    const t0 = BAN && BAN.c === "ok" ? BAN.t + " " : "";
+    BAN = err ? { t:t0 + "Fermeture publiée, mais avis non envoyé : " + err + ".", c:"err" } : { t:t0 + "Fermeture publiée. " + (n ? "Avis envoyé aux élèves et aux enseignants." : "") + (deja ? " L'avis avait déjà été envoyé pour " + pl(deja, "journée") + "." : ""), c:"ok" }; }
 
   /* ---------- avis au prof selon l'horaire (Supabase, outils/horaire-avis.sql) : venu de Site ---------- */
   const haCle = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(e){} return { p_ens:id, p_jeton:j }; };
@@ -798,5 +812,5 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES };
+  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; } };
 })();

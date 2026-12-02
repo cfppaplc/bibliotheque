@@ -838,11 +838,11 @@ function notifEleve(){ const z = $("#notifE"); if (!z) return; if (!("PushManage
   const oui = async () => { try { const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
       if (ios) { toast("Sur iPhone : ajoute d'abord « Mon accès » à ton écran d'accueil, puis ouvre le magasin à partir de là."); return; }
       if (await Notification.requestPermission() !== "granted") throw new Error("refus");   /* iPhone : au toucher, avant toute attente */
-      LS.set("magNotifE", true); for (const x of LS.get("magEnvois", []).filter(y => MOI && y.code === MOI.code && !y.abo).slice(0, 5)) { try { await aboEleve(x.id); } catch(e){} }
+      LS.set("magNotifE", true); if (window.mpAvisEleve) mpAvisEleve(true);   /* 1er déc. : aussi les avis de l'école (tempête) */ for (const x of LS.get("magEnvois", []).filter(y => MOI && y.code === MOI.code && !y.abo).slice(0, 5)) { try { await aboEleve(x.id); } catch(e){} }
       toast("C'est fait : ce cellulaire t'avertira quand ton enseignant répond."); notifEleve(); suivi(); }
     catch(e){ toast("Les notifications n'ont pas pu être activées. Réessaie, ou demande à ton enseignant."); } };
   if ($("#neOui")) { $("#neOui").onclick = oui; $("#neOui2").onclick = oui; }
-  if ($("#neNon")) $("#neNon").onclick = () => { LS.set("magNotifE", false); toast("C'est fait : plus de notifications pour tes prochains paniers."); notifEleve(); }; }
+  if ($("#neNon")) $("#neNon").onclick = () => { LS.set("magNotifE", false); if (window.mpAvisEleve) mpAvisEleve(false);   /* 1er déc. : plus d'avis de l'école non plus */ toast("C'est fait : plus de notifications pour tes prochains paniers."); notifEleve(); }; }
 /* 26 nov. (Jeremy : « suivi en direct » wow; aussi chez l'enseignant et au comptoir) : barre d'étapes Envoyé → Approuvé → Remis, l'étape en cours bat doucement */
 const etapes = e => { if (!["attente", "approuve", "remis", "refuse"].includes(e)) return "";
   const n = { attente:1, approuve:2, remis:3, refuse:2 }[e], T = ["Envoyé", e === "refuse" ? "Refusé" : "Approuvé", "Remis"];
@@ -1450,5 +1450,6 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 </script>
 <script src="js/journal-perf.js?v=10"></script>
 <script src="js/fete.js?v=8" defer></script>
+<script src="js/avis-eleve.js?v=1" defer></script>
 </body>
 </html>
