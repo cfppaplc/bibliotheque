@@ -1647,6 +1647,17 @@ test("Magasin : « Les plus commandés » en haut du catalogue (panier_stats, 60
   vrai(!v.context().errs.length, "Erreurs (sans historique) : " + v.context().errs.join(" | ")); await v.context().close();
 });
 /* 1er déc. 16 h 50 (Jeremy : « j'aimerais que son ordi serve juste au son ») : magasin.html?mode=magasin&son = haut-parleur */
+test("Comptoir : statistiques du magasin (totaux, temps de traitement, raccords; aucun élève)", async b => {   /* 2 déc. */
+  const p = await page(b, { serviceWorkers: "block" }); let arg = null;
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; if (f === "magasin_stats_c") arg = JSON.parse(r.request().postData());
+    r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: f === "magasin_stats_c" ? JSON.stringify({ ok: true, acceptes: 86, raccords: 325, refuses: 2, delais: { prep_med: 1.8, total_med: 4.2, approb_med: 0.5, prep_sous10: 76, n: 85 }, par_jour: [{ d: "2026-12-01", n: 17, prep: 3.2 }], par_heure: { 14: 20 }, par_jsem: { 1: 20 }, par_groupe: { "2608PLC1": 17 }, top: [{ nom: "Coude 90° cuivre 1/2 po", q: 21, n: 11 }] }) : "[]" }); });
+  await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(1200); await p.evaluate(() => statsMagasin("c")); await attendre(900);
+  const t = await p.textContent("#ov");
+  vrai(/86\s*commandes/.test(t) && /325\s*raccords/.test(t) && /2 min\s*préparation/.test(t) && /76 %/.test(t) && /Coude 90° cuivre/.test(t) && arg && arg.p_jours > 0, "Statistiques : " + t.slice(0, 300));
+  await p.click('#ov [data-j="7"]'); await attendre(600); vrai(arg.p_jours === 7, "Statistiques : la période ne change pas");
+  await p.close();
+});
+
 test("Comptoir : le son démarre seul si le navigateur le permet; sinon un toucher n'importe où l'active", async b => {   /* 2 déc. (Jeremy) */
   const p = await page(b, { serviceWorkers: "block" }); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2200);
   const a = await p.evaluate(() => [SON ? SON.state : "?", !!document.getElementById("sonOff")]);
