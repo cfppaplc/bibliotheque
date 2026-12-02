@@ -2154,6 +2154,20 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil, partout, jamais au Portail)", async b => {   /* 1er déc. */
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1200);
+  vrai(await p.getAttribute("html", "data-th") === "clair" && await p.getAttribute('.th-seg [data-th="clair"]', "aria-pressed") === "true", "Apparence : Clair par défaut");
+  await p.click('.th-seg [data-th="milwaukee"]'); await attendre(300);
+  vrai(await p.getAttribute("html", "data-th") === "milwaukee" && await p.evaluate(() => localStorage.mpTheme) === "milwaukee", "Apparence : Milwaukee pas appliqué");
+  vrai(await p.evaluate(() => /ff4a4e/i.test(decodeURIComponent(getComputedStyle(document.querySelector('#bBoutons a[href^="index.html"]')).getPropertyValue("--ti")))), "Apparence : icônes pas rouges en Milwaukee");
+  vrai(await p.evaluate(() => /rgb\(14, 14, 14\)/.test(getComputedStyle(document.documentElement).backgroundColor)), "Apparence : fond pas noir");
+  await p.goto(BASE + "coupe.html"); await attendre(400); vrai(await p.getAttribute("html", "data-th") === "milwaukee", "Apparence : pas suivie dans les outils");
+  await p.goto(BASE + "magasin.html?mode=prof"); await attendre(400); vrai(await p.getAttribute("html", "data-th") !== "milwaukee", "Apparence : appliquée au Portail des enseignants");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Prénom : toujours une majuscule au début (Mon accès, magasin, registre)", async b => {   /* 1er déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));

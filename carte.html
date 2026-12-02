@@ -2,6 +2,7 @@
 <html lang="fr-CA" class="ec">
 <head><meta name="color-scheme" content="light">
 <meta charset="utf-8">
+<script src="js/theme-eleve.js?v=1"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon accès Métier+</title>
@@ -148,6 +149,7 @@ html.ec #bVote.fait::after{color:#4a6aa8}
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
+<link rel="stylesheet" href="css/theme-eleve.css?v=1">
 </head>
 <body>
 <main>
@@ -171,6 +173,7 @@ html.ec #bVote.fait::after{color:#4a6aa8}
     <button class="btn" id="bVote" hidden>Voter pour l'élève du mois</button>
     <div id="bBoutons" style="display:grid;grid-template-columns:1fr;gap:10px"><a class="btn" href="index.html?macarte" style="margin-top:12px">Mes livres</a><a class="btn" href="magasin.html">Magasin</a><button class="btn s" id="bOutils" type="button">Outils</button><a class="btn" href="facture.html" id="bFac" hidden>Facture</a><a class="btn s" href="#" id="bHor" hidden style="grid-column:1/-1">Horaire de mon groupe</a><a class="btn s" href="magasin.html?mode=absence" style="grid-column:1/-1">Signaler une absence</a></div>
     <button class="btn s" id="oublier">Changer d'élève</button>
+    <div class="th-choix"><p>Apparence</p><div class="th-seg" role="group" aria-label="Apparence"><button type="button" data-th="clair"><i></i>Clair</button><button type="button" data-th="fonce"><i></i>Foncé</button><button type="button" data-th="milwaukee"><i></i>Milwaukee</button></div></div>
   </div>
   <div id="outils" hidden>
     <div class="vo-tete"><span class="vo-pastille" style="background:#fff4ec;color:#b04c10"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7z"/><path d="M5 5l4 4"/></svg>Outils</span>
@@ -259,18 +262,23 @@ function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi
     ["#bFac", "Ma facture", ["#1E8A55", '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'], "#e5f5ec"],
     ["#bHor", "Mes cours de la semaine", ["#7b4fd6", '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'], "#f1ebff"],
     ['a[href*="mode=absence"]', "Absence, retard ou départ", ["#C2382B", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'], "#fdeceb"]];
-  let k = 0; T.forEach(([s, sous, p, fond, cl]) => { const b = document.querySelector("#bBoutons " + s); if (!b) return; b.dataset.sous = sous; b.style.setProperty("--ti", ic(p)); if (fond) b.style.setProperty("--tc", fond); if (cl) b.classList.add(cl);
+  accueilV2.K = K; const mil = window.mpThemeActuel && mpThemeActuel() === "milwaukee";   /* 1er déc. (Jeremy) : en Milwaukee, toutes les icônes en rouge */
+  let k = 0; T.forEach(([s, sous, p, fond, cl]) => { const b = document.querySelector("#bBoutons " + s); if (!b) return; b.dataset.sous = sous;
+    if (mil && cl !== "hero") { p = ["#ff4a4e", p[1]]; fond = "rgba(208,38,43,.16)"; }
+    b.style.setProperty("--ti", ic(p)); if (fond) b.style.setProperty("--tc", fond); else b.style.removeProperty("--tc"); if (cl) b.classList.add(cl);
     if (cl === "hero" && !b.querySelector(".fl")) b.insertAdjacentHTML("beforeend", '<b class="fl" aria-hidden="true">›</b>'); });
   const tuiles = () => { const V = [...document.querySelectorAll("#bBoutons>*")].filter(x => !x.hidden).sort((a, b) => b.classList.contains("hero") - a.classList.contains("hero")); let i = 0; V.forEach(x => { x.classList.remove("large"); x.style.setProperty("--k", i++); });
     const reste = V.filter(x => !x.classList.contains("hero")); if (reste.length % 2) reste[reste.length - 1].classList.add("large"); };
   tuiles(); if (!accueilV2.obs) { accueilV2.obs = new MutationObserver(tuiles); accueilV2.obs.observe($("#bBoutons"), { attributes:true, subtree:true, attributeFilter:["hidden"] }); } }
 
+/* 1er déc. : choix de l'apparence (js/theme-eleve.js) */
+function themeChoix(){ document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
 function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K);
+  $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix();
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
