@@ -2240,6 +2240,11 @@ test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par 
   await p.fill("#orI", ""); await p.type("#orI", "or 7k2p"); await p.click("#orF .btn"); await attendre(800);
   const ob = await p.evaluate(() => [document.documentElement.dataset.th, localStorage.mpOr, document.getElementById("orM").textContent]);
   vrai(ob[0] === "or" && ob[1] === mois, "Or : bon code refusé " + JSON.stringify(ob));
+  /* 2 déc. : code QR (carte.html#or=OR-XXXX) : débloqué tout seul, sans perdre la carte du même # */
+  await p.evaluate(() => { localStorage.removeItem("mpOr"); localStorage.removeItem("mpTheme"); });
+  await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach&or=OR-7K2P"); await p.reload(); await attendre(1800);
+  const oq = await p.evaluate(() => [localStorage.mpOr, JSON.parse(localStorage.mpCarte || "{}").c, location.hash, localStorage.mpOrAttente]);
+  vrai(oq[0] === mois && oq[1] === "MP-20221-K7Q9X2" && !/or=/.test(oq[2]) && !oq[3], "Or par code QR : " + JSON.stringify(oq));
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
@@ -4131,7 +4136,8 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
   if (await p.$('[data-a="or"]')) { await attendre(400); await p.evaluate(() => document.querySelector('[data-a="or"]').click()); await p.waitForSelector(".ad-tiroir.on [data-n]", { timeout: 8000 });
     await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-n]").click()); await attendre(800);
     const O = await p.evaluate(() => ({ or: ACCES_ADMIN.regl().or, codes: localStorage.mpOrCodes }));
-    vrai(O.or && /^\d{4}-\d\d$/.test(O.or.mois) && Object.values(O.or.h || {}).every(h => /^[0-9a-f]{64}$/.test(h)) && /OR-[A-Z0-9]{4}/.test(O.codes || "") && !JSON.stringify(O.or).includes("OR-"), "Élève du mois : code mal publié " + JSON.stringify(O)); }
+    vrai(O.or && /^\d{4}-\d\d$/.test(O.or.mois) && Object.values(O.or.h || {}).every(h => /^[0-9a-f]{64}$/.test(h)) && /OR-[A-Z0-9]{4}/.test(O.codes || "") && !JSON.stringify(O.or).includes("OR-"), "Élève du mois : code mal publié " + JSON.stringify(O));
+    vrai(await p.evaluate(() => !!document.querySelector(".ad-tiroir.on .cl-orq svg path")), "Élève du mois : code QR absent sous le code"); }   /* 2 déc. */
   else vrai(false, "Élève du mois : action absente de la fiche du groupe");
   /* 1er déc. : modèle « Souper de Noël » (note, ouverture demain 8 h, date à suggérer) → données envoyées à vote_ouvrir */
   await p.evaluate(() => document.querySelectorAll(".ad-tiroir .ad-tf").forEach(x => x.click())); await attendre(700);   /* le tiroir de l'élève du mois se rouvre avec le code */

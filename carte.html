@@ -241,6 +241,8 @@ const $ = s => document.querySelector(s), LS = { get:k => { try { return JSON.pa
 let INSTALLER = null; addEventListener("beforeinstallprompt", e => { e.preventDefault(); INSTALLER = e; try { afficher(); } catch(x){} });
 const valide = c => /^MP-\d{3,5}-[A-Z0-9]{4,12}$/.test(c);
 /* carte reçue par le code QR (#c=…&g=…&p=…) : gardée, puis le # est effacé de l'adresse */
+(() => { const h = new URLSearchParams(location.hash.slice(1)), o = (h.get("or") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 9);   /* 2 déc. : code QR de l'élève du mois (#or=OR-XXXX) */
+  if (o) { try { localStorage.setItem("mpOrAttente", o); } catch(e){} h.delete("or"); history.replaceState(null, "", location.pathname + location.search + (h.toString() ? "#" + h : "")); } })();
 (() => { const h = new URLSearchParams(location.hash.slice(1)), c = (h.get("c") || "").toUpperCase();
   if (valide(c)) { LS.set("mpCarte", { c, g:h.get("g") || "", p:(h.get("p") || "").split(/\s+/)[0].slice(0, 30), t:Date.now() }); history.replaceState(null, "", location.pathname + location.search); } })();   /* 1er déc. : garde ?vote, ?installer
 /* 28 nov. (Jeremy : « ils vont sur metierplus.app/acces et cliquent sur le bouton ») : sur iPhone, l'icône de l'écran d'accueil a sa propre
@@ -337,7 +339,9 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
     try { localStorage.setItem("mpOr", mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
     const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const c = document.querySelector(".th-choix"); if (c) c.hidden = false;
     if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); };
-  if (window.mpOrOk) B.hidden = true; }
+  if (window.mpOrOk) B.hidden = true;
+  let at = null; try { at = localStorage.getItem("mpOrAttente"); localStorage.removeItem("mpOrAttente"); } catch(e){}   /* code reçu par le code QR : débloqué tout seul */
+  if (at && !window.mpOrOk) { F.hidden = false; document.getElementById("orI").value = at; F.requestSubmit ? F.requestSubmit() : F.onsubmit(new Event("submit")); setTimeout(() => document.querySelector(".or-code")?.scrollIntoView({ block:"center", behavior:"smooth" }), 300); } }
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;

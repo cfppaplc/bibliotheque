@@ -690,11 +690,12 @@ window.ADMIN_CLASSE = (function(){
     const g = G, AA = window.ACCES_ADMIN || {}, R = AA.regl ? AA.regl() : null, d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
     const NOMS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"], nomMois = NOMS[d.getMonth()];
     let C = {}; try { C = JSON.parse(localStorage.getItem("mpOrCodes") || "{}"); } catch(e){}
+    try { if (window.QRLib && QRLib.logoPret && !eleveDuMois.logo) { eleveDuMois.logo = 1; QRLib.logoPret().then(() => {}); } } catch(e){}
     tiroir("Élève du mois · " + g, (z, fermerTir) => {
       if (!R) { z.innerHTML = '<p class="sous">Ouvre Administration pour créer le code.</p>'; return; }
       const cle = mois + "|" + g, actif = R.or && R.or.mois === mois && R.or.h && R.or.h[g], code = actif && C[cle];
       z.innerHTML = '<p class="sous">Donne ce code à l\'élève du mois : il le tape dans Mon accès (« J\'ai un code de l\'élève du mois », en bas). L\'édition Or (noir et or, couronne, reflets) est à lui jusqu\'à la fin de ' + esc(nomMois) + '. Aucun nom n\'est enregistré.</p>'
-        + (actif ? '<div class="cl-orc">' + (code ? '<b>' + esc(code) + '</b>' : '<span>Code créé sur un autre appareil</span>') + '<small>' + esc(g) + ' · ' + esc(nomMois) + '</small></div>' : '')
+        + (actif ? '<div class="cl-orc">' + (code ? '<b>' + esc(code) + '</b>' + (window.QRLib ? '<div class="cl-orq">' + QRLib.svg("https://metierplus.app/carte.html#or=" + code, { logo:true, attr:'role="img" aria-label="Code QR du code de l\'élève du mois"' }) + '</div><small>L\'élève peut aussi scanner ce code avec l\'appareil photo de son cellulaire.</small>' : '') : '<span>Code créé sur un autre appareil</span>') + '<small>' + esc(g) + ' · ' + esc(nomMois) + '</small></div>' : '')
         + '<div class="cl-pied"><button type="button" class="ad-prim" data-n>' + (actif ? "Nouveau code (l'ancien ne marchera plus)" : "Créer le code de " + esc(nomMois)) + '</button>' + (actif ? '<button type="button" class="ad-sec" data-x>Retirer le code</button>' : '') + '</div><p class="sous">Effet après « Publier ». Un élève qui l\'a déjà débloqué le garde jusqu\'à la fin du mois.</p>';
       const pub = () => { try { ACCES._cx.marquer(); } catch(e){} };
       z.querySelector("[data-n]").onclick = async () => {
