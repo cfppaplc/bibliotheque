@@ -58,14 +58,19 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 .msgE p{flex:1;margin:0;font-weight:700;line-height:1.3;color:var(--ec-txt,#14213d)!important}html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) .msgE{background:var(--ec-fond2,#1d1d1d);position:relative;z-index:1}html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) .msgE p{color:#f4f1ea!important}.msgE p small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:2px}.msgE .lien{flex:none;background:none;border:0;font:inherit;font-weight:800;color:var(--th-acc,#EB6A22);padding:8px;cursor:pointer}
 @keyframes msgE{from{opacity:0;transform:translateY(8px)}}
 .msgE .ev-r{transform-origin:12px 9.5px;transform:scaleY(-1)}.msgE .ev-l{transform:translateY(-3px)}
-.msgE.nv{animation:msgEnv .55s cubic-bezier(.2,.9,.3,1.2) both}.msgE.nv .msgI{animation:msgPop 1.9s ease both}
-.msgE.nv .ev-r{animation:evRabat 1.9s ease both}.msgE.nv .ev-l{animation:evLettre 1.9s ease both}
-.msgE.nv p{animation:msgTexte 1.9s ease both}.msgE.nv .lien{animation:msgTexte 1.9s ease both}
-@keyframes msgEnv{from{opacity:0;transform:scale(.9) translateY(10px)}}
-@keyframes msgPop{0%{transform:scale(1.6) rotate(-8deg)}25%{transform:scale(1.6) rotate(6deg)}40%{transform:scale(1.6) rotate(0)}100%{transform:scale(1)}}
-@keyframes evRabat{0%,30%{transform:scaleY(1)}55%,100%{transform:scaleY(-1)}}
-@keyframes evLettre{0%,50%{transform:translateY(5px);opacity:0}80%,100%{transform:translateY(-3px);opacity:1}}
-@keyframes msgTexte{0%,62%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.msgE{position:relative;overflow:visible}
+.msgE.nv{animation:msgEnv .9s cubic-bezier(.2,1.6,.4,1) 1.05s both}
+.msgE.nv .msgI{position:relative;z-index:2;animation:msgPop 1.5s cubic-bezier(.3,1.4,.5,1) both}
+.msgE.nv .ev-r{animation:evRabat 1.5s ease both}.msgE.nv .ev-l{animation:evLettre 1.5s cubic-bezier(.3,1.8,.5,1) both}
+.msgE.nv p,.msgE.nv .lien{animation:msgTexte .5s cubic-bezier(.2,1.4,.4,1) 1.15s both}
+.msgE.nv::after{content:"";position:absolute;left:31px;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;pointer-events:none;z-index:3;opacity:0;
+  box-shadow:0 -38px 0 var(--th-acc,#EB6A22),27px -27px 0 #f5c542,38px 0 0 var(--th-acc,#EB6A22),27px 27px 0 #2fbf72,0 38px 0 #f5c542,-27px 27px 0 var(--th-acc,#EB6A22),-38px 0 0 #3b82f6,-27px -27px 0 #f5c542;animation:msgEclat .7s ease-out .95s both}
+@keyframes msgEnv{0%{transform:scale(.96)}35%{transform:scale(1.045)}100%{transform:none}}
+@keyframes msgPop{0%{transform:translateY(-90px) scale(2.6) rotate(-25deg);opacity:0}22%{transform:translateY(0) scale(2.4) rotate(8deg);opacity:1}30%{transform:scale(2.6,2.1) rotate(0)}38%{transform:scale(2.3,2.5)}46%{transform:scale(2.4)}72%{transform:scale(2.4)}86%{transform:scale(.85)}100%{transform:scale(1)}}
+@keyframes evRabat{0%,44%{transform:scaleY(1)}54%,100%{transform:scaleY(-1)}}
+@keyframes evLettre{0%,52%{transform:translateY(6px);opacity:0}66%{transform:translateY(-9px);opacity:1}80%,100%{transform:translateY(-3px);opacity:1}}
+@keyframes msgTexte{0%{opacity:0;transform:translateX(-14px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes msgEclat{0%{opacity:1;transform:scale(.2)}70%{opacity:1}100%{opacity:0;transform:scale(1.5)}}
 @media (prefers-reduced-motion:reduce){.msgE,.msgE *{animation:none!important}}
 .vo-note{margin:10px auto 2px;max-width:420px;padding:10px 14px;border-radius:14px;background:rgba(235,106,34,.12);font-weight:700;font-size:.95rem}
 .vo-date{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;margin:6px 0 0;padding:14px;border-radius:18px;background:rgba(127,140,170,.10);font-weight:700}
