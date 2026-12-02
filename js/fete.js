@@ -19,8 +19,8 @@
   var f = null; try { if (localStorage.getItem("mpFete") === "0") return; f = localStorage.getItem("mpFeteEssai"); } catch(e){}
   f = f || (window.mpFeteDe ? window.mpFeteDe(new Date()) : feteDe(new Date()));
   if (!f) return;
-  var COUL = { noel:["#D0262B", "#E8B04A", "#2E9E5B", "#F2EFEA"], halloween:["#F07A1F", "#9B6BE0", "#7ED957", "#F07A1F"], valentin:["#E0245E", "#ff8fb0", "#ffffff", "#c2185b"],
-               patrick:["#1E9E5A", "#E8B04A", "#4fd88c", "#F2EFEA"], paques:["#c9b4f2", "#a8e6cf", "#ffe08a", "#ffb8c9"] }[f];
+  var COUL = { noel:["#D0262B", "#E8B04A", "#2E9E5B", "#F2EFEA"], halloween:["#F07A1F", "#9B6BE0", "#7ED957", "#F07A1F"], valentin:["#E0245E", "#ff8fb0", "#ff4d7d", "#c2185b"],
+               patrick:["#1E9E5A", "#E8B04A", "#4fd88c", "#0f7a43"], paques:["#c9b4f2", "#a8e6cf", "#ffe08a", "#ffb8c9"] }[f];
   function motif(k, bx, by, c){
     if (f === "valentin") return '<path d="M' + bx + ' ' + (by + 13) + 'c-6-4.2-7.6-6.6-7.6-9a3.8 3.8 0 0 1 7.6-1a3.8 3.8 0 0 1 7.6 1c0 2.4-1.6 4.8-7.6 9z" fill="' + c + '"/>';
     if (f === "patrick"){ var t = ""; for (var q = 0; q < 3; q++){ var an = q * 2.094 - 1.571, x = bx + Math.cos(an) * 3.4, y = by + 7 + Math.sin(an) * 3.4; t += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="3.3" fill="' + c + '"/>'; }
@@ -40,7 +40,7 @@
     document.body.appendChild(e);
     var s = document.createElement("style");
     s.textContent = "#mpGuirlande{position:fixed;left:0;right:0;top:0;height:24px;pointer-events:none;z-index:60;overflow:hidden}#mpGuirlande svg{width:100%;height:24px;display:block}"
-      + "#mpGuirlande.fg-noel ellipse,#mpGuirlande.fg-halloween ellipse{filter:drop-shadow(0 0 3px currentColor)}#mpGuirlande .lm{animation:mpLum 2.8s ease-in-out infinite}"
+      + "#mpGuirlande.fg-noel ellipse{filter:drop-shadow(0 0 3px currentColor)}#mpGuirlande .lm{animation:mpLum 2.8s ease-in-out infinite}"
       + "#mpGuirlande.fg-paques .lm,#mpGuirlande.fg-patrick .lm,#mpGuirlande.fg-halloween .lm{animation:none}"
       + "@keyframes mpLum{50%{opacity:.45}}@media (prefers-reduced-motion:reduce),(any-pointer:coarse) and (min-width:601px){#mpGuirlande .lm{animation:none}}"
       + "@media print{#mpGuirlande{display:none}}body:has(.reader.open) #mpGuirlande{display:none}";
