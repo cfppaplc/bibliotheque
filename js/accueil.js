@@ -1604,6 +1604,7 @@ setInterval(() => { const s = slotActif() || isoJour(new Date()); if (s !== jour
   carte.onclick = () => { if (apercu){ apercu = false; partir(); return; } carteFermee = jourCle(); partir(); };
   function remplirCarte(texteDans, code, sec){
     const r = carte.querySelector(".aa-ring"); r.hidden = typeof sec !== "number";
+    carte.querySelector(".aa-dans").hidden = !r.hidden;   /* 1er déc. (Jeremy) : le compte à rebours n'est plus répété deux fois */
     if (!r.hidden) { r.querySelector("b").textContent = Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); r.querySelector(".p").style.strokeDashoffset = (339.3 * (1 - Math.min(1, sec / 300))).toFixed(1); }
     const c = compInfo(code || cfg.comp);
     carte.querySelector(".aa-code").textContent = c ? c[0] + (cfg.group ? " · " + cfg.group : "") : (cfg.group || "");

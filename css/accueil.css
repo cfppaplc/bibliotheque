@@ -1051,3 +1051,9 @@ html.style-pro .app > .barre .brand-text{font-size:16px}
 @keyframes aaSaut{0%,80%,100%{transform:none}88%{transform:translateY(-8%) rotate(8deg)}}
 @keyframes aaPouls{0%{box-shadow:0 0 0 0 rgba(235,106,34,.6)}70%{box-shadow:0 0 0 calc(var(--k) * 10) rgba(235,106,34,0)}100%{box-shadow:0 0 0 0 rgba(235,106,34,0)}}
 @media (prefers-reduced-motion:reduce){#accAccueil::before,#accAccueil .aa-hey span,#accAccueil .aa-dans i{animation:none}}
+#accAccueil .aa-dans[hidden]{display:none}
+/* 1er déc. (Jeremy : « floute tout ce qui est en arrière-plan quand une fenêtre est ouverte ») : l'accueil (.app) passe flou derrière
+   la carte Bienvenue, les panneaux (.sheet), le menu et le choix de compétence. filter sur .app seulement (pas de backdrop-filter, lourd au TNI). */
+body:has(> #accAccueil:not([hidden]), > .sheet:not([hidden]), > .menu:not([hidden]), > .comppick:not([hidden])) > .app{filter:blur(6px) saturate(.85);transition:filter .3s ease}
+.app{transition:filter .3s ease}
+@media (prefers-reduced-motion:reduce){.app{transition:none}}
