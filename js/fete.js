@@ -10,11 +10,11 @@
     var a = y % 19, b = Math.floor(y / 100), c = y % 100, e = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30,
         l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - e - (c % 4)) % 7, m = Math.floor((a + 11 * e + 22 * l) / 451),
         P = new Date(y, Math.floor((e + l - 7 * m + 114) / 31) - 1, ((e + l - 7 * m + 114) % 31) + 1), j = Math.round((new Date(y, d.getMonth(), d.getDate()) - P) / 864e5);
-    if (md >= 1130 || md <= 106) return "noel";   /* 2 déc. (Jeremy) : 25 jours avant chaque fête */
-    if (md >= 1006 && md <= 1101) return "halloween";
-    if (md >= 120 && md <= 214) return "valentin";
-    if (md >= 220 && md <= 317) return "patrick";
-    if (j >= -25 && j <= 1 && md > 317) return "paques";
+    if (md >= 1130 || md <= 106) return "noel";   /* 2 déc. (Jeremy) : Noël 25 j, Halloween 15, Pâques 14, Valentin 10, Patrick 7 */
+    if (md >= 1016 && md <= 1101) return "halloween";
+    if (md >= 204 && md <= 214) return "valentin";
+    if (md >= 310 && md <= 317) return "patrick";
+    if (j >= -14 && j <= 1 && md > 317) return "paques";
     return null; }
   var f = null; try { if (localStorage.getItem("mpFete") === "0") return; f = localStorage.getItem("mpFeteEssai"); } catch(e){}
   f = f || (window.mpFeteDe ? window.mpFeteDe(new Date()) : feteDe(new Date()));
