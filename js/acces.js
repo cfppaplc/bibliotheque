@@ -1042,7 +1042,7 @@ window.ACCES = (function(){
         etapePub("Envoi des fichiers…", 0.45);
         await commitGitHub(jt, fichiers, "Administration : " + [fichiers["comptes.json"] && "accès", fichiers["reglages.json"] && "réglages", rch.length && rch.length + " livre(s) rechiffré(s)", EXTRA_LIV.size && [...EXTRA_LIV].join(", ") + " (livre ajouté ou remplacé)", hor && "horaire"].filter(Boolean).join(", "),
           false, { sha:shaLu, suivi:(k, n, N) => k === "envoi" ? (N ? etapePub("Envoi des fichiers (" + n + " sur " + N + ")…", 0.45 + 0.35 * n / N) : null) : etapePub("Enregistrement sur GitHub…", 0.85) });
-        BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (hor) try { await HOR.fait(); } catch(e){} if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
+        BROUILLON = D2; DATA = clone(D2); rch.forEach(f => delete CLES[f]); EXTRA_LIV.forEach(f => delete CLES[f]); FORCER_RECH.clear(); for (const k in EXTRA) delete EXTRA[k]; EXTRA_LIV.clear(); if (hor) try { await HOR.fait(); } catch(e){} if (fichiers["reglages.json"]) try { (window.MP_APRES_REGLAGES || []).splice(0).forEach(f => f()); } catch(e){}   /* 2 déc. : avis de l'élève du mois */ if (fichiers["reglages.json"]){ appliquerReglages(clone(REGL)); }
         try { localStorage.setItem("accesCopie", JSON.stringify(DATA)); } catch(e){}
         etapePub(null);
         if (discret){ const pb = document.getElementById("adPubBar"); if (pb) pb.classList.add("parti"); const et = document.querySelector("#accesBox .acces-etat"); if (et){ et.classList.remove("pub"); et.textContent = "Tout est publié"; }

@@ -178,7 +178,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
-<link rel="stylesheet" href="css/theme-eleve.css?v=16">
+<link rel="stylesheet" href="css/theme-eleve.css?v=17">
 <script src="js/fete-acces.js?v=9" defer></script>
 </head>
 <body>
@@ -337,7 +337,25 @@ async function orAuto(R){ const O = R && R.or, K = LS.get("mpCarte"), d = new Da
   try { localStorage.setItem("mpOr", mois); } catch(e){} window.mpOrOk = true;
   const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const B = document.getElementById("orB"); if (B) B.hidden = true;
   const M = document.getElementById("orM"); if (M) { M.hidden = false; M.classList.remove("err"); M.textContent = "Bravo ! Tu es l'élève du mois : l'édition Or est à toi jusqu'à la fin du mois."; }
-  if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }
+  if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K);  orReveler(); }
+/* 2 déc. (Jeremy : « rendre ça encore plus cool d'être élève du mois ») : révélation plein écran, une fois par mois et par appareil :
+   la couronne tombe, confettis dorés, « Félicitations ». Rien n'est envoyé. */
+function orReveler(){ const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  try { if (localStorage.getItem("mpOrRevele") === mois) return; localStorage.setItem("mpOrRevele", mois); } catch(e){}
+  const MS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"], K = LS.get("mpCarte") || {}, pr = majP(K.p || "");
+  const o = document.createElement("div"); o.id = "orRev"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Élève du mois");
+  o.innerHTML = '<canvas></canvas><div class="orv-b"><svg class="orv-c" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="orvG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".45" stop-color="#E8BB4A"/><stop offset="1" stop-color="#a87a1f"/></linearGradient></defs><path d="M3 18h18l1.2-10-5.2 4L12 4 7 12 1.8 8z" fill="url(#orvG)" stroke="#8a6414" stroke-width=".8" stroke-linejoin="round"/><rect x="3" y="18.6" width="18" height="2.4" rx="1" fill="url(#orvG)" stroke="#8a6414" stroke-width=".6"/><circle cx="12" cy="4" r="1.5" fill="#fff"/><circle cx="1.8" cy="8" r="1.2" fill="#fff"/><circle cx="22.2" cy="8" r="1.2" fill="#fff"/></svg>'
+    + '<p class="orv-t"></p><h2>Tu es l\'élève du mois</h2><p class="orv-s">' + MS[d.getMonth()] + ' · ' + d.getFullYear() + '</p><p class="orv-x">L\'édition Or est à toi jusqu\'à la fin du mois, et tes commandes passent en premier au comptoir.</p><button type="button" class="btn">Découvrir l\'édition Or</button></div>';
+  o.querySelector(".orv-t").textContent = "Félicitations" + (pr ? ", " + pr : "") + " !"; document.body.appendChild(o); try { navigator.vibrate && navigator.vibrate([40, 80, 40, 80, 120]); } catch(e){}
+  const cv = o.querySelector("canvas"), x = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1), reduit = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const tl = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }; tl(); addEventListener("resize", tl);
+  const C = ["#E8BB4A", "#fff3cf", "#c9952f", "#f2cf73", "#ffffff"], P = reduit ? [] : Array.from({ length:140 }, (_, i) => ({ x:innerWidth / 2, y:innerHeight * .38, vx:(Math.random() - .5) * 14, vy:-Math.random() * 13 - 3, r:Math.random() * 6 + 3, a:Math.random() * 6, va:(Math.random() - .5) * .3, c:C[i % C.length], d:Math.random() * 40 | 0 }));
+  let vie = true, t0 = performance.now();
+  const f = t => { if (!vie) return; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+    P.forEach(p => { if (t - t0 < 500 + p.d * 8) return; p.vy += .28; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; if (p.y > innerHeight + 20 && t - t0 < 5000) { p.x = Math.random() * innerWidth; p.y = -20; p.vy = Math.random() * 2; p.vx = (Math.random() - .5) * 2; }
+      x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    requestAnimationFrame(f); }; requestAnimationFrame(f);
+  o.querySelector(".btn").onclick = () => { vie = false; o.classList.add("fin"); removeEventListener("resize", tl); setTimeout(() => o.remove(), 450); window.scrollTo({ top:0, behavior:"smooth" }); }; }
 async function orEmpreinte(mois, code){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|" + code)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function orCode(){ const B = document.getElementById("orB"), F = document.getElementById("orF"), M = document.getElementById("orM"); if (!B || B.dataset.ok) return; B.dataset.ok = 1;
   B.onclick = () => { F.hidden = !F.hidden; if (!F.hidden) document.getElementById("orI").focus(); };
@@ -347,7 +365,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
     if (!ok){ M.textContent = "Ce code ne fonctionne pas. Vérifie-le avec ton enseignant."; M.classList.add("err"); return; }
     try { localStorage.setItem("mpOr", mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
     const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const c = document.querySelector(".th-choix"); if (c) c.hidden = false;
-    if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); };
+    if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); orReveler(); };
   if (window.mpOrOk) B.hidden = true;
   let at = null; try { at = localStorage.getItem("mpOrAttente"); localStorage.removeItem("mpOrAttente"); } catch(e){}   /* code reçu par le code QR : débloqué tout seul */
   if (at && !window.mpOrOk) { F.hidden = false; document.getElementById("orI").value = at; F.requestSubmit ? F.requestSubmit() : F.onsubmit(new Event("submit")); setTimeout(() => document.querySelector(".or-code")?.scrollIntoView({ block:"center", behavior:"smooth" }), 300); } }

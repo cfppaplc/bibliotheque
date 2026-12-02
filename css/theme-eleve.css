@@ -840,3 +840,19 @@ html.ec[data-th="or"] .tete span{color:#ffd76a!important}
 /* 2 déc. : champ du code écrasé par le bouton; message « Bravo » lisible (doré) */
 .or-code form>input{flex:1 1 60%;width:auto}.or-code form>.btn{flex:0 0 auto}
 #orM{color:#b8862a}#orM.err{color:#d9443c}html[data-th="or"] #orM{color:#f2cf73}
+/* 2 déc. : révélation de l'élève du mois (carte.html orReveler) */
+#orRev{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 38%,#3a2c10 0%,#120d04 60%,#050402 100%);color:#fff3cf;text-align:center;animation:orvIn .45s ease both}
+#orRev.fin{animation:orvOut .45s ease both}
+#orRev canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#orRev .orv-b{position:relative;max-width:360px}
+#orRev .orv-c{width:130px;height:130px;display:block;margin:0 auto 6px;filter:drop-shadow(0 0 22px rgba(242,207,115,.65));animation:orvTombe 1.1s cubic-bezier(.3,1.5,.5,1) .15s both,orvBrille 2.8s ease-in-out 1.4s infinite}
+#orRev .orv-t{margin:6px 0 0;font-weight:700;font-size:1.05rem;opacity:0;animation:orvTx .5s ease .9s both}
+#orRev h2{margin:4px 0 2px;font-size:2.1rem;line-height:1.1;background:linear-gradient(100deg,#c9952f,#fff3cf 40%,#e8bb4a 60%,#c9952f);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:orvTx .5s ease 1.05s both,orvLuit 3s linear 1.6s infinite}
+#orRev .orv-s{margin:0;letter-spacing:.18em;text-transform:uppercase;font-size:.8rem;font-weight:800;color:#e8bb4a;opacity:0;animation:orvTx .5s ease 1.2s both}
+#orRev .orv-x{margin:16px 0 20px;color:#e9dcb8;line-height:1.45;opacity:0;animation:orvTx .5s ease 1.4s both}
+#orRev .orv-b .btn{background:linear-gradient(135deg,#c9952f,#f2cf73);color:#1a1306!important;border:0;opacity:0;animation:orvTx .5s ease 1.6s both}
+@keyframes orvIn{from{opacity:0}to{opacity:1}}@keyframes orvOut{to{opacity:0;transform:scale(1.04)}}
+@keyframes orvTombe{0%{transform:translateY(-70vh) rotate(-30deg)}70%{transform:translateY(8px) rotate(6deg)}100%{transform:none}}
+@keyframes orvBrille{0%,100%{filter:drop-shadow(0 0 18px rgba(242,207,115,.5))}50%{filter:drop-shadow(0 0 34px rgba(255,243,207,.9))}}
+@keyframes orvTx{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}@keyframes orvLuit{0%{background-position:100% 0}100%{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){#orRev *,#orRev{animation:none!important;opacity:1!important}}

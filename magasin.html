@@ -394,11 +394,17 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 .st-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
 .st-top{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr auto;align-items:center;gap:10px;padding:6px 0}.st-top span{font-weight:600;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .st-top i{display:block;height:10px;width:var(--w);min-width:3px;border-radius:6px;background:linear-gradient(90deg,#f5a15f,#EB6A22)}.st-top b{font-variant-numeric:tabular-nums}
-.cour{width:1.15em;height:1.15em;vertical-align:-.18em;margin-left:5px;filter:drop-shadow(0 1px 2px rgba(138,100,20,.45))}
+/* 2 déc. : étiquette animée de l'élève du mois (commandes) */
+.edm{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:3px 10px 3px 6px;border-radius:20px;vertical-align:.1em;font-size:.72rem;font-weight:800;letter-spacing:.02em;color:#3a2a06;white-space:nowrap;
+  background:linear-gradient(110deg,#c9952f 0%,#f2cf73 30%,#fff6d8 45%,#f2cf73 60%,#c9952f 100%);background-size:250% 100%;box-shadow:0 0 0 1px #b8862a,0 2px 10px rgba(201,149,47,.45);animation:edmLuit 2.6s linear infinite}
+.edm svg{width:1.55em;height:1.55em;transform-origin:50% 90%;animation:edmCour 2.6s ease-in-out infinite;filter:drop-shadow(0 1px 1px rgba(90,60,5,.45))}
+@keyframes edmLuit{0%{background-position:100% 0}100%{background-position:-150% 0}}
+@keyframes edmCour{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.edm,.edm svg{animation:none}}
 </style>
 <link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=5">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
-<link rel="stylesheet" href="css/theme-eleve.css?v=16">
+<link rel="stylesheet" href="css/theme-eleve.css?v=17">
 <script src="js/fete-acces.js?v=9" defer></script>
 </head>
 <body>
@@ -428,7 +434,7 @@ async function rpc(f, a, get){ const r = await fetch(SUPA + "/rest/v1/rpc/" + f,
 /* 2 déc. (Jeremy : « l'élève du mois pourrait avoir une couronne sur ses commandes pour que les profs et le magasinier le sachent ») :
    la commande d'un élève qui a l'édition Or ce mois-ci part avec la note « §or » (aucun nom); ici la note devient p.or = couronne */
 function marqueOr(o){ if (Array.isArray(o)) o.forEach(x => { if (x && typeof x === "object") { if (x.note === "§or") { x.or = true; x.note = null; } } }); else if (o && typeof o === "object") { if (o.note === "§or") { o.or = true; o.note = null; } for (const k in o) if (Array.isArray(o[k])) marqueOr(o[k]); } }
-const COUR = '<svg class="cour" viewBox="0 0 24 24" role="img" aria-label="Élève du mois"><title>Élève du mois</title><path d="M3 18h18l1.2-10-5.2 4L12 4 7 12 1.8 8z" fill="#E8BB4A" stroke="#8a6414" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="4" r="1.6" fill="#fff3cf"/></svg>';
+const COUR = '<span class="edm" role="img" aria-label="Élève du mois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18l1.2-10-5.2 4L12 4 7 12 1.8 8z" fill="#E8BB4A" stroke="#8a6414" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="4" r="1.6" fill="#fff3cf"/><circle cx="1.8" cy="8" r="1.3" fill="#fff3cf"/><circle cx="22.2" cy="8" r="1.3" fill="#fff3cf"/></svg><b>Élève du mois</b></span>';
 const elOr = () => { try { const d = new Date(); return localStorage.getItem("mpOr") === d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); } catch(e){ return false; } };
 const heure = t => { const d = new Date(t); return d.toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) + " " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
 function toast(m, ok, ms){ const d = document.createElement("div"); d.className = "toast"; d.textContent = m; if (ok && window.mpPremium) mpPremium.succes(d); document.body.appendChild(d); setTimeout(() => { if (d.animate) d.animate([{ opacity:1, transform:"translateX(-50%)" }, { opacity:0, transform:"translate(-50%,10px) scale(.96)" }], { duration:220, easing:"ease-in", fill:"forwards" }).onfinish = () => d.remove(); else d.remove(); setTimeout(() => d.remove(), 400); }, ms || 2600); }   /* 29 nov. : le message repart en fondu (inverse de son entrée) */   /* 28 nov. : ok = succès (crochet dessiné, js/premium.js) */
@@ -1389,7 +1395,7 @@ function dessinerMag(){
     <details class="regl"><summary>Règlement non respecté · imprimer le bon</summary><p class="sous">${p.etat === "approuve" ? "Envoyé à l'enseignant quand tu confirmes « Remis »." : "Envoyé tout de suite à l'enseignant."}</p><div>${REGLES.slice(1).map((t, i) => `<button class="btn${(SIG.get(p.ids ? p.ids[0] : p.id) || new Set()).has(i + 1) ? " sig" : (REG_ATT.get(p.ids ? p.ids[0] : p.id) || new Set()).has(i + 1) ? " att" : ""}" data-sig="${p.id}|${i + 1}" title="Avertir l'enseignant">${t}</button>`).join("")}</div><button class="lien" data-imp="${p.id}">Imprimer le bon de préparation</button></details></div>`;
   /* 25 nov. (Jeremy : « s'il en a fait 3, ça les rassemble pour éviter les allers-retours ») : toutes les commandes de l'élève en une seule préparation */
   /* 25 nov. (Jeremy : « pas de bouton : si c'est accepté, elles se rassemblent toutes seules ») : une seule carte par élève */
-  const AP = regrouper(app); MULTI = new Map(AP.filter(p => p.ids).map(p => [p.id, p]));
+  const AP = regrouper(app).sort((x, y) => (y.or ? 1 : 0) - (x.or ? 1 : 0)); MULTI =   /* 2 déc. : coupe-file de l'élève du mois (tri stable) */ new Map(AP.filter(p => p.ids).map(p => [p.id, p]));
   const banNip = NOM_C.sansCle && MAG.some(p => !p.prenom) ? `<div class="mgNip" id="mgNip"><span><b>Les prénoms ne s'affichent pas : entre le NIP du comptoir</b>En attendant, vérifie le code de l'élève sur sa carte. Si le message reste après le NIP, ton enseignant doit redéfinir le NIP (8 caractères) dans Administration → Magasin.</span><button class="btn p" id="nipRe">Entrer le NIP</button></div>` : "";   /* 28 nov. */
   const flM = window.mpPremium && mpPremium.avant ? mpPremium.avant(z, ".cmd[data-cid]", el => el.dataset.cid) : () => {};   /* 29 nov. : remis / nouvelle commande animés */
   z.innerHTML = banNip + (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")

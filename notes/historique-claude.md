@@ -87,6 +87,7 @@
 - Avis enseignant : corps court « N article(s) · touche pour approuver »; clé d'approbation automatique (`js/cle-approb.js`, suit le compte dans le coffre « biblio »).
 - `facture.html` (élèves, entreprise fictive de l'équipe, 4 étapes).
 - 2 déc. : couronne de l'élève du mois sur ses commandes : si localStorage.mpOr = mois courant, panier_envoyer/panier_modifier envoient p_note « §or »; rpc() → marqueOr() (p.or = true, note effacée); COUR après le nom (enseignant, comptoir, préparation, bannière). Dossier élève : « élève du mois ».
+- 2 déc. : étiquette animée « Élève du mois » (COUR = .edm, reflet + couronne qui se balance) au lieu de la petite couronne; comptoir : ses commandes en tête de « À préparer » (coupe-file).
 
 ## 8. Horaires
 - `horaire.html` (admin) + Administration → Horaire (`js/admin-sec-horaire.js`, `css/admin-sec-horaire.css`), « Horaire du groupe » / « Mon horaire » (`horaire-groupe.js`; bande de jours au cellulaire, vue Mois, fêtes `FT`), horaire de l'élève dans Mon accès, PDF (`js/horaire-pdf.js`). Données suivent le compte (`COFFRE.demarrer("horaire")`), paquets chiffrés `horaires/<id>.json`, `horaires/groupes.chiffre.json`.
@@ -173,3 +174,4 @@
 - 2 déc. : vote : si la clé de la carte ne déverrouille pas la liste (nouvelle carte ?), bouton « Ta carte ne fonctionne pas pour ce vote » + écran d'explication + avis « Vote : carte refusée » dans la boîte (avant : aucun bouton, sans message; cas 64410). Solution : refaire la liste du vote avec la carte actuelle.
 - 2 déc. : code QR du code de l'élève du mois (Administration → Élève du mois, sous le code) = metierplus.app/carte.html#or=OR-XXXX; Mon accès le garde (mpOrAttente) et débloque l'Or tout seul dès que la carte est là. Sur iPhone, l'icône de l'écran d'accueil a son propre stockage : le scan s'ouvre dans Safari.
 - 2 déc. : élève du mois sans code (Jeremy, choix 1) : Administration → Élève du mois = liste des élèves; reglages.json or.e[groupe] = sha256("metier+|or|mois|carte|code|clé"); carte.html orAuto() (dans themesGroupe) active l'Or seul, partout (icône iPhone comprise). Code OR + QR gardés en « dépannage ». Corrigé aussi : champ du code écrasé, message « Bravo » doré.
+- 2 déc. : élève du mois plus cool (Jeremy : notif + révélation, coupe-file) : choix dans Administration → après « Publier » (acces.js MP_APRES_REGLAGES) message_envoyer_eleve « Félicitations ! … une surprise t'attend »; carte.html orReveler() = plein écran (couronne qui tombe, confettis dorés, Félicitations + prénom), une fois par mois (mpOrRevele).

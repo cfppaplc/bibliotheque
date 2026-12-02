@@ -709,8 +709,13 @@ window.ADMIN_CLASSE = (function(){
       if (choisiH) ELV.forEach(async e => { if (await hE(e) === choisiH) { const b = z.querySelector('[data-oe="' + e.c + '"]'); if (b) b.classList.add("on"); } });
       z.querySelectorAll("[data-oe]").forEach(b => b.onclick = async () => { const e = ELV.find(x => x.c === b.dataset.oe); if (!e) return;
         if (!R.or || R.or.mois !== mois) R.or = { mois, h:{} }; R.or.e = R.or.e || {}; R.or.e[g] = await hE(e);
-        pub(); fermerTir(); toast(e.p + " est l'élève du mois. Touche « Publier » : l'Or s'activera dans son Mon accès."); eleveDuMois(); });
-      { const ox = z.querySelector("[data-ox]"); if (ox) ox.onclick = () => { delete R.or.e[g]; if (!Object.keys(R.or.e).length) delete R.or.e; vide(); pub(); fermerTir(); toast("Élève du mois retiré. Touche « Publier »."); eleveDuMois(); }; }
+        /* 2 déc. : après « Publier », la nouvelle part sur son cellulaire (message à cet élève seulement, sans nom) */
+        const gg = g, nm = nomMois; window.MP_APRES_REGLAGES = (window.MP_APRES_REGLAGES || []).filter(f => f.orG !== gg);
+        const av = () => rpcV("message_envoyer_eleve", Object.assign(jetonV(), { p_groupe:gg, p_code:e.c, p_texte:"Félicitations ! Tu es l'élève du mois de " + nm + ". Ouvre Mon accès : une surprise t'attend.", p_jours:3 }))
+          .then(r => toast(r && r.ok ? "Élève du mois : nouvelle envoyée" + (r.appareils ? " sur son cellulaire." : " (il la verra dans Mon accès).") : "Élève du mois : la nouvelle n'est pas partie (ouvre « Portail » sur cet appareil).")).catch(() => {});
+        av.orG = gg; window.MP_APRES_REGLAGES.push(av);
+        pub(); fermerTir(); toast(e.p + " est l'élève du mois. Touche « Publier » : l'Or s'activera et il recevra la nouvelle sur son cellulaire."); eleveDuMois(); });
+      { const ox = z.querySelector("[data-ox]"); if (ox) ox.onclick = () => { window.MP_APRES_REGLAGES = (window.MP_APRES_REGLAGES || []).filter(f => f.orG !== g); delete R.or.e[g]; if (!Object.keys(R.or.e).length) delete R.or.e; vide(); pub(); fermerTir(); toast("Élève du mois retiré. Touche « Publier »."); eleveDuMois(); }; }
       const pub = () => { try { ACCES._cx.marquer(); } catch(e){} };
       z.querySelector("[data-n]").onclick = async () => {
         const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(4)), nv = "OR-" + [...r].map(x => A[x % A.length]).join("");

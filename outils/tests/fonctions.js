@@ -1299,7 +1299,7 @@ test("Magasin : la commande de l'élève du mois (édition Or ce mois-ci) porte 
   await p.fill("#fQ", "coude 90 abs 2"); await attendre(300); await p.click(".art .aj"); await p.click("#bVoir"); await attendre(300); await p.click("#pEnv"); await attendre(1200);
   vrai(ENV.length === 1 && ENV[0].p_note === "§or" && !/12345|Essai/.test(String(ENV[0].p_note)), "Commande de l'élève du mois : marque absente " + JSON.stringify(ENV[0] && ENV[0].p_note));
   const R = await p.evaluate(() => { const L = [{ id: "x", etat: "attente", note: "§or", code: "12345", groupe: "2608 EGI", ens: "jeremy.raymond", items: [], t: new Date().toISOString() }, { id: "y", etat: "attente", note: null, code: "45678", groupe: "2608 EGI", items: [], t: new Date().toISOString() }];
-    marqueOr(L); return [L[0].or, L[0].note, cmdHtml(L[0], true).includes('class="cour"'), cmdHtml(L[1], true).includes('class="cour"')]; });
+    marqueOr(L); return [L[0].or, L[0].note, /Élève du mois/.test(cmdHtml(L[0], true)) && cmdHtml(L[0], true).includes('class="edm"'), cmdHtml(L[1], true).includes('class="edm"')]; });
   vrai(R[0] === true && R[1] === null && R[2] && !R[3], "Couronne de l'élève du mois : " + JSON.stringify(R));
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
@@ -2273,7 +2273,8 @@ test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par 
     await c3.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ or: { mois, e: { "2608PLC1": he } } }) }));
     await c3.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
     const q = await c3.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "carte.html#c=" + carte + "&g=2608PLC1&p=Zach"); await attendre(1800);
-    const r = await q.evaluate(() => [localStorage.mpOr || "", document.documentElement.dataset.th, (document.getElementById("orM") || {}).textContent || ""]);
+    const r = await q.evaluate(() => [localStorage.mpOr || "", document.documentElement.dataset.th, (document.getElementById("orM") || {}).textContent || "", !!document.getElementById("orRev")]);
+    if (attendu) vrai(r[3] && /Zach/.test(await q.textContent("#orRev .orv-t")), "Élève du mois : pas de révélation plein écran");   /* 2 déc. */
     vrai(attendu ? r[0] === mois && r[1] === "or" && /élève du mois/.test(r[2]) : !r[0] && r[1] !== "or", "Or choisi par l'enseignant (" + carte + ") : " + JSON.stringify(r)); await c3.close(); }
   vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
@@ -4172,8 +4173,9 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
     if (await p.$(".ad-tiroir.on [data-oe]")) { await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-oe]").click()); await attendre(900);
       const E = await p.evaluate(() => ({ e: ACCES_ADMIN.regl().or.e, on: !!document.querySelector(".ad-tiroir.on [data-oe].on"), c: document.querySelector(".ad-tiroir.on [data-oe]") && document.querySelector(".ad-tiroir.on [data-oe]").dataset.oe }));
       vrai(E.e && Object.values(E.e).every(h => /^[0-9a-f]{64}$/.test(h)) && E.on && !JSON.stringify(E.e).includes(E.c), "Élève du mois choisi : " + JSON.stringify(E));
-      await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-ox]").click()); await attendre(500);
-      vrai(!(await p.evaluate(() => (ACCES_ADMIN.regl().or || {}).e)), "Élève du mois : Retirer ne l'enlève pas"); }
+      vrai(await p.evaluate(() => (window.MP_APRES_REGLAGES || []).filter(f => f.orG).length === 1), "Élève du mois : la nouvelle n'attend pas « Publier »");
+      const nE = Object.keys(E.e).length; await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-ox]").click()); await attendre(500);   /* 2 déc. : les autres groupes gardent leur élève du mois (vrais réglages) */
+      vrai(await p.evaluate(n => Object.keys((ACCES_ADMIN.regl().or || {}).e || {}).length === n - 1, nE) && await p.evaluate(() => !(window.MP_APRES_REGLAGES || []).some(f => f.orG)), "Élève du mois : Retirer ne l'enlève pas (ou la nouvelle partirait quand même) " + await p.evaluate(() => JSON.stringify([(ACCES_ADMIN.regl().or || {}).e, (window.MP_APRES_REGLAGES || []).map(f => f.orG)]))); }
     else vrai(false, "Élève du mois : pas de liste d'élèves à choisir"); }
   else vrai(false, "Élève du mois : action absente de la fiche du groupe");
   /* 1er déc. : modèle « Souper de Noël » (note, ouverture demain 8 h, date à suggérer) → données envoyées à vote_ouvrir */
