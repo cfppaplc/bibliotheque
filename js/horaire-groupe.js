@@ -602,7 +602,7 @@
     const Z = [...OV.querySelectorAll(".hg-dc.auj .hg-dz:not(.hg-doff), .hg-cel.auj[data-r]")];
     Z.forEach(z => { const r = z.dataset.r || ((z.className.match(/\bz-(am|pm|soir)\b/) || [])[1]); const P = PL_H[r]; if (!P) return;
       let f = (m - P[0]) / (P[1] - P[0]); if (r === "am" && m > P[1] && m < PL_H.pm[0]) f = 1; if (f < 0 || f > 1) return;
-      const l = document.createElement("i"); l.className = "hg-ici-l"; l.style.top = (f * 100).toFixed(1) + "%"; l.setAttribute("aria-hidden", "true"); l.dataset.h = hh; if (getComputedStyle(z).position === "static") z.style.position = "relative"; z.appendChild(l); }); }
+      const l = document.createElement("i"); l.className = "hg-ici-l"; l.style.top = "clamp(8px, " + (f * 100).toFixed(1) + "%, calc(100% - 8px))";   /* 2 déc. : l'étiquette de l'heure reste dans la case (au dîner, elle dépassait sous l'AM) */ l.setAttribute("aria-hidden", "true"); l.dataset.h = hh; if (getComputedStyle(z).position === "static") z.style.position = "relative"; z.appendChild(l); }); }
   setInterval(ligneIci, 60000);
   function dessiner(sens, semaineChange){ dessiner0(sens, semaineChange); try { ligneIci(); } catch(e){} setTimeout(() => { try { ligneIci(); } catch(e){} }, 450); }
   function dessiner0(sens, semaineChange){

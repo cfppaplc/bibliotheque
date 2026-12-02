@@ -2193,11 +2193,11 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=34"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=35"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
-  const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", x.style.top, x.dataset.h]));
-  vrai(L.length === 1 && /z-am/.test(L[0][0]) && Math.abs(parseFloat(L[0][1]) - 52.5) < 1 && L[0][2] === "10 h 15", "Ligne ici : " + JSON.stringify(L));
+  const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
+  vrai(L.length === 1 && /z-am/.test(L[0][0]) && Math.abs(L[0][1] - 52.5) < 1 && L[0][2] === "10 h 15", "Ligne ici : " + JSON.stringify(L));
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
@@ -2213,7 +2213,7 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(/Rendez-vous pour toi/.test(await p.textContent("#vMsg")) && await p.evaluate(() => (window.mpRdvPerso || []).length === 1 && mpRdvPerso[0].de === "13:00"), "Rendez-vous : pas transmis à l'horaire");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=34"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=35"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
