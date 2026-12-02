@@ -694,17 +694,31 @@ window.ADMIN_CLASSE = (function(){
     tiroir("Élève du mois · " + g, (z, fermerTir) => {
       if (!R) { z.innerHTML = '<p class="sous">Ouvre Administration pour créer le code.</p>'; return; }
       const cle = mois + "|" + g, actif = R.or && R.or.mois === mois && R.or.h && R.or.h[g], code = actif && C[cle];
-      z.innerHTML = '<p class="sous">Donne ce code à l\'élève du mois : il le tape dans Mon accès (« J\'ai un code de l\'élève du mois », en bas). L\'édition Or (noir et or, couronne, reflets) est à lui jusqu\'à la fin de ' + esc(nomMois) + '. Aucun nom n\'est enregistré.</p>'
+      /* 2 déc. (Jeremy : « que ça marche sur iPhone sans code », choix 1) : l'enseignant choisit l'élève; empreinte de SA carte dans or.e[groupe] */
+      const ELV = ELS.filter(e => e.c && e.k && !e.x).map(e => ({ c:String(e.c), k:String(e.k), p:String(e.p || "").trim().split(/\s+/)[0].slice(0, 20) || String(e.c) })).sort((a, b) => a.p.localeCompare(b.p, "fr"));
+      const hE = async e => { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|carte|" + e.c + "|" + e.k)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); };
+      const choisiH = R.or && R.or.mois === mois && R.or.e && R.or.e[g];
+      z.innerHTML = '<p class="sous">Choisis l\'élève du mois : l\'édition Or (noir et or, couronne, reflets) s\'active toute seule dans son Mon accès, sur tous ses appareils, jusqu\'à la fin de ' + esc(nomMois) + '. Effet après « Publier ». Aucun nom ni numéro n\'est publié.</p>'
+        + (ELV.length ? '<div class="cl-ore">' + ELV.map(e => '<button type="button" data-oe="' + esc(e.c) + '">' + esc(e.p) + '</button>').join("") + '</div>' : '<p class="sous">Aucune carte d\'élève dans ce groupe.</p>')
+        + (choisiH ? '<div class="cl-pied"><button type="button" class="ad-sec" data-ox>Retirer l\'élève du mois</button></div>' : '')
+        + '<details class="cl-ord"' + (actif ? ' open' : '') + '><summary>Code à donner (dépannage)</summary><p class="sous">Pour un élève dont la carte n\'est pas dans la liste : il tape le code dans Mon accès (« J\'ai un code de l\'élève du mois ») ou scanne le code QR.</p>'
         + (actif ? '<div class="cl-orc">' + (code ? '<b>' + esc(code) + '</b>' + (window.QRLib ? '<div class="cl-orq">' + QRLib.svg("https://metierplus.app/carte.html#or=" + code, { logo:true, attr:'role="img" aria-label="Code QR du code de l\'élève du mois"' }) + '</div><small>L\'élève peut aussi scanner ce code avec l\'appareil photo de son cellulaire.</small>' : '') : '<span>Code créé sur un autre appareil</span>') + '<small>' + esc(g) + ' · ' + esc(nomMois) + '</small></div>' : '')
-        + '<div class="cl-pied"><button type="button" class="ad-prim" data-n>' + (actif ? "Nouveau code (l'ancien ne marchera plus)" : "Créer le code de " + esc(nomMois)) + '</button>' + (actif ? '<button type="button" class="ad-sec" data-x>Retirer le code</button>' : '') + '</div><p class="sous">Effet après « Publier ». Un élève qui l\'a déjà débloqué le garde jusqu\'à la fin du mois.</p>';
+        + '<div class="cl-pied"><button type="button" class="ad-sec" data-n>' + (actif ? "Nouveau code (l'ancien ne marchera plus)" : "Créer un code") + '</button>' + (actif ? '<button type="button" class="ad-sec" data-x>Retirer le code</button>' : '') + '</div></details>'
+        + '<p class="sous">Un élève qui l\'a déjà débloqué le garde jusqu\'à la fin du mois.</p>';
+      const vide = () => { if (R.or && !Object.keys(R.or.h || {}).length && !Object.keys(R.or.e || {}).length) delete R.or; };
+      if (choisiH) ELV.forEach(async e => { if (await hE(e) === choisiH) { const b = z.querySelector('[data-oe="' + e.c + '"]'); if (b) b.classList.add("on"); } });
+      z.querySelectorAll("[data-oe]").forEach(b => b.onclick = async () => { const e = ELV.find(x => x.c === b.dataset.oe); if (!e) return;
+        if (!R.or || R.or.mois !== mois) R.or = { mois, h:{} }; R.or.e = R.or.e || {}; R.or.e[g] = await hE(e);
+        pub(); fermerTir(); toast(e.p + " est l'élève du mois. Touche « Publier » : l'Or s'activera dans son Mon accès."); eleveDuMois(); });
+      { const ox = z.querySelector("[data-ox]"); if (ox) ox.onclick = () => { delete R.or.e[g]; if (!Object.keys(R.or.e).length) delete R.or.e; vide(); pub(); fermerTir(); toast("Élève du mois retiré. Touche « Publier »."); eleveDuMois(); }; }
       const pub = () => { try { ACCES._cx.marquer(); } catch(e){} };
       z.querySelector("[data-n]").onclick = async () => {
         const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", r = crypto.getRandomValues(new Uint8Array(4)), nv = "OR-" + [...r].map(x => A[x % A.length]).join("");
         const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|" + nv)), h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
-        if (!R.or || R.or.mois !== mois) R.or = { mois, h:{} }; R.or.h[g] = h;
+        if (!R.or || R.or.mois !== mois) R.or = { mois, h:{} }; R.or.h = R.or.h || {}; R.or.h[g] = h;
         Object.keys(C).forEach(k => { if (!k.startsWith(mois + "|")) delete C[k]; }); C[cle] = nv; try { localStorage.setItem("mpOrCodes", JSON.stringify(C)); } catch(e){}
         pub(); fermerTir(); toast("Code de l'élève du mois : " + nv + ". Touche « Publier », puis donne-le à l'élève."); eleveDuMois(); };
-      const x = z.querySelector("[data-x]"); if (x) x.onclick = () => { delete R.or.h[g]; if (!Object.keys(R.or.h).length) delete R.or; delete C[cle]; try { localStorage.setItem("mpOrCodes", JSON.stringify(C)); } catch(e){} pub(); fermerTir(); toast("Code retiré. Touche « Publier »."); };
+      const x = z.querySelector("[data-x]"); if (x) x.onclick = () => { delete R.or.h[g]; vide(); delete C[cle]; try { localStorage.setItem("mpOrCodes", JSON.stringify(C)); } catch(e){} pub(); fermerTir(); toast("Code retiré. Touche « Publier »."); };
     });
   }
   function vote(){

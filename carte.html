@@ -178,7 +178,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
 </style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
-<link rel="stylesheet" href="css/theme-eleve.css?v=15">
+<link rel="stylesheet" href="css/theme-eleve.css?v=16">
 <script src="js/fete-acces.js?v=9" defer></script>
 </head>
 <body>
@@ -322,13 +322,22 @@ function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi
 
 /* 1er déc. : choix de l'apparence (js/theme-eleve.js) */
 /* thèmes permis pour le groupe (Administration → Gestion de classe → Apparences, reglages.json themes[groupe]) */
-async function themesGroupe(g){ let ok = null; try { const R = await (await fetch("reglages.json", { cache:"no-cache" })).json(); ok = R && R.themes && R.themes[g] ? ["clair"].concat(R.themes[g]) : null; } catch(e){ return; }
+async function themesGroupe(g){ let ok = null; try { const R = await (await fetch("reglages.json", { cache:"no-cache" })).json(); await orAuto(R); ok = R && R.themes && R.themes[g] ? ["clair"].concat(R.themes[g]) : null; } catch(e){ return; }
   try { if (ok) localStorage.setItem("mpThemesOk", JSON.stringify(ok)); else localStorage.removeItem("mpThemesOk"); } catch(e){}
   document.querySelectorAll(".th-seg [data-th]").forEach(b => b.hidden = b.dataset.th === "or" ? !window.mpOrOk : ((!!ok && !ok.includes(b.dataset.th)) || (["noel","halloween","valentin","patrick","paques"].includes(b.dataset.th) && b.dataset.th !== window.mpFete)));   /* Or : seulement avec le code de l'élève du mois, peu importe les apparences permises */   /* fêtes : seulement pendant leur période (js/theme-eleve.js) */
   const v = [...document.querySelectorAll(".th-seg [data-th]")].filter(b => !b.hidden).length; const c = document.querySelector(".th-choix"); if (c) c.hidden = v < 2;
   if (ok && window.mpThemeActuel && mpThemeActuel() !== "or" && !ok.includes(mpThemeActuel())) { mpTheme("clair"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); } }
 /* 1er déc. (Jeremy : « édition Or pour l'élève du mois », code donné par l'enseignant) : le code (OR-XXXX) est vérifié contre son empreinte
    publiée dans reglages.json (or : { mois, h:{ groupe: sha256 } }); jamais le code en clair. Valide jusqu'à la fin du mois (localStorage.mpOr = "AAAA-MM"). */
+/* 2 déc. (Jeremy : « que ça marche sur iPhone sans code ») : l'enseignant choisit l'élève du mois dans Administration.
+   reglages.json or.e[groupe] = sha256("metier+|or|mois|carte|code|clé") : la carte de l'élève se reconnaît seule (aucun nom ni numéro en clair). */
+async function orAuto(R){ const O = R && R.or, K = LS.get("mpCarte"), d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  if (!O || O.mois !== mois || !O.e || !K || !K.c || window.mpOrOk) return; const p = K.c.split("-");
+  const h = await orEmpreinte(mois, "carte|" + p[1] + "|" + p[2]); if (!Object.values(O.e).includes(h)) return;
+  try { localStorage.setItem("mpOr", mois); } catch(e){} window.mpOrOk = true;
+  const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const B = document.getElementById("orB"); if (B) B.hidden = true;
+  const M = document.getElementById("orM"); if (M) { M.hidden = false; M.classList.remove("err"); M.textContent = "Bravo ! Tu es l'élève du mois : l'édition Or est à toi jusqu'à la fin du mois."; }
+  if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }
 async function orEmpreinte(mois, code){ const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|" + code)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 function orCode(){ const B = document.getElementById("orB"), F = document.getElementById("orF"), M = document.getElementById("orM"); if (!B || B.dataset.ok) return; B.dataset.ok = 1;
   B.onclick = () => { F.hidden = !F.hidden; if (!F.hidden) document.getElementById("orI").focus(); };

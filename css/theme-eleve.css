@@ -837,3 +837,6 @@ html.ec[data-th="or"] .tete span{color:#ffd76a!important}
 .fx-tuile-or{right:62px;bottom:6px;width:50px;height:46px;filter:drop-shadow(0 0 10px rgba(255,255,255,.6))}
 .fx-ch-or{transform:rotate(-10deg)!important;filter:drop-shadow(0 0 6px rgba(255,215,106,.8))}
 @media (prefers-reduced-motion:reduce){html.ec[data-th="or"] *, .th-seg [data-th="or"] i{animation:none!important}}
+/* 2 déc. : champ du code écrasé par le bouton; message « Bravo » lisible (doré) */
+.or-code form>input{flex:1 1 60%;width:auto}.or-code form>.btn{flex:0 0 auto}
+#orM{color:#b8862a}#orM.err{color:#d9443c}html[data-th="or"] #orM{color:#f2cf73}

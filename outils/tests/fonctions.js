@@ -2245,7 +2245,17 @@ test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par 
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach&or=OR-7K2P"); await p.reload(); await attendre(1800);
   const oq = await p.evaluate(() => [localStorage.mpOr, JSON.parse(localStorage.mpCarte || "{}").c, location.hash, localStorage.mpOrAttente]);
   vrai(oq[0] === mois && oq[1] === "MP-20221-K7Q9X2" && !/or=/.test(oq[2]) && !oq[3], "Or par code QR : " + JSON.stringify(oq));
-  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+  await ctx.close();
+  /* 2 déc. (« que ça marche sur iPhone sans code ») : l'enseignant choisit l'élève → sa carte se reconnaît seule (or.e = empreinte carte + clé); une autre carte non */
+  const he = require("crypto").createHash("sha256").update("metier+|or|" + mois + "|carte|20221|K7Q9X2").digest("hex");
+  for (const [carte, attendu] of [["MP-20221-K7Q9X2", true], ["MP-20222-K7Q9X2", false]]) {
+    const c3 = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    await c3.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ or: { mois, e: { "2608PLC1": he } } }) }));
+    await c3.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+    const q = await c3.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "carte.html#c=" + carte + "&g=2608PLC1&p=Zach"); await attendre(1800);
+    const r = await q.evaluate(() => [localStorage.mpOr || "", document.documentElement.dataset.th, (document.getElementById("orM") || {}).textContent || ""]);
+    vrai(attendu ? r[0] === mois && r[1] === "or" && /élève du mois/.test(r[2]) : !r[0] && r[1] !== "or", "Or choisi par l'enseignant (" + carte + ") : " + JSON.stringify(r)); await c3.close(); }
+  vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
 
 test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil, partout, jamais au Portail)", async b => {   /* 1er déc. */
@@ -4133,11 +4143,18 @@ test("Administration : Gestion de classe, vraie section du panneau (aucun cadre)
     vrai(Object.values(JSON.parse(R || "{}")).some(L => L.includes("fonce") && !L.includes("milwaukee") && !L.includes("rose")), "Apparences : reglages.themes " + R); }   /* 2 déc. : les autres groupes gardent leurs vrais réglages */
   else vrai(false, "Apparences : action absente de la fiche du groupe");
   /* 1er déc. : Élève du mois → code OR-XXXX, seulement l'empreinte dans reglages.json */
-  if (await p.$('[data-a="or"]')) { await attendre(400); await p.evaluate(() => document.querySelector('[data-a="or"]').click()); await p.waitForSelector(".ad-tiroir.on [data-n]", { timeout: 8000 });
+  if (await p.$('[data-a="or"]')) { await attendre(400); await p.evaluate(() => document.querySelector('[data-a="or"]').click()); await p.waitForSelector(".ad-tiroir.on [data-n]", { timeout: 8000, state: "attached" });
     await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-n]").click()); await attendre(800);
     const O = await p.evaluate(() => ({ or: ACCES_ADMIN.regl().or, codes: localStorage.mpOrCodes }));
     vrai(O.or && /^\d{4}-\d\d$/.test(O.or.mois) && Object.values(O.or.h || {}).every(h => /^[0-9a-f]{64}$/.test(h)) && /OR-[A-Z0-9]{4}/.test(O.codes || "") && !JSON.stringify(O.or).includes("OR-"), "Élève du mois : code mal publié " + JSON.stringify(O));
-    vrai(await p.evaluate(() => !!document.querySelector(".ad-tiroir.on .cl-orq svg path")), "Élève du mois : code QR absent sous le code"); }   /* 2 déc. */
+    vrai(await p.evaluate(() => !!document.querySelector(".ad-tiroir.on .cl-orq svg path")), "Élève du mois : code QR absent sous le code");   /* 2 déc. */
+    /* 2 déc. : choisir l'élève → empreinte de sa carte dans or.e (aucun nom ni numéro), bouton marqué; Retirer */
+    if (await p.$(".ad-tiroir.on [data-oe]")) { await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-oe]").click()); await attendre(900);
+      const E = await p.evaluate(() => ({ e: ACCES_ADMIN.regl().or.e, on: !!document.querySelector(".ad-tiroir.on [data-oe].on"), c: document.querySelector(".ad-tiroir.on [data-oe]") && document.querySelector(".ad-tiroir.on [data-oe]").dataset.oe }));
+      vrai(E.e && Object.values(E.e).every(h => /^[0-9a-f]{64}$/.test(h)) && E.on && !JSON.stringify(E.e).includes(E.c), "Élève du mois choisi : " + JSON.stringify(E));
+      await p.evaluate(() => document.querySelector(".ad-tiroir.on [data-ox]").click()); await attendre(500);
+      vrai(!(await p.evaluate(() => (ACCES_ADMIN.regl().or || {}).e)), "Élève du mois : Retirer ne l'enlève pas"); }
+    else vrai(false, "Élève du mois : pas de liste d'élèves à choisir"); }
   else vrai(false, "Élève du mois : action absente de la fiche du groupe");
   /* 1er déc. : modèle « Souper de Noël » (note, ouverture demain 8 h, date à suggérer) → données envoyées à vote_ouvrir */
   await p.evaluate(() => document.querySelectorAll(".ad-tiroir .ad-tf").forEach(x => x.click())); await attendre(700);   /* le tiroir de l'élève du mois se rouvre avec le code */
