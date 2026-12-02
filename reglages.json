@@ -28,5 +28,13 @@
  },
  "horaireCouleurs": {
   "marc": "#ff0000"
+ },
+ "themes": {
+  "2608PLC1": [
+   "fonce"
+  ],
+  "2508PLC1": [
+   "fonce"
+  ]
  }
 }
