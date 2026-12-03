@@ -1286,6 +1286,19 @@ test("Ancien système des élèves retiré (29 nov.) : mot de passe de groupe re
 });
 
 /* 2 déc. (Jeremy : « l'élève du mois pourrait avoir une couronne sur ses commandes pour que les profs et le magasinier le sachent ») */
+/* 3 déc. (Jeremy) : préparation de cours : un prof de plomberie ne voit que les compétences de plomberie; une période neuve reprend la période préparée juste avant */
+test("Accueil de classe, préparation : compétences du programme du prof seulement; période neuve = période préparée juste avant", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.dernierId = "sylvain.gagne"; });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "accueil.html"); await attendre(2500);
+  const R = await p.evaluate(() => { remplirCompt(); const g = [...document.querySelectorAll("#f-compt optgroup")].map(x => x.label);
+    cfg.plans = cfg.plans || {}; cfg.plans["2030-01-07|am"] = { prog: "5333", comp: "254-992", module: "", steps: "45 | Théorie", liens: {}, duree: 120, debut: "" };
+    remplirPrep("2030-01-08", "am"); return { g, comp: $("f-comp").value, steps: $("f-steps").value }; });
+  vrai(R.g.length === 1 && /5333/.test(R.g[0]), "Prof de plomberie : programmes proposés " + JSON.stringify(R.g));
+  vrai(R.comp === "254-992" && /Théorie/.test(R.steps), "Période neuve : ne reprend pas la période d'avant " + JSON.stringify(R));
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+});
+
 test("Magasin : la commande de l'élève du mois (édition Or ce mois-ci) porte une couronne chez l'enseignant et au comptoir", async b => {
   const ENV = [], d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
   const ctx = await b.newContext({ viewport: { width: 820, height: 1180 }, serviceWorkers: "block" }), errs = [];

@@ -819,9 +819,16 @@ function fillComps(prog) {
 $("f-prog").addEventListener("change", () => { fillComps($("f-prog").value); $("f-module").hidden = true; });
 /* Préparer le cours, version simplifiée (8 nov.) : programme + compétence en une seule liste (le programme se déduit), et un seul
    « Déroulement » : chaque activité = une rangée avec sa durée et ses contenus. Le texte de #f-steps (caché) reste la source : « 45 | Théorie… ». */
+/* 3 déc. (Jeremy : « un prof en plomberie ne devrait pas voir les compétences d'EGI ») : seulement les programmes du compte (comptes.json, prog);
+   administrateur ou compte sans programme : les deux. La compétence déjà choisie garde toujours son programme dans la liste. */
+let PROGS_OK = null;
+(async () => { try { const id = localStorage.getItem("dernierId"), C = id && (await (await fetch("comptes.json", { cache:"no-cache" })).json()).comptes[id];
+  if (!C || C.admin || !Array.isArray(C.prog) || !C.prog.length) return; const L = [];
+  if (C.prog.some(x => /plomberie/i.test(x))) L.push("5333"); if (C.prog.some(x => /entretien/i.test(x))) L.push("5211");
+  if (L.length) { PROGS_OK = L; remplirCompt(); } } catch(e){} })();
 function remplirCompt(){
   const s = $("f-compt"); if (!s) return; s.innerHTML = "";
-  Object.entries(PROGS).forEach(([prog, nom]) => { const g = document.createElement("optgroup"); g.label = nom;
+  Object.entries(PROGS).filter(([prog]) => !PROGS_OK || PROGS_OK.includes(prog) || prog === $("f-prog").value).forEach(([prog, nom]) => { const g = document.createElement("optgroup"); g.label = nom;
     COMPS.filter(c => c[3] === prog).forEach(([code, title]) => { const o = document.createElement("option"); o.value = prog + "|" + code; o.textContent = code + " · " + titreComp(code); o.title = title; g.append(o); });
     const o = document.createElement("option"); o.value = prog + "|autre"; o.textContent = "Autre module (" + nom.replace(/ ·.*/, "") + ")"; g.append(o); s.append(g); });
   s.value = $("f-prog").value + "|" + $("f-comp").value; }
@@ -1292,7 +1299,10 @@ function contenuDe(k){ if (k === cfg.slot) return contenuActuel(); return (cfg.p
 let JOUR_PREP = "", PER_PREP = "am";
 function remplirPrep(jour, per){
   JOUR_PREP = jour; PER_PREP = per;
-  const k = cleSlot(jour, per), P0 = contenuDe(k), neuf = !P0, P = P0 || Object.assign(contenuActuel(), { examen: false, duree: SPAN, debut: "" });
+  /* 3 déc. (Jeremy) : une période pas encore préparée reprend la période préparée juste avant (compétence, déroulement, durée, liens), sinon le cours en cours */
+  const k = cleSlot(jour, per), P0 = contenuDe(k), neuf = !P0;
+  const avant = neuf ? Object.keys(cfg.plans || {}).concat(cfg.slot ? [cfg.slot] : []).filter(x => x < k).sort().pop() : null, Pav = avant ? contenuDe(avant) : null;
+  const P = P0 || Object.assign(JSON.parse(JSON.stringify(Pav || contenuActuel())), { examen: false, debut: "" }, Pav ? {} : { duree: SPAN });
   const prog = (compInfo(P.comp) || [])[3] || P.prog || "5333";
   $("f-prog").value = prog; fillComps(prog);
   $("f-comp").value = P.comp; $("f-module").value = P.module || ""; $("f-steps").value = P.steps || "";

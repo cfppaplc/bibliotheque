@@ -63,6 +63,7 @@
 - **Ménage de l'atelier** : par local (`locaux.json`, local choisi sur l'appareil ou dans le cours; seul l'admin modifie). Jeremy (28 nov.) : « le ménage, c'est toujours à la fin » (une seule zone, dernières minutes de la dernière activité). Minutes réglables 5-30 (`menageMin`). Apparaît par-dessus toute page à l'heure. Sons 8 bits / marimba (`sonDebut`, `sonMenage`), compte à rebours `#mnReste`. Pas de prénoms à l'écran du ménage. Pas de zone qui défile dans la fenêtre qui défile (liste blanche au TNI).
 - Thème « Comme le site » (crème / foncé). Fond Métier+ `#mpFond`; décor animé figé au TNI; `backdrop-filter` retiré au TNI; `fit()` garde son résultat (`localStorage.accFit`). Changement de bloc sans tout redessiner.
 - Anciens fonds, éclairs, style « Sobre » : retirés (4 et 8 nov.).
+- 3 déc. : préparation de cours : période neuve = copie de la période préparée juste avant (compétence, déroulement, durée, liens), sinon le cours en cours; liste des compétences limitée aux programmes du compte (comptes.json prog via dernierId; admin ou sans programme = les deux; la compétence déjà choisie garde son programme).
 
 ## 5. Labo, Défi+, simulateur, jeux
 - `labo.html` (enseignants : `garde.js`). Quiz renommés **« Défi+ »** (21 nov.) : `quiz.html` + `js/quiz.js` + `css/quiz.css`, données `js/quiz-livres.js` (`QUIZ_LIVRES`). **Pas style Kahoot** (lettres A B C D, cartes neutres) et jamais le mot.
