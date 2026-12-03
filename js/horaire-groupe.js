@@ -523,6 +523,7 @@
     if (bt) bt.hidden = !a || Math.abs(a.offsetLeft - x0) < w * .45; }
   function allerA(B, d, doux){
     const b = B.querySelector(".hg-band"); if (!b) return;
+    if (OV && OV.classList.contains("hg-om")) d = iso(lundi(dt(d)));   /* 3 déc. : à l'ordinateur, la semaine complète (on part du lundi) */
     const L = [...b.querySelectorAll(".hg-dc")], c = L.find(x => x.dataset.d >= d) || L[L.length - 1]; if (!c) return;
     if (doux && b.scrollTo) b.scrollTo({ left:c.offsetLeft, behavior:"smooth" }); else b.scrollLeft = c.offsetLeft;
     remplir(B); }

@@ -28,8 +28,9 @@ for b in blocs:
         sel = ",".join(x.strip().replace("#hgOv", "#hgOv.hg-om", 1) for x in sel.split(","))
         out.append(sel + "{" + decl + "}")
 fin = """#hgOv.hg-om{align-items:center;padding:24px}
-#hgOv.hg-om .hg-box.hg-m{width:min(560px,100%);height:min(900px,calc(100vh - 48px));border-radius:24px;border-bottom:1px solid var(--h-bord);transform:translateY(24px) scale(.98);opacity:0;transition:transform .32s var(--h-ressort),opacity .2s ease}
+#hgOv.hg-om .hg-box.hg-m{width:min(1180px,100%);max-width:none;height:min(900px,calc(100vh - 48px));border-radius:24px;border:1px solid var(--h-bord);transform:translateY(24px) scale(.98);opacity:0;transition:transform .32s var(--h-ressort),opacity .2s ease}
 #hgOv.hg-om.vu .hg-box.hg-m{transform:none;opacity:1}#hgOv.hg-om.sort .hg-box.hg-m{transform:translateY(16px) scale(.98);opacity:0;transition:transform .2s ease-in,opacity .2s ease-in}
+#hgOv.hg-om .hg-dc{flex:0 0 calc(20% - 4.8px)}   /* les 5 jours de la semaine côte à côte (la bande garde les autres semaines à côté) */
 #hgOv.hg-om .hg-poi{display:none}#hgOv.hg-om .hg-tire{padding-top:14px}"""
 s = s.rstrip() + "\n\n" + D + "\n" + "\n".join(out) + "\n" + fin + "\n" + F + "\n"
 open(P, "w", encoding="utf-8").write(s); print(len(out), "règles")

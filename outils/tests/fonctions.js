@@ -2220,7 +2220,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=36"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=37"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
@@ -2240,7 +2240,7 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(/Rendez-vous pour toi/.test(await p.textContent("#vMsg")) && await p.evaluate(() => (window.mpRdvPerso || []).length === 1 && mpRdvPerso[0].de === "13:00"), "Rendez-vous : pas transmis à l'horaire");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=36"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=37"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
@@ -3136,7 +3136,8 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     vrai(/Mon horaire/.test(await p.evaluate(() => { document.getElementById("compteBtn").click(); return document.getElementById("accesMenu") ? document.getElementById("accesMenu").textContent : document.body.textContent; })), "Menu : « Mon horaire » absent");
     await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu.hg-om .hg-moi", { timeout: 10000 }); await attendre(700);
     const r = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-box").getBoundingClientRect(); return { w: Math.round(B.width), x: Math.round(B.left), t: document.querySelector("#hgOv .hg-box").innerText.slice(0, 200) }; });
-    vrai(r.w <= 560 && r.w > 400 && r.x > 300 && /Mon horaire/.test(r.t), "Ordinateur : Mon horaire centré " + JSON.stringify(r));
+    const j5 = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-band").getBoundingClientRect(); return [...document.querySelectorAll("#hgOv .hg-band .hg-dc")].filter(d => { const r = d.getBoundingClientRect(); return r.left >= B.left - 2 && r.right <= B.right + 2; }).length; });
+    vrai(r.w > 1000 && r.x >= 20 && /Mon horaire/.test(r.t) && j5 >= 5, "Ordinateur : Mon horaire, toute la semaine d'un coup " + JSON.stringify(r) + " jours visibles " + j5);   /* 3 déc. (Jeremy : « voir la semaine au complet d'un coup ») */
     if (CAP) await p.screenshot({ path: CAP + "/v10-ordi-moi-" + (clair ? "clair" : "fonce") + ".png" });
     await p.evaluate(() => { const b = document.querySelector('#hgOv [data-mode="groupes"]'); b.scrollIntoView(); b.click(); }); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 8000 });
     vrai(await p.evaluate(() => !document.getElementById("hgOv").classList.contains("hg-om")), "Ordinateur : la grille des groupes reste en mode Mon horaire");
