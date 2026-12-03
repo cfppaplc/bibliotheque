@@ -107,8 +107,8 @@
     zn.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvrirDossier({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, k:(CLES_DOSSIER[b.dataset.c] || {}).k || "" }));
     $("#ccDch").oninput(); }
   async function ouvrirDossier(e){
-    if (!window.DOSSIER_EL) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=8"; document.head.appendChild(l);
-      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=13"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+    if (!window.DOSSIER_EL) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=9"; document.head.appendChild(l);
+      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=14"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
     if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });

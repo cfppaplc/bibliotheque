@@ -172,3 +172,5 @@ html.mc .de-axb{background:var(--mc-carte)}
 #fiche.de .de-c .fi-l>div{flex:1 1 auto}
 @media (max-width:560px){.de-ax{grid-template-columns:1fr}.de-axb{min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:2px;align-items:center}.de-axb .de-axi{grid-row:1/3}}
 .de-c h4:has(.de-lien){display:flex;align-items:center;gap:8px}.de-c h4 .de-lien{float:none;margin:0 0 0 auto}
+.de-ax.de-ax2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:560px){.de-ax.de-ax2{grid-template-columns:1fr}}

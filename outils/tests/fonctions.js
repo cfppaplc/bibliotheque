@@ -4841,6 +4841,11 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   await ctx.route(/rpc\/dossier_effacer/, r => { p.efface = JSON.parse(r.request().postData()); r.fulfill({ contentType: "application/json", headers: H0, body: "true" }); });
   await p.click("#ccDos .cc-nom"); await attendre(1200);
   vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open && /Kaleb/.test(d.textContent) && d.querySelector("[data-rap]")); }), "Portail, Dossiers : le dossier ne s'ouvre pas par-dessus le Portail");
+  /* 3 déc. (Jeremy : « déléguer aux enseignants du groupe : message et rendez-vous ») : le dossier du Portail a Message et Rendez-vous, et le message part */
+  await ctx.route(/rpc\/message_envoyer_eleve/, r => { p.msg = JSON.parse(r.request().postData()); r.fulfill({ contentType: "application/json", headers: H0, body: JSON.stringify({ ok: true, appareils: 1 }) }); });
+  await p.evaluate(() => document.querySelector("dialog.cc-dos [data-msg]").click()); await attendre(300);
+  await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); d.querySelector("[data-mt]").value = "Récup jeudi 13 h"; d.querySelector("[data-me]").click(); }); await attendre(800);
+  vrai(p.msg && p.msg.p_code === "12345" && p.msg.p_ens === "jeremy.raymond" && /Récup/.test(p.msg.p_texte) && !!(await p.$("dialog.cc-dos [data-rdv]")), "Portail, dossier : Message / Rendez-vous absents ou message pas envoyé " + JSON.stringify(p.msg));
   /* 30 nov. (capture de Jeremy : la frise « Récemment » se chevauchait au Portail : la classe « av » du magasin s'appliquait aux avis) */
   const fr = await p.evaluate(() => [...document.querySelectorAll("dialog.cc-dos .de-frise li")].map(l => ({ h: Math.round(l.getBoundingClientRect().height), w: Math.round(l.getBoundingClientRect().width), del: !!l.querySelector("[data-del]") })));
   vrai(fr.length === 3 && fr.every(x => x.h < 90 && x.w > 200 && x.del), "Dossier : frise « Récemment » mal affichée ou sans ✕ " + JSON.stringify(fr));
