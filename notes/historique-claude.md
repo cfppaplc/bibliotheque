@@ -16,6 +16,7 @@
 - **Panneau d'administration** (règle 12 : toute la gestion là) : refait les 25 et 28 nov. (`js/acces.js`, `admin-plus.js`, `js/admin-sec-*.js` + `css/admin-sec-*.css` : livres, suivi (Statistiques, Fluidité), comptes, atelier, horaire, classe). On ne quitte jamais le panneau (`ouvrirIci` = cadre plein écran « ‹ Retour à l'administration »). Admin au cellulaire (29 nov., acces.js v44-46). Section « Classe et atelier » retirée (30 nov.); remplacée par la section native **Gestion de classe** (`js/admin-sec-classe.js`, `js/classe-donnees.js`, `js/coffres-donnees.js`; élèves triés par équipe). Onglet Site : `js/admin-site.js`. Relève (29 nov.) : « le 2e admin doit pouvoir tout changer », bulles d'aide, pas d'IA payante.
 - Pages d'essai regroupées dans `tests.html` (admin) : `compat.html`, `perf.html`, `contact.html` (journal des contacts), `sons`.
 - Idées proposées non commencées : afficheur PowerPoint intégré (déconseillé : conseiller l'export PDF).
+- 3 déc. : rail (ordinateur) sans aucun nom sous les icônes, même la page en cours (Jeremy : « enlève les petites descriptions de l'icône »); la bulle au survol reste. coquille.css ?v=10.
 
 ## 1. Bibliothèque et lecteur
 - `index.html` (HTML seulement) + `js/livres.js` (`LIVRES`), `biblio.js`, `lecteur-souris.js`, `tableau-blanc.js`, `lecteur.js`, `donnees.js`, `barres.js` (dans cet ordre), puis `couvertures.js`, `accueil-integre.js`, `formatifs.js`, `plans.js`, `qrcode.js`, `aide.js`, `quoi-de-neuf.js`, `telecommande.js`, `acces.js`, `preferences.js`, `logo.js`, `navigation.js`, `tableau-simple.js`, `crayon-livre.js`, `journal-perf.js`, `mesdocs.js`.
@@ -97,6 +98,7 @@
 - Absences dans l'horaire : pastilles (AM/PM, durée, prénom), « Modifier / Annuler l'absence »; pas de pastilles au TNI ni en mode classe; l'absence de l'élève remplace la case du cours.
 - 2 déc. : sansCompetences() : si horaires/eleves.json n'a pas encore « m » (badges de compétence), nChang() compte 1 changement → un simple « Publier » le refait (PUBL lu au chargement, mis à jour dans fait()). admin-sec-horaire.js ?v=15 (le v=13 n'avait pas été monté pour « m »).
 - 2 déc. (bogue, Jeremy : « c'est écrit Notions d'énergie ») : badges de compétence regroupés par NOM du module (un cours « Notions d'énergie » de janvier avait le code 254 991 de « Chantier organisme » et repoussait son badge); eleves.json groupes[g].mv = 2 (sansCompetences → un « Publier » refait). Nouveau : Heures par module → « Marquer terminée » (D.fini[g][clé] = date → t:1, badge tout de suite).
+- 3 déc. : à l'ordinateur, « Mon horaire » (prof lié, mode moi) = vue du cellulaire dans un panneau centré 560 px (#hgOv.hg-om; mobile() vrai via ordiMoi()); CSS copié des règles cellulaire par outils/horaire-ordi-moi.py (relancer après tout changement des règles ≤ 760 px). Menu du compte : « Mon horaire » (au lieu de « Horaire du groupe »).
 
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.

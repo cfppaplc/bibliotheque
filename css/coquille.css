@@ -364,3 +364,5 @@ html.mc #accesMenu.mc-menu.mc-feuille .mc-poignee{display:block;width:40px;heigh
 html.mc #accesMenu.mc-menu.mc-feuille .mc-sec>button:not(.mc-tuile){min-height:50px;font-size:16px}
 /* version allégée : pas d'animation */
 html.mc :is(body.leger,html.leger body) #accesMenu.mc-menu,html.mc :is(body.leger,html.leger body) #mcMenuVoile{transition:none}
+/* 3 déc. (Jeremy : « enlève les petites descriptions de l'icône ») : la page en cours n'a plus son nom sous l'icône (icône centrée); la bulle au survol reste */
+@media (min-width:701px){html.mc #mpRail .mc-nav>a[aria-current=page]>svg{transform:none}html.mc #mpRail .mc-nav>a>.mc-lib{display:none}}

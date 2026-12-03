@@ -387,7 +387,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
-  const go = () => ["js/horaire-groupe.js?v=35", "css/horaire-groupe.css?v=32", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=11", "css/carte-connexion.css?v=5"]
+  const go = () => ["js/horaire-groupe.js?v=36", "css/horaire-groupe.css?v=33", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=11", "css/carte-connexion.css?v=5"]
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
@@ -596,7 +596,7 @@ async function horaireOuvrir(){
       const k = await sub.importKey("raw", await sub.decrypt({ name:"AES-GCM", iv:e.subarray(65, 77) }, await sub.importKey("raw", await sub.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]), e.subarray(77)), "AES-GCM", false, ["decrypt"]);
       const dd = u8(Q.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
       return JSON.parse(new TextDecoder().decode(await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())); } };
-    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=35", "css/horaire-groupe.css?v=32");
+    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=36", "css/horaire-groupe.css?v=33");
     if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC, perso:window.mpRdvPerso || [] }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
   } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError|InvalidAccessError|DataError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }
   b.textContent = t0; }

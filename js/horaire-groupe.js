@@ -334,7 +334,11 @@
   const court = t => { const m = String(t).split(/\s+/); return m[0].length > 11 ? m[0].slice(0, 10) + "." : m[0]; };
 
   /* ---------- cellulaire (≤ 760 px) : vue Jour (bandeau des 5 jours + cartes), glisser = jour suivant / précédent ---------- */
-  const mobile = () => matchMedia("(max-width:760px)").matches;
+  /* 3 déc. (Jeremy : « sur l'ordi, l'horaire du groupe devrait devenir Mon horaire, un peu comme sur le cellulaire ») : à l'ordinateur, un enseignant
+     lié à un prof en mode « Mon horaire » a la vue du cellulaire dans un panneau centré (#hgOv.hg-om, css généré par outils/horaire-ordi-moi.py) */
+  const cell = () => matchMedia("(max-width:760px)").matches;
+  const ordiMoi = () => !cell() && !!(ST && ST.moi) && ST.mode === "moi" && !ST.el && !(OV && OV.classList.contains("hg-dans"));
+  const mobile = () => cell() || ordiMoi();
   const NOMP = { am:"Avant-midi", pm:"Après-midi", soir:"Soir", jour:"Journée" };
   function jourInit(){ const a = aujourdhui(), j = a.getDay(); return iso(j === 6 ? plus(a, 2) : j === 0 ? plus(a, 1) : a); }
   function carteM(e, g, autre){
@@ -631,6 +635,7 @@
 
   const JM = () => '<div class="hg-jm" role="group" aria-label="Affichage" style="--i:' + (ST.mv === "mois" ? 1 : 0) + '"><button data-jm="jours" class="' + (ST.mv !== "mois" ? 'on' : '') + '">Jours</button><button data-jm="mois" class="' + (ST.mv === "mois" ? 'on' : '') + '">Mois</button></div>';
   function construire(){
+    if (OV) OV.classList.toggle("hg-om", ordiMoi());
     const M = mobile(), pied = '<p class="hg-pied">Mis à jour le ' + dt(H.maj).getDate() + ' ' + MOIS[dt(H.maj).getMonth()] + ' ' + dt(H.maj).getFullYear() + '. Source : ' + esc(H.source) + '.</p>';
     const nav = '<div class="hg-nav"><button class="hg-fl" data-dir="-1" aria-label="Précédent">‹</button><div class="hg-nt"><b></b><span></span></div><button class="hg-fl" data-dir="1" aria-label="Suivant">›</button></div>';
     const seg = '<div class="hg-seg"><button data-vue="semaine">' + (M ? 'Jour' : 'Semaine') + '</button><button data-vue="mois">Mois</button></div>';
