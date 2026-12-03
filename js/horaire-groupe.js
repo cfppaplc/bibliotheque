@@ -940,5 +940,16 @@
       z.querySelectorAll("[data-aj]").forEach(x => x.disabled = true);
       try { const r = await rpcA("absence_juger", { p_ens:E.ens, p_jeton:E.j, p_id:a.id, p_statut:b.dataset.aj }); if (r !== true) throw 0; a.statut = b.dataset.aj; if (a.statut !== "b") a.vu = true; z.remove(); dessiner(); }
       catch(x){ z.querySelectorAll("[data-aj]").forEach(y => y.disabled = false); z.querySelector(".hg-absE").textContent = "Pas enregistré : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } }; }
-  window.mpHoraire = { ouvrir, fermer:() => fermer(), get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  /* 3 déc. (Jeremy : « on devrait pouvoir voir sur l'horaire et ça nous apporte directement à la bonne place ») : Portail → Absences → « Voir dans l'horaire » :
+     Mon horaire, au jour de l'absence, la case de l'absence mise en évidence. true = trouvée */
+  function voir(d, id){
+    if (!ST || !OV || !/^\d{4}-\d\d-\d\d$/.test(d || "")) return false;
+    if (ST.moi && ST.mode !== "moi") { ST.mode = "moi"; construire(); OV.classList.add("vu"); }
+    ST.mj = d; ST.jour = d; dessiner();
+    const B = OV.querySelector(".hg-moi"); if (B) allerA(B, d);
+    const el = id ? OV.querySelector('[data-abs="' + CSS.escape(String(id)) + '"]') : null;
+    const cible = el || OV.querySelector('.hg-dc[data-d="' + d + '"]');
+    if (cible) { cible.scrollIntoView({ block:"center", inline:"nearest", behavior:"smooth" }); cible.classList.remove("hg-flash"); void cible.offsetWidth; cible.classList.add("hg-flash"); setTimeout(() => cible.classList.remove("hg-flash"), 2600); }
+    return !!el; }
+  window.mpHoraire = { ouvrir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();

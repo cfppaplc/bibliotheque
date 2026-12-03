@@ -376,6 +376,17 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 @media (prefers-reduced-motion:reduce){#gyro .gy-bord,#gyro .gy-l{animation-duration:2.4s}}
 
 /* 2 déc. : absences réduites (une ligne chacune; toucher pour décider) */
+.abK{background:var(--carte,#fff);border:1px solid var(--ligne,#e3e6ee);border-radius:22px;padding:14px 16px;margin:0 0 10px;box-shadow:0 2px 4px rgba(30,42,68,.04),0 10px 24px rgba(30,42,68,.06)}
+.abK.bil{border-color:#f3c89b}
+.abK-j{font-size:.8rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#6c7790;margin:18px 4px 8px}.abK-j:first-child{margin-top:4px}
+.abK-t{display:flex;align-items:center;gap:12px}.abK-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:rgba(235,106,34,.13);color:#B2470F;font-weight:800}
+.abK-q{display:flex;flex-direction:column;min-width:0;flex:1}.abK-q b{font-size:1.05rem}.abK-q small{color:#6c7790;font-size:.82rem}
+.abK-d{margin:10px 0 0;font-size:1rem}.abK-m{margin:2px 0 0;color:#6c7790;font-size:.88rem}
+.abK-b{display:flex;gap:8px;margin-top:12px}.abK-b button{flex:1;min-height:46px;border-radius:14px;font:inherit;font-weight:700;font-size:.9rem;white-space:nowrap;cursor:pointer;padding:0 4px;border:1px solid var(--ligne,#e3e6ee);background:#fff;color:#141b2b}
+.abK-b .m{background:#1f9d58;border-color:#1f9d58;color:#fff}.abK-b .n{color:#b3261e;border-color:#f0c4bf}.abK-b button:disabled{opacity:.5}
+.abK-l{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}.abK-h{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--ligne,#e3e6ee);background:#fff;color:#1E2A44;font:inherit;font-weight:700;font-size:.88rem;cursor:pointer}.abK-h svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.abK-x{display:block;margin:0 0 0 auto;background:none;border:0;padding:4px 0;font:inherit;font-size:.82rem;color:#8a93a6;text-decoration:underline;cursor:pointer}
+.abK-p{color:#6c7790;font-size:.8rem;margin:12px 4px 0}
 .absTog{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;text-align:left;font:inherit;padding-right:0}
 .absTog .absCh{width:20px;height:20px;margin-left:auto;transition:transform .25s ease;opacity:.7}.absTog.red .absCh{transform:rotate(-90deg)}
 .absL.red .abR{cursor:pointer;padding-top:10px;padding-bottom:10px}.absL.red .abR:not(.ouv) .abJ,.absL.red .abR:not(.ouv) br+small,.absL.red .abR:not(.ouv) .abS,.absL.red>p.sous{display:none}
@@ -982,7 +993,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) return connexionPortail("Connecte-toi pour voir tes commandes.");
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=37"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=38"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -1046,8 +1057,21 @@ async function dessinerProf(force){
       /* 2 déc. (Jeremy : « les absences, on devrait pouvoir les réduire ») : le titre réduit la liste à une ligne par absence (choix gardé sur l'appareil);
          toucher une ligne réduite l'ouvre pour décider. */
       const red = LS.get("absReduit", false);
+      /* 3 déc. (Jeremy : « améliore ça », onglet Absences au cellulaire) : cartes groupées par jour, trois gros boutons égaux, Annuler discret */
+      if (z.closest("#ccAbs")) {
+        const jr = d => { const x = new Date(d + "T12:00:00"), a0 = new Date(); a0.setHours(12, 0, 0, 0); const k = Math.round((x - a0) / 864e5);
+          return k === 0 ? "Aujourd'hui" : k === 1 ? "Demain" : k === -1 ? "Hier" : x.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }).replace(/^./, c => c.toUpperCase()); };
+        const L2 = nv.slice().sort((x, y) => String(x.du || "").localeCompare(String(y.du || ""))); let d0 = null;
+        const c = a => `<div class="abK${a.statut === "b" ? " bil" : ""}"><div class="abK-t"><span class="abK-av">${esc(String(nomCmd(a) || "?").charAt(0).toUpperCase())}</span><div class="abK-q"><b>${esc(nomCmd(a))}</b><small>${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small></div>${a.statut === "b" ? `<span class="abS b">Billet attendu</span>` : ""}</div>`
+          + `<p class="abK-d">${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}</p>${a.illisible ? `<p class="abK-m">Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire</p>` : MOTIFS_C[a.motif] ? `<p class="abK-m">${esc(MOTIFS_C[a.motif])}</p>` : ""}`
+          + `<div class="abK-b"><button class="m" data-aj="m" data-id="${esc(a.id)}">Motivée</button><button class="n" data-aj="n" data-id="${esc(a.id)}">Non motivée</button>${a.statut === "b" ? "" : `<button class="b" data-aj="b" data-id="${esc(a.id)}">Billet</button>`}</div>`
+          + `<div class="abK-l">${window.CC && CC.horaire ? `<button class="abK-h" data-ah="${esc(a.du)}|${esc(a.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Voir dans l'horaire</button>` : ""}<button class="abK-x" data-ax="${esc(a.id)}">Annuler le signalement</button></div></div>`;
+        z.innerHTML = L2.map(a => (a.du !== d0 ? (d0 = a.du, `<div class="abK-j">${esc(jr(a.du))}</div>`) : "") + c(a)).join("")
+          + `<p class="abK-p">Motivée ou non motivée : l'absence est classée au dossier de l'élève. Billet : en attente du billet, elle reste ici.</p>`;
+      } else
       z.innerHTML = `<button type="button" class="sec absTog${red ? " red" : ""}" aria-expanded="${!red}">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}<svg class="absCh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="carte absL${red ? " red" : ""}" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Motivée ou non motivée : l'absence est classée au dossier de l'élève. En attente de billet : elle reste ici.</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
-      z.querySelector(".absTog").onclick = () => { LS.set("absReduit", !LS.get("absReduit", false)); dessinerProf(true); };
+      z.querySelectorAll("[data-ah]").forEach(b => b.onclick = () => { const [d, id] = b.dataset.ah.split("|"); CC.voirHoraire(d, id); });
+      if (z.querySelector(".absTog")) z.querySelector(".absTog").onclick = () => { LS.set("absReduit", !LS.get("absReduit", false)); dessinerProf(true); };
       z.querySelectorAll(".absL.red .abR").forEach(r => r.onclick = ev => { if (ev.target.closest("button")) return; r.classList.toggle("ouv"); });
       /* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée ou en attente de billet; outils/absences-motive.sql) */
       z.querySelectorAll("[data-aj]").forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll("button").forEach(x => x.disabled = true); const st = b.dataset.aj, id = b.dataset.id;

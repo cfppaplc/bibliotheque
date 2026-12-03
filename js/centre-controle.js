@@ -127,8 +127,8 @@
     const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); })
       .catch(() => { HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=35"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=40"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=36"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=41"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
 
   /* ---------- onglet Signaler ----------
      29 nov. (Jeremy : « améliore l'onglet Signaler, on cherche juste par nom ») : un seul champ « Cherche un élève » qui filtre en direct
@@ -210,5 +210,8 @@
     SIG.el = null; SIG.regle = 0; $("#ccNote").value = ""; $("#ccNote").placeholder = "Note (facultative)"; document.querySelectorAll("#ccSig [data-r]").forEach(x => x.setAttribute("aria-pressed", "false"));
     $("#ccCh").value = ""; etat(); liste(); maj(); window.scrollTo({ top:0, behavior:"smooth" }); }
 
-  window.CC = { init, aller, get onglet(){ return ONG; }, SST_L };
+  /* 3 déc. : Absences → « Voir dans l'horaire » : onglet Horaire, au jour de l'absence (mpHoraire.voir) */
+  async function voirHoraire(d, id){ if (!HOR) return; aller("hor");
+    for (let i = 0; i < 40; i++) { if (window.mpHoraire && mpHoraire.voir && mpHoraire.etat && $("#ccHor .hg-moi, #ccHor .hg-band")) { await new Promise(r => setTimeout(r, 150)); mpHoraire.voir(d, id); return; } await new Promise(r => setTimeout(r, 200)); } }
+  window.CC = { init, aller, voirHoraire, get horaire(){ return !!HOR; }, get onglet(){ return ONG; }, SST_L };
 })();

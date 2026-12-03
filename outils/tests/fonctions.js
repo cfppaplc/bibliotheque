@@ -2239,7 +2239,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=40"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=41"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
@@ -2259,7 +2259,7 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(/Rendez-vous pour toi/.test(await p.textContent("#vMsg")) && await p.evaluate(() => (window.mpRdvPerso || []).length === 1 && mpRdvPerso[0].de === "13:00"), "Rendez-vous : pas transmis à l'horaire");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=40"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=41"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
@@ -3783,6 +3783,11 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(/Santé sécurité[\s\S]*Sylvain/.test(await p.locator("#ccHor .hg-band").innerText()) && await p.locator("#ccHor .hg-grs").count() === 1 && !(await p.locator("#ccHor [data-vue], #ccHor [data-prof]").count()), "Centre de contrôle : bascule vers l'horaire des groupes (simplifié)");
     await p.click('#ccHor [data-mode="moi"]'); await attendre(500);
     vrai(await p.locator("#ccHor .hg-now").count() === 1, "Centre de contrôle : retour à Mon horaire");
+    /* 3 déc. : Absences → « Voir dans l'horaire » : bon jour, case en évidence */
+    await p.click('#ccHor [data-mode="groupes"]'); await attendre(400);
+    await p.evaluate(() => CC.voirHoraire("2026-12-02", "x")); await attendre(1500);
+    const vh = await p.evaluate(() => ({ o: CC.onglet, mj: mpHoraire.etat.mj, mode: mpHoraire.etat.mode, fl: !!document.querySelector("#ccHor .hg-flash") }));
+    vrai(vh.o === "hor" && vh.mj === "2026-12-02" && vh.mode === "moi" && vh.fl, "Centre de contrôle : Voir dans l'horaire " + JSON.stringify(vh));
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
@@ -4826,15 +4831,10 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   vrai(!on.dansApp && on.dansOng && on.n === "1", "Portail : onglet Absences " + JSON.stringify(on));
   await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-absences.png" });
+  vrai(await p.evaluate(() => /Aujourd'hui/.test((document.querySelector("#ccAbs .abK-j") || {}).textContent || "") && document.querySelectorAll("#ccAbs .abK-b button").length === 3), "Portail : absences en cartes par jour");
+  { await p.setViewportSize({ width: 390, height: 844 }); await attendre(400); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-absences-390.png" }); await p.setViewportSize({ width: 1180, height: 820 }); await attendre(300); }
   const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]"), ax: !!document.querySelector("#absZ [data-ax]"), dos: !!document.querySelector('#ccBar [data-cc="dos"]') }));
   vrai(a.ax, "Portail : pas de bouton « Annuler l'absence »");   /* 30 nov. */
-  /* 2 déc. (Jeremy : « les absences, on devrait pouvoir les réduire ») : titre = réduire / ouvrir; ligne réduite → toucher pour décider */
-  await p.click("#absZ .absTog"); await attendre(600);
-  const rd = await p.evaluate(() => { const r = document.querySelector("#absZ .abR"), j = r && r.querySelector(".abJ"); return { red: !!document.querySelector("#absZ .absL.red"), h: r ? Math.round(r.getBoundingClientRect().height) : 0, bt: j ? getComputedStyle(j).display : "?", ls: localStorage.absReduit }; });
-  await p.click("#absZ .abR > div"); await attendre(300);
-  const ro = await p.evaluate(() => getComputedStyle(document.querySelector("#absZ .abR .abJ")).display);
-  vrai(rd.red && rd.bt === "none" && rd.h < 70 && rd.ls === "true" && ro !== "none", "Absences réduites : " + JSON.stringify({ rd, ro }));
-  await p.click("#absZ .absTog"); await attendre(600); vrai(!(await p.$("#absZ .absL.red")), "Absences : le titre ne rouvre pas la liste");
   vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
   /* 30 nov. (Jeremy : « je n'aime pas les pages dans des pages ») : onglet Dossiers natif (liste + dossier par-dessus le Portail, même adresse) */
   await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
@@ -4868,7 +4868,7 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));
   await p.click('#absZ [data-aj="m"]'); await attendre(1500);
   const d = await p.evaluate(() => !document.querySelector("#absZ [data-aj]")); await ctx.close();   /* jugée : classée au dossier, plus à traiter */
-  if (a.b.join("|") !== "Motivée|Non motivée|En attente de billet" || a.vu || !c.tag || c.b.includes("b") || J.join() !== "b,m" || !d) throw new Error(JSON.stringify({ a, c, J, d }));
+  if (a.b.join("|") !== "Motivée|Non motivée|Billet" || a.vu || !c.tag || c.b.includes("b") || J.join() !== "b,m" || !d) throw new Error(JSON.stringify({ a, c, J, d }));
   return "trois choix, billet gardé à traiter";
 });
 
