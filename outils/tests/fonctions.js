@@ -2053,7 +2053,8 @@ test("Magasin : l'élève déjà connecté envoie son panier aux enseignants du 
   await p.evaluate(() => panier()); await attendre(600);
   vrai(!!(await p.$('#pQui [data-e="sylvain.gagne"]')), "Panier : Sylvain absent du choix « avec qui »"); await p.click('#pQui [data-e="sylvain.gagne"]');
   if (await p.$("#pEnv")) { await p.click("#pEnv"); await attendre(1200); }
-  vrai(ENV.length === 1 && ENV[0].p_avis === "sylvain.gagne" && (ENV[0].p_profs || []).slice().sort().join() === "michel.beauchesne,sylvain.gagne", "Panier envoyé sans les enseignants du groupe : " + JSON.stringify(ENV.map(x => x.p_profs)));
+  /* 3 déc. (Jeremy : « seulement l'enseignant choisi reçoit les commandes ») : la commande va à Sylvain seul */
+  vrai(ENV.length === 1 && ENV[0].p_ens === "sylvain.gagne" && !ENV[0].p_profs, "Panier : pas envoyé à l'enseignant choisi seulement : " + JSON.stringify(ENV.map(x => [x.p_ens, x.p_profs])));
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en chantier » pour l'élève, envoi bloqué, réouverture; repli reglages.json sans SQL", async b => {   /* 30 nov. */
@@ -2104,7 +2105,7 @@ test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en c
   vrai(REG.length === 2 && REG[1].p_ferme === false && await a.evaluate(() => !("magasinFerme" in ACCES_ADMIN.regl())), "Admin : « Ouvert » ne rouvre pas");
   vrai(!a.errs.length, a.errs.join(" | "));
 });
-test("Magasin : l'élève choisit avec quel enseignant il est; seul cet enseignant reçoit l'avis (p_avis); pas de question avec un seul enseignant", async b => {   /* 28 nov. */
+test("Magasin : l'élève choisit avec quel enseignant il est; seul cet enseignant reçoit la commande; pas de question avec un seul enseignant", async b => {   /* 28 nov. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), ENV = [], errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
     if (f === "panier_envoyer") { ENV.push(JSON.parse(r.request().postData())); o = { ok: true, id: "e" + ENV.length }; }
@@ -2118,7 +2119,7 @@ test("Magasin : l'élève choisit avec quel enseignant il est; seul cet enseigna
   await p.click("#pEnv"); await attendre(400);
   vrai(!ENV.length && /Choisis/.test(await p.textContent("#pErr")), "Le panier part sans choix d'enseignant");
   await p.click('#pQui [data-e="sylvain.gagne"]'); await p.click("#pEnv"); await attendre(800);
-  vrai(ENV.length === 1 && ENV[0].p_avis === "sylvain.gagne" && ENV[0].p_ens === "jeremy.raymond", "L'envoi ne contient pas p_avis de l'enseignant choisi");
+  vrai(ENV.length === 1 && ENV[0].p_ens === "sylvain.gagne" && !ENV[0].p_profs, "La commande ne va pas seulement à l'enseignant choisi : " + JSON.stringify(ENV[0]));   /* 3 déc. */
   await remplir(); await attendre(500);
   vrai(await p.$eval('#pQui [data-e="sylvain.gagne"]', e => e.classList.contains("on")), "Le choix n'est pas retenu pour la journée");
   await p.evaluate(() => { MOI.profs = []; LS.set("magEleve", MOI); document.querySelector("#pF").click(); }); await remplir(); await attendre(500);
