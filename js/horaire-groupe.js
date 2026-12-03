@@ -849,9 +849,17 @@
       for (const a of L) { try { let o = null;
           if (ST.el && a.data) { const u = u64(a.data); o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, cle, u.subarray(12)))); }
           else if (!ST.el && a.data) o = JSON.parse(await ouvrirEnvA(a.data));
-          if (o) Object.assign(a, { genre:o.g || a.genre, motif:o.m || a.motif, part:o.p || a.part, heure:o.h || a.heure }); } catch(e){}
+          if (o) Object.assign(a, { genre:o.g || a.genre, motif:o.m || a.motif, part:o.p || a.part, heure:o.h || a.heure, choisis:Array.isArray(o.c) ? o.c : null }); } catch(e){}
         a.prenom = P[String(a.code)] || ""; a.gg = String(a.groupe || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(); }
-      ABS = L.filter(a => a && a.du); return ABS.length; } catch(e){ return 0; } }
+      ABS = L.filter(a => a && a.du && (ST.el || absPourMoi(a))); return ABS.length; } catch(e){ return 0; } }
+  /* 3 déc. (Jeremy : « juste les enseignants à l'horaire durant cette absence doivent la voir ») : une absence d'une journée part à tous les enseignants du groupe;
+     un enseignant la voit s'il a été coché par l'élève (o.c; anciens signalements : toujours) ou s'il donne un cours à ce groupe pendant l'absence */
+  function absPourMoi(a){ const ens = (AC && AC.session && AC.session.id) || (window.ACCES && ACCES.session && ACCES.session.id) || ""; if (!ens) return true; const E = { ens };
+    if (!a.choisis || a.choisis.includes(E.ens)) return true;
+    const k = Object.keys(H.profs || {}).find(x => H.profs[x].compte === E.ens) || (ST && ST.moi); if (!k) return false;
+    const hp = x => { const t = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = t.match(/(\d{4}PLC)/); return m ? m[1] : t; }, pl = absPlages(a), au = a.au || a.du;
+    return Object.keys(H.horaire || {}).some(g => hp(g) === hp(a.groupe) && (H.horaire[g] || []).some(e => e.type === "cours" && e.prof === k && e.d >= a.du && e.d <= au
+      && (pl.includes(plageDe(e)) || (plageDe(e) === "jour" && pl.length)))); }
   /* prénoms des élèves pour l'enseignant (Jeremy : « je vois juste le numéro de l'élève ») : mêmes sources que le Portail (magasin.html,
      prenomsDossier) : Gestion de classe chargée, copie locale des dossiers, cache des prénoms, sinon le coffre de l'enseignant */
   const KCARTE = {};   /* clé de carte de chaque élève (dossier de l'enseignant) : pour rechiffrer une correction pour l'élève */
@@ -932,5 +940,5 @@
       z.querySelectorAll("[data-aj]").forEach(x => x.disabled = true);
       try { const r = await rpcA("absence_juger", { p_ens:E.ens, p_jeton:E.j, p_id:a.id, p_statut:b.dataset.aj }); if (r !== true) throw 0; a.statut = b.dataset.aj; if (a.statut !== "b") a.vu = true; z.remove(); dessiner(); }
       catch(x){ z.querySelectorAll("[data-aj]").forEach(y => y.disabled = false); z.querySelector(".hg-absE").textContent = "Pas enregistré : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } }; }
-  window.mpHoraire = { ouvrir, fermer:() => fermer(), get etat(){ return ST; }, pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  window.mpHoraire = { ouvrir, fermer:() => fermer(), get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();
