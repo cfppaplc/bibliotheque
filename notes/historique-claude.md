@@ -118,6 +118,7 @@
 - Instables connus : test Coffres (module COFFRES, « join undefined », passe en local); `passeport.html` CLS 0,068 en CI (redessin après réponse Supabase; le test « Barre du haut » écrit les éléments qui bougent).
 - Publier : `GARDER_COMPTES=1 bash outils/publier.sh "message"` (vérifie la syntaxe, `version.json`); publication accélérée le 29 nov. (« quasiment 60 s »). Si le site ne change pas : Actions → « pages build and deployment » → Re-run.
 - Note 1er déc. : le commit 849a86c n'a pas la ligne Co-Authored-By.
+- 2026-12-03 (Gardien) : rapports Supabase non lus (WebFetch sans permission, proxy 403 pour metierplus.app). Surveillance OK (13 h 13 UTC). Test des pages du 2 déc. 23 h 15 UTC : 1 échec « Administration : pastille du rail… » (« La pastille bouge lors d'un redessin ») ; passe en local 3 fois seul et avec tous les tests « Administration » → probablement instable en CI, rien corrigé. À surveiller.
 
 ## 12. Comptes et confidentialité (Loi 25)
 - `comptes.json` (comptes, clés des livres; clés enseignants/admin sortis du fichier public par `comptes-serveur.sql`, 29 nov.), table `enseignants` (ajout par `enseignant_ajouter` à la publication de l'admin), demandes d'accès (secret v3 avec `h`; corrigé 1er déc. pour la demande de Sylvain). Comptes mémorisés sur l'appareil (« Qui se connecte ? », jamais de mot de passe). Identifiant tolérant (accents, majuscules, espaces).
