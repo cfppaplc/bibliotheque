@@ -1058,3 +1058,5 @@ body:has(> #accAccueil:not([hidden]), > .sheet:not([hidden]), > .menu:not([hidde
 .app{transition:filter .3s ease}
 @media (prefers-reduced-motion:reduce){.app{transition:none}}
 body:has(> #accAccueil:not([hidden]), > .sheet:not([hidden]), > .menu:not([hidden]), > .comppick:not([hidden])) > .app *{animation-play-state:paused!important}
+/* 3 déc. : enregistrement automatique de la préparation */
+.f-auto{align-self:center;margin-right:auto;font-size:13px;font-weight:600;color:#1e8a55;opacity:0;transition:opacity .25s}.f-auto.vu{opacity:1}

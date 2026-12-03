@@ -1296,6 +1296,11 @@ test("Accueil de classe, préparation : compétences du programme du prof seulem
     remplirPrep("2030-01-08", "am"); return { g, comp: $("f-comp").value, steps: $("f-steps").value }; });
   vrai(R.g.length === 1 && /5333/.test(R.g[0]), "Prof de plomberie : programmes proposés " + JSON.stringify(R.g));
   vrai(R.comp === "254-992" && /Théorie/.test(R.steps), "Période neuve : ne reprend pas la période d'avant " + JSON.stringify(R));
+  /* 3 déc. : enregistrement automatique à chaque changement (sans « Enregistrer ») */
+  await p.evaluate(() => { $("prep").hidden = false; }); await attendre(1700);
+  await p.evaluate(() => { $("f-steps").value = "30 | Démonstration"; }); await attendre(3400);
+  const A = await p.evaluate(() => ({ s: (cfg.plans["2030-01-08|am"] || {}).steps, m: $("f-auto").textContent, ouvert: !$("prep").hidden }));
+  vrai(/Démonstration/.test(A.s || "") && A.ouvert && /Enregistré/.test(A.m), "Préparation : pas d'enregistrement automatique " + JSON.stringify(A));
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 

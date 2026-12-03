@@ -64,6 +64,7 @@
 - Thème « Comme le site » (crème / foncé). Fond Métier+ `#mpFond`; décor animé figé au TNI; `backdrop-filter` retiré au TNI; `fit()` garde son résultat (`localStorage.accFit`). Changement de bloc sans tout redessiner.
 - Anciens fonds, éclairs, style « Sobre » : retirés (4 et 8 nov.).
 - 3 déc. : préparation de cours : période neuve = copie de la période préparée juste avant (compétence, déroulement, durée, liens), sinon le cours en cours; liste des compétences limitée aux programmes du compte (comptes.json prog via dernierId; admin ou sans programme = les deux; la compétence déjà choisie garde son programme).
+- 3 déc. (Jeremy : « certains profs boguent ») : préparation de cours enregistrée automatiquement : enregistrerPrep(auto) appelé aux 1,5 s si la signature du formulaire change (champs, déroulement, liens, local); « Enregistré » en vert (#f-auto); « Annuler » devient « Fermer ».
 
 ## 5. Labo, Défi+, simulateur, jeux
 - `labo.html` (enseignants : `garde.js`). Quiz renommés **« Défi+ »** (21 nov.) : `quiz.html` + `js/quiz.js` + `css/quiz.css`, données `js/quiz-livres.js` (`QUIZ_LIVRES`). **Pas style Kahoot** (lettres A B C D, cartes neutres) et jamais le mot.

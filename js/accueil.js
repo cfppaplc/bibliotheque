@@ -1451,20 +1451,28 @@ $("b-prep-cancel").onclick = () => $("prep").hidden = true;
 ["f-duree", "f-exam"].forEach(id => $(id).addEventListener("change", () => { const d = +$("f-duree").value || SPAN, res = $("f-opts-res"); if (res) res.textContent = (d === SPAN ? "période complète" : (DUREES.find(x => x[0] === d) || [0, d + " min"])[1]) + ($("f-exam").checked ? " · examen" : ""); }));
 fermerSurFond("prep");
 $("f-comp").addEventListener("change", () => { $("f-module").hidden = $("f-comp").value !== "autre"; });
-$("prepForm").addEventListener("submit", e => {
-  e.preventDefault();
+/* 3 déc. (Jeremy : « un enregistrement automatique à chaque changement, car certains profs boguent ») : enregistrerPrep(auto) = même enregistrement que
+   « Enregistrer »; pendant que la fenêtre est ouverte, on vérifie aux 1,5 s si quelque chose a changé (champs, déroulement, liens, local) et on enregistre sans fermer. */
+function enregistrerPrep(auto){
   const k = cleSlot(JOUR_PREP, PER_PREP), duree = +$("f-duree").value || SPAN, defaut = PER_PREP === "pm" ? cfg.pmStart : cfg.amStart, debut = $("f-debut").value && $("f-debut").value !== defaut ? $("f-debut").value : "";
   if (k !== (slotActif() || cfg.slot)){   /* une autre période : on la garde, le tableau ne change pas */
     cfg.plans = cfg.plans || {};
-    cfg.plans[k] = { local: LOCAL_F, menageMin: MIN_F, prog: $("f-prog").value, comp: $("f-comp").value, module: $("f-module").value, steps: $("f-steps").value, liens: JSON.parse(JSON.stringify(LIENS_T)), examen: $("f-exam").checked, duree, debut, t: Date.now() }; if (cfg.plansSup) delete cfg.plansSup[k];
-    save(); $("prep").hidden = true; peMsg("Cours " + (JOUR_PREP ? "de " + nomJour(JOUR_PREP).toLowerCase() : "d'aujourd'hui") + " " + (PER_PREP === "am" ? "matin" : "après-midi") + " enregistré : il s'affichera tout seul."); return;
+    cfg.plans[k] = { local: LOCAL_F, menageMin: MIN_F, prog: $("f-prog").value, comp: $("f-comp").value, module: $("f-module").value, steps: $("f-steps").value, liens: JSON.parse(JSON.stringify(LIENS_T)), examen: $("f-exam").checked, duree, debut, t: Date.now() };
+    if (cfg.plansSup) delete cfg.plansSup[k];
+    save(); if (!auto) { $("prep").hidden = true; peMsg("Cours " + (JOUR_PREP ? "de " + nomJour(JOUR_PREP).toLowerCase() : "d'aujourd'hui") + " " + (PER_PREP === "am" ? "matin" : "après-midi") + " enregistré : il s'affichera tout seul."); } return;
   }
   cfg.slot = k; cfg.duree = duree; cfg.debut = debut; cfg.local = LOCAL_F; cfg.menageMin = MIN_F; cfg.localSlot = k;
   ["comp", "module", "steps", "prog"].forEach(k => cfg[k] = $("f-" + k).value);
-  cfg.liens = JSON.parse(JSON.stringify(LIENS_T)); lastStepsKey = ""; setTimeout(menageFichiers, 500);
+  cfg.liens = JSON.parse(JSON.stringify(LIENS_T)); lastStepsKey = ""; if (!auto) setTimeout(menageFichiers, 500);
   cfg.examen = $("f-exam").checked ? jourAuj() : "";
-  save(); renderStatic(); tick(); $("prep").hidden = true;
-});
+  save(); renderStatic(); tick(); if (!auto) $("prep").hidden = true;
+}
+const sigPrep = () => JSON.stringify([JOUR_PREP, PER_PREP, ...["f-prog", "f-comp", "f-module", "f-steps", "f-duree", "f-debut"].map(id => ($(id) || {}).value), $("f-exam").checked, LIENS_T, LOCAL_F, MIN_F]);
+let SIG_PREP = null;
+setInterval(() => { const pr = $("prep"); if (!pr || pr.hidden) { SIG_PREP = null; return; } const sg = sigPrep();
+  if (SIG_PREP === null) { SIG_PREP = sg; return; } if (sg === SIG_PREP) return; SIG_PREP = sg;
+  try { enregistrerPrep(true); const m = $("f-auto"); if (m) { m.textContent = "Enregistré"; m.classList.add("vu"); clearTimeout(m._t); m._t = setTimeout(() => m.classList.remove("vu"), 1600); } } catch(e){} }, 1500);
+$("prepForm").addEventListener("submit", e => { e.preventDefault(); enregistrerPrep(false); });
 $("b-cancel").onclick = () => $("sheet").hidden = true;
 $("b-reset").onclick = () => { cfg = { ...DEFAULTS }; openSettings(); };
 $("form").addEventListener("submit", e => {
