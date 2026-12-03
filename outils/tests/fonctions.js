@@ -3392,6 +3392,7 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   /* réglage désactivé : pas d'entrée; enseignant inchangé; visiteur : rien */
   { const p = await biblio(1280, 800, "2608plca1", { horaireEleves: false }); const A = await menuA(p); vrai(!A.includes("horaireEl"), "Réglage désactivé : l'élève a l'entrée"); await p.context().close(); }
   { const p = await biblio(1280, 800, "michel.beauchesne"); const A = await menuA(p); vrai(A.includes("horaire") && !A.includes("horaireEl"), "Enseignant : menu " + A.join(","));
+    await p.evaluate(() => { localStorage.hgModeEssai = "groupes"; });   /* 3 déc. (Gardien) : « Mon horaire » ouvre sur l'horaire du prof; la grille des groupes est voulue ici */
     await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(400);
     vrai(!(await p.evaluate(() => document.getElementById("hgOv").classList.contains("hg-el"))) && await p.locator("#hgOv .hg-flt [data-prof]").count() > 1, "Enseignant : vue enseignant changée"); await p.context().close(); }
   { const p = await biblio(1280, 800, ""); vrai(!(await p.locator('[data-a="horaireEl"],[data-a="horaire"],#hgOv').count()), "Visiteur : horaire offert"); await p.context().close(); }
