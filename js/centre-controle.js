@@ -19,7 +19,8 @@
     cmd:'<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     dos:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 14h6"/>',
     hor:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
-    sig:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>' };
+    sig:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>',
+    abs:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>' };
   const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   const $ = s => document.querySelector(s);
   let ONG = "cmd", BAR = null, SESS = null, HOR = false, HOR_FAIT = false, prem = true;
@@ -55,10 +56,12 @@
     document.documentElement.classList.add("cc-on");
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
-    app.insertAdjacentHTML("afterend", `<main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main>`);
+    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main>`);
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
+      /* 3 déc. (Jeremy : « dans Portail, les absences devraient apparaître dans leur propre onglet ») : pastille = absences pas encore jugées */
+      + `<button data-cc="abs">${ico("abs")}<span>Absences</span><b class="cc-n" hidden></b></button>`
       + `<button data-cc="hor" hidden>${ico("hor")}<span>Horaire</span></button>`
       + `<button data-cc="sig">${ico("sig")}<span>Signaler</span></button>`
       /* 30 nov. (Jeremy : « juste pour moi l'admin : accès aux dossiers des élèves à partir du Portail, un nouvel onglet »;
@@ -72,6 +75,7 @@
     horairePermis().then(ok => { HOR = ok; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
       const v = sessionStorage.getItem("ccOnglet"); if (v && v !== "cmd" && (v !== "hor" || ok)) aller(v, true); });
   }
+  window.ccAbsN = n => { const b = BAR && BAR.querySelector('[data-cc="abs"] .cc-n'); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); };
   function placer(saut){
     if (!BAR) return; const b = BAR.querySelector(`[data-cc="${ONG}"]`), p = BAR.querySelector(".cc-pill"); if (!b || !b.offsetWidth) return;
     if (saut === true || prem) { p.classList.add("saut"); }
@@ -82,7 +86,7 @@
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === k) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    const P = { cmd:$("#app"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos") };
+    const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");
     placer(!!sansAnim);

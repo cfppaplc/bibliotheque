@@ -3726,7 +3726,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     const tag = w + " px " + (fonce ? "foncé" : "clair"), p = await ouvrir(w, h, fonce, true);
     const e = await p.evaluate(() => ({ t: document.querySelector("#tTitre").textContent, dt: document.title, n: [...document.querySelectorAll("#ccBar [data-cc]")].filter(x => !x.hidden).map(x => x.textContent), app: document.querySelector("#app").innerText, man: document.querySelector('link[rel="manifest"]').href }));
     vrai(e.t === "Portail" && e.dt === "Portail" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
-    vrai(e.n.join(",") === "Commandes,Horaire,Signaler", tag + " : onglets " + e.n);
+    vrai(e.n.join(",") === "Commandes,Absences,Horaire,Signaler", tag + " : onglets " + e.n);
     vrai(/Commandes à approuver/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
     vrai(await pastille(p) === "cmd", tag + " : pastille pas sous Commandes");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-commandes.png` });
@@ -4821,6 +4821,11 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
     r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" } } })); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  /* 3 déc. (Jeremy : « les absences dans leur propre onglet ») */
+  const on = await p.evaluate(() => ({ dansApp: !!document.querySelector("#app #absZ"), dansOng: !!document.querySelector("#ccAbs #absZ"), n: (document.querySelector('#ccBar [data-cc="abs"] .cc-n') || {}).textContent }));
+  vrai(!on.dansApp && on.dansOng && on.n === "1", "Portail : onglet Absences " + JSON.stringify(on));
+  await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-absences.png" });
   const a = await p.evaluate(() => ({ b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.textContent), vu: !!document.querySelector("#absZ [data-av]"), ax: !!document.querySelector("#absZ [data-ax]"), dos: !!document.querySelector('#ccBar [data-cc="dos"]') }));
   vrai(a.ax, "Portail : pas de bouton « Annuler l'absence »");   /* 30 nov. */
   /* 2 déc. (Jeremy : « les absences, on devrait pouvoir les réduire ») : titre = réduire / ouvrir; ligne réduite → toucher pour décider */
@@ -4858,7 +4863,7 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   await p.click("dialog.cc-dos [data-vid]"); await attendre(200); await p.click('dialog.cc-dos .de-vid input[value="s"]'); await p.click("dialog.cc-dos [data-vok]"); await attendre(1500);
   vrai(p.vide && p.vide.p_code === "12345" && p.vide.p_quoi.join() === "a,c,v" && p.vide.p_admin === "jeremy.raymond", "Dossier : « Effacer des données » n'envoie pas la bonne demande " + JSON.stringify(p.vide));
   vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open); }), "Dossier : ne se rouvre pas après l'effacement");
-  await p.keyboard.press("Escape"); await attendre(300); await p.click('#ccBar [data-cc="cmd"]'); await attendre(500);
+  await p.keyboard.press("Escape"); await attendre(300); await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
   await p.click('#absZ [data-aj="b"]'); await attendre(1500);
   const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));
   await p.click('#absZ [data-aj="m"]'); await attendre(1500);
@@ -5284,3 +5289,55 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   console.log(echecs ? "\n" + echecs + " test(s) en échec." : "\nTous les tests passent.");
   process.exit(echecs ? 1 : 0);
 })();
+
+/* 3 déc. (Jeremy : « la page Gestion d'atelier devrait disparaître… un panneau avec leurs fonctions réduites ») : « Mes groupes » (js/mes-groupes.js) */
+test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'élève)", async b => {
+  const D = { el: { a: { p: "Alex", c: "41000", k: "AAAAAA", g: "2608PLC1", t: 1, eq: 2 }, b: { p: "Léa", c: "41037", k: "BBBBBB", g: "2608PLC1", t: 1 }, z: { p: "Zoé", c: "41074", k: "CCCCCC", g: "2606PLC1", t: 1 } }, val: {}, grp: { "2608PLC1": { t: 1 }, "2606PLC1": { t: 1 } }, vus: {}, mv: {} };
+  const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");
+  const auj = new Date(), J = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), envois = [];
+  const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  await p.route(/rpc\/absence_prof_eleve/, r => r.fulfill({ contentType: "application/json", headers: H, body: JSON.stringify(JSON.parse(r.request().postData()).p_code === "41000" ? [{ du: J, au: null }] : []) }));
+  await p.route(/rpc\/panier_dossier_avis/, r => r.fulfill({ contentType: "application/json", headers: H, body: JSON.stringify(JSON.parse(r.request().postData()).p_code === "41037" ? [{ t: new Date().toISOString() }, { t: new Date().toISOString() }] : []) }));
+  await p.route(/rpc\/message_envoyer_eleve/, r => { envois.push(JSON.parse(r.request().postData())); r.fulfill({ contentType: "application/json", headers: H, body: '{"ok":true,"appareils":1}' }); });
+  await p.context().addInitScript(d => { localStorage["magJeton|jeremy.raymond"] = '"jt"'; localStorage.etaitConnecte = "1"; localStorage.mgGroupe = "2608PLC1"; localStorage.passeportGroupe = "2608PLC1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+  await p.goto(BASE + "index.html"); await attendre(400);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session && ACCES.session.id, null, { timeout: 15000 }); await attendre(800);
+  await p.evaluate(() => new Promise(ok => { const s = document.createElement("script"); s.src = "js/mes-groupes.js?v=2"; s.onload = ok; document.head.appendChild(s); }));
+  await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); const j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const lp = ACCES.lireProtege; ACCES.lireProtege = async f => /groupes\.chiffre/.test(f) ? { profs: { syl: { nom: "Sylvain Gagné" } }, groupes: { "2608PLC1": {} }, horaire: { "2608PLC1": [{ d: j, de: "08:00", a: "11:30", type: "cours", module: "Soudage", prof: "syl" }] } } : lp(f); });
+  await p.evaluate(() => mpMesGroupes.ouvrir());
+  await p.waitForSelector("#mgOv [data-pc]:not([hidden])", { timeout: 10000 });
+  const pc = await p.textContent("#mgOv [data-pc]"); vrai(/Prochain cours\s*Soudage\s*demain à 8 h · avec Sylvain$/.test(pc), "Mes groupes : prochain cours " + pc);
+  await p.waitForSelector("#mgOv .mg-el", { timeout: 20000 }).catch(async () => { throw new Error("panneau : " + JSON.stringify(await p.evaluate(async () => [Object.keys((CLASSE._ && CLASSE._.D && CLASSE._.D.el) || {}), await CLASSE.groupes(), window.ADMIN, window.__moi, await COFFRE.session(), ACCES.session && ACCES.session(), localStorage.dernierId])) + " / " + p.errs.join(" | ")); }); await attendre(500);
+  const r = await p.evaluate(() => ({ grs: [...document.querySelectorAll("#mgOv .mg-grs [data-g]")].map(x => x.dataset.g), on: (document.querySelector("#mgOv .mg-grs .on") || {}).dataset?.g, els: [...document.querySelectorAll("#mgOv .mg-el b")].map(x => x.textContent) }));
+  vrai(r.grs.includes("2608PLC1") && r.grs.includes("2606PLC1") && r.on === "2608PLC1", "Mes groupes : groupes " + JSON.stringify(r));
+  vrai(r.els.join() === "Alex,Léa", "Mes groupes : élèves " + r.els.join());
+  await p.waitForSelector("#mgOv [data-auj]:not([hidden])", { timeout: 10000 });
+  const ps = await p.evaluate(() => ({ auj: document.querySelector("#mgOv [data-auj]").textContent, a: document.querySelector('#mgOv .mg-el[data-id="a"]').textContent, b: document.querySelector('#mgOv .mg-el[data-id="b"]').textContent }));
+  vrai(/Absent aujourd'hui Alex/.test(ps.auj) && /Absent aujourd'hui/.test(ps.a) && /2 avis/.test(ps.b) && !/Absent/.test(ps.b), "Mes groupes : absences du jour et avis " + JSON.stringify(ps));
+  await p.click("#mgOv [data-mgm]"); await p.fill("#mgOv [data-mgz] textarea", "Apportez vos bottes demain."); await p.click("#mgOv [data-mgz] [data-e]");
+  await p.waitForFunction(() => /Envoyé aux 2/.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 });
+  vrai(envois.length === 2 && envois.every(x => x.p_groupe === "2608PLC1" && x.p_texte === "Apportez vos bottes demain.") && envois.map(x => x.p_code).sort().join() === "41000,41037", "Mes groupes : message au groupe " + JSON.stringify(envois));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-1280.png" });
+  await p.fill("#mgOv .mg-ch", "lea"); await attendre(200);
+  vrai(await p.evaluate(() => [...document.querySelectorAll("#mgOv .mg-el:not([hidden]) b")].map(x => x.textContent).join()) === "Léa", "Mes groupes : recherche sans accent");
+  await p.fill("#mgOv .mg-ch", ""); await p.click('#mgOv .mg-el[data-id="a"]');
+  await p.waitForSelector("dialog.mg-dos[open] .fi-t, dialog.mg-dos[open] h3", { timeout: 10000 }); await attendre(600);
+  const t = await p.locator("dialog.mg-dos[open]").innerText();
+  vrai(/Alex/.test(t) && /Message/.test(t) && /Rendez-vous/.test(t), "Mes groupes : dossier de l'élève : " + t.slice(0, 200));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-dossier.png" });
+  await p.keyboard.press("Escape"); await attendre(300); await p.keyboard.press("Escape"); await attendre(400);
+  vrai(!(await p.locator("#mgOv").count()), "Mes groupes : Échap ferme le panneau");
+  vrai(!p.errs.length, "Mes groupes : erreurs " + p.errs.join(" | "));
+  /* même chose dans Administration → Gestion de classe */
+  await p.goto(BASE + "index.html?e=1#classe=groupe");
+  await p.waitForFunction(() => window.ADMIN_CLASSE && ADMIN_CLASSE.groupe === "2608PLC1" && document.querySelector(".cl .mg-adm [data-auj]:not([hidden])"), null, { timeout: 25000 });
+  const ad = await p.evaluate(() => ({ auj: document.querySelector(".cl .mg-adm [data-auj]").textContent, a: document.querySelector('.cl-el[data-el="a"]').textContent, b: document.querySelector('.cl-el[data-el="b"]').textContent }));
+  vrai(/Absent aujourd'hui Alex/.test(ad.auj) && /Absent aujourd'hui/.test(ad.a) && /2 avis/.test(ad.b), "Administration : absences et avis " + JSON.stringify(ad));
+  await (await p.$(".cl .mg-adm [data-mgm]")).scrollIntoViewIfNeeded(); await attendre(400);
+  await p.click(".cl .mg-adm [data-mgm]"); await p.fill(".cl .mg-adm [data-mgz] textarea", "Essai admin"); await p.click(".cl .mg-adm [data-mgz] [data-e]");
+  await p.waitForFunction(() => /Envoyé aux 2/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
+  if (process.env.CAPTURES) await (await p.$(".cl .mg-adm")).scrollIntoViewIfNeeded(), await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-admin.png" });
+  vrai(!p.errs.length, "Administration : erreurs " + p.errs.join(" | "));
+});

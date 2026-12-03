@@ -402,7 +402,7 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 @keyframes edmCour{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.edm,.edm svg{animation:none}}
 </style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=5">
+<link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=6">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 <link rel="stylesheet" href="css/theme-eleve.css?v=18">
 <script src="js/fete-acces.js?v=9" defer></script>
@@ -982,7 +982,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) return connexionPortail("Connecte-toi pour voir tes commandes.");
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=36"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=37"; s.onload = s.onerror = ok; document.head.appendChild(s); });
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -1034,7 +1034,7 @@ async function dessinerProf(force){
     <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
     <!-- 30 nov. (Jeremy) : page « Numéros des élèves » (mode=codes) retirée; numéros et codes QR : onglet Dossiers et Gestion de classe. -->
-    <div id="absZ"></div>
+    ${document.getElementById("ccAbs") ? "" : `<div id="absZ"></div>`}
     <div class="sec">En attente</div>${att.length ? att.map(p => cmdHtml(p, true)).join("") : `<p class="vide">Rien à approuver.</p>`}
     <div class="sec">Traités (3 dernières heures)</div>${aut.length ? aut.map(p => cmdHtml(p, false)).join("") : `<p class="vide">Aucun.</p>`}
     <details class="arch"><summary>Archives de l'année</summary><div class="carte" style="margin-top:10px"><label for="arM">Mois</label> <select id="arM">${(() => { const o = []; for (let i = 0; i < 12; i++){ const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); o.push(`<option value="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}">${d.toLocaleDateString("fr-CA", { month:"long", year:"numeric" })}</option>`); } return o.join(""); })()}</select> <button class="btn" id="arVoir" style="min-height:40px">Voir</button><div id="arL"></div></div></details>`;
@@ -1058,7 +1058,9 @@ async function dessinerProf(force){
       z.querySelectorAll("[data-ax]").forEach(b => b.onclick = async () => { if (!confirm("Annuler ce signalement ? Il sera effacé pour de bon.")) return; b.disabled = true;
         try { const r = await rpc("absence_prof_annuler", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.ax }); if (r !== true) throw 0; toast("Absence annulée"); }
         catch(e){ alert("Pas annulée : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."); }
-        dessinerProf(true); }); } }
+        dessinerProf(true); }); }
+    else if (z && z.closest("#ccAbs")) z.innerHTML = `<p class="vide">Aucune absence à traiter.</p>`;
+    if (window.ccAbsN) ccAbsN(nv.length); }
   document.querySelectorAll("[data-ok]").forEach(b => b.onclick = () => decider(b.dataset.ok, true));
   document.querySelectorAll("[data-non]").forEach(b => b.onclick = () => { const act = b.parentNode; if (act.nextElementSibling && act.nextElementSibling.classList.contains("refus")) return;
     const z = document.createElement("div"); z.className = "refus";

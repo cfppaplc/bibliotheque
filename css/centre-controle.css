@@ -81,3 +81,4 @@ dialog.cc-dos .fi-l .s{width:22px;height:22px;border-radius:50%;display:grid;pla
 dialog.cc-dos .fi-l .s.ok{background:rgba(31,157,88,.15);color:var(--ad-vert)}dialog.cc-dos .fi-l .s.dm{background:var(--ad-acc-doux);color:var(--ad-acc)}dialog.cc-dos .fi-l .s.r{background:rgba(214,69,53,.15);color:var(--ad-rouge)}
 /* Portail : pas de formations ni de coffres ici (Gestion de classe) */
 dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos .de-c[style*="--i:12"]{display:none}
+#ccBar .cc-n{position:absolute;top:3px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d64535;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}#ccBar .cc-n[hidden]{display:none}

@@ -223,14 +223,23 @@ window.ADMIN_CLASSE = (function(){
       + (LIM ? "" : action("vote", "vo", "Sondages", "Élève du mois ou ta question, confidentiel"))
       + (LIM || !admin() ? "" : action("themes", "th", "Apparences", "Thèmes que les élèves du groupe peuvent choisir")) + (LIM || !admin() ? "" : action("or", "or", "Élève du mois", "Code qui débloque l'édition Or pour un élève")) + '</div>'
       + rangee2()
+      + '<div class="mg-adm"><div class="mg-band"><b class="mg-bt">Tout le groupe</b><div class="mg-pc" data-pc hidden></div><button type="button" class="mg-msgb" data-mgm aria-expanded="false">Message au groupe</button></div><div class="mg-mz" data-mgz hidden></div><div class="mg-auj" data-auj hidden></div></div>'
       + '<div class="cl-h"><h3>Élèves <small>' + ELS.length + '</small></h3><label class="cl-q">' + SVG(ICO.q) + '<input type="search" data-q="el" placeholder="Chercher un élève" aria-label="Chercher un élève par son prénom" value="' + esc(Q.el) + '"></label></div>'
       + '<div class="cl-els">' + (L.length ? L.map((e, i) => '<button type="button" class="ad-carte cl-el" data-el="' + esc(e.id) + '" style="--i:' + Math.min(i, 14) + '"><span class="cl-av">' + esc((e.p || "?").slice(0, 1).toUpperCase()) + '</span><span class="tx"><b>' + esc(e.p) + '</b><span>' + (e.c ? "n° " + esc(e.c) : "sans numéro") + '</span></span>' + (e.eq ? '<em class="cl-eq">Équipe ' + e.eq + '</em>' : '<em class="cl-eq v">Sans équipe</em>') + '</button>').join("")
         : vide(ELS.length ? "Aucun élève trouvé." : "Aucun élève dans ce groupe. Touche « Ajouter des élèves ».")) + '</div>'
       + (x.hote ? "" : '<h3 class="cl-h cl-zd">Fin d\'année</h3>' + (admin() ? action("renommer", "et", "Corriger le code du groupe", "Mauvais code : renommer, ou joindre à un groupe existant") : "") + '<button type="button" class="ad-carte cl-a cl-dang" data-a="effacer"><span class="cl-ic">' + SVG(ICO.eff) + '</span><span class="tx"><b>Effacer ce groupe</b><span>Élèves et signatures du groupe effacés</span></span></button>');
     majVal(p);
     const foc = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.q === "el";
-    if (poser(p, html) && foc){ const i = p.querySelector('[data-q="el"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    const neuf = poser(p, html);
+    if (neuf && foc){ const i = p.querySelector('[data-q="el"]'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+    if (neuf) enrichirGroupe(p);
   }
+  /* 3 déc. (Jeremy : « même fonction sur le panneau admin ») : message au groupe, prochain cours, absences du jour, pastilles (js/mes-groupes.js) */
+  async function enrichirGroupe(p){ const g = G, els = ELS.slice(), reg = REG;
+    await charger("js/mes-groupes.js?v=2", "css/mes-groupes.css?v=2"); if (!window.mpMesGroupes || !mpMesGroupes.enrichir || g !== G || !p.isConnected) return;
+    const z = s => p.querySelector(".mg-adm " + s);
+    mpMesGroupes.enrichir({ g, EL:els, REG:reg, actif:() => g === G && p.isConnected && !!z("[data-auj]"), carte:id => p.querySelector('.cl-el[data-el="' + CSS.escape(id) + '"] .tx'),
+      pc:z("[data-pc]"), btn:z("[data-mgm]"), mz:z("[data-mgz]"), auj:z("[data-auj]") }); }
   async function lireCartes(g){ ETAT_C[g] = undefined;
     let r = null; try { if (window.ACCES && ACCES._cx){ await ACCES._cx.charger(); }   /* charger() d'abord : il charge CARTE_CX (sinon « – » jusqu'à une autre action) */
       if (window.CARTE_CX && CARTE_CX.etatGroupe){ r = await CARTE_CX.etatGroupe(g, await CL().elevesCartes(g)); } } catch(e){ r = null; }

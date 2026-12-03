@@ -84,6 +84,8 @@
 - Renommer un groupe (30 nov., groupe « 2609… » créé par erreur = 2608).
 - 3 déc. (Jeremy : « déléguer aux enseignants du groupe : message et rendez-vous ») : DOSSIER_EL.comHTML/brancherCom (js/dossier-eleve.js) : tout dossier d'élève (Portail, Gestion d'atelier, Administration) a « Communiquer avec l'élève » (Message, Rendez-vous; clé d'approbation du magasin exigée par le serveur). L'administrateur garde en plus la clé, ses réponses et la carte perdue (admin-sec-classe acces, qui appelle brancherCom).
 
+- 3 déc. : « Mes groupes » (js/mes-groupes.js, css/mes-groupes.css) remplace la page Gestion d'atelier dans le menu du compte des enseignants (chefs : Gestion d'atelier gardée; outils-atelier.html conservée, plus liée du menu). Groupes (CLASSE), recherche, dossier (DOSSIER_EL). enrichir(ctx) partagé avec Administration → Gestion de classe : message au groupe, prochain cours (horaires/groupes.chiffre.json), absents du jour, pastilles (absent, avis 30 j, formations à signer).
+
 ## 7. Magasin de raccords
 - `magasin.html` : élève / `?mode=prof` (« Portail », ancien « Centre de contrôle » / Commandes) / `?mode=magasin` (comptoir) / `&son` (page haut-parleur) / `?poste=1` (iPad des coffres) / `?mode=absence`. Base `outils/magasin.sql` + suites; avis Web Push `outils/supabase/panier-avis` (`MP_SECRET`). Catalogue `magasin-catalogue.json` = vraie liste de l'ancien magasin (2 356 articles, prix fictifs), photos vérifiées (articles sans photo = logo pâle `SANS_PHOTO`). BNQ du magasin = blanc; PEX = Uponor (ProPEX).
 - Recherche : `js/magasin-recherche.js` (`RechercheMag`, synonymes dans les deux sens, anglicismes). Plan : `PlanMagasin` (56 parties, rangée J complète, autres rangées à entrer : arrêt « à peu près »), vue de face, trajet rangée par rangée (« le magasinier marche rangée par rangée »), case « X-00 » = « tablette du haut ». Idée de Jeremy pour plus tard : glisser-déposer dans le plan.
@@ -97,6 +99,8 @@
 - 2 déc. : étiquette animée « Élève du mois » (COUR = .edm, reflet + couronne qui se balance) au lieu de la petite couronne; comptoir : ses commandes en tête de « À préparer » (coupe-file).
 - 3 déc. (Jeremy : « seulement l'enseignant choisi reçoit les commandes ») : avec 2+ enseignants, panier_envoyer part avec p_ens = enseignant choisi (« Avec qui es-tu ? ») et p_profs null : les autres du groupe ne voient plus la commande (avant : tous la voyaient, l'avis seulement au choisi). Texte : « Ta commande va seulement à cet enseignant. »
 - 3 déc. (Jeremy : Alexis absent la journée a coché Jeremy, Michel avait l'après-midi; « juste les enseignants à l'horaire durant l'absence doivent la voir ») : absence d'une journée ou de plusieurs jours chiffrée pour tous les enseignants du groupe, avec o.c = cochés; Mon horaire (absPourMoi) la montre seulement au coché ou à celui qui donne un cours au groupe pendant l'absence; Portail : seulement aux cochés (anciens signalements sans o.c : comme avant).
+
+- 3 déc. : Portail : onglet « Absences » (#ccAbs, js/centre-controle.js v37) avec pastille du nombre à juger; #absZ n'est plus dans Commandes.
 
 ## 8. Horaires
 - `horaire.html` (admin) + Administration → Horaire (`js/admin-sec-horaire.js`, `css/admin-sec-horaire.css`), « Horaire du groupe » / « Mon horaire » (`horaire-groupe.js`; bande de jours au cellulaire, vue Mois, fêtes `FT`), horaire de l'élève dans Mon accès, PDF (`js/horaire-pdf.js`). Données suivent le compte (`COFFRE.demarrer("horaire")`), paquets chiffrés `horaires/<id>.json`, `horaires/groupes.chiffre.json`.

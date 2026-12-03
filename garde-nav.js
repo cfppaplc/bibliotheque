@@ -404,9 +404,9 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     plein:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', leger:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
     confid:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>', connexion:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M14 16l4-4-4-4M18 12H8"/>',
     demande:'<path d="M12 5v14M5 12h14"/>' });
-  I.atelier = I.outils; I.horaireEl = I.horaire;
-  const SEC = { gerer:"outils", atelier:"outils", ajout:"outils", horaire:"outils", horaireEl:"outils", neuf:"aide", aide:"aide", signal:"aide", sortir:"sortir" };   /* autre entrée de acces.js (Mon accès, Ma carte…) = section compte */
-  const ORDRE = ["gerer", "atelier", "horaire", "horaireEl", "ajout"];
+  I.atelier = I.outils; I.horaireEl = I.horaire; I.groupes = '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.3 2.9-5.2 5.5-5.2s4.9 1.9 5.5 5.2"/><circle cx="17" cy="9" r="2.6"/><path d="M15.6 13.9c2.4.1 4.3 1.8 4.9 4.6"/>';
+  const SEC = { gerer:"outils", atelier:"outils", groupes:"outils", ajout:"outils", horaire:"outils", horaireEl:"outils", neuf:"aide", aide:"aide", signal:"aide", sortir:"sortir" };   /* autre entrée de acces.js (Mon accès, Ma carte…) = section compte */
+  const ORDRE = ["gerer", "atelier", "groupes", "horaire", "horaireEl", "ajout"];
   let mOuvert = null, mVoile = null, mPousse = false, mSilence = false;
   const enFeuille = () => cell();
   const fsOk = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
