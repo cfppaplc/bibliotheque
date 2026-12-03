@@ -2239,7 +2239,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=37"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=38"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
@@ -2259,7 +2259,7 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(/Rendez-vous pour toi/.test(await p.textContent("#vMsg")) && await p.evaluate(() => (window.mpRdvPerso || []).length === 1 && mpRdvPerso[0].de === "13:00"), "Rendez-vous : pas transmis à l'horaire");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=37"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=38"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
@@ -2968,7 +2968,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     p.on("console", m => { if (m.type() === "error" && !/Failed to load resource|supabase/i.test(m.text())) p.errs.push(m.text()); });
     await p.context().addInitScript(() => localStorage.removeItem("hgProf"));
     /* 3 déc. : à l'ordinateur, « Mon horaire » (vue du cellulaire) est maintenant la vue par défaut d'un prof lié; ces essais visent la grille des groupes */
-    if (w > 760 && !(q || "").includes("moi=1")) await p.context().addInitScript(() => { if (!localStorage.hgMode) localStorage.hgMode = "groupes"; });
+    if (w > 760 && !(q || "").includes("moi=1")) await p.context().addInitScript(() => { localStorage.hgModeEssai = "groupes"; });
     await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
     await p.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(P), contentType: "application/json" }));
     /* 30 nov. : absences signalées (enseignant, clé du magasin sur l'appareil) */
@@ -3160,6 +3160,9 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     if (CAP) await p.screenshot({ path: CAP + "/v10-ordi-moi-" + (clair ? "clair" : "fonce") + ".png" });
     await p.evaluate(() => { const b = document.querySelector('#hgOv [data-mode="groupes"]'); b.scrollIntoView(); b.click(); }); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 8000 });
     vrai(await p.evaluate(() => !document.getElementById("hgOv").classList.contains("hg-om")), "Ordinateur : la grille des groupes reste en mode Mon horaire");
+    /* 3 déc. (Jeremy : « Mon horaire devrait toujours tomber de base sur l'horaire du prof ») : on rouvre après être allé aux groupes */
+    await p.keyboard.press("Escape"); await attendre(700); await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]');
+    await p.waitForSelector("#hgOv.vu.hg-om .hg-moi", { timeout: 8000 });
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
   }
   /* 29 nov. (Jeremy : « fais les autres fêtes ») : une date simulée par fête → message, décor, passage animé (présent puis retiré, pointer-events none),
