@@ -270,12 +270,12 @@
   },
   "lecture-plans-batiments-egi": {
    "cles": {
-    "jeremy.raymond": "X2EckVmo057mCdadzYlFjzYpElLH2ygaBeEmKVOTgVlsQT4InENhJip95jwScm4uFy5VfXYUpiZBDO82sCngTHsXhUVyalmFvFcWJkZ+c+0trFo1ZI8K/kAA88zFbNvF1c32r2wK939/saTa5H4y8Lj3ZP3SiAmi3qm9AQg2P/BEn1vFuebjsD/PZgSJJ2cGWmvZOd4Za9QHVz/Xsg1VTFiLw6P34T46YLL3O1Wxmc2XQS7+r5CuL5m5+2D/9FPjRQHqZIboRGdM+1MQek9SlQcKBCmK24UW3dznO9huJE4nmRCkW/sBtUllcVep5+goOEdEbATrS7A+NnoBfFiCeg==",
-    "claude.assistant": "EBL+zy70pswn5X5Tse8ftHSSVapo2h8izAGinNGe6/kkRDiWbPBjRH+7HJCYlS8Ne2G6PVS7714oYxLmZwaPcFuoYeGrv5Q6BlhkCOAMZRGj0aYPZR7YeLs3IOgFNoUBpnHKx9lh9qmkxMQL3vBlHQWzSyRiy4SoqenN5G4U=",
-    "marc.michaud": "EBDhjyHIuBU3Fy7Wh1BGNZqQ46nTL4UuWkbU9Mo+q0mmROyvEhru4/8hi9MTjvo1h/gPvAs3Yld30iS2vEYcvs0m58f4NwVPVCHL2sR58lBztWod5iq/mr2wsPu/6qZNeBO2qI7pOxtp+xLSbdX0ol9codRfGlsL7nyDN4N0=",
-    "mathieu.ouellet": "EBPrCxL2F5zOSYAWrUN+L/MNtvsyt65/kaMM/Hwe2r5WQQghcMfiVCHGTJZ/ulhsJWyY/plWaP1rcoh/8SwRI8+EPQSWjPEJOZuhgUhokAmlrUmlwWewFaeao6QZRI9HzKUZamPw1NeIbSTcMHMo35TH+c2zadUPWxC6hAhg=",
-    "richard.brisson": "EBMofI1fAtaNr482BI8N/CD/U0mc1/mG/IwRxS+LOMP/nYaLEwv8uGKHPVRpi+4HCwPrblhOPQbLA4r9nJpUBmZ5lXe1dQA/9Ps3F5MxPMbjrXqr6XloyrXttk03xm7+D/bQRBAUYshXZWJfC4Klzv2S8Rya/5WVrHEp4H2I=",
-    "simon.dube": "EBAhJ+FHiI8NgD9q5RxK5FQ5MPWl0ucW9pP2Jhb0KhiWbZraYVrirVThBMyXCafRJzCgK7P1XRZfTaWbbS+ovTskNRSoikD+qD6ZuxvXHLBaTD57IcalYWkKZpadhGJrhJS9WL9AsHR2k9/M6Sz3iRzAlhFSadUdUNu9sX8A="
+    "jeremy.raymond": "oGGFnvESNu5JHD/igTjxcMSQI6ZnuMv/EsO1sYeyOPVFrBptVdL3nWy/hYb3K6PYSXJxWtloiyrDezEdrZm9SHCBpXh/3Me0DATdQnclioHDPhWSK4bYmCfG+Tp3MMuhNtnabrXHFxy4E0tOwea+KvxVcpl0Sp2W5E2WXwA7QzBDgF45TfNR3r7F4QRCocHwJvzyZb4rxCxyyDxWD3TWJ7Gxjezh32LYFMTsVvIcDesR7EvE8w1WXD3VCw5yNT6Y9U89ZBPMp+QxHK3RaZbJSRAn27v+1jZ/RuxIAt6TH7BIRev3nfudMyk4TEXOETFs7rd3lUMnUf7bbQ2cSfW+Lw==",
+    "claude.assistant": "EBN/dhk33io0xn/rMmNFlf6IElmavzJp7rpiQI3W8o2Q//7xMdJ3zv6Qed6aERZiwABJlUELUy0JKV2FuHyv98c2Bnu8EI5/a3uadVLERdCZiQBHR32VnU7xevyIO/on71ayJYbSvOa3Vs3scGNRpx0ooIpr9tPWnmLAZNNA=",
+    "marc.michaud": "EBOMMXJqAKAkklfmE29mS9piHgbxy5tNiJwVsJ3yWA31RFt+brJsWy6pn6+ZcIwTu3gu5PQYMVhPCzUUxPPGCtMv0Q/+XJUToRQ33cxlEAj7pxOm5QGiSQXSo1Vw5vPYYA45ahuJKmfc5rV7aMBwP9qtt20fM9eGnxu/EOGY=",
+    "mathieu.ouellet": "EBC93R5t0fMGTjVPxlKTED5aS2bGueB/+EFjqxGKS/uV9Zkh+YNY1rGBJ3efmuc843dZU0NLtwkCDLo2nwjsqiVVqC82bXdc893abZz5xWlx7eaOxMwr+ZPHBNs4OTaOyOLgbc26Qj/WHICy0MoCB4ivi7rKSjEdlVCOpiOM=",
+    "richard.brisson": "EBAaLOdvurdHY7dcXrKqkl2KwAAwpfNYfY9VaJdvjfy/1zEksfhGU0Z3srp/hcm6X8y7/Wp8WkYVfAYz6ZV0x1CmCj5n53TY5mfTcQWOABfwiiu9OJ1j/HMLkptBw8zRRcEUI9jiV7jsRk6dN6+BIAheqWpqyWAMr5meixjQ=",
+    "simon.dube": "EBCmFPYq7T3IIlTfWhIK0A+LjacNCblk+NQbuVrc3Dw/p6FHoDBuhaCKnnjMTlx9DzfYBq3MZsoHuKvbj79QDwJpGnq3te7ltp6wHUVRP1ZvHTpWhUMgt2FMm+t00hI4aWfGwUU8oFp/zq5mJ042WCFGKE/rXz4G7PVPDr+s="
    }
   },
   "travaux-mineurs-egi": {

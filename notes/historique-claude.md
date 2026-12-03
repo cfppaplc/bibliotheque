@@ -44,6 +44,7 @@
 - Numérotation des compétences EGI de l'école : 1 = 436-201 … 7 = 282 (Communiquer), 8 = 352 (Recherche d'emploi); **à confirmer** : l'ordre ne suit pas les codes (C13 = « Module 13 · 436-274 »).
 - 3 déc. (Jeremy : « on doit pouvoir modifier les livres à tout moment ») : clé « sources » (EC P-256) : livres/sources.json (enveloppes des 20 livres, faites depuis la session de Jeremy), outils/sources.py (cle / ouvrir / tous / manque), chiffrer.py l'ajoute à chaque rechiffrement; clé privée dans le projet Claude (claude/cle-sources-livres.md). Les 20 originaux récupérés.
 - 3 déc. : Lecture de plans de bâtiments (EGI) v7, page 151 du lecteur (p. 129, activité 5.2) : la tablette cachée (tirets) sortait du meuble et la ligne de rupture n'était sur rien (trait fort perdu à droite) : meuble qui continue à droite, rupture qui le coupe, séparation du module de 2 000, tirets dans le meuble. PDF refait.
+- 3 déc. : Lecture de plans de bâtiments v8 : activité 5.20 (page 174 du lecteur, p. 151 imprimée) refaite : corrigé faux (vues hors des quadrillés, parties cachées dessinées, objet 3 impossible). 4 objets en cubes, isométrie et 3 vues calculées (lignes visibles seulement) par outils/act520-lecture-plans.py.
 
 ## 3. Tableau blanc
 - Ouverture `toggleWb` / `ouvrirTableauBlanc()` (`#wbBtn`); par-dessus un livre = `#reader.wblivre` (revenir au livre). Barre toujours en bas, noire, sur une rangée dès 900 px; repliable; bandeau du haut qui glisse pendant un trait; glisser vers le bas = cacher la barre.
