@@ -106,6 +106,7 @@
 - 2 déc. (bogue, Jeremy : « c'est écrit Notions d'énergie ») : badges de compétence regroupés par NOM du module (un cours « Notions d'énergie » de janvier avait le code 254 991 de « Chantier organisme » et repoussait son badge); eleves.json groupes[g].mv = 2 (sansCompetences → un « Publier » refait). Nouveau : Heures par module → « Marquer terminée » (D.fini[g][clé] = date → t:1, badge tout de suite).
 - 3 déc. : à l'ordinateur, « Mon horaire » (prof lié, mode moi) = vue du cellulaire dans un grand panneau centré (1180 px, la semaine complète d'un coup, à partir du lundi; #hgOv.hg-om; mobile() vrai via ordiMoi()); CSS copié des règles cellulaire par outils/horaire-ordi-moi.py (relancer après tout changement des règles ≤ 760 px). Menu du compte : « Mon horaire » (au lieu de « Horaire du groupe »).
 - 3 déc. : « Mon horaire » ouvre toujours sur l'horaire du prof (mode moi), même s'il était allé aux groupes la dernière fois (hgMode n'est plus relu; localStorage.hgModeEssai = "groupes" sert seulement aux essais automatiques).
+- 3 déc. : ordinateur : flèches ‹ › de semaine dans Mon horaire (data-semd, allerA au lundi ± 7) et bouton « ‹ Mon horaire » dans la barre de la grille des groupes (avant : pas de retour).
 
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.

@@ -575,7 +575,8 @@
     if (grs()) return (ST.el ? carteNow() : '') + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p>' + ((r => r && r.f.id !== "noel" ? etiquette(r.f) : '')(feteDe(iso(aujourdhui())))) + '<button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
-    return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button></div>'
+    return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button>'
+      + (ordiMoi() ? '<span class="hg-semnav"><button class="hg-mnav" data-semd="-1" aria-label="Semaine précédente">‹</button><button class="hg-mnav" data-semd="1" aria-label="Semaine suivante">›</button></span>' : '') + '</div>'
       + bandeG() + '<div class="hg-bulle" hidden></div><button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
   function majMoi(sens, semaine){
     const B = OV.querySelector(".hg-moi"); if (!B) return;
@@ -657,7 +658,7 @@
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
       : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
         + (ST.moi || ST.el ? '<div class="hg-nowd"></div>' : '')
-        + '<div class="hg-barre">' + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
+        + '<div class="hg-barre">' + (ST.moi && !ST.el ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
         + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
         + '<div class="hg-zone"></div>' + pied + '</div>';
     avisPoser();
@@ -765,6 +766,7 @@
       const mdr = t.closest("[data-mdir]"); if (mdr) { moisBouger(+mdr.dataset.mdir); return; }
       const mjr = t.closest("[data-mjour]"); if (mjr) { if (Date.now() - (ST.glisse || 0) < 350) return; ST.mj = mjr.dataset.mjour; ST.mv = "jours"; ecrire("hgVueM", "jours"); dessiner(1); return; }
       if (t.closest(".hg-auj")) { const B2 = OV.querySelector(".hg-moi"); if (B2) allerA(B2, jourInit(), true); return; }
+      { const sd = t.closest("[data-semd]"); if (sd) { const B2 = OV.querySelector(".hg-moi"); if (B2) allerA(B2, iso(plus(lundi(dt(ST.mj || iso(aujourdhui()))), 7 * +sd.dataset.semd)), true); return; } }   /* 3 déc. : semaines à l'ordinateur */
       const md = t.closest("[data-mode]"); if (md) { ST.mode = md.dataset.mode; ecrire("hgMode", ST.mode); construire(); OV.classList.add("vu"); dessiner(); return; }
       const mm = t.closest("[data-mjm]"); if (mm) { if (mm.dataset.mjm !== ST.mj) { const s = mm.dataset.mjm > ST.mj ? 1 : -1; ST.mj = mm.dataset.mjm; majMoi(s); } return; }
       const mo = t.closest("[data-moij]"); if (mo) { ST.mode = "groupes"; ST.vue = "semaine"; ST.jour = mo.dataset.moij; construire(); OV.classList.add("vu"); dessiner(); return; }
