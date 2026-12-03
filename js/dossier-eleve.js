@@ -67,6 +67,12 @@
 
   /* ---------- tableau de bord ---------- */
   const ICO = {
+    mod:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="M13.5 6.5l4 4"/>',
+    qr:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2M20 14v6h-4M14 18v2"/>',
+    msg:'<path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/>',
+    rdv:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v4M10 15h4"/>',
+    livre:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
+    cle:'<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
     sst:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>',
     abs:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 14.5l5 4M14.5 14.5l-5 4"/>',
     avis:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/>',
@@ -86,12 +92,10 @@
     const st = { abs:undefined, cmd:undefined, avis:undefined, sst:undefined, inclA:true, inclV:true, inclS:true };
     dlg.classList.add("de");
     dlg.innerHTML = `<div class="fi-t de-t"><div class="fi-av">${esc(ini)}</div><div class="de-qui"><h3>${esc(e.p)}</h3><small>${[e.g ? "Groupe " + esc(e.g) : "", o.dep ? "DEP " + o.dep : "", e.c ? "code " + esc(e.c) : ""].filter(Boolean).join(" · ")}</small></div>
-      <div class="de-act">${o.adm ? `<button data-mod class="de-lien">Modifier</button>` : ""}${o.vider && e.c ? `<button data-vid class="de-lien" aria-expanded="false">Effacer des données</button>` : ""}${e.c && e.k ? `<button data-qr class="de-bt" aria-expanded="false"><span>Code QR</span></button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer le rapport</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
+      <div class="de-act">${o.adm ? `<button data-mod class="de-bt">${svg("mod")}<span>Modifier</span></button>` : ""}${e.c && e.k ? `<button data-qr class="de-bt" aria-expanded="false">${svg("qr")}<span>Code QR</span></button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
       <div class="fi-b de-b">
         <div class="de-qr" hidden></div>
-        ${o.vider && e.c ? `<div class="de-vid" hidden><b>Effacer des données de ${esc(e.p)}</b><small>Par exemple les essais. C'est effacé pour de bon, sur le serveur.</small>
-          <div class="de-vid-l">${[["a", "Absences signalées"], ["c", "Commandes au magasin"], ["v", "Avis du magasinier"], ["s", "Santé-sécurité"]].map(([k, t]) => `<label><input type="checkbox" value="${k}" checked> ${t}</label>`).join("")}</div>
-          <div class="de-vid-b"><button class="de-bt" data-vok><span>Effacer</span></button><button class="de-lien" data-vx>Annuler</button></div><p class="de-vid-e"></p></div>` : ""}
+
         <div class="de-imp" hidden><div class="de-imp-i"><b>Rapport de l'élève</b><span class="de-imp-p"></span>
           <label><input type="checkbox" data-incl="a" checked> Absences</label><label><input type="checkbox" data-incl="v" checked> Avis du magasinier</label><label><input type="checkbox" data-incl="s" checked> Santé-sécurité</label>
           <button data-go class="de-bt plein">${svg("imp")}<span>Imprimer</span></button></div><small>Le rapport est préparé sur cet appareil : rien n'est envoyé.</small></div>
@@ -104,15 +108,19 @@
           <div class="de-tu" data-tu="fo" style="--i:3"><div class="de-tu-h">${svg("fo")}<small>Formations</small></div><b><span data-n>${o.formations.fait}</span><em> / ${o.formations.total}</em></b><span>${o.formations.demo ? pl(o.formations.demo, "démonstration") + " à faire" : o.formations.total - o.formations.fait ? pl(o.formations.total - o.formations.fait, "formation") + " à signer" : "Toutes signées"}</span>${barre([[o.formations.fait, "ok"], [o.formations.total - o.formations.fait, "vide"]])}</div>
         </div>
         <div class="de-grille">
+          <section class="de-c de-c-acces" data-slot="acces" hidden style="--i:4"></section>
           <section class="de-c de-c-frise" style="--i:4"><h4>Récemment <small>absences, avis et santé-sécurité</small></h4><ol class="de-frise"><li class="de-vide">Chargement…</li></ol></section>
           <section class="de-c" style="--i:5"><h4>Motifs d'absence</h4><div class="de-motifs"><p class="de-vide">Chargement…</p></div></section>
           <section class="de-c" style="--i:6"><h4>Équipe et coffre${o.coffresN > 1 ? "s" : ""}</h4><div class="fi-l">${o.equipe}</div>${o.coffres ? `<div class="fi-l">${o.coffres}</div>` : ""}${o.adm ? `<p class="fi-note">Pour changer l'équipe ou le coffre : « Placer les équipes » (réglages du groupe).</p>` : ""}</section>
-          <section class="de-c" data-slot="acces" hidden style="--i:7"></section>
           <section class="de-c" style="--i:8"><h4>Absences signalées</h4><div class="fi-l" data-l="abs"><div><span class="s">…</span>Chargement…</div></div></section>
           <section class="de-c" style="--i:9"><h4>Avis du magasinier <small>règlement, 1 an</small></h4><div class="fi-l" data-l="avis"><div><span class="s">…</span>Chargement…</div></div></section>
           <section class="de-c" style="--i:10"><h4>Commandes au magasin</h4><div class="fi-l" data-l="cmd"><div><span class="s">…</span>Chargement…</div></div></section>
           <section class="de-c" style="--i:11"><h4>Formations · ${o.formations.fait} sur ${o.formations.total}</h4><div class="fi-l">${o.formations.html || `<div><span class="s">–</span>Aucune formation encore</div>`}</div></section>
           <section class="de-c" style="--i:12"><h4>Historique <button class="de-lien" data-imp>Imprimer tout</button></h4><div class="fi-l">${o.histo.slice(0, 10).map(([t, x]) => `<div>${esc(x)}<small>${esc(fT(t))}</small></div>`).join("") || `<div>Rien encore</div>`}</div></section>
+          ${o.vider && e.c ? `<section class="de-c de-c-gest" style="--i:13"><h4>Gestion du dossier</h4><div class="de-gest"><button data-vid class="de-lien rouge" aria-expanded="false">Effacer des données (essais, erreurs)</button></div>
+<div class="de-vid" hidden><b>Effacer des données de ${esc(e.p)}</b><small>Par exemple les essais. C'est effacé pour de bon, sur le serveur.</small>
+          <div class="de-vid-l">${[["a", "Absences signalées"], ["c", "Commandes au magasin"], ["v", "Avis du magasinier"], ["s", "Santé-sécurité"]].map(([k, t]) => `<label><input type="checkbox" value="${k}" checked> ${t}</label>`).join("")}</div>
+          <div class="de-vid-b"><button class="de-bt" data-vok><span>Effacer</span></button><button class="de-lien" data-vx>Annuler</button></div><p class="de-vid-e"></p></div></section>` : ""}
         </div>
       </div>`;
     const $ = s => dlg.querySelector(s), $$ = s => [...dlg.querySelectorAll(s)];
@@ -200,7 +208,7 @@
       /* commandes */
       if (C !== undefined){ const t = tu("cmd"), L = $('[data-l="cmd"]');
         if (C === null){ t.querySelector("[data-n]").textContent = "–"; t.querySelector("[data-s]").textContent = st.sansCle ? "Clé du magasin absente sur cet appareil" : "Non disponibles"; t.querySelector("[data-g]").innerHTML = "";
-          L.innerHTML = st.sansCle ? `<div><span class="s">–</span>Active l'approbation du magasin sur cet appareil pour voir ses commandes (<a href="magasin.html?mode=prof" target="_top" style="color:var(--mc-acc,#EB6A22)">Portail</a>).</div>` : `<div><span class="s">!</span>Commandes non disponibles</div>`; }
+          L.innerHTML = st.sansCle ? `<div><span class="s">–</span>Pour voir ses commandes, active l'approbation du magasin sur cet appareil : <a href="magasin.html?mode=prof" target="_top" style="color:var(--mc-acc,#EB6A22);white-space:nowrap">ouvrir le Portail</a>.</div>` : `<div><span class="s">!</span>Commandes non disponibles</div>`; }
         else { const ok = C.filter(p => p.etat === "approuve" || p.etat === "remis").length, rf = C.filter(p => p.etat === "refuse").length;
           rouler(t.querySelector("[data-n]"), C.length); t.querySelector("[data-s]").textContent = C.length ? "Dernière : " + fT(C[0].t) + (rf ? " · " + pl(rf, "refusée") : "") : "Aucune pour cette période";
           t.querySelector("[data-g]").innerHTML = barre([[ok, "ok"], [C.length - ok - rf, "acc"], [rf, "rouge"]]);

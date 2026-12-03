@@ -542,14 +542,14 @@ window.ADMIN_CLASSE = (function(){
     if (pret && dispo && tot && !leger()){ z.classList.remove("cl-fr-go"); void z.offsetWidth; z.classList.add("cl-fr-go"); clearTimeout(frise.t); frise.t = setTimeout(() => z.classList.remove("cl-fr-go"), 2600); }
   }
   async function lireApercus(L){ if (APER_EN) return; APER_EN = true;
-    try { await charger("js/dossier-eleve.js?v=12", "css/dossier-eleve.css?v=7"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
+    try { await charger("js/dossier-eleve.js?v=13", "css/dossier-eleve.css?v=8"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
       for (let i = 0; i < L.length; i += 3){ await Promise.all(L.slice(i, i + 3).map(async e => { APER[e.c] = await DOSSIER_EL.apercu(e.c).catch(() => null); })); if (ONGLET === "dossiers") pDossiers(); } }
     finally { APER_EN = false; if (ONGLET === "dossiers") pDossiers(); } }
   /* dossier complet (DOSSIER_EL, js/dossier-eleve.js) dans un tiroir à droite (feuille du bas au cellulaire) */
   async function dossier(id){
     if (LIM) return ficheEleve(id);
     const e = await CL().eleve(id); if (!e) return;
-    await charger("js/dossier-eleve.js?v=12", "css/dossier-eleve.css?v=7");
+    await charger("js/dossier-eleve.js?v=13", "css/dossier-eleve.css?v=8");
     if (!window.DOSSIER_EL) return ficheEleve(id);
     const R = REG && REG.eleves.find(x => x.id === id), O = REG ? REG.outils : [], f = R ? R.f : {};
     const fait = O.filter(o => (f[o.id] || {}).etat === "forme").length, demo = O.filter(o => (f[o.id] || {}).etat === "demo").length;
@@ -569,12 +569,16 @@ window.ADMIN_CLASSE = (function(){
   /* accès de l'élève (carte) dans son dossier : clé, réponses dans ses livres, carte perdue (administrateur) */
   function acces(dlg, e, slot){
     if (!slot || !e.c || !e.k) return;
-    slot.innerHTML = '<h4>Accès de l\'élève</h4><div class="fi-l"><div><span class="s">▦</span>Clé : <b data-cle class="cl-num">MP-' + esc(e.c) + '-••••••</b><button type="button" class="de-lien" data-voircle>Afficher</button></div>'
-      + '<div><button type="button" class="de-lien" data-rep>Voir ses réponses dans ses livres</button></div><div data-repl hidden></div>'
-      + '<div><button type="button" class="de-lien" data-msg>Lui envoyer un message</button></div><div data-msgz hidden></div>'
-      + '<div><button type="button" class="de-lien" data-rdv>Lui ajouter un rendez-vous (horaire)</button></div><div data-rdvz hidden></div>'
-      + '<div><button type="button" class="de-lien rouge" data-nouv>Carte perdue ou volée : nouvelle carte</button></div></div>'; slot.hidden = false;
+    /* 3 déc. (Jeremy : « améliore la fiche dossier de l'élève, c'est pas beau ») : actions en tuiles (icône, titre, explication), clé en tête, carte perdue en bas */
+    slot.innerHTML = '<h4>Accès de l\'élève</h4><div class="de-cle"><span class="de-cle-i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg></span><span>Clé de sa carte</span><b data-cle class="cl-num">MP-' + esc(e.c) + '-••••••</b><button type="button" class="de-lien" data-voircle>Afficher</button></div>'
+      + '<div class="de-ax"><button type="button" class="de-axb" data-msg><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span><b>Message</b><small>Sur son cellulaire et dans Mon accès</small></button>'
+      + '<button type="button" class="de-axb" data-rdv><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v4M10 15h4"/></svg></span><b>Rendez-vous</b><small>Récup, rencontre, reprise : dans son horaire</small></button>'
+      + '<button type="button" class="de-axb" data-rep><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></svg></span><b>Ses réponses</b><small>Ce qu\'il a écrit dans ses livres</small></button></div>'
+      + '<div data-msgz class="de-axz" hidden></div><div data-rdvz class="de-axz" hidden></div><div data-repl class="de-axz" hidden></div>'
+      + '<div class="de-perdue"><button type="button" class="de-lien rouge" data-nouv>Carte perdue ou volée : faire une nouvelle carte</button></div>'; slot.hidden = false;
     let k = e.k; const $ = s => slot.querySelector(s);
+    slot.querySelectorAll(".de-axb").forEach(b => b.addEventListener("click", () => setTimeout(() => { const z = { msg:"[data-msgz]", rdv:"[data-rdvz]", rep:"[data-repl]" };
+      slot.querySelectorAll(".de-axb").forEach(x => { const k2 = Object.keys(z).find(q => x.hasAttribute("data-" + q)), Z = slot.querySelector(z[k2]); x.classList.toggle("on", !!Z && !Z.hidden); x.setAttribute("aria-expanded", !!Z && !Z.hidden); }); }, 0)));
     /* 2 déc. (Jeremy : « envoyer une modif ou une récup à un seul élève ») : message à cet élève seulement (outils/messages-eleve.sql) :
        avis sur ses cellulaires + encadré « Message pour toi » dans son Mon accès. Jamais de nom dans le texte (Loi 25). */
     $("[data-msg]").onclick = () => { const Z = $("[data-msgz]"); Z.hidden = !Z.hidden; if (Z.hidden || Z.dataset.ok) return; Z.dataset.ok = 1;

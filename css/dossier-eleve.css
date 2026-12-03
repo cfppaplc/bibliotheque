@@ -154,3 +154,21 @@ html.leger #fiche.de *,body.leger #fiche.de *{animation-duration:.01s!important}
 .de-vid [data-vok]{background:#d64535!important;border-color:#d64535!important;color:#fff!important}.de-vid-e{margin:0;color:#d64535;font-size:13px}
 .de-frise li{padding-right:34px}.de-del{position:absolute;right:0;top:6px;width:28px;height:28px;border-radius:14px;border:1px solid var(--ligne,#e3e7ef);background:transparent;color:#d64535;font-size:13px;cursor:pointer}
 .fi-l>div .de-del{position:static;margin-left:6px;flex:none}
+/* 3 déc. (Jeremy : « améliore la fiche dossier, c'est pas beau ») : actions de l'en-tête uniformes; accès de l'élève en tuiles; gestion (effacer) en bas */
+.de-c-acces{grid-column:1/-1}
+.de-cle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;border:1px solid var(--ligne);margin-bottom:10px;font-size:14px}
+.de-cle>span:nth-child(2){color:var(--gris)}.de-cle b{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}.de-cle .de-lien{margin-left:auto}
+.de-cle-i,.de-axi{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:rgba(235,106,34,.13);color:var(--mc-acc,#EB6A22);flex:none}
+.de-cle-i svg,.de-axi svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.de-ax{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.de-axb{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:112px;padding:14px;border-radius:18px;border:1px solid var(--ligne);background:var(--carte2,transparent);color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,transform .1s}
+html.mc .de-axb{background:var(--mc-carte)}
+.de-axb b{font-size:15.5px;font-weight:800}.de-axb small{font-size:12.5px;line-height:1.35;color:var(--gris)}
+.de-axb:hover{border-color:var(--mc-acc,#EB6A22)}.de-axb:active{transform:scale(.98)}.de-axb.on{border-color:var(--mc-acc,#EB6A22);box-shadow:0 0 0 1px var(--mc-acc,#EB6A22)}
+.de-axz{margin-top:10px;padding:12px;border-radius:16px;border:1px solid var(--ligne)}.de-axz[hidden]{display:none}
+.de-perdue{margin-top:10px;text-align:right}
+.de-lien.rouge,#fiche.de .de-lien.rouge{color:#C2382B}html.mc.fonce .de-lien.rouge,html.sombre .de-lien.rouge{color:#ff8a8d}
+.de-c-gest{grid-column:1/-1}.de-gest{display:flex;justify-content:flex-start}
+#fiche.de .de-c .fi-l>div{flex:1 1 auto}
+@media (max-width:560px){.de-ax{grid-template-columns:1fr}.de-axb{min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:2px;align-items:center}.de-axb .de-axi{grid-row:1/3}}
+.de-c h4:has(.de-lien){display:flex;align-items:center;gap:8px}.de-c h4 .de-lien{float:none;margin:0 0 0 auto}
