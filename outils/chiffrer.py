@@ -56,6 +56,11 @@ if __name__ == "__main__":
     os.makedirs(f"{SITE}/recherche", exist_ok=True)
     open(f"{SITE}/recherche/{f}.chiffre", "wb").write(chiffre(cle, json.dumps(pages_texte(html), ensure_ascii=False, separators=(",", ":")).encode("utf-8")))
     C["livres"][f] = {"cles": {i: envelopper(cle, C["comptes"][i]["pub"]) for i in ids}}
+    # 3 déc. : enveloppe « sources » (clé privée dans le projet Claude) : livre toujours corrigeable (outils/sources.py)
+    SP, SJ = f"{SITE}/outils/sources-pub.json", f"{SITE}/livres/sources.json"
+    if os.path.exists(SP):
+        S = json.load(open(SJ)) if os.path.exists(SJ) else {}
+        S[f] = envelopper(cle, json.load(open(SP))); json.dump(S, open(SJ, "w"), indent=1, sort_keys=True)
     json.dump(C, open(f"{SITE}/comptes.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     if os.path.exists(f"{SITE}/livres/{f}.html"): os.remove(f"{SITE}/livres/{f}.html")
     print(f"{f} : protégé (catégorie « {cat} ») pour", ", ".join(ids))

@@ -25,7 +25,8 @@
 12. **Toute la gestion se fait dans le panneau d'administration** (25 nov., Jeremy : « on a dédoublé des fonctionnalités admin sur des pages; à partir de maintenant tout est géré par la page admin »). Les pages du site restent légères (utilisation); un nouveau réglage ou outil de gestion va dans Administration, jamais dans une page.
 
 ## Livres
-- Normes : `NORMES_LIVRES.md` (à relire pour tout livre). Source de chaque livre = original clair `/home/claude/originaux/livres/<f>.html` (perdu si la session est recréée : garder une copie).
+- Normes : `NORMES_LIVRES.md` (à relire pour tout livre). Source de chaque livre = original clair `/home/claude/originaux/livres/<f>.html`.
+- **Sources toujours récupérables (3 déc.)** : chaque livre est aussi chiffré pour la clé « sources » (`livres/sources.json`, clé publique `outils/sources-pub.json`, ajoutée par `chiffrer.py`). Clé privée dans le projet Claude « Livre Ecole » (`claude/cle-sources-livres.md`, Projects → project_read), JAMAIS dans le dépôt. Session neuve : passer son JSON à `python3 outils/sources.py cle` (entrée standard), puis `python3 outils/sources.py ouvrir <f>` (ou `tous`). `sources.py manque` = livres sans enveloppe.
 - Correction : modifier l'original → tester → `python3 outils/chiffrer.py <original> <f> --comptes <mêmes comptes>` (`git pull` avant; donner les comptes du programme à la main) → refaire le PDF (`node outils/pdf_fabriquer.js` → `pdf_compresser.py` → `pdf_livres.py`) → monter `version` dans `js/livres.js` → publier.
 - Format commun : `format/livre-mp.css` = une seule source pour les livres convertis (changer = publier, sans rechiffrer). Pas convertis : EGI 10 Plomberie, EGI 11 Ventilation, Plomberie 13 Notions d'énergie, SAE Puits (tel quel), C9 (cadre seulement).
 - Couvertures : modèle `outils/couvertures/` (`livres.py`), vignettes `img/couvertures/*.jpg` 1020×1320 listées dans `js/couvertures.js`.

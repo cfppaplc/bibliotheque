@@ -42,6 +42,7 @@
 - Livres (fichiers) : `notions-energie-c13`, `lecture-plans-devis-c6`, `lecture-plans-batiments-egi`, `travaux-mineurs-egi`, `entretien-menager-egi`, `micro-ordinateur`, `recherche-emploi-egi`, `recherche-emploi-plc` (enConstruction), `protection-incendie`, `puits-coupe-feu-sae`, Administration, Communiquer, C9, `plomberie-chauffage`, `ventilation-climatisation`. Photos d'ouverture Gemini placées pour Travaux mineurs, Micro-ordinateur, Recherche d'emploi PLC, Administration (+13 photos de chapitre). Images refaites avec ÉPI (copies d'avant : `/home/claude/originaux/avant-epi/`).
 - Matériel électrique : pas de Défi+ (à refaire). Puits/coupe-feu SAE : pas d'original clair.
 - Numérotation des compétences EGI de l'école : 1 = 436-201 … 7 = 282 (Communiquer), 8 = 352 (Recherche d'emploi); **à confirmer** : l'ordre ne suit pas les codes (C13 = « Module 13 · 436-274 »).
+- 3 déc. (Jeremy : « on doit pouvoir modifier les livres à tout moment ») : clé « sources » (EC P-256) : livres/sources.json (enveloppes des 20 livres, faites depuis la session de Jeremy), outils/sources.py (cle / ouvrir / tous / manque), chiffrer.py l'ajoute à chaque rechiffrement; clé privée dans le projet Claude (claude/cle-sources-livres.md). Les 20 originaux récupérés.
 
 ## 3. Tableau blanc
 - Ouverture `toggleWb` / `ouvrirTableauBlanc()` (`#wbBtn`); par-dessus un livre = `#reader.wblivre` (revenir au livre). Barre toujours en bas, noire, sur une rangée dès 900 px; repliable; bandeau du haut qui glisse pendant un trait; glisser vers le bas = cacher la barre.
