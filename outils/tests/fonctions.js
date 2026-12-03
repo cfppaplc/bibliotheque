@@ -2387,14 +2387,16 @@ test("Absences : l'élève signale une absence depuis Ma carte (motif, enseignan
   /* 30 nov. (Jeremy : appareils partagés, « on exige le mot de passe ») : sans le NIP de cette carte, pas de formulaire */
   await p.evaluate(() => { document.getElementById("cxOv")?.remove(); window.nipVerifie = async () => false; return absences(); }); await attendre(300);
   vrai(/NIP requis/.test(await p.textContent("#app")) && !(await p.$("#abOk")), "Absences : formulaire montré sans NIP");
-  await p.evaluate(() => { window.nipVerifie = async () => true; window.trouverEleve = async () => [{ ens: "jeremy.raymond", groupe: "2602PLCA1", profs: ["jeremy.raymond", "autre.prof"] }]; return absences(); }); await attendre(600);
+  await p.evaluate(() => { window.nipVerifie = async () => true; window.trouverEleve = async () => [{ ens: "jeremy.raymond", groupe: "2602PLCA1", profs: ["jeremy.raymond", "michel.beauchesne", "autre.prof"] }]; return absences(); }); await attendre(600);
   await p.click("#abOk"); await attendre(150); vrai(/motif/.test(await p.textContent("#abE")), "Absences : pas d'erreur sans motif");
   /* 28 nov. : motif « motivée selon le règlement » + le « i » qui affiche le règlement */
   vrai(!!(await p.$('[data-m="7"]')) && !(await p.$('[data-m="2"]')), "Absences : motif « motivée selon le règlement » absent (ou ancien motif encore offert)");
   await p.click("#abReg"); await attendre(150); vrai(/10 %/.test(await p.textContent("#abRegT")) && await p.isVisible("#abRegT"), "Absences : le « i » n'affiche pas le règlement");
   await p.click('[data-m="6"]'); await attendre(150); vrai(/non motivée/.test(await p.textContent(".abC:nth-of-type(4)") + await p.textContent("#app")), "Absences : pas d'avertissement pour « Autre »");
   await p.click('[data-e="jeremy.raymond"]'); await attendre(150); await p.click("#abOk"); await attendre(500);
-  vrai(sent && sent.p_code === "48213" && sent.p_cle === "K7Q9X2" && sent.p_profs.join() === "jeremy.raymond" && sent.p_motif === undefined && sent.p_genre === undefined
+  /* 3 déc. (Jeremy : Alexis absent la journée, Michel à l'horaire l'après-midi) : journée complète = tous les enseignants du groupe qui peuvent la recevoir */
+  vrai(sent && sent.p_profs.slice().sort().join() === "jeremy.raymond,michel.beauchesne" && /^[ER]/.test(sent.p_data["michel.beauchesne"] || ""), "Absence d'une journée : pas envoyée à tous les enseignants du groupe " + JSON.stringify(sent && sent.p_profs));
+  vrai(sent && sent.p_code === "48213" && sent.p_cle === "K7Q9X2" && sent.p_profs.includes("jeremy.raymond") && sent.p_motif === undefined && sent.p_genre === undefined
     && /^[ER]/.test(sent.p_data["jeremy.raymond"] || "") && sent.p_data._e, "Absences : signalement mal envoyé (doit être chiffré) " + JSON.stringify(sent));
   /* 27 nov. : le motif est chiffré; l'élève le relit avec la clé de sa carte */
   vrai(await p.evaluate(async d => { const u = b64d(d), o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, await cleAbs("48213", "K7Q9X2"), u.subarray(12)))); return o.m === 6 && o.g === "absence"; }, sent.p_data._e), "Absences : la copie de l'élève ne se déchiffre pas");
