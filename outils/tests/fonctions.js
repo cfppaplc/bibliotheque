@@ -2334,9 +2334,9 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
 /* 4 déc. (Jeremy : « améliorer la réception des messages dans Mon accès en plein écran ») : un message envoyé pendant que l'icône
    d'écran d'accueil est ouverte arrive au retour à l'écran, sans recharger la page */
 test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'écran d'accueil, sans recharger)", async b => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; const L = [];
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; const L = []; let VO = null;
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1];
-    r.fulfill({ body: JSON.stringify(/^message_lire/.test(f) ? L : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+    r.fulfill({ body: JSON.stringify(/^message_lire/.test(f) ? L : f === "vote_lire" ? VO : f === "vote_deja" ? false : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await p.waitForFunction(() => window.MSG_K, null, { timeout: 8000 });
   vrai(!(await p.$("#vMsg .msgE")), "Aucun message au départ");
@@ -2356,6 +2356,13 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
     vrai(await p.$('#vMsg .msgE[data-id="' + m.id + '"] .msgI.' + cl) && lib.test(await p.textContent('#vMsg .msgE[data-id="' + m.id + '"]')), "Icône ou étiquette " + cl);
     if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/msg-" + cl + ".png" }); }
   vrai(!/Changement d'horaire :/.test(await p.textContent("#vMsg")), "Le préfixe « Changement d'horaire : » ne doit pas s'afficher");
+  /* sondage (4 déc., Jeremy : « les sondages devraient apparaître de la même façon ») */
+  VO = { mois: "2026-12", data: { t: "op", q: "Sortie de fin d'année ?", o: ["Oui", "Non"], c: { "20221": "x" } } };
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.waitForFunction(() => document.getElementById("msgArr"), null, { timeout: 5000 }).catch(() => { throw new Error("Sondage : pas d'arrivée en grand"); });
+  vrai(/Nouveau sondage\s*Sortie de fin d'année/.test(await p.textContent("#msgArr")), "Sondage : " + await p.textContent("#msgArr"));
+  await p.waitForSelector("#bVote:not([hidden])", { timeout: 6000 }); await p.waitForFunction(() => !document.getElementById("msgArr"), null, { timeout: 6000 });
+  vrai(/Répondre au sondage/.test(await p.textContent("#bVote")), "Bouton du sondage absent");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
@@ -5499,9 +5506,19 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   const ps = await p.evaluate(() => ({ auj: document.querySelector("#mgOv [data-auj]").textContent, a: document.querySelector('#mgOv .mg-el[data-id="a"]').textContent, b: document.querySelector('#mgOv .mg-el[data-id="b"]').textContent }));
   vrai(/Absent aujourd'hui Alex/.test(ps.auj) && /Absent aujourd'hui/.test(ps.a) && /2 avis/.test(ps.b) && !/Absent/.test(ps.b), "Mes groupes : absences du jour et avis " + JSON.stringify(ps));
   await p.click("#mgOv [data-mgm]"); await p.fill("#mgOv [data-mgz] textarea", "Apportez vos bottes demain."); await p.click("#mgOv [data-mgz] [data-e]");
-  await p.waitForFunction(() => /Envoyé au groupe \(2 élèves\)/.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 }).catch(async () => { throw new Error("texte : " + await p.textContent("#mgOv [data-mgz] [data-r]") + " " + JSON.stringify(envois)); });
+  await p.waitForFunction(() => /Envoyé à tout le groupe \(2 élèves\)/.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 }).catch(async () => { throw new Error("texte : " + await p.textContent("#mgOv [data-mgz] [data-r]") + " " + JSON.stringify(envois)); });
   /* 4 déc. (« Envoyé à 8 élèves sur 17 : trop de messages aujourd'hui ») : un seul message de groupe, pas un par élève */
   vrai(envois.length === 1 && envois[0].f === "message_envoyer" && envois[0].p_groupe === "2608PLC1" && envois[0].p_texte === "Apportez vos bottes demain." && !("p_code" in envois[0]), "Mes groupes : message au groupe " + JSON.stringify(envois));
+  /* 4 déc. (Jeremy : « sélectionner plusieurs élèves à qui envoyer un message ou un rendez-vous ») */
+  { const Zq = "#mgOv [data-mgz] "; await p.click(Zq + '[data-a="choix"]'); vrai(await p.$eval(Zq + "[data-e]", b => b.disabled), "Choisir : bouton actif sans élève");
+    await p.click(Zq + '.mg-pu:has-text("Léa")'); await p.fill(Zq + "textarea", "Viens me voir."); await p.click(Zq + "[data-e]");
+    await p.waitForFunction(() => /Envoyé à 1 élève\./.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 }).catch(async () => { throw new Error("choix : " + await p.textContent(Zq + "[data-r]") + " " + JSON.stringify(envois)); });
+    const m = envois[envois.length - 1]; vrai(m.f === "message_envoyer_eleve" && m.p_texte === "Viens me voir." && m.p_code && !/Léa/.test(JSON.stringify(m)), "Élève choisi : " + JSON.stringify(m));
+    const RV = []; await p.route(/rpc\/rdv_envoyer_eleve$/, r => { if (r.request().method() === "POST") RV.push(JSON.parse(r.request().postData())); r.fulfill({ contentType: "application/json", headers: H, body: '{"ok":true,"id":' + (90 + RV.length) + '}' }); });
+    await p.click(Zq + '[data-q="rdv"]'); await p.click(Zq + "[data-tt]"); await p.click(Zq + "[data-e]");
+    await p.waitForFunction(() => /Rendez-vous ajouté à 2 élèves/.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 }).catch(async () => { throw new Error("rdv : " + await p.textContent(Zq + "[data-r]") + " " + JSON.stringify(RV)); });
+    vrai(RV.length === 2 && RV.every(x => x.p_rdv && x.p_rdv.c === x.p_code && x.p_rdv.de === "13:00") && RV[0].p_code !== RV[1].p_code, "Rendez-vous à plusieurs : " + JSON.stringify(RV));
+    if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-choix.png" }); }
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-1280.png" });
   await p.fill("#mgOv .mg-ch", "lea"); await attendre(200);
   vrai(await p.evaluate(() => [...document.querySelectorAll("#mgOv .mg-el:not([hidden]) b")].map(x => x.textContent).join()) === "Léa", "Mes groupes : recherche sans accent");
@@ -5520,7 +5537,7 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   vrai(/Absent aujourd'hui Alex/.test(ad.auj) && /Absent aujourd'hui/.test(ad.a) && /2 avis/.test(ad.b), "Administration : absences et avis " + JSON.stringify(ad));
   await p.locator(".cl .mg-adm [data-mgm]").scrollIntoViewIfNeeded(); await attendre(400);
   await p.click(".cl .mg-adm [data-mgm]"); await p.fill(".cl .mg-adm [data-mgz] textarea", "Essai admin"); await p.click(".cl .mg-adm [data-mgz] [data-e]");
-  await p.waitForFunction(() => /Envoyé au groupe \(2 élèves\)/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
+  await p.waitForFunction(() => /Envoyé à tout le groupe \(2 élèves\)/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
   if (process.env.CAPTURES) await p.locator(".cl .mg-adm").scrollIntoViewIfNeeded(), await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-admin.png" });
   vrai(!p.errs.length, "Administration : erreurs " + p.errs.join(" | "));
 });

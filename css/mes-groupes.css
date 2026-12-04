@@ -63,3 +63,15 @@ dialog.mg-dos{margin:auto}
 .mg-adm .mg-msgb{margin-left:auto}.mg-adm .mg-bt{font-size:17px}.mg-adm .mg-band:has(.mg-pc:not([hidden])) .mg-bt{display:none}
 .mg-adm .mg-pc{border-left:0;padding-left:0}
 .mg-adm .mg-mz,.mg-adm .mg-auj{background:var(--ad-fort,var(--mc-carte,#fff));border-color:var(--ad-bord,var(--mc-bord,rgba(30,42,68,.12)))}
+
+/* 4 déc. : message ou rendez-vous, au groupe ou à des élèves choisis */
+:is(#mgOv,.mg-adm) .mg-seg{display:inline-flex;gap:4px;padding:4px;border-radius:24px;background:var(--mc-fond2,rgba(30,42,68,.06));margin:0 8px 10px 0}
+:is(#mgOv,.mg-adm) .mg-seg button{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:transparent;font:inherit;font-weight:700;color:var(--mc-doux,#46526a);cursor:pointer}
+:is(#mgOv,.mg-adm) .mg-seg button[aria-pressed=true]{background:#1E2A44;color:#fff}
+:is(#mgOv,.mg-adm) .mg-qui{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+:is(#mgOv,.mg-adm) .mg-qh{width:100%;display:flex;align-items:center;justify-content:space-between}:is(#mgOv,.mg-adm) .mg-qh small{font-weight:600;color:var(--mc-faible,#6c7790)}
+:is(#mgOv,.mg-adm) .mg-qh .lien{border:0;background:none;font:inherit;font-weight:700;color:#EB6A22;cursor:pointer;min-height:36px}
+:is(#mgOv,.mg-adm) .mg-pu{min-height:42px;padding:0 16px;border-radius:21px;border:1px solid var(--mc-bord,rgba(30,42,68,.16));background:var(--mc-carte,#fff);font:inherit;font-weight:600;color:inherit;cursor:pointer}
+:is(#mgOv,.mg-adm) .mg-pu[aria-pressed=true]{background:#EB6A22;border-color:#EB6A22;color:#fff}
+:is(#mgOv,.mg-adm) .mg-mz input{font:inherit;font-weight:400;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--mc-bord,rgba(30,42,68,.12));background:var(--mc-carte,#fff);color:inherit}
+:is(#mgOv,.mg-adm) .mg-env:disabled{opacity:.45;cursor:default}

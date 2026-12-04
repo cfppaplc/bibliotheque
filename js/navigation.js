@@ -35,7 +35,7 @@
   if (q && /^(neuf|aide|compte|signal)$/.test(q)){ history.replaceState(null, "", location.pathname); document.documentElement.classList.remove("ouvre"); const go = () => actionPied(q); if (window.ACCES && ACCES.pret) ACCES.pret.then(() => setTimeout(go, 300)); else window.addEventListener("load", go); }
   /* 3 déc. : ?ouvrir=groupes (ancienne adresse outils-atelier.html, enseignants) → panneau « Mes groupes » (js/mes-groupes.js) */
   if (q === "groupes"){ history.replaceState(null, "", location.pathname); document.documentElement.classList.remove("ouvre");
-    const go = () => { if (!(window.ACCES && ACCES.session)) return; const f = () => window.mpMesGroupes && mpMesGroupes.ouvrir(); if (window.mpMesGroupes) f(); else { const sc = document.createElement("script"); sc.src = "js/mes-groupes.js?v=3"; sc.onload = f; document.head.appendChild(sc); } };
+    const go = () => { if (!(window.ACCES && ACCES.session)) return; const f = () => window.mpMesGroupes && mpMesGroupes.ouvrir(); if (window.mpMesGroupes) f(); else { const sc = document.createElement("script"); sc.src = "js/mes-groupes.js?v=4"; sc.onload = f; document.head.appendChild(sc); } };
     if (window.ACCES && ACCES.pret) ACCES.pret.then(() => setTimeout(go, 300)); else window.addEventListener("load", go); }
   if (q && BTN[q]){ history.replaceState(null, "", location.pathname); const go = () => { aller(q); setTimeout(() => document.documentElement.classList.remove("ouvre"), 350); };
     if (window.ACCES && ACCES.pret) ACCES.pret.then(go); else window.addEventListener("load", go); }

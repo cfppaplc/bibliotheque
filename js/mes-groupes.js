@@ -9,7 +9,7 @@
   if (window.mpMesGroupes) return;
   const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
   const norm = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const V = { css:"css/mes-groupes.css?v=2", dcss:"css/dossier-eleve.css?v=12", djs:"js/dossier-eleve.js?v=18", cl:"js/classe-donnees.js?v=5", cf:"coffre.js?v=295" };
+  const V = { css:"css/mes-groupes.css?v=3", dcss:"css/dossier-eleve.css?v=12", djs:"js/dossier-eleve.js?v=18", cl:"js/classe-donnees.js?v=5", cf:"coffre.js?v=295" };
   const CH = {};
   const script = src => CH[src] || (CH[src] = new Promise(ok => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = ok; document.head.appendChild(s); }));
   const css = href => { if (!document.querySelector('link[href^="' + href.split("?")[0] + '"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); } };
@@ -112,23 +112,56 @@
     const pr = e.prof && HOR.profs && HOR.profs[e.prof] ? String(HOR.profs[e.prof].nom || e.prof).trim().split(/\s+/)[0] : "";
     Z.hidden = false; Z.innerHTML = '<small>' + (en ? "En cours" : "Prochain cours") + '</small><b>' + esc(e.module) + '</b><span>' + esc(q + (pr ? " · avec " + pr : "")) + '</span>';
   }
-  /* message à tout le groupe : message_envoyer_eleve pour chaque élève (même règle que le dossier : clé d'approbation du Portail) */
-  function messageGroupe(x){ const btn = x.btn, Z = x.mz, EL = x.EL;
+  /* Message au groupe (4 déc., Jeremy : « je devrais pouvoir sélectionner plusieurs élèves à qui envoyer un message ou un rendez-vous ») :
+     Quoi = Message | Rendez-vous; À qui = Tout le groupe | élèves choisis (puces, prénoms affichés ici seulement : le serveur ne reçoit que le numéro).
+     Message à tout le groupe = UN message de groupe (message_envoyer); élèves choisis = message_envoyer_eleve / rdv_envoyer_eleve pour chacun. */
+  function messageGroupe(x){ const btn = x.btn, Z = x.mz, EL = x.EL.filter(e => e.c);
     Z.hidden = !Z.hidden; btn.setAttribute("aria-expanded", !Z.hidden); if (Z.hidden || Z.dataset.ok) return; Z.dataset.ok = 1;
-    Z.innerHTML = '<label>Message à tout le groupe <small>(240 caractères, sans nom)</small><textarea rows="3" maxlength="240" data-t placeholder="Ex. : Apportez vos bottes demain."></textarea></label>'
-      + '<div class="mg-mzp"><label>Affiché dans Mon accès <select data-j><option value="1">Aujourd\'hui</option><option value="3" selected>3 jours</option><option value="7">1 semaine</option></select></label>'
-      + '<button type="button" class="mg-env" data-e>Envoyer aux ' + EL.filter(e => e.c).length + ' élèves</button></div><p data-r></p>';
-    Z.querySelector("[data-e]").onclick = async ev => { const b = ev.currentTarget, t = Z.querySelector("[data-t]").value.trim(), R = Z.querySelector("[data-r]"), g = x.g;
-      if (t.length < 3) { R.textContent = "Écris le message."; return; }
-      const L = EL.filter(e => e.c), J = jeton(); if (!J.p_jeton) { R.textContent = "Pas envoyé : ouvre « Portail » une fois sur cet appareil (clé d'approbation)."; return; }
-      /* 4 déc. (Jeremy : « Envoyé à 8 élèves sur 17 : trop de messages aujourd'hui ») : UN seul message de groupe (message_envoyer, comme l'Administration)
-         au lieu d'un message par élève, qui épuisait la limite quotidienne. */
-      b.disabled = true; b.textContent = "Envoi…"; let ok = 0, err = "";
-      try { const r = await rpc("message_envoyer", Object.assign({ p_groupe:g, p_texte:t, p_jours:+Z.querySelector("[data-j]").value }, J));
-        if (r && r.ok) ok = L.length; else err = r && r.err === "cle" ? "clé d'approbation manquante (ouvre « Portail »)" : r && r.err === "trop" ? "trop de messages aujourd'hui" : "refusé par le serveur"; }
-      catch(x){ err = "serveur injoignable"; }
-      R.textContent = ok ? "Envoyé au groupe (" + L.length + " élèves)." : "Pas envoyé : " + err + ".";
-      if (ok) Z.querySelector("[data-t]").value = ""; b.disabled = false; b.textContent = "Envoyer aux " + L.length + " élèves"; };
+    const isoD = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const dm = new Date(); dm.setDate(dm.getDate() + 1); while (dm.getDay() === 0 || dm.getDay() === 6) dm.setDate(dm.getDate() + 1);
+    const moi = (localStorage.getItem("dernierId") || "").split(".")[0], avec = moi ? moi.charAt(0).toUpperCase() + moi.slice(1) : "";
+    Z.innerHTML = '<div class="mg-seg" role="group" aria-label="Quoi"><button type="button" data-q="msg" aria-pressed="true">Message</button><button type="button" data-q="rdv" aria-pressed="false">Rendez-vous</button></div>'
+      + '<div class="mg-seg" role="group" aria-label="À qui"><button type="button" data-a="tous" aria-pressed="true">Tout le groupe</button><button type="button" data-a="choix" aria-pressed="false">Choisir des élèves</button></div>'
+      + '<div class="mg-qui" data-qui hidden><div class="mg-qh"><small data-n>Aucun élève choisi</small><button type="button" class="lien" data-tt>Tout cocher</button></div>'
+      + EL.map(e => '<button type="button" class="mg-pu" data-c="' + esc(String(e.c)) + '" aria-pressed="false">' + esc(e.p || ("No " + e.c)) + '</button>').join("") + '</div>'
+      + '<div data-zm><label>Message <small>(240 caractères, sans nom)</small><textarea rows="3" maxlength="240" data-t placeholder="Ex. : Apportez vos bottes demain."></textarea></label>'
+      + '<div class="mg-mzp"><label>Affiché dans Mon accès <select data-j><option value="1">Aujourd\'hui</option><option value="3" selected>3 jours</option><option value="7">1 semaine</option></select></label></div></div>'
+      + '<div data-zr hidden><div class="mg-mzp"><label>Type<select data-rt><option>Récupération</option><option>Rencontre</option><option>Reprise d\'examen</option><option>Rattrapage</option><option>Suivi</option></select></label>'
+      + '<label>Avec<input data-ra maxlength="40" value="' + esc(avec) + '"></label></div>'
+      + '<div class="mg-mzp"><label>Date<input type="date" data-rd value="' + isoD(dm) + '" min="' + isoD(new Date()) + '"></label><label>De<input type="time" data-r1 value="13:00" step="300"></label><label>À<input type="time" data-r2 value="14:00" step="300"></label></div>'
+      + '<div class="mg-mzp"><label>Précision <small>(facultatif)</small><input data-rx maxlength="60" placeholder="ex. Local de plomberie"></label></div></div>'
+      + '<div class="mg-mzp"><button type="button" class="mg-env" data-e></button></div><p data-r></p>';
+    const $z = q => Z.querySelector(q), st = { q:"msg", a:"tous" }, choisis = () => [...Z.querySelectorAll('.mg-pu[aria-pressed="true"]')].map(b => b.dataset.c);
+    const maj = () => { Z.querySelectorAll("[data-q]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.q === st.q))); Z.querySelectorAll("[data-a]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.a === st.a)));
+      $z("[data-qui]").hidden = st.a !== "choix"; $z("[data-zm]").hidden = st.q !== "msg"; $z("[data-zr]").hidden = st.q !== "rdv";
+      const n = st.a === "tous" ? EL.length : choisis().length; $z("[data-n]").textContent = n ? n + " élève" + (n > 1 ? "s" : "") + " choisi" + (n > 1 ? "s" : "") : "Aucun élève choisi";
+      const b = $z("[data-e]"); b.disabled = !n; b.textContent = (st.q === "rdv" ? "Ajouter le rendez-vous à " : "Envoyer à ") + (st.a === "tous" ? "tout le groupe (" + n + ")" : n + " élève" + (n > 1 ? "s" : "")); };
+    Z.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { st.q = b.dataset.q; maj(); });
+    Z.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { st.a = b.dataset.a; maj(); });
+    Z.querySelectorAll(".mg-pu").forEach(b => b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); maj(); });
+    $z("[data-tt]").onclick = () => { const tous = choisis().length === EL.length; Z.querySelectorAll(".mg-pu").forEach(b => b.setAttribute("aria-pressed", String(!tous))); maj(); };
+    maj();
+    $z("[data-e]").onclick = async ev => { const b = ev.currentTarget, R = $z("[data-r]"), g = x.g, J = jeton();
+      if (!J.p_jeton) { R.textContent = "Pas envoyé : ouvre « Portail » une fois sur cet appareil (clé d'approbation)."; return; }
+      const codes = st.a === "tous" ? EL.map(e => String(e.c)) : choisis(); if (!codes.length) return;
+      const raison = r => r && r.err === "cle" ? "clé d'approbation manquante (ouvre « Portail »)" : r && r.err === "trop" ? "trop de messages aujourd'hui" : r && r.err === "date" ? "date passée ou trop loin" : "refusé par le serveur";
+      let ok = 0, err = "";
+      if (st.q === "msg") { const t = $z("[data-t]").value.trim(), jours = +$z("[data-j]").value; if (t.length < 3) { R.textContent = "Écris le message."; return; }
+        b.disabled = true; b.textContent = "Envoi…";
+        if (st.a === "tous") { try { const r = await rpc("message_envoyer", Object.assign({ p_groupe:g, p_texte:t, p_jours:jours }, J)); if (r && r.ok) ok = codes.length; else err = raison(r); } catch(e){ err = "serveur injoignable"; } }
+        else for (const c of codes) { try { const r = await rpc("message_envoyer_eleve", Object.assign({ p_groupe:g, p_code:c, p_texte:t, p_jours:jours }, J)); if (r && r.ok) ok++; else { err = raison(r); if (r && (r.err === "cle" || r.err === "trop")) break; } } catch(e){ err = "serveur injoignable"; break; } }
+        if (ok) $z("[data-t]").value = ""; }
+      else { const q = s => $z(s).value.trim(), r = { d:q("[data-rd]"), de:q("[data-r1]"), a:q("[data-r2]"), type:q("[data-rt]"), avec:q("[data-ra]"), etx:q("[data-rx]") }; if (!r.etx) delete r.etx; if (!r.avec) delete r.avec;
+        if (!r.d || !r.de || !r.a || r.a <= r.de) { R.textContent = "Choisis la date et une heure de fin après le début."; return; }
+        const jl = new Date(r.d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }), h = v => v.replace(":", " h ").replace(/ h 00$/, " h");
+        const texte = r.type + (r.avec ? " avec " + r.avec : "") + ", " + jl + ", " + h(r.de) + " à " + h(r.a) + (r.etx ? " (" + r.etx + ")" : "");
+        b.disabled = true; b.textContent = "Envoi…"; const k = "mpRdvProf|" + J.p_ens; let L0 = []; try { L0 = JSON.parse(localStorage.getItem(k) || "[]") || []; } catch(e){}
+        for (const c of codes) { const rc = Object.assign({}, r, { c });
+          try { const y = await rpc("rdv_envoyer_eleve", Object.assign({ p_groupe:g, p_code:c, p_rdv:rc, p_texte:texte }, J)); if (y && y.ok) { ok++; L0.push({ id:y.id, groupe:g, rdv:rc }); } else { err = raison(y); if (y && (y.err === "cle" || y.err === "trop" || y.err === "date")) break; } }
+          catch(e){ err = "serveur injoignable"; break; } }
+        try { localStorage.setItem(k, JSON.stringify(L0.slice(-60))); } catch(e){} }   /* copie sur cet appareil : horaire du prof */
+      R.textContent = (ok ? (st.q === "rdv" ? "Rendez-vous ajouté à " : "Envoyé à ") + (st.a === "tous" && st.q === "msg" ? "tout le groupe (" + ok + " élèves)" : ok + " élève" + (ok > 1 ? "s" : "")) + "." : "") + (err ? (ok ? " " : "") + "Pas envoyé" + (ok ? " aux autres" : "") + " : " + err + "." : "");
+      maj(); };
   }
   async function dossier(id){
     const e = EL.find(x => x.id === id); if (!e) return;
