@@ -204,3 +204,14 @@ html.mc .de-axb{background:var(--mc-carte)}
 .de-axz .de-men-b button:hover{border-color:var(--mc-acc,#EB6A22)}.de-axz .de-men-b button:active{transform:scale(.97)}
 .de-axz .de-men-a{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--fond,#f6f7fa)}
 .de-axz .de-men-a span{display:flex;flex-direction:column;gap:2px;font-size:14px}.de-axz .de-men-a small{color:var(--gris,#6c7790);font-size:12.5px}
+/* 3 déc. : calendrier du rendez-vous (fin de semaine barrée) */
+.de-axz .de-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:8px}
+.de-axz .de-cal-j{text-align:center;font-size:11.5px;font-weight:800;color:var(--gris,#6c7790);padding-bottom:2px}
+.de-axz .de-cal button{position:relative;min-height:44px;padding:0;border-radius:12px;border:1px solid var(--ligne,#dde2ec);background:var(--fond,#f6f7fa);color:inherit;font:inherit;font-weight:700;font-size:15px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.de-axz .de-cal button small{font-size:9.5px;font-weight:600;color:var(--gris,#6c7790);margin-top:2px}
+.de-axz .de-cal button.auj{border-color:var(--mc-acc,#EB6A22)}
+.de-axz .de-cal button.on{background:var(--mc-acc,#EB6A22);border-color:var(--mc-acc,#EB6A22);color:#fff}.de-axz .de-cal button.on small{color:#fff}
+.de-axz .de-cal button.passe{opacity:.35;cursor:default}
+.de-axz .de-cal button.we{cursor:not-allowed;color:var(--gris,#9aa3b5);background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.08) 6px 12px)}
+.de-axz .de-cal button.we::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:1.5px;background:currentColor;transform:rotate(-35deg)}
+.de-axz .cl-rdv .de-ok{color:#1d7a45}.de-axz .cl-rdv .de-non{color:#b3261e}

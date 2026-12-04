@@ -128,6 +128,12 @@
 
 - 3 déc. : rendez-vous d'un élève aussi dans Mon horaire du prof (chargerRdv : outils/rdv-prof.sql rdv_liste_prof + copie locale mpRdvProf|<ens>; rdv.c = numéro, prénom tiré du dossier). Formulaires Message/Rendez-vous du dossier refaits (css dossier-eleve v10, une zone ouverte à la fois).
 
+- 3 déc. : rendez-vous (dossier) : date choisie dans un calendrier de 3 semaines (.de-cal), samedi/dimanche barrés et désactivés, jours passés éteints; date par défaut = prochain jour de semaine.
+
+- 3 déc. : rendez-vous : le prof touche la case dans Mon horaire → Déplacer (rdv_modifier) ou Annuler (message_retirer); l'élève accepte / refuse dans Mon accès (rdv_repondre; groupe_message.reponse; étiquettes rdvoui / rdvnon chez le prof; refusé = hors de l'horaire de l'élève). Tout dans outils/messages-rdv.sql (remplace aussi rdv-prof.sql).
+
+- 3 déc. : Portail → Horaire : carte « Prochain cours » cachée (#ccHor .hg-now, css/centre-controle.css v7), plus de place pour l'horaire.
+
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.
 - `coffre.js` : données chiffrées par compte (sortes `biblio`, `horaire`…; `ghJeton`, `magJeton|id` suivent le compte). Clé GitHub fine-grained « Bibliothèque accès » (dépôt seulement, sans expiration). 2FA GitHub **refusée par Jeremy : ne pas redemander**. Phrase de passe admin : « plus tard ».
@@ -162,6 +168,8 @@
 - 3 déc. : tour « finish » côté élève : Mon accès et ses 4 outils propres; calculatrice : écran vide = « 0 » pâle.
 
 - 3 déc. : mentions d'implication + badge d'assiduité (outils/mentions.sql à exécuter) : dossier → tuile « Mention » (pairs, atelier, securite, initiative; sans_assid = retirer l'assiduité); verso de la carte → Distinctions en médailles (MEDAILLE, couleur par type, reflet) et révélation plein écran d'une distinction jamais vue (mentionNouvelle, mpMentVues; styles #orRev.mrev) (assiduité auto : session > 21 j, 0 non motivée, ≤ 2 absences). confidentialite.html mis à jour.
+
+- 3 déc. : messages dans Mon accès : « · de Jeremy » (outils/messages-rdv.sql à exécuter : 'de' = prénom tiré de l'identifiant; remplace messages-de.sql, jamais publié); message de groupe étiqueté « Message pour le groupe ».
 
 ## 13. Version élève et « Mon accès »
 - Lancée le 25 nov. (« Réservé aux élèves et enseignants du Pavillon de l'Avenir »). Comptes de groupe (`eleve:true`). Réponses par élève (`js/eleve-reponses.js`).

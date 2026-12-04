@@ -2239,7 +2239,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=42"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=43"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
@@ -2249,17 +2249,20 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
 
 test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves ») sous la salutation; « Vu » le cache", async b => {   /* 2 déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
-  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; const o = /^message_lire/.test(f) ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }].concat(f === "message_lire_eleve" ? [{ id: 8, texte: "Récupération jeudi 13 h", perso: true }, { id: 9, texte: "Récupération avec Jeremy, jeudi 3 décembre, 13 h à 14 h", perso: true, rdv: { d: "2026-12-03", de: "13:00", a: "14:00", type: "Récupération", avec: "Jeremy" } }] : []) : f === "vote_lire" ? null : [];
+  let REP = null;   /* 3 déc. : l'élève accepte ou refuse le rendez-vous (rdv_repondre) */
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; if (f === "rdv_repondre") { if (r.request().method() === "POST") REP = JSON.parse(r.request().postData()).p_rep; return r.fulfill({ body: "true", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); } const o = /^message_lire/.test(f) ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }].concat(f === "message_lire_eleve" ? [{ id: 8, texte: "Récupération jeudi 13 h", perso: true, de: "Jeremy" }, { id: 9, texte: "Récupération avec Jeremy, jeudi 3 décembre, 13 h à 14 h", perso: true, rep: REP, rdv: { d: "2026-12-03", de: "13:00", a: "14:00", type: "Récupération", avec: "Jeremy" } }] : []) : f === "vote_lire" ? null : [];
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach");
   await p.waitForSelector("#vMsg .msgE", { timeout: 8000 }); vrai(/calculatrice/.test(await p.textContent("#vMsg")), "Message : texte absent");
-  vrai(/Message pour toi\s*Récupération jeudi/.test(await p.textContent("#vMsg")), "Message à un seul élève : absent ou mal étiqueté");   /* 2 déc. : message_lire_eleve */
+  vrai(/Message pour toi · de Jeremy\s*Récupération jeudi/.test(await p.textContent("#vMsg")), "Message à un seul élève : absent ou mal étiqueté");   /* 2 déc. : message_lire_eleve */
   await p.click('#vMsg [data-id="8"] .lien'); await attendre(200);
   vrai(/Rendez-vous pour toi/.test(await p.textContent("#vMsg")) && await p.evaluate(() => (window.mpRdvPerso || []).length === 1 && mpRdvPerso[0].de === "13:00"), "Rendez-vous : pas transmis à l'horaire");
+  await p.click('#vMsg [data-id="9"] [data-rr="oui"]'); await p.waitForFunction(() => /Tu as accepté/.test((document.getElementById("vMsg") || {}).textContent || ""), null, { timeout: 5000 }).catch(async () => { throw new Error("rdv : " + REP + " " + (await p.textContent("#vMsg")) + " " + errs.join("|")); });
+  vrai(REP === "oui", "Rendez-vous : réponse de l'élève pas envoyée (" + REP + ")");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=42"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=43"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
@@ -3782,9 +3785,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   /* 29 nov. : « Mon horaire » dans l'onglet Horaire au cellulaire (compte jeremy.raymond → Jérémy) : carte Prochain cours, bascule vers les groupes */
   { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
     await p.evaluate(() => localStorage.setItem("mpRdvProf|jeremy.raymond", JSON.stringify([{ id: 9, groupe: "2608PLC1", rdv: { d: "2026-12-02", de: "15:30", a: "16:00", type: "Récupération", avec: "Jeremy", c: "41000" } }])));
-    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-moi .hg-now", { timeout: 10000 }); await attendre(600);
-    const t = await p.locator("#ccHor .hg-now").innerText();
-    vrai(/Prochain cours/i.test(t) && /Composantes électriques/.test(t) && /à 13 h/.test(t), "Centre de contrôle : Mon horaire (Prochain cours) : " + t);
+    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-moi .hg-now", { state: "attached", timeout: 10000 }); await attendre(600);
+    /* 3 déc. (Jeremy : « enlever l'info sur ton cours aujourd'hui » dans le Portail) : la carte Prochain cours est cachée */
+    vrai(!(await p.isVisible("#ccHor .hg-now")) && await p.isVisible("#ccHor .hg-band"), "Centre de contrôle : la carte Prochain cours paraît encore (ou pas d'horaire)");
     await p.screenshot({ path: CAP + "/cc-390-mon-horaire.png" });
     await p.click('#ccHor [data-mode="groupes"]'); await attendre(500);
     vrai(/Santé sécurité[\s\S]*Sylvain/.test(await p.locator("#ccHor .hg-band").innerText()) && await p.locator("#ccHor .hg-grs").count() === 1 && !(await p.locator("#ccHor [data-vue], #ccHor [data-prof]").count()), "Centre de contrôle : bascule vers l'horaire des groupes (simplifié)");
@@ -3797,6 +3800,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(vh.o === "hor" && vh.mj === "2026-12-02" && vh.mode === "moi" && vh.fl, "Centre de contrôle : Voir dans l'horaire " + JSON.stringify(vh));
     /* 3 déc. (« le rendez-vous doit aussi se mettre dans l'horaire du prof ») */
     await attendre(2500); await p.evaluate(() => mpHoraire.voir("2026-12-02")); await attendre(800); { const tx = await p.locator("#ccHor").innerText(); vrai(/Récupération/.test(tx), "Centre de contrôle : rendez-vous absent de Mon horaire : " + tx.replace(/\s+/g, " ").slice(0, 400)); }
+    /* 3 déc. : toucher le rendez-vous → Déplacer / Annuler */
+    await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Récupération/.test(x.textContent)); if (c) c.click(); }); await attendre(500);
+    vrai(await p.evaluate(() => !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-rdvm]") && !!document.querySelector("#ccHor .hg-bulle [data-rdvx]")), "Centre de contrôle : Déplacer / Annuler absents de la bulle du rendez-vous");
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
@@ -4867,7 +4873,8 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   const mz = await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return { r: d.querySelector("[data-rdvz]").hidden, n: d.querySelectorAll("[data-menz] [data-mk]").length, a: /Badge d.assiduité/.test(d.querySelector("[data-menz]").textContent) }; });
   vrai(mz.r && mz.n === 4 && mz.a, "Portail, dossier : Mention " + JSON.stringify(mz));
   if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-menz]").scrollIntoView({ block: "center" })); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/dossier-mention.png" }); }
-  if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdvz]").scrollIntoView({ block: "start" })); await attendre(200); await p.screenshot({ path: process.env.CAPTURES + "/dossier-rdv-390.png" }); }
+  if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdv]").click()); await attendre(400); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdvz]").scrollIntoView({ block: "start" })); await attendre(200); await p.screenshot({ path: process.env.CAPTURES + "/dossier-rdv-390.png" });
+    vrai(await p.evaluate(() => { const b = [...document.querySelectorAll("dialog.cc-dos [data-cj]")]; return b.length === 21 && b.filter(x => x.classList.contains("we")).every(x => x.disabled) && b.filter(x => x.classList.contains("we")).length === 6; }), "Rendez-vous : fins de semaine pas barrées"); }
   /* 30 nov. (capture de Jeremy : la frise « Récemment » se chevauchait au Portail : la classe « av » du magasin s'appliquait aux avis) */
   const fr = await p.evaluate(() => [...document.querySelectorAll("dialog.cc-dos .de-frise li")].map(l => ({ h: Math.round(l.getBoundingClientRect().height), w: Math.round(l.getBoundingClientRect().width), del: !!l.querySelector("[data-del]") })));
   vrai(fr.length === 3 && fr.every(x => x.h < 90 && x.w > 200 && x.del), "Dossier : frise « Récemment » mal affichée ou sans ✕ " + JSON.stringify(fr));

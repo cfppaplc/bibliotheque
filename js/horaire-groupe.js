@@ -537,7 +537,29 @@
     return '<div class="hg-bc"' + (p ? ' style="--p:' + p.c + '"' : '') + '><p class="hg-bj">' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + ' · ' + heure(e.de) + ' – ' + heure(e.a) + '</p>'
       + '<p class="hg-bm">' + esc(e.module) + etqs(e, 1) + '</p>'
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
+      + (e.rdvProf && e.rdvId ? '<p class="hg-bd2">' + (e.et[0] === "rdvoui" ? "L'élève a accepté." : e.et[0] === "rdvnon" ? "L'élève a refusé." : "En attente de la réponse de l'élève.") + '</p><div class="hg-rdvb"><button type="button" data-rdvm>Déplacer</button><button type="button" class="rouge" data-rdvx>Annuler le rendez-vous</button></div><div class="hg-rdvf" hidden></div>' : '')
       + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
+  /* 3 déc. (Jeremy : « dans l'horaire, en cliquant dessus, le prof pourrait déplacer ou annuler le rendez-vous ») : outils/messages-rdv.sql (rdv_modifier, message_retirer) */
+  function brancherRdv(bu, key){
+    const [g, d, k] = String(key).split("|"), e = duJour(g, d)[+k]; if (!e || !e.rdvProf || !e.rdvId) return;
+    const E = absEns(), msg = t => { const f = bu.querySelector(".hg-rdvf"); f.hidden = false; f.innerHTML = '<p class="hg-rdve">' + esc(t) + '</p>'; };
+    const local = f => { try { const k2 = "mpRdvProf|" + ((E && E.ens) || ""); localStorage.setItem(k2, JSON.stringify(f(JSON.parse(localStorage.getItem(k2) || "[]") || []))); } catch(x){} };
+    const fini = () => { fermerBulle(); chargerRdv().then(() => { if (ST && OV) dessiner(); }); };
+    const mx = bu.querySelector("[data-rdvx]"), mm = bu.querySelector("[data-rdvm]");
+    mx.onclick = async () => { if (!E) return msg("Ouvre « Portail » une fois sur cet appareil (clé d'approbation)."); if (!confirm("Annuler ce rendez-vous ? Il disparaît aussi de l'horaire de l'élève.")) return;
+      mx.disabled = true; try { await rpcA("message_retirer", { p_ens:E.ens, p_jeton:E.j, p_id:+e.rdvId }); } catch(x){ mx.disabled = false; return msg("Pas annulé : pas de connexion au serveur."); }
+      local(L => L.filter(y => +y.id !== +e.rdvId)); fini(); };
+    mm.onclick = () => { const f = bu.querySelector(".hg-rdvf"); if (!f.hidden && f.querySelector("[data-nd]")) { f.hidden = true; return; } f.hidden = false;
+      f.innerHTML = '<label>Nouvelle date<input type="date" data-nd value="' + e.d + '" min="' + iso(aujourdhui()) + '"></label><div class="hg-rdvh"><label>De<input type="time" data-n1 value="' + e.de + '" step="300"></label><label>À<input type="time" data-n2 value="' + e.a + '" step="300"></label></div><button type="button" class="hg-rdvok" data-nok>Déplacer le rendez-vous</button><p class="hg-rdve"></p>';
+      f.querySelector("[data-nok]").onclick = async ev => { const b = ev.currentTarget, er = f.querySelector(".hg-rdve"), nd = f.querySelector("[data-nd]").value, n1 = f.querySelector("[data-n1]").value, n2 = f.querySelector("[data-n2]").value;
+        const j = nd ? dt(nd).getDay() : -1; if (!nd || !n1 || !n2 || n2 <= n1) { er.textContent = "Choisis la date et une heure de fin après le début."; return; }
+        if (j === 0 || j === 6) { er.textContent = "Pas la fin de semaine : choisis un jour de semaine."; return; }
+        if (!E) { er.textContent = "Ouvre « Portail » une fois sur cet appareil (clé d'approbation)."; return; }
+        const r = Object.assign({}, e.rdvR, { d:nd, de:n1, a:n2 }), h = x => x.replace(":", " h ").replace(/ h 00$/, " h"), x0 = dt(nd);
+        const texte = "Rendez-vous déplacé : " + r.type + (r.avec ? " avec " + r.avec : "") + ", " + JOURS[(x0.getDay() + 6) % 7].toLowerCase() + " " + x0.getDate() + " " + MOIS[x0.getMonth()] + ", " + h(n1) + " à " + h(n2) + (r.etx ? " (" + r.etx + ")" : "");
+        b.disabled = true; b.textContent = "Envoi…"; let o = null; try { o = await rpcA("rdv_modifier", { p_ens:E.ens, p_jeton:E.j, p_id:+e.rdvId, p_rdv:r, p_texte:texte.slice(0, 240) }); } catch(x){}
+        if (!o || !o.ok) { b.disabled = false; b.textContent = "Déplacer le rendez-vous"; er.textContent = !o ? "Pas déplacé : exécute outils/messages-rdv.sql dans Supabase, ou vérifie la connexion." : o.err === "date" ? "Date passée ou trop loin." : "Refusé par le serveur."; return; }
+        local(L => L.map(y => +y.id === +e.rdvId ? Object.assign({}, y, { rdv:r, rep:null }) : y)); fini(); }; }; }
   function fermerBulle(){ const b = OV && OV.querySelector(".hg-bulle"); if (b && !b.hidden) { b.classList.remove("vu"); b.hidden = true; } }
   /* 29 nov. (Jeremy) : vue Mois au cellulaire (Mon horaire et groupes) : calendrier lun–ven, points AM / PM (couleur du prof; contour = soir),
      congé / pédago hachuré, glisser = mois voisin, toucher un jour = retour à la bande sur ce jour. ST.mv (localStorage hgVueM), ST.mmois = 1er du mois. */
@@ -759,7 +781,7 @@
       { const ab = t.closest("[data-abs]"); if (ab) { e.stopPropagation(); absFiche(ab.dataset.abs); return; } }
       if (!dans() && (t === OV || t.closest(".hg-x"))) { fermer(); return; }
       const ce = t.closest("[data-ce]"), bu = OV.querySelector(".hg-bulle");
-      if (ce) { if (Date.now() - (ST.glisse || 0) < 350) return; bu.innerHTML = detailCase(ce.dataset.ce); bu.hidden = false; OV.querySelectorAll(".hg-gc.sel,.hg-gp.sel").forEach(x => x.classList.remove("sel")); ce.classList.add("sel");
+      if (ce) { if (Date.now() - (ST.glisse || 0) < 350) return; bu.innerHTML = detailCase(ce.dataset.ce); bu.hidden = false; brancherRdv(bu, ce.dataset.ce); OV.querySelectorAll(".hg-gc.sel,.hg-gp.sel").forEach(x => x.classList.remove("sel")); ce.classList.add("sel");
         requestAnimationFrame(() => bu.classList.add("vu")); if (bu.scrollIntoView) bu.scrollIntoView({ block:"nearest", behavior:"smooth" }); return; }
       if (bu && !bu.hidden) { if (t.closest(".hg-bulle") && !t.closest(".hg-bx")) return;
         fermerBulle(); OV.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!t.closest("[data-grp],[data-mode],.hg-x")) return; }
@@ -851,10 +873,11 @@
       const P = await prenomsEns(L.map(x => String(x.rdv.c || "")).filter(Boolean));
       const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
       H.etiquettes = H.etiquettes || {}; if (!H.etiquettes.rdv) H.etiquettes.rdv = { nom:"Rendez-vous", c:"#0f9d8a" };
+      H.etiquettes.rdvoui = { nom:"Rendez-vous accepté", c:"#1f9d58" }; H.etiquettes.rdvnon = { nom:"Rendez-vous refusé", c:"#d64535" };   /* 3 déc. : réponse de l'élève */
       const G0 = Object.keys(H.groupes); let n = 0;
       for (const k of G0) H.horaire[k] = (H.horaire[k] || []).filter(e => !e.rdvProf);
       for (const x of L) { const g = G0.find(k => k === x.groupe) || G0.find(k => hp(k) === hp(x.groupe)) || G0[0]; if (!g) continue; const r = x.rdv, pr = P[String(r.c || "")] || "";
-        H.horaire[g].push({ d:r.d, de:r.de, a:r.a, type:"cours", module:String(r.type || "Rendez-vous") + (pr ? " · " + pr : " · élève"), prof:ST.moi, et:["rdv"], etx:String(r.etx || "").slice(0, 60), rdvProf:true }); n++; }
+        H.horaire[g].push({ d:r.d, de:r.de, a:r.a, type:"cours", module:String(r.type || "Rendez-vous") + (pr ? " · " + pr : " · élève"), prof:ST.moi, et:[x.rep === "oui" ? "rdvoui" : x.rep === "non" ? "rdvnon" : "rdv"], etx:String(r.etx || "").slice(0, 60), rdvProf:true, rdvId:x.id, rdvG:x.groupe, rdvR:r, rdvPr:pr }); n++; }
       for (const k of G0) H.horaire[k].sort((a, b) => (a.d + a.de).localeCompare(b.d + b.de));
       return n; } catch(e){ return 0; } }
   async function chargerAbs(){ try { let L = [], cle = null;
