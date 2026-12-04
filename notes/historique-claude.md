@@ -22,6 +22,7 @@
 
 - 3 déc. : page « Se former » (formation.html, lien dans l'Aide) : 5 modules « Les bases » (vidéo MP4 sous-titrée sans son + étapes, suivi « vu » localStorage mpFormVu). Vidéos tournées par Playwright (outils/formation/, LISEZMOI.md). Prochains : Classe, Élèves, Atelier.
 - 4 déc. : « Se former » : 16 modules (Les bases, La classe, Les élèves, L'atelier), 17 s à 1 min 26; sous-titres dans une bande sous l'image (rien de caché); tournage en plein écran corrigé (Chromium réduisait à 800×600). Monde fictif outils/formation/monde.js + scene.js. Vidéos ?v=3.
+- 4 déc. : tests GitHub du 3 déc. : menu du cellulaire trop haut (796 px, défilait) → lignes 46 px, tuiles 58 px (695 px); icônes « Face ID et empreinte » (carré orange) et « Protéger mon compte » ajoutées (garde-nav I.bio, I.mdp); test : toute entrée du menu cellulaire a son icône. Scripts communs ?v=295, coquille.css v11. Coffres et pastille admin : passent ici (lenteur de GitHub).
 
 ## 1. Bibliothèque et lecteur
 - `index.html` (HTML seulement) + `js/livres.js` (`LIVRES`), `biblio.js`, `lecteur-souris.js`, `tableau-blanc.js`, `lecteur.js`, `donnees.js`, `barres.js` (dans cet ordre), puis `couvertures.js`, `accueil-integre.js`, `formatifs.js`, `plans.js`, `qrcode.js`, `aide.js`, `quoi-de-neuf.js`, `telecommande.js`, `acces.js`, `preferences.js`, `logo.js`, `navigation.js`, `tableau-simple.js`, `crayon-livre.js`, `journal-perf.js`, `mesdocs.js`.

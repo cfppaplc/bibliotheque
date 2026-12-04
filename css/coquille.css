@@ -361,7 +361,10 @@ html.mc #accesMenu.mc-menu.mc-feuille{top:auto!important;right:0!important;left:
 html.mc #accesMenu.mc-menu.mc-feuille[hidden]{opacity:1;transform:translateY(100%);transition:transform .22s ease-in,display .22s allow-discrete,overlay .22s allow-discrete}
 @starting-style{html.mc #accesMenu.mc-menu.mc-feuille:not([hidden]){opacity:1;transform:translateY(100%)}}
 html.mc #accesMenu.mc-menu.mc-feuille .mc-poignee{display:block;width:40px;height:5px;border-radius:3px;margin:6px auto 8px;background:var(--mc-bord);box-shadow:inset 0 0 0 9px var(--mc-faible);opacity:.5}
-html.mc #accesMenu.mc-menu.mc-feuille .mc-sec>button:not(.mc-tuile){min-height:50px;font-size:16px}
+/* 4 déc. : menu du cellulaire plus compact (il défilait sur un cellulaire de 844 px avec Mes groupes et Face ID) : lignes de 46 px, tuiles de 58 px (≥ 44 px) */
+html.mc #accesMenu.mc-menu.mc-feuille .mc-sec>button:not(.mc-tuile){min-height:46px;font-size:16px}
+html.mc #accesMenu.mc-menu.mc-feuille .mc-tuile{min-height:58px;padding:6px 4px;gap:4px}
+html.mc #accesMenu.mc-menu.mc-feuille .mc-tuiles{padding:6px 0}
 /* version allégée : pas d'animation */
 html.mc :is(body.leger,html.leger body) #accesMenu.mc-menu,html.mc :is(body.leger,html.leger body) #mcMenuVoile{transition:none}
 /* 3 déc. (Jeremy : « enlève les petites descriptions de l'icône ») : la page en cours n'a plus son nom sous l'icône (icône centrée); la bulle au survol reste */

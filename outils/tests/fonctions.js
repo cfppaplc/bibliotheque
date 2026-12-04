@@ -4120,9 +4120,10 @@ test("Un seul menu (profil) : ordinateur et cellulaire, enseignant/admin/élève
     const e = await p.evaluate(() => { const m = document.getElementById("accesMenu"), r = m.getBoundingClientRect();
       const L = [...m.querySelectorAll("[data-a],[data-m]")].filter(x => x.offsetParent);
       return { vu: !m.hidden && getComputedStyle(m).display !== "none", feuille: m.classList.contains("mc-feuille"), k: L.map(x => x.dataset.m && x.dataset.m.startsWith("a:") ? x.dataset.m.slice(2) : x.dataset.a || x.dataset.m),
-        t: L.map(x => x.textContent.trim()), petit: L.filter(x => x.getBoundingClientRect().height < 44).map(x => x.textContent.trim()),
+        sansIco: L.filter(x => !x.querySelector("svg")).map(x => x.textContent.trim()), t: L.map(x => x.textContent.trim()), petit: L.filter(x => x.getBoundingClientRect().height < 44).map(x => x.textContent.trim()),
         dep: r.left < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.top < 0 || m.scrollWidth > m.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1, h: Math.round(r.height), sh: m.scrollHeight > m.clientHeight + 1 }; });
     vrai(e.vu, tag + " : le menu ne s'ouvre pas");
+    vrai(!mob || !e.sansIco.length, tag + " : entrées sans icône " + JSON.stringify(e.sansIco));   /* 4 déc. : « Face ID et empreinte » avait un carré orange */
     vrai(e.feuille === mob, tag + " : " + (mob ? "pas en feuille du bas" : "en feuille du bas à l'ordinateur"));
     const [oui, non] = ATT[qui], av = oui.concat(mob && (qui === "admin" || qui === "enseignant") ? ["nav:accueil", "nav:tableau"] : []);
     const manque = av.filter(k => !e.k.includes(k)), trop = non.filter(k => e.k.includes(k));
