@@ -39,7 +39,7 @@ window.SEC_ATELIER = (function(){
   /* ---------- GitHub : chaque exécution des tâches automatiques (dépôt public, lecture sans clé) ---------- */
   const WFS = [
     { f:"surveillance.yml", nom:"Surveillance du site", quand:"aux 30 min", cron:"7,37 * * * *", n:40 },
-    { f:"test-pages.yml", nom:"Tests après publication", court:"Tests", quand:"à chaque publication", cron:null, n:24 },
+    { f:"test-pages.yml", nom:"Tests de la nuit", court:"Tests", quand:"chaque nuit", cron:"23 7 * * *", n:24 },
     { f:"sauvegarde-supabase.yml", nom:"Sauvegarde de Supabase", court:"Sauvegarde", quand:"le dimanche", cron:"41 7 * * 0", n:12 },
     { f:"reveil-supabase.yml", nom:"Réveil de Supabase", court:"Réveil de Supabase", quand:"aux 3 jours", cron:"17 9 */3 * *", n:12 } ];
   const runs = force => memo("runs", force ? 0 : 120000, async () => { const R = {};

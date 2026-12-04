@@ -1,9 +1,10 @@
-# Test après chaque publication (25 nov.) : les pages principales s'ouvrent-elles sans erreur (ordinateur et cellulaire), et les fonctions importantes marchent-elles (outils/tests/fonctions.js) ?
+# Test chaque nuit (depuis le 4 déc.; avant : après chaque publication) : les pages principales s'ouvrent-elles sans erreur (ordinateur et cellulaire), et les fonctions importantes marchent-elles (outils/tests/fonctions.js) ?
 # Un échec envoie un courriel de GitHub à Jeremy. Détails : Actions → Test des pages → l'exécution en rouge.
 name: Test des pages
 on:
-  push:
-    branches: [main]
+  # 4 déc. (Jeremy : « arrête les tests toutes les heures de la journée ») : plus à chaque publication, une fois par nuit
+  schedule:
+    - cron: "23 7 * * *"     # chaque nuit, 2 h 23 (heure de l'Est)
   workflow_dispatch: {}
 permissions:
   contents: read
