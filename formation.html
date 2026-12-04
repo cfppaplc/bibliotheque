@@ -47,7 +47,7 @@ body{margin:0;background:var(--fond);color:var(--txt);font-family:"DM Sans","Seg
 <header class="fo-h"><a href="./" class="fo-r">‹ Bibliothèque</a><img src="img/metier-plus.svg" alt="Métier+"><span>Se former</span></header>
 <main class="fo">
   <h1>Se former à Métier+</h1>
-  <p class="sous">De courtes vidéos (sans son, avec sous-titres) et les étapes à suivre. Une minute par sujet.</p>
+  <p class="sous">De courtes vidéos (sans son, avec sous-titres) et les étapes à suivre. De 20 secondes à un peu plus d'une minute par sujet.</p>
   <div class="fo-prog"><div><b id="foN">0</b> <span id="foT">sur 0 vus</span></div><div class="bar"><i id="foB" style="width:0"></i></div></div>
   <div id="foL"></div>
 </main>
@@ -55,16 +55,38 @@ body{margin:0;background:var(--fond);color:var(--txt);font-family:"DM Sans","Seg
 <script>
 (function(){
   const M = [
-    { s:"Les bases", id:"01-connexion", t:"Se connecter", d:"Ton identifiant, ton mot de passe, et Face ID au cellulaire.", du:"0:25",
+    { s:"Les bases", id:"01-connexion", t:"Se connecter", d:"Ton identifiant, ton mot de passe, et Face ID au cellulaire.", du:"0:31",
       e:["Sur metierplus.app, touche « Se connecter ».", "Écris ton identifiant (prenom.nom) et ton mot de passe : il reste sur ton appareil.", "Ensuite, Métier+ s'ouvre tout seul sur cet appareil. Pour changer de compte : menu de ton compte → « Changer de compte ».", "Au cellulaire : menu de ton compte → « Mot de passe et Face ID » pour ne plus taper ton mot de passe."] },
-    { s:"Les bases", id:"02-bibliotheque", t:"Trouver un livre", d:"Les filtres par programme, la recherche et « Ma liste ».", du:"0:30",
+    { s:"Les bases", id:"02-bibliotheque", t:"Trouver un livre", d:"Les filtres par programme, la recherche et « Ma liste ».", du:"0:33",
       e:["Les livres sont classés par programme (DEP 5211, DEP 5333).", "Les filtres en haut montrent un seul programme ou les nouveautés.", "La recherche trouve un titre ou une notion dans les livres; touche un résultat pour ouvrir la bonne page.", "« Ma liste » garde tes livres du moment en haut de la page."] },
-    { s:"Les bases", id:"03-lecteur", t:"Le lecteur au TNI", d:"Tourner les pages, les modules, le zoom et les réponses.", du:"0:30",
+    { s:"Les bases", id:"03-lecteur", t:"Le lecteur au TNI", d:"Tourner les pages, les modules, le zoom et les réponses.", du:"0:39",
       e:["Touche une couverture, puis « Ouvrir le livre » : il prend tout l'écran.", "Flèches, glisser du doigt ou les boutons ‹ › pour tourner les pages.", "« Modules » (M) : va directement à une section. Le zoom (+ / −) grossit pour le fond de la classe.", "« Réponses » (R) affiche les corrigés des activités. La barre se cache seule : touche le bas de l'écran pour la revoir."] },
-    { s:"Les bases", id:"04-outils-tni", t:"Les outils de présentation", d:"Crayon, projecteur, minuterie et écran noir.", du:"0:25",
+    { s:"Les bases", id:"04-outils-tni", t:"Les outils de présentation", d:"Crayon, projecteur, minuterie et écran noir.", du:"0:35",
       e:["Le crayon (P) : écris et dessine sur la page; « Terminé » pour revenir au livre.", "Le projecteur (L) garde l'attention sur un passage.", "La minuterie (T) pour une activité; l'écran noir (N) pour reprendre le groupe.", "Le bouton « ? » montre toutes les touches."] },
-    { s:"Les bases", id:"05-aide", t:"Quoi de neuf, aide et signaler", d:"Ton menu de compte, les nouveautés et signaler un problème.", du:"0:20",
-      e:["Ton menu : touche ton initiale en haut à droite.", "« Quoi de neuf » : une nouveauté par sujet, avec une image.", "« Aide » : cherche comment faire, outil par outil. Ces vidéos y sont aussi.", "Un problème ? « Signaler » envoie le détail à Jeremy."] }
+    { s:"Les bases", id:"05-aide", t:"Quoi de neuf, aide et signaler", d:"Ton menu de compte, les nouveautés et signaler un problème.", du:"0:17",
+      e:["Ton menu : touche ton initiale en haut à droite.", "« Quoi de neuf » : une nouveauté par sujet, avec une image.", "« Aide » : cherche comment faire, outil par outil. Ces vidéos y sont aussi.", "Un problème ? « Signaler » envoie le détail à Jeremy."] },
+    { s:"La classe", id:"06-accueil", t:"L'accueil de classe", d:"L'écran à laisser au TNI pendant le cours : l'heure, l'activité, la frise.", du:"0:44",
+      e:["Dans le menu de gauche, touche « Accueil de classe ».", "Les élèves voient l'heure, l'activité en cours et les minutes qu'il reste (l'anneau).", "« Ensuite » et « Fin de la période » : ce qui vient. La frise du bas montre toute la période, ménage compris.", "Tout avance seul avec l'heure. « Plein écran » pour le TNI; « Plus » pour les réglages, les raccourcis et le ménage."] },
+    { s:"La classe", id:"07-preparer", t:"Préparer un cours", d:"La période, la compétence, le déroulement et ce qu'il faut ouvrir.", du:"1:26",
+      e:["À l'accueil, touche « Préparer le cours ».", "1. Pour quand : choisis la période (cette semaine ou la prochaine). Une période neuve reprend le cours d'avant.", "2. La compétence : seulement celles de ton programme.", "3. Le déroulement : nomme chaque activité; − et + changent la durée de 5 minutes.", "« + Livre, quiz, fichier… » attache ce qu'il faut ouvrir : page d'un livre, Défi+, vidéo, fichier.", "Tout s'enregistre seul. « Copier ce cours vers… » pour un autre groupe; « Aperçu du cours » pour voir l'écran des élèves."] },
+    { s:"La classe", id:"08-menage", t:"Le ménage de l'atelier", d:"À la fin de la période, chaque équipe à son poste.", du:"0:27",
+      e:["Aux dernières minutes, l'accueil passe seul au ménage.", "Chaque équipe voit sa tâche; aucun prénom à l'écran.", "Touche une tâche quand elle est faite : elle se coche.", "Le bilan rappelle ce qu'on a fait et le prochain cours. Les tâches et la durée (5 à 30 min) se règlent dans « Plus » → Ménage de l'atelier."] },
+    { s:"La classe", id:"09-defi", t:"Jouer un Défi+", d:"Les options de la partie, la salle d'attente et la télécommande.", du:"0:55",
+      e:["Dans le Labo, touche un Défi+ (il y en a un pour chaque livre).", "Choisis la partie : chaque élève ou en équipes, le nombre de questions, le temps. « Pour les corser » est facultatif.", "« Animer au tableau » : scanne d'abord le code « Enseignant seulement » pour mener la partie avec ton cellulaire (ou « Continuer sans cellulaire »).", "Les élèves scannent le code du TNI et choisissent un personnage (un seul mot comme nom). Touche « Commencer »."] },
+    { s:"La classe", id:"10-horaire", t:"Mon horaire", d:"Ta semaine, les absences, les rendez-vous et les échanges entre collègues.", du:"1:13",
+      e:["Menu de ton compte → « Mon horaire ». En haut : ton cours maintenant et son local.", "Les absences de tes élèves apparaissent dans la case du cours; touche-en une pour la juger (motivée ou non).", "Un rendez-vous donné à un élève s'y ajoute (vert = accepté). Touche-le pour le déplacer ou l'annuler.", "« Échanges » : le solde des heures entre collègues. Pour un remplacement : touche le cours → « Changer l'enseignant ».", "« PDF » : ton horaire à imprimer ou à envoyer."] },
+    { s:"Les élèves", id:"11-groupes", t:"Mes groupes", d:"Tes groupes, les absents du jour et le message au groupe.", du:"0:49",
+      e:["Menu de ton compte → « Mes groupes ».", "En haut : le cours en cours. « Absent aujourd'hui » : les élèves qui ont signalé une absence.", "Chaque élève : son équipe, ses formations signées, une pastille s'il est absent. Cherche par prénom.", "« Message au groupe » : un court rappel aux cellulaires du groupe, jamais de nom d'élève."] },
+    { s:"Les élèves", id:"12-dossier", t:"Le dossier de l'élève", d:"Son portrait, un message, un rendez-vous, une mention et le rapport.", du:"1:03",
+      e:["Touche le prénom d'un élève (Mes groupes ou Portail).", "Les tuiles : absences, avis du magasinier, santé-sécurité, commandes, formations. Choisis la période.", "Message : pour lui seulement, sur son cellulaire. Rendez-vous : une date (fins de semaine barrées); il l'accepte ou le refuse.", "Mention : aide aux pairs, entretien de l'atelier, sécurité, initiative. Il la voit au verso de sa carte.", "« Imprimer » : choisis le contenu du rapport, préparé sur ton appareil."] },
+    { s:"Les élèves", id:"13-portail-absences", t:"Le Portail : les absences", d:"Les absences signalées par tes élèves, et les juger.", du:"0:34",
+      e:["Ouvre metierplus.app/portail et installe-le sur ton cellulaire.", "Onglet « Absences » : ce que tes élèves ont signalé, regroupé par jour.", "Juge chaque absence : motivée selon le règlement, ou non motivée. Le billet se remet au centre.", "« Voir dans l'horaire » t'amène au bon jour."] },
+    { s:"Les élèves", id:"14-signaler", t:"Signaler en santé-sécurité", d:"Un manquement à l'atelier, ajouté au dossier, chiffré.", du:"0:25",
+      e:["Portail → onglet « Signaler ».", "Touche l'élève (ou cherche son prénom), puis le manquement.", "Une note courte est possible : jamais de détail de santé ni de nom.", "« Signaler » : c'est ajouté au dossier, chiffré. Seuls les enseignants peuvent le lire."] },
+    { s:"L'atelier", id:"15-commandes", t:"Les commandes du magasin", d:"Approuver ou refuser les paniers de raccords.", du:"1:11",
+      e:["Portail → onglet « Commandes » : les paniers de tes élèves.", "Vérifie les raccords et les quantités, puis « Approuver » : le magasinier la prépare.", "« Refuser » : choisis la raison (mauvais diamètre, trop de pièces…); l'élève la voit et corrige.", "La cloche active les notifications : tu es averti dès qu'un panier arrive."] },
+    { s:"L'atelier", id:"16-registre", t:"Le registre de formation", d:"Qui est formé sur quel outil : signature, démonstration, validation.", du:"0:46",
+      e:["Menu → Gestion d'atelier → Registre (ou Mes groupes).", "Un code QR par outil : l'élève le scanne, suit la formation et signe sur son cellulaire.", "◐ = théorie signée, il reste la démonstration : touche la case, coche les manipulations, « Compétence démontrée ».", "✓ = formé. Touche une case pour revoir la signature et la date. Même principe pour l'inventaire des coffres."] }
   ];
   const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
   let VU = []; try { VU = JSON.parse(localStorage.getItem("mpFormVu") || "[]"); } catch(e){}
@@ -73,11 +95,11 @@ body{margin:0;background:var(--fond);color:var(--txt);font-family:"DM Sans","Seg
     const n = M.filter(m => VU.includes(m.id)).length; $("#foN").textContent = n; $("#foT").textContent = "sur " + M.length + " vus"; $("#foB").style.width = (M.length ? n / M.length * 100 : 0) + "%";
     let s0 = null, h = "";
     M.forEach((m, i) => { if (m.s !== s0) { if (s0) h += "</div>"; s0 = m.s; h += '<div class="fo-sec"><i></i>' + esc(m.s) + '</div><div class="fo-g">'; }
-      h += '<button type="button" class="fo-c" data-i="' + i + '"><div class="fo-im" style="background-image:url(formation/' + m.id + '.jpg?v=2)">' + (VU.includes(m.id) ? '<span class="vu">Vu</span>' : '') + '<span class="du">' + m.du + '</span></div><div class="fo-t"><small>Module ' + (i + 1) + '</small><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></div></button>'; });
-    h += '</div><div class="fo-sec"><i></i>Bientôt</div><div class="fo-bientot">Classe (accueil de classe, Défi+, Mon horaire), élèves (Mes groupes, messages, absences, mentions) et atelier (Portail, comptoir, santé-sécurité) : les prochains modules arrivent ici.</div>';
+      h += '<button type="button" class="fo-c" data-i="' + i + '"><div class="fo-im" style="background-image:url(formation/' + m.id + '.jpg?v=3)">' + (VU.includes(m.id) ? '<span class="vu">Vu</span>' : '') + '<span class="du">' + m.du + '</span></div><div class="fo-t"><small>Module ' + (i + 1) + '</small><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></div></button>'; });
+    h += '</div>';
     $("#foL").innerHTML = h; document.querySelectorAll(".fo-c").forEach(b => b.onclick = () => ouvrir(+b.dataset.i)); }
   function ouvrir(i){ const m = M[i]; if (!m) return;
-    $("#foBox").innerHTML = '<video src="formation/' + m.id + '.mp4?v=2" poster="formation/' + m.id + '.jpg?v=2" controls playsinline autoplay muted></video><div class="fo-bt"><h2>' + esc(m.t) + '</h2><p class="sous">' + esc(m.d) + '</p><ol class="fo-et">' + m.e.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>'
+    $("#foBox").innerHTML = '<video src="formation/' + m.id + '.mp4?v=3" poster="formation/' + m.id + '.jpg?v=3" controls playsinline autoplay muted></video><div class="fo-bt"><h2>' + esc(m.t) + '</h2><p class="sous">' + esc(m.d) + '</p><ol class="fo-et">' + m.e.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>'
       + '<div class="fo-pied">' + (i + 1 < M.length ? '<button class="prim" data-s>Module suivant : ' + esc(M[i + 1].t) + ' ›</button>' : '<button class="prim" data-f>Terminé</button>') + '<button data-r>Revoir la vidéo</button></div></div>';
     $("#foV").hidden = false; document.body.style.overflow = "hidden"; $("#foV").scrollTop = 0;
     const v = $("#foBox video"); v.onended = () => vu(m.id);

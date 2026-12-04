@@ -1,6 +1,6 @@
-const { filmer, compte } = require(__dirname + "/rec.js");
+const { filmer, compte } = require("./rec.js");
 const QUI = process.argv[2] || "tout";
-const outil = (a, id, k, ms = 1200) => a.p.isVisible(id).then(v => v ? a.tap(id, ms) : a.p.keyboard.press(k).then(() => a.attendre(ms)));
+const outil = (a, id, k, ms = 1200) => a.p.isVisible(id).then(v => v ? a.tap(id, ms) : Promise.reject()).catch(() => a.p.keyboard.press(k).then(() => a.attendre(ms)));
 (async () => { const C = await compte();
 const connecte = async ({ p, attendre, debut }) => { await p.goto("http://localhost:8791/index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
   await p.evaluate(() => ACCES.connexion("alex.martin", "motdepasse1")); await p.reload(); await p.waitForFunction(() => window.ACCES && ACCES.session, null, { timeout: 15000 }); await attendre(2500); debut(); };
@@ -28,7 +28,7 @@ if (QUI === "tout" || QUI === "3") await filmer("03-lecteur", {}, async a => { c
   await outil(a, "#tbAns", "r", 1500); await cap("« Réponses » affiche les corrigés des activités, en un toucher.", 2600); await outil(a, "#tbAns", "r", 800);
   await cap("Astuce au TNI : la barre se cache seule; touche le bas de l'écran pour la revoir.", 3200); await photo(3); });
 if (QUI === "tout" || QUI === "4") await filmer("04-outils-tni", {}, async a => { const { p, cap, tap, attendre, photo, debut } = a;
-  await p.goto("http://localhost:8791/index.html"); await attendre(2500);
+  p.setDefaultTimeout(5000); await p.goto("http://localhost:8791/index.html"); await attendre(2500);
   await p.getByRole("button", { name: /Ouvrir le livre/ }).first().click(); await attendre(3000); await p.keyboard.press("ArrowRight"); await attendre(1500); debut();
   await cap("Les outils de présentation, directement sur le livre.", 1000);
   await outil(a, "#tbPen", "p", 1000); await cap("Le crayon : écris et dessine par-dessus la page.", 500);

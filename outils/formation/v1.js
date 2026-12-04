@@ -1,4 +1,4 @@
-const { filmer, compte } = require(__dirname + "/rec.js");
+const { filmer, compte } = require("./rec.js");
 (async () => { const C = await compte();
 await filmer("01-connexion", { C }, async ({ p, cap, tap, ecrire, attendre, photo }) => {
   await p.goto("http://localhost:8791/index.html"); await attendre(2200);

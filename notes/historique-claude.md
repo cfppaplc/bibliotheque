@@ -21,6 +21,7 @@
 - 3 déc. : tour « finish » de l'Administration : tous les .abtn des sections au même style (css/admin-coquille.css v11 : orange pour prim, même hauteur; .as-seg = contrôle segmenté; Ouvert/Fermé empilé au cellulaire; NIP du comptoir). Pas de guirlande dans une page intégrée (fete.js v11). Quiz : boutons de Mes Défi+ en grille au cellulaire.
 
 - 3 déc. : page « Se former » (formation.html, lien dans l'Aide) : 5 modules « Les bases » (vidéo MP4 sous-titrée sans son + étapes, suivi « vu » localStorage mpFormVu). Vidéos tournées par Playwright (outils/formation/, LISEZMOI.md). Prochains : Classe, Élèves, Atelier.
+- 4 déc. : « Se former » : 16 modules (Les bases, La classe, Les élèves, L'atelier), 17 s à 1 min 26; sous-titres dans une bande sous l'image (rien de caché); tournage en plein écran corrigé (Chromium réduisait à 800×600). Monde fictif outils/formation/monde.js + scene.js. Vidéos ?v=3.
 
 ## 1. Bibliothèque et lecteur
 - `index.html` (HTML seulement) + `js/livres.js` (`LIVRES`), `biblio.js`, `lecteur-souris.js`, `tableau-blanc.js`, `lecteur.js`, `donnees.js`, `barres.js` (dans cet ordre), puis `couvertures.js`, `accueil-integre.js`, `formatifs.js`, `plans.js`, `qrcode.js`, `aide.js`, `quoi-de-neuf.js`, `telecommande.js`, `acces.js`, `preferences.js`, `logo.js`, `navigation.js`, `tableau-simple.js`, `crayon-livre.js`, `journal-perf.js`, `mesdocs.js`.

@@ -5466,7 +5466,7 @@ test("Se former : modules en cartes, vidéo + étapes, « vu » retenu, lien dan
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/formation.png" });
   await p.click(".fo-c >> nth=0"); await p.waitForSelector("#foV:not([hidden]) video", { timeout: 5000 });
   const v = await p.evaluate(() => { const x = document.querySelector("#foV video"); return { src: x.getAttribute("src"), et: document.querySelectorAll("#foV .fo-et li").length }; });
-  vrai(/formation\/01-connexion\.mp4(\?v=2)?/.test(v.src) && v.et >= 3, "Se former : vidéo ou étapes absentes " + JSON.stringify(v));
+  vrai(/formation\/01-connexion\.mp4(\?v=\d+)?/.test(v.src) && v.et >= 3, "Se former : vidéo ou étapes absentes " + JSON.stringify(v));
   const r = await p.request.get(BASE + "formation/01-connexion.mp4"); vrai(r.ok(), "Se former : vidéo introuvable");
   if (process.env.CAPTURES) { await attendre(1500); await p.screenshot({ path: process.env.CAPTURES + "/formation-module.png" }); }
   await p.click("#foV [data-s]"); await attendre(400); await p.click("#foX"); await attendre(300);

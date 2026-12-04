@@ -1,0 +1,68 @@
+// Modules « Les élèves » : 11 Mes groupes, 12 dossier de l'élève, 13 Portail : absences, 14 santé-sécurité
+const { filmer } = require("./rec.js"); const { preparer, connecter } = require("./scene.js");
+const QUI = process.argv[2] || "tout";
+const biblio = async a => { await connecter(a.p); await a.p.reload(); await a.p.waitForFunction(() => window.ACCES && ACCES.session, null, { timeout: 15000 }); await a.attendre(2500); };
+const groupes = async a => { await a.tap("#compteBtn", 900); await a.tap('#accesMenu [data-m="groupes"], #accesMenu [data-a="groupes"]', 3500); };
+(async () => {
+if (QUI === "tout" || QUI === "11") await filmer("11-groupes", { prep: ctx => preparer(ctx) }, async a => { const { p, cap, tap, montrer, ecrire, attendre, photo, debut } = a;
+  await biblio(a); debut();
+  await cap("Mes groupes : ton menu de compte, puis « Mes groupes ».", 600); await groupes(a); await photo(1);
+  await cap("Tes groupes et leurs élèves. Seulement des prénoms et des numéros : jamais de nom de famille.", 4600);
+  await montrer(p.locator(".mg-msgb").first(), 300); await cap("En haut : le cours en cours ou le prochain, avec l'enseignant.", 3800);
+  await montrer(p.getByText("Absent aujourd'hui").first(), 300); await cap("« Absent aujourd'hui » : les élèves qui ont signalé une absence pour aujourd'hui.", 4400);
+  await cap("Chaque élève a sa carte : son équipe, ses formations signées au registre, une pastille s'il est absent.", 4800);
+  await tap(p.locator(".mg-ch").first(), 400); await p.keyboard.type("ro", { delay: 120 }); await attendre(1200);
+  await cap("Cherche un élève par son prénom.", 3000); await p.locator(".mg-ch").first().fill(""); await attendre(600);
+  await tap(p.locator(".mg-msgb").first(), 1500); await photo(2);
+  await cap("« Message au groupe » : un court rappel envoyé aux cellulaires du groupe (ex. « Apporter : calculatrice »).", 1200);
+  await ecrire(".mg-msg textarea, [data-mgz] textarea, #mgOv textarea", "Demain : apportez vos lunettes de sécurité et votre calculatrice."); await attendre(1200);
+  await cap("Jamais de nom d'élève dans un message de groupe. Il reste visible jusqu'au jour choisi.", 4600);
+  await p.keyboard.press("Escape").catch(() => {}); await attendre(500);
+  await cap("Touche un élève pour ouvrir son dossier : c'est le module suivant.", 3600); });
+
+if (QUI === "tout" || QUI === "12") await filmer("12-dossier", { prep: ctx => preparer(ctx) }, async a => { const { p, cap, tap, montrer, ecrire, attendre, photo, debut } = a;
+  await biblio(a); await p.click("#compteBtn"); await attendre(700); await p.click('#accesMenu [data-m="groupes"], #accesMenu [data-a="groupes"]'); await attendre(3500); debut();
+  await cap("Le dossier de l'élève : touche son prénom dans Mes groupes (ou dans le Portail).", 800);
+  await tap(p.locator(".mg-el", { hasText: "Félix" }).first(), 3500); await photo(1);
+  await cap("D'un coup d'œil : absences, avis du magasinier, santé-sécurité, commandes et formations.", 4600);
+  await tap(p.locator('[data-per="30"], button', { hasText: "30 jours" }).first(), 1500); await tap(p.locator("button", { hasText: "Cette session" }).first(), 1200);
+  await cap("Choisis la période : cette session, les 30 derniers jours ou tout le dossier (1 an).", 4400);
+  await tap(p.locator(".de-axb[data-msg]"), 1600); await photo(2);
+  await cap("Message : un mot pour cet élève seulement, sur son cellulaire. Il voit qu'il vient de toi.", 1000);
+  await ecrire("textarea:visible", "Passe me voir à la fin du cours pour ton projet."); await attendre(2400);
+  await tap(p.locator(".de-axb[data-rdv]"), 1800); await photo(3);
+  await cap("Rendez-vous : une récupération ou une rencontre. Les fins de semaine sont barrées.", 4600);
+  await tap(p.locator(".de-cal button:not([disabled])").nth(4), 1500); await photo(4);
+  await cap("L'élève l'accepte ou le refuse sur son cellulaire, et le rendez-vous s'ajoute à ton horaire.", 4800);
+  await tap(p.locator(".de-axb[data-men]"), 1800); await photo(5);
+  await cap("Mention : souligne l'aide aux pairs, l'entretien de l'atelier, la sécurité exemplaire ou l'initiative.", 4800);
+  await cap("L'élève la voit au verso de sa carte, avec son badge d'assiduité (automatique).", 4400);
+  await p.locator(".de-bt[data-rap]").scrollIntoViewIfNeeded().catch(() => {}); await montrer(p.locator(".de-bt[data-rap]"), 300);
+  await p.evaluate(() => { window.print = () => {}; }); await p.locator(".de-bt[data-rap]").evaluate(b => b.click()); await attendre(2500); await photo(6);
+  await cap("« Imprimer » : choisis ce que le rapport contient, puis imprime-le. Il est préparé sur ton appareil seulement.", 5000); });
+
+if (QUI === "tout" || QUI === "13") await filmer("13-portail-absences", { prep: ctx => preparer(ctx) }, async a => { const { p, cap, tap, montrer, attendre, photo, debut } = a;
+  await biblio(a); await p.goto("http://localhost:8791/magasin.html?mode=prof"); await p.waitForSelector("#ccBar", { timeout: 15000 }); await attendre(2500);
+  await p.locator("text=Plus tard").first().click().catch(() => {}); await attendre(600); debut();
+  await cap("Le Portail : metierplus.app/portail. Installe-le sur ton cellulaire, comme une application.", 4600); await photo(1);
+  await montrer('#ccBar [data-cc="abs"]', 300); await cap("Quatre onglets en bas : Commandes, Absences, Horaire et Signaler.", 4000);
+  await tap('#ccBar [data-cc="abs"]', 2500); await photo(2);
+  await cap("Absences : ce que tes élèves ont signalé de leur cellulaire, regroupé par jour.", 4600);
+  await cap("Une absence de plusieurs jours tient dans une seule carte.", 3600);
+  const k = p.locator("#ccAbs .abK, .abK").first(); await montrer(k, 300);
+  await cap("Juge-la : motivée selon le règlement, ou non motivée. Le billet se remet au centre, comme d'habitude.", 5000);
+  await tap(p.locator("button", { hasText: "Voir dans l'horaire" }).first(), 3000); await photo(3);
+  await cap("« Voir dans l'horaire » : t'amène au bon jour, sur le cours visé.", 4400); });
+
+if (QUI === "tout" || QUI === "14") await filmer("14-signaler", { prep: ctx => preparer(ctx) }, async a => { const { p, cap, tap, montrer, ecrire, attendre, photo, debut } = a;
+  await biblio(a); await p.goto("http://localhost:8791/magasin.html?mode=prof"); await p.waitForSelector("#ccBar", { timeout: 15000 }); await attendre(2500);
+  await p.locator("text=Plus tard").first().click().catch(() => {}); await attendre(600); debut();
+  await cap("Signaler : un manquement de santé-sécurité à l'atelier, en trois touches.", 800);
+  await tap('#ccBar [data-cc="sig"]', 2200); await photo(1);
+  await cap("1. Touche l'élève (ou cherche son prénom).", 800); await tap(p.locator("#ccNoms .cc-nom", { hasText: "Samuel" }).first(), 1800);
+  await cap("2. Le manquement : lunettes, bottes, protection auditive, outil dangereux…", 800); await tap('#ccSig [data-r="3"]', 2200); await photo(2);
+  await cap("Une note courte est possible. Jamais de détail de santé ni de nom.", 4000);
+  await tap("#ccGo", 2500); await photo(3);
+  await cap("3. C'est ajouté au dossier de l'élève, chiffré : seuls les enseignants peuvent le lire.", 4800);
+  await cap("Le dossier montre le manquement le plus fréquent de chaque élève.", 3800); });
+})();
