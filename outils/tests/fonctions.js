@@ -2096,7 +2096,7 @@ test("Magasin : l'élève déjà connecté envoie son panier aux enseignants du 
   vrai(ENV.length === 1 && ENV[0].p_ens === "sylvain.gagne" && !ENV[0].p_profs, "Panier : pas envoyé à l'enseignant choisi seulement : " + JSON.stringify(ENV.map(x => [x.p_ens, x.p_profs])));
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
-test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en chantier » pour l'élève, envoi bloqué, réouverture; repli reglages.json sans SQL", async b => {   /* 30 nov. */
+test("Magasin : fermeture manuelle (Administration → Magasin) : écran « Magasin fermé » pour l'élève, envoi bloqué, réouverture; repli reglages.json sans SQL", async b => {   /* 30 nov. */
   const ok = { "access-control-allow-origin": "*" }, D = process.env.CAPTURES;
   /* (a) serveur installé (outils/magasin-fermeture.sql) */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), ENV = [], errs = []; let SRV = { ferme: true, message: null };
@@ -2108,9 +2108,10 @@ test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en c
     localStorage.setItem("magEleve", JSON.stringify({ code: "48213", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLCA1", profs: ["jeremy.raymond"], prenom: "" })); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html"); await attendre(1500);
   const txt = () => p.evaluate(() => (document.querySelector("#mgFerme") || {}).textContent || "");
-  vrai(/Magasin en ligne en chantier/.test(await txt()) && /Utilise les ordinateurs et fais signer les feuilles par ton enseignant/.test(await txt()), "Fermé : l'écran « en chantier » n'est pas affiché");
+  vrai(/Magasin fermé/.test(await txt()) && /Utilise les ordinateurs et fais signer les feuilles par ton enseignant/.test(await txt()), "Fermé : l'écran « en chantier » n'est pas affiché");
   vrai(!(await p.$("#pEnv")) && !(await p.$(".art")) && await p.$eval("#barre", e => e.hidden), "Fermé : le panier ou le catalogue reste accessible");
   vrai(await p.$eval("#mgFerme h1", h => parseFloat(getComputedStyle(h).fontSize) >= 28), "Fermé : le titre n'est pas assez gros");
+  await attendre(2200); vrai(await p.$eval("#mgFerme .mfPanneau", g => getComputedStyle(g).animationName.includes("mfBalance")), "Fermé : le panneau animé « Fermé » manque (4 déc.)");
   if (D) await p.screenshot({ path: D + "/eleve-cellulaire-ferme.png" });
   SRV = { ferme: false, message: null }; await attendre(3500);
   vrai(!(await p.$("#mgFerme")) && await p.$(".art"), "Réouvert : la page de l'élève ne revient pas toute seule au catalogue");
@@ -2125,7 +2126,7 @@ test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en c
   await c2.route(/reglages\.json/, r => r.fulfill({ body: JSON.stringify({ magasinPublic: true, magasinFerme: true, magasinFermeMsg: "Message du repli." }), contentType: "application/json" }));
   await c2.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magEleve", JSON.stringify({ code: "48213", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLCA1", profs: ["jeremy.raymond"], prenom: "" })); });
   const q = await c2.newPage(); await q.goto(BASE + "magasin.html"); await attendre(1500);
-  vrai(/Magasin en ligne en chantier/.test(await q.evaluate(() => document.body.textContent)) && /Message du repli/.test(await q.evaluate(() => document.body.textContent)), "Repli reglages.json : l'écran « en chantier » n'est pas affiché");
+  vrai(/Magasin fermé/.test(await q.evaluate(() => document.body.textContent)) && /Message du repli/.test(await q.evaluate(() => document.body.textContent)), "Repli reglages.json : l'écran « en chantier » n'est pas affiché");
   await q.goto(BASE + "magasin.html?mode=prof"); await attendre(1500);
   vrai(await q.$("#mgFermeBan") && !(await q.$("#mgFerme")), "Portail des profs : pas de bandeau « fermé » (ou bloqué à tort)");
   await c2.close();
