@@ -176,7 +176,14 @@ html.eleve body{background:var(--fond)}
 .lec b{display:block;margin-bottom:4px}.lec ul{margin:4px 0;padding-left:20px}.lec li{margin:4px 0}
 .qz{background:#fff;border-radius:12px;padding:12px 16px;margin:10px 0;border:2px solid transparent}
 .qz p{font-weight:700;margin:0 0 6px}.qz label{display:block;padding:8px 0;cursor:pointer}
-.qz.ko{border-color:#B3261E}.qz.ok{border-color:#1e7b45}</style>
+.qz.ko{border-color:#B3261E}.qz.ok{border-color:#1e7b45}
+/* 3 déc. (Jeremy : « on peaufine ») : formation au cellulaire de l'élève : texte lisible, réponses en grosses cases à toucher, gros bouton */
+.lec{font-size:16px;line-height:1.5;border-radius:18px;padding:16px 18px}.lec b{font-size:16.5px;margin-bottom:6px}
+.qz{border-radius:18px;padding:16px;border-width:2px;box-shadow:0 2px 4px rgba(30,42,68,.04)}.qz p{font-size:16.5px;line-height:1.35;margin:0 0 10px}
+.qz label{display:flex;align-items:center;gap:12px;min-height:50px;box-sizing:border-box;padding:10px 14px;margin:8px 0 0;border:1.5px solid #e6e1d8;border-radius:14px;background:#faf8f4;font-size:16px;line-height:1.3;transition:border-color .15s,background .15s}
+.qz label:has(input:checked){border-color:#EB6A22;background:#fdeee4;font-weight:600}
+.qz input[type=radio]{width:22px;height:22px;margin:0;flex:none;accent-color:#EB6A22}
+#qzOk{display:block;width:100%;min-height:56px!important;font-size:17px;font-weight:800;border-radius:28px}</style>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" defer></script>
 </head>
 <body>
@@ -261,7 +268,7 @@ async function vueEleve(){
       const lec = (o.lecons || []).map((l, i) => `<div class="lec${l.alerte ? " al" : ""}"><b>${i + 1}. ${esc(l.t)}</b><ul>${l.p.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
       V.innerHTML = `<div class="top"><img src="${LOGO}" alt="Métier+"><span class="esp" style="flex:1"></span><span class="tag">Formation</span></div>
         <span class="tag">Étape 1 sur 2 · Lecture et quiz</span><h1>${esc(o.nom)}</h1><p class="sous">Lis chaque section, puis réponds au quiz. Il faut 100 % pour passer aux étapes et à la signature.</p>
-        ${lec}<div id="qzF">${o.quiz.map((q, i) => `<div class="qz" data-i="${i}"><p>${i + 1}. ${esc(q[0])}</p>${q[1].map((c, j) => `<label><input type="radio" name="qz${i}" value="${j}"> ${esc(c)}</label>`).join("")}</div>`).join("")}</div>
+        ${lec}<div id="qzF">${o.quiz.map((q, i) => `<div class="qz" data-i="${i}"><p>${i + 1}. ${esc(q[0]).replace(/ ([?:!;])/g, "\u00a0$1")}</p>${q[1].map((c, j) => `<label><input type="radio" name="qz${i}" value="${j}"> ${esc(c)}</label>`).join("")}</div>`).join("")}</div>
         <p><button type="button" class="btn p" id="qzOk" style="min-height:44px">Corriger</button></p><p class="err" id="qzEr" hidden></p>`;
       $("#qzOk").onclick = () => { let bon = 0;
         o.quiz.forEach((q, i) => { const r = V.querySelector(`input[name=qz${i}]:checked`), d = V.querySelector(`.qz[data-i="${i}"]`);

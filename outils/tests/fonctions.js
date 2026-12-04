@@ -2550,10 +2550,7 @@ test("Coquille (étape 4b) : Registre et Coffres refaits; élève, ancienne pré
   for (const u of ["passeport.html?o=meuleuse", "coffres.html?c=c1"]) { await p.goto(BASE + u); await attendre(1500);
     vrai(await p.evaluate(() => !document.documentElement.classList.contains("mc") && !document.querySelector(".am-chifs,.am-ico") && !document.body.classList.contains("am-page")), u + " : la version élève a changé"); }
   await p.evaluate(() => { localStorage.removeItem("mpCoquille"); });
-  /* Administration → Gestion de classe (cadre ?gestion=1) : pas de coquille dans le cadre */
-  await p.goto(BASE + "confidentialite.html?gestion=1"); await attendre(300);
-  await p.evaluate(() => { const f = document.createElement("iframe"); f.id = "essai"; f.src = "outils-atelier.html"; f.style.cssText = "width:1100px;height:600px"; document.body.append(f); }); await attendre(3500);
-  vrai(await p.evaluate(() => { const d = document.getElementById("essai").contentDocument; return !!d.getElementById("peG") && !d.documentElement.classList.contains("mc") && !d.querySelector(".am-chifs,.am-seg"); }), "Administration : la Gestion d'atelier du cadre a changé");
+  /* 3 déc. : outils-atelier.html n'est plus qu'une redirection (page retirée) : plus de cadre à vérifier */
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 

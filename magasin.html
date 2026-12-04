@@ -412,6 +412,10 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 @keyframes edmLuit{0%{background-position:100% 0}100%{background-position:-150% 0}}
 @keyframes edmCour{0%,100%{transform:rotate(-8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-2px)}}
 @media (prefers-reduced-motion:reduce){.edm,.edm svg{animation:none}}
+
+/* 3 déc. (« on peaufine ») : écrans d'entrée (code de l'élève, NIP du comptoir) centrés, champ et bouton pleine largeur */
+.entree-z{max-width:460px;margin:5vh auto 0;text-align:center}.entree-z .err:empty{display:none}.entree-z .carte{text-align:left;padding:22px}
+.entree-z .carte input.code{display:block;width:100%;box-sizing:border-box;margin:0 auto}.entree-z .btn.p,.entree-z #nBio{display:block;width:100%;min-height:54px;margin:10px 0 0;font-size:17px}
 </style>
 <link rel="stylesheet" href="css/eleve-clair.css?v=8"><link rel="stylesheet" href="css/centre-controle.css?v=6">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
@@ -545,10 +549,10 @@ const sauverPanier = () => LS.set("magPanier", PANIER);
 const nbPanier = () => Object.values(PANIER).reduce((s, q) => s + q, 0);
 function eleveEntree(msg){
   $("#tSortir").hidden = true; $("#tQui").textContent = ""; $("#barre").hidden = true;
-  $("#app").innerHTML = `<h1>Magasin de raccords</h1><p class="sous">${POSTE ? "Tape ton code à 5 chiffres." : "Tape ton code à 5 chiffres (ton accès doit être dans « Mon accès » sur ce cellulaire)."}</p>
+  $("#app").innerHTML = `<div class="entree-z"><h1>Magasin de raccords</h1><p class="sous">${POSTE ? "Tape ton code à 5 chiffres." : "Tape ton code à 5 chiffres (ton accès doit être dans « Mon accès » sur ce cellulaire)."}</p>
     <div class="carte"><input class="cache-code code" id="cCode" inputmode="numeric" autocomplete="off" autocapitalize="characters" placeholder="00000" aria-label="Ton code">
     <div id="preZ" hidden><label for="cPre" style="display:block;font-weight:600;margin-top:6px">Ton prénom</label><input id="cPre" class="pre" autocomplete="given-name" maxlength="20" placeholder="Prénom seulement"></div>
-    <p class="err" id="cErr">${esc(msg || "")}</p><button class="btn p" id="cOk">Entrer</button></div>`;
+    <p class="err" id="cErr">${esc(msg || "")}</p><button class="btn p" id="cOk">Entrer</button></div></div>`;
   const i = $("#cCode"), go = async () => { const c = lireCarte(i.value); if (!c) { $("#cErr").textContent = "Tape ton code à 5 chiffres."; return; }
     /* 27 nov. (Loi 25, Jeremy : « on règle le 2 ») : le code seul ne suffit plus; il faut la carte (code + clé secrète).
        Sur le cellulaire de l'élève, la clé vient de « Mon accès »; au poste, du lecteur de codes-barres. La carte d'essai passe. */
@@ -1174,8 +1178,8 @@ async function ouvrirClePriv(nip, emp){ try { const r = await rpc("magasin_priv"
 async function nipComptoir(){ let k = LS.get("magCle", "");
   if (k && !/^prof:/.test(k) && !LS.get("magPriv", null)) { try { const p = await rpc("magasin_pub", {}); if (p && p.x) { LS.set("magCle", ""); k = ""; } } catch(e){} }   /* une seule fois : le NIP ouvre maintenant les prénoms */
   if (k) { try { const ok = await rpc("magasin_cle_verifier", { p_cle:k }); if (ok === false) LS.set("magCle", ""); else return true; } catch(e){ return true; } }
-  $("#tTitre").textContent = "Comptoir du magasin"; $("#app").innerHTML = `<h1>Comptoir du magasin</h1><p class="sous">Entre le NIP du comptoir. Ton enseignant le définit dans Administration → Magasin.</p>
-    <div class="carte"><input class="code cache-code" id="nip" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="NIP" aria-label="NIP du comptoir"><p class="err" id="nE"></p><button class="btn p" id="nOk">Entrer</button></div>`;
+  $("#tTitre").textContent = "Comptoir du magasin"; $("#app").innerHTML = `<div class="entree-z"><h1>Comptoir du magasin</h1><p class="sous">Entre le NIP du comptoir. Ton enseignant le définit dans Administration → Magasin.</p>
+    <div class="carte"><input class="code cache-code" id="nip" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="NIP" aria-label="NIP du comptoir"><p class="err" id="nE"></p><button class="btn p" id="nOk">Entrer</button></div></div>`;
   if (localStorage.getItem("mpBioN|comptoir") && bioOk()) { try { await chargerBio(); $("#nOk").insertAdjacentHTML("afterend", `<button class="btn" id="nBio" type="button">Face ID</button>`); } catch(e){} }
   let parBio = false;
   return new Promise(fin => { const go = async () => { const v = $("#nip").value.trim(); if (!/^[A-Za-z0-9]{6,40}$/.test(v)) { $("#nE").textContent = "Entre le NIP au complet (lettres et chiffres)."; return; }   /* 28 nov. : NIP de 8 caractères ou plus (les anciens NIP de 6 chiffres passent encore) */
