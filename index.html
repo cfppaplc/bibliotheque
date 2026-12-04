@@ -522,7 +522,7 @@ window.addEventListener("online", () => { try { aviser("Internet est revenu."); 
 <link rel="stylesheet" href="css/acces.css?v=26">
 <div class="acces-ov" id="accesOv" hidden role="dialog" aria-modal="true"><div class="acces-box" id="accesBox"></div></div>
 <div class="acces-menu" id="accesMenu" hidden></div>
-<script src="js/acces.js?v=95"></script>
+<script src="js/acces.js?v=96"></script>
 <script src="js/admin-site.js?v=20"></script>
 <script src="js/plan-magasin.js?v=18"></script><script src="js/magasin-recherche.js?v=1"></script>
 <!-- 29 nov. (ménage TNI) : fichiers de l'Administration chargés seulement à son ouverture (js/acces.js → chargerAdmin), dans cet ordre.
@@ -601,7 +601,7 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
 if (typeof window.mpNavHTML !== "function"){ window.mpNavHTML = () => "";
   const s = document.createElement("script"); s.src = "garde-nav.js?r=" + Date.now(); document.head.appendChild(s); }
 </script>
-<script src="js/navigation.js?v=1"></script>
+<script src="js/navigation.js?v=2"></script>
 <link rel="stylesheet" href="css/mesdocs.css?v=2">
 <link rel="stylesheet" href="css/connexion.css?v=4"><link rel="stylesheet" href="css/fenetres-mc.css?v=6">
 <style>

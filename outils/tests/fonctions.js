@@ -3898,9 +3898,8 @@ test("Gestion d'atelier : retirée du menu principal, gardée dans le menu du co
       vis: [...document.querySelectorAll('[data-nav="outils"],[data-pied="outils"],a[href="outils-atelier.html"]')].filter(a => a.offsetParent).length }));
     vrai(!r.rail && !r.vis, `${id} : Gestion d'atelier encore dans le menu principal ${JSON.stringify(r)}`);
     await p.click("#compteBtn"); await attendre(400);
-    const m = await p.evaluate(() => !!document.querySelector('#accesMenu:not([hidden]) [data-a="atelier"]'));
+    const m = await p.evaluate(() => !!document.querySelector('#accesMenu:not([hidden]) :is([data-a="atelier"],[data-a="groupes"])'));   /* 3 déc. : « Mes groupes » pour les enseignants, Gestion d'atelier pour les chefs */
     vrai(m === attendu, `${id} (${v ? "groupe partagé ou chef" : "sans groupe"}) : entrée « Gestion d'atelier » du menu du compte ${m ? "présente" : "absente"}`);
-    if (m) { await p.click('#accesMenu [data-a="atelier"]'); await p.waitForURL(/outils-atelier\.html/, { timeout: 10000 }); }
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
   }
 });
@@ -4119,8 +4118,8 @@ test("Un seul menu (profil) : ordinateur et cellulaire, enseignant/admin/élève
   await c.goto(BASE + "index.html"); await attendre(300);
   await c.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "michel.beauchesne", priv: null }, "session"); t.oncomplete = ok; }; }));
   await c.reload(); await c.waitForFunction(() => window.ACCES && ACCES.session && window.mpMenu, null, { timeout: 20000 }); await attendre(1000);
-  await c.tap("#compteBtn"); await attendre(500); await c.tap('#accesMenu [data-a="atelier"]');
-  await c.waitForURL(/outils-atelier\.html/, { timeout: 8000 }).catch(() => {}); vrai(/outils-atelier\.html/.test(c.url()), "Cellulaire : « Gestion d'atelier » du menu ne change pas de page (" + c.url() + ")");
+  await c.tap("#compteBtn"); await attendre(500); await c.tap('#accesMenu [data-a="groupes"]');   /* 3 déc. : « Mes groupes » (panneau) remplace la page */
+  await c.waitForSelector("#mgOv", { timeout: 8000 }).catch(() => {}); vrai(!!(await c.$("#mgOv")), "Cellulaire : « Mes groupes » du menu ne s'ouvre pas");
   vrai(!c.errs.length, c.errs.join(" | ")); await c.context().close();
 });
 
@@ -5343,10 +5342,10 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   await p.waitForFunction(() => window.ADMIN_CLASSE && ADMIN_CLASSE.groupe === "2608PLC1" && document.querySelector(".cl .mg-adm [data-auj]:not([hidden])"), null, { timeout: 25000 });
   const ad = await p.evaluate(() => ({ auj: document.querySelector(".cl .mg-adm [data-auj]").textContent, a: document.querySelector('.cl-el[data-el="a"]').textContent, b: document.querySelector('.cl-el[data-el="b"]').textContent }));
   vrai(/Absent aujourd'hui Alex/.test(ad.auj) && /Absent aujourd'hui/.test(ad.a) && /2 avis/.test(ad.b), "Administration : absences et avis " + JSON.stringify(ad));
-  await (await p.$(".cl .mg-adm [data-mgm]")).scrollIntoViewIfNeeded(); await attendre(400);
+  await p.locator(".cl .mg-adm [data-mgm]").scrollIntoViewIfNeeded(); await attendre(400);
   await p.click(".cl .mg-adm [data-mgm]"); await p.fill(".cl .mg-adm [data-mgz] textarea", "Essai admin"); await p.click(".cl .mg-adm [data-mgz] [data-e]");
   await p.waitForFunction(() => /Envoyé aux 2/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
-  if (process.env.CAPTURES) await (await p.$(".cl .mg-adm")).scrollIntoViewIfNeeded(), await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-admin.png" });
+  if (process.env.CAPTURES) await p.locator(".cl .mg-adm").scrollIntoViewIfNeeded(), await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-admin.png" });
   vrai(!p.errs.length, "Administration : erreurs " + p.errs.join(" | "));
 });
 
@@ -5393,4 +5392,24 @@ test("Face ID : activer, se connecter sans mot de passe (nouvel appareil), verro
   vrai(nip[0] && nip[1] === "AB12C" && nip[2], "Face ID : NIP " + JSON.stringify(nip));
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/bio-reglages.png" });
   vrai(!p.errs.length, "Face ID : erreurs " + p.errs.join(" | "));
+});
+
+/* 3 déc. (Jeremy, idée 5) : absences d'une journée qui se suivent (même élève) = une seule carte; un choix s'applique à tous les jours */
+test("Portail : absences de plusieurs jours de suite regroupées en une carte", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); const J = [];
+  const A = [["a1", "2026-12-17"], ["a2", "2026-12-18"], ["a3", "2026-12-21"]].map(([id, d]) => ({ id, t: new Date().toISOString(), code: "12345", groupe: "2608PLC1", genre: "absence", du: d, au: d, vu: false, statut: null }));
+  A.push({ id: "b1", t: new Date().toISOString(), code: "12346", groupe: "2608PLC1", genre: "absence", du: "2026-12-18", au: "2026-12-18", vu: false, statut: null });
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], h = { "access-control-allow-origin": "*" };
+    if (f === "absence_prof_lire") return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify(A.filter(a => !J.includes(a.id))) });
+    if (f === "absence_juger") { J.push(JSON.parse(r.request().postData()).p_id); return r.fulfill({ contentType: "application/json", headers: h, body: "true" }); }
+    r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" }, x2: { c: "12346", p: "Léo Test", g: "2608PLC1" } } })); });
+  const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
+  const c = await p.evaluate(() => [...document.querySelectorAll("#ccAbs .abK")].map(k => k.querySelector(".abK-d").textContent));
+  vrai(c.length === 2 && c.some(t => /17 déc\. au lun\. 21 déc\. · 3 jours/.test(t)), "Portail : regroupement " + JSON.stringify(c));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-abs-jours.png" });
+  await p.click('#ccAbs .abK:has-text("21 déc") [data-aj="m"]'); await attendre(1500);
+  vrai(J.sort().join() === "a1,a2,a3", "Portail : un choix pour tous les jours " + J.join());
+  await ctx.close();
 });

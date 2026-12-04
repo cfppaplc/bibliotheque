@@ -1078,11 +1078,18 @@ async function dessinerProf(force){
       if (z.closest("#ccAbs")) {
         const jr = d => { const x = new Date(d + "T12:00:00"), a0 = new Date(); a0.setHours(12, 0, 0, 0); const k = Math.round((x - a0) / 864e5);
           return k === 0 ? "Aujourd'hui" : k === 1 ? "Demain" : k === -1 ? "Hier" : x.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }).replace(/^./, c => c.toUpperCase()); };
-        const L2 = nv.slice().sort((x, y) => String(x.du || "").localeCompare(String(y.du || ""))); let d0 = null;
+        /* 3 déc. (Jeremy : idée 5) : absences d'une journée complète qui se suivent (même élève, même statut; fin de semaine permise) = une seule carte */
+        const L1 = nv.slice().sort((x, y) => (String(x.code) + x.du).localeCompare(String(y.code) + y.du)), L2 = [];
+        const jrs = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+        for (const a of L1) { const p = L2[L2.length - 1], fin = p && (p.au || p.du), plein = x => x.genre === "absence" && (!x.part || x.part === "j");
+          if (p && p.code === a.code && p.groupe === a.groupe && plein(p) && plein(a) && (p.statut || "") === (a.statut || "") && !p.illisible && !a.illisible && jrs(fin, a.du) >= 1 && jrs(fin, a.du) <= 3)
+            { p.au = a.au && a.au > a.du ? a.au : a.du; p.ids.push(a.id); }
+          else L2.push(Object.assign({}, a, { ids:[a.id] })); }
+        L2.sort((x, y) => String(x.du || "").localeCompare(String(y.du || ""))); let d0 = null;
         const c = a => `<div class="abK${a.statut === "b" ? " bil" : ""}"><div class="abK-t"><span class="abK-av">${esc(String(nomCmd(a) || "?").charAt(0).toUpperCase())}</span><div class="abK-q"><b>${esc(nomCmd(a))}</b><small>${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)}</small></div>${a.statut === "b" ? `<span class="abS b">Billet attendu</span>` : ""}</div>`
-          + `<p class="abK-d">${GENRES[a.genre] || "Absence"} · ${esc(quandTxt(a))}</p>${a.illisible ? `<p class="abK-m">Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire</p>` : MOTIFS_C[a.motif] ? `<p class="abK-m">${esc(MOTIFS_C[a.motif])}</p>` : ""}`
-          + `<div class="abK-b"><button class="m" data-aj="m" data-id="${esc(a.id)}">Motivée</button><button class="n" data-aj="n" data-id="${esc(a.id)}">Non motivée</button>${a.statut === "b" ? "" : `<button class="b" data-aj="b" data-id="${esc(a.id)}">Billet</button>`}</div>`
-          + `<div class="abK-l">${window.CC && CC.horaire ? `<button class="abK-h" data-ah="${esc(a.du)}|${esc(a.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Voir dans l'horaire</button>` : ""}<button class="abK-x" data-ax="${esc(a.id)}">Annuler le signalement</button></div></div>`;
+          + `<p class="abK-d">${GENRES[a.genre] || "Absence"} · ${esc(a.ids.length > 1 ? jourTxt(a.du) + " au " + jourTxt(a.au) + " · " + a.ids.length + " jours" : quandTxt(a))}</p>${a.illisible ? `<p class="abK-m">Détails chiffrés : connecte-toi à Métier+ sur cet appareil pour les lire</p>` : MOTIFS_C[a.motif] ? `<p class="abK-m">${esc(MOTIFS_C[a.motif])}</p>` : ""}`
+          + `<div class="abK-b"><button class="m" data-aj="m" data-id="${esc(a.ids.join(","))}">Motivée</button><button class="n" data-aj="n" data-id="${esc(a.ids.join(","))}">Non motivée</button>${a.statut === "b" ? "" : `<button class="b" data-aj="b" data-id="${esc(a.ids.join(","))}">Billet</button>`}</div>`
+          + `<div class="abK-l">${window.CC && CC.horaire ? `<button class="abK-h" data-ah="${esc(a.du)}|${esc(a.ids[0])}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Voir dans l'horaire</button>` : ""}<button class="abK-x" data-ax="${esc(a.ids.join(","))}">Annuler le signalement</button></div></div>`;
         z.innerHTML = L2.map(a => (a.du !== d0 ? (d0 = a.du, `<div class="abK-j">${esc(jr(a.du))}</div>`) : "") + c(a)).join("")
           + `<p class="abK-p">Motivée ou non motivée : l'absence est classée au dossier de l'élève. Billet : en attente du billet, elle reste ici.</p>`;
       } else
@@ -1092,12 +1099,13 @@ async function dessinerProf(force){
       z.querySelectorAll(".absL.red .abR").forEach(r => r.onclick = ev => { if (ev.target.closest("button")) return; r.classList.toggle("ouv"); });
       /* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée ou en attente de billet; outils/absences-motive.sql) */
       z.querySelectorAll("[data-aj]").forEach(b => b.onclick = async () => { b.parentNode.querySelectorAll("button").forEach(x => x.disabled = true); const st = b.dataset.aj, id = b.dataset.id;
-        try { const r = await rpc("absence_juger", { p_ens:ENS, p_jeton:JETON, p_id:id, p_statut:st }); if (r !== true) throw 0; }
-        catch(e){ if (st !== "b") try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:id }); } catch(x){} }   /* serveur pas encore à jour : au moins « vue » */
+        for (const id1 of String(id).split(",")) {   /* 3 déc. : une carte peut regrouper plusieurs jours */
+        try { const r = await rpc("absence_juger", { p_ens:ENS, p_jeton:JETON, p_id:id1, p_statut:st }); if (r !== true) throw 0; }
+        catch(e){ if (st !== "b") try { await rpc("absence_vu", { p_ens:ENS, p_jeton:JETON, p_id:id1 }); } catch(x){} } }   /* serveur pas encore à jour : au moins « vue » */
         dessinerProf(true); });
       /* 30 nov. (Jeremy : « le droit d'annuler une absence ») : effacée pour de bon (outils/absences-motive.sql, absence_prof_annuler) */
       z.querySelectorAll("[data-ax]").forEach(b => b.onclick = async () => { if (!confirm("Annuler ce signalement ? Il sera effacé pour de bon.")) return; b.disabled = true;
-        try { const r = await rpc("absence_prof_annuler", { p_ens:ENS, p_jeton:JETON, p_id:b.dataset.ax }); if (r !== true) throw 0; toast("Absence annulée"); }
+        try { for (const id1 of b.dataset.ax.split(",")) { const r = await rpc("absence_prof_annuler", { p_ens:ENS, p_jeton:JETON, p_id:id1 }); if (r !== true) throw 0; } toast("Absence annulée"); }
         catch(e){ alert("Pas annulée : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."); }
         dessinerProf(true); }); }
     else if (z && z.closest("#ccAbs")) z.innerHTML = `<p class="vide">Aucune absence à traiter.</p>`;

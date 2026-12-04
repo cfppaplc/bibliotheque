@@ -86,6 +86,8 @@
 
 - 3 déc. : « Mes groupes » (js/mes-groupes.js, css/mes-groupes.css) remplace la page Gestion d'atelier dans le menu du compte des enseignants (chefs : Gestion d'atelier gardée; outils-atelier.html conservée, plus liée du menu). Groupes (CLASSE), recherche, dossier (DOSSIER_EL). enrichir(ctx) partagé avec Administration → Gestion de classe : message au groupe, prochain cours (horaires/groupes.chiffre.json), absents du jour, pastilles (absent, avis 30 j, formations à signer).
 
+- 3 déc. : outils-atelier.html remplacée par une page de redirection (admin/chef → index.html#classe, enseignant → index.html?ouvrir=groupes, js/navigation.js v2); js/atelier-sections.js et css/atelier-sections.css effacés (avec l'accord de Jeremy). Menu du compte au cellulaire : « Mot de passe et Face ID » (changer le mot de passe depuis les réglages Face ID).
+
 ## 7. Magasin de raccords
 - `magasin.html` : élève / `?mode=prof` (« Portail », ancien « Centre de contrôle » / Commandes) / `?mode=magasin` (comptoir) / `&son` (page haut-parleur) / `?poste=1` (iPad des coffres) / `?mode=absence`. Base `outils/magasin.sql` + suites; avis Web Push `outils/supabase/panier-avis` (`MP_SECRET`). Catalogue `magasin-catalogue.json` = vraie liste de l'ancien magasin (2 356 articles, prix fictifs), photos vérifiées (articles sans photo = logo pâle `SANS_PHOTO`). BNQ du magasin = blanc; PEX = Uponor (ProPEX).
 - Recherche : `js/magasin-recherche.js` (`RechercheMag`, synonymes dans les deux sens, anglicismes). Plan : `PlanMagasin` (56 parties, rangée J complète, autres rangées à entrer : arrêt « à peu près »), vue de face, trajet rangée par rangée (« le magasinier marche rangée par rangée »), case « X-00 » = « tablette du haut ». Idée de Jeremy pour plus tard : glisser-déposer dans le plan.
@@ -103,6 +105,8 @@
 - 3 déc. : Portail : onglet « Absences » (#ccAbs, js/centre-controle.js v37) avec pastille du nombre à juger; #absZ n'est plus dans Commandes.
 
 - 3 déc. : onglet Absences en cartes par jour (Motivée / Non motivée / Billet), « Voir dans l'horaire » → CC.voirHoraire(d, id) → mpHoraire.voir (Mon horaire au bon jour, case .hg-flash).
+
+- 3 déc. : Portail → Absences : journées complètes qui se suivent (même élève, même statut, fin de semaine permise) = une carte « 17 au 21 déc. · 3 jours », un choix pour tous les jours.
 
 ## 8. Horaires
 - `horaire.html` (admin) + Administration → Horaire (`js/admin-sec-horaire.js`, `css/admin-sec-horaire.css`), « Horaire du groupe » / « Mon horaire » (`horaire-groupe.js`; bande de jours au cellulaire, vue Mois, fêtes `FT`), horaire de l'élève dans Mon accès, PDF (`js/horaire-pdf.js`). Données suivent le compte (`COFFRE.demarrer("horaire")`), paquets chiffrés `horaires/<id>.json`, `horaires/groupes.chiffre.json`.

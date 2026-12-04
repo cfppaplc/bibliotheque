@@ -143,6 +143,8 @@
           : '<label for="bioM">Ton mot de passe, une dernière fois</label><div class="co-mdp"><input type="password" id="bioM" autocomplete="current-password"></div>'
             + '<div class="acces-err" id="bioErr" hidden></div><div class="acces-btns"><button id="bioNon">Annuler</button><button class="prim" id="bioAct">Activer Face ID</button></div>')));
     const $ = q => B.querySelector(q), err = t => { const e = $("#bioErr"); if (e) { e.textContent = t; e.hidden = !t; } };
+    /* 3 déc. : au cellulaire, « Changer mon mot de passe » est ici (menu du compte plus court) */
+    if (window.ACCES && ACCES.dlgMdp) { const l = document.createElement("button"); l.type = "button"; l.className = "acces-lien"; l.textContent = "Changer mon mot de passe"; l.style.cssText = "display:block;margin:14px auto 0"; l.onclick = () => ACCES.dlgMdp(); B.appendChild(l); }
     if ($("#bioOk")) $("#bioOk").onclick = () => A().fermer(); if ($("#bioNon")) $("#bioNon").onclick = () => A().fermer();
     if ($("#bioV")) $("#bioV").onchange = async ev => { const c = ev.currentTarget; err("");
       if (c.checked) { try { await connecter([L[id].cred]); LS.set("mpBioVerrou", id); } catch(e){ c.checked = false; if (e.message !== "annulé") err(e.message); } }
