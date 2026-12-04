@@ -293,3 +293,21 @@ body.clair .acces-box.gestion{--ad-barre-pleine:rgba(249,250,253,.97)}
 .ad-barre,.acces-box.gestion .ad-barre{height:64px;border-radius:32px;padding:0 8px 0 24px;background:var(--ad-barre-pleine);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* 29 nov. (soir) : rail du site à icônes seules, 76 px : celui de l'Administration aussi (la barre du haut commence au même endroit, 104 px) */
 .acces-box.gestion .ad-rail{width:76px}
+/* 3 déc. (Jeremy : « des pages encore pas top dans Administration, qui manquaient de finish ») : tous les boutons des sections au même style
+   (les vieux boutons noirs « abtn prim » deviennent orange comme les autres; même hauteur pour les boutons côte à côte). Puces et fiches gardent le leur. */
+.acces-box.gestion .abtn:not(:is(.acces-puces,.acces-per,.fh,.ap-plein-t) .abtn){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:999px;background:var(--ad-fort);border:1px solid var(--ad-bord);color:var(--ad-txt);font-weight:600;font-size:14.5px;line-height:1.2;transition:border-color .15s,transform .1s,box-shadow .15s}
+.acces-box.gestion .abtn:not(:is(.acces-puces,.acces-per,.fh,.ap-plein-t) .abtn):hover:not(:disabled){border-color:var(--ad-acc)}
+.acces-box.gestion .abtn:not(:is(.acces-puces,.acces-per,.fh,.ap-plein-t) .abtn):active:not(:disabled){transform:scale(.97)}
+.acces-box.gestion .abtn.prim:not(:is(.acces-puces,.acces-per,.fh,.ap-plein-t) .abtn){background:var(--ad-acc);border-color:var(--ad-acc);color:var(--ad-acc-txt);font-weight:700;box-shadow:0 6px 16px rgba(235,106,34,.22)}
+.acces-box.gestion .abtn.rouge:not(.prim){color:var(--ad-rouge,#d64535);border-color:rgba(214,69,53,.35)}
+.acces-box.gestion .abtn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
+/* choix à deux ou trois boutons (Ouvert / Fermé, Activé / Désactivé…) : un seul contrôle segmenté */
+.acces-box.gestion .as-seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px;background:var(--ad-carte);border:1px solid var(--ad-bord)}
+.acces-box.gestion .as-seg .abtn:not(:is(.acces-puces,.acces-per,.fh,.ap-plein-t) .abtn){min-height:40px;padding:0 18px;border:0;background:transparent;box-shadow:none}
+.acces-box.gestion .as-seg .abtn.prim:not(:is(.acces-puces,.acces-per,.fh,.ap-plein-t) .abtn){background:var(--ad-acc);color:var(--ad-acc-txt);box-shadow:0 2px 8px rgba(235,106,34,.25)}
+.acces-box.gestion .as-seg .abtn.prim.rouge{background:var(--ad-rouge,#d64535);color:#fff;box-shadow:0 2px 8px rgba(214,69,53,.25)}
+@media (max-width:640px){.acces-box.gestion .ssm-fm-h{flex-direction:column;align-items:stretch}.acces-box.gestion .ssm-fm-h>div:first-child{min-width:0}.acces-box.gestion .ssm-fm-seg{display:flex}.acces-box.gestion .ssm-fm-seg .abtn{flex:1}}
+/* NIP du comptoir : champ et bouton comme le reste */
+.acces-box.gestion #mgNip .acces-per{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.acces-box.gestion #mgNip .acces-per input{flex:1;min-width:200px;min-height:44px;box-sizing:border-box;border-radius:14px;border:1px solid var(--ad-bord);background:var(--ad-fort);color:var(--ad-txt);padding:0 14px;font:inherit;font-size:15px}
+.acces-box.gestion #mgNip .acces-per .abtn{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:var(--ad-acc);color:var(--ad-acc-txt);font-weight:700;cursor:pointer}

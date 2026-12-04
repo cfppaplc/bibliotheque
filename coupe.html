@@ -157,6 +157,6 @@ $("#libre").onclick = e => { e.stopPropagation(); LIBRE = !LIBRE; if (LIBRE && /
 addEventListener("keydown", e => { const m = /^\d$/.test(e.key) ? e.key : { "'":"'", Backspace:"⌫", Enter:"ok", Tab:"ok" }[e.key]; if (m) { e.preventDefault(); touche(m); } });
 dessiner();
 </script>
-<script src="js/fete.js?v=10" defer></script>
+<script src="js/fete.js?v=11" defer></script>
 </body>
 </html>

@@ -16,7 +16,7 @@
     if (md >= 310 && md <= 317) return "patrick";
     if (j >= -14 && j <= 1 && md > 317) return "paques";
     return null; }
-  var f = null; try { if (localStorage.getItem("mpFete") === "0") return; f = localStorage.getItem("mpFeteEssai"); } catch(e){}
+  var f = null; try { if (localStorage.getItem("mpFete") === "0") return; if (window.top !== window) return;   /* 3 déc. (Jeremy : « finish ») : pas de guirlande dans une page intégrée (Portail dans Administration) */ f = localStorage.getItem("mpFeteEssai"); } catch(e){}
   f = f || (window.mpFeteDe ? window.mpFeteDe(new Date()) : feteDe(new Date()));
   if (!f) return;
   var COUL = { noel:["#D0262B", "#E8B04A", "#2E9E5B", "#F2EFEA"], halloween:["#F07A1F", "#9B6BE0", "#7ED957", "#F07A1F"], valentin:["#E0245E", "#ff8fb0", "#ff4d7d", "#c2185b"],

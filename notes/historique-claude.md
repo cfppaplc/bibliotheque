@@ -18,6 +18,8 @@
 - Idées proposées non commencées : afficheur PowerPoint intégré (déconseillé : conseiller l'export PDF).
 - 3 déc. : rail (ordinateur) sans aucun nom sous les icônes, même la page en cours (Jeremy : « enlève les petites descriptions de l'icône »); la bulle au survol reste. coquille.css ?v=10.
 
+- 3 déc. : tour « finish » de l'Administration : tous les .abtn des sections au même style (css/admin-coquille.css v11 : orange pour prim, même hauteur; .as-seg = contrôle segmenté; Ouvert/Fermé empilé au cellulaire; NIP du comptoir). Pas de guirlande dans une page intégrée (fete.js v11). Quiz : boutons de Mes Défi+ en grille au cellulaire.
+
 ## 1. Bibliothèque et lecteur
 - `index.html` (HTML seulement) + `js/livres.js` (`LIVRES`), `biblio.js`, `lecteur-souris.js`, `tableau-blanc.js`, `lecteur.js`, `donnees.js`, `barres.js` (dans cet ordre), puis `couvertures.js`, `accueil-integre.js`, `formatifs.js`, `plans.js`, `qrcode.js`, `aide.js`, `quoi-de-neuf.js`, `telecommande.js`, `acces.js`, `preferences.js`, `logo.js`, `navigation.js`, `tableau-simple.js`, `crayon-livre.js`, `journal-perf.js`, `mesdocs.js`.
 - `LIVRES` : `titre, auteur, categorie, niveau, pages, annee, nouveau, couleurs, fichier, competence, description, version`, `enConstruction:true` (badge jaune; l'enlever quand Jeremy dit que le livre est fini). Badges Nouveau / Mis à jour 30 jours (`estNouveau`, `majRecente`, `localStorage.livresVus`). Icône Métier+ (`.mp-coll`) sur les livres de la collection, icône grise pour les livres ajoutés par un enseignant (`l.user`).
