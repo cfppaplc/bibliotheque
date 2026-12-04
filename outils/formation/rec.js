@@ -12,8 +12,8 @@ async function compte(){ const sub = crypto.subtle, enc = new TextEncoder(), B =
 const MAIN = `(() => { if (window.__tap) return; window.__tap = (x, y) => { const d = document.createElement("div"); d.style.cssText = "position:fixed;z-index:2147483647;left:" + (x - 26) + "px;top:" + (y - 26) + "px;width:52px;height:52px;border-radius:50%;background:rgba(235,106,34,.35);border:3px solid #EB6A22;pointer-events:none;transition:transform .5s,opacity .5s"; document.documentElement.appendChild(d); requestAnimationFrame(() => { d.style.transform = "scale(1.5)"; d.style.opacity = "0"; }); setTimeout(() => d.remove(), 700); }; })();`;
 async function filmer(nom, opts, scenario){
   const b = await chromium.launch(); const C = opts.C;
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT + "/brut", size: { width: 1280, height: 720 } }, serviceWorkers: "block", hasTouch: !!opts.touch });
-  await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.mpFete = "0"; localStorage.qnVu = "999"; });
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, screen: { width: 1280, height: 720 }, recordVideo: { dir: OUT + "/brut", size: { width: 1280, height: 720 } }, serviceWorkers: "block", hasTouch: !!opts.touch });
+  await ctx.addInitScript(() => { localStorage.bienvenueVu = "1"; localStorage.mpFete = "0"; localStorage.qnVu = "999"; /* plein écran : en tournage, Chromium réduit l'image à 800×600 */ Element.prototype.requestFullscreen = function(){ return Promise.resolve(); }; Element.prototype.webkitRequestFullscreen = function(){}; });
   if (C) await ctx.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
   await ctx.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: "[]" }));
   const p = await ctx.newPage(); let t0 = Date.now(); const caps = []; let debut = 0; const T0 = t0;

@@ -551,14 +551,14 @@ window.ADMIN_CLASSE = (function(){
     if (pret && dispo && tot && !leger()){ z.classList.remove("cl-fr-go"); void z.offsetWidth; z.classList.add("cl-fr-go"); clearTimeout(frise.t); frise.t = setTimeout(() => z.classList.remove("cl-fr-go"), 2600); }
   }
   async function lireApercus(L){ if (APER_EN) return; APER_EN = true;
-    try { await charger("js/dossier-eleve.js?v=17", "css/dossier-eleve.css?v=12"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
+    try { await charger("js/dossier-eleve.js?v=18", "css/dossier-eleve.css?v=12"); if (!window.DOSSIER_EL || !DOSSIER_EL.apercu){ L.forEach(e => APER[e.c] = null); return; }
       for (let i = 0; i < L.length; i += 3){ await Promise.all(L.slice(i, i + 3).map(async e => { APER[e.c] = await DOSSIER_EL.apercu(e.c).catch(() => null); })); if (ONGLET === "dossiers") pDossiers(); } }
     finally { APER_EN = false; if (ONGLET === "dossiers") pDossiers(); } }
   /* dossier complet (DOSSIER_EL, js/dossier-eleve.js) dans un tiroir à droite (feuille du bas au cellulaire) */
   async function dossier(id){
     if (LIM) return ficheEleve(id);
     const e = await CL().eleve(id); if (!e) return;
-    await charger("js/dossier-eleve.js?v=17", "css/dossier-eleve.css?v=12");
+    await charger("js/dossier-eleve.js?v=18", "css/dossier-eleve.css?v=12");
     if (!window.DOSSIER_EL) return ficheEleve(id);
     const R = REG && REG.eleves.find(x => x.id === id), O = REG ? REG.outils : [], f = R ? R.f : {};
     const fait = O.filter(o => (f[o.id] || {}).etat === "forme").length, demo = O.filter(o => (f[o.id] || {}).etat === "demo").length;

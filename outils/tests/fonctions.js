@@ -3727,7 +3727,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       let o = [];
       if (f === "panier_prof_regler") o = true;
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
-      else if (f === "sst_signaler") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: a.p_regle === 9 }; }
+      else if (f === "sst_signaler_c") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: p.sst.length >= 2 }; }
       else if (f === "echange_lire") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage", aviser: false },
         { id: 2, statut: "accepte", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }];
       r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
@@ -3771,8 +3771,11 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     if (fonce === false) await p.screenshot({ path: `${CAP}/sig-v2-${w}-choisi.png` });
     await p.click("#ccGo"); await attendre(800);
     const t1 = await p.evaluate(() => [...document.querySelectorAll(".toast")].map(x => x.textContent).join(" "));
-    vrai(p.sst.length === 1 && p.sst[0].p_code === "41052" && p.sst[0].p_regle === 1 && p.sst[0].p_groupe === "2602PLC2" && !("p_dossier" in p.sst[0]), tag + " : appel sst_signaler " + JSON.stringify(p.sst));
-    vrai(/Ajouté au dossier\. L'élève n'a pas activé les notifications\./.test(t1), tag + " : message sans notifications « " + t1 + " »");
+    /* 3 déc. (Jeremy : « les renseignements santé-sécurité devraient être chiffrés ») : manquement et note chiffrés, une enveloppe par enseignant */
+    const ouvrirSst = env => p.evaluate(env => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onsuccess = () => { const t = r.result.transaction("s").objectStore("s").get("session"); t.onsuccess = async () => { try { ok(JSON.parse(await ouvrirEnv(env, t.result.priv))); } catch(e){ ok("ERR " + e.message); } }; }; }), env);
+    vrai(p.sst.length === 1 && p.sst[0].p_code === "41052" && p.sst[0].p_groupe === "2602PLC2" && !("p_regle" in p.sst[0]) && !("p_note" in p.sst[0]) && /^[ER]/.test((p.sst[0].p_data || {})["essai.prof"] || "") && !("2608plc1" in p.sst[0].p_data) && !("claude.assistant" in p.sst[0].p_data), tag + " : appel sst_signaler_c " + JSON.stringify(p.sst).slice(0, 300));
+    const o1 = await ouvrirSst(p.sst[0].p_data["essai.prof"]); vrai(o1 && o1.r === 1, tag + " : enveloppe illisible " + JSON.stringify(o1));
+    vrai(/Ajouté au dossier de l'élève\./.test(t1), tag + " : message « " + t1 + " »");
     await attendre(300);
     vrai(await p.evaluate(() => { const b = document.querySelector("#ccNoms .cc-nom"); return b && b.dataset.c === "41052" && /Dernier/.test(b.previousElementSibling.textContent); }), tag + " : le dernier élève signalé n'est pas en haut");
     /* « Autre » exige une note */
@@ -3781,7 +3784,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(await p.isDisabled("#ccGo") && /aucun détail de santé ni aucun nom/i.test(await p.textContent("#ccSig .cc-note")), tag + " : « Autre » sans note accepté ou avertissement absent");
     await p.fill("#ccNote", "Meuleuse sans protecteur"); await p.click("#ccGo"); await attendre(800);
     const t2 = await p.evaluate(() => [...document.querySelectorAll(".toast")].map(x => x.textContent).join(" "));
-    vrai(p.sst.length === 2 && p.sst[1].p_code === "41037" && p.sst[1].p_regle === 9 && p.sst[1].p_note === "Meuleuse sans protecteur" && /Rappel envoyé/.test(t2), tag + " : 2e signalement " + JSON.stringify(p.sst[1]) + " " + t2);
+    const o2 = p.sst.length === 2 ? await ouvrirSst(p.sst[1].p_data["essai.prof"]) : null;
+    vrai(p.sst.length === 2 && p.sst[1].p_code === "41037" && o2 && o2.r === 9 && o2.n === "Meuleuse sans protecteur" && !/Meuleuse/.test(JSON.stringify(p.sst[1])) && /Ajouté au dossier/.test(t2) && !/Rappel/.test(t2), tag + " : 2e signalement " + JSON.stringify(o2) + " " + t2);
     vrai(!p.corps.some(x => /Alexis|Tremblay|No[ée]\b|Gagnon|Kaleb|Ouellet/.test(x)), tag + " : un prénom est envoyé au serveur : " + p.corps.filter(x => /Alexis|Tremblay|No[ée]|Gagnon/.test(x)).join(" | ").slice(0, 200));
     await p.click('#ccBar [data-cc="cmd"]'); await attendre(500);
     vrai(await pastille(p) === "cmd" && await p.isVisible("#app") && /Commandes à approuver/.test(await p.textContent("#app")), tag + " : retour à Commandes");
@@ -5462,7 +5466,7 @@ test("Se former : modules en cartes, vidéo + étapes, « vu » retenu, lien dan
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/formation.png" });
   await p.click(".fo-c >> nth=0"); await p.waitForSelector("#foV:not([hidden]) video", { timeout: 5000 });
   const v = await p.evaluate(() => { const x = document.querySelector("#foV video"); return { src: x.getAttribute("src"), et: document.querySelectorAll("#foV .fo-et li").length }; });
-  vrai(/formation\/01-connexion\.mp4/.test(v.src) && v.et >= 3, "Se former : vidéo ou étapes absentes " + JSON.stringify(v));
+  vrai(/formation\/01-connexion\.mp4(\?v=2)?/.test(v.src) && v.et >= 3, "Se former : vidéo ou étapes absentes " + JSON.stringify(v));
   const r = await p.request.get(BASE + "formation/01-connexion.mp4"); vrai(r.ok(), "Se former : vidéo introuvable");
   if (process.env.CAPTURES) { await attendre(1500); await p.screenshot({ path: process.env.CAPTURES + "/formation-module.png" }); }
   await p.click("#foV [data-s]"); await attendre(400); await p.click("#foX"); await attendre(300);

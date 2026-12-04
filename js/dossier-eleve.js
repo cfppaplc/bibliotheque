@@ -55,7 +55,17 @@
   }
   async function commandes(c, ens, j){ try { const r = await rpc("panier_eleve", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return null; const P = await r.json(); return Array.isArray(P) ? P : []; } catch(x){ return null; } }
   /* 29 nov. : signalements santé-sécurité (sst_dossier); fonction absente (SQL pas encore exécuté) ou erreur → liste vide, sans message */
-  async function sst(c, ens, j){ try { const r = await rpc("sst_dossier", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return []; const A = await r.json(); return Array.isArray(A) ? A : []; } catch(x){ return []; } }
+  async function sst(c, ens, j){ let A = []; try { const r = await rpc("sst_dossier", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return []; A = await r.json(); } catch(x){ return []; }
+    if (!Array.isArray(A)) return [];
+    /* 3 déc. : manquement et note chiffrés pour chaque enseignant (outils/sst-chiffre.sql) : ouverts ici avec la clé du compte */
+    if (A.some(a => a.data)) { const ouv = await ouvreur(); for (const a of A) { if (!a.data) continue; try { const o = JSON.parse(await ouv(a.data)); a.regle = +o.r || 9; a.note = o.n || ""; } catch(x){ a.regle = 9; a.note = "(illisible sur cet appareil)"; } } }
+    return A; }
+  async function ouvreur(){ let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=287"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
+    const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));
+    return async env => { const u = u8(String(env).slice(1));
+      if (env[0] === "E") { const bits = await S.deriveBits({ name:"ECDH", public:await S.importKey("raw", u.subarray(0, 65), { name:"ECDH", namedCurve:"P-256" }, false, []) }, priv, 256);
+        const k = await S.importKey("raw", await S.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]); return new TextDecoder().decode(await S.decrypt({ name:"AES-GCM", iv:u.subarray(65, 77) }, k, u.subarray(77))); }
+      return new TextDecoder().decode(await S.decrypt({ name:"RSA-OAEP" }, priv, u)); }; }
   /* prénom de l'enseignant qui signale (jamais son nom complet dans le rapport) : copie de comptes.json de cet appareil, sinon l'identifiant */
   let NOMS = null;
   function prenomEns(id){ if (!NOMS){ NOMS = {}; try { NOMS = (JSON.parse(localStorage.getItem("accesCopie") || "null") || {}).comptes || {}; } catch(x){} }

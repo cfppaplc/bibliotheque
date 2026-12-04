@@ -73,11 +73,11 @@ body{margin:0;background:var(--fond);color:var(--txt);font-family:"DM Sans","Seg
     const n = M.filter(m => VU.includes(m.id)).length; $("#foN").textContent = n; $("#foT").textContent = "sur " + M.length + " vus"; $("#foB").style.width = (M.length ? n / M.length * 100 : 0) + "%";
     let s0 = null, h = "";
     M.forEach((m, i) => { if (m.s !== s0) { if (s0) h += "</div>"; s0 = m.s; h += '<div class="fo-sec"><i></i>' + esc(m.s) + '</div><div class="fo-g">'; }
-      h += '<button type="button" class="fo-c" data-i="' + i + '"><div class="fo-im" style="background-image:url(formation/' + m.id + '.jpg)">' + (VU.includes(m.id) ? '<span class="vu">Vu</span>' : '') + '<span class="du">' + m.du + '</span></div><div class="fo-t"><small>Module ' + (i + 1) + '</small><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></div></button>'; });
+      h += '<button type="button" class="fo-c" data-i="' + i + '"><div class="fo-im" style="background-image:url(formation/' + m.id + '.jpg?v=2)">' + (VU.includes(m.id) ? '<span class="vu">Vu</span>' : '') + '<span class="du">' + m.du + '</span></div><div class="fo-t"><small>Module ' + (i + 1) + '</small><b>' + esc(m.t) + '</b><span>' + esc(m.d) + '</span></div></button>'; });
     h += '</div><div class="fo-sec"><i></i>Bientôt</div><div class="fo-bientot">Classe (accueil de classe, Défi+, Mon horaire), élèves (Mes groupes, messages, absences, mentions) et atelier (Portail, comptoir, santé-sécurité) : les prochains modules arrivent ici.</div>';
     $("#foL").innerHTML = h; document.querySelectorAll(".fo-c").forEach(b => b.onclick = () => ouvrir(+b.dataset.i)); }
   function ouvrir(i){ const m = M[i]; if (!m) return;
-    $("#foBox").innerHTML = '<video src="formation/' + m.id + '.mp4" poster="formation/' + m.id + '.jpg" controls playsinline autoplay muted></video><div class="fo-bt"><h2>' + esc(m.t) + '</h2><p class="sous">' + esc(m.d) + '</p><ol class="fo-et">' + m.e.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>'
+    $("#foBox").innerHTML = '<video src="formation/' + m.id + '.mp4?v=2" poster="formation/' + m.id + '.jpg?v=2" controls playsinline autoplay muted></video><div class="fo-bt"><h2>' + esc(m.t) + '</h2><p class="sous">' + esc(m.d) + '</p><ol class="fo-et">' + m.e.map(x => '<li>' + esc(x) + '</li>').join("") + '</ol>'
       + '<div class="fo-pied">' + (i + 1 < M.length ? '<button class="prim" data-s>Module suivant : ' + esc(M[i + 1].t) + ' ›</button>' : '<button class="prim" data-f>Terminé</button>') + '<button data-r>Revoir la vidéo</button></div></div>';
     $("#foV").hidden = false; document.body.style.overflow = "hidden"; $("#foV").scrollTop = 0;
     const v = $("#foBox video"); v.onended = () => vu(m.id);

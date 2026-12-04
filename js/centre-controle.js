@@ -8,7 +8,7 @@
         a une enveloppe dans horaires/groupes.chiffre.json (même règle que le menu du compte). La clé du compte vient de la session
         Métier+ de cet appareil (IndexedDB « acces », même origine; rien n'est envoyé);
      3) Signaler : élève cherché par son prénom (dossier de l'enseignant, déchiffré sur l'appareil) + manquement → sst_signaler
-        (outils/sst.sql) : ajouté au dossier ET rappel à l'élève (notification « Rappel santé-sécurité »). Aucun prénom envoyé au serveur.
+        (outils/sst.sql) : ajouté au dossier (3 déc. : chiffré, plus de rappel à l'élève). Aucun prénom envoyé au serveur.
    Utilise les variables globales de magasin.html : ENS, JETON, rpc, esc, norm, toast, bravo, lireCarte, prenomsDossier, CLES_DOSSIER, COMPTES. */
 (function(){
   "use strict";
@@ -118,7 +118,7 @@
     $("#ccDch").oninput(); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
-    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=17"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=18"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
       if (!window.DOSSIER_EL || !DOSSIER_EL.apercu) return;
       const B = [...zn.querySelectorAll(".cc-nom")]; let i = 0;
       const un = async () => { while (i < B.length) { const b = B[i++]; let a = null; try { a = await DOSSIER_EL.apercu(b.dataset.c); } catch(e){} if (!a || !b.isConnected) continue;
@@ -128,7 +128,7 @@
   async function ouvrirDossier(e){
     if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=12"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
     if (!window.DOSSIER_EL) {
-      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=17"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=18"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
     if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
@@ -159,7 +159,7 @@
   async function signaler(){
     const z = $("#ccSig");
     if (!SIG_FAIT) { SIG_FAIT = true;
-      z.innerHTML = `<div class="cc-a"><h1>Signaler</h1><p class="sous">Santé-sécurité à l'atelier : ajouté au dossier de l'élève, avec un rappel sur son cellulaire.</p>
+      z.innerHTML = `<div class="cc-a"><h1>Signaler</h1><p class="sous">Santé-sécurité à l'atelier : ajouté au dossier de l'élève.</p>
           <input id="ccCh" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)">
           <div class="cc-noms" id="ccNoms"></div></div>
         <div class="cc-b" hidden><div id="ccEl"></div>
@@ -209,20 +209,26 @@
   function maj(){
     const n = ($("#ccNote") || {}).value || "", ok = !!SIG.el && !!SIG.regle && (SIG.regle !== 9 || n.trim().length > 0);
     $("#ccGo").disabled = !ok;
-    $("#ccAide").textContent = !SIG.regle ? "Choisis le manquement." : SIG.regle === 9 && !n.trim() ? "Écris une note courte pour « Autre »." : "L'élève reçoit un rappel et c'est ajouté à son dossier."; }
+    $("#ccAide").textContent = !SIG.regle ? "Choisis le manquement." : SIG.regle === 9 && !n.trim() ? "Écris une note courte pour « Autre »." : "C'est ajouté au dossier de l'élève."; }
   function choisir(code, groupe, eq){
     SIG.el = { code, groupe:groupe || "", eq:eq || "", prenom:NOMS[code] || "" }; etat(true); maj(); window.scrollTo(0, 0); }
   async function envoyer(){
     const b = $("#ccGo"); if (b.disabled) return; b.disabled = true;
     const n = $("#ccNote").value.trim().slice(0, 80);
-    /* rien d'autre que le code, le groupe, le manquement et la note : le prénom reste sur cet appareil (Loi 25) */
-    const a = { p_ens:ENS, p_jeton:JETON, p_code:SIG.el.code, p_regle:SIG.regle, p_note:n || null, p_groupe:SIG.el.groupe || null };
+    /* 3 déc. (Jeremy : « les renseignements santé-sécurité devraient être chiffrés ») : le manquement et la note sont chiffrés ici,
+       une enveloppe par compte enseignant (clé publique de comptes.json; pas les comptes de groupe ni claude.assistant).
+       Le serveur ne garde en clair que le code, le groupe, la date et l'enseignant (outils/sst-chiffre.sql). */
+    const D = {}, txt = JSON.stringify({ r:SIG.regle, n:n || "" });
+    try { for (const id of Object.keys(COMPTES)) { const c = COMPTES[id]; if (!c || c.eleve || id === "claude.assistant" || id === "comptoir.magasin" || !c.pub) continue;
+        const e = await envPour(c.pub, txt).catch(() => null); if (e) D[id] = e; } } catch(e){}
+    if (!D[ENS]) { toast("Ton compte ne peut pas chiffrer le signalement sur cet appareil. Reconnecte-toi, puis réessaie.", false, 4500); b.disabled = false; return; }
+    const a = { p_ens:ENS, p_jeton:JETON, p_code:SIG.el.code, p_data:D, p_groupe:SIG.el.groupe || null };
     let r = null;
-    try { r = await rpc("sst_signaler", a); }
+    try { r = await rpc("sst_signaler_c", a); }
     catch(e){ toast(/ 404$/.test(e.message) ? "Le signalement n'est pas encore installé dans la base de données." : "Pas de connexion pour l'instant. Réessaie.", false, 4000); b.disabled = false; return; }
     if (!r || !r.ok) { toast(r && r.err === "refus" ? "Ton compte n'est pas reconnu sur cet appareil. Ouvre Métier+ sur cet appareil, puis réessaie." : "Signalement refusé.", false, 4000); maj(); return; }
     bravo();
-    toast(r.avise ? "Ajouté au dossier. Rappel envoyé à l'élève." : "Ajouté au dossier. L'élève n'a pas activé les notifications.", true, 4500);
+    toast("Ajouté au dossier de l'élève.", true, 4000);   /* 3 déc. (Jeremy) : plus de rappel sur le cellulaire de l'élève */
     try { localStorage.setItem(DERN, SIG.el.code); } catch(e){}
     SIG.el = null; SIG.regle = 0; $("#ccNote").value = ""; $("#ccNote").placeholder = "Note (facultative)"; document.querySelectorAll("#ccSig [data-r]").forEach(x => x.setAttribute("aria-pressed", "false"));
     $("#ccCh").value = ""; etat(); liste(); maj(); window.scrollTo({ top:0, behavior:"smooth" }); }
