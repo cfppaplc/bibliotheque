@@ -134,7 +134,7 @@
 
 - 3 déc. : Portail → Horaire : carte « Prochain cours » cachée (#ccHor .hg-now, css/centre-controle.css v7), plus de place pour l'horaire.
 
-- 3 déc. : échanges d'horaire entre enseignants (outils/echanges.sql à exécuter) : toucher un de ses cours → « Me faire remplacer ou échanger » (remplacement = dette d'heures, échange = aucun solde; aviser les élèves = message au groupe à l'acceptation); bouton « Échanges » (pastille des demandes reçues, solde « Tu dois 3,5 h à Michel », accepter/refuser/retirer); échanges acceptés appliqués aux horaires des enseignants (étiquette Remplacement). Horaire de l'élève : le prénom du remplaçant remplace celui du prof, sans étiquette ni avis (echange_eleve, carte vérifiée).
+- 3 déc. : échanges d'horaire entre enseignants (outils/echanges.sql à exécuter; 22 h 35 : appliqué tout de suite, sans demande ni avis à l'autre prof — Jeremy) : toucher un de ses cours → « Changer l'enseignant » (remplacement = dette d'heures, échange = aucun solde; aviser les élèves = message au groupe à l'acceptation); bouton « Échanges » (pastille des demandes reçues, solde « Tu dois 3,5 h à Michel », accepter/refuser/retirer); échanges acceptés appliqués aux horaires des enseignants (étiquette Remplacement). Horaire de l'élève : le prénom du remplaçant remplace celui du prof, sans étiquette ni avis (echange_eleve, carte vérifiée).
 
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.

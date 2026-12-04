@@ -17,7 +17,7 @@ revoke all on public.horaire_echange from anon, authenticated;
 
 create or replace function public.echange_proposer(p_ens text, p_jeton text, p_o jsonb)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare i bigint; ty text := p_o->>'type';
+declare i bigint; j bigint; ty text := p_o->>'type';
 begin
   if not public.panier_prof_ok(p_ens, p_jeton) then return jsonb_build_object('ok', false, 'err', 'cle'); end if;
   if ty not in ('remplacement', 'echange') or coalesce(p_o->>'a', '') !~ '^[a-z0-9._-]{3,64}$' or p_o->>'a' = p_ens
@@ -28,10 +28,19 @@ begin
     return jsonb_build_object('ok', false, 'err', 'donnees'); end if;
   if (p_o->>'d')::date < current_date then return jsonb_build_object('ok', false, 'err', 'date'); end if;
   if (select count(*) from public.horaire_echange where de_ens = p_ens and t > now() - interval '1 day') >= 30 then return jsonb_build_object('ok', false, 'err', 'trop'); end if;
-  insert into public.horaire_echange (de_ens, a_ens, type, groupe, d, h1, h2, module, groupe2, d2, h21, h22, module2, aviser)
+  -- 3 déc. (Jeremy : « pas besoin d'envoyer de demande ni d'aviser l'autre prof pour le moment ») : appliqué tout de suite (statut 'accepte')
+  insert into public.horaire_echange (de_ens, a_ens, type, groupe, d, h1, h2, module, groupe2, d2, h21, h22, module2, aviser, statut, rep_t)
     values (p_ens, p_o->>'a', ty, p_o->>'groupe', (p_o->>'d')::date, p_o->>'h1', p_o->>'h2', p_o->>'module',
       case when ty = 'echange' then p_o->>'groupe2' end, case when ty = 'echange' then (p_o->>'d2')::date end, case when ty = 'echange' then p_o->>'h21' end,
-      case when ty = 'echange' then p_o->>'h22' end, case when ty = 'echange' then p_o->>'module2' end, coalesce((p_o->>'aviser')::boolean, false)) returning id into i;
+      case when ty = 'echange' then p_o->>'h22' end, case when ty = 'echange' then p_o->>'module2' end, coalesce((p_o->>'aviser')::boolean, false), 'accepte', now()) returning id into i;
+  if coalesce((p_o->>'aviser')::boolean, false) then
+    if length(trim(coalesce(p_o->>'texte', ''))) between 3 and 240 then
+      insert into public.groupe_message (ens, groupe, texte, jusqu) values (p_ens, upper(replace(p_o->>'groupe', ' ', '')), trim(p_o->>'texte'), (p_o->>'d')::date) returning id into j;
+      perform public.mp_avis(jsonb_build_object('message', j)); end if;
+    if ty = 'echange' and length(trim(coalesce(p_o->>'texte2', ''))) between 3 and 240 then
+      insert into public.groupe_message (ens, groupe, texte, jusqu) values (p_ens, upper(replace(p_o->>'groupe2', ' ', '')), trim(p_o->>'texte2'), (p_o->>'d2')::date) returning id into j;
+      perform public.mp_avis(jsonb_build_object('message', j)); end if;
+  end if;
   return jsonb_build_object('ok', true, 'id', i);
 end $$;
 
@@ -55,12 +64,12 @@ begin
   return jsonb_build_object('ok', true);
 end $$;
 
--- A retire sa demande (ou annule un échange accepté à venir)
+-- A ou B annule un changement à venir
 create or replace function public.echange_annuler(p_ens text, p_jeton text, p_id bigint)
 returns boolean language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public.panier_prof_ok(p_ens, p_jeton) then return false; end if;
-  update public.horaire_echange set statut = 'annule' where id = p_id and (de_ens = p_ens or (a_ens = p_ens and statut = 'propose')) and statut in ('propose', 'accepte') and d >= current_date;
+  update public.horaire_echange set statut = 'annule' where id = p_id and (de_ens = p_ens or a_ens = p_ens) and statut in ('propose', 'accepte') and d >= current_date;
   return found;
 end $$;
 

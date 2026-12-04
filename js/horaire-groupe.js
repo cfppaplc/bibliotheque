@@ -538,7 +538,7 @@
       + '<p class="hg-bm">' + esc(e.module) + etqs(e, 1) + '</p>'
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
       + (e.echDe ? '<p class="hg-bd2">' + esc(e.echTxt || "") + '</p>' : '')
-      + (ST.ens && ST.moi && e.prof === ST.moi && e.type === "cours" && !e.rdvProf && !e.echDe && e.d >= iso(aujourdhui()) ? '<div class="hg-rdvb"><button type="button" data-echp>Me faire remplacer ou échanger</button></div><div class="hg-rdvf hg-echf" hidden></div>' : '')
+      + (ST.ens && ST.moi && e.prof === ST.moi && e.type === "cours" && !e.rdvProf && !e.echDe && e.d >= iso(aujourdhui()) ? '<div class="hg-rdvb"><button type="button" data-echp>Changer l\'enseignant</button></div><div class="hg-rdvf hg-echf" hidden></div>' : '')
       + (e.rdvProf && e.rdvId ? '<p class="hg-bd2">' + (e.et[0] === "rdvoui" ? "L'élève a accepté." : e.et[0] === "rdvnon" ? "L'élève a refusé." : "En attente de la réponse de l'élève.") + '</p><div class="hg-rdvb"><button type="button" data-rdvm>Déplacer</button><button type="button" class="rouge" data-rdvx>Annuler le rendez-vous</button></div><div class="hg-rdvf" hidden></div>' : '')
       + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
   /* 3 déc. (Jeremy : « un prof pourrait suggérer un changement d'horaire à un autre; ça changerait si l'autre accepte, avec l'option d'aviser les élèves;
@@ -583,11 +583,13 @@
     const j = d => { const x = dt(d); return JOURS[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MOIS[x.getMonth()]; };
     const ligne = x => j(x.d) + ", " + heure(x.h1) + " · " + esc(x.module) + " (" + esc(nomG(x.groupe)) + ")" + (x.type === "echange" ? " ⇄ " + j(x.d2) + ", " + heure(x.h21) + " · " + esc(x.module2) : "");
     const recues = EX.filter(x => x.statut === "propose" && x.a_ens === moi), envoyees = EX.filter(x => x.statut === "propose" && x.de_ens === moi);
-    bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Échanges avec mes collègues</p>'
+    const avenir = EX.filter(x => x.statut === "accepte" && (x.de_ens === moi || x.a_ens === moi) && x.d >= iso(aujourdhui()));
+    bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Remplacements et échanges</p>'
       + '<p class="hg-bm">Solde des remplacements</p>' + (Object.keys(S).filter(k => Math.abs(S[k]) > .01).length ? '<div class="hg-echs">' + Object.entries(S).filter(([, v]) => Math.abs(v) > .01).map(([id, v]) => '<p class="' + (v < 0 ? "moins" : "plus") + '">' + (v < 0 ? "Tu dois " + hTxt(-v) + " à " + esc(prenomDe(id)) : esc(prenomDe(id)) + " te doit " + hTxt(v)) + '</p>').join("") + '</div>' : '<p class="hg-bd2">Tout est balancé.</p>')
       + (recues.length ? '<p class="hg-bm">Demandes reçues</p>' + recues.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.de_ens)) + '</b> te demande ' + (x.type === "echange" ? "un échange" : "un remplacement") + ' : ' + ligne(x) + (x.aviser ? ' <small>(élèves avisés)</small>' : '') + '</p><div class="hg-rdvb"><button type="button" data-echo="' + x.id + '">Accepter</button><button type="button" class="rouge" data-echn="' + x.id + '">Refuser</button></div></div>').join("") : '')
       + (envoyees.length ? '<p class="hg-bm">Mes demandes en attente</p>' + envoyees.map(x => '<div class="hg-echd"><p>À <b>' + esc(prenomDe(x.a_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Retirer</button></div></div>').join("") : '')
-      + (!recues.length && !envoyees.length ? '<p class="hg-bd2">Aucune demande en cours. Touche un de tes cours pour demander un remplacement ou un échange.</p>' : '')
+      + (avenir.length ? '<p class="hg-bm">Changements à venir</p>' + avenir.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.a_ens)) + '</b> remplace <b>' + esc(prenomDe(x.de_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Annuler</button></div></div>').join("") : '')
+      + (!recues.length && !envoyees.length && !avenir.length ? '<p class="hg-bd2">Aucun changement à venir. Touche un de tes cours pour changer l\'enseignant (remplacement ou échange).</p>' : '')
       + '<p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
     bu.hidden = false; requestAnimationFrame(() => bu.classList.add("vu"));
     const er = t => { bu.querySelector(".hg-rdve").textContent = t; }, apres = () => chargerEchanges().then(() => { if (ST && OV) { dessiner(); echBouton(); echPanneau(); } });
@@ -606,7 +608,7 @@
       f.innerHTML = '<label>Collègue<select data-ec>' + P.map(p => '<option value="' + esc(p) + '">' + esc(H.profs[p].nom || H.profs[p].complet) + '</option>').join("") + '</select></label>'
         + '<div class="hg-echt" role="group"><button type="button" class="on" data-et="remplacement">Remplacement</button><button type="button" data-et="echange">Échange</button></div>'
         + '<p class="hg-bd2" data-eti>Ton collègue donne ce cours; tu lui dois ' + hTxt(dureeH(e.de, e.a)) + '.</p><label data-ec2z hidden>Son cours que tu prends<select data-ec2></select></label>'
-        + '<label class="hg-echa"><input type="checkbox" data-ea> Aviser les élèves (message au groupe quand il accepte)</label><button type="button" class="hg-rdvok" data-eok>Envoyer la demande</button><p class="hg-rdve"></p>';
+        + '<label class="hg-echa"><input type="checkbox" data-ea> Aviser les élèves (message au groupe)</label><button type="button" class="hg-rdvok" data-eok>Appliquer le changement</button><p class="hg-rdve"></p>';
       let ty = "remplacement"; const sel = f.querySelector("[data-ec]"), s2 = f.querySelector("[data-ec2]"), z2 = f.querySelector("[data-ec2z]");
       const cours2 = () => { const pk = sel.value, auj = iso(aujourdhui()), L = []; for (const gg of Object.keys(H.groupes)) for (const x of (H.horaire[gg] || [])) if (x.type === "cours" && x.prof === pk && x.d >= auj && x.d <= iso(plus(aujourdhui(), 45))) L.push([gg, x]);
         L.sort((a, c) => (a[1].d + a[1].de).localeCompare(c[1].d + c[1].de)); s2.innerHTML = L.length ? L.map(([gg, x]) => { const y = dt(x.d); return '<option value="' + esc(gg + "|" + x.d + "|" + x.de + "|" + x.a + "|" + x.module) + '">' + JC[(y.getDay() + 6) % 7] + " " + y.getDate() + " " + MOIS[y.getMonth()].slice(0, 4) + ", " + heure(x.de) + " · " + esc(x.module) + " (" + esc(nomG(gg)) + ")</option>"; }).join("") : '<option value="">Aucun cours de ce collègue dans les 45 prochains jours</option>'; };
@@ -616,9 +618,13 @@
       f.querySelector("[data-eok]").onclick = async ev => { const bt = ev.currentTarget, er = f.querySelector(".hg-rdve"), a = compteDe(sel.value); if (!a) { er.textContent = "Ce collègue n'a pas de compte Métier+."; return; }
         const o = { type:ty, a, groupe:g, d:e.d, h1:e.de, h2:e.a, module:String(e.module || "Cours").slice(0, 80), aviser:f.querySelector("[data-ea]").checked };
         if (ty === "echange") { const v = String(s2.value || "").split("|"); if (v.length < 5) { er.textContent = "Choisis le cours que tu prends en échange."; return; } Object.assign(o, { groupe2:v[0], d2:v[1], h21:v[2], h22:v[3], module2:v.slice(4).join("|").slice(0, 80) }); }
+        /* 3 déc. (Jeremy : « pas besoin d'envoyer de demande ni d'aviser l'autre prof pour le moment ») : appliqué tout de suite; avis aux élèves au besoin */
+        const moiP = prenomDe(E.ens), luiP = prenomDe(a), jj = d0 => { const x = dt(d0); return JOURS[(x.getDay() + 6) % 7].toLowerCase() + " " + x.getDate() + " " + MOIS[x.getMonth()]; };
+        if (o.aviser) { o.texte = ("Changement d'horaire : " + jj(o.d) + ", " + heure(o.h1) + " (" + o.module + ") : " + luiP + " remplace " + moiP + ".").slice(0, 240);
+          if (ty === "echange") o.texte2 = ("Changement d'horaire : " + jj(o.d2) + ", " + heure(o.h21) + " (" + o.module2 + ") : " + moiP + " remplace " + luiP + ".").slice(0, 240); }
         bt.disabled = true; bt.textContent = "Envoi…"; let r = null; try { r = await rpcA("echange_proposer", { p_ens:E.ens, p_jeton:E.j, p_o:o }); } catch(x){}
-        if (!r || !r.ok) { bt.disabled = false; bt.textContent = "Envoyer la demande"; er.textContent = !r ? "Pas envoyé : exécute outils/echanges.sql dans Supabase, ou vérifie la connexion." : r.err === "date" ? "Ce cours est déjà passé." : "Refusé par le serveur."; return; }
-        f.innerHTML = '<p class="hg-bd2">Demande envoyée à ' + esc(H.profs[sel.value].nom || "") + '. Le changement paraîtra dans l\'horaire quand il acceptera (bouton « Échanges »).</p>'; chargerEchanges().then(() => echBouton()); }; }; }
+        if (!r || !r.ok) { bt.disabled = false; bt.textContent = "Appliquer le changement"; er.textContent = !r ? "Pas envoyé : exécute outils/echanges.sql dans Supabase, ou vérifie la connexion." : r.err === "date" ? "Ce cours est déjà passé." : "Refusé par le serveur."; return; }
+        f.innerHTML = '<p class="hg-bd2">Changé : ' + esc(H.profs[sel.value].nom || "") + ' donne ce cours.' + (o.aviser ? ' Les élèves sont avisés.' : '') + '</p>'; chargerEchanges().then(() => { if (ST && OV) { dessiner(); echBouton(); } }); }; }; }
   /* 3 déc. (Jeremy : « dans l'horaire, en cliquant dessus, le prof pourrait déplacer ou annuler le rendez-vous ») : outils/messages-rdv.sql (rdv_modifier, message_retirer) */
   function brancherRdv(bu, key){
     const [g, d, k] = String(key).split("|"), e = duJour(g, d)[+k]; if (!e || !e.rdvProf || !e.rdvId) return;
