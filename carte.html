@@ -375,13 +375,16 @@ async function themesGroupe(g){ let ok = null; try { const R = await (await fetc
 /* 2 déc. (Jeremy : « que ça marche sur iPhone sans code ») : l'enseignant choisit l'élève du mois dans Administration.
    reglages.json or.e[groupe] = sha256("metier+|or|mois|carte|code|clé") : la carte de l'élève se reconnaît seule (aucun nom ni numéro en clair). */
 async function orAuto(R){ const O = R && R.or, K = LS.get("mpCarte"), d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  /* 4 déc. 10 h 32 (Jeremy : « les anciens élèves du mois ont perdu leur carte dorée, mais aussi leur badge, ce qu'il ne fallait pas ») :
+     le badge revient pour un mois où la révélation « Tu es l'élève du mois » a été vue sur cet appareil (mpOrRevele). */
+  try { const rv = localStorage.getItem("mpOrRevele"); if (/^\d{4}-\d\d$/.test(rv || "")) orHist(rv); } catch(e){}
   /* 4 déc. (Jeremy : « quand j'ai changé l'élève du mois, l'ancien a encore la version Or ») : l'Or du mois est revérifié à chaque ouverture;
-     ni la carte (choix dans Administration) ni le code entré ne correspondent plus → l'Or est retiré, et le mois sort de ses distinctions. */
+     ni la carte (choix dans Administration) ni le code entré ne correspondent plus → l'Or (carte dorée) est retiré; le badge du mois reste. */
   if (window.mpOrOk && O && O.mois === mois) { let garde = false;
     try { if (K && K.c && O.e) { const q = K.c.split("-"); garde = Object.values(O.e).includes(await orEmpreinte(mois, "carte|" + q[1] + "|" + q[2])); } } catch(e){}
     try { const c = localStorage.getItem("mpOrCode"); if (!garde && c && O.h) garde = Object.values(O.h).includes(await orEmpreinte(mois, c)); } catch(e){}
     if (!garde) { window.mpOrOk = false;
-      try { localStorage.removeItem("mpOr"); localStorage.removeItem("mpOrCode"); const H = JSON.parse(localStorage.getItem("mpOrHist") || "[]").filter(x => x !== mois); localStorage.setItem("mpOrHist", JSON.stringify(H)); } catch(e){}
+      try { localStorage.removeItem("mpOr"); localStorage.removeItem("mpOrCode"); } catch(e){}   /* 4 déc. 10 h 32 (Jeremy) : la carte dorée part, mais le badge « Élève du mois » reste */
       const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = true; const B = document.getElementById("orB"); if (B) B.hidden = false; const M = document.getElementById("orM"); if (M) M.hidden = true;
       if (window.mpThemeActuel && mpThemeActuel() === "or" && window.mpTheme) { mpTheme("clair"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); } }
     return; }

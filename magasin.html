@@ -623,7 +623,7 @@ const plagesDu = (H, wd) => (H.coupures || []).filter(c => (c.j || []).includes(
 const jourCle = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function etatMag(d){ d = d || new Date(); const H = HEURES || HEURES_DEF;
   /* 4 déc. (Jeremy : « un switch pour bypasser le magasin quand il est fermé, des fois le magasinier est là ») : Administration → Magasin,
-     « Ouvert hors des heures » pendant 3 heures (outils/magasin-force.sql) : les heures ne bloquent plus l'envoi. */
+     « Ouvert hors des heures » jusqu'à 12 h ou 16 h 20 (outils/magasin-force.sql) : les heures ne bloquent plus l'envoi. */
   if (FERME && FERME.force && !FERME.ferme) return { ouvert:true, force:true };
   if (navigator.webdriver && !LS.get("magHeuresTest", false)) return { ouvert:true };   /* tests automatiques : toujours ouvert, sauf le test des heures */
   if (!(H.plages || []).length) return { ouvert:true }; const P = plagesDu(H, d.getDay());
@@ -1316,7 +1316,8 @@ async function magasinier(){ await nipComptoir();
   brancherSwMag(); i.focus(); charger(); avisComptoir();
 }
 /* 4 déc. (Jeremy : « donne un interrupteur pour ouvrir et fermer le magasin au magasinier ») : au comptoir, Ouvert / Fermé (outils/magasin-force.sql,
-   magasin_comptoir_regler avec le NIP du comptoir). « Ouvert » en dehors de l'horaire = ouvert hors des heures pendant 3 h; « Fermé » = fermé jusqu'à ce qu'on rouvre. */
+   magasin_comptoir_regler avec le NIP du comptoir). « Ouvert » en dehors de l'horaire = ouvert hors des heures, « Fermé » = fermé, jusqu'au retour à l'horaire à 12 h ou 16 h 20 (Jeremy, 4 déc.). */
+const retourTxt = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m < 720 ? "midi" : m < 980 ? "16 h 20" : "demain midi"; };
 const etatHeures = () => { const f = FERME.force; FERME.force = false; try { return etatMag(); } finally { FERME.force = f; } };
 const magOuvert = () => !FERME.ferme && etatMag().ouvert;
 const swMag = () => `<div class="mgSw" role="group" aria-label="Ouvrir ou fermer le magasin en ligne"><button type="button" data-sw="1" aria-pressed="${magOuvert()}">Ouvert</button><button type="button" data-sw="0" aria-pressed="${!magOuvert()}">Fermé</button></div>`;
@@ -1325,7 +1326,7 @@ function brancherSwMag(){ document.querySelectorAll(".mgSw [data-sw]").forEach(b
     try { ok = (await rpc("magasin_comptoir_regler", { p_cle:LS.get("magCle", ""), p_ferme:!ouvrir, p_force:force })) === true; } catch(e){}
     b.disabled = false; if (!ok) return toast("Pas enregistré. Vérifie la connexion, ou demande à un administrateur.", false);
     FERME.ferme = !ouvrir; FERME.force = force; bandeauFerme(); majEtat(); majSwMag();
-    toast(ouvrir ? (force ? "Magasin ouvert hors des heures pour 3 heures." : "Magasin ouvert.") : "Magasin fermé : les élèves ne peuvent plus envoyer de panier.", true); }); }
+    toast(ouvrir ? (force ? "Magasin ouvert hors des heures jusqu'à " + retourTxt() + "." : "Magasin ouvert.") : "Magasin fermé jusqu'à " + retourTxt() + " : les élèves ne peuvent plus envoyer de panier.", true); }); }
 function majSwMag(){ const o = magOuvert(); document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sw === "1") === o))); }
 /* 25 nov. (Jeremy : « le magasinier déclare les pièces à commander ») : liste d'achats; l'administration l'imprime en feuille de soumission */
 /* 26 nov. (Jeremy : « pièces à commander : améliore ça, ça doit être facile et on veut voir les photos ») */

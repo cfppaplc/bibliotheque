@@ -1764,7 +1764,7 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
 });
 
 /* 4 déc. (Jeremy : « donne un interrupteur pour ouvrir et fermer le magasin au magasinier ») */
-test("Comptoir : interrupteur Ouvert / Fermé du magasinier (hors des heures = ouvert 3 h)", async b => {
+test("Comptoir : interrupteur Ouvert / Fermé du magasinier (jusqu’au retour à l’horaire, 12 h ou 16 h 20)", async b => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = [], REG = []; let SRV = { ferme: false, force: false };
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
     if (f === "magasin_cle_verifier") o = true; else if (f === "panier_magasin_c") o = []; else if (f === "magasin_fermeture_etat") o = SRV;
@@ -2387,7 +2387,11 @@ test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par 
     E = { "2608PLC1": require("crypto").createHash("sha256").update("metier+|or|" + mois + "|carte|20222|K7Q9X2").digest("hex") };   /* l'enseignant choisit un autre élève */
     await q.goto(BASE + "carte.html"); await attendre(1800);
     const r = await q.evaluate(() => [localStorage.mpOr || "", document.documentElement.dataset.th, localStorage.mpOrHist || "[]", !document.querySelector('.th-seg [data-th="or"]') || document.querySelector('.th-seg [data-th="or"]').hidden]);
-    vrai(!r[0] && r[1] !== "or" && !r[2].includes(mois) && r[3], "Changement d'élève du mois : l'ancien garde l'Or " + JSON.stringify(r)); await c4.close(); }
+    vrai(!r[0] && r[1] !== "or" && r[3], "Changement d'élève du mois : l'ancien garde l'Or " + JSON.stringify(r));
+    vrai(r[2].includes(mois), "Changement d'élève du mois : l'ancien a perdu son badge (il doit le garder) " + r[2]);   /* 4 déc. 10 h 32 (Jeremy) */
+    /* badge perdu par la version de 9 h 59 : il revient (la révélation du mois a été vue) */
+    await q.evaluate(m => { localStorage.mpOrHist = "[]"; localStorage.mpOrRevele = m; }, mois); await q.reload(); await attendre(1800);
+    vrai((await q.evaluate(() => localStorage.mpOrHist || "")).includes(mois), "Badge de l'élève du mois pas rétabli"); await c4.close(); }
   vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
 
