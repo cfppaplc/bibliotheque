@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: test-pages
-  cancel-in-progress: true
+  cancel-in-progress: false   # 3 déc. (Jeremy) : un test commencé finit toujours; le suivant attend son tour
 jobs:
   test:
     runs-on: ubuntu-latest
