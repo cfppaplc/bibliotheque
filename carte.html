@@ -387,7 +387,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
-  const go = () => ["js/horaire-groupe.js?v=41", "css/horaire-groupe.css?v=36", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=11", "css/carte-connexion.css?v=5"]
+  const go = () => ["js/horaire-groupe.js?v=41", "css/horaire-groupe.css?v=36", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=12", "css/carte-connexion.css?v=5"]
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
@@ -569,7 +569,7 @@ async function connecterCarte(D, scan){
       try { const t = window.CARTE_CX.dernierScan(), h = new URLSearchParams(t.slice(t.indexOf("#") + 1)); g = h.get("g") || ""; pr = (h.get("p") || "").split(/\s+/)[0].slice(0, 30); } catch(e){}
       LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:g || String(c.nom || "").replace(/^Groupe\s+/i, ""), p:pr, t:Date.now() }); }   /* premier scan : l'accès reste sur ce cellulaire */
     await idbSet("session", { id:o.id, priv }); } } };
-  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=11");
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=12");
   const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
 $("#scan").onclick = premierScan;
 async function horaireOuvrir(){

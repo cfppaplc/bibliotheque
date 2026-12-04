@@ -17,7 +17,7 @@
       : m.get("poste") ? ["magasin-poste.webmanifest", "img/icone-180.png", "Magasin"] : ["manifest.webmanifest", "img/icone-180.png", "Magasin"];
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
   document.title = mo === "prof" ? "Portail" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Portail », même adresse -->
-<script src="vieux-navigateur.js?v=292"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=292"></script>
+<script src="vieux-navigateur.js?v=294"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=294"></script>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
 :root{--fond:#f2f4f8;--carte:#fff;--carte2:#f8f9fc;--txt:#1E2A44;--doux:#6b7280;--ligne:#dde2ec;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
@@ -675,7 +675,7 @@ const GENRES = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" };
 const jourTxt = d => new Date(d + "T12:00:00").toLocaleDateString("fr-CA", { weekday:"short", day:"numeric", month:"short" });
 const quandTxt = a => (a.du === a.au ? jourTxt(a.du) : jourTxt(a.du) + " au " + jourTxt(a.au)) + (a.part === "am" ? " · avant-midi" : a.part === "pm" ? " · après-midi" : a.genre === "absence" ? " · journée" : "") + (a.heure ? " · " + hTxt(a.heure) : "");
 async function nipVerifie(code, cle){
-  try { if (!window.CARTE_CX) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/carte-connexion.js?v=11"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  try { if (!window.CARTE_CX) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/carte-connexion.js?v=12"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     if (!window.ACCES) { let D = null; try { D = await (await fetch("comptes.json", { cache:"no-cache" })).json(); } catch(e){} window.ACCES = { data:D, _cx:{ async ouvrirGroupe(){} } }; }   /* vérification seulement : rien n'est ouvert ici */
     let av = null; try { av = localStorage.getItem("cxCode"); localStorage.removeItem("cxCode"); } catch(e){}
     try { await window.CARTE_CX.entrer({ c:code, k:cle }); } catch(e){ try { if (av && !localStorage.getItem("cxCode")) localStorage.setItem("cxCode", av); } catch(x){} return false; }
@@ -952,6 +952,9 @@ function viaIndex(){ return new Promise((ok, ko) => { const f = document.createE
   f.onload = () => { const att = () => { let w; try { w = f.contentWindow; if (w.ACCES && w.ACCES.estPret) return ok({ w, f }); } catch(e){ return ko(e); }
     if (Date.now() - t0 > 30000) { f.remove(); return ko(new Error("Métier+ ne répond pas. Réessaie.")); } setTimeout(att, 150); }; att(); };
   document.body.appendChild(f); }); }
+/* 3 déc. (Jeremy : « Face ID : sur le Portail, Mon accès et le comptoir ») : js/bio.js */
+const chargerBio = () => window.BIO ? Promise.resolve() : new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/bio.js?v=2"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+const bioOk = () => !!(window.PublicKeyCredential && matchMedia("(pointer:coarse)").matches);
 function connexionPortail(msg){
   $("#tQui").textContent = ""; $("#tSortir").hidden = true;
   let id0 = ""; try { id0 = localStorage.getItem("dernierId") || ""; } catch(e){}
@@ -959,12 +962,26 @@ function connexionPortail(msg){
     <form id="pcF" class="carte" style="display:grid;gap:10px;max-width:420px" autocomplete="on">
       <label>Identifiant<br><input id="pcId" autocomplete="username" autocapitalize="none" spellcheck="false" value="${esc(id0)}" placeholder="prenom.nom" style="width:100%;min-height:48px"></label>
       <label>Mot de passe<br><input id="pcMdp" type="password" autocomplete="current-password" style="width:100%;min-height:48px"></label>
-      <div class="err" id="pcErr"></div><button class="btn p" id="pcOk" type="submit">Se connecter</button></form>`;
+      <div class="err" id="pcErr"></div><button class="btn p" id="pcOk" type="submit">Se connecter</button>${bioOk() ? `<button class="btn" id="pcBio" type="button">Face ID ou empreinte</button>` : ""}</form>`;
   setTimeout(() => (id0 ? $("#pcMdp") : $("#pcId")).focus(), 50);
+  if ($("#pcBio")) $("#pcBio").onclick = async () => { const b = $("#pcBio"); b.disabled = true; $("#pcErr").textContent = "";
+    try { await chargerBio(); const { w, f } = await viaIndex(); BIO._acces = w.ACCES._bio; const r = await BIO.connecter(); await w.ACCES._bio.ouvrirPk8(r.id, r.pk8); f.remove();
+      if (w.ACCES._bio.comptes()[r.id].eleve) throw new Error("Ce compte n'est pas un compte d'enseignant.");
+      try { localStorage.setItem("dernierId", r.id); } catch(e){} location.reload(); }
+    catch(e){ b.disabled = false; if (e.message !== "annulé") $("#pcErr").textContent = e.message || "Connexion impossible."; } };
   $("#pcF").onsubmit = async ev => { ev.preventDefault(); const id = $("#pcId").value.trim(), m = $("#pcMdp").value, b = $("#pcOk");
     if (!id || !m) { $("#pcErr").textContent = "Écris ton identifiant et ton mot de passe."; return; }
     b.disabled = true; b.textContent = "Connexion…"; $("#pcErr").textContent = "";
-    try { const { w, f } = await viaIndex(); await w.ACCES.connexion(id, m); const s = w.ACCES.session; f.remove();
+    try { const { w, f } = await viaIndex(); const C = w.ACCES._bio.comptes(), id2 = Object.keys(C).find(k => k === id.toLowerCase()) || id;
+      if (!C[id2]) { await w.ACCES.connexion(id, m); } else { if (C[id2].eleve) throw new Error("Ce compte n'est pas un compte d'enseignant.");
+        const { pk8 } = await w.ACCES._bio.pk8Mdp(id2, m); await w.ACCES._bio.ouvrirPk8(id2, pk8);
+        /* Face ID proposé ici (pas dans la page cachée) avant de recharger */
+        if (bioOk()) try { await chargerBio(); BIO._acces = w.ACCES._bio; const d = await BIO.dispo(); const L = JSON.parse(localStorage.getItem("mpBio") || "{}");
+          if (d.plat && !L[id2] && Date.now() - +(localStorage.getItem("mpBioNon|" + id2) || 0) > 30 * 864e5) {
+            $("#app").innerHTML = `<h1>Face ID</h1><div class="carte"><p><b>La prochaine fois, Face ID ?</b></p><p class="sous">Ouvre le Portail avec ton visage ou ton empreinte au lieu du mot de passe, ici et sur tes autres appareils.</p><p class="err" id="pbE"></p><button class="btn p" id="pbO">Activer Face ID</button><button class="btn" id="pbN">Plus tard</button></div>`;
+            await new Promise(fin => { $("#pbN").onclick = () => { try { localStorage.setItem("mpBioNon|" + id2, JSON.stringify(Date.now())); } catch(e){} fin(); };
+              $("#pbO").onclick = async () => { $("#pbO").disabled = true; try { await BIO.activer(id2, pk8); fin(); } catch(e){ $("#pbO").disabled = false; if (e.message !== "annulé") $("#pbE").textContent = e.message; } }; }); } } catch(e){} }
+      const s = w.ACCES.session; f.remove();
       if (!s || s.eleve) throw new Error("Ce compte n'est pas un compte d'enseignant.");
       try { localStorage.setItem("dernierId", s.id); } catch(e){} location.reload(); }
     catch(e){ b.disabled = false; b.textContent = "Se connecter"; $("#pcErr").textContent = e.message || "Connexion impossible."; } }; }
@@ -1015,7 +1032,7 @@ async function dessinerProf(force){
   clearTimeout(profT);
   /* 27 nov. : la liste des codes des élèves se republie toute seule (js/registre-auto.js), aussi depuis le raccourci Commandes */
   if (!window.__regAuto) { window.__regAuto = 1; const charge = src => new Promise(ok => { const sc = document.createElement("script"); sc.src = src; sc.onload = sc.onerror = ok; document.head.appendChild(sc); });
-    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=292")).then(() => charge("js/registre-auto.js?v=3")); }
+    (window.COFFRE ? Promise.resolve() : charge("coffre.js?v=294")).then(() => charge("js/registre-auto.js?v=3")); }
   let L; try { L = await rpc("panier_prof_lire", { p_ens:ENS, p_jeton:JETON }); } catch(e){ $("#app").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; profT = setTimeout(dessinerProf, 15000); return; }
   L = L || []; await nommer(L);   /* le prénom vient du dossier, jamais de ce que l'élève a tapé */
   PRENOMS_CMD = Object.fromEntries(L.map(p => [p.id, p.prenom || ""]));
@@ -1151,12 +1168,18 @@ async function nipComptoir(){ let k = LS.get("magCle", "");
   if (k) { try { const ok = await rpc("magasin_cle_verifier", { p_cle:k }); if (ok === false) LS.set("magCle", ""); else return true; } catch(e){ return true; } }
   $("#tTitre").textContent = "Comptoir du magasin"; $("#app").innerHTML = `<h1>Comptoir du magasin</h1><p class="sous">Entre le NIP du comptoir. Ton enseignant le définit dans Administration → Magasin.</p>
     <div class="carte"><input class="code cache-code" id="nip" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="NIP" aria-label="NIP du comptoir"><p class="err" id="nE"></p><button class="btn p" id="nOk">Entrer</button></div>`;
+  if (localStorage.getItem("mpBioN|comptoir") && bioOk()) { try { await chargerBio(); $("#nOk").insertAdjacentHTML("afterend", `<button class="btn" id="nBio" type="button">Face ID</button>`); } catch(e){} }
+  let parBio = false;
   return new Promise(fin => { const go = async () => { const v = $("#nip").value.trim(); if (!/^[A-Za-z0-9]{6,40}$/.test(v)) { $("#nE").textContent = "Entre le NIP au complet (lettres et chiffres)."; return; }   /* 28 nov. : NIP de 8 caractères ou plus (les anciens NIP de 6 chiffres passent encore) */
       const k = await empreinteNIP(v); let ok; try { ok = await rpc("magasin_cle_verifier", { p_cle:k }); } catch(e){ ok = / 404$/.test(e.message) ? true : undefined; }
       if (ok === undefined) { $("#nE").textContent = "Internet ne répond pas. Réessaie."; return; }
       if (ok === null) { $("#nE").textContent = "Trop d'essais : le comptoir est en pause 15 minutes. Réessaie plus tard, ou demande à ton enseignant."; $("#nip").value = ""; return; }   /* 28 nov. : 10 mauvais NIP en 15 min */ if (!ok) { $("#nE").textContent = "NIP incorrect."; $("#nip").value = ""; return; }
-      LS.set("magCle", k); await ouvrirClePriv(v, k); fin(true); };
-    $("#nip").onkeydown = e => { if (e.key === "Enter") go(); }; $("#nOk").onclick = go; $("#nip").focus(); }); }
+      LS.set("magCle", k); await ouvrirClePriv(v, k);
+      if (!parBio && bioOk()) chargerBio().then(() => BIO.nipProposer("comptoir", "Comptoir du magasin", v)).catch(() => {});
+      fin(true); };
+    $("#nip").onkeydown = e => { if (e.key === "Enter") go(); }; $("#nOk").onclick = go; $("#nip").focus();
+    if ($("#nBio")) { const lire = async () => { try { $("#nip").value = await BIO.nipLire("comptoir"); parBio = true; await go(); if ($("#nE") && $("#nE").textContent && /incorrect/.test($("#nE").textContent)) { BIO.nipOublier("comptoir"); $("#nE").textContent = "Le NIP du comptoir a changé : entre le nouveau."; } } catch(e){ if (e.message !== "annulé") $("#nE").textContent = e.message; } parBio = false; };
+      $("#nBio").onclick = lire; setTimeout(lire, 250); } }); }
 /* 27 nov. (vérification Loi 25 : aucun prénom d'élève en clair sur le serveur).
    En approuvant, la page de l'enseignant chiffre le prénom (tiré de son dossier) pour le compte « comptoir.magasin » (ECDH P-256 + AES-GCM,
    même enveloppe « E… » que coffre.js). Le comptoir le déchiffre s'il est connecté à ce compte; sinon il affiche « Élève + code ». */
@@ -1194,7 +1217,7 @@ async function prenomsComptoir0(L){
   let n = 0, rate = 0;
   for (const p of L) { if (!chiffre(p.prenom)) continue; let t = ""; for (const k of ks) { if (t || !k) continue; try { t = await ouvrirEnv(p.prenom, k); } catch(e){} } p.prenom = majP(t); n++; if (!t) rate++; }
   if (n && !rate) NOM_C.sansCle = false; }   /* tout s'ouvre (ex. ancien compte « Comptoir Magasin ») : pas de bandeau */
-async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=292"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
+async function sessionCoffre(){ if (SESS_C === undefined) { SESS_C = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=294"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); SESS_C = await COFFRE.session(); } catch(e){} } return SESS_C; }
 /* absences chiffrées : l'enseignant ouvre la partie qui lui est destinée (genre, motif, moment) */
 const STATUTS = { m:"Motivée", n:"Non motivée", b:"Billet attendu" };
 async function ouvrirAbs(L, ens){ if (!L.some(a => a.data)) return; const S = await sessionCoffre();
@@ -1209,7 +1232,7 @@ async function prenomsDossier(codes){   /* 28 nov. : codes = ceux à nommer; un 
   if (PRD && Date.now() - PRD_T < 3e5 && (recent || C.every(c => PRD[c]))) return PRD;
   const N = {}, ajoute = (el, D) => { D = D || N; for (const id in (el || {})) { const e = el[id]; if (e && e.c && e.p && !e.x) { D[e.c] = String(e.p).trim().split(/\s+/)[0].slice(0, 20); if (e.k) CLES_DOSSIER[e.c] = { k:e.k, g:e.g || "" }; } } };
   try { ajoute((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
-  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=292"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  if ((!Object.keys(N).length || C.some(c => !N[c])) && !recent) { PRD_CF_T = Date.now(); try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=294"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const r = await COFFRE.recevoir("passeport"), M = {}; ajoute((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el, M); PRD_CF = M; } catch(e){} }
   for (const c in PRD_CF) if (!N[c]) N[c] = PRD_CF[c];
   PRD = N; PRD_T = Date.now();

@@ -9,7 +9,7 @@
   if (window.mpMesGroupes) return;
   const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
   const norm = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const V = { css:"css/mes-groupes.css?v=2", dcss:"css/dossier-eleve.css?v=9", djs:"js/dossier-eleve.js?v=14", cl:"js/classe-donnees.js?v=5", cf:"coffre.js?v=292" };
+  const V = { css:"css/mes-groupes.css?v=2", dcss:"css/dossier-eleve.css?v=9", djs:"js/dossier-eleve.js?v=14", cl:"js/classe-donnees.js?v=5", cf:"coffre.js?v=294" };
   const CH = {};
   const script = src => CH[src] || (CH[src] = new Promise(ok => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = ok; document.head.appendChild(s); }));
   const css = href => { if (!document.querySelector('link[href^="' + href.split("?")[0] + '"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.appendChild(l); } };

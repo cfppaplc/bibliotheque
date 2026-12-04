@@ -138,3 +138,7 @@
     };
   };
 })();
+/* 3 déc. (Jeremy : « connexions bio ») : verrou Face ID réglé sur cet appareil (menu du compte → Face ID et empreinte) : js/bio.js surveille */
+(function(){ try { if (!localStorage.getItem("mpBioVerrou") || !window.PublicKeyCredential) return;
+  const go = () => { const s = document.createElement("script"); s.src = (document.querySelector('script[src*="signaler.js"]') || {}).src ? new URL("js/bio.js?v=2", document.querySelector('script[src*="signaler.js"]').src).href : "js/bio.js?v=2"; s.onload = () => window.BIO && BIO.surveiller(); document.head.appendChild(s); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go(); } catch(e){} })();

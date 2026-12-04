@@ -501,3 +501,6 @@ body.clair .as-lien{background:#f5f6fa;border-color:#e3e6ee}body.clair .as-sig{b
 .acces-enl.fait span{opacity:1;color:#22c55e;font-weight:700}
 .acces-enl.long .acces-enl-b i{animation-play-state:paused}
 @keyframes enlAvance{from{width:4%}to{width:92%}}
+/* 3 déc. : connexion Face ID / empreinte (js/bio.js) */
+.co-bio{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;margin:10px 0 0;border-radius:14px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.co-bio svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.co-bio:disabled{opacity:.5}

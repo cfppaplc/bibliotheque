@@ -214,14 +214,14 @@ window.COFFRES = (function(){
 
   /* ---------- démarrage ---------- */
   const charger = src => new Promise(ok => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = ok; document.head.appendChild(s); });
-  async function chargerComptes(){ if (!window.COFFRE) await charger("coffre.js?v=292");
+  async function chargerComptes(){ if (!window.COFFRE) await charger("coffre.js?v=294");
     const s0 = await COFFRE.session(); try { remplacer(COMPTES, (await (await fetch("comptes.json", { cache:"no-store" })).json()).comptes || {}); } catch(e) {}
     const c = (s0 && COMPTES[s0.id]) || {}; ADM = !!(c.admin || c.chef); CHEF = !!c.chef && !c.admin; return s0; }
   let PRET = null, DEMARRE = false;
   function demarrerSync(){ if (DEMARRE) return; DEMARRE = true;
     COFFRE.demarrer("coffres", { cles:[CLE, "coffresJeton", sy().cle], fusion:{ [CLE]:fusion }, apres:() => { recharger(); figerAttributions(); emit("sync"); } }); }
   function pret(o){ o = o || {};
-    if (!PRET) PRET = (async () => { if (!window.COFFRE) await charger("coffre.js?v=292"); if (!window.SYNC) await charger("sync-partage.js");
+    if (!PRET) PRET = (async () => { if (!window.COFFRE) await charger("coffre.js?v=294"); if (!window.SYNC) await charger("sync-partage.js");
       const s = await COFFRE.session(); MOI = s && s.id;
       await chargerComptes();
       sauver(); figerAttributions(); demarrerSync();

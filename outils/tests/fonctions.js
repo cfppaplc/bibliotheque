@@ -4712,7 +4712,7 @@ test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : c
   await p.evaluate(async () => { if (!window.QRLib) { const s = document.createElement("script"); s.src = "js/qrcode.js?v=2"; document.head.appendChild(s); await new Promise(r => s.onload = r); }
     await QRLib.logoPret(); const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#MP-12345-ABC123", { logo: true });
     window.__qr = im; window.__qrPret = new Promise(r => im.onload = r);
-    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=11"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=12"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     CARTE_CX.entrer(null, { scan: true }).catch(() => {}); });
   await p.waitForFunction(() => window.jsQR, null, { timeout: 10000 });
   for (let i = 0; i < 40 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);
@@ -5340,4 +5340,49 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   await p.waitForFunction(() => /Envoyé aux 2/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
   if (process.env.CAPTURES) await (await p.$(".cl .mg-adm")).scrollIntoViewIfNeeded(), await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-admin.png" });
   vrai(!p.errs.length, "Administration : erreurs " + p.errs.join(" | "));
+});
+
+/* 3 déc. (Jeremy : « connexions bio : Face ID ») : clé d'accès virtuelle (PRF) : activer après le mot de passe, connexion sans mot de passe
+   (enveloppe lue au serveur, comme sur un nouvel appareil), verrou de l'appareil */
+test("Face ID : activer, se connecter sans mot de passe (nouvel appareil), verrou", async b => {
+  const sub = crypto.subtle, enc = new TextEncoder(), nc = require("crypto"), B = x => Buffer.from(x).toString("base64");
+  const kp = await sub.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]), j = await sub.exportKey("jwk", kp.privateKey);
+  const sel = nc.randomBytes(16), iv = nc.randomBytes(12);
+  const cm = await sub.deriveKey({ name: "PBKDF2", salt: sel, iterations: 250000, hash: "SHA-256" }, await sub.importKey("raw", enc.encode("motdepasse1"), "PBKDF2", false, ["deriveKey"]), { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const ct = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, cm, Buffer.from(j.d, "base64url")));
+  const C = comptesEssai(); C.comptes["essai.bio"] = { nom: "Essai Bio", pub: { kty: "EC", crv: "P-256", x: j.x, y: j.y }, priv: { s: B(sel), i: B(iv), c: B(ct) }, admin: false, prog: [] };
+  const SRV = {}, appels = [];
+  const p = await page(b, { serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" }));
+  await p.route(/rpc\/passkey_(ajouter|lire|retirer)/, r => { const f = r.request().url().match(/passkey_(\w+)/)[1], d = JSON.parse(r.request().postData()), H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }; appels.push(f);
+    let o = false; if (f === "ajouter") { SRV[d.p_cred] = { compte: d.p_compte, blob: d.p_blob, p: d.p_preuve }; o = true; }
+    else if (f === "lire") { const x = SRV[d.p_cred]; o = x && x.p === d.p_preuve ? { compte: x.compte, blob: x.blob } : null; }
+    else { o = !!(SRV[d.p_cred] && SRV[d.p_cred].p === d.p_preuve); delete SRV[d.p_cred]; }
+    r.fulfill({ contentType: "application/json", headers: H, body: JSON.stringify(o) }); });
+  const cdp = await p.context().newCDPSession(p); await cdp.send("WebAuthn.enable");
+  const { authenticatorId } = await cdp.send("WebAuthn.addVirtualAuthenticator", { options: { protocol: "ctap2", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
+  await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+  await p.evaluate(() => ACCES.connexion("essai.bio", "motdepasse1"));
+  await p.waitForSelector("#bioProp.vu [data-o]", { timeout: 8000 }).catch(async () => { throw new Error("proposition : " + JSON.stringify(await p.evaluate(async () => [!!window.BIO, window.BIO && await BIO.dispo(), localStorage.mpBio, ACCES.session && ACCES.session.id]))); }); await p.click("#bioProp [data-o]");
+  await p.waitForFunction(() => /Face ID activé/.test((document.getElementById("bioProp") || {}).textContent || ""), null, { timeout: 10000 });
+  const c1 = Object.keys(SRV); vrai(c1.length === 1 && SRV[c1[0]].compte === "essai.bio" && !SRV[c1[0]].blob.includes(j.d), "Face ID : enveloppe au serveur " + JSON.stringify(SRV).slice(0, 200));
+  /* nouvel appareil : rien sur l'appareil, la clé d'accès (synchronisée) suffit */
+  await p.evaluate(async () => { await ACCES.deconnexion(); Object.keys(localStorage).filter(k => /^mpBio/.test(k)).forEach(k => localStorage.removeItem(k)); });
+  await p.evaluate(() => ACCES.dlgConnexion()); await p.click("#acBio");
+  await p.waitForFunction(() => ACCES.session && ACCES.session.id === "essai.bio", null, { timeout: 10000 });
+  vrai(appels.includes("lire"), "Face ID : l'enveloppe n'a pas été lue au serveur " + appels.join());
+  vrai(await p.evaluate(async () => { try { return !!(await ACCES.lireProtege) ; } catch(e){ return false; } }), "Face ID : session");
+  /* verrou : après 5 min, l'écran verrouillé paraît à l'ouverture, puis Face ID le retire */
+  await p.evaluate(() => { localStorage.mpBioVerrou = JSON.stringify("essai.bio"); localStorage.mpBioDernier = "0"; });
+  await p.context().addInitScript(() => { new MutationObserver(() => { if (document.getElementById("bioVerrou")) window.__vu = true; }).observe(document, { childList: true, subtree: true }); });
+  await p.reload(); await p.waitForFunction(() => window.__vu && !document.getElementById("bioVerrou"), null, { timeout: 15000 }).catch(async () => { throw new Error("verrou : " + JSON.stringify(await p.evaluate(() => [window.__vu, !!window.BIO, !!document.getElementById("bioVerrou"), localStorage.mpBioVerrou, localStorage.mpBioDernier, (document.getElementById("bioVerrou") || {}).textContent]))); });
+  vrai(await p.evaluate(() => Date.now() - +localStorage.mpBioDernier < 20000), "Verrou : pas déverrouillé");
+  /* réglages : menu du compte */
+  await p.evaluate(() => BIO.reglages()); await attendre(400);
+  vrai(/Activé sur cet appareil/.test(await p.textContent("#accesBox")) && await p.isChecked("#bioV"), "Face ID : réglages");
+  /* NIP gardé par Face ID (Mon accès, comptoir) : aller-retour sur cet appareil */
+  const nip = await p.evaluate(async () => { await BIO.nipActiver("carte|41000", "Alex", "AB12C"); return [BIO.nipDispo("carte|41000"), await BIO.nipLire("carte|41000"), !localStorage.getItem("mpBioN|carte|41000").includes("AB12C")]; });
+  vrai(nip[0] && nip[1] === "AB12C" && nip[2], "Face ID : NIP " + JSON.stringify(nip));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/bio-reglages.png" });
+  vrai(!p.errs.length, "Face ID : erreurs " + p.errs.join(" | "));
 });

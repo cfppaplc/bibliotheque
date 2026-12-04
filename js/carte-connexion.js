@@ -121,7 +121,11 @@ window.CARTE_CX = (function(){
       + '<label class="cx-nipz"><span class="cx-cases masque cx-nipc" aria-hidden="true"></span><input id="cxNip" class="cx-nipi" type="password" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="8" aria-label="NIP"></label>'
       + '<div class="cx-nipb"><button type="button" class="cx-sec" id="cxOeil" aria-pressed="false">Montrer</button><button type="button" class="cx-prim" id="cxNipOk">OK</button></div>'
       + '<div class="cx-prog" hidden><i></i><span>Vérification…</span></div><p class="cx-err" hidden></p>'
+      + (o.bio ? '<button type="button" class="cx-sec cx-bio" id="cxBio">Face ID</button>' : '')
       + (o.lien ? '<button type="button" class="cx-lien" id="cxLien">' + esc(o.lien[0]) + '</button>' : ''));
+    if (o.bio) { const bb = OV.querySelector("#cxBio"), lire = async () => { bb.disabled = true; erreur("");
+        try { const n = await BIO.nipLire(o.bio); o.ok(n, true); } catch(e){ if (e.message !== "annulé") erreur(e.message); } bb.disabled = false; };
+      bb.onclick = lire; if (!o.sansAuto) setTimeout(lire, 250); }
     const i = OV.querySelector("#cxNip"), cs = OV.querySelector(".cx-nipc"), oe = OV.querySelector("#cxOeil"); let vu = false;
     let avant = 0; const maj = () => { const v = nipNorm(i.value); cs.classList.toggle("masque", !vu); cs.classList.remove("pret"); cs.innerHTML = Array.from({ length:Math.max(5, v.length) }, (_, k) => '<i class="' + (k < v.length ? "on" : "") + (k === v.length - 1 && v.length > avant ? " nv" : "") + '">' + (vu && k < v.length ? esc(v[k]) : "") + '</i>').join(""); avant = v.length; };
     const envoyer = () => { const v = nipNorm(i.value.trim()); i.value = ""; maj();
@@ -153,11 +157,13 @@ window.CARTE_CX = (function(){
     /* NIP déjà choisis avant la nouvelle règle (4 chiffres) : encore acceptés jusqu'au prochain « NIP à zéro » */
     ecranNipTxt({ titre:"Ton NIP", sous:"Les 5 lettres et chiffres que tu as choisis." + (prenomLocal(ca.c) ? " (" + esc(prenomLocal(ca.c)) + ")" : ""), code:ca.c,
       valide:v => /^[A-Z0-9]{5}$/.test(v) || /^\d{4}$/.test(v),
-      ok:nip => ouvrir(ca, nip, r.sel), lien:["Pas toi ?", () => { try { sessionStorage.setItem("cxPasMoi", "1"); localStorage.removeItem("cxCode"); } catch(e){} ecranCarte(); }] });
+      bio:window.BIO && BIO.nipDispo("carte|" + ca.c) ? "carte|" + ca.c : null, sansAuto:!!msg,
+      ok:(nip, parBio) => ouvrir(ca, nip, r.sel, parBio), lien:["Pas toi ?", () => { try { sessionStorage.setItem("cxPasMoi", "1"); localStorage.removeItem("cxCode"); } catch(e){} ecranCarte(); }] });
     if (msg) { erreur(msg); secoue(); } }
 
+  const chargerBio = () => window.BIO ? Promise.resolve() : !window.PublicKeyCredential ? Promise.reject(new Error("non")) : new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/bio.js?v=2"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
   async function debut(ca, o){
-    o = o || {}; cadre('<h2>Un instant…</h2><div class="cx-prog"><i></i><span>Lecture de ton numéro d\'élève…</span></div><p class="cx-err" hidden></p>');
+    o = o || {}; try { if (localStorage.getItem("mpBioN|carte|" + ca.c)) await chargerBio(); } catch(e){} cadre('<h2>Un instant…</h2><div class="cx-prog"><i></i><span>Lecture de ton numéro d\'élève…</span></div><p class="cx-err" hidden></p>');
     let r; try { r = await rpc("carte_acces_debut", { p_code_h:await codeH(ca.c), p_id:ca.k ? await idDe(ca) : null, p_app:appareil() }); }
     catch(e){ return retour(e.absent ? NON : e.message, o); }
     if (r.r === "pause") return retour(pauseTxt(r.s), o);
@@ -201,15 +207,17 @@ window.CARTE_CX = (function(){
           await entrerGroupe(kg, r.g, ca); }
         catch(e){ attente(false); erreur(e.message); } } }); } });
     if (msg) { erreur(msg); secoue(); } }
-  async function ouvrir(ca, nip, sel){
+  async function ouvrir(ca, nip, sel, parBio){
     attente(true, "Vérification de ton NIP…");
     try { const { kw, verif } = await nipCles(ca, nip, unb64(sel));
       const r = await rpc("carte_acces_ouvrir", { p_code_h:await codeH(ca.c), p_verif:verif, p_app:appareil() });
-      if (r.r === "mauvais") { attente(false); erreur("Numéro d'élève ou NIP incorrect."); secoue(); return; }
+      if (r.r === "mauvais") { attente(false); if (parBio && window.BIO) { BIO.nipOublier("carte|" + ca.c); return ecranNip(ca, { sel }, "Ton NIP a changé : entre ton nouveau NIP."); } erreur("Numéro d'élève ou NIP incorrect."); secoue(); return; }
       if (r.r === "bloquee") return retour(BLOQUEE);
       if (r.r === "pause") { attente(false); erreur(pauseTxt(r.s)); secoue(); return; }
       if (r.r !== "ok") return retour(NON);
-      await entrerGroupe(await deaes(kw, r.env), r.g, ca); }
+      await entrerGroupe(await deaes(kw, r.env), r.g, ca);
+      /* 3 déc. (Jeremy : « Face ID sur Mon accès ») : NIP bien entré → Face ID proposé pour la prochaine fois (cet appareil seulement) */
+      if (!parBio) chargerBio().then(() => BIO.nipProposer("carte|" + ca.c, prenomLocal(ca.c) || "Élève " + ca.c, nip)).catch(() => {}); }
     catch(e){ attente(false); erreur(e.message); } }
   async function entrerGroupe(kg, g, ca){
     if (!g) throw new Error("Le compte de ton groupe n'est pas prêt. Demande à ton enseignant.");
