@@ -25,3 +25,17 @@ end $$;
 revoke all on function public.magasin_fermeture_etat(), public.magasin_force_regler(text, text, boolean) from public;
 grant execute on function public.magasin_fermeture_etat() to anon, authenticated;
 grant execute on function public.magasin_force_regler(text, text, boolean) to anon, authenticated;
+
+-- 4 déc. (Jeremy : « donne un interrupteur pour ouvrir et fermer le magasin au magasinier ») : le comptoir (NIP du comptoir, magasin_cle_ok)
+-- ouvre ou ferme le magasin en ligne. Ouvrir hors des heures = « hors des heures » pendant 3 h; fermer = même fermeture que l'Administration.
+create or replace function public.magasin_comptoir_regler(p_cle text, p_ferme boolean, p_force boolean) returns boolean
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if p_ferme is null or p_force is null or not public.magasin_cle_ok(p_cle) then return false; end if;
+  insert into public.magasin_fermeture (id, ferme) values (1, false) on conflict (id) do nothing;
+  update public.magasin_fermeture set ferme = p_ferme, force_jusqu = case when p_force and not p_ferme then now() + interval '3 hours' end, maj = now(), par = 'comptoir' where id = 1;
+  perform public.audit_noter(case when p_ferme then 'magasin_ferme' when p_force then 'magasin_force_ouvert' else 'magasin_ouvert' end, 'comptoir', null);
+  return true;
+end $$;
+revoke all on function public.magasin_comptoir_regler(text, boolean, boolean) from public;
+grant execute on function public.magasin_comptoir_regler(text, boolean, boolean) to anon, authenticated;

@@ -228,6 +228,9 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 @keyframes mpBarreIn{from{opacity:0;transform:translateY(24px)}}
 .vider{display:block;margin:10px 0 4px auto;color:var(--rouge);font-weight:700}.vider.sur{background:#FBE9E7;border-radius:10px;padding:8px 12px}
 /* heures du magasin */
+.mgSwL{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 10px}.mgSwL .mgEtat{margin:0}
+.mgSw{display:inline-flex;padding:4px;border-radius:999px;background:#eef1f6;gap:2px}.mgSw button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:none;font:inherit;font-weight:800;color:#5b6680;cursor:pointer}
+.mgSw button[aria-pressed=true][data-sw="1"]{background:var(--vert);color:#fff}.mgSw button[aria-pressed=true][data-sw="0"]{background:var(--rouge);color:#fff}   /* 4 déc. : interrupteur du magasinier */
 .mgEtat{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font:inherit;font-size:.92rem;margin:2px 0 10px;font-weight:700;border:0;cursor:pointer;text-align:left}.mgEtat .mgH{font-weight:600;opacity:.75;font-size:.82rem;margin-left:4px}
 .hOv{position:fixed;inset:0;z-index:60;background:rgba(22,35,63,.5);display:flex;align-items:center;justify-content:center;padding:16px;animation:mpIn .25s ease both}.hBo{background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}.hT{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.hT b{font-size:1.2rem}
 .hSem{max-width:560px}.hNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.hNav span{font-weight:800}.hNav .btn{min-height:40px;min-width:44px;padding:0 12px}
@@ -611,7 +614,7 @@ function ecranFerme(){ $("#app").innerHTML = `<div class="mgFerme" id="mgFerme" 
 function bandeauFerme(){ let b = $("#mgFermeBan"); if (!FERME.ferme) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("div"); b.id = "mgFermeBan"; b.className = "mgFermeBan"; b.setAttribute("role", "status"); $("#app").before(b); } b.textContent = "Magasin en ligne fermé pour les élèves : les commandes déjà envoyées restent ici."; }
 /* surveillance : la page élève se ferme (ou se rouvre) d'elle-même, sans recharger à la main */
-function surveillerFermeture(eleve){ setInterval(async () => { const avant = FERME.ferme; await relireFermeture(); try { majEtat(); } catch(e){}
+function surveillerFermeture(eleve){ setInterval(async () => { const avant = FERME.ferme; await relireFermeture(); try { majEtat(); majSwMag(); } catch(e){}
   if (!eleve) return bandeauFerme(); if (FERME.ferme) { if (!$("#mgFerme")) ecranFerme(); } else if (avant && !FERME.ferme && $("#mgFerme")) location.reload(); }, navigator.webdriver ? 1500 : 30000); }
 const hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); }, hTxt = t => { const [h, m] = String(t).split(":"); return (+h) + " h " + (m || "00"); };
 /* 27 nov. (photo de l'horaire du magasin) : fermetures fixes par jour de semaine (coupures), retirées des périodes de cours */
@@ -1304,14 +1307,26 @@ function majHautParleur(){ const e = $("#hpEt"); if (e) e.textContent = SON_N ? 
 async function magasinier(){ await nipComptoir();
   if (SON_SEUL) return hautParleur();
   $("#tTitre").textContent = "Comptoir du magasin";
-  $("#app").innerHTML = `${etatPill()}${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button><button class="btn" id="mSt">Statistiques</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
+  $("#app").innerHTML = `<div class="mgSwL">${etatPill()}${swMag()}</div>${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button><button class="btn" id="mSt">Statistiques</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
   const i = $("#mC"), appl = () => { const c = lireCarte(i.value); FILTRE_CODE = c ? c.code : ""; dessinerMag(); };
   i.onkeydown = e => { if (e.key === "Enter") { appl(); if (FILTRE_CODE) { i.value = ""; i.placeholder = "Élève " + FILTRE_CODE + " · tape un autre code"; } else i.select(); } if (e.key === "Escape") { i.value = ""; appl(); } };
   i.oninput = () => { if (/^\d{5}$/.test(i.value.trim()) || i.value.trim() === "") appl(); };
   $("#mTous").onclick = () => { i.value = ""; i.placeholder = "Tape le numéro de l'élève"; appl(); i.focus(); }; $("#mAc").onclick = aCommander; $("#mSt").onclick = () => statsMagasin("c");
   document.addEventListener("keydown", e => { if ($("#ov").hidden && document.activeElement !== i && /^[0-9A-Za-z-]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { i.value = ""; i.focus(); } });   /* le lecteur tape même si le curseur est ailleurs */
-  i.focus(); charger(); avisComptoir();
+  brancherSwMag(); i.focus(); charger(); avisComptoir();
 }
+/* 4 déc. (Jeremy : « donne un interrupteur pour ouvrir et fermer le magasin au magasinier ») : au comptoir, Ouvert / Fermé (outils/magasin-force.sql,
+   magasin_comptoir_regler avec le NIP du comptoir). « Ouvert » en dehors de l'horaire = ouvert hors des heures pendant 3 h; « Fermé » = fermé jusqu'à ce qu'on rouvre. */
+const etatHeures = () => { const f = FERME.force; FERME.force = false; try { return etatMag(); } finally { FERME.force = f; } };
+const magOuvert = () => !FERME.ferme && etatMag().ouvert;
+const swMag = () => `<div class="mgSw" role="group" aria-label="Ouvrir ou fermer le magasin en ligne"><button type="button" data-sw="1" aria-pressed="${magOuvert()}">Ouvert</button><button type="button" data-sw="0" aria-pressed="${!magOuvert()}">Fermé</button></div>`;
+function brancherSwMag(){ document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.onclick = async () => { const ouvrir = b.dataset.sw === "1"; if (ouvrir === magOuvert()) return;
+    const force = ouvrir && !etatHeures().ouvert; b.disabled = true; let ok = false;
+    try { ok = (await rpc("magasin_comptoir_regler", { p_cle:LS.get("magCle", ""), p_ferme:!ouvrir, p_force:force })) === true; } catch(e){}
+    b.disabled = false; if (!ok) return toast("Pas enregistré. Vérifie la connexion, ou demande à un administrateur.", false);
+    FERME.ferme = !ouvrir; FERME.force = force; bandeauFerme(); majEtat(); majSwMag();
+    toast(ouvrir ? (force ? "Magasin ouvert hors des heures pour 3 heures." : "Magasin ouvert.") : "Magasin fermé : les élèves ne peuvent plus envoyer de panier.", true); }); }
+function majSwMag(){ const o = magOuvert(); document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sw === "1") === o))); }
 /* 25 nov. (Jeremy : « le magasinier déclare les pièces à commander ») : liste d'achats; l'administration l'imprime en feuille de soumission */
 /* 26 nov. (Jeremy : « pièces à commander : améliore ça, ça doit être facile et on veut voir les photos ») */
 /* 2 déc. (Jeremy : « le magasinier voudrait voir les statistiques », « aussi le temps de traitement des commandes ») : outils/magasin-stats.sql.

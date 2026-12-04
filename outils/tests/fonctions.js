@@ -1763,6 +1763,25 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+/* 4 déc. (Jeremy : « donne un interrupteur pour ouvrir et fermer le magasin au magasinier ») */
+test("Comptoir : interrupteur Ouvert / Fermé du magasinier (hors des heures = ouvert 3 h)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = [], REG = []; let SRV = { ferme: false, force: false };
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;
+    if (f === "magasin_cle_verifier") o = true; else if (f === "panier_magasin_c") o = []; else if (f === "magasin_fermeture_etat") o = SRV;
+    else if (f === "magasin_comptoir_regler") { const d = JSON.parse(r.request().postData()); REG.push(d); SRV = { ferme: d.p_ferme, force: d.p_force }; o = true; }
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "true"); localStorage.setItem("magInstNon_magasin", "1"); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
+  await p.evaluate(() => { HEURES = { jours: [0, 1, 2, 3, 4, 5, 6], plages: [["00:00", "23:59"]], fermes: [] }; majEtat(); majSwMag(); });
+  vrai(await p.$('.mgSw [data-sw="1"][aria-pressed="true"]'), "Comptoir : l'interrupteur ne montre pas « Ouvert »");
+  await p.click('.mgSw [data-sw="0"]'); await attendre(800);
+  vrai(REG.length === 1 && REG[0].p_ferme === true && REG[0].p_force === false && REG[0].p_cle === "k" && await p.$('.mgSw [data-sw="0"][aria-pressed="true"]'), "Comptoir : « Fermé » pas enregistré " + JSON.stringify(REG));
+  await p.evaluate(() => { HEURES = { jours: [], plages: [["08:00", "08:01"]], fermes: [] }; });   /* hors des heures */
+  await p.click('.mgSw [data-sw="1"]'); await attendre(800);
+  vrai(REG.length === 2 && REG[1].p_ferme === false && REG[1].p_force === true && await p.evaluate(() => etatMag().ouvert), "Comptoir : « Ouvert » hors des heures ne force pas l'ouverture " + JSON.stringify(REG));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/comptoir-sw.png", clip: { x: 0, y: 0, width: 1280, height: 260 } });
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
 /* 4 déc. (Jeremy : « enlève les rappels au magasin, il trouve ça tannant ») : le rappel de 5 min (1er déc.) est retiré */
 test("Comptoir : aucun rappel sonore au magasinier, même pour une commande approuvée il y a 6 min", async b => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = [];
