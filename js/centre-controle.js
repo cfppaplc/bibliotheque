@@ -144,7 +144,7 @@
       .catch(() => { HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=40"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=47"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=48"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
 
   /* ---------- onglet Signaler ----------
      29 nov. (Jeremy : « améliore l'onglet Signaler, on cherche juste par nom ») : un seul champ « Cherche un élève » qui filtre en direct

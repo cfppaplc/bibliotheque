@@ -513,7 +513,9 @@
     const b = B.querySelector(".hg-band"); if (!b) return;
     const R = rangees(), w = b.clientWidth, x0 = b.scrollLeft;
     let centre = null, dmin = 1e9;
-    b.querySelectorAll(".hg-dc").forEach(c => { const o = c.offsetLeft - x0;
+    /* 4 déc. (Gardien, journal de fluidité : jusqu'à 4,4 s) : lire toutes les positions AVANT d'insérer (sinon une mise en page forcée par colonne); largeur des colonnes fixe (flex-basis) */
+    const C = [...b.querySelectorAll(".hg-dc")].map(c => [c, c.offsetLeft - x0]), A = b.querySelector(".hg-dc.auj"), ao = A ? A.offsetLeft - x0 : 0;
+    C.forEach(([c, o]) => {
       if (!c.dataset.ok && o > -3 * w && o < 4 * w) { c.insertAdjacentHTML("beforeend", colonne(c.dataset.d, R)); c.dataset.ok = "1";
         const lf = legerF(c.dataset.d, srcJour(c.dataset.d).map(y => y[1])), hd = c.firstElementChild; if (lf && hd) { hd.className += " fd" + fcl(lf.f); hd.insertAdjacentHTML("beforeend", deco(lf.f)); } }
       const m = Math.abs(o); if (m < dmin) { dmin = m; centre = c; } });
@@ -521,8 +523,8 @@
     ST.mj = centre.dataset.d;
     const L0 = lundi(dt(ST.mj)), d4 = plus(L0, 4), sl = B.querySelector(".hg-seml b");
     if (sl) sl.textContent = L0.getDate() + " " + MC[L0.getMonth()] + " – " + d4.getDate() + " " + MC[d4.getMonth()];
-    const a = b.querySelector(".hg-dc.auj"), bt = B.querySelector(".hg-auj");
-    if (bt) bt.hidden = !a || Math.abs(a.offsetLeft - x0) < w * .45; }
+    const bt = B.querySelector(".hg-auj");
+    if (bt) bt.hidden = !A || Math.abs(ao) < w * .45; }
   function allerA(B, d, doux){
     const b = B.querySelector(".hg-band"); if (!b) return;
     if (OV && OV.classList.contains("hg-om")) d = iso(lundi(dt(d)));   /* 3 déc. : à l'ordinateur, la semaine complète (on part du lundi) */

@@ -3242,7 +3242,13 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
   for (const clair of [true, false]) {
     const p = await ouvrir(1280, 720, "michel", clair, "jour=2026-12-01&heure=09:15&moi=1");
     vrai(/Mon horaire/.test(await p.evaluate(() => { document.getElementById("compteBtn").click(); return document.getElementById("accesMenu") ? document.getElementById("accesMenu").textContent : document.body.textContent; })), "Menu : « Mon horaire » absent");
+    /* 4 déc. (Gardien, journal de fluidité : 4,4 s dans horaire-groupe.js) : la bande ne doit plus lire offsetLeft après avoir inséré une colonne (mise en page forcée à chaque colonne) */
+    await p.evaluate(() => { window.__hgIns = 0; window.__hgMal = 0; window.__hgN = 0; const ia = Element.prototype.insertAdjacentHTML;
+      Element.prototype.insertAdjacentHTML = function(){ if (this.classList && this.classList.contains("hg-dc")) { window.__hgN++; if (!window.__hgIns) { window.__hgIns = 1; queueMicrotask(() => window.__hgIns = 0); } } return ia.apply(this, arguments); };
+      const d = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetLeft"); Object.defineProperty(HTMLElement.prototype, "offsetLeft", { configurable: true, get(){ if (window.__hgIns) window.__hgMal++; return d.get.call(this); } }); });
     await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu.hg-om .hg-moi", { timeout: 10000 }); await attendre(700);
+    const LM = await p.evaluate(() => [window.__hgN, window.__hgMal]);
+    vrai(LM[0] > 5 && LM[1] === 0, "Bande de jours : offsetLeft lu après une insertion (mise en page forcée) : colonnes " + LM[0] + ", lectures fautives " + LM[1]);
     const r = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-box").getBoundingClientRect(); return { w: Math.round(B.width), x: Math.round(B.left), t: document.querySelector("#hgOv .hg-box").innerText.slice(0, 200) }; });
     const j5 = await p.evaluate(() => { const B = document.querySelector("#hgOv .hg-band").getBoundingClientRect(); return [...document.querySelectorAll("#hgOv .hg-band .hg-dc")].filter(d => { const r = d.getBoundingClientRect(); return r.left >= B.left - 2 && r.right <= B.right + 2; }).length; });
     /* 3 déc. (Jeremy : « juste les enseignants à l'horaire durant l'absence doivent la voir ») : Michel a DEP 1 le 1er déc. au matin seulement */
