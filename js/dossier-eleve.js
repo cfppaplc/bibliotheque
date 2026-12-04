@@ -303,18 +303,21 @@
   /* 3 déc. (Jeremy : « déléguer aux enseignants du groupe : message et rendez-vous ») : Message et Rendez-vous d'un élève, pour tout enseignant
      qui ouvre son dossier (Administration, Gestion d'atelier, Portail). Le serveur exige la clé d'approbation du magasin (outils/messages-eleve.sql, rdv-eleve.sql). */
   const SUPA_C = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLEP_C = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
-  function comHTML(){ return '<div class="de-ax de-ax2"><button type="button" class="de-axb" data-msg><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span><b>Message</b><small>Sur son cellulaire et dans Mon accès</small></button>'
-    + '<button type="button" class="de-axb" data-rdv><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v4M10 15h4"/></svg></span><b>Rendez-vous</b><small>Récup, rencontre, reprise : dans son horaire</small></button></div>'
-    + '<div data-msgz class="de-axz" hidden></div><div data-rdvz class="de-axz" hidden></div>'; }
+  function comHTML(){ return '<div class="de-ax de-ax3"><button type="button" class="de-axb" data-msg><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span><b>Message</b><small>Sur son cellulaire et dans Mon accès</small></button>'
+    + '<button type="button" class="de-axb" data-rdv><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v4M10 15h4"/></svg></span><b>Rendez-vous</b><small>Récup, rencontre, reprise : dans son horaire</small></button>'
+    + '<button type="button" class="de-axb" data-men><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/></svg></span><b>Mention</b><small>Aide aux pairs, atelier, sécurité : sur sa carte</small></button></div>'
+    + '<div data-msgz class="de-axz" hidden></div><div data-rdvz class="de-axz" hidden></div><div data-menz class="de-axz" hidden></div>'; }
+  /* 3 déc. (Jeremy : « un badge d'assiduité exemplaire ou d'implication, très recherché par les employeurs ») : mentions (outils/mentions.sql) */
+  const MENTIONS = { pairs:"Aide aux pairs", atelier:"Entretien de l'atelier", securite:"Sécurité exemplaire", initiative:"Initiative" };
   function brancherCom(slot, e, G){
     const $ = s => slot.querySelector(s), CL = () => ({ moi:() => "" });
     async function rpcV(f, a){ const r = await fetch(SUPA_C + "/rest/v1/rpc/" + f, { method:"POST", headers:{ apikey:CLEP_C, "Content-Type":"application/json" }, body:JSON.stringify(a) });
       if (!r.ok) throw new Error(r.status === 404 ? "pas encore installé sur le serveur" : "Serveur : " + r.status); return r.json(); }
     const jetonV = () => { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || "\"\"") || ""; } catch(x){} return { p_ens:id, p_jeton:j }; };
     if (!$("[data-msg]") || !$("[data-rdv]")) return;
-    slot.querySelectorAll(".de-axb").forEach(b => b.addEventListener("click", () => setTimeout(() => { const z = { msg:"[data-msgz]", rdv:"[data-rdvz]", rep:"[data-repl]" };
+    slot.querySelectorAll(".de-axb").forEach(b => b.addEventListener("click", () => setTimeout(() => { const z = { msg:"[data-msgz]", rdv:"[data-rdvz]", men:"[data-menz]", rep:"[data-repl]" };
       slot.querySelectorAll(".de-axb").forEach(x => { const k2 = Object.keys(z).find(q => x.hasAttribute("data-" + q)), Z = slot.querySelector(z[k2]); x.classList.toggle("on", !!Z && !Z.hidden); x.setAttribute("aria-expanded", !!Z && !Z.hidden); }); }, 0)));
-    $("[data-msg]").onclick = () => { const Z = $("[data-msgz]"); Z.hidden = !Z.hidden; if (!Z.hidden) $("[data-rdvz]").hidden = true;   /* 3 déc. : une seule zone ouverte à la fois */ if (Z.hidden || Z.dataset.ok) return; Z.dataset.ok = 1;
+    $("[data-msg]").onclick = () => { const Z = $("[data-msgz]"); Z.hidden = !Z.hidden; if (!Z.hidden) { $("[data-rdvz]").hidden = true; if ($("[data-menz]")) $("[data-menz]").hidden = true; }   /* 3 déc. : une seule zone ouverte à la fois */ if (Z.hidden || Z.dataset.ok) return; Z.dataset.ok = 1;
       Z.innerHTML = '<label class="cl-chp">Message <small class="sous">(240 caractères, sans nom)</small><textarea rows="3" maxlength="240" data-mt placeholder="Ex. : Récupération jeudi 13 h au local de plomberie."></textarea></label>'
         + '<label class="cl-chp">Affiché dans son Mon accès<select data-mj><option value="1">Aujourd\'hui</option><option value="3" selected>3 jours</option><option value="7">1 semaine</option><option value="14">2 semaines</option></select></label>'
         + '<div class="cl-pied"><button type="button" class="ad-prim" data-me>Envoyer à cet élève</button></div><p class="sous" data-mr></p>';
@@ -325,8 +328,26 @@
           R.textContent = "Envoyé. " + (r.appareils ? "Avis sur " + r.appareils + " cellulaire(s)." : "Son cellulaire n'est pas encore inscrit aux avis : il le verra en ouvrant Mon accès.");
           Z.querySelector("[data-mt]").value = ""; b.textContent = "Envoyer à cet élève"; b.disabled = false; }
         catch(er){ R.textContent = "Pas envoyé : " + (/installé|404/.test(er.message) ? "installe outils/messages-eleve.sql dans Supabase" : er.message) + "."; b.textContent = "Envoyer à cet élève"; b.disabled = false; } }; };
+    if ($("[data-men]")) $("[data-men]").onclick = async () => { const Z = $("[data-menz]"); Z.hidden = !Z.hidden; if (Z.hidden) return; $("[data-msgz]").hidden = true; $("[data-rdvz]").hidden = true;
+      Z.innerHTML = '<p class="de-men-t">Donne une mention à cet élève : elle paraît au verso de sa carte (Mon accès).</p><div class="de-men-b">'
+        + Object.entries(MENTIONS).map(([k, t]) => '<button type="button" data-mk="' + k + '">' + esc(t) + '</button>').join("") + '</div><p class="sous" data-mr></p><div data-ml></div>';
+      const R = Z.querySelector("[data-mr]"), liste = async () => { const B = Z.querySelector("[data-ml]"); let L = [];
+        try { L = await rpcV("mention_liste_eleve", Object.assign(jetonV(), { p_code:String(e.c) })); } catch(er){ B.innerHTML = ""; if (/installé|404/.test(er.message)) R.textContent = "Pas encore installé : exécute outils/mentions.sql dans Supabase."; return; }
+        const sa = (L || []).some(m => m.type === "sans_assid");
+        B.innerHTML = ((L || []).filter(m => MENTIONS[m.type]).length ? '<small>Ses mentions :</small>' + L.filter(m => MENTIONS[m.type]).map(m => '<div class="cl-rdv"><span>' + esc(MENTIONS[m.type]) + ' <small class="sous">' + new Date(m.t).toLocaleDateString("fr-CA", { day:"numeric", month:"short" }) + '</small></span><button type="button" class="de-lien rouge" data-mx="' + m.id + '">Retirer</button></div>').join("") : "")
+          + '<div class="de-men-a"><span><b>Badge d\'assiduité</b><small>' + (sa ? "Retiré pour cette session." : "Automatique : aucune absence non motivée et au plus 2 absences dans la session.") + '</small></span>'
+          + (sa ? '<button type="button" class="de-lien" data-mx="' + L.find(m => m.type === "sans_assid").id + '">Le remettre</button>' : '<button type="button" class="de-lien rouge" data-msa>Le retirer</button>') + '</div>';
+        B.querySelectorAll("[data-mx]").forEach(b => b.onclick = async () => { try { await rpcV("mention_retirer", Object.assign(jetonV(), { p_id:+b.dataset.mx })); } catch(er){} liste(); });
+        const sb = B.querySelector("[data-msa]"); if (sb) sb.onclick = () => donner("sans_assid"); };
+      const donner = async k => { R.textContent = "";
+        try { const x = await rpcV("mention_donner", Object.assign(jetonV(), { p_groupe:G, p_code:String(e.c), p_type:k }));
+          if (!x || !x.ok) throw new Error(x && x.err === "cle" ? "ouvre « Portail » sur cet appareil (clé d'approbation)" : x && x.err === "deja" ? "déjà donnée dans les 30 derniers jours" : "refusé par le serveur");
+          R.textContent = k === "sans_assid" ? "Badge d'assiduité retiré pour cette session." : "Mention donnée : elle paraît sur sa carte."; }
+        catch(er){ R.textContent = "Pas donnée : " + (/installé|404/.test(er.message) ? "exécute outils/mentions.sql dans Supabase" : er.message) + "."; }
+        liste(); };
+      Z.querySelectorAll("[data-mk]").forEach(b => b.onclick = () => donner(b.dataset.mk)); liste(); };
     /* 2 déc. (Jeremy : « récup avec Jeremy dans l'horaire d'un élève ») : rendez-vous dans l'horaire de CET élève (outils/rdv-eleve.sql) + avis sur son cellulaire */
-    $("[data-rdv]").onclick = async () => { const Z = $("[data-rdvz]"); Z.hidden = !Z.hidden; if (Z.hidden) return; $("[data-msgz]").hidden = true;
+    $("[data-rdv]").onclick = async () => { const Z = $("[data-rdvz]"); Z.hidden = !Z.hidden; if (Z.hidden) return; $("[data-msgz]").hidden = true; if ($("[data-menz]")) $("[data-menz]").hidden = true;
       const moi = (localStorage.getItem("dernierId") || CL().moi() || "").split(".")[0], avec = moi ? moi.charAt(0).toUpperCase() + moi.slice(1) : "";
       const dm = new Date(); dm.setDate(dm.getDate() + 1); const j0 = dm.getFullYear() + "-" + String(dm.getMonth() + 1).padStart(2, "0") + "-" + String(dm.getDate()).padStart(2, "0");
       Z.innerHTML = '<label class="cl-chp">Type<select data-rt><option>Récupération</option><option>Rencontre</option><option>Reprise d\'examen</option><option>Rattrapage</option><option>Suivi</option></select></label>'

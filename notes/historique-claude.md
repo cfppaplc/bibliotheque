@@ -161,6 +161,8 @@
 
 - 3 déc. : tour « finish » côté élève : Mon accès et ses 4 outils propres; calculatrice : écran vide = « 0 » pâle.
 
+- 3 déc. : mentions d'implication + badge d'assiduité (outils/mentions.sql à exécuter) : dossier → tuile « Mention » (pairs, atelier, securite, initiative; sans_assid = retirer l'assiduité); verso de la carte → Distinctions en médailles (MEDAILLE, couleur par type, reflet) et révélation plein écran d'une distinction jamais vue (mentionNouvelle, mpMentVues; styles #orRev.mrev) (assiduité auto : session > 21 j, 0 non motivée, ≤ 2 absences). confidentialite.html mis à jour.
+
 ## 13. Version élève et « Mon accès »
 - Lancée le 25 nov. (« Réservé aux élèves et enseignants du Pavillon de l'Avenir »). Comptes de groupe (`eleve:true`). Réponses par élève (`js/eleve-reponses.js`).
 - « Ma carte » renommée **« Mon accès Métier+ »** (`carte.html`, `metierplus.app/acces`, manifeste `carte.webmanifest`). Connexion élève par carte (QR `MP-<code>-<clé>`) ou code + **NIP** (`carte-connexion.js`, `carte-connexion.sql`); scanner la carte (caméra, sans BarcodeDetector aussi); jusqu'à 4 accès gardés par appareil (équipe de deux sur un iPad); `navigator.storage.persist`. Cartes perdues : Administration → fiche de l'élève. Distribution des cartes à l'écran.

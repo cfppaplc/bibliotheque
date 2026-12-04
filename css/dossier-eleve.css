@@ -195,3 +195,12 @@ html.mc .de-axb{background:var(--mc-carte)}
 .de-axz .cl-rdv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fond,#f6f7fa);margin-top:6px;font-size:14px}
 @media (max-width:560px){.de-axz{padding:14px}.de-axz .cl-pied .ad-prim{width:100%}}
 .de-axz .cl-vo-dd:has([data-rd]){grid-template-columns:1fr;gap:0}
+/* 3 déc. : 3e tuile « Mention » (implication, assiduité) */
+.de-ax.de-ax3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:560px){.de-ax.de-ax3{grid-template-columns:1fr}}
+.de-axz .de-men-t{margin:0 0 12px;font-size:14px;color:var(--gris,#6c7790)}
+.de-axz .de-men-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.de-axz .de-men-b button{min-height:50px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--ligne,#dde2ec);background:var(--fond,#f6f7fa);color:inherit;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;transition:border-color .15s,transform .1s}
+.de-axz .de-men-b button:hover{border-color:var(--mc-acc,#EB6A22)}.de-axz .de-men-b button:active{transform:scale(.97)}
+.de-axz .de-men-a{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--fond,#f6f7fa)}
+.de-axz .de-men-a span{display:flex;flex-direction:column;gap:2px;font-size:14px}.de-axz .de-men-a small{color:var(--gris,#6c7790);font-size:12.5px}

@@ -188,6 +188,28 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
 .vs .vs-bar{height:8px;border-radius:5px;background:rgba(127,127,127,.25);overflow:hidden}.vs .vs-bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--th-acc,#eb6a22),var(--th-acc2,#f59a5b));transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .vs .vs-chips{display:flex;flex-wrap:wrap;gap:6px}.vs .vs-chips em{font-style:normal;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:14px;background:rgba(127,127,127,.18)}
 .vs .vs-chips.cp em{display:inline-flex;align-items:center;gap:5px}.vs .vs-chips.cp svg{width:15px;height:15px;color:var(--th-acc,#eb6a22)}
+.vs .vs-meds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;margin-top:4px}
+.vs .vs-med{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;animation:vsMed .6s cubic-bezier(.34,1.56,.64,1) both}
+.vs .vs-med:nth-child(2){animation-delay:.08s}.vs .vs-med:nth-child(3){animation-delay:.16s}.vs .vs-med:nth-child(4){animation-delay:.24s}.vs .vs-med:nth-child(5){animation-delay:.32s}.vs .vs-med:nth-child(6){animation-delay:.4s}
+@keyframes vsMed{from{opacity:0;transform:scale(.6) translateY(6px)}to{opacity:1;transform:none}}
+.vs .vs-mr{position:relative;width:58px;height:70px;display:flex;justify-content:center}
+.vs .vs-rub{position:absolute;bottom:0;left:50%;width:32px;height:34px;transform:translateX(-50%);background:linear-gradient(90deg,var(--r1) 0 50%,var(--r2) 50% 100%);clip-path:polygon(0 0,100% 0,100% 100%,75% 78%,50% 100%,25% 78%,0 100%)}
+.vs .vs-mo{position:relative;z-index:1;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 32% 28%,var(--m1),var(--m2) 58%,var(--m3));box-shadow:0 0 0 3px var(--m3),0 0 0 4.5px rgba(255,255,255,.35),0 6px 14px rgba(0,0,0,.35),inset 0 -4px 8px rgba(0,0,0,.25),inset 0 3px 6px rgba(255,255,255,.45)}
+.vs .vs-mo svg{width:26px;height:26px;fill:none;stroke:var(--mi);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 rgba(255,255,255,.35))}
+.vs .vs-shine{position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.65) 50%,transparent 60%);transform:translateX(-120%);animation:vsShine 4.5s ease-in-out infinite}
+.vs .vs-med:nth-child(2n) .vs-shine{animation-delay:1.2s}.vs .vs-med:nth-child(3n) .vs-shine{animation-delay:2.4s}
+@keyframes vsShine{0%,62%{transform:translateX(-120%)}82%,100%{transform:translateX(120%)}}
+.vs .vs-med strong{font-size:.72rem;line-height:1.15;font-weight:800;max-width:100%}.vs .vs-med .vs-ms{font-size:.64rem;opacity:.65}
+.vs-big{zoom:2.3;margin:0 auto 4px;display:flex;justify-content:center}.vs-big .vs-med strong:empty{display:none}.vs-big .vs-shine{animation-duration:2.6s}
+#orRev.mrev{background:radial-gradient(circle at 50% 36%,#2b3c61 0%,#121a2c 60%,#070b14 100%);color:#fff}
+.vs .m-or{--m1:#fff3c4;--m2:#e9b949;--m3:#a8741a;--mi:#5a3a05;--r1:#c62828;--r2:#8e1b1b}
+.vs .m-assid{--m1:#fff6d6;--m2:#d9a93a;--m3:#8f6512;--mi:#4a3204;--r1:#1e4fa3;--r2:#163a78}
+.vs .m-pairs{--m1:#e6f0ff;--m2:#8fb4ea;--m3:#3d63a8;--mi:#14305f;--r1:#eb6a22;--r2:#b44a10}
+.vs .m-atelier{--m1:#e8f7ee;--m2:#7fcca0;--m3:#2c7a4f;--mi:#0f3d24;--r1:#1e2a44;--r2:#0f1626}
+.vs .m-securite{--m1:#fff0e3;--m2:#f3a36b;--m3:#b5541a;--mi:#5a2405;--r1:#1f9d58;--r2:#15703f}
+.vs .m-initiative{--m1:#f3ebff;--m2:#b79be6;--m3:#6a48a8;--mi:#2e1a55;--r1:#e9b949;--r2:#a8741a}
+@media (prefers-reduced-motion:reduce){.vs .vs-med,.vs .vs-shine{animation:none}}
 .vs .vs-chips.or em{display:inline-flex;align-items:center;gap:5px;color:#3a2a06;background:linear-gradient(110deg,#c9952f,#f2cf73 45%,#e8bb4a)}.vs .vs-chips.or svg{width:14px;height:14px}
 .vs .vs-ch{font-style:normal;font-size:.85rem;opacity:.7}.vs .vs-r{margin:auto 0 0;text-align:center;font-size:.78rem;opacity:.6}
 </style>
@@ -395,8 +417,45 @@ function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (
    outils autorisés (formations validées au registre, formes publiés par numéro seulement) et badges (élève du mois, gardés sur l'appareil). */
 const MOIS_N = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
 function orHist(m){ try { const H = JSON.parse(localStorage.getItem("mpOrHist") || "[]"); if (!H.includes(m)) { H.push(m); localStorage.setItem("mpOrHist", JSON.stringify(H.slice(-24))); } } catch(e){} }
-let VS_K = null, VS_F = null;
-function versoPret(K){ VS_K = K; VS_F = null; const v = $("#vue .carte"), b = $("#vsB"); if (!v || !b) return; v.classList.remove("verso");
+/* ---------- 3 déc. : mentions d'implication et assiduité (outils/mentions.sql) : chargées à l'ouverture; une nouvelle = révélation ---------- */
+const escM = t => String(t).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
+/* 3 déc. (Jeremy : « assiduité exemplaire ou implication, très recherché par les employeurs ») : outils/mentions.sql; sans le SQL : rien */
+const ETO_ = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor"/></svg>';
+const NOMS_M = { pairs:"Aide aux pairs", atelier:"Entretien de l'atelier", securite:"Sécurité exemplaire", initiative:"Initiative" };
+const IMP = () => { const M = VS_M; if (!M || !M.r) return []; const L = []; if (M.assid) L.push({ k:"assid", t:"Assiduité exemplaire", s:"Cette session" });
+  const vu = new Set(); (M.r.mentions || []).forEach(x => { if (NOMS_M[x.type] && !vu.has(x.type)) { vu.add(x.type); const d = new Date(x.t); L.push({ k:x.type, t:NOMS_M[x.type], s:MAB[d.getMonth()] + " " + d.getFullYear() }); } }); return L.slice(0, 6); };
+/* 3 déc. (Jeremy : « des plus beaux badges, ça doit valoir la peine ») : médailles en métal (anneau, ruban, reflet qui passe), une couleur par distinction */
+const MAB = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juill.", "août", "sept.", "oct.", "nov.", "déc."];
+const ICOS = { or:'<path d="M5 17h14l1-8-4.2 3.2L12 6l-3.8 6.2L4 9z"/><path d="M6 20h12"/>', assid:'<rect x="5" y="6" width="14" height="13" rx="2"/><path d="M5 10h14M9 4v4M15 4v4M9.5 14.5l2 2 3.5-4"/>',
+  pairs:'<circle cx="9" cy="9" r="2.6"/><circle cx="15.5" cy="10" r="2.2"/><path d="M4.5 18c.6-2.8 2.4-4.3 4.5-4.3s3.9 1.5 4.5 4.3M13.6 14.2c2.4-.3 4.4 1.1 5 3.8"/>',
+  atelier:'<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L4.5 15.5a1.8 1.8 0 0 0 2.6 2.6l4.7-4.7a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.1-.6-.6-2.1z"/>',
+  securite:'<path d="M12 4l7 2.6v5c0 4.2-3 7.3-7 8.4-4-1.1-7-4.2-7-8.4v-5z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  initiative:'<path d="M9 17h6M10 20h4M12 4a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/>' };
+const MEDAILLE = (k, t, s2, esc = escM) => '<div class="vs-med m-' + k + '" title="' + esc(t) + '"><div class="vs-mr"><i class="vs-rub"></i><div class="vs-mo"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICOS[k] || ICOS.initiative) + '</svg><b class="vs-shine"></b></div></div><strong>' + esc(t) + '</strong>' + (s2 ? '<span class="vs-ms">' + esc(s2) + '</span>' : '') + '</div>';
+function mentionsCharger(K, apres){
+  const g = String(K.g || ""), m = /^(\d\d)(\d\d)/.exec(g); if (!m || VS_M !== null) return; VS_M = {};
+  const dep = window.sessionDEP ? sessionDEP(g) : 1, d0 = new Date(2000 + +m[1], +m[2] - 1 + (Math.max(1, dep) - 1) * 6, 1);
+  const depuis = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-01", cc = String(K.c || "").split("-");
+  fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/mention_lire_eleve", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_code:cc[1], p_cle:cc[2], p_depuis:depuis }) })
+    .then(r => r.ok ? r.json() : null).then(r => { if (!r || VS_K !== K) return; VS_M = { r, assid:(Date.now() - d0) > 21 * 864e5 && !r.sans_assid && +r.nonm === 0 && +r.abs <= 2, dep:depuis };
+      if (apres) apres(); if (window.__vsRendre) __vsRendre(); mentionNouvelle(); }).catch(() => {}); }
+/* une distinction jamais vue sur cet appareil : grande médaille et confettis (mêmes styles que l'élève du mois) */
+function mentionNouvelle(){ const L = IMP(); if (!L.length) return; let V = []; try { V = JSON.parse(localStorage.getItem("mpMentVues") || "[]"); } catch(e){}
+  const cle = x => x.k + "|" + (x.k === "assid" ? VS_M.dep : x.s), nv = L.find(x => !V.includes(cle(x))); if (!nv || document.getElementById("orRev")) return;
+  try { localStorage.setItem("mpMentVues", JSON.stringify(V.concat(L.map(cle)).slice(-40))); } catch(e){}
+  const K = LS.get("mpCarte") || {}, pr = majP(K.p || ""), o = document.createElement("div"); o.id = "orRev"; o.className = "mrev"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", nv.t);
+  o.innerHTML = '<canvas></canvas><div class="orv-b"><div class="vs vs-big">' + MEDAILLE(nv.k, "", "") + '</div><p class="orv-t"></p><h2>' + escM(nv.t) + '</h2><p class="orv-s">Nouvelle distinction</p><p class="orv-x">' + (nv.k === "assid" ? "Présent et ponctuel depuis le début de la session." : "Ton enseignant a remarqué ton implication.") + ' Elle s\'ajoute au verso de ta carte.</p><button type="button" class="btn">Voir ma carte</button></div>';
+  o.querySelector(".orv-t").textContent = "Bravo" + (pr ? ", " + pr : "") + " !"; document.body.appendChild(o); try { navigator.vibrate && navigator.vibrate([40, 80, 120]); } catch(e){}
+  const cv = o.querySelector("canvas"), x = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1), reduit = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const tl = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }; tl(); addEventListener("resize", tl);
+  const C = ["#E8BB4A", "#fff3cf", "#EB6A22", "#8fb4ea", "#ffffff"], P = reduit ? [] : Array.from({ length:110 }, (_, i) => ({ x:innerWidth / 2, y:innerHeight * .36, vx:(Math.random() - .5) * 13, vy:-Math.random() * 12 - 3, r:Math.random() * 6 + 3, a:Math.random() * 6, va:(Math.random() - .5) * .3, c:C[i % C.length], d:Math.random() * 40 }));
+  let vie = true; const t0 = performance.now();
+  const f = t => { if (!vie) return; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+    P.forEach(p => { if (t - t0 < 600 + p.d * 8) return; p.vy += .28; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); });
+    if (t - t0 < 6000) requestAnimationFrame(f); }; requestAnimationFrame(f);
+  o.querySelector(".btn").onclick = () => { vie = false; o.classList.add("fin"); removeEventListener("resize", tl); setTimeout(() => o.remove(), 450); window.scrollTo({ top:0, behavior:"smooth" }); const b = document.getElementById("vsB"); if (b) setTimeout(() => b.click(), 500); }; }
+let VS_K = null, VS_F = null, VS_M = null;
+function versoPret(K){ VS_K = K; VS_F = null; VS_M = null; setTimeout(() => mentionsCharger(K), 1200); const v = $("#vue .carte"), b = $("#vsB"); if (!v || !b) return; v.classList.remove("verso");
   if (window.mpOrOk) try { orHist(localStorage.getItem("mpOr")); } catch(e){}
   b.onclick = ev => { ev.stopPropagation(); retourner(); };
   if (!v.dataset.vs) { v.dataset.vs = 1; v.addEventListener("click", ev => { if (v.classList.contains("verso")) { ev.stopImmediatePropagation(); retourner(); } }, true); } }
@@ -424,8 +483,10 @@ async function versoRemplir(){ const Z = $("#vs"), K = VS_K; if (!Z || !K) retur
         : '<b>' + fin.length + ' sur ' + C.length + '</b><div class="vs-bar"><i style="width:' + pc + '%"></i></div>'
         + (fin.length ? '<div class="vs-chips cp">' + fin.slice(0, 4).map(x => '<em title="' + esc(x.n) + '">' + MED + esc(x.n.length > 24 ? x.n.slice(0, 23).trim() + "…" : x.n) + '</em>').join("") + (fin.length > 4 ? '<em>+ ' + (fin.length - 4) + '</em>' : '') + '</div>'
           : '<p class="vs-p">Chaque compétence terminée te donne un badge.</p>')) + '</div>'
-      + (OR.length ? '<div class="vs-s"><span>Distinctions</span><div class="vs-chips or">' + OR.map(t => '<em>' + COU + esc(t) + '</em>').join("") + '</div></div>' : '')
+      + (OR.length || IMP().length ? '<div class="vs-s"><span>Distinctions</span><div class="vs-meds">' + H.map(x => { const [a2, mm] = x.split("-"); return MEDAILLE("or", "Élève du mois", MAB[+mm - 1] + " " + a2); }).join("") + IMP().map(x => MEDAILLE(x.k, x.t, x.s)).join("") + '</div></div>' : '')
       + '<p class="vs-r">Touche la carte pour la retourner</p>'; };
+  window.__vsRendre = () => { if (VS_K === K && document.querySelector("#vue .carte.verso")) rendre(); };
+  if (VS_M === null) mentionsCharger(K);
   if (VS_F === null) VS_F = undefined; rendre();
   if (VS_F === undefined) { try { VS_F = await competencesGroupe(g); } catch(e){ VS_F = null; } if (VS_K === K) rendre(); } }
 function afficher(){
