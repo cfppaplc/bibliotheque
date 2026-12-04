@@ -3889,6 +3889,12 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echange-form.png" }); }
     const fo = await p.evaluate(() => ({ b: !!document.querySelector("#ccHor .hg-bulle [data-echp]"), n: document.querySelectorAll("#ccHor .hg-bulle [data-ec] option").length }));
     vrai(fo.b && fo.n >= 1, "Échanges : formulaire de demande " + JSON.stringify(fo));
+    /* 4 déc. (Jeremy : « un cours passé, on devrait pouvoir le faire ») : le même cours, vu une semaine plus tard (cours passé) : bouton présent, sans « Aviser les élèves » */
+    await p.evaluate(() => { history.replaceState(null, "", location.pathname + location.search.replace(/jour=\d{4}-\d\d-\d\d/, "jour=2026-12-07") + location.hash); document.querySelector("#ccHor .hg-bulle .hg-bx") && document.querySelector("#ccHor .hg-bulle .hg-bx").click(); mpHoraire.voir("2026-11-30"); }); await attendre(600);
+    await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Composantes/.test(x.textContent)); if (c) c.click(); }); await attendre(400);
+    await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-echp]"); if (b) b.click(); }); await attendre(600);
+    const fp = await p.evaluate(() => ({ b: !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-echp]"), av: !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-ea]"), tx: /Cours passé/.test((document.querySelector("#ccHor .hg-bulle:not([hidden])") || {}).textContent || "") && /Créditer les heures/.test((document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-eok]") || {}).textContent || "") && !document.querySelector('#ccHor .hg-bulle:not([hidden]) [data-et="echange"]') }));
+    vrai(fp.b && !fp.av && fp.tx, "Échanges : cours passé " + JSON.stringify(fp));
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
@@ -5410,7 +5416,7 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   const H = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
   await p.route(/rpc\/absence_prof_eleve/, r => r.fulfill({ contentType: "application/json", headers: H, body: JSON.stringify(JSON.parse(r.request().postData()).p_code === "41000" ? [{ du: J, au: null }] : []) }));
   await p.route(/rpc\/panier_dossier_avis/, r => r.fulfill({ contentType: "application/json", headers: H, body: JSON.stringify(JSON.parse(r.request().postData()).p_code === "41037" ? [{ t: new Date().toISOString() }, { t: new Date().toISOString() }] : []) }));
-  await p.route(/rpc\/message_envoyer_eleve/, r => { envois.push(JSON.parse(r.request().postData())); r.fulfill({ contentType: "application/json", headers: H, body: '{"ok":true,"appareils":1}' }); });
+  await p.route(/rpc\/message_envoyer(_eleve)?$/, r => { if (r.request().method() === "POST") envois.push(Object.assign({ f: r.request().url().split("/").pop() }, JSON.parse(r.request().postData()))); r.fulfill({ contentType: "application/json", headers: H, body: '{"ok":true,"id":1}' }); });
   await p.context().addInitScript(d => { localStorage["magJeton|jeremy.raymond"] = '"jt"'; localStorage.etaitConnecte = "1"; localStorage.mgGroupe = "2608PLC1"; localStorage.passeportGroupe = "2608PLC1"; if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
   await p.goto(BASE + "index.html"); await attendre(400);
   await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
@@ -5429,8 +5435,9 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   const ps = await p.evaluate(() => ({ auj: document.querySelector("#mgOv [data-auj]").textContent, a: document.querySelector('#mgOv .mg-el[data-id="a"]').textContent, b: document.querySelector('#mgOv .mg-el[data-id="b"]').textContent }));
   vrai(/Absent aujourd'hui Alex/.test(ps.auj) && /Absent aujourd'hui/.test(ps.a) && /2 avis/.test(ps.b) && !/Absent/.test(ps.b), "Mes groupes : absences du jour et avis " + JSON.stringify(ps));
   await p.click("#mgOv [data-mgm]"); await p.fill("#mgOv [data-mgz] textarea", "Apportez vos bottes demain."); await p.click("#mgOv [data-mgz] [data-e]");
-  await p.waitForFunction(() => /Envoyé aux 2/.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 });
-  vrai(envois.length === 2 && envois.every(x => x.p_groupe === "2608PLC1" && x.p_texte === "Apportez vos bottes demain.") && envois.map(x => x.p_code).sort().join() === "41000,41037", "Mes groupes : message au groupe " + JSON.stringify(envois));
+  await p.waitForFunction(() => /Envoyé au groupe \(2 élèves\)/.test(document.querySelector("#mgOv [data-mgz] [data-r]").textContent), null, { timeout: 8000 }).catch(async () => { throw new Error("texte : " + await p.textContent("#mgOv [data-mgz] [data-r]") + " " + JSON.stringify(envois)); });
+  /* 4 déc. (« Envoyé à 8 élèves sur 17 : trop de messages aujourd'hui ») : un seul message de groupe, pas un par élève */
+  vrai(envois.length === 1 && envois[0].f === "message_envoyer" && envois[0].p_groupe === "2608PLC1" && envois[0].p_texte === "Apportez vos bottes demain." && !("p_code" in envois[0]), "Mes groupes : message au groupe " + JSON.stringify(envois));
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-1280.png" });
   await p.fill("#mgOv .mg-ch", "lea"); await attendre(200);
   vrai(await p.evaluate(() => [...document.querySelectorAll("#mgOv .mg-el:not([hidden]) b")].map(x => x.textContent).join()) === "Léa", "Mes groupes : recherche sans accent");
@@ -5449,7 +5456,7 @@ test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'é
   vrai(/Absent aujourd'hui Alex/.test(ad.auj) && /Absent aujourd'hui/.test(ad.a) && /2 avis/.test(ad.b), "Administration : absences et avis " + JSON.stringify(ad));
   await p.locator(".cl .mg-adm [data-mgm]").scrollIntoViewIfNeeded(); await attendre(400);
   await p.click(".cl .mg-adm [data-mgm]"); await p.fill(".cl .mg-adm [data-mgz] textarea", "Essai admin"); await p.click(".cl .mg-adm [data-mgz] [data-e]");
-  await p.waitForFunction(() => /Envoyé aux 2/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
+  await p.waitForFunction(() => /Envoyé au groupe \(2 élèves\)/.test(document.querySelector(".cl .mg-adm [data-r]").textContent), null, { timeout: 8000 });
   if (process.env.CAPTURES) await p.locator(".cl .mg-adm").scrollIntoViewIfNeeded(), await p.screenshot({ path: process.env.CAPTURES + "/mes-groupes-admin.png" });
   vrai(!p.errs.length, "Administration : erreurs " + p.errs.join(" | "));
 });

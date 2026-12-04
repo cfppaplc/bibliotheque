@@ -121,12 +121,13 @@
     Z.querySelector("[data-e]").onclick = async ev => { const b = ev.currentTarget, t = Z.querySelector("[data-t]").value.trim(), R = Z.querySelector("[data-r]"), g = x.g;
       if (t.length < 3) { R.textContent = "Écris le message."; return; }
       const L = EL.filter(e => e.c), J = jeton(); if (!J.p_jeton) { R.textContent = "Pas envoyé : ouvre « Portail » une fois sur cet appareil (clé d'approbation)."; return; }
-      b.disabled = true; let ok = 0, app = 0, err = "";
-      for (const e of L) { b.textContent = "Envoi… " + (ok + 1) + "/" + L.length;
-        try { const r = await rpc("message_envoyer_eleve", Object.assign({ p_groupe:g, p_code:String(e.c), p_texte:t, p_jours:+Z.querySelector("[data-j]").value }, J));
-          if (r && r.ok) { ok++; app += r.appareils || 0; } else err = r && r.err === "cle" ? "clé d'approbation manquante (ouvre « Portail »)" : r && r.err === "trop" ? "trop de messages aujourd'hui" : "refusé par le serveur"; }
-        catch(x){ err = /404/.test(x.message) ? "installe outils/messages-eleve.sql dans Supabase" : "serveur injoignable"; } }
-      R.textContent = ok === L.length ? "Envoyé aux " + ok + " élèves (" + app + " cellulaire" + (app > 1 ? "s" : "") + " avisé" + (app > 1 ? "s" : "") + ")." : "Envoyé à " + ok + " élève" + (ok > 1 ? "s" : "") + " sur " + L.length + (err ? " : " + err : "") + ".";
+      /* 4 déc. (Jeremy : « Envoyé à 8 élèves sur 17 : trop de messages aujourd'hui ») : UN seul message de groupe (message_envoyer, comme l'Administration)
+         au lieu d'un message par élève, qui épuisait la limite quotidienne. */
+      b.disabled = true; b.textContent = "Envoi…"; let ok = 0, err = "";
+      try { const r = await rpc("message_envoyer", Object.assign({ p_groupe:g, p_texte:t, p_jours:+Z.querySelector("[data-j]").value }, J));
+        if (r && r.ok) ok = L.length; else err = r && r.err === "cle" ? "clé d'approbation manquante (ouvre « Portail »)" : r && r.err === "trop" ? "trop de messages aujourd'hui" : "refusé par le serveur"; }
+      catch(x){ err = "serveur injoignable"; }
+      R.textContent = ok ? "Envoyé au groupe (" + L.length + " élèves)." : "Pas envoyé : " + err + ".";
       if (ok) Z.querySelector("[data-t]").value = ""; b.disabled = false; b.textContent = "Envoyer aux " + L.length + " élèves"; };
   }
   async function dossier(id){

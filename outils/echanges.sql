@@ -26,7 +26,7 @@ begin
      or (ty = 'echange' and (coalesce(p_o->>'d2', '') !~ '^\d{4}-\d\d-\d\d$' or coalesce(p_o->>'h21', '') !~ '^\d\d:\d\d$' or coalesce(p_o->>'h22', '') !~ '^\d\d:\d\d$'
        or coalesce(p_o->>'groupe2', '') !~ '^[A-Za-z0-9 ]{2,24}$' or length(coalesce(p_o->>'module2', '')) not between 1 and 80)) then
     return jsonb_build_object('ok', false, 'err', 'donnees'); end if;
-  if (p_o->>'d')::date < current_date then return jsonb_build_object('ok', false, 'err', 'date'); end if;
+  if (p_o->>'d')::date < current_date - 60 then return jsonb_build_object('ok', false, 'err', 'date'); end if;   -- 4 déc. : cours passés (60 j) permis
   if (select count(*) from public.horaire_echange where de_ens = p_ens and t > now() - interval '1 day') >= 30 then return jsonb_build_object('ok', false, 'err', 'trop'); end if;
   -- 3 déc. (Jeremy : « pas besoin d'envoyer de demande ni d'aviser l'autre prof pour le moment ») : appliqué tout de suite (statut 'accepte')
   insert into public.horaire_echange (de_ens, a_ens, type, groupe, d, h1, h2, module, groupe2, d2, h21, h22, module2, aviser, statut, rep_t)
@@ -69,7 +69,7 @@ create or replace function public.echange_annuler(p_ens text, p_jeton text, p_id
 returns boolean language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not public.panier_prof_ok(p_ens, p_jeton) then return false; end if;
-  update public.horaire_echange set statut = 'annule' where id = p_id and (de_ens = p_ens or a_ens = p_ens) and statut in ('propose', 'accepte') and d >= current_date;
+  update public.horaire_echange set statut = 'annule' where id = p_id and (de_ens = p_ens or a_ens = p_ens) and statut in ('propose', 'accepte') and d >= current_date - 60;
   return found;
 end $$;
 

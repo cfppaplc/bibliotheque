@@ -538,7 +538,7 @@
       + '<p class="hg-bm">' + esc(e.module) + etqs(e, 1) + '</p>'
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
       + (e.echDe ? '<p class="hg-bd2">' + esc(e.echTxt || "") + '</p>' : '')
-      + (ST.ens && ST.moi && e.prof === ST.moi && e.type === "cours" && !e.rdvProf && !e.echDe && e.d >= iso(aujourdhui()) ? '<div class="hg-rdvb"><button type="button" data-echp>Changer l\'enseignant</button></div><div class="hg-rdvf hg-echf" hidden></div>' : '')
+      + (ST.ens && ST.moi && e.prof === ST.moi && e.type === "cours" && !e.rdvProf && !e.echDe && e.d >= iso(new Date(aujourdhui().getTime() - 60 * 864e5)) ? '<div class="hg-rdvb"><button type="button" data-echp>Changer l\'enseignant</button></div><div class="hg-rdvf hg-echf" hidden></div>' : '')
       + (e.rdvProf && e.rdvId ? '<p class="hg-bd2">' + (e.et[0] === "rdvoui" ? "L'élève a accepté." : e.et[0] === "rdvnon" ? "L'élève a refusé." : "En attente de la réponse de l'élève.") + '</p><div class="hg-rdvb"><button type="button" data-rdvm>Déplacer</button><button type="button" class="rouge" data-rdvx>Annuler le rendez-vous</button></div><div class="hg-rdvf" hidden></div>' : '')
       + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
   /* 3 déc. (Jeremy : « un prof pourrait suggérer un changement d'horaire à un autre; ça changerait si l'autre accepte, avec l'option d'aviser les élèves;
@@ -605,18 +605,22 @@
     b.onclick = async () => { const f = bu.querySelector(".hg-echf"); if (!f.hidden) { f.hidden = true; return; } f.hidden = false; const E = absEns();
       if (!E) { f.innerHTML = '<p class="hg-rdve">Ouvre « Portail » une fois sur cet appareil (clé d\'approbation).</p>'; return; }
       await comptesP(); const P = Object.keys(H.profs).filter(p => p !== ST.moi && compteDe(p));
+      /* 4 déc. (Jeremy : « un cours passé : peut-être juste créditer des heures ») : cours passé = remplacement seulement, « Créditer les heures », sans avis */
+      const passe = e.d < iso(aujourdhui());
       f.innerHTML = '<label>Collègue<select data-ec>' + P.map(p => '<option value="' + esc(p) + '">' + esc(H.profs[p].nom || H.profs[p].complet) + '</option>').join("") + '</select></label>'
-        + '<div class="hg-echt" role="group"><button type="button" class="on" data-et="remplacement">Remplacement</button><button type="button" data-et="echange">Échange</button></div>'
-        + '<p class="hg-bd2" data-eti>Ton collègue donne ce cours; tu lui dois ' + hTxt(dureeH(e.de, e.a)) + '.</p><label data-ec2z hidden>Son cours que tu prends<select data-ec2></select></label>'
-        + '<label class="hg-echa"><input type="checkbox" data-ea> Aviser les élèves (message au groupe)</label><button type="button" class="hg-rdvok" data-eok>Appliquer le changement</button><p class="hg-rdve"></p>';
-      let ty = "remplacement"; const sel = f.querySelector("[data-ec]"), s2 = f.querySelector("[data-ec2]"), z2 = f.querySelector("[data-ec2z]");
+        + (passe ? '<p class="hg-bd2" data-eti>Cours passé : ton collègue l\'a donné à ta place. Tu lui dois ' + hTxt(dureeH(e.de, e.a)) + ' (ajouté au solde des heures).</p>'
+          : '<div class="hg-echt" role="group"><button type="button" class="on" data-et="remplacement">Remplacement</button><button type="button" data-et="echange">Échange</button></div>'
+          + '<p class="hg-bd2" data-eti>Ton collègue donne ce cours; tu lui dois ' + hTxt(dureeH(e.de, e.a)) + '.</p><label data-ec2z hidden>Son cours que tu prends<select data-ec2></select></label>'
+          + '<label class="hg-echa"><input type="checkbox" data-ea> Aviser les élèves (message au groupe)</label>')
+        + '<button type="button" class="hg-rdvok" data-eok>' + (passe ? 'Créditer les heures' : 'Appliquer le changement') + '</button><p class="hg-rdve"></p>';
+      let ty = "remplacement"; const sel = f.querySelector("[data-ec]"), s2 = f.querySelector("[data-ec2]") || document.createElement("select"), z2 = f.querySelector("[data-ec2z]") || {};
       const cours2 = () => { const pk = sel.value, auj = iso(aujourdhui()), L = []; for (const gg of Object.keys(H.groupes)) for (const x of (H.horaire[gg] || [])) if (x.type === "cours" && x.prof === pk && x.d >= auj && x.d <= iso(plus(aujourdhui(), 45))) L.push([gg, x]);
         L.sort((a, c) => (a[1].d + a[1].de).localeCompare(c[1].d + c[1].de)); s2.innerHTML = L.length ? L.map(([gg, x]) => { const y = dt(x.d); return '<option value="' + esc(gg + "|" + x.d + "|" + x.de + "|" + x.a + "|" + x.module) + '">' + JC[(y.getDay() + 6) % 7] + " " + y.getDate() + " " + MOIS[y.getMonth()].slice(0, 4) + ", " + heure(x.de) + " · " + esc(x.module) + " (" + esc(nomG(gg)) + ")</option>"; }).join("") : '<option value="">Aucun cours de ce collègue dans les 45 prochains jours</option>'; };
       f.querySelectorAll("[data-et]").forEach(x => x.onclick = () => { ty = x.dataset.et; f.querySelectorAll("[data-et]").forEach(y => y.classList.toggle("on", y === x)); z2.hidden = ty !== "echange";
         f.querySelector("[data-eti]").textContent = ty === "echange" ? "Il prend ton cours, tu prends un des siens : aucune dette." : "Ton collègue donne ce cours; tu lui dois " + hTxt(dureeH(e.de, e.a)) + "."; if (ty === "echange") cours2(); });
       sel.onchange = () => { if (ty === "echange") cours2(); };
       f.querySelector("[data-eok]").onclick = async ev => { const bt = ev.currentTarget, er = f.querySelector(".hg-rdve"), a = compteDe(sel.value); if (!a) { er.textContent = "Ce collègue n'a pas de compte Métier+."; return; }
-        const o = { type:ty, a, groupe:g, d:e.d, h1:e.de, h2:e.a, module:String(e.module || "Cours").slice(0, 80), aviser:f.querySelector("[data-ea]").checked };
+        const o = { type:ty, a, groupe:g, d:e.d, h1:e.de, h2:e.a, module:String(e.module || "Cours").slice(0, 80), aviser:!!(f.querySelector("[data-ea]") || {}).checked };   /* 4 déc. (Jeremy : « un cours passé, on devrait pouvoir le faire ») : 60 derniers jours, sans avis */
         if (ty === "echange") { const v = String(s2.value || "").split("|"); if (v.length < 5) { er.textContent = "Choisis le cours que tu prends en échange."; return; } Object.assign(o, { groupe2:v[0], d2:v[1], h21:v[2], h22:v[3], module2:v.slice(4).join("|").slice(0, 80) }); }
         /* 3 déc. (Jeremy : « pas besoin d'envoyer de demande ni d'aviser l'autre prof pour le moment ») : appliqué tout de suite; avis aux élèves au besoin */
         const moiP = prenomDe(E.ens), luiP = prenomDe(a), jj = d0 => { const x = dt(d0); return JOURS[(x.getDay() + 6) % 7].toLowerCase() + " " + x.getDate() + " " + MOIS[x.getMonth()]; };

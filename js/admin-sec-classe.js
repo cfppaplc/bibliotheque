@@ -236,7 +236,7 @@ window.ADMIN_CLASSE = (function(){
   }
   /* 3 déc. (Jeremy : « même fonction sur le panneau admin ») : message au groupe, prochain cours, absences du jour, pastilles (js/mes-groupes.js) */
   async function enrichirGroupe(p){ const g = G, els = ELS.slice(), reg = REG;
-    await charger("js/mes-groupes.js?v=2", "css/mes-groupes.css?v=2"); if (!window.mpMesGroupes || !mpMesGroupes.enrichir || g !== G || !p.isConnected) return;
+    await charger("js/mes-groupes.js?v=3", "css/mes-groupes.css?v=2"); if (!window.mpMesGroupes || !mpMesGroupes.enrichir || g !== G || !p.isConnected) return;
     const z = s => p.querySelector(".mg-adm " + s);
     mpMesGroupes.enrichir({ g, EL:els, REG:reg, actif:() => g === G && p.isConnected && !!z("[data-auj]"), carte:id => p.querySelector('.cl-el[data-el="' + CSS.escape(id) + '"] .tx'),
       pc:z("[data-pc]"), btn:z("[data-mgm]"), mz:z("[data-mgz]"), auj:z("[data-auj]") }); }
