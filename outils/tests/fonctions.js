@@ -2334,10 +2334,10 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
 /* 4 déc. (Jeremy : « améliorer la réception des messages dans Mon accès en plein écran ») : un message envoyé pendant que l'icône
    d'écran d'accueil est ouverte arrive au retour à l'écran, sans recharger la page */
 test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'écran d'accueil, sans recharger)", async b => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; const L = []; let VO = null;
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; const L = []; let VO = null, CE = { etat: "attente" };
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1];
-    r.fulfill({ body: JSON.stringify(/^message_lire/.test(f) ? L : f === "vote_lire" ? VO : f === "vote_deja" ? false : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
-  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+    r.fulfill({ body: JSON.stringify(/^message_lire/.test(f) ? L : f === "vote_lire" ? VO : f === "vote_deja" ? false : f === "panier_etat" ? CE : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magEnvois", JSON.stringify([{ id: "p1", code: "20221", t: Date.now() - 6e5, n: 3 }])); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await p.waitForFunction(() => window.MSG_K, null, { timeout: 8000 });
   vrai(!(await p.$("#vMsg .msgE")), "Aucun message au départ");
   L.push({ id: 41, texte: "Apportez vos lunettes demain", d: new Date().toISOString(), de: "Jeremy" });
@@ -2363,6 +2363,17 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
   vrai(/Nouveau sondage\s*Sortie de fin d'année/.test(await p.textContent("#msgArr")), "Sondage : " + await p.textContent("#msgArr"));
   await p.waitForSelector("#bVote:not([hidden])", { timeout: 6000 }); await p.waitForFunction(() => !document.getElementById("msgArr"), null, { timeout: 6000 });
   vrai(/Répondre au sondage/.test(await p.textContent("#bVote")), "Bouton du sondage absent");
+  /* commande au magasin suivie en direct (4 déc., idée 6) */
+  vrai(/Ma commande au magasin · 3 articles\s*En attente/.test(await p.textContent("#vCmd")), "Commande : " + await p.textContent("#vCmd").catch(() => "absente"));
+  CE = { etat: "remis", lieu: "4" }; await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.waitForFunction(() => /Ta commande est prête/.test((document.getElementById("msgArr") || {}).textContent || ""), null, { timeout: 5000 }).catch(() => { throw new Error("Commande prête : pas d'arrivée en grand"); });
+  vrai(/boîte 4/.test(await p.textContent("#msgArr")), "Commande : la boîte manque");
+  await p.waitForFunction(() => !document.getElementById("msgArr"), null, { timeout: 6000 }); vrai(/Prête · boîte 4/.test(await p.textContent("#vCmd")), "Commande : étape " + await p.textContent("#vCmd"));
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mon-acces-commande.png" });
+  /* prête pendant qu'il était ailleurs : à la réouverture, une seule arrivée en grand (« prête », jamais « acceptée ») */
+  CE = { etat: "remis", lieu: "comptoir" }; await p.reload(); await p.waitForFunction(() => /Ta commande est prête/.test((document.getElementById("msgArr") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => { throw new Error("Réouverture : pas d'arrivée « prête »"); });
+  vrai(/au comptoir/.test(await p.textContent("#msgArr")), "Réouverture : lieu"); await p.waitForFunction(() => !document.getElementById("msgArr"), null, { timeout: 6000 });
+  await p.reload(); await attendre(2500); vrai(!(await p.$("#msgArr")), "Réouverture : l'arrivée ne doit pas rejouer");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 

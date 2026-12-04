@@ -62,7 +62,18 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 #msgArr .maE svg{width:62%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}
 #msgArr .maT{margin:0;text-align:center;color:#fff;opacity:0;padding:0 24px}#msgArr .maT b{display:block;font-size:1.5rem}#msgArr .maT small{display:block;margin-top:6px;font-size:1rem;opacity:.85;max-width:320px}
 .msgE.pose .msgI{animation-delay:0s}
-#msgArr .maE.rdv svg,#msgArr .maE.hor svg,#msgArr .maE.vote svg{width:58%}
+#msgArr .maE.rdv svg,#msgArr .maE.hor svg,#msgArr .maE.vote svg,#msgArr .maE.cmd svg,#msgArr .maE.cmdOk svg,#msgArr .maE.cmdNon svg{width:58%}
+#msgArr .maCoche{stroke-dasharray:40;animation:maTrace .6s ease-out 1s both}@keyframes maTrace{from{stroke-dashoffset:40}}
+#vCmd{display:flex;align-items:center;gap:12px;margin:8px 0 4px;padding:12px 14px;border-radius:18px;background:var(--ec-carte,#fff);border:1.5px solid var(--k,#E8A317);box-shadow:0 8px 22px rgba(20,30,60,.08);text-decoration:none;color:var(--ec-txt,#14213d)}
+#vCmd.attente{--k:#E8A317}#vCmd.approuve{--k:#1e8a55}#vCmd.refuse{--k:#c0392b}#vCmd.remis{--k:#EB6A22}
+#vCmd .msgI{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k)}#vCmd .msgI svg{width:20px;height:20px}#vCmd .cmdT{flex:1;display:flex;flex-direction:column;gap:3px}#vCmd small{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7}#vCmd b{font-size:1rem}
+#vCmd em{font-style:normal;font-size:.88rem;opacity:.85}
+#vCmd .cmdE{display:flex;gap:4px;margin-top:4px}#vCmd .cmdE span{flex:1;display:block;height:auto;line-height:1.2;font-size:.72rem;font-weight:700;text-align:center;padding:4px 0;border-radius:8px;background:rgba(20,30,60,.07);opacity:.75}
+#vCmd .cmdE span.ok{background:var(--k);color:#fff;opacity:1}#vCmd .cmdE span.non{background:#c0392b}#vCmd .cmdE span.cours{opacity:1;box-shadow:inset 0 0 0 2px var(--k);animation:cmdBat 1.2s ease-in-out infinite alternate}
+@keyframes cmdBat{to{box-shadow:inset 0 0 0 2px transparent}}#vCmd.arr{animation:bvArr .7s cubic-bezier(.2,1.6,.4,1)}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) #vCmd{background:var(--ec-fond2,#1d1d1d);color:#fff}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) #vCmd .cmdE span{background:rgba(255,255,255,.1)}
+#msgArr .maRub{animation:maGl 1s ease-in-out .9s 2}
 #msgArr .maBul{animation:maVote 1s cubic-bezier(.5,0,.4,1) .9s 2}@keyframes maVote{50%{transform:translateY(22px)}}
 #bVote.arr{animation:bvArr .7s cubic-bezier(.2,1.6,.4,1)}@keyframes bvArr{from{transform:scale(.6)}}
 #msgArr .maAig{transform-origin:86px 80px;animation:maTour 1.2s cubic-bezier(.4,1.6,.5,1) .9s 2}
@@ -534,7 +545,7 @@ function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  versoPret(K);   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); messagesEleve(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
+  versoPret(K);   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); messagesEleve(K); cmdSuivi(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
@@ -584,18 +595,42 @@ let VER0 = null;
 /* 4 déc. (Jeremy : « améliorer la réception des messages dans Mon accès en plein écran ») : l'icône d'écran d'accueil reste ouverte
    en arrière-plan sans recharger; les messages sont relus au retour à l'écran et chaque minute pendant qu'il est affiché. */
 var MSG_K = null, MSG_SIG = "", MSG_VIVANT = false;   /* var : messagesEleve peut tourner avant cette ligne */
-const relireMsg = () => { if (MSG_K && document.visibilityState === "visible") { MSG_VIVANT = true; messagesEleve(MSG_K); if ($("#bVote").hidden && typeof voteOffert === "function") voteOffert(MSG_K); } };
+const relireMsg = () => { if (MSG_K && document.visibilityState === "visible") { MSG_VIVANT = true; messagesEleve(MSG_K); if ($("#bVote").hidden && typeof voteOffert === "function") voteOffert(MSG_K); cmdSuivi(MSG_K); } };
 /* 4 déc. (Jeremy : « je veux voir l'enveloppe arriver en gros dans l'écran, virevolter et se placer; utilise tout l'écran ») :
    l'écran s'assombrit, une grosse enveloppe arrive en tournoyant, s'arrête au centre, puis vole jusqu'à sa place dans la liste où la lettre sort. */
 function arrivee(m, z){ const el = z.querySelector('.msgE[data-id="' + m.id + '"]'), ic = el && el.querySelector(".msgI"); if (!el || !ic) return;
   const so = msgSorte(m); grand(so, (so === "rdv" ? "Nouveau rendez-vous" : so === "hor" ? "Ton horaire change" : "Nouveau message") + (m.de ? " de " + m.de : ""), String(m.texte || "").replace(/^Changement d'horaire : /, ""), el, ic, () => el.classList.add("nv", "pose"), () => el.classList.remove("nv")); }
+/* 4 déc. (Jeremy, idée 6 « Mon panier en direct ») : la dernière commande au magasin (faite sur ce cellulaire : localStorage magEnvois, 7 jours)
+   suivie dans Mon accès : Envoyé → Approuvé → Remis, avec la boîte ou le comptoir; quand elle change d'étape pendant que l'écran est ouvert, elle arrive en grand. */
+var CMD_LBL = { attente:"En attente de ton enseignant", approuve:"Acceptée · en préparation au magasin", refuse:"Refusée par ton enseignant", remis:"Prête" };
+async function cmdSuivi(K){ const code = String((K && K.c) || "").split("-")[1]; if (!code) return;
+  const x = (LS.get("magEnvois") || []).filter(y => y && y.code === code && Date.now() - y.t < 7 * 864e5).sort((a, b) => b.t - a.t)[0]; let z = document.getElementById("vCmd");
+  if (!x) { if (z) z.remove(); return; }
+  let e = null; try { e = await rpc("panier_etat", { p_id:x.id }); } catch(er){ return; } if (!e || !e.etat) return;
+  if (e.etat === "remis" && e.t_recupere && Date.now() - Date.parse(e.t_recupere) > 3 * 36e5) { if (z) z.remove(); return; }   /* récupérée depuis plus de 3 h : on n'en parle plus */
+  const lieu = e.etat === "remis" ? (e.t_recupere ? "Récupérée" : e.lieu === "comptoir" ? "Prête · au comptoir" : /^\d+$/.test(e.lieu || "") ? "Prête · boîte " + e.lieu : "Prête") : CMD_LBL[e.etat] || e.etat;
+  const sig = e.etat + "|" + (e.lieu || "") + "|" + (e.t_recupere ? 1 : 0); if (z && z.dataset.sig === sig) return;
+  const n = { attente:1, approuve:2, refuse:2, remis:3 }[e.etat] || 1, T = ["Envoyée", e.etat === "refuse" ? "Refusée" : "Acceptée", "Prête"];
+  if (!z) { z = document.createElement("a"); z.id = "vCmd"; z.href = "magasin.html"; (document.getElementById("vMsg") || $("#vSub")).after(z); }
+  z.dataset.sig = sig; z.className = "cmdS " + e.etat;
+  z.innerHTML = '<span class="msgI cmd" aria-hidden="true">' + ICO_CMD + '</span><span class="cmdT"><small>Ma commande au magasin · ' + (x.n || 0) + ' article' + ((x.n || 0) > 1 ? "s" : "") + '</small><b>' + escH(lieu) + '</b>'
+    + '<span class="cmdE">' + T.map((t, k) => '<span class="' + (k < n ? "ok" : "") + (k === n - 1 && e.etat === "refuse" ? " non" : "") + (k === n && e.etat !== "refuse" ? " cours" : "") + '">' + t + '</span>').join("") + '</span>' + (e.motif ? '<em>' + escH(e.motif) + '</em>' : '') + '</span>';
+  const V = LS.get("mpCmdVu") || {}, avant = V[x.id]; V[x.id] = sig; LS.set("mpCmdVu", V);
+  /* 4 déc. (Jeremy : « si la commande est prête avant qu'il ouvre son accès ») : aussi à l'ouverture, une fois, si l'état a changé depuis sa dernière visite (seulement l'état actuel) */
+  if (avant !== sig && e.etat !== "attente" && (avant || !e.t_recupere))
+    grand(e.etat === "refuse" ? "cmdNon" : e.etat === "approuve" ? "cmdOk" : "cmd", e.etat === "refuse" ? "Commande refusée" : e.etat === "approuve" ? "Commande acceptée" : e.t_recupere ? "Commande récupérée" : "Ta commande est prête", e.etat === "remis" && !e.t_recupere ? lieu.replace(/^Prête · /, "Va la chercher : ") : e.motif || lieu, z, z.querySelector(".msgI"), () => { z.classList.remove("arr"); void z.offsetWidth; z.classList.add("arr"); }); }
+var ICO_CMD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>';
 /* 4 déc. (Jeremy : « les sondages devraient apparaître de la même façon ») : grand(sorte, titre, texte, élément à révéler, cible du vol, après, avant) */
 function grand(so, titre, sous, el, ic, apres, avant){
   document.getElementById("msgArr")?.remove(); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch(e){}
   if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
   if (avant) avant(); el.style.visibility = "hidden"; el.scrollIntoView({ block:"center" });
   const o = document.createElement("div"); o.id = "msgArr"; o.setAttribute("aria-hidden", "true");
-  const GROS = { vote:'<svg viewBox="0 0 120 110"><rect x="14" y="58" width="92" height="46" rx="8" fill="#fff"/><rect x="34" y="52" width="52" height="10" rx="3" fill="#141b2b"/><g class="maBul"><rect x="40" y="8" width="40" height="52" rx="4" fill="#ffd9c2" stroke="#fff" stroke-width="4"/><path d="M50 32l7 7 13-15" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg>', msg:'<svg viewBox="0 0 120 90"><rect x="4" y="8" width="112" height="78" rx="10" fill="#fff"/><path d="M8 14l52 38 52-38" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 82l38-30M112 82L74 52" stroke="#f3c7a8" stroke-width="5" stroke-linecap="round"/></svg>',
+  const GROS = {
+    /* 4 déc. (Jeremy : « l'icône ne devrait pas être pareille entre accepté et commande prête ») : acceptée = planchette cochée, refusée = planchette barrée, prête = boîte */
+    cmdOk:'<svg viewBox="0 0 120 110"><rect x="22" y="12" width="76" height="94" rx="10" fill="#fff"/><rect x="42" y="4" width="36" height="16" rx="5" fill="#141b2b"/><path d="M36 40h48M36 54h48M36 68h30" stroke="#f3c7a8" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="84" r="22" fill="#1e8a55" stroke="#fff" stroke-width="5"/><path class="maCoche" d="M75 84l8 8 14-16" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    cmdNon:'<svg viewBox="0 0 120 110"><rect x="22" y="12" width="76" height="94" rx="10" fill="#fff"/><rect x="42" y="4" width="36" height="16" rx="5" fill="#141b2b"/><path d="M36 40h48M36 54h48M36 68h30" stroke="#f3c7a8" stroke-width="6" stroke-linecap="round"/><circle cx="86" cy="84" r="22" fill="#c0392b" stroke="#fff" stroke-width="5"/><path d="M78 76l16 16M94 76L78 92" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>',
+    cmd:'<svg viewBox="0 0 120 110"><path d="M60 10l46 24-46 24-46-24z" fill="#ffd9c2"/><path d="M14 34v46l46 24V58z" fill="#fff"/><path d="M106 34v46l-46 24V58z" fill="#f3e9e1"/><path class="maRub" d="M37 22l46 24v16" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linecap="round"/></svg>', vote:'<svg viewBox="0 0 120 110"><rect x="14" y="58" width="92" height="46" rx="8" fill="#fff"/><rect x="34" y="52" width="52" height="10" rx="3" fill="#141b2b"/><g class="maBul"><rect x="40" y="8" width="40" height="52" rx="4" fill="#ffd9c2" stroke="#fff" stroke-width="4"/><path d="M50 32l7 7 13-15" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g></svg>', msg:'<svg viewBox="0 0 120 90"><rect x="4" y="8" width="112" height="78" rx="10" fill="#fff"/><path d="M8 14l52 38 52-38" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 82l38-30M112 82L74 52" stroke="#f3c7a8" stroke-width="5" stroke-linecap="round"/></svg>',
     rdv:'<svg viewBox="0 0 120 110"><rect x="6" y="14" width="96" height="88" rx="12" fill="#fff"/><rect x="6" y="14" width="96" height="24" rx="12" fill="#ffd9c2"/><rect x="6" y="28" width="96" height="10" fill="#ffd9c2"/><path d="M30 6v18M78 6v18" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="86" cy="80" r="28" fill="#141b2b" stroke="#fff" stroke-width="6"/><path class="maAig" d="M86 64v16l11 8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     hor:'<svg viewBox="0 0 120 110"><rect x="6" y="14" width="108" height="88" rx="12" fill="#fff"/><rect x="6" y="14" width="108" height="24" rx="12" fill="#ffd9c2"/><rect x="6" y="28" width="108" height="10" fill="#ffd9c2"/><path d="M32 6v18M88 6v18" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g class="maFl" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 62h58l-12-12"/><path d="M92 84H34l12 12"/></g></svg>' };
   o.innerHTML = '<div class="maE ' + so + '">' + GROS[so] + '</div><p class="maT"><b></b><small></small></p>';
