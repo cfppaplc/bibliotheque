@@ -739,3 +739,6 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-rdvf select{min-height:44px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:12px;border:1px solid var(--hg-ligne,rgba(30,42,68,.16));background:transparent;color:inherit;font:inherit;font-size:15px}
 #hgOv .hg-echa{display:flex!important;grid-template-columns:none!important;align-items:center;gap:10px;font-weight:600!important}#hgOv .hg-echa input{width:20px;height:20px;min-height:0;accent-color:#EB6A22}
 @media (max-width:440px){#hgOv .hg-ech span,#hgOv .hg-tete .hg-pdf span{display:none}#hgOv .hg-tete .hg-pdf{padding:0 10px}}
+
+/* 4 déc. (Jeremy, choix 2) : mon cours remplacé par un collègue : gris dans mon horaire */
+#hgOv .hg-gc.rempm,#ccHor .hg-gc.rempm{--p:#9aa3b5;--pa:#9aa3b530;background:repeating-linear-gradient(135deg,rgba(150,160,180,.10) 0 8px,rgba(150,160,180,.18) 8px 16px);color:#6b7487}#hgOv .hg-gc.rempm>b,#ccHor .hg-gc.rempm>b{color:#5b6680}

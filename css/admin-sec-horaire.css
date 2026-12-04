@@ -232,3 +232,7 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 
 /* 2 déc. : « Marquer terminée » (badges de compétence) */
 .hs-fin{display:block;margin-top:4px;padding:4px 10px;border-radius:14px;border:1px solid var(--ad-bord,rgba(127,127,127,.35));background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}.hs-fin.on{background:#1e8a55;border-color:#1e8a55;color:#fff}
+/* 4 déc. : matières de cet horaire, à toucher dans « Modifier le cours » */
+.hs-mchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.hs-mchips small{width:100%;opacity:.7;font-weight:700;font-size:.78rem}
+.hs-mchips button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit;font:inherit;font-size:.86rem;cursor:pointer}
+.hs-mchips button.on{border-color:var(--acc,#EB6A22);box-shadow:inset 0 0 0 1px var(--acc,#EB6A22);font-weight:700}

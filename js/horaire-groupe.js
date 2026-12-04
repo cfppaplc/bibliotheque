@@ -475,7 +475,7 @@
     if (grs()) return entreesJour(d, ST.groupes);
     const out = [], vu = new Set();
     for (const g of Object.keys(H.groupes)) duJour(g, d).forEach((e, k) => {
-      if (e.type === "cours" && e.prof === ST.moi) out.push([g, e, k]);
+      if (e.type === "cours" && (e.prof === ST.moi || (e.echDe && e.echP0 === ST.moi))) out.push([g, e, k]);   /* 4 déc. : mon cours remplacé reste, en gris */
       else if (e.type === "conge" || e.type === "pedago" || e.type === "plage") { const c = e.type + e.de; if (!vu.has(c)) { vu.add(c); out.push([g, e, k]); } } });
     return out.sort((a, b) => a[1].de.localeCompare(b[1].de)); }
   function joursSession(){
@@ -494,11 +494,13 @@
       const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
       if (absEleve(d, r)) return '<div class="hg-dz z-' + r + '">' + absCarte(d, r, E.map(y => y[1])) + '</div>';
       return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
+        /* 4 déc. (Jeremy, choix 2) : mon cours donné par un collègue (remplacement, heures créditées) : gris, « Remplacé par X », dans MON horaire */
+        const rm = !!(ST.moi && e.echDe && e.echP0 === ST.moi && e.prof !== ST.moi), sty = p && !rm ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '', qui = rm ? 'Remplacé par ' + esc(p ? String(p.nom).split(/\s+/)[0] : "un collègue") : (p ? esc(p.nom) : 'Non assigné');
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
-        if (multi) return '<button class="hg-gc hg-mini t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + (annule(e) ? ' annule' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>' + etqs(e)
-          + '<span><em class="hg-tg">' + esc(nomG(g)) + '</em> ' + (e.type === "cours" && grs() ? (p ? esc(p.nom) : 'Non assigné') : '') + '</span>' + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>';
-        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + (cf.has(e) ? ' conf' : '') + (annule(e) ? ' annule' : '') + '" data-ce="' + key + '"' + (p ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '') + '><b>' + esc(e.module) + '</b>' + etqs(e)
-          + (e.type === "cours" ? '<span>' + (grs() ? (p ? esc(p.nom) : 'Non assigné') : esc(nomG(g))) + '</span>' : '') + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>'; }).join("") + (E.some(([, e]) => cf.has(e)) ? CONF : '') + absCase(d, r, grs() ? ST.groupes : null) + '</div>'; }).join(""); }
+        if (multi) return '<button class="hg-gc hg-mini t-' + e.type + (na ? ' na' : '') + (rm ? ' rempm' : '') + (cf.has(e) ? ' conf' : '') + (annule(e) ? ' annule' : '') + '" data-ce="' + key + '"' + sty + '><b>' + esc(e.module) + '</b>' + etqs(e)
+          + '<span><em class="hg-tg">' + esc(nomG(g)) + '</em> ' + (e.type === "cours" && (grs() || rm) ? qui : '') + '</span>' + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>';
+        return '<button class="hg-gc t-' + e.type + (na ? ' na' : '') + (rm ? ' rempm' : '') + (cf.has(e) ? ' conf' : '') + (annule(e) ? ' annule' : '') + '" data-ce="' + key + '"' + sty + '><b>' + esc(e.module) + '</b>' + etqs(e)
+          + (e.type === "cours" ? '<span>' + (rm ? qui : grs() ? qui : esc(nomG(g))) + '</span>' : '') + (e.local ? '<small>' + esc(e.local) + '</small>' : '') + '</button>'; }).join("") + (E.some(([, e]) => cf.has(e)) ? CONF : '') + absCase(d, r, grs() ? ST.groupes : null) + '</div>'; }).join(""); }
   const moiChevauche = () => joursSession().some(d => { const L = srcJour(d).filter(([, e]) => e.type === "cours"); return conflits(L).size > 0; });
   function bandeG(){
     const R = rangees(), auj = jourInit();

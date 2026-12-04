@@ -143,8 +143,11 @@ window.ADMIN_HORAIRE = (function(){
   let LIGNES = null, AVN = 0;
   /* « aujourd'hui » (window.mpHoraireJour = date simulée, tests) */
   const aujd = () => window.mpHoraireJour ? dt(window.mpHoraireJour) : new Date();
+  /* 4 déc. (Jeremy : « dans l'horaire des groupes, changer la matière sans aviser les autres, mais que ça change pour eux aussi ») :
+     « Modifier » → « Changement discret » (coché) : la case modifiée (avant et après) ne donne aucun avis aux élèves à « Publier ». */
+  const MUETS = new Set();
   function avisChangements(B, out, g){
-    const a0 = iso(aujd()), a7 = iso(plus(aujd(), 7)), fen = x => x.d >= a0 && x.d <= a7 && x.type !== "libre", E = out.etiquettes || {}, vis = k => !!(E[k] && E[k].el === true);
+    const a0 = iso(aujd()), a7 = iso(plus(aujd(), 7)), fen = x => x.d >= a0 && x.d <= a7 && x.type !== "libre" && !MUETS.has(g + "|" + x.d + "|" + x.de), E = out.etiquettes || {}, vis = k => !!(E[k] && E[k].el === true);
     const O = (((B.horaire || {})[g]) || []).concat(calDeploie(g, B.calendrier || []).map(propre)).filter(fen), N = out.horaire[g].filter(fen);
     const jr = d => { const x = dt(d); return JL[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MC[x.getMonth()]; }, ann = x => (x.et || []).includes("annule");
     const T = [], vuO = new Set(), resteN = [];
@@ -267,6 +270,8 @@ window.ADMIN_HORAIRE = (function(){
       const majType = () => { const t = ((z.querySelector("input[name=hcT]:checked") || {}).value) === "tempete"; q(".hs-rep").hidden = !t; q("#hcA").closest("label").hidden = t; q("#hcN").placeholder = t ? "ex. Centre fermé (tempête hivernale)" : "ex. Congé des fêtes"; };
       z.querySelectorAll("input[name=hcT]").forEach(x => x.onchange = majType); majType();
       q("[data-x]").onclick = fermer;
+      z.querySelectorAll("[data-mch]").forEach(b => b.onclick = () => { const i = q("#hsMod"); i.value = b.dataset.mch; z.querySelectorAll("[data-mch]").forEach(y => y.classList.toggle("on", y === b));
+        const co = (D.horaire[G] || []).find(y => y.module === b.dataset.mch && y.code); if (co && q("#hsCode")) q("#hsCode").value = co.code; });   /* le code suit la matière choisie */
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour effacer", () => { avant(); D.calendrier.splice(i, 1); fermer(); apres("Retiré du calendrier scolaire."); });
       z.querySelectorAll("[data-acf]").forEach(x => x.onchange = () => { const dI = z.querySelector('[data-rep="' + CSS.escape(x.dataset.acf) + '"]'); dI.disabled = x.checked; if (x.checked) dI.value = ""; else dI.focus(); });
       /* 1er déc. (Jeremy : « il faut tenir 20 secondes pour déclencher une journée tempête et éviter d'envoyer l'avis pour rien ») */
@@ -321,7 +326,7 @@ window.ADMIN_HORAIRE = (function(){
           + '<span class="' + (man > 0.05 ? 'hs-hm' : man < -0.05 ? 'hs-hp' : '') + '">' + (!pv ? '' : man > 0.05 ? 'Il manque ' + hTxt(man) : man < -0.05 ? hTxt(-man) + ' de trop' : 'Complet')
           + '<button type="button" class="hs-fin' + (FI[x.k] ? ' on' : '') + '" data-hfin="' + esc(x.k) + '" aria-pressed="' + !!FI[x.k] + '" title="Les élèves reçoivent le badge de cette compétence dans Mon accès">' + (FI[x.k] ? 'Terminée' : 'Marquer terminée') + '</button></span></div>'; }).join("") + '</div>'
       : '<p class="sous">Aucun cours dans ce groupe pour l\'instant.</p>') + '<p class="sous">Entre les heures prévues de chaque module : « Planifiées » compte tous ses cours de l\'horaire du groupe (sans les pauses ni les cours annulés), « Faites » ceux jusqu\'à aujourd\'hui. Enseignants seulement. « Marquer terminée » donne tout de suite le badge de la compétence aux élèves (Mon accès), même s\'il reste des cours à l\'horaire.</p></div>'; }
-  function calCarte(){ const auj = iso(new Date()), L = (D.calendrier || []).map((c, i) => [c, i]).filter(([c]) => (c.a || c.d) >= auj), fj = d => { const x = dt(d); return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][x.getDay()] + " " + x.getDate() + " " + MC[x.getMonth()]; };
+  function calCarte(){ const auj = iso(aujd()),   /* 4 déc. : même « aujourd'hui » que le reste (date simulée des tests) */ L = (D.calendrier || []).map((c, i) => [c, i]).filter(([c]) => (c.a || c.d) >= auj), fj = d => { const x = dt(d); return ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."][x.getDay()] + " " + x.getDate() + " " + MC[x.getMonth()]; };
     return '<div class="ad-carte hs-reg hs-etqs hs-calr"><h3>Calendrier scolaire</h3><div class="hs-call">' + (L.length ? L.map(([c, i]) => '<button type="button" data-calj="' + i + '"><b>' + fj(c.d) + (c.a && c.a > c.d ? ' au ' + fj(c.a) : '') + '</b><span>' + esc((c.nom || CAL_NOM[c.type]) + (c.type === "tempete" ? " · " + (Object.keys(c.rep || {}).length ? "reprise : " + Object.keys(c.rep).map(g => (D.groupes[g] || { nom:g }).nom + " le " + jrep(c.rep[g])).join(", ") : "reprise à confirmer") : "")) + ((c.sauf || []).length ? ' · sauf ' + esc(c.sauf.map(g => (D.groupes[g] || { nom:g }).nom).join(", ")) : '') + '</span></button>').join("") : '<p class="sous">Aucun congé, férié ou pédagogique à venir.</p>')
       + '<button type="button" class="hs-etn" data-a="calnv">' + SVG(ICO.nv) + 'Ajouter un jour ou une période</button></div><p class="sous">Congés, fériés et journées pédagogiques communs à tous les groupes (affichés dans l\'horaire de chacun).</p></div>'; }
 
@@ -756,10 +761,14 @@ window.ADMIN_HORAIRE = (function(){
   function editer(e, cb, dupl){
     const neuf = !e, d = e ? e.d : cb.d, p = e ? caseDe(e) : cb.p, x = e ? Object.assign({}, e) : { d, de:PL[p][0], a:PL[p][1], type:"cours", module:"", prof:null };
     const mods = [...new Set(Object.values(D.horaire).flat().filter(y => y.type === "cours" || y.type === "autre").map(y => y.module))].sort((a, b) => a.localeCompare(b, "fr"));
+    /* 4 déc. (Jeremy : « ça pourrait me suggérer d'autres matières déjà dans cet horaire ») : matières du groupe, les plus fréquentes d'abord, à toucher */
+    const fq = new Map(); (D.horaire[G] || []).forEach(y => { if (y.type === "cours" && y.module) fq.set(y.module, (fq.get(y.module) || 0) + 1); });
+    const modsG = [...fq.keys()].sort((a, b) => fq.get(b) - fq.get(a) || a.localeCompare(b, "fr")).slice(0, 12);
     const wd = (dt(d).getDay() + 6) % 7;
     tiroir(dupl ? "Dupliquer sur d'autres jours" : neuf ? "Ajouter un cours" : "Modifier le cours", (z, fermer) => {
       z.innerHTML = '<div class="cl-chp"><span>Type</span><div class="hs-types" role="radiogroup" aria-label="Type">' + TYPES.map(([k, t]) => '<label><input type="radio" name="hsT" value="' + k + '"' + (x.type === k ? ' checked' : '') + '><span>' + t + '</span></label>').join("") + '</div></div>'
         + '<label class="cl-chp hs-f-mod"><span>Module ou titre</span><input id="hsMod" list="hsMods" autocomplete="off" value="' + esc(x.module) + '" placeholder="ex. Raccordement d\'appareils"><datalist id="hsMods">' + mods.map(m => '<option value="' + esc(m) + '">').join("") + '</datalist></label>'
+        + (modsG.length ? '<div class="hs-mchips" role="group" aria-label="Matières de cet horaire"><small>Matières de cet horaire</small>' + modsG.map(m => '<button type="button" data-mch="' + esc(m) + '"' + (m === x.module ? ' class="on"' : '') + '>' + esc(m) + '</button>').join("") + '</div>' : '')
         + '<div class="hs-l3"><label class="cl-chp"><span>Date</span><input type="date" id="hsD" value="' + esc(x.d) + '"></label><label class="cl-chp"><span>Début</span><input type="time" id="hsDe" step="300" value="' + esc(x.de) + '"></label><label class="cl-chp"><span>Fin</span><input type="time" id="hsA" step="300" value="' + esc(x.a) + '"></label></div>'
         + '<div class="hs-l2 hs-f-c"><label class="cl-chp"><span>Code</span><input id="hsCode" inputmode="numeric" autocomplete="off" value="' + esc(x.code || "") + '" placeholder="307 538"></label><label class="cl-chp"><span>Local</span><input id="hsLoc" autocomplete="off" autocapitalize="characters" value="' + esc(x.local || "") + '" placeholder="R-1234"></label></div>'
         + '<label class="cl-chp hs-f-c"><span>Enseignant</span><select id="hsProf"><option value="">Non assigné</option>' + Object.keys(D.profs).map(k => '<option value="' + esc(k) + '"' + (x.prof === k ? ' selected' : '') + '>' + esc(D.profs[k].complet || D.profs[k].nom) + '</option>').join("") + '<option value="+">+ Ajouter un enseignant…</option></select></label>'
@@ -769,6 +778,7 @@ window.ADMIN_HORAIRE = (function(){
             return '<label><input type="checkbox" value="' + esc(k) + '"' + ((x.et || []).includes(k) ? ' checked' : '') + '><span style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</span></label>'; }).join("") + '</div></div>'
         + '<label class="cl-chp"><span>Précision (facultatif)</span><input id="hsEtx" maxlength="60" autocomplete="off" value="' + esc(x.etx || "") + '" placeholder="ex. Apporter : calculatrice"></label>'
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAv"' + (x.av ? ' checked' : '') + '><span>Aviser les élèves sur leur cellulaire <small>(à « Publier », une seule fois; il faut une précision)</small></span></label></div>'
+        + (!neuf && !dupl ? '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsMuet" checked><span>Changement de matière discret : aucun avis aux élèves <small>(l\'horaire change quand même pour tous à « Publier »; une annulation ou un changement d\'heure avise toujours)</small></span></label></div>' : '')
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
         + '<details class="hs-rep"' + (dupl ? ' open' : '') + '><summary>Copier sur d\'autres jours, répéter chaque semaine</summary>'
         + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
@@ -783,6 +793,8 @@ window.ADMIN_HORAIRE = (function(){
       z.querySelectorAll("input[name=hsT]").forEach(r => r.onchange = () => maj(true)); q("#hsProf").onchange = () => maj(); q("#hsDe").oninput = () => maj(); maj();
       if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx, #hsAv").forEach(n => n.disabled = true);
       q("[data-x]").onclick = fermer;
+      z.querySelectorAll("[data-mch]").forEach(b => b.onclick = () => { const i = q("#hsMod"); i.value = b.dataset.mch; z.querySelectorAll("[data-mch]").forEach(y => y.classList.toggle("on", y === b));
+        const co = (D.horaire[G] || []).find(y => y.module === b.dataset.mch && y.code); if (co && q("#hsCode")) q("#hsCode").value = co.code; });   /* le code suit la matière choisie */
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, "Toucher encore pour supprimer", () => { fermer(); supprimer([e]); });
       q("[data-ok]").onclick = () => {
         const t = typ(), n = { d:q("#hsD").value, de:q("#hsDe").value, a:q("#hsA").value, type:t, module:q("#hsMod").value.trim().replace(/\s+/g, " ") };
@@ -801,6 +813,7 @@ window.ADMIN_HORAIRE = (function(){
         if (n.de >= "17:00") n.soir = true;
         const jrs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => +i.value), jusq = q("#hsJusq").value;
         if (dupl && !jrs.length && !jusq) return err("Choisis des jours ou une date de fin.");
+        if (!neuf && !dupl && n.module !== x.module && q("#hsMuet") && q("#hsMuet").checked) { MUETS.add(G + "|" + x.d + "|" + x.de); MUETS.add(G + "|" + n.d + "|" + n.de); }
         avant();
         if (n._np){ D.profs[n._np.k] = n._np.p; delete n._np; }
         const L = liste(); let base;
@@ -826,6 +839,8 @@ window.ADMIN_HORAIRE = (function(){
         + '<p class="cl-err" hidden></p><div class="cl-pied">' + (id ? '<button type="button" class="cl-b hs-sup" data-sup>Effacer</button>' : '') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (id ? 'Enregistrer' : 'Créer') + '</button></div>';
       const q = s => z.querySelector(s), err = m => { const p = q(".cl-err"); p.textContent = m; p.hidden = !m; };
       q("[data-x]").onclick = fermer;
+      z.querySelectorAll("[data-mch]").forEach(b => b.onclick = () => { const i = q("#hsMod"); i.value = b.dataset.mch; z.querySelectorAll("[data-mch]").forEach(y => y.classList.toggle("on", y === b));
+        const co = (D.horaire[G] || []).find(y => y.module === b.dataset.mch && y.code); if (co && q("#hsCode")) q("#hsCode").value = co.code; });   /* le code suit la matière choisie */
       const sup = q("[data-sup]"); if (sup) sup.onclick = () => confirmer(sup, nb ? "Retirer de " + pl(nb, "cours") + " ?" : "Toucher encore pour effacer", () => {
         avant(); delete D.etiquettes[id]; Object.values(D.horaire).flat().forEach(e => { if (e.et){ e.et = e.et.filter(k => k !== id); if (!e.et.length){ delete e.et; delete e.etx; } } }); fermer(); apres("Étiquette effacée (Ctrl+Z pour annuler)."); });
       q("[data-ok]").onclick = () => { const nom = q("#heN").value.trim().replace(/\s+/g, " "); if (!nom) return err("Écris le nom de l'étiquette.");
@@ -849,5 +864,5 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, assurer:charger, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
+  return { vue, assurer:charger, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

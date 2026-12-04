@@ -3792,8 +3792,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       if (f === "panier_prof_regler") o = true;
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
       else if (f === "sst_signaler_c") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: p.sst.length >= 2 }; }
-      else if (f === "echange_lire") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage", aviser: false },
-        { id: 2, statut: "accepte", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }];
+      else if (f === "echange_proposer") { p.ech = p.ech || []; const q = a.p_o || {}; p.ech.push({ id: 50 + p.ech.length, statut: "accepte", type: q.type, de_ens: a.p_ens, a_ens: q.a, groupe: q.groupe, d: q.d, h1: q.h1, h2: q.h2, module: q.module, aviser: !!q.aviser }); o = { ok: true, id: 50 }; }   /* 4 déc. */
+      else if (f === "echange_lire") o = (p.ech || []).concat([{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage", aviser: false },
+        { id: 2, statut: "accepte", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }]);
       r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
     await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), id); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, id, { timeout: 15000 });
@@ -3895,6 +3896,10 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-echp]"); if (b) b.click(); }); await attendre(600);
     const fp = await p.evaluate(() => ({ b: !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-echp]"), av: !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-ea]"), tx: /Cours passé/.test((document.querySelector("#ccHor .hg-bulle:not([hidden])") || {}).textContent || "") && /Créditer les heures/.test((document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-eok]") || {}).textContent || "") && !document.querySelector('#ccHor .hg-bulle:not([hidden]) [data-et="echange"]') }));
     vrai(fp.b && !fp.av && fp.tx, "Échanges : cours passé " + JSON.stringify(fp));
+    /* 4 déc. (Jeremy, choix 2) : « Créditer les heures » (Sylvain) → mon cours passé en gris, « Remplacé par Sylvain », dans mon horaire */
+    await p.evaluate(() => { const f = document.querySelector("#ccHor .hg-bulle:not([hidden]) .hg-echf"); const s = f && f.querySelector("[data-ec]"); if (s) { s.value = "sylvain"; s.dispatchEvent(new Event("change")); } const b = f && f.querySelector("[data-eok]"); if (b) b.click(); }); await attendre(1500);
+    const rp = await p.evaluate(() => [...document.querySelectorAll("#ccHor .hg-gc.rempm")].map(x => x.textContent));
+    vrai(rp.length === 1 && /Composantes/.test(rp[0]) && /Remplacé par Sylvain/.test(rp[0]), "Échanges : mon cours remplacé pas en gris « Remplacé par Sylvain » " + JSON.stringify(rp) + " " + JSON.stringify(p.ech) + " " + await p.evaluate(() => [...document.querySelectorAll("#ccHor .hg-bulle:not([hidden])")].map(x => x.textContent.slice(0, 300)).join(" // ")));
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
@@ -5151,6 +5156,11 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   vrai(e.n >= 1 && /changement/.test(await p.locator("#adPubN").innerText()), "Ajout : la barre « à publier » ne compte pas l'horaire");
   /* 2. modifier : toucher le cours → menu → Modifier */
   await p.click(Z + '.hs-c:has-text("Raccordement")'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Modifier")'); await p.waitForSelector(".hs-tir.on #hsMod");
+  /* 4 déc. (Jeremy : « suggérer les matières déjà dans cet horaire ») + « Changement discret » coché par défaut */
+  { const ch = await p.$$eval(".hs-tir.on .hs-mchips [data-mch]", L => L.map(b => b.dataset.mch)); vrai(ch.length >= 1, "Modifier : aucune matière suggérée");
+    await p.click('.hs-tir.on .hs-mchips [data-mch]:not(.on)').catch(() => {}); const v = await p.inputValue("#hsMod");
+    vrai(ch.includes(v) && await p.isChecked("#hsMuet"), "Modifier : la matière touchée ne remplit pas le champ, ou « Changement discret » pas coché (" + v + ")");
+    if (process.env.CAPTURES) await p.locator(".hs-tir.on").screenshot({ path: process.env.CAPTURES + "/horaire-modifier.png" }); }
   await p.fill("#hsMod", "Raccordement d'appareils"); await p.click(".hs-tir [data-ok]"); await attendre(700);
   e = await etat(); vrai(e.L.some(x => x.module === "Raccordement d'appareils") && !e.L.some(x => x.module === "Raccordement"), "Modifier : pas gardé");
   /* étiquettes (30 nov.) : 11 au départ; en créer une cachée aux élèves, l'appliquer avec « Apporter » + précision; « Cours annulé » = barré */
@@ -5338,6 +5348,13 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   vrai(HE.heures["2608PLC1"]["Mécanique tuyauterie"] === 10 && !HG.heures && !/tuyauterie":10/.test(JSON.stringify(HG)), "Heures prévues : absentes du fichier des enseignants ou présentes chez les élèves");
   vrai(Array.isArray(HG.avis) && HG.avis.some(a => /Santé sécurité \(lundi 30 nov\.\) : cours annulé/.test(a.t)) && HG.avis.some(a => /Raccordement/.test(a.t)) && HG.avis.some(a => /Journée test \(pas de cours\)/.test(a.t)) && !/Michel|Jérémy|Beauchesne|Note secrète|Labo ouvert/.test(JSON.stringify(HG.avis)) && HE.avisEl["2608PLC1"].length === HG.avis.length,
     "Avis aux élèves : " + JSON.stringify(HG.avis));
+  /* 4 déc. (Jeremy : « changer la matière sans aviser les autres, mais que ça change pour eux aussi ») : case marquée « Changement discret » → aucun avis */
+  { const r = HE.horaire["2608PLC1"].find(x => /Raccordement/.test(x.module));
+    await p.evaluate(r => { ADMIN_HORAIRE._muets.add("2608PLC1|" + r.d + "|" + r.de); ADMIN_HORAIRE._etat().D.avisEl = {}; }, r);
+    const F2 = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
+    const HG2 = await ouvrirF(JSON.parse(F2["horaires/groupe-2608PLC1.chiffre.json"]), "2608plc1", Gk.jwk);
+    vrai(!HG2.avis.some(a => /Raccordement/.test(a.t)) && HG2.horaire["2608PLC1"].some(x => /Raccordement/.test(x.module)), "Changement discret : avis encore envoyé, ou cours absent de l'horaire " + JSON.stringify(HG2.avis));
+    await p.evaluate(() => ADMIN_HORAIRE._muets.clear()); }
   vrai(HE.etiquettes["labo-ouvert"] && HE.etiquettes.examen && HE.horaire["2508PLC1"][0].et.join() === "examen" && HE.horaire["2508PLC1"][0].examen === true && HE.horaire["2608PLC1"].some(x => (x.et || []).includes("labo-ouvert") && x.etx), "Fichier des enseignants : étiquettes absentes ou ancien « examen » pas migré");
   { const Lg = HG.horaire["2608PLC1"], r = Lg.find(x => /Raccordement/.test(x.module)), sj = JSON.stringify(HG);
     vrai(r.et.join() === "apporter" && r.etx === "Apporter : calculatrice" && Lg.some(x => (x.et || []).includes("annule")) && !/Labo ouvert|labo-ouvert|"examen"|Examen|reprise|preparer/.test(sj) && Object.values(HG.etiquettes).every(t => t.el === true) && HG.etiquettes.apporter && !HG.etiquettes.examen,
