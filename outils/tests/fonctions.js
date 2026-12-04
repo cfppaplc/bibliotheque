@@ -5223,7 +5223,9 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.dispatchEvent(".hs-tir [data-ok]", "pointerdown"); await attendre(1000);
   { const E = await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); return { c:e.D.calendrier.find(x => x.type === "tempete"), L:e.D.horaire["2608PLC1"].filter(x => x.d === "2026-12-09" && x.type === "cours").map(x => x.module) }; });
     vrai(E.c && E.c.rep["2608PLC1"] === "2026-12-09" && !E.c.rep["2508PLC1"] && E.L.sort().join() === "Mécanique tuyauterie,Raccordement d'appareils", "Tempête : " + JSON.stringify(E));
-    vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier"); }
+    /* 4 déc. : la carte ne montre que ce qui est à venir : après le 3 déc., la tempête n'y est plus (le test échouait chaque jour depuis) */
+    if (await p.evaluate(() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }) <= "2026-12-03") vrai(/reprise : DEP 1 le mer\. 9 déc\./.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête : pas dans la carte du calendrier");
+    else vrai(!/reprise : DEP 1/.test(await p.locator(Z + ".hs-calr").innerText()), "Tempête passée encore dans la carte du calendrier"); }
   /* 2 déc. : badges de compétence : horaires/eleves.json publie, par groupe, les compétences et la date du dernier cours (rien d'autre : ni local, ni prof, ni note) */
   /* 2 déc. : eleves.json sans « m » (publié avant les badges) → « Publier » compte un changement pour le refaire */
   vrai(await p.evaluate(() => ADMIN_HORAIRE._sansComp()) === true || await p.evaluate(() => ADMIN_HORAIRE._sansComp()) === "deja", "Badges de compétence : « Publier » ne refait pas eleves.json sans compétences");
@@ -5247,7 +5249,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     const avant = await p.evaluate(() => [localStorage.getItem("dernierId"), localStorage.getItem("magJeton|jeremy.raymond")]);
     await p.evaluate(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")); });
     const ban = await p.evaluate(() => ADMIN_HORAIRE._tempeteAviser()), d = await p.evaluate(() => ADMIN_HORAIRE._etat().D.calendrier.find(x => x.type === "tempete").d);
-    const aujd = new Date(), ecart = (new Date(d + "T12:00") - new Date(aujd.getFullYear(), aujd.getMonth(), aujd.getDate(), 12)) / 864e5;
+    const aujd = new Date(await p.evaluate(() => Date.now())), ecart = (new Date(d + "T12:00") - new Date(aujd.getFullYear(), aujd.getMonth(), aujd.getDate(), 12)) / 864e5;
     if (ecart >= 0 && ecart <= 14) vrai(TA.length === 1 && TA[0].p_jour === d && /fermé/.test(TA[0].p_texte) && /reprise/.test(TA[0].p_texte) && TA[0].p_jeton === "jeton-essai" && /Avis envoyé/.test(ban && ban.t), "Tempête : avis " + JSON.stringify({ TA, ban }));
     else vrai(!TA.length, "Tempête : avis envoyé pour une journée passée ou lointaine");
     await p.evaluate(a => { a[0] == null ? localStorage.removeItem("dernierId") : localStorage.setItem("dernierId", a[0]); a[1] == null ? localStorage.removeItem("magJeton|jeremy.raymond") : localStorage.setItem("magJeton|jeremy.raymond", a[1]); }, avant);
@@ -5349,7 +5351,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.evaluate(async H => { window.mpHoraireJour = "2026-12-03"; await mpHoraire.ouvrir({ enseignant: true, acces: { session: { id: "essai.admin" }, lireProtege: async () => JSON.parse(JSON.stringify(H)) } }); }, HE); await attendre(1200);
   { const t = await p.locator("#hgOv").innerText(); vrai(/Labo ouvert/.test(t) && /Examen/.test(t) && /calculatrice/.test(t) && await p.locator("#hgOv .hg-c.annule, #hgOv .hg-k.annule").count() >= 1, "Horaire enseignant : pastilles ou cours annulé absents"); }
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/etiquettes-enseignant.png" });
-  { const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#hgOv .hg-pdf")]); const t = require("fs").readFileSync(await dl.path()).toString("latin1");
+  { const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#hgOv .hg-pdf:not(.hg-ech)")]); const t = require("fs").readFileSync(await dl.path()).toString("latin1");
     vrai(/^horaire-dep-\d-2026-11-30\.pdf$/.test(dl.suggestedFilename()) && t.startsWith("%PDF") && /\(Horaire \xb7 DEP/.test(t) && !/Note secr|Labo ouvert|remise de temps|Examen/.test(t), "PDF (horaire de l'enseignant) : " + dl.suggestedFilename()); }
   await p.evaluate(() => mpHoraire.fermer()); await attendre(500);
   if (process.env.CAPTURES) { await p.evaluate(() => { const s = document.querySelector("#accesBox .ad-scene"); const r = document.querySelector("#gPlus_horaire .hs-etqs"); if (s && r) s.scrollTop = r.offsetTop - 120; }); await attendre(400); await p.screenshot({ path: process.env.CAPTURES + "/etiquettes-ordinateur.png" }); }
@@ -5375,7 +5377,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await m.evaluate(async () => { await new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?t=" + Date.now(); document.head.appendChild(l); const s = document.createElement("script"); s.src = "js/horaire-groupe.js?t=" + Date.now(); s.onload = ok; document.head.appendChild(s); }); });
   await m.evaluate(async H => { window.mpHoraireJour = "2026-12-03"; navigator.canShare = o => !!(o && o.files); navigator.share = async o => { window.__part = { n: o.files[0].name, t: o.files[0].type, z: o.files[0].size, titre: o.title }; };
     await mpHoraire.ouvrir({ enseignant: true, acces: { session: { id: "essai.admin" }, lireProtege: async () => JSON.parse(JSON.stringify(H)) } }); }, HE); await attendre(1500);
-  await m.click("#hgOv .hg-pdf"); await attendre(1200);
+  await m.click("#hgOv .hg-pdf:not(.hg-ech)"); await attendre(1200);   /* 4 déc. : « Échanges » porte aussi .hg-pdf */
   { const r = await m.evaluate(() => window.__part); vrai(r && /^horaire-.+\.pdf$/.test(r.n) && r.t === "application/pdf" && r.z > 1000 && !/Beauchesne|Raymond/.test(r.n), "PDF au cellulaire : partage pas appelé " + JSON.stringify(r)); }
   await m.evaluate(() => mpHoraire.fermer()); await attendre(500);
   /* horaire de l'élève (fichier du groupe déchiffré plus haut) : seulement les étiquettes visibles */
@@ -5398,7 +5400,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   const b = await chromium.launch(); let echecs = 0;
   for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x)))) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */
     try { await f(b); console.log("ok   " + nom); }
-    catch (e) { echecs++; console.log("ÉCHEC " + nom + "\n     → " + e.message.split("\n")[0]); }
+    catch (e) { echecs++; console.log("ÉCHEC " + nom + "\n     → " + e.message.split("\n")[0]); if (process.env.PILE) console.log(e.stack); }
     /* 29 nov. : fermer les pages laissées ouvertes par un test (réussi ou non) : sinon elles s'accumulent (animations, rafraîchis aux 5 s)
        et ralentissent les tests suivants jusqu'aux « page.goto: Timeout » en série de la suite complète */
     for (const c of b.contexts()) await c.close().catch(() => {});
