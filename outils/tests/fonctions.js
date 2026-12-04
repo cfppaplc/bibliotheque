@@ -2239,7 +2239,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=43"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=44"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
@@ -2250,7 +2250,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
 test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves ») sous la salutation; « Vu » le cache", async b => {   /* 2 déc. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   let REP = null;   /* 3 déc. : l'élève accepte ou refuse le rendez-vous (rdv_repondre) */
-  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; if (f === "rdv_repondre") { if (r.request().method() === "POST") REP = JSON.parse(r.request().postData()).p_rep; return r.fulfill({ body: "true", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); } const o = /^message_lire/.test(f) ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }].concat(f === "message_lire_eleve" ? [{ id: 8, texte: "Récupération jeudi 13 h", perso: true, de: "Jeremy" }, { id: 9, texte: "Récupération avec Jeremy, jeudi 3 décembre, 13 h à 14 h", perso: true, rep: REP, rdv: { d: "2026-12-03", de: "13:00", a: "14:00", type: "Récupération", avec: "Jeremy" } }] : []) : f === "vote_lire" ? null : [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; if (f === "rdv_repondre") { if (r.request().method() === "POST") REP = JSON.parse(r.request().postData()).p_rep; return r.fulfill({ body: "true", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); } if (f === "echange_eleve") return r.fulfill({ body: JSON.stringify([{ d: "2026-12-03", h1: "08:00", de: "Jeremy", a: "Michel" }]), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); const o = /^message_lire/.test(f) ? [{ id: 7, t: new Date().toISOString(), texte: "Mardi 8 décembre, 8 h (Soudage) : Apporter : calculatrice", jusqu: "2026-12-08" }].concat(f === "message_lire_eleve" ? [{ id: 8, texte: "Récupération jeudi 13 h", perso: true, de: "Jeremy" }, { id: 9, texte: "Récupération avec Jeremy, jeudi 3 décembre, 13 h à 14 h", perso: true, rep: REP, rdv: { d: "2026-12-03", de: "13:00", a: "14:00", type: "Récupération", avec: "Jeremy" } }] : []) : f === "vote_lire" ? null : [];
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach");
@@ -2262,10 +2262,12 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(REP === "oui", "Rendez-vous : réponse de l'élève pas envoyée (" + REP + ")");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=43"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { sessionStorage.setItem("eleveMoi", JSON.stringify({ c: "20221", k: "K7Q9X2" })); if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=44"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
-    const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom]; });
+    await new Promise(r => setTimeout(r, 800)); const so = H.horaire["2608PLC1"].find(e => e.module === "Soudage");
+    const L = H.horaire["2608PLC1"]; return [ok, L.length, L.filter(e => e.perso).map(e => e.module + "|" + e.et.join()).join(), H.etiquettes.pourtoi && H.etiquettes.pourtoi.nom, so && H.profs[so.prof] && H.profs[so.prof].nom]; });
+  vrai(Array.isArray(hr) && hr[4] === "Michel", "Échange accepté : le prénom du remplaçant n'est pas dans l'horaire de l'élève " + JSON.stringify(hr));
   vrai(Array.isArray(hr) && hr[1] === 2 && hr[2] === "Récupération avec Jeremy|pourtoi" && hr[3] === "Pour toi", "Rendez-vous dans l'horaire : " + JSON.stringify(hr));
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
@@ -3724,6 +3726,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       if (f === "panier_prof_regler") o = true;
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
       else if (f === "sst_signaler") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: a.p_regle === 9 }; }
+      else if (f === "echange_lire") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage", aviser: false },
+        { id: 2, statut: "propose", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }];
       r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
     await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), id); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, id, { timeout: 15000 });
@@ -3803,6 +3807,17 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 3 déc. : toucher le rendez-vous → Déplacer / Annuler */
     await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Récupération/.test(x.textContent)); if (c) c.click(); }); await attendre(500);
     vrai(await p.evaluate(() => !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-rdvm]") && !!document.querySelector("#ccHor .hg-bulle [data-rdvx]")), "Centre de contrôle : Déplacer / Annuler absents de la bulle du rendez-vous");
+    /* 3 déc. : échanges d'horaire (outils/echanges.sql) : bouton « Échanges » (1 demande reçue), solde « Tu dois 3,5 h à Michel » */
+    vrai(await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-ech i"); return !!b && !b.hidden && b.textContent === "1"; }), "Échanges : bouton ou pastille absents " + JSON.stringify(await p.evaluate(() => [mpHoraire._ech().length, !!document.querySelector("#ccHor .hg-tete"), !!document.querySelector("#ccHor .hg-tete .hg-x"), !!document.querySelector("#ccHor .hg-pdf"), p => 0])));
+    await p.evaluate(() => document.querySelector("#ccHor .hg-ech").click()); await attendre(500);
+    { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 3,5 h à Michel/.test(tx) && /Michel\s*te demande un remplacement/.test(tx) && /Accepter/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
+    if (CAP) await p.screenshot({ path: CAP + "/echanges.png" });
+    /* demander un remplacement : toucher un de mes cours à venir */
+    await p.evaluate(() => { document.querySelector("#ccHor .hg-bulle .hg-bx").click(); mpHoraire.voir("2026-11-30"); }); await attendre(600);
+    await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Composantes/.test(x.textContent)); if (c) c.click(); }); await attendre(400);
+    await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle [data-echp]"); if (b) b.click(); }); await attendre(600);
+    const fo = await p.evaluate(() => ({ b: !!document.querySelector("#ccHor .hg-bulle [data-echp]"), n: document.querySelectorAll("#ccHor .hg-bulle [data-ec] option").length }));
+    vrai(fo.b && fo.n >= 1, "Échanges : formulaire de demande " + JSON.stringify(fo));
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);

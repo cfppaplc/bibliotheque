@@ -537,8 +537,88 @@
     return '<div class="hg-bc"' + (p ? ' style="--p:' + p.c + '"' : '') + '><p class="hg-bj">' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MOIS[x.getMonth()] + ' · ' + heure(e.de) + ' – ' + heure(e.a) + '</p>'
       + '<p class="hg-bm">' + esc(e.module) + etqs(e, 1) + '</p>'
       + '<p class="hg-bd2">' + [esc(nomG(g)), e.type === "cours" ? (p ? esc(p.complet || p.nom) : 'Non assigné') : '', e.code ? 'Code ' + esc(e.code) : '', e.local ? 'Local ' + esc(e.local) : ''].filter(Boolean).join(' · ') + '</p>'
+      + (e.echDe ? '<p class="hg-bd2">' + esc(e.echTxt || "") + '</p>' : '')
+      + (ST.ens && ST.moi && e.prof === ST.moi && e.type === "cours" && !e.rdvProf && !e.echDe && e.d >= iso(aujourdhui()) ? '<div class="hg-rdvb"><button type="button" data-echp>Me faire remplacer ou échanger</button></div><div class="hg-rdvf hg-echf" hidden></div>' : '')
       + (e.rdvProf && e.rdvId ? '<p class="hg-bd2">' + (e.et[0] === "rdvoui" ? "L'élève a accepté." : e.et[0] === "rdvnon" ? "L'élève a refusé." : "En attente de la réponse de l'élève.") + '</p><div class="hg-rdvb"><button type="button" data-rdvm>Déplacer</button><button type="button" class="rouge" data-rdvx>Annuler le rendez-vous</button></div><div class="hg-rdvf" hidden></div>' : '')
       + '<button class="hg-bx" aria-label="Fermer le détail">✕</button></div>'; }
+  /* 3 déc. (Jeremy : « un prof pourrait suggérer un changement d'horaire à un autre; ça changerait si l'autre accepte, avec l'option d'aviser les élèves;
+     on aurait en note : tu dois 3 h à Michel, et si je le remplace un jour, ça se balance ») : outils/echanges.sql. EX = échanges lus au serveur. */
+  let EX = [], CPT = null;
+  const comptesP = async () => { if (CPT) return CPT; try { CPT = (await (await fetch("comptes.json", { cache:"no-cache" })).json()).comptes || {}; } catch(e){ CPT = {}; } return CPT; };
+  const profDe = id => { const C = CPT || {}, c = C[id]; for (const [k, p] of Object.entries(H.profs || {})) { const x = aplat(p.complet); if (x && (x === aplat(id) || (c && x === aplat(c.nom)))) return k; } return null; };
+  const compteDe = k => { const p = H.profs[k]; if (!p) return null; const x = aplat(p.complet); return Object.keys(CPT || {}).find(id => !CPT[id].eleve && (aplat(id) === x || aplat(CPT[id].nom) === x)) || null; };
+  const prenomDe = id => { const c = (CPT || {})[id]; return String((c && c.nom) || id || "").split(/[\s.]+/)[0].replace(/^./, m => m.toUpperCase()); };
+  const hpG = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
+  const dureeH = (a, b) => Math.max(0, (minutes(b) - minutes(a)) / 60);
+  async function chargerEchEl(){ try {
+      const m = absMoi(); if (!m || !H || !ST) return 0;
+      const L = await rpcA("echange_eleve", { p_code:m.c, p_cle:m.k, p_groupe:ST.groupe }); if (!Array.isArray(L) || !L.length) return 0;
+      let n = 0;
+      for (const x of L) { const e = (H.horaire[ST.groupe] || []).find(y => y.d === x.d && y.de === x.h1 && y.type === "cours"); if (!e || !x.a) continue;
+        let k = Object.keys(H.profs).find(q => aplat(H.profs[q].nom).startsWith(aplat(x.a)) || aplat(H.profs[q].complet).startsWith(aplat(x.a)));
+        if (!k) { k = "_r_" + aplat(x.a); H.profs[k] = H.profs[k] || { nom:x.a, complet:x.a, c:"#7a8aa5", couleur:"#7a8aa5" }; }
+        e.prof = k; n++; }
+      return n; } catch(e){ return 0; } }
+  async function chargerEchanges(){ try {
+      const E = absEns(); if (!E || !H) return 0; await comptesP();
+      const L = await rpcA("echange_lire", { p_ens:E.ens, p_jeton:E.j }); if (!Array.isArray(L)) return 0; EX = L;
+      for (const g in H.horaire) for (const e of H.horaire[g]) if (e.echDe) { e.prof = e.echP0; delete e.echDe; delete e.echTxt; e.et = (e.et || []).filter(x => x !== "rempl"); }
+      H.etiquettes = H.etiquettes || {}; H.etiquettes.rempl = { nom:"Remplacement", c:"#7a5af5" };
+      const trouve = (g, d, h1, pk) => { const gk = Object.keys(H.horaire).find(k => k === g) || Object.keys(H.horaire).find(k => hpG(k) === hpG(g)); return gk ? (H.horaire[gk] || []).find(e => e.d === d && e.de === h1 && e.type === "cours" && (e.prof === pk || e.echP0 === pk)) : null; };
+      let n = 0;
+      for (const x of L.filter(y => y.statut === "accepte")) { const pa = profDe(x.de_ens), pb = profDe(x.a_ens); if (!pa || !pb) continue;
+        const e1 = trouve(x.groupe, x.d, x.h1, pa); if (e1) { e1.echP0 = pa; e1.prof = pb; e1.echDe = x.id; e1.et = (e1.et || []).concat("rempl"); e1.echTxt = prenomDe(x.a_ens) + " remplace " + prenomDe(x.de_ens) + (x.type === "echange" ? " (échange)" : ""); n++; }
+        if (x.type === "echange") { const e2 = trouve(x.groupe2, x.d2, x.h21, pb); if (e2) { e2.echP0 = pb; e2.prof = pa; e2.echDe = x.id; e2.et = (e2.et || []).concat("rempl"); e2.echTxt = prenomDe(x.de_ens) + " remplace " + prenomDe(x.a_ens) + " (échange)"; n++; } } }
+      return n + L.filter(y => y.statut === "propose").length; } catch(e){ return 0; } }
+  /* solde avec chaque collègue (remplacements acceptés) : + = il me doit, - = je lui dois */
+  function soldes(moi){ const S = {}; for (const x of EX.filter(y => y.statut === "accepte" && y.type === "remplacement")) { const h = dureeH(x.h1, x.h2);
+      if (x.de_ens === moi) S[x.a_ens] = (S[x.a_ens] || 0) - h; else if (x.a_ens === moi) S[x.de_ens] = (S[x.de_ens] || 0) + h; } return S; }
+  const hTxt = h => (Math.round(h * 4) / 4).toLocaleString("fr-CA") + " h";
+  function echBouton(){ if (!ST || !ST.ens || !OV || !absEns()) return; const E = absEns(), att = EX.filter(x => x.statut === "propose" && x.a_ens === E.ens).length;
+    let b = OV.querySelector(".hg-ech"); if (!b) { const x = OV.querySelector(".hg-tete .hg-x, .hg-tete .hg-pdf"); if (!x) return;
+      x.insertAdjacentHTML("beforebegin", '<button type="button" class="hg-pdf hg-ech" aria-label="Échanges avec mes collègues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Échanges</span><i hidden></i></button>');
+      b = OV.querySelector(".hg-ech"); b.onclick = ev => { ev.stopPropagation(); echPanneau(); }; }
+    const i = b.querySelector("i"); i.hidden = !att; i.textContent = att; }
+  function echPanneau(){ const bu = OV.querySelector(".hg-bulle"), E = absEns(); if (!bu || !E) return; const moi = E.ens, S = soldes(moi);
+    const j = d => { const x = dt(d); return JOURS[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MOIS[x.getMonth()]; };
+    const ligne = x => j(x.d) + ", " + heure(x.h1) + " · " + esc(x.module) + " (" + esc(nomG(x.groupe)) + ")" + (x.type === "echange" ? " ⇄ " + j(x.d2) + ", " + heure(x.h21) + " · " + esc(x.module2) : "");
+    const recues = EX.filter(x => x.statut === "propose" && x.a_ens === moi), envoyees = EX.filter(x => x.statut === "propose" && x.de_ens === moi);
+    bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Échanges avec mes collègues</p>'
+      + '<p class="hg-bm">Solde des remplacements</p>' + (Object.keys(S).filter(k => Math.abs(S[k]) > .01).length ? '<div class="hg-echs">' + Object.entries(S).filter(([, v]) => Math.abs(v) > .01).map(([id, v]) => '<p class="' + (v < 0 ? "moins" : "plus") + '">' + (v < 0 ? "Tu dois " + hTxt(-v) + " à " + esc(prenomDe(id)) : esc(prenomDe(id)) + " te doit " + hTxt(v)) + '</p>').join("") + '</div>' : '<p class="hg-bd2">Tout est balancé.</p>')
+      + (recues.length ? '<p class="hg-bm">Demandes reçues</p>' + recues.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.de_ens)) + '</b> te demande ' + (x.type === "echange" ? "un échange" : "un remplacement") + ' : ' + ligne(x) + (x.aviser ? ' <small>(élèves avisés)</small>' : '') + '</p><div class="hg-rdvb"><button type="button" data-echo="' + x.id + '">Accepter</button><button type="button" class="rouge" data-echn="' + x.id + '">Refuser</button></div></div>').join("") : '')
+      + (envoyees.length ? '<p class="hg-bm">Mes demandes en attente</p>' + envoyees.map(x => '<div class="hg-echd"><p>À <b>' + esc(prenomDe(x.a_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Retirer</button></div></div>').join("") : '')
+      + (!recues.length && !envoyees.length ? '<p class="hg-bd2">Aucune demande en cours. Touche un de tes cours pour demander un remplacement ou un échange.</p>' : '')
+      + '<p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
+    bu.hidden = false; requestAnimationFrame(() => bu.classList.add("vu"));
+    const er = t => { bu.querySelector(".hg-rdve").textContent = t; }, apres = () => chargerEchanges().then(() => { if (ST && OV) { dessiner(); echBouton(); echPanneau(); } });
+    bu.querySelectorAll("[data-echo],[data-echn]").forEach(b => b.onclick = async () => { const id = +(b.dataset.echo || b.dataset.echn), oui = !!b.dataset.echo, x = EX.find(y => +y.id === id); b.disabled = true;
+      const t1 = x && x.aviser ? "Changement d'horaire : " + j(x.d).toLowerCase() + ", " + heure(x.h1) + " (" + x.module + ") : " + prenomDe(x.a_ens) + " remplace " + prenomDe(x.de_ens) + "." : "";
+      const t2 = x && x.aviser && x.type === "echange" ? "Changement d'horaire : " + j(x.d2).toLowerCase() + ", " + heure(x.h21) + " (" + x.module2 + ") : " + prenomDe(x.de_ens) + " remplace " + prenomDe(x.a_ens) + "." : "";
+      let o = null; try { o = await rpcA("echange_repondre", { p_ens:E.ens, p_jeton:E.j, p_id:id, p_oui:oui, p_texte:t1.slice(0, 240), p_texte2:t2.slice(0, 240) }); } catch(e){}
+      if (!o || !o.ok) { b.disabled = false; return er(!o ? "Pas envoyé : exécute outils/echanges.sql dans Supabase, ou vérifie la connexion." : "Refusé par le serveur."); } apres(); });
+    bu.querySelectorAll("[data-echx]").forEach(b => b.onclick = async () => { b.disabled = true; let o = null; try { o = await rpcA("echange_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:+b.dataset.echx }); } catch(e){}
+      if (o !== true) { b.disabled = false; return er("Pas retiré : vérifie la connexion."); } apres(); }); }
+  function brancherEch(bu, key){
+    const [g, d, k] = String(key).split("|"), e = duJour(g, d)[+k], b = bu.querySelector("[data-echp]"); if (!e || !b) return;
+    b.onclick = async () => { const f = bu.querySelector(".hg-echf"); if (!f.hidden) { f.hidden = true; return; } f.hidden = false; const E = absEns();
+      if (!E) { f.innerHTML = '<p class="hg-rdve">Ouvre « Portail » une fois sur cet appareil (clé d\'approbation).</p>'; return; }
+      await comptesP(); const P = Object.keys(H.profs).filter(p => p !== ST.moi && compteDe(p));
+      f.innerHTML = '<label>Collègue<select data-ec>' + P.map(p => '<option value="' + esc(p) + '">' + esc(H.profs[p].nom || H.profs[p].complet) + '</option>').join("") + '</select></label>'
+        + '<div class="hg-echt" role="group"><button type="button" class="on" data-et="remplacement">Remplacement</button><button type="button" data-et="echange">Échange</button></div>'
+        + '<p class="hg-bd2" data-eti>Ton collègue donne ce cours; tu lui dois ' + hTxt(dureeH(e.de, e.a)) + '.</p><label data-ec2z hidden>Son cours que tu prends<select data-ec2></select></label>'
+        + '<label class="hg-echa"><input type="checkbox" data-ea> Aviser les élèves (message au groupe quand il accepte)</label><button type="button" class="hg-rdvok" data-eok>Envoyer la demande</button><p class="hg-rdve"></p>';
+      let ty = "remplacement"; const sel = f.querySelector("[data-ec]"), s2 = f.querySelector("[data-ec2]"), z2 = f.querySelector("[data-ec2z]");
+      const cours2 = () => { const pk = sel.value, auj = iso(aujourdhui()), L = []; for (const gg of Object.keys(H.groupes)) for (const x of (H.horaire[gg] || [])) if (x.type === "cours" && x.prof === pk && x.d >= auj && x.d <= iso(plus(aujourdhui(), 45))) L.push([gg, x]);
+        L.sort((a, c) => (a[1].d + a[1].de).localeCompare(c[1].d + c[1].de)); s2.innerHTML = L.length ? L.map(([gg, x]) => { const y = dt(x.d); return '<option value="' + esc(gg + "|" + x.d + "|" + x.de + "|" + x.a + "|" + x.module) + '">' + JC[(y.getDay() + 6) % 7] + " " + y.getDate() + " " + MOIS[y.getMonth()].slice(0, 4) + ", " + heure(x.de) + " · " + esc(x.module) + " (" + esc(nomG(gg)) + ")</option>"; }).join("") : '<option value="">Aucun cours de ce collègue dans les 45 prochains jours</option>'; };
+      f.querySelectorAll("[data-et]").forEach(x => x.onclick = () => { ty = x.dataset.et; f.querySelectorAll("[data-et]").forEach(y => y.classList.toggle("on", y === x)); z2.hidden = ty !== "echange";
+        f.querySelector("[data-eti]").textContent = ty === "echange" ? "Il prend ton cours, tu prends un des siens : aucune dette." : "Ton collègue donne ce cours; tu lui dois " + hTxt(dureeH(e.de, e.a)) + "."; if (ty === "echange") cours2(); });
+      sel.onchange = () => { if (ty === "echange") cours2(); };
+      f.querySelector("[data-eok]").onclick = async ev => { const bt = ev.currentTarget, er = f.querySelector(".hg-rdve"), a = compteDe(sel.value); if (!a) { er.textContent = "Ce collègue n'a pas de compte Métier+."; return; }
+        const o = { type:ty, a, groupe:g, d:e.d, h1:e.de, h2:e.a, module:String(e.module || "Cours").slice(0, 80), aviser:f.querySelector("[data-ea]").checked };
+        if (ty === "echange") { const v = String(s2.value || "").split("|"); if (v.length < 5) { er.textContent = "Choisis le cours que tu prends en échange."; return; } Object.assign(o, { groupe2:v[0], d2:v[1], h21:v[2], h22:v[3], module2:v.slice(4).join("|").slice(0, 80) }); }
+        bt.disabled = true; bt.textContent = "Envoi…"; let r = null; try { r = await rpcA("echange_proposer", { p_ens:E.ens, p_jeton:E.j, p_o:o }); } catch(x){}
+        if (!r || !r.ok) { bt.disabled = false; bt.textContent = "Envoyer la demande"; er.textContent = !r ? "Pas envoyé : exécute outils/echanges.sql dans Supabase, ou vérifie la connexion." : r.err === "date" ? "Ce cours est déjà passé." : "Refusé par le serveur."; return; }
+        f.innerHTML = '<p class="hg-bd2">Demande envoyée à ' + esc(H.profs[sel.value].nom || "") + '. Le changement paraîtra dans l\'horaire quand il acceptera (bouton « Échanges »).</p>'; chargerEchanges().then(() => echBouton()); }; }; }
   /* 3 déc. (Jeremy : « dans l'horaire, en cliquant dessus, le prof pourrait déplacer ou annuler le rendez-vous ») : outils/messages-rdv.sql (rdv_modifier, message_retirer) */
   function brancherRdv(bu, key){
     const [g, d, k] = String(key).split("|"), e = duJour(g, d)[+k]; if (!e || !e.rdvProf || !e.rdvId) return;
@@ -712,7 +792,7 @@
     return { titre:prof ? "Horaire de " + nomP : "Horaire · " + nomG, sous:periode.replace(/^./, c => c.toUpperCase()), mois, debut:iso(d0), E, base:prof ? nomP : nomG }; }
   async function envoyerPdf(){ await chargerPdf(); const o = pdfDonnees(), u = mpHorairePdf.faire(o); window.__hgPdf = u;
     return mpHorairePdf.envoyer(u, mpHorairePdf.nomFichier(o.base, o.debut), o.titre); }
-  function avisPoser(){ pdfBouton(); if (!ST.el || !OV || !Array.isArray(H.avis) || !H.avis.length) return; let vus = []; try { vus = JSON.parse(lire("hgAvisVu") || "[]") || []; } catch(e){}
+  function avisPoser(){ pdfBouton(); try { echBouton(); } catch(e){} if (!ST.el || !OV || !Array.isArray(H.avis) || !H.avis.length) return; let vus = []; try { vus = JSON.parse(lire("hgAvisVu") || "[]") || []; } catch(e){}
     const L = H.avis.filter(a => a && a.id && !vus.includes(a.id)), t = OV.querySelector(".hg-tire") || OV.querySelector(".hg-tete"); if (!L.length || !t || OV.querySelector(".hg-avis")) return;
     t.insertAdjacentHTML("afterend", '<div class="hg-avis" role="status"><div><b>Changements à ton horaire</b><ul>' + L.map(a => '<li>' + esc(a.t) + '</li>').join("") + '</ul></div><button type="button" class="hg-avx" aria-label="Fermer ces avis">✕</button></div>');
     OV.querySelector(".hg-avx").onclick = () => { ecrire("hgAvisVu", JSON.stringify(vus.concat(L.map(a => a.id)).slice(-200))); const b = OV.querySelector(".hg-avis"); if (b) b.remove(); }; }
@@ -767,6 +847,8 @@
     ABS = []; if (EL || !ecranClasse()) chargerAbs().then(n => { if (n && ST && OV) dessiner(); });
     ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgModeEssai") === "groupes" ? "groupes" : "moi";   /* 3 déc. (Jeremy) : « Mon horaire » ouvre toujours sur l'horaire du prof (hgModeEssai : essais automatiques seulement) */ if (o.seul) ST.mode = "groupes"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
     if (!EL && ST.moi) chargerRdv().then(n => { if (n && ST && OV) dessiner(); });   /* 3 déc. : rendez-vous du prof */
+    if (!EL && ST.ens) chargerEchanges().then(n => { if (n && ST && OV) dessiner(); echBouton(); });   /* 3 déc. : échanges d'horaire entre enseignants */
+    if (EL) chargerEchEl().then(n => { if (n && ST && OV) dessiner(); });   /* 3 déc. (Jeremy : « le nom du prof change pour l'élève, sans flafla ») */
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Mon horaire" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
     if (o.dans) { OV.classList.add("hg-dans"); o.dans.appendChild(OV); }
@@ -781,7 +863,7 @@
       { const ab = t.closest("[data-abs]"); if (ab) { e.stopPropagation(); absFiche(ab.dataset.abs); return; } }
       if (!dans() && (t === OV || t.closest(".hg-x"))) { fermer(); return; }
       const ce = t.closest("[data-ce]"), bu = OV.querySelector(".hg-bulle");
-      if (ce) { if (Date.now() - (ST.glisse || 0) < 350) return; bu.innerHTML = detailCase(ce.dataset.ce); bu.hidden = false; brancherRdv(bu, ce.dataset.ce); OV.querySelectorAll(".hg-gc.sel,.hg-gp.sel").forEach(x => x.classList.remove("sel")); ce.classList.add("sel");
+      if (ce) { if (Date.now() - (ST.glisse || 0) < 350) return; bu.innerHTML = detailCase(ce.dataset.ce); bu.hidden = false; brancherRdv(bu, ce.dataset.ce); brancherEch(bu, ce.dataset.ce); OV.querySelectorAll(".hg-gc.sel,.hg-gp.sel").forEach(x => x.classList.remove("sel")); ce.classList.add("sel");
         requestAnimationFrame(() => bu.classList.add("vu")); if (bu.scrollIntoView) bu.scrollIntoView({ block:"nearest", behavior:"smooth" }); return; }
       if (bu && !bu.hidden) { if (t.closest(".hg-bulle") && !t.closest(".hg-bx")) return;
         fermerBulle(); OV.querySelectorAll(".sel").forEach(x => x.classList.remove("sel")); if (!t.closest("[data-grp],[data-mode],.hg-x")) return; }
@@ -991,5 +1073,5 @@
     const cible = el || OV.querySelector('.hg-dc[data-d="' + d + '"]');
     if (cible) { cible.scrollIntoView({ block:"center", inline:"nearest", behavior:"smooth" }); cible.classList.remove("hg-flash"); void cible.offsetWidth; cible.classList.add("hg-flash"); setTimeout(() => cible.classList.remove("hg-flash"), 2600); }
     return !!el; }
-  window.mpHoraire = { ouvrir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  window.mpHoraire = { _ech:() => EX, ouvrir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();

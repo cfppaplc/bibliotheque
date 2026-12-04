@@ -730,3 +730,11 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-rdvh{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #hgOv .hg-rdvok{min-height:46px;border-radius:23px;border:0;background:#EB6A22;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 #hgOv .hg-rdve{margin:0;color:#d64535;font-size:13px}#hgOv .hg-rdve:empty{display:none}
+/* 3 déc. : échanges d'horaire entre enseignants */
+#hgOv .hg-ech{position:relative}#hgOv .hg-ech svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hgOv .hg-ech i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d64535;color:#fff;font:800 11px/18px var(--h-police);font-style:normal;text-align:center}#hgOv .hg-ech i[hidden]{display:none}
+#hgOv .hg-echs p{margin:4px 0;padding:8px 12px;border-radius:12px;font-weight:700;font-size:14px}#hgOv .hg-echs .moins{background:rgba(214,69,53,.1);color:#b3261e}#hgOv .hg-echs .plus{background:rgba(31,157,88,.1);color:#1d7a45}
+#hgOv .hg-echd{padding:10px 12px;margin:6px 0;border-radius:14px;border:1px solid var(--h-bord,rgba(30,42,68,.16))}#hgOv .hg-echd p{margin:0;font-size:14px;line-height:1.4}
+#hgOv .hg-echt{display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(127,127,127,.12)}#hgOv .hg-echt button{flex:1;min-height:38px;border:0;border-radius:18px;background:none;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer}#hgOv .hg-echt button.on{background:#EB6A22;color:#fff}
+#hgOv .hg-rdvf select{min-height:44px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:12px;border:1px solid var(--hg-ligne,rgba(30,42,68,.16));background:transparent;color:inherit;font:inherit;font-size:15px}
+#hgOv .hg-echa{display:flex!important;grid-template-columns:none!important;align-items:center;gap:10px;font-weight:600!important}#hgOv .hg-echa input{width:20px;height:20px;min-height:0;accent-color:#EB6A22}
