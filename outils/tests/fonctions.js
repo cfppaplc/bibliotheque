@@ -2365,6 +2365,7 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
   vrai(/Répondre au sondage/.test(await p.textContent("#bVote")), "Bouton du sondage absent");
   /* commande au magasin suivie en direct (4 déc., idée 6) */
   vrai(/Ma commande au magasin · 3 articles\s*En attente/.test(await p.textContent("#vCmd")), "Commande : " + await p.textContent("#vCmd").catch(() => "absente"));
+  await p.evaluate(() => { document.getElementById("vCmd").remove(); return Promise.all([cmdSuivi(MSG_K), cmdSuivi(MSG_K), cmdSuivi(MSG_K)]); }); vrai((await p.$$("#vCmd")).length === 1, "Commande en double (4 déc.)");
   CE = { etat: "remis", lieu: "4" }; await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await p.waitForFunction(() => /Ta commande est prête/.test((document.getElementById("msgArr") || {}).textContent || ""), null, { timeout: 5000 }).catch(() => { throw new Error("Commande prête : pas d'arrivée en grand"); });
   vrai(/boîte 4/.test(await p.textContent("#msgArr")), "Commande : la boîte manque");

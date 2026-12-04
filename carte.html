@@ -607,6 +607,8 @@ async function cmdSuivi(K){ const code = String((K && K.c) || "").split("-")[1];
   const x = (LS.get("magEnvois") || []).filter(y => y && y.code === code && Date.now() - y.t < 7 * 864e5).sort((a, b) => b.t - a.t)[0]; let z = document.getElementById("vCmd");
   if (!x) { if (z) z.remove(); return; }
   let e = null; try { e = await rpc("panier_etat", { p_id:x.id }); } catch(er){ return; } if (!e || !e.etat) return;
+  z = document.getElementById("vCmd");   /* 4 déc. (Jeremy : « elle apparaît en double ») : deux lectures en même temps (ouverture + retour à l'écran) créaient deux cartes */
+  document.querySelectorAll("#vCmd ~ #vCmd").forEach(d => d.remove());
   if (e.etat === "remis" && e.t_recupere && Date.now() - Date.parse(e.t_recupere) > 3 * 36e5) { if (z) z.remove(); return; }   /* récupérée depuis plus de 3 h : on n'en parle plus */
   const lieu = e.etat === "remis" ? (e.t_recupere ? "Récupérée" : e.lieu === "comptoir" ? "Prête · au comptoir" : /^\d+$/.test(e.lieu || "") ? "Prête · boîte " + e.lieu : "Prête") : CMD_LBL[e.etat] || e.etat;
   const sig = e.etat + "|" + (e.lieu || "") + "|" + (e.t_recupere ? 1 : 0); if (z && z.dataset.sig === sig) return;
