@@ -13,7 +13,7 @@
   "lecture-plans-devis-c6",
   "recherche-emploi-plc"
  ],
- "etiquette": "ALPHA",
+ "etiquette": "BÊTA",
  "facture": [
   2
  ],
@@ -50,5 +50,6 @@
    "2608PLC1": "7aa00a4bb7eb977818d48e4aee1ecad3ecbd57918cf7459323fe6d6ea07b75a0",
    "2508PLC1": "7691f4c94f0c94977eb8af669a43396cdae5d41056dcd8a24d763a374ecec8a2"
   }
- }
+ },
+ "allege": "oui"
 }
