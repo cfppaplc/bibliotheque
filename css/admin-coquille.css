@@ -311,3 +311,21 @@ body.clair .acces-box.gestion{--ad-barre-pleine:rgba(249,250,253,.97)}
 .acces-box.gestion #mgNip .acces-per{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .acces-box.gestion #mgNip .acces-per input{flex:1;min-width:200px;min-height:44px;box-sizing:border-box;border-radius:14px;border:1px solid var(--ad-bord);background:var(--ad-fort);color:var(--ad-txt);padding:0 14px;font:inherit;font-size:15px}
 .acces-box.gestion #mgNip .acces-per .abtn{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:var(--ad-acc);color:var(--ad-acc-txt);font-weight:700;cursor:pointer}
+/* 4 déc. (Jeremy : « Signalements et état : l'onglet Réglages du site est encore très laid ») */
+.acces-box.gestion .as-grille{align-items:start}
+.acces-box.gestion .as-carte h3{margin:0 0 12px}
+.acces-box.gestion .as-carte .as-reg{min-height:52px;padding:6px 0;border-bottom:1px solid var(--ad-bord)}
+.acces-box.gestion .as-carte .as-reg:last-of-type{border-bottom:0}
+.acces-box.gestion .as-carte .as-reg>span:first-child{font-weight:600}
+.acces-box.gestion .as-mag .as-th{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}.acces-box.gestion .as-mag .as-th h3{margin:0}.acces-box.gestion .as-mag .as-th .sous{margin:0;flex:1;min-width:240px}
+.acces-box.gestion .as-mag .as-hm{border-top:0;margin-top:0;padding-top:0;gap:6px}
+.acces-box.gestion .as-mag .as-hp{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:2px 0 10px}
+.acces-box.gestion .as-mag .as-hpl{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 8px 6px 12px;border-radius:14px;background:var(--ad-fort);border:1px solid var(--ad-bord);color:var(--ad-txt)}
+.acces-box.gestion .as-mag .as-hpl input{min-height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--ad-bord);background:var(--ad-carte);color:var(--ad-txt);font:inherit;font-weight:600}
+.acces-box.gestion .as-mag .as-hpl [data-hx],.acces-box.gestion .as-mag .as-hpl [data-cx],.acces-box.gestion .as-mag .as-hpl [data-fx]{margin-left:auto;min-width:40px;min-height:40px;padding:0;border-radius:50%}
+.acces-box.gestion .as-mag .as-hpl .as-seg{flex-wrap:wrap}
+.acces-box.gestion .as-mag input[type=date]{min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--ad-bord);background:var(--ad-fort);color:var(--ad-txt);font:inherit}
+.acces-box.gestion .as-mag .as-hp{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.acces-box.gestion .as-mag .as-hpl input[type=time]{width:136px;flex:0 0 auto}
+.acces-box.gestion .as-mag .as-hp>.abtn{justify-self:start;align-self:center;min-height:44px;padding:0 18px;border-radius:999px}
+.acces-box.gestion .as-mag .as-hpl:has(.as-seg){grid-column:1/-1;flex-wrap:wrap}

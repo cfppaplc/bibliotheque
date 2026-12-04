@@ -65,8 +65,15 @@ window.ADMIN_SITE = (function(){
       + '<div class="as-reg"><span>Version allégée (TNI, appareil lent)</span><div class="as-seg">' + [["", "Automatique"], ["oui", "Toujours"], ["non", "Jamais"]].map(([v, l]) => '<button class="abtn' + ((REGL.allege || "") === v ? ' prim' : '') + '" data-alg="' + v + '">' + l + '</button>').join("") + '</div></div>'
       + '<div class="as-reg"><span>Facture des élèves (sessions du DEP)</span><div class="as-seg">' + [1, 2, 3, 4].map(n => '<button class="abtn' + ((REGL.facture || [2]).includes(n) ? ' prim' : '') + '" data-fac="' + n + '">DEP ' + n + '</button>').join("") + '</div></div>'
       /* 26 nov. (Jeremy : « l'horaire pourrait rendre notre système dynamique ») : heures du magasin; hors des heures, les paniers ne partent pas */
+      + '<p class="sous">Part en ligne avec « Publier ».</p>'
+      /* 30 nov. : « Locaux et tâches du ménage » et « Formations du registre » déménagés dans Gestion de classe (Groupe › Ménage de la semaine; Formations › Liste des formations);
+         30 nov. : « Horaires des groupes » (planification) et les réglages de l'horaire sont dans Administration → Horaire */
+      + '<button type="button" class="as-lien" data-ici="tests.html" data-t="Pages d&#39;essai">Pages d\'essai<small>Navigateur, vitesse, toucher, son, connexion, écran</small></button>'
+      + '<button class="as-lien" data-ong-go="livres">Réglages des livres<small>Onglet Livres</small></button></div></div>'
+      /* 4 déc. (Jeremy : « l'onglet Réglages du site est encore très laid ») : heures du magasin dans leur propre carte, pleine largeur */
+      + '<div class="as-carte as-mag"><div class="as-th"><h3>Heures du magasin en ligne</h3><span class="sous">Hors des heures, l\'élève remplit son panier mais ne peut pas l\'envoyer. Ouvrir / fermer tout de suite : Magasin ou comptoir.</span></div>'
       + (() => { const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
-          return '<div class="as-hm"><div class="as-reg"><span>Heures du magasin</span><div class="as-seg">' + ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"].map((j, k) => '<button class="abtn' + (H.jours.includes(k) ? ' prim' : '') + '" data-hj="' + k + '">' + j + '</button>').join("") + '</div></div>'
+          return '<div class="as-hm"><div class="as-reg"><span>Jours d\'ouverture</span><div class="as-seg">' + ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"].map((j, k) => '<button class="abtn' + (H.jours.includes(k) ? ' prim' : '') + '" data-hj="' + k + '">' + j + '</button>').join("") + '</div></div>'
             + '<div class="as-hp">' + H.plages.map((p, i) => '<span class="as-hpl"><input type="time" value="' + p[0] + '" data-hp="' + i + '|0" aria-label="Ouverture"> à <input type="time" value="' + p[1] + '" data-hp="' + i + '|1" aria-label="Fermeture"><button class="abtn" data-hx="' + i + '" aria-label="Retirer cette période">×</button></span>').join("") + '<button class="abtn" id="hpPlus">+ Période</button></div>'
             /* 27 nov. : fermetures fixes chaque semaine (photo de l'horaire du magasin) */
             + '<div class="as-reg"><span>Fermetures chaque semaine</span></div><div class="as-hp">' + (H.coupures || []).map((c, i) => '<span class="as-hpl" style="flex-wrap:wrap"><span class="as-seg">' + ["Lun", "Mar", "Mer", "Jeu", "Ven"].map((j, k) => '<button class="abtn' + ((c.j || []).includes(k + 1) ? ' prim' : '') + '" data-cj="' + i + '|' + (k + 1) + '">' + j + '</button>').join("") + '</span><input type="time" value="' + c.de + '" data-cp="' + i + '|de" aria-label="Fermé de"> à <input type="time" value="' + c.a + '" data-cp="' + i + '|a" aria-label="Fermé jusqu\'à"><button class="abtn" data-cx="' + i + '" aria-label="Retirer cette fermeture">×</button></span>').join("") + '<button class="abtn" id="cpPlus">+ Fermeture</button></div>'
@@ -74,11 +81,8 @@ window.ADMIN_SITE = (function(){
             /* 27 nov. (Jeremy : « montrer la journée où il est fermé ») : jours fermés entrés d'avance (pédagogiques, congés) */
             + '<div class="as-reg"><span>Jours fermés à venir</span><span><input type="date" id="hFd" aria-label="Jour fermé"> <button class="abtn" id="hFdOk">+ Jour fermé</button></span></div><div class="as-hp">'
             + (H.fermes || []).filter(x => x >= cle).sort().map(x => '<span class="as-hpl">' + new Date(x + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }) + '<button class="abtn" data-fx="' + x + '" aria-label="Retirer ce jour fermé">×</button></span>').join("") + '</div></div>'; })()
-      + '<p class="sous">Part en ligne avec « Publier ».</p>'
-      /* 30 nov. : « Locaux et tâches du ménage » et « Formations du registre » déménagés dans Gestion de classe (Groupe › Ménage de la semaine; Formations › Liste des formations);
-         30 nov. : « Horaires des groupes » (planification) et les réglages de l'horaire sont dans Administration → Horaire */
-      + '<button type="button" class="as-lien" data-ici="tests.html" data-t="Pages d&#39;essai">Pages d\'essai<small>Navigateur, vitesse, toucher, son, connexion, écran</small></button>'
-      + '<button class="as-lien" data-ong-go="livres">Réglages des livres<small>Onglet Livres</small></button></div></div>'
+
+      + '<p class="sous">Part en ligne avec « Publier ».</p></div>'
       + '<div class="as-carte"><div class="as-th"><h3>Signalements reçus <span class="as-nb">' + ouverts.length + ' à régler</span></h3>'
       + '<label class="as-cb"><input type="checkbox" id="asTous"' + (VOIR_REGLES ? ' checked' : '') + '> Voir aussi les réglés</label></div>'
       + (liste.length ? liste.slice(0, 80).map(x => '<div class="as-sig ' + genre(x) + (x.ok ? ' fait' : '') + '"><div class="as-st"><b>' + esc(x.ti || "Message") + '</b><span>' + quand(x.t) + '</span>'

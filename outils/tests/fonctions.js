@@ -1051,6 +1051,7 @@ test("Administration : Classe et atelier retirée (contenu déplacé, anciennes 
   await p.onglet("horaire"); await attendre(900);
   const horP = await p.evaluate(() => !!document.querySelector('#gPlus_horaire [data-a="planif"]'));
   await p.onglet("site"); await attendre(600);
+  if (process.env.CAPTURES) for (const n of [0, 1, 2]) { await p.evaluate(n => { const s = document.querySelector("#accesBox .ad-scene"); if (s) s.scrollTop = n * 650; }, n); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/site-" + n + ".png" }); }   /* 4 déc. */
   e = await p.evaluate(() => ({ hor: !document.querySelector('[data-ici="horaire.html"]'), horP:0, ess: !!document.querySelector('#saDet [data-ici="tests.html"]'), dbl: !!document.querySelector('#saDet [data-ici^="accueil.html?menage"], #saDet [data-ici^="passeport.html?formations"]') }));
   e.horP = horP; vrai(e.hor && e.horP && e.ess && !e.dbl, "Signalements et état : Horaires des groupes / Pages d'essai absents, ou ménage/formations en double " + JSON.stringify(e));
   /* Comptoir du magasin (Magasin › Comptoir), Labo dans le rail du site, Défi+ (Livres), Confidentialité (menu et pied de page), ouvertures des outils (Statistiques) */
