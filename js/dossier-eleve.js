@@ -13,7 +13,7 @@
   const SB = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
   const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
   const G = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" };
-  const M = [null, "Raison personnelle (non motivée)", "Rendez-vous", "Raison personnelle (non motivée)", "Services aux élèves", "Activité autorisée", "Autre (non motivée)", "Motivée selon le règlement", "Transport (non motivée)", "Travail (non motivée)", "Raison familiale (non motivée)"];
+  const M = [null, "Non motivée", "Motivée selon le règlement", "Non motivée", "Motivée selon le règlement", "Motivée selon le règlement", "Non motivée", "Motivée selon le règlement", "Non motivée", "Non motivée", "Non motivée"];
   const RG = [null, "Ne connaissait pas le nom exact du raccord", "Sans carte étudiante", "Consignes d'accès non respectées", "Matériel rendu sale", "Sans feuille de l'enseignant", "Bris ou usage personnel"];
   /* 29 nov. : manquements santé-sécurité signalés par un enseignant (Portail, outils/sst.sql; même liste que SST_L de magasin.html) */
   const SST = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];

@@ -922,7 +922,7 @@
   const SUPA = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", CLEP = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
   const rpcA = (f, b) => fetch(SUPA + f, { method:"POST", headers:{ apikey:CLEP, "Content-Type":"application/json" }, body:JSON.stringify(b), cache:"no-store" }).then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP " + r.status)));
   const GEN = { absence:"Absence", retard:"Retard", depart:"Départ hâtif" }, STAT = { m:"Motivée", n:"Non motivée", b:"Billet attendu" };
-  const MOT = [null, "Raison personnelle", "Rendez-vous", "Raison personnelle", "Services aux élèves", "Activité autorisée", "Autre", "Motivée selon le règlement", "Transport", "Travail", "Raison familiale"];
+  const MOT = [null, "Non motivée", "Motivée selon le règlement", "Non motivée", "Motivée selon le règlement", "Motivée selon le règlement", "Non motivée", "Motivée selon le règlement", "Non motivée", "Non motivée", "Non motivée"];
   const u64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   function absMoi(){ try { const m = JSON.parse(sessionStorage.getItem("eleveMoi") || "null"); if (m && m.c && m.k) return { c:String(m.c), k:String(m.k) }; } catch(e){}
     try { const K = JSON.parse(localStorage.getItem("mpCarte") || "null"), x = K && String(K.c).match(/^MP-(\d{5})-([A-Z0-9]{4,12})$/i); if (x) return { c:x[1], k:x[2].toUpperCase() }; } catch(e){} return null; }

@@ -2405,6 +2405,8 @@ test("Absences : l'élève signale une absence depuis Ma carte (motif, enseignan
   await p.click("#abOk"); await attendre(150); vrai(/motif/.test(await p.textContent("#abE")), "Absences : pas d'erreur sans motif");
   /* 28 nov. : motif « motivée selon le règlement » + le « i » qui affiche le règlement */
   vrai(!!(await p.$('[data-m="7"]')) && !(await p.$('[data-m="2"]')), "Absences : motif « motivée selon le règlement » absent (ou ancien motif encore offert)");
+  /* 3 déc. (Jeremy : « on simplifie les motifs pour éviter de récolter toute donnée sur un élève ») : deux choix seulement */
+  vrai(await p.evaluate(() => [...document.querySelectorAll(".abM [data-m]")].map(b => b.textContent.trim()).join("|")) === "Motivée selon le règlement|Non motivée", "Absences : il reste d'autres motifs que motivée / non motivée");
   await p.click("#abReg"); await attendre(150); vrai(/10 %/.test(await p.textContent("#abRegT")) && await p.isVisible("#abRegT"), "Absences : le « i » n'affiche pas le règlement");
   await p.click('[data-m="6"]'); await attendre(150); vrai(/non motivée/.test(await p.textContent(".abC:nth-of-type(4)") + await p.textContent("#app")), "Absences : pas d'avertissement pour « Autre »");
   await p.click('[data-e="jeremy.raymond"]'); await attendre(150); await p.click("#abOk"); await attendre(500);
@@ -5446,4 +5448,24 @@ test("Portail : absences de plusieurs jours de suite regroupées en une carte", 
   await p.click('#ccAbs .abK:has-text("21 déc") [data-aj="m"]'); await attendre(1500);
   vrai(J.sort().join() === "a1,a2,a3", "Portail : un choix pour tous les jours " + J.join());
   await ctx.close();
+});
+
+/* 3 déc. (Jeremy : « une page où les profs se forment sur Métier+, petites vidéos et présentations ») : formation.html */
+test("Se former : modules en cartes, vidéo + étapes, « vu » retenu, lien dans l'Aide", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; });
+  await p.goto(BASE + "index.html"); await attendre(400);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  vrai(await p.evaluate(() => !!document.querySelector('a.ah-former[href="formation.html"]')), "Aide : lien « Se former » absent");
+  await p.goto(BASE + "formation.html"); await p.waitForSelector(".fo-c", { timeout: 10000 }); await attendre(500);
+  vrai(await p.locator(".fo-c").count() >= 5, "Se former : moins de 5 modules");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/formation.png" });
+  await p.click(".fo-c >> nth=0"); await p.waitForSelector("#foV:not([hidden]) video", { timeout: 5000 });
+  const v = await p.evaluate(() => { const x = document.querySelector("#foV video"); return { src: x.getAttribute("src"), et: document.querySelectorAll("#foV .fo-et li").length }; });
+  vrai(/formation\/01-connexion\.mp4/.test(v.src) && v.et >= 3, "Se former : vidéo ou étapes absentes " + JSON.stringify(v));
+  const r = await p.request.get(BASE + "formation/01-connexion.mp4"); vrai(r.ok(), "Se former : vidéo introuvable");
+  if (process.env.CAPTURES) { await attendre(1500); await p.screenshot({ path: process.env.CAPTURES + "/formation-module.png" }); }
+  await p.click("#foV [data-s]"); await attendre(400); await p.click("#foX"); await attendre(300);
+  vrai(await p.evaluate(() => /^1 /.test(document.querySelector(".fo-prog").textContent.trim()) || document.getElementById("foN").textContent === "1"), "Se former : le module vu n'est pas compté");
+  vrai(!p.errs.length, "Se former : erreurs " + p.errs.join(" | "));
 });

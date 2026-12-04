@@ -738,3 +738,4 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-echt{display:flex;gap:4px;padding:4px;border-radius:22px;background:rgba(127,127,127,.12)}#hgOv .hg-echt button{flex:1;min-height:38px;border:0;border-radius:18px;background:none;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer}#hgOv .hg-echt button.on{background:#EB6A22;color:#fff}
 #hgOv .hg-rdvf select{min-height:44px;box-sizing:border-box;width:100%;padding:0 12px;border-radius:12px;border:1px solid var(--hg-ligne,rgba(30,42,68,.16));background:transparent;color:inherit;font:inherit;font-size:15px}
 #hgOv .hg-echa{display:flex!important;grid-template-columns:none!important;align-items:center;gap:10px;font-weight:600!important}#hgOv .hg-echa input{width:20px;height:20px;min-height:0;accent-color:#EB6A22}
+@media (max-width:440px){#hgOv .hg-ech span,#hgOv .hg-tete .hg-pdf span{display:none}#hgOv .hg-tete .hg-pdf{padding:0 10px}}
