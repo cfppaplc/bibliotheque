@@ -366,7 +366,7 @@ details.arch>summary{cursor:pointer;font-weight:700;padding:14px 18px;background
 @keyframes hpOnde{0%{box-shadow:0 0 0 0 rgba(235,106,34,.35)}100%{box-shadow:0 0 0 34px rgba(235,106,34,0)}}
 #gyro{position:fixed;inset:0;z-index:80;pointer-events:none;display:none}
 #gyro.on{display:block}
-#gyro .gy-bord{position:absolute;inset:0;box-shadow:inset 0 0 0 10px #EB6A22,inset 0 0 60px 20px rgba(235,106,34,.55);animation:gyBord 1s ease-in-out infinite}
+#gyro .gy-bord{display:none}   /* 4 déc. (Jeremy : « enlève le orange tout le tour de l'écran ») */
 #gyro .gy-b{pointer-events:auto;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:12px 22px 12px 14px;border:0;border-radius:99px;background:#141b2b;color:#fff;font:inherit;box-shadow:0 14px 40px rgba(0,0,0,.35);cursor:pointer}
 body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
 #gyro .gy-l{width:34px;height:34px;border-radius:50%;background:#EB6A22;animation:gyLum 1s ease-in-out infinite}
@@ -620,7 +620,7 @@ const plagesDu = (H, wd) => (H.coupures || []).filter(c => (c.j || []).includes(
 const jourCle = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function etatMag(d){ d = d || new Date(); const H = HEURES || HEURES_DEF;
   /* 4 déc. (Jeremy : « un switch pour bypasser le magasin quand il est fermé, des fois le magasinier est là ») : Administration → Magasin,
-     « Ouvert hors des heures » jusqu'à minuit (outils/magasin-force.sql) : les heures ne bloquent plus l'envoi. */
+     « Ouvert hors des heures » pendant 3 heures (outils/magasin-force.sql) : les heures ne bloquent plus l'envoi. */
   if (FERME && FERME.force && !FERME.ferme) return { ouvert:true, force:true };
   if (navigator.webdriver && !LS.get("magHeuresTest", false)) return { ouvert:true };   /* tests automatiques : toujours ouvert, sauf le test des heures */
   if (!(H.plages || []).length) return { ouvert:true }; const P = plagesDu(H, d.getDay());
@@ -1294,7 +1294,9 @@ async function lumiereInit(){ const b = $("#luB"); if (!b) return;
   try { const L = await navigator.serial.getPorts(); if (L.length) await luOuvrir(L[0]); } catch(e){} }
 /* 1er déc. (Jeremy) : rappel sonore au magasinier 5 min après l'approbation si la commande n'est pas encore remise (une fois par commande, magasin ouvert seulement). */
 const RAPPELS = new Set();
-function rappelMag(){ if (!Array.isArray(MAG)) return; let ouv = true; try { ouv = etatMag().ouvert !== false; } catch(e){} if (!ouv) return;
+/* 4 déc. (Jeremy : « enlève les rappels au magasin, il trouve ça tannant ») : plus de rappel sonore; seul le carillon de chaque commande approuvée reste. */
+const RAPPEL_ACTIF = false;
+function rappelMag(){ if (!RAPPEL_ACTIF || !Array.isArray(MAG)) return; let ouv = true; try { ouv = etatMag().ouvert !== false; } catch(e){} if (!ouv) return;
   const n = Date.now(), dus = MAG.filter(p => p.etat === "approuve" && !RAPPELS.has(p.id) && n - Date.parse(p.t_app || p.t) >= 300000);
   if (!dus.length) return; dus.forEach(p => RAPPELS.add(p.id)); bipFort(); setTimeout(bipFort, 2600);
   const e = $("#hpRap"); if (e) e.textContent = "Rappel à " + new Date().toLocaleTimeString("fr-CA", { hour:"numeric", minute:"2-digit" }) + " : " + dus.length + " commande" + (dus.length > 1 ? "s attendent" : " attend") + " depuis plus de 5 minutes."; }
@@ -1428,7 +1430,7 @@ function gyrophare(n){ GYRO_N += n; let g = $("#gyro");
   if (!g) { g = document.createElement("div"); g.id = "gyro"; g.innerHTML = '<div class="gy-bord"></div><button type="button" class="gy-b"><span class="gy-l"></span><span class="gy-t"><b></b><small>Touche pour dire « Vu »</small></span></button>'; document.body.appendChild(g);
     g.querySelector(".gy-b").onclick = () => { vuGyro(); const c = document.querySelector("#mL .cmd.e-approuve"); if (c) c.scrollIntoView({ behavior:"smooth", block:"center" }); }; }
   g.querySelector(".gy-t b").textContent = GYRO_N > 1 ? GYRO_N + " nouvelles commandes" : "Nouvelle commande"; g.classList.add("on");
-  clearInterval(GYRO_T); GYRO_T = setInterval(() => { if (document.querySelector("#gyro.on")) bipFort(); else clearInterval(GYRO_T); }, 30000);
+  clearInterval(GYRO_T);   /* 4 déc. (Jeremy : « enlève les rappels au magasin ») : plus de son répété aux 30 s; seul le carillon de l'arrivée */
   try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){} }
 function vuGyro(){ GYRO_N = 0; clearInterval(GYRO_T); const g = $("#gyro"); if (g) g.classList.remove("on"); }
 if (/[?&]mode=magasin/.test(location.search)) { const garder = () => { try { navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {}); } catch(e){} };

@@ -1763,7 +1763,8 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
-test("Comptoir : rappel au magasinier 5 min après l'approbation si pas remise (une fois)", async b => {   /* 1er déc. */
+/* 4 déc. (Jeremy : « enlève les rappels au magasin, il trouve ça tannant ») : le rappel de 5 min (1er déc.) est retiré */
+test("Comptoir : aucun rappel sonore au magasinier, même pour une commande approuvée il y a 6 min", async b => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" }), errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString(), v = new Date(Date.now() - 6 * 60000).toISOString();
     if (f === "magasin_cle_verifier") o = true;
@@ -1771,9 +1772,8 @@ test("Comptoir : rappel au magasinier 5 min après l'approbation si pas remise (
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1"); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2500);
-  vrai(/1 commande attend/.test(await p.textContent("#hpRap")), "Rappel : pas de rappel pour la commande de 6 min (" + await p.textContent("#hpRap") + ")");
-  await p.evaluate(() => { window.__b = 0; bipFort = () => { window.__b++; }; }); await p.evaluate(() => charger()); await attendre(3200);
-  vrai(await p.evaluate(() => window.__b) === 0, "Rappel : répété pour la même commande");
+  await p.evaluate(() => { window.__b = 0; bipFort = () => { window.__b++; }; }); await p.evaluate(() => { charger(); rappelMag(); }); await attendre(3200);
+  vrai(await p.evaluate(() => window.__b) === 0 && !(await p.textContent("#hpRap")).trim(), "Rappel : encore un son ou un message de rappel (" + await p.textContent("#hpRap") + ")");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
@@ -1792,7 +1792,8 @@ test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bande
   vrai(/Nouvelle commande/.test(t) && /Alex/.test(t) && /59564/.test(t) && /2 raccords/.test(t), "Comptoir : pas de bandeau pour la nouvelle commande (" + t + ")");
   await p.click("#mgBan"); await attendre(400); vrai(!(await p.$("#mgBan.on")), "Comptoir : le bandeau ne se ferme pas au toucher");
   /* 1er déc. 16 h 35 (« une lumière qui dit au magasinier qu'une commande est entrée ») : gyrophare jusqu'à « Vu » */
-  vrai(!!(await p.$("#gyro.on .gy-bord")) && /Nouvelle commande/.test(await p.textContent("#gyro .gy-t b")), "Comptoir : pas de gyrophare");
+  vrai(!!(await p.$("#gyro.on")) && /Nouvelle commande/.test(await p.textContent("#gyro .gy-t b")), "Comptoir : pas de voyant « Nouvelle commande »");
+  vrai(await p.$eval("#gyro .gy-bord", e => getComputedStyle(e).display === "none"), "Comptoir : le cadre orange autour de l'écran est encore là");   /* 4 déc. (Jeremy) */
   await p.click("#gyro .gy-b"); await attendre(300); vrai(!(await p.$("#gyro.on")), "Comptoir : le gyrophare ne s'arrête pas au toucher « Vu »");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
