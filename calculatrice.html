@@ -23,7 +23,7 @@ main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 .ecran::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#EB6A22,#f39a5c)}
 #hist{min-height:22px;color:#5b6478;font-size:.95rem;text-align:right;overflow-wrap:anywhere}
 #saisie{min-height:44px;font-size:clamp(1.5rem,7vw,2.1rem);font-weight:700;text-align:right;overflow-wrap:anywhere;letter-spacing:.01em}
-#saisie .cur{display:inline-block;width:2px;height:1em;background:#EB6A22;vertical-align:-.12em;margin-left:2px;animation:clig 1s steps(1) infinite}
+#saisie .vide0{color:#c9cdd6}#saisie .cur{display:inline-block;width:2px;height:1em;background:#EB6A22;vertical-align:-.12em;margin-left:2px;animation:clig 1s steps(1) infinite}
 @keyframes clig{50%{opacity:0}}
 #res{min-height:30px;text-align:right;font-size:1.15rem;font-weight:700;color:#2f6fe0}
 #res.err{color:#c0392b;font-weight:600;font-size:.95rem}
@@ -108,7 +108,7 @@ function imperial(po){ const neg = po < 0; let n = Math.round(Math.abs(po) * P);
 const ecart = po => { const a = Math.round(Math.abs(po) * P) / P; return Math.abs(Math.abs(po) - a) > 1e-9; };
 function nb(x, d){ return (Math.round(x * 10 ** d) / 10 ** d).toLocaleString("fr-CA", { maximumFractionDigits:d }); }
 function afficher(){
-  $("#saisie").innerHTML = ""; $("#saisie").append(document.createTextNode(S || "")); const c = document.createElement("span"); c.className = "cur"; $("#saisie").append(c);
+  $("#saisie").innerHTML = ""; $("#saisie").append(document.createTextNode(S || "")); if (!S) { const z = document.createElement("span"); z.className = "vide0"; z.textContent = "0"; $("#saisie").append(z); }   /* 3 déc. (« finish ») : écran vide = 0 pâle */ const c = document.createElement("span"); c.className = "cur"; $("#saisie").append(c);
   $("#hist").textContent = HIST; const res = $("#res"), conv = $("#conv"); res.className = ""; conv.innerHTML = "";
   let r = null; try { r = calculer(S); } catch(e){ if (/[0-9'"]$/.test(S.trim())) { res.className = "err"; res.textContent = e; } else res.textContent = ""; return; }
   if (!r) { res.textContent = ""; return; }

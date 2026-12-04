@@ -159,6 +159,8 @@
 
 - 3 déc. : Face ID / empreinte (js/bio.js, outils/passkeys.sql à exécuter) : clé d'accès + PRF chiffre la clé privée (enveloppe locale mpBioE|cred + table passkey). Proposée après connexion par mot de passe (carte bio-prop), bouton « Face ID ou empreinte » à la connexion, menu du compte → réglages; verrou par appareil (mpBioVerrou, 6 h — Jeremy : « 5 min c'est intense », « mets 6 heures »; chargé par signaler.js; basculer() exige Face ID). Cellulaire/tablette seulement (pointer:coarse; « sur l'ordi pas nécessaire »). Portail : bouton Face ID + proposition après mot de passe (BIO._acces = ACCES._bio de la page cachée). NIP par Face ID (mpBioN|carte|<code>, mpBioN|comptoir; local seulement) : carte-connexion.js ecranNip (o.bio), comptoir. Scripts communs → v=294.
 
+- 3 déc. : tour « finish » côté élève : Mon accès et ses 4 outils propres; calculatrice : écran vide = « 0 » pâle.
+
 ## 13. Version élève et « Mon accès »
 - Lancée le 25 nov. (« Réservé aux élèves et enseignants du Pavillon de l'Avenir »). Comptes de groupe (`eleve:true`). Réponses par élève (`js/eleve-reponses.js`).
 - « Ma carte » renommée **« Mon accès Métier+ »** (`carte.html`, `metierplus.app/acces`, manifeste `carte.webmanifest`). Connexion élève par carte (QR `MP-<code>-<clé>`) ou code + **NIP** (`carte-connexion.js`, `carte-connexion.sql`); scanner la carte (caméra, sans BarcodeDetector aussi); jusqu'à 4 accès gardés par appareil (équipe de deux sur un iPad); `navigator.storage.persist`. Cartes perdues : Administration → fiche de l'élève. Distribution des cartes à l'écran.
