@@ -744,6 +744,7 @@
     ST.groupe = ST.groupes[0];
     ABS = []; if (EL || !ecranClasse()) chargerAbs().then(n => { if (n && ST && OV) dessiner(); });
     ST.moi = EL ? null : profDuCompte(); ST.mv = lire("hgVueM") === "mois" ? "mois" : "jours"; ST.mode = EL || lire("hgModeEssai") === "groupes" ? "groupes" : "moi";   /* 3 déc. (Jeremy) : « Mon horaire » ouvre toujours sur l'horaire du prof (hgModeEssai : essais automatiques seulement) */ if (o.seul) ST.mode = "groupes"; ST.mj = ST.jour; ST.mmois = new Date(dt(ST.mj).getFullYear(), dt(ST.mj).getMonth(), 1, 12);
+    if (!EL && ST.moi) chargerRdv().then(n => { if (n && ST && OV) dessiner(); });   /* 3 déc. : rendez-vous du prof */
     fermer(true);
     OV = document.createElement("div"); OV.id = "hgOv"; OV.setAttribute("aria-label", EL ? "Mon horaire" : "Horaire du groupe"); if (EL) OV.classList.add("hg-el");
     if (o.dans) { OV.classList.add("hg-dans"); o.dans.appendChild(OV); }
@@ -840,6 +841,22 @@
     const k = KCARTE[String(a.code)]; if (k) D._e = await carteA(String(a.code), k, txt);
     const r = await rpcA("absence_modifier", { p_ens:E.ens, p_jeton:E.j, p_id:a.id, p_du:n.du, p_au:n.au, p_data:D }); if (r !== true) throw new Error("refus");
     Object.assign(a, n, { modifie:true }); }
+  /* 3 déc. (Jeremy : « le rendez-vous doit aussi se mettre dans l'horaire du prof ») : rendez-vous créés par CET enseignant (dossier de l'élève →
+     Rendez-vous) : serveur (outils/rdv-prof.sql) + copie de cet appareil; ajoutés à Mon horaire, étiquette « Rendez-vous », prénom tiré de son dossier */
+  async function chargerRdv(){ try {
+      const E = absEns(), id = (E && E.ens) || (AC && AC.session && AC.session.id) || ""; if (!id) return 0;
+      let L = []; try { L = JSON.parse(localStorage.getItem("mpRdvProf|" + id) || "[]") || []; } catch(e){}
+      if (E) try { const S2 = await rpcA("rdv_liste_prof", { p_ens:E.ens, p_jeton:E.j }); if (Array.isArray(S2)) { const vu = new Set(S2.map(x => +x.id)); L = S2.concat(L.filter(x => !vu.has(+x.id))); } } catch(e){}
+      L = L.filter(x => x && x.rdv && /^\d{4}-\d\d-\d\d$/.test(x.rdv.d) && /^\d\d:\d\d$/.test(x.rdv.de) && /^\d\d:\d\d$/.test(x.rdv.a)); if (!L.length || !H || !ST) return 0;
+      const P = await prenomsEns(L.map(x => String(x.rdv.c || "")).filter(Boolean));
+      const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
+      H.etiquettes = H.etiquettes || {}; if (!H.etiquettes.rdv) H.etiquettes.rdv = { nom:"Rendez-vous", c:"#0f9d8a" };
+      const G0 = Object.keys(H.groupes); let n = 0;
+      for (const k of G0) H.horaire[k] = (H.horaire[k] || []).filter(e => !e.rdvProf);
+      for (const x of L) { const g = G0.find(k => k === x.groupe) || G0.find(k => hp(k) === hp(x.groupe)) || G0[0]; if (!g) continue; const r = x.rdv, pr = P[String(r.c || "")] || "";
+        H.horaire[g].push({ d:r.d, de:r.de, a:r.a, type:"cours", module:String(r.type || "Rendez-vous") + (pr ? " · " + pr : " · élève"), prof:ST.moi, et:["rdv"], etx:String(r.etx || "").slice(0, 60), rdvProf:true }); n++; }
+      for (const k of G0) H.horaire[k].sort((a, b) => (a.d + a.de).localeCompare(b.d + b.de));
+      return n; } catch(e){ return 0; } }
   async function chargerAbs(){ try { let L = [], cle = null;
       if (ST.el) { const m = absMoi(); if (!m) return 0; L = await rpcA("absence_eleve", { p_code:m.c, p_cle:m.k }) || [];
         cle = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|absence|" + m.c + "|" + m.k)), "AES-GCM", false, ["decrypt"]); }

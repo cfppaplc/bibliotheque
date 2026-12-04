@@ -174,3 +174,24 @@ html.mc .de-axb{background:var(--mc-carte)}
 .de-c h4:has(.de-lien){display:flex;align-items:center;gap:8px}.de-c h4 .de-lien{float:none;margin:0 0 0 auto}
 .de-ax.de-ax2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:560px){.de-ax.de-ax2{grid-template-columns:1fr}}
+/* 3 déc. (Jeremy : « améliore ça, rends ça beau » : Portail → dossier, Message et Rendez-vous) : formulaires autonomes (sans les styles d'Administration) */
+.de-axz{margin-top:10px;padding:16px;border-radius:18px;border:1px solid var(--ligne,#dde2ec);background:var(--carte,#fff);animation:deAxz .22s ease}
+@keyframes deAxz{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.de-axz .cl-chp{display:block;margin:0 0 14px;font-size:14px;font-weight:700;color:inherit}
+.de-axz .cl-chp small,.de-axz .cl-chp .sous{font-weight:500;color:var(--gris,#6c7790)}
+.de-axz :is(input,textarea,select){display:block;width:100%;box-sizing:border-box;min-height:50px;margin:6px 0 0;padding:12px 14px;border-radius:14px;border:1px solid var(--ligne,#dde2ec);background:var(--fond,#f6f7fa);color:inherit;font:inherit;font-size:16px;font-weight:500;-webkit-appearance:none;appearance:none}
+.de-axz :is(input,textarea,select):focus{outline:none;border-color:var(--mc-acc,#EB6A22);box-shadow:0 0 0 3px rgba(235,106,34,.18);background:#fff}
+.de-axz textarea{min-height:104px;resize:vertical;line-height:1.45}
+.de-axz select{padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c7790' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:18px}
+.de-axz input[type=date],.de-axz input[type=time]{text-align:left;min-width:0}
+.de-axz input::-webkit-date-and-time-value{text-align:left}
+.de-axz .cl-vo-dd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.de-axz .cl-vo-dd .cl-chp{min-width:0}
+.de-axz .cl-pied{display:flex;justify-content:flex-end;margin-top:4px}
+.de-axz .ad-prim{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:25px;border:0;background:var(--mc-acc,#EB6A22);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 8px 20px rgba(235,106,34,.25)}
+.de-axz .ad-prim:disabled{opacity:.55;cursor:progress}
+.de-axz p.sous{margin:10px 0 0;font-size:14px}.de-axz p.sous:empty{display:none}
+.de-axz [data-rl]>small{display:block;margin:14px 0 6px;font-weight:700;color:var(--gris,#6c7790)}
+.de-axz .cl-rdv{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--fond,#f6f7fa);margin-top:6px;font-size:14px}
+@media (max-width:560px){.de-axz{padding:14px}.de-axz .cl-pied .ad-prim{width:100%}}
+.de-axz .cl-vo-dd:has([data-rd]){grid-template-columns:1fr;gap:0}

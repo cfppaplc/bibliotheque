@@ -116,6 +116,8 @@
 - 3 déc. : « Mon horaire » ouvre toujours sur l'horaire du prof (mode moi), même s'il était allé aux groupes la dernière fois (hgMode n'est plus relu; localStorage.hgModeEssai = "groupes" sert seulement aux essais automatiques).
 - 3 déc. : ordinateur : flèches ‹ › de semaine dans Mon horaire (data-semd, allerA au lundi ± 7) et bouton « ‹ Mon horaire » dans la barre de la grille des groupes (avant : pas de retour).
 
+- 3 déc. : rendez-vous d'un élève aussi dans Mon horaire du prof (chargerRdv : outils/rdv-prof.sql rdv_liste_prof + copie locale mpRdvProf|<ens>; rdv.c = numéro, prénom tiré du dossier). Formulaires Message/Rendez-vous du dossier refaits (css dossier-eleve v10, une zone ouverte à la fois).
+
 ## 9. Supabase et sauvegardes
 - Projet **Canada** `metierplus-canada`, ref `nhxhfiaznuifcbobjuuv` (ca-central-1) depuis le 27 nov.; l'ancien projet us-east-1 est supprimé (avec l'accord de Jeremy). Rester loin des 500 Mo : livres, images, plans et cache hors ligne viennent de GitHub Pages seulement.
 - `coffre.js` : données chiffrées par compte (sortes `biblio`, `horaire`…; `ghJeton`, `magJeton|id` suivent le compte). Clé GitHub fine-grained « Bibliothèque accès » (dépôt seulement, sans expiration). 2FA GitHub **refusée par Jeremy : ne pas redemander**. Phrase de passe admin : « plus tard ».
