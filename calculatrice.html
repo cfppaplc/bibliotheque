@@ -43,9 +43,13 @@ main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
 .aide{margin-top:14px;font-size:.85rem;color:#5b6478;text-align:center}
 .aide b{color:#141b2b}
 @media (min-width:700px){main{padding-top:24px}.clav button{min-height:64px}}
+.guide{margin:10px 4px 0;min-height:22px;text-align:center;font-size:.92rem;font-weight:600;color:#b04c10}
+.clav button.off{opacity:.32;box-shadow:none}
+#saisie.non{animation:nonC .35s}@keyframes nonC{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 </style>
 <link rel="stylesheet" href="css/theme-eleve.css?v=18">
 <script src="js/fete-acces.js?v=9" defer></script>
+<script src="js/calc-imperial.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -56,6 +60,7 @@ main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 1
     <div id="res"></div>
     <div class="conv" id="conv"></div>
   </div>
+  <p class="guide" id="guide" aria-live="polite"></p>
   <div class="prec" role="group" aria-label="Arrondir au"><button data-p="8">1/8</button><button data-p="16">1/16</button><button data-p="32">1/32</button></div>
   <div class="clav">
     <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="u" data-k="'" aria-label="pieds">pi&nbsp;'</button><button class="ef" data-k="C" aria-label="Tout effacer">C</button>
@@ -107,7 +112,10 @@ function imperial(po){ const neg = po < 0; let n = Math.round(Math.abs(po) * P);
   return (neg ? "−" : "") + (pi ? pi + "' " : "") + (pi && !e && !f ? "0\"" : pouces + '"'); }
 const ecart = po => { const a = Math.round(Math.abs(po) * P) / P; return Math.abs(Math.abs(po) - a) > 1e-9; };
 function nb(x, d){ return (Math.round(x * 10 ** d) / 10 ** d).toLocaleString("fr-CA", { maximumFractionDigits:d }); }
+function guider(){ const E = window.mpCalcImp; if (!E) return; const g = $("#guide"); if (g) g.textContent = E.guide(S, FINI);
+  document.querySelectorAll(".clav [data-k]").forEach(b => b.classList.toggle("off", !!E.refus(S, b.dataset.k, FINI) || (b.dataset.k === "/" && !/\d$/.test(S)) || (b.dataset.k === " " && !/\d$/.test(S)))); }
 function afficher(){
+  guider();
   $("#saisie").innerHTML = ""; $("#saisie").append(document.createTextNode(S || "")); if (!S) { const z = document.createElement("span"); z.className = "vide0"; z.textContent = "0"; $("#saisie").append(z); }   /* 3 déc. (« finish ») : écran vide = 0 pâle */ const c = document.createElement("span"); c.className = "cur"; $("#saisie").append(c);
   $("#hist").textContent = HIST; const res = $("#res"), conv = $("#conv"); res.className = ""; conv.innerHTML = "";
   let r = null; try { r = calculer(S); } catch(e){ if (/[0-9'"]$/.test(S.trim())) { res.className = "err"; res.textContent = e; } else res.textContent = ""; return; }
@@ -117,7 +125,10 @@ function afficher(){
   [nb(r.v, 4) + " po", nb(r.v / 12, 4) + " pi", nb(r.v * 25.4, 1) + " mm", nb(r.v * 0.0254, 3) + " m"].forEach(t => { const s = document.createElement("span"); s.textContent = t; conv.append(s); });
   DERN = r; }
 let FINI = false;
+function refuse(r){ const res = $("#res"); res.className = "err"; res.textContent = r; const sa = $("#saisie"); sa.classList.remove("non"); void sa.offsetWidth; sa.classList.add("non");
+  clearTimeout(refuse.t); refuse.t = setTimeout(afficher, 2200); }
 function touche(k){
+  { const r = window.mpCalcImp && mpCalcImp.refus(S, k, FINI); if (r) return refuse(r); }   /* 4 déc. : unité mal placée = touche refusée */
   if (FINI && /^[\d.]$|^\d+\/\d+$/.test(k)) { S = ""; HIST = ""; } FINI = false;
   if (k === "C") { S = ""; HIST = ""; }
   else if (k === "⌫") S = S.replace(/\s*[+−×÷]\s*$|mm$|.$/u, "");
@@ -134,7 +145,7 @@ document.querySelectorAll("[data-p]").forEach(b => { b.setAttribute("aria-presse
   document.querySelectorAll("[data-p]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); afficher(); }; });
 addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const m = { "*":"×", x:"×", X:"×", "/":"/", "-":"−", "+":"+", Enter:"=", "=":"=", Backspace:"⌫", Escape:"C", Delete:"C", " ":" ", "'":"'", '"':'"', ".":".", ",":"." }[e.key] || (/^\d$/.test(e.key) ? e.key : null);
   if (!m) return; e.preventDefault();
-  if (m === "/") { if (/\d$/.test(S)) { S += "/"; afficher(); } return; }
+  if (m === "/") { const r = window.mpCalcImp && mpCalcImp.refus(S, "/", FINI); if (r) return refuse(r); if (/\d$/.test(S)) { S += "/"; afficher(); } return; }
   touche(m); });
 afficher();
 </script>

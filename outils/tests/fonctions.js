@@ -102,6 +102,14 @@ test("Calculatrice impériale : pieds, pouces, fractions, mm, au 1/16", async b 
   await p.evaluate(() => { S = ""; afficher(); });
   for (const k of ["5", "'", "3", "1/2", "+", "2", "'", "9", "3/4", "="]) await p.evaluate(k => [...document.querySelectorAll("[data-k]")].find(x => x.dataset.k === k).click(), k);
   vrai((await p.textContent("#saisie")) === "8' 1 1/4\"", "Clavier : " + await p.textContent("#saisie"));
+  /* 4 déc. (Jeremy : « ne devrait pas laisser se tromper sur une unité mal placée ») : 5" 3', 3 1/2', 5' ', 2 fractions, mm après ' : refusés avec la raison */
+  const clic = async ks => { await p.evaluate(() => { S = ""; FINI = false; afficher(); }); for (const k of ks) await p.evaluate(k => [...document.querySelectorAll("[data-k]")].find(x => x.dataset.k === k).click(), k); return [await p.textContent("#saisie"), await p.textContent("#res")]; };
+  for (const [ks, att, raison] of [[["5", '"', "3"], '5"', /ferment/], [["3", "1/2", "'"], "3 1/2", /avant les pouces/], [["5", "'", "'"], "5'", /déjà/], [["3", "1/2", "3/4"], "3 1/2", /seule fraction/], [["5", "'", "mm"], "5'", /mm/]]) {
+    const [sa, re] = await clic(ks); vrai(sa === att && raison.test(re), "Unité mal placée " + ks.join(" ") + " : " + sa + " / " + re); }
+  /* guide : prochaine étape écrite, touches impossibles pâles */
+  await clic(["5", "'"]); vrai(/pouces/.test(await p.textContent("#guide")) && await p.$eval('[data-k="\'"]', b => b.classList.contains("off")) && !(await p.$eval('[data-k="3"]', b => b.classList.contains("off"))), "Guide après 5' : " + await p.textContent("#guide"));
+  await clic(["5", '"']); vrai(/choisis/.test(await p.textContent("#guide")) && await p.$eval('[data-k="3"]', b => b.classList.contains("off")) && !(await p.$eval('[data-k="+"]', b => b.classList.contains("off"))), "Guide après 5\" : " + await p.textContent("#guide"));
+  if (process.env.CAPTURES) { await clic(["5", "'", "3"]); await p.screenshot({ path: process.env.CAPTURES + "/calc-guide.png" }); }
   /* Mon accès → Outils → Calculatrice, puis Retour revient dans Outils */
   await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
   await p.goto(BASE + "carte.html"); await p.click("#bOutils"); await p.waitForSelector("#outils:not([hidden]) .ou-c");

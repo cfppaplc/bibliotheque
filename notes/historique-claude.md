@@ -253,3 +253,4 @@
 - 4 déc. : Signalements et état → Réglages du site refait : heures du magasin dans leur propre carte pleine largeur (.as-mag), périodes en tuiles, fermetures sur une ligne (admin-site.js v21, admin-coquille.css v13).
 - 4 déc. : tests GitHub (test-pages.yml) plus à chaque publication : une fois par nuit, 2 h 23 (Jeremy : « arrête les tests toutes les heures »); Administration affiche « Tests de la nuit ».
 - 4 déc. : magasin fermé (élève) : titre « Magasin fermé » (au lieu de « en chantier »), dessin animé (volet qui descend, panneau FERMÉ qui se balance), écran pas redessiné si déjà affiché; texte d'Administration → Magasin ajusté (admin-plus.js v55).
+- 4 déc. : calculatrice impériale (calculatrice.html + tableau blanc) : unités mal placées refusées avec la raison (mpCalcImp.refus), phrase « prochaine étape » (mpCalcImp.guide, #guide), touches impossibles pâles (.off); calc-imperial.js v2.

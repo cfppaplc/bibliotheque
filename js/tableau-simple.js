@@ -133,6 +133,8 @@
   const montreI = () => { const E = window.mpCalcImp; if (!E) return; let r = null, v = IST.s || "0", sous = IST.fini ? (IST.hist || "") : "";
     if (!IST.fini && IST.s) { try { r = E.calculer(IST.s); } catch(e){ r = null; } if (r) sous = "= " + (r.l ? E.imperial(r.v) : E.nb(r.v, 4)) + (r.l ? "  ·  " + E.nb(r.v * 25.4, 1) + " mm" : ""); }
     if (IST.fini && IST.dern && IST.dern.l) sous += "  ·  " + E.nb(IST.dern.v * 25.4, 1) + " mm";
+    if (IST.refus) sous = IST.refus; else if (!IST.s && !IST.fini) sous = E.guide("", false);
+    calc.querySelectorAll(".ck.imp [data-i]").forEach(b => b.classList.toggle("off", !!E.refus(IST.s, b.dataset.i, IST.fini)));   /* 4 déc. : touches impossibles pâles */   /* 4 déc. : unité mal placée = touche refusée, avec la raison */
     calc.querySelector(".cexp").textContent = sous; const R = calc.querySelector(".cres"); R.textContent = v; R.style.fontSize = v.length > 11 ? (v.length > 16 ? "24px" : "32px") : "44px"; };
   calc.querySelector("[data-imp]").onclick = () => impV(!calc.classList.contains("imp"));
   calc.querySelector(".ck.imp").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (!b || !window.mpCalcImp) return; mpCalcImp.touche(IST, b.dataset.i); montreI(); });
