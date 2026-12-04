@@ -2328,6 +2328,17 @@ test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par 
     const r = await q.evaluate(() => [localStorage.mpOr || "", document.documentElement.dataset.th, (document.getElementById("orM") || {}).textContent || "", !!document.getElementById("orRev")]);
     if (attendu) vrai(r[3] && /Zach/.test(await q.textContent("#orRev .orv-t")), "Élève du mois : pas de révélation plein écran");   /* 2 déc. */
     vrai(attendu ? r[0] === mois && r[1] === "or" && /élève du mois/.test(r[2]) : !r[0] && r[1] !== "or", "Or choisi par l'enseignant (" + carte + ") : " + JSON.stringify(r)); await c3.close(); }
+  /* 4 déc. (Jeremy : « quand j'ai changé l'élève du mois, l'ancien a encore la version Or ») : l'ancien élève perd l'Or à la prochaine ouverture */
+  { const c4 = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }); let E = { "2608PLC1": he };
+    await c4.route(/reglages\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ or: { mois, e: E } }) }));
+    await c4.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+    const q = await c4.newPage(); q.on("pageerror", e => errs.push(e.message)); await q.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1800);
+    await q.evaluate(() => { const o = document.getElementById("orRev"); if (o) o.remove(); });
+    vrai(await q.evaluate(() => localStorage.mpOr) === mois, "Changement d'élève du mois : l'Or n'était pas actif au départ");
+    E = { "2608PLC1": require("crypto").createHash("sha256").update("metier+|or|" + mois + "|carte|20222|K7Q9X2").digest("hex") };   /* l'enseignant choisit un autre élève */
+    await q.goto(BASE + "carte.html"); await attendre(1800);
+    const r = await q.evaluate(() => [localStorage.mpOr || "", document.documentElement.dataset.th, localStorage.mpOrHist || "[]", !document.querySelector('.th-seg [data-th="or"]') || document.querySelector('.th-seg [data-th="or"]').hidden]);
+    vrai(!r[0] && r[1] !== "or" && !r[2].includes(mois) && r[3], "Changement d'élève du mois : l'ancien garde l'Or " + JSON.stringify(r)); await c4.close(); }
   vrai(!errs.length, "Erreurs : " + errs.join(" | "));
 });
 

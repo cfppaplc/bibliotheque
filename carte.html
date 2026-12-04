@@ -375,6 +375,16 @@ async function themesGroupe(g){ let ok = null; try { const R = await (await fetc
 /* 2 déc. (Jeremy : « que ça marche sur iPhone sans code ») : l'enseignant choisit l'élève du mois dans Administration.
    reglages.json or.e[groupe] = sha256("metier+|or|mois|carte|code|clé") : la carte de l'élève se reconnaît seule (aucun nom ni numéro en clair). */
 async function orAuto(R){ const O = R && R.or, K = LS.get("mpCarte"), d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  /* 4 déc. (Jeremy : « quand j'ai changé l'élève du mois, l'ancien a encore la version Or ») : l'Or du mois est revérifié à chaque ouverture;
+     ni la carte (choix dans Administration) ni le code entré ne correspondent plus → l'Or est retiré, et le mois sort de ses distinctions. */
+  if (window.mpOrOk && O && O.mois === mois) { let garde = false;
+    try { if (K && K.c && O.e) { const q = K.c.split("-"); garde = Object.values(O.e).includes(await orEmpreinte(mois, "carte|" + q[1] + "|" + q[2])); } } catch(e){}
+    try { const c = localStorage.getItem("mpOrCode"); if (!garde && c && O.h) garde = Object.values(O.h).includes(await orEmpreinte(mois, c)); } catch(e){}
+    if (!garde) { window.mpOrOk = false;
+      try { localStorage.removeItem("mpOr"); localStorage.removeItem("mpOrCode"); const H = JSON.parse(localStorage.getItem("mpOrHist") || "[]").filter(x => x !== mois); localStorage.setItem("mpOrHist", JSON.stringify(H)); } catch(e){}
+      const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = true; const B = document.getElementById("orB"); if (B) B.hidden = false; const M = document.getElementById("orM"); if (M) M.hidden = true;
+      if (window.mpThemeActuel && mpThemeActuel() === "or" && window.mpTheme) { mpTheme("clair"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); } }
+    return; }
   if (!O || O.mois !== mois || !O.e || !K || !K.c || window.mpOrOk) return; const p = K.c.split("-");
   const h = await orEmpreinte(mois, "carte|" + p[1] + "|" + p[2]); if (!Object.values(O.e).includes(h)) return;
   try { localStorage.setItem("mpOr", mois); orHist(mois); } catch(e){} window.mpOrOk = true;
@@ -406,7 +416,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
     let ok = false; try { const R = await (await fetch("reglages.json", { cache:"no-cache" })).json(), O = R && R.or; if (O && O.mois === mois){ const h = await orEmpreinte(mois, code); ok = Object.values(O.h || {}).includes(h); } } catch(er){}
     M.hidden = false;
     if (!ok){ M.textContent = "Ce code ne fonctionne pas. Vérifie-le avec ton enseignant."; M.classList.add("err"); return; }
-    try { localStorage.setItem("mpOr", mois); orHist(mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
+    try { localStorage.setItem("mpOr", mois); localStorage.setItem("mpOrCode", code); orHist(mois); } catch(er){} window.mpOrOk = true; M.classList.remove("err"); M.textContent = "Bravo ! L'édition Or est à toi jusqu'à la fin du mois."; F.hidden = true; B.hidden = true;
     const bo = document.querySelector('.th-seg [data-th="or"]'); if (bo) bo.hidden = false; const c = document.querySelector(".th-choix"); if (c) c.hidden = false;
     if (window.mpTheme) mpTheme("or"); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); orReveler(); };
   if (window.mpOrOk) B.hidden = true;
