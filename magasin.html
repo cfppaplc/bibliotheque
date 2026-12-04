@@ -604,14 +604,14 @@ async function chargerHeures(){ try { const r = await (await fetch("reglages.jso
 const FERME_MSG = "Utilise les ordinateurs et fais signer les feuilles par ton enseignant.";
 let FERME = { ferme:false, message:"" }, FERME_SRV = false;
 async function chargerFermeture(){ try { const r = await fetch(SUPA + "/rest/v1/rpc/magasin_fermeture_etat", { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:"{}", cache:"no-store" });
-  if (r.ok) { const o = await r.json(); if (o && typeof o.ferme === "boolean") { FERME_SRV = true; FERME = { ferme:o.ferme, message:o.message || "" }; } } } catch(e){} return FERME; }
+  if (r.ok) { const o = await r.json(); if (o && typeof o.ferme === "boolean") { FERME_SRV = true; FERME = { ferme:o.ferme, message:o.message || "", force:!!o.force }; } } } catch(e){} return FERME; }
 async function relireFermeture(){ if (!FERME_SRV) { try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} } return chargerFermeture(); }
 function ecranFerme(){ $("#app").innerHTML = `<div class="mgFerme" id="mgFerme" role="alert"><img src="img/metier-plus-icone.svg" alt=""><h1>Magasin en ligne en chantier</h1><p>${esc(FERME.message || FERME_MSG)}</p></div>`;
   const ov = $("#ov"); if (ov) ov.hidden = true; const br = $("#barre"); if (br) br.hidden = true; document.body.style.overflow = ""; }
 function bandeauFerme(){ let b = $("#mgFermeBan"); if (!FERME.ferme) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("div"); b.id = "mgFermeBan"; b.className = "mgFermeBan"; b.setAttribute("role", "status"); $("#app").before(b); } b.textContent = "Magasin en ligne fermé pour les élèves : les commandes déjà envoyées restent ici."; }
 /* surveillance : la page élève se ferme (ou se rouvre) d'elle-même, sans recharger à la main */
-function surveillerFermeture(eleve){ setInterval(async () => { const avant = FERME.ferme; await relireFermeture();
+function surveillerFermeture(eleve){ setInterval(async () => { const avant = FERME.ferme; await relireFermeture(); try { majEtat(); } catch(e){}
   if (!eleve) return bandeauFerme(); if (FERME.ferme) { if (!$("#mgFerme")) ecranFerme(); } else if (avant && !FERME.ferme && $("#mgFerme")) location.reload(); }, navigator.webdriver ? 1500 : 30000); }
 const hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); }, hTxt = t => { const [h, m] = String(t).split(":"); return (+h) + " h " + (m || "00"); };
 /* 27 nov. (photo de l'horaire du magasin) : fermetures fixes par jour de semaine (coupures), retirées des périodes de cours */
@@ -619,6 +619,9 @@ const plagesDu = (H, wd) => (H.coupures || []).filter(c => (c.j || []).includes(
   if (E <= A || C >= B) return [[a, b]]; const o = []; if (C > A) o.push([a, c.de]); if (E < B) o.push([c.a, b]); return o; }), (H.plages || []).slice().sort((a, b) => hm(a[0]) - hm(b[0])));
 const jourCle = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 function etatMag(d){ d = d || new Date(); const H = HEURES || HEURES_DEF;
+  /* 4 déc. (Jeremy : « un switch pour bypasser le magasin quand il est fermé, des fois le magasinier est là ») : Administration → Magasin,
+     « Ouvert hors des heures » jusqu'à minuit (outils/magasin-force.sql) : les heures ne bloquent plus l'envoi. */
+  if (FERME && FERME.force && !FERME.ferme) return { ouvert:true, force:true };
   if (navigator.webdriver && !LS.get("magHeuresTest", false)) return { ouvert:true };   /* tests automatiques : toujours ouvert, sauf le test des heures */
   if (!(H.plages || []).length) return { ouvert:true }; const P = plagesDu(H, d.getDay());
   const ouvJ = x => (H.jours || []).includes(x.getDay()) && !(H.fermes || []).includes(jourCle(x)), m = d.getHours() * 60 + d.getMinutes();
@@ -627,7 +630,7 @@ function etatMag(d){ d = d || new Date(); const H = HEURES || HEURES_DEF;
     const n = P.find(([a]) => hm(a) > m); if (n) return { ouvert:false, quand:"à " + hTxt(n[0]) }; }
   for (let i = 1; i <= 21; i++) { const x = new Date(d); x.setDate(d.getDate() + i); const Px = plagesDu(H, x.getDay()); if (ouvJ(x) && Px.length) return { ouvert:false, quand:(i === 1 ? "demain" : x.toLocaleDateString("fr-CA", { weekday:"long" })) + " à " + hTxt(Px[0][0]) }; }
   return { ouvert:false, quand:"" }; }
-const etatTxt = e => e.ouvert ? (e.bientot ? "Le magasin ferme bientôt · à " + hTxt(e.fin) + " (dans " + e.reste + " min)" : "Magasin ouvert" + (e.fin ? " · ferme à " + hTxt(e.fin) : "")) : "Magasin fermé" + (e.quand ? " · rouvre " + e.quand : "");
+const etatTxt = e => e.force ? "Magasin ouvert · hors des heures (magasinier présent)" : e.ouvert ? (e.bientot ? "Le magasin ferme bientôt · à " + hTxt(e.fin) + " (dans " + e.reste + " min)" : "Magasin ouvert" + (e.fin ? " · ferme à " + hTxt(e.fin) : "")) : "Magasin fermé" + (e.quand ? " · rouvre " + e.quand : "");
 const etatPill = () => { const e = etatMag(); return `<button type="button" class="mgEtat ${e.bientot ? "bientot" : e.ouvert ? "on" : "off"}" onclick="voirHoraire()" title="Voir l'horaire du magasin"><i></i><b>${etatTxt(e)}</b><span class="mgH">Horaire ›</span></button>`; };
 /* 26 nov. (Jeremy : « quand on clique dessus, on devrait voir l'horaire ») */
 /* 27 nov. (Jeremy : « l'horaire pourrait être dynamique et montrer la journée où il est fermé ») : la semaine complète (lundi au vendredi),

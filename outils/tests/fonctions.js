@@ -2123,6 +2123,35 @@ test("Magasin : fermeture manuelle (Administration → Magasin) : écran « en c
   vrai(REG.length === 2 && REG[1].p_ferme === false && await a.evaluate(() => !("magasinFerme" in ACCES_ADMIN.regl())), "Admin : « Ouvert » ne rouvre pas");
   vrai(!a.errs.length, a.errs.join(" | "));
 });
+/* 4 déc. (Jeremy : « un switch pour bypasser le magasin quand il est fermé, des fois le magasinier est là ») : « Ouvert hors des heures » (outils/magasin-force.sql) */
+test("Magasin : « Ouvert hors des heures » (Administration) ouvre l'envoi en dehors de l'horaire, jamais un magasin « Fermé »", async b => {
+  const ok = { "access-control-allow-origin": "*" }; let SRV = { ferme: false, force: false };
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; r.fulfill({ body: JSON.stringify(f === "magasin_fermeture_etat" ? SRV : null), contentType: "application/json", headers: ok }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magHeuresTest", "true");
+    localStorage.setItem("magEleve", JSON.stringify({ code: "48213", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLCA1", profs: ["jeremy.raymond"], prenom: "" })); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html"); await attendre(1500);
+  const etat = () => p.evaluate(() => { HEURES = { jours: [], plages: [["08:00", "08:01"]], fermes: [] }; const e = etatMag(); return [e.ouvert, etatTxt(e)]; });
+  let e = await etat(); vrai(e[0] === false, "Hors des heures : le magasin devrait être fermé au départ " + JSON.stringify(e));
+  SRV = { ferme: false, force: true }; await attendre(2500); e = await etat();
+  vrai(e[0] === true && /hors des heures/.test(e[1]), "« Ouvert hors des heures » : l'envoi reste bloqué " + JSON.stringify(e));
+  SRV = { ferme: true, force: true }; await attendre(2500); e = await etat();
+  vrai(e[0] === false || await p.$("#mgFerme"), "« Fermé » doit l'emporter sur « hors des heures » " + JSON.stringify(e));
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
+  const a = await pageAdmin(b), REG = []; let S2 = { ferme: false, message: null, force: false };
+  await a.context().route(/supabase\.co\/rest\/v1\/rpc\/magasin_(fermeture_etat|force_regler)/, r => { const d = JSON.parse(r.request().postData() || "{}");
+    if (/force_regler/.test(r.request().url())) { REG.push(d); S2.force = d.p_force; return r.fulfill({ body: "true", contentType: "application/json", headers: ok }); }
+    r.fulfill({ body: JSON.stringify(S2), contentType: "application/json", headers: ok }); });
+  await a.evaluate(() => localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("jeton-essai")));
+  await a.onglet("magasin"); await attendre(1200);
+  vrai(await a.$("#mgFo") && /Ouvrir maintenant/.test(await a.textContent("#mgFo")), "Admin : bouton « Ouvrir maintenant » absent");
+  await a.click("#mgFo"); await attendre(1200);
+  vrai(REG.length === 1 && REG[0].p_force === true && REG[0].p_ens === "jeremy.raymond" && /Revenir à l'horaire/.test(await a.textContent("#mgFo")), "Admin : « Ouvrir maintenant » pas enregistré " + JSON.stringify(REG));
+  if (process.env.CAPTURES) await (await a.$("#mgFm")).screenshot({ path: process.env.CAPTURES + "/admin-force.png" });
+  await a.click("#mgFo"); await attendre(1200);
+  vrai(REG.length === 2 && REG[1].p_force === false, "Admin : « Revenir à l'horaire » pas enregistré");
+  vrai(!a.errs.length, a.errs.join(" | "));
+});
 test("Magasin : l'élève choisit avec quel enseignant il est; seul cet enseignant reçoit la commande; pas de question avec un seul enseignant", async b => {   /* 28 nov. */
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), ENV = [], errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null;

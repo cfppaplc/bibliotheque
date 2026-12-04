@@ -491,6 +491,8 @@ window.ADMIN_PLUS = (function(){
   function mgFermeCarte(){ const E = mgFermeEtat(), inst = !!(MGF.srv && typeof MGF.srv.ferme === "boolean");
     return '<div class="ad-carte ssm-fm' + (E.ferme ? ' ferme' : '') + '" id="mgFm"><div class="ssm-fm-h"><div><h3>Magasin en ligne</h3><p class="sous" id="mgFmS">' + (E.ferme ? 'Fermé : les élèves voient « Magasin en ligne en chantier » et ne peuvent rien envoyer.' : 'Ouvert : les élèves font leur panier et l\'envoient.') + '</p></div>'
       + '<div class="as-seg ssm-fm-seg" role="group" aria-label="Magasin en ligne"><button type="button" class="abtn' + (E.ferme ? '' : ' prim') + '" data-mgf="0" aria-pressed="' + !E.ferme + '">Ouvert</button><button type="button" class="abtn' + (E.ferme ? ' prim rouge' : '') + '" data-mgf="1" aria-pressed="' + E.ferme + '">Fermé</button></div></div>'
+      + (inst && !E.ferme ? '<div class="ssm-fm-h ssm-fo"><div><b>Ouvert hors des heures</b><p class="sous" id="mgFoS">' + (MGF.srv.force ? 'Actif jusqu\'à minuit : les élèves peuvent envoyer leur panier même en dehors de l\'horaire.' : 'Le magasinier est là en dehors de l\'horaire ? Ouvre le magasin en ligne jusqu\'à minuit.') + '</p></div>'
+        + '<button type="button" class="abtn' + (MGF.srv.force ? ' prim' : '') + '" id="mgFo" aria-pressed="' + !!MGF.srv.force + '">' + (MGF.srv.force ? 'Revenir à l\'horaire' : 'Ouvrir maintenant') + '</button></div>' : '')
       + '<label for="mgFmT">Message affiché aux élèves quand c\'est fermé</label><textarea id="mgFmT" class="ap-txt" maxlength="300" rows="2" placeholder="' + esc(MG_FERME_DEF) + '">' + esc(E.message) + '</textarea>'
       + '<div class="ap-btns"><button type="button" class="abtn" id="mgFmOk">Enregistrer le message</button></div>'
       + '<p class="sous ssm-fm-n" id="mgFmN">' + (MGF.srv === null || MGF.srv.attente ? 'Vérification du serveur…' : inst ? 'Effet immédiat (serveur). Le Portail des profs et le comptoir restent utilisables.' : 'Effet après « Publier » (le fichier outils/magasin-fermeture.sql n\'est pas encore exécuté dans Supabase).') + '</p></div>'; }
@@ -504,6 +506,11 @@ window.ADMIN_PLUS = (function(){
         A().redessiner({ err:c.p_jeton ? "Pas enregistré sur le serveur (réservé à un administrateur). Touche « Publier » pour l'appliquer par les réglages." : "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), ou touche « Publier »." }); return; }
       A().redessiner({ ok:(ferme ? "Fermeture prête" : "Réouverture prête") + " : touche « Publier » pour l'appliquer." }); };
     C.querySelectorAll("[data-mgf]").forEach(b => b.onclick = () => { const f = b.dataset.mgf === "1"; if (f === mgFermeEtat().ferme) return; regler(f, (z.querySelector("#mgFmT").value || "").trim()); });
+    /* 4 déc. (Jeremy : « un switch pour bypasser le magasin quand il est fermé, des fois le magasinier est là ») : outils/magasin-force.sql */
+    const fo = z.querySelector("#mgFo"); if (fo) fo.onclick = async () => { const v = !MGF.srv.force, c = mgfCle(); fo.disabled = true; let ok = false;
+      try { const r = await mgfRpc("magasin_force_regler", Object.assign(c, { p_force:v })); ok = r === true; if (r && r.absent) { A().redessiner({ err:"Le fichier outils/magasin-force.sql n'est pas encore exécuté dans Supabase." }); return; } } catch(e){}
+      if (ok) { MGF.srv.force = v; A().redessiner({ ok:v ? "Magasin en ligne ouvert hors des heures, jusqu'à minuit." : "Retour à l'horaire du magasin." }); }
+      else A().redessiner({ err:c.p_jeton ? "Pas enregistré sur le serveur (réservé à un administrateur)." : "Ouvre d'abord « Portail » sur cet appareil (clé d'approbation)." }); };
     z.querySelector("#mgFmOk").onclick = () => regler(mgFermeEtat().ferme, (z.querySelector("#mgFmT").value || "").trim()); }
   async function mgVue(z){
     if (!MG) { try { await chargerMg(); } catch(e){} }

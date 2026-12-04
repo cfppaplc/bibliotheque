@@ -59,3 +59,4 @@ body:not(.clair) .ssm-plan .ap-plan-svg{background:#f4efe9}
 .ssm-fm-h{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.ssm-fm-h>div:first-child{flex:1;min-width:220px}.ssm-fm h3{margin:0 0 4px}
 .ssm-fm-seg .abtn{min-height:52px;min-width:120px;font-size:1.05rem;font-weight:800}
 .ssm-fm textarea{width:100%;min-height:58px}.ssm-fm-n{margin:0;font-size:.9rem}
+.ssm-fo{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:var(--a-fond-2,rgba(127,127,127,.08))}.ssm-fo b{display:block;margin-bottom:2px}.ssm-fo .sous{margin:0}   /* 4 déc. : Ouvert hors des heures */
