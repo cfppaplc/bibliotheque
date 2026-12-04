@@ -591,37 +591,38 @@ window.ADMIN_HORAIRE = (function(){
       + '<i class="hs-poig" data-fin="' + e._k + '" aria-hidden="true"></i></div>'; }
   /* 1er déc. (Jeremy : « lier un nom de l'horaire à un compte ») : chaque enseignant de l'horaire → son compte Métier+
      (reçoit l'horaire chiffré et les avis selon l'horaire). Automatique = même identifiant connu ou même nom complet. */
-  function comptesCarte(C){
-    const ens = Object.keys(C).filter(i => C[i] && !C[i].eleve && C[i].pub && i !== "claude.assistant").sort((x, y) => String(C[x].nom || x).localeCompare(String(C[y].nom || y), "fr"));
-    const auto = k => { const sv = D.profs[k].compte; delete D.profs[k].compte; const i = compteProf(k, C); if (sv) D.profs[k].compte = sv; return i; };
-    return '<div class="ad-carte hs-reg hs-cpts"><h3>Enseignants et comptes</h3>'
-      + Object.keys(D.profs).sort((x, y) => D.profs[x].nom.localeCompare(D.profs[y].nom, "fr")).map(k => { const p = D.profs[k], v = p.compte || "", a = auto(k);
-        return '<label class="cl-chp hs-r"><span><i class="hs-pt" style="background:' + esc(couleur(k)) + '"></i>' + esc(p.complet || p.nom) + '</span><select data-hcpt="' + esc(k) + '">'
-          + '<option value=""' + (v ? '' : ' selected') + '>Automatique · ' + esc(a ? (C[a].nom || a) : "aucun compte") + '</option>'
-          + ens.map(i => '<option value="' + esc(i) + '"' + (v === i ? ' selected' : '') + '>' + esc(C[i].nom || i) + '</option>').join("")
-          + '<option value="-"' + (v === "-" ? ' selected' : '') + '>Aucun compte</option></select></label>'; }).join("")
-      + '<p class="sous">Le compte lié reçoit l\'horaire et les avis de ses cours. Un nouveau compte d\'enseignant est relié tout seul s\'il a le même nom; sinon, choisis-le ici, puis « Publier ».</p></div>'; }
+  /* 4 déc. (Jeremy : « améliore l'onglet horaire de l'admin, les cases en bas de la grille ») : une seule carte « Enseignants »
+     (couleur + compte sur la même ligne), les cartes larges d'abord (heures, calendrier, étiquettes), cartes non étirées, outils regroupés. */
+  function comptesSel(k, C, ens){ const p = D.profs[k], v = p.compte || "", sv = p.compte; delete p.compte; const a = compteProf(k, C); if (sv) p.compte = sv;
+    return '<select data-hcpt="' + esc(k) + '" aria-label="Compte de ' + esc(p.complet || p.nom) + '"><option value=""' + (v ? '' : ' selected') + '>Automatique · ' + esc(a ? (C[a].nom || a) : "aucun compte") + '</option>'
+      + ens.map(i => '<option value="' + esc(i) + '"' + (v === i ? ' selected' : '') + '>' + esc(C[i].nom || i) + '</option>').join("")
+      + '<option value="-"' + (v === "-" ? ' selected' : '') + '>Aucun compte</option></select>'; }
+  function ensCarte(C, R){ const P = PROFS(), ens = Object.keys(C).filter(i => C[i] && !C[i].eleve && C[i].pub && i !== "claude.assistant").sort((x, y) => String(C[x].nom || x).localeCompare(String(C[y].nom || y), "fr"));
+    const K = Object.keys(P).sort((x, y) => String(P[x].nom).localeCompare(String(P[y].nom), "fr"));
+    return '<div class="ad-carte hs-reg hs-ens"><h3>Enseignants</h3>' + (D ? '<div class="hs-eh"><span>Couleur</span><span>Nom dans l\'horaire</span><span>Compte Métier+</span></div>' : '')
+      + K.map(k => '<div class="hs-el"><label class="hs-col"><input type="color" value="' + couleur(k) + '" data-hc="' + esc(k) + '" aria-label="Couleur de ' + esc(P[k].nom) + '"></label>'
+        + '<b>' + esc(P[k].complet || P[k].nom) + '</b>' + (D && D.profs[k] ? comptesSel(k, C, ens) : '<span></span>') + '</div>').join("")
+      + '<div class="hs-ep">' + (R.horaireCouleurs ? '<button type="button" class="cl-b" data-a="hcraz">Couleurs par défaut</button>' : '')
+      + '<p class="sous">Pas de mauve : il est réservé aux évaluations.' + (D ? ' Le compte lié reçoit l\'horaire et les avis de ses cours; un nouveau compte du même nom est relié tout seul. Change un lien, puis « Publier ».' : '') + '</p></div></div>'; }
   function reglages(){
     const R = regl() || {}, C = (cx() && cx().brouillon && cx().brouillon()) ? cx().brouillon().comptes : ((ACCES.data && ACCES.data.comptes) || {});
     const GR = D ? D.groupes : Object.fromEntries(Object.entries((PUBL && PUBL.groupes) || {}).map(([g, o]) => [g, { nom:o.nom }]));
     const rel = Object.keys(GR).sort().map(g => GR[g].nom + " : " + (comptesEleves(g, C, R).join(", ") || "aucun compte de groupe")).join(" · ");
     const seg = (a, on, t) => '<button type="button" class="abtn' + (on ? ' prim' : '') + '" data-a="' + a + '"' + (t ? ' disabled' : '') + '>';
-    return '<div class="hs-regs"><div class="ad-carte hs-reg"><h3>Couleurs des enseignants</h3><div class="hs-cols">'
-      + Object.keys(PROFS()).map(k => '<label class="hs-col"><input type="color" value="' + couleur(k) + '" data-hc="' + esc(k) + '" aria-label="Couleur de ' + esc(PROFS()[k].nom) + '"><span>' + esc(PROFS()[k].nom) + '</span></label>').join("")
-      + '</div>' + (R.horaireCouleurs ? '<button type="button" class="cl-b" data-a="hcraz">Couleurs par défaut</button>' : '') + '<p class="sous">Pas de mauve : il est réservé aux évaluations.</p></div>'
-      + (D ? comptesCarte(C) : '')
-      + '<div class="ad-carte hs-reg"><h3>Qui voit quoi</h3><p class="sous hs-maj">' + (PUBL && PUBL.maj ? "Horaire en ligne : mis à jour le " + jl(PUBL.maj) + "." : "…") + '</p>'
-      + '<div class="hs-r"><span>Avis au prof selon l\'horaire</span><div class="as-seg">' + seg("ha1", HA.etat ? HA.etat.actif !== false : false, !HA.etat) + 'Activé</button>' + seg("ha0", HA.etat ? HA.etat.actif === false : false, !HA.etat) + 'Désactivé</button></div></div>'
-      + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
-      + '<div class="hs-r"><span>Les élèves voient l\'horaire de leur groupe</span><div class="as-seg">' + seg("hel1", R.horaireEleves !== false) + 'Activé</button>' + seg("hel0", R.horaireEleves === false) + 'Désactivé</button></div></div>'
-      + '<p class="sous">Groupes reliés — ' + esc(rel || "aucun groupe") + '. Les élèves voient leur groupe seulement, sans les notes des enseignants.</p></div>'
+    return '<div class="hs-regs">'
       + (D && G ? heuresCarte() : '') + (D ? calCarte() : '')
       + (D ? '<div class="ad-carte hs-reg hs-etqs"><h3>Étiquettes</h3><div class="hs-etl">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
           return '<button type="button" data-etq="' + esc(k) + '" style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</button>'; }).join("")
         + '<button type="button" class="hs-etn" data-a="etqnv">' + SVG(ICO.nv) + 'Nouvelle étiquette</button></div><p class="sous">Touche une étiquette pour la renommer, changer sa couleur ou l\'effacer. Œil barré : enseignants seulement (jamais dans l\'horaire des élèves).</p></div>' : '')
-      + (D ? '<div class="ad-carte hs-reg"><h3>Versions publiées</h3><p class="sous">Revenir à un horaire déjà mis en ligne (il revient dans le brouillon).</p><button type="button" class="cl-b" data-a="versions">' + SVG(ICO.an) + '<span>Voir les versions</span></button></div>' : '')
-      + '<div class="ad-carte hs-reg"><h3>Planification de la tâche</h3><p class="sous">L\'outil qui répartit les heures des modules et des enseignants sur l\'année (s\'ouvre dans un nouvel onglet).</p>'
-      + '<button type="button" class="cl-b" data-a="planif">' + SVG(ICO.pl) + '<span>Ouvrir la planification</span></button></div></div>'; }
+      + ensCarte(C, R)
+      + '<div class="hs-col2"><div class="ad-carte hs-reg"><h3>Qui voit quoi</h3><p class="sous hs-maj">' + (PUBL && PUBL.maj ? "Horaire en ligne : mis à jour le " + jl(PUBL.maj) + "." : "…") + '</p>'
+      + '<div class="hs-r"><span>Avis au prof selon l\'horaire</span><div class="as-seg">' + seg("ha1", HA.etat ? HA.etat.actif !== false : false, !HA.etat) + 'Activé</button>' + seg("ha0", HA.etat ? HA.etat.actif === false : false, !HA.etat) + 'Désactivé</button></div></div>'
+      + '<p class="sous" id="haTxt">' + esc(haTexte()) + '</p>'
+      + '<div class="hs-r"><span>Les élèves voient l\'horaire de leur groupe</span><div class="as-seg">' + seg("hel1", R.horaireEleves !== false) + 'Activé</button>' + seg("hel0", R.horaireEleves === false) + 'Désactivé</button></div></div>'
+      + '<p class="sous">Groupes reliés — ' + esc(rel || "aucun groupe") + '. Les élèves voient leur groupe seulement, sans les notes des enseignants.</p></div>'
+      + '<div class="ad-carte hs-reg hs-outils"><h3>Outils</h3>'
+      + (D ? '<button type="button" class="hs-out" data-a="versions">' + SVG(ICO.an) + '<span><b>Versions publiées</b><small>Revenir à un horaire déjà mis en ligne (il revient dans le brouillon).</small></span></button>' : '')
+      + '<button type="button" class="hs-out" data-a="planif">' + SVG(ICO.pl) + '<span><b>Planification de la tâche</b><small>Répartir les heures des modules et des enseignants sur l\'année (nouvel onglet).</small></span></button></div></div></div>'; }
 
   /* ---------- événements ---------- */
   function lier(){

@@ -236,3 +236,18 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-mchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.hs-mchips small{width:100%;opacity:.7;font-weight:700;font-size:.78rem}
 .hs-mchips button{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.12);color:inherit;font:inherit;font-size:.86rem;cursor:pointer}
 .hs-mchips button.on{border-color:var(--acc,#EB6A22);box-shadow:inset 0 0 0 1px var(--acc,#EB6A22);font-weight:700}
+/* 4 déc. (Jeremy : « améliore les cases en bas de la grille ») : cartes non étirées; Enseignants en tableau; Qui voit quoi + Outils côte à côte */
+.hs-regs{grid-template-columns:1fr;align-items:start}
+.hs-col2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.hs-ens .hs-eh,.hs-ens .hs-el{display:grid;grid-template-columns:72px minmax(140px,1fr) minmax(200px,320px);gap:12px;align-items:center}
+.hs-ens .hs-eh{padding:0 6px 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ad-doux)}
+.hs-ens .hs-el{padding:8px 6px;border-radius:14px}.hs-ens .hs-el+.hs-el{border-top:1px solid var(--ad-bord)}
+.hs-ens .hs-el .hs-col{padding:4px;border-radius:50%;min-height:0;justify-content:center;width:44px;height:44px}
+.hs-ens .hs-el b{font-size:15px}
+.hs-ens .hs-el select{min-height:44px;height:44px;width:100%;max-width:none}
+.hs-ens .hs-ep{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}.hs-ens .hs-ep .sous{flex:1;min-width:220px;margin:0}
+@media (max-width:640px){.hs-ens .hs-eh{display:none}.hs-ens .hs-el{grid-template-columns:56px 1fr}.hs-ens .hs-el select{grid-column:1 / -1}}
+.hs-outils{display:grid;gap:10px}.hs-outils h3{margin-bottom:2px}
+.hs-out{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border-radius:16px;border:1px solid var(--ad-bord);background:var(--ad-fort);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.hs-out:hover{border-color:var(--ad-acc,#EB6A22)}.hs-out>svg{width:24px;height:24px;flex:none;color:var(--ad-acc,#EB6A22)}
+.hs-out span{display:grid;gap:2px}.hs-out b{font-size:15px}.hs-out small{color:var(--ad-doux);font-size:13px;line-height:1.35}
