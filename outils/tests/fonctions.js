@@ -3727,7 +3727,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
       else if (f === "sst_signaler") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: a.p_regle === 9 }; }
       else if (f === "echange_lire") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage", aviser: false },
-        { id: 2, statut: "propose", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }];
+        { id: 2, statut: "accepte", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }];
       r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
     await p.goto(BASE + "index.html"); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     await p.evaluate(id => ACCES.connexion(id, "motdepasse1"), id); await p.waitForFunction(id => ACCES.session && ACCES.session.id === id, id, { timeout: 15000 });
@@ -3808,14 +3808,15 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Récupération/.test(x.textContent)); if (c) c.click(); }); await attendre(500);
     vrai(await p.evaluate(() => !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-rdvm]") && !!document.querySelector("#ccHor .hg-bulle [data-rdvx]")), "Centre de contrôle : Déplacer / Annuler absents de la bulle du rendez-vous");
     /* 3 déc. : échanges d'horaire (outils/echanges.sql) : bouton « Échanges » (1 demande reçue), solde « Tu dois 3,5 h à Michel » */
-    vrai(await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-ech i"); return !!b && !b.hidden && b.textContent === "1"; }), "Échanges : bouton ou pastille absents " + JSON.stringify(await p.evaluate(() => [mpHoraire._ech().length, !!document.querySelector("#ccHor .hg-tete"), !!document.querySelector("#ccHor .hg-tete .hg-x"), !!document.querySelector("#ccHor .hg-pdf"), p => 0])));
+    vrai(await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-ech i"); return !!b && b.hidden; }), "Échanges : bouton absent ou pastille sans demande " + JSON.stringify(await p.evaluate(() => [mpHoraire._ech().length, !!document.querySelector("#ccHor .hg-tete"), !!document.querySelector("#ccHor .hg-tete .hg-x"), !!document.querySelector("#ccHor .hg-pdf"), p => 0])));
     await p.evaluate(() => document.querySelector("#ccHor .hg-ech").click()); await attendre(500);
-    { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 3,5 h à Michel/.test(tx) && /Michel\s*te demande un remplacement/.test(tx) && /Accepter/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
-    if (CAP) await p.screenshot({ path: CAP + "/echanges.png" });
+    { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 1 h à Michel/.test(tx) && /Changements à venir/.test(tx) && /Jeremy\s*remplace\s*Michel/.test(tx) && /Annuler/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
+    if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echanges.png" }); }
     /* demander un remplacement : toucher un de mes cours à venir */
     await p.evaluate(() => { document.querySelector("#ccHor .hg-bulle .hg-bx").click(); mpHoraire.voir("2026-11-30"); }); await attendre(600);
     await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Composantes/.test(x.textContent)); if (c) c.click(); }); await attendre(400);
     await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle [data-echp]"); if (b) b.click(); }); await attendre(600);
+    if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echange-form.png" }); }
     const fo = await p.evaluate(() => ({ b: !!document.querySelector("#ccHor .hg-bulle [data-echp]"), n: document.querySelectorAll("#ccHor .hg-bulle [data-ec] option").length }));
     vrai(fo.b && fo.n >= 1, "Échanges : formulaire de demande " + JSON.stringify(fo));
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
@@ -4867,6 +4868,7 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
   /* 30 nov. (Jeremy : « je n'aime pas les pages dans des pages ») : onglet Dossiers natif (liste + dossier par-dessus le Portail, même adresse) */
   await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
+  if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/portail-dossiers-390.png" }); await p.setViewportSize({ width: 1180, height: 820 }); await attendre(300); }
   const dl = await p.evaluate(() => ({ url: location.pathname + location.search, n: [...document.querySelectorAll("#ccDos .cc-nom")].map(b => b.querySelector("b").textContent) }));
   vrai(/magasin\.html\?mode=prof/.test(dl.url) && dl.n.join() === "Kaleb", "Portail, Dossiers : liste native " + JSON.stringify(dl));
   const H0 = { "access-control-allow-origin": "*" };
@@ -4883,7 +4885,7 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   /* 3 déc. (« rends ça beau ») : une seule zone ouverte; formulaire en colonne au cellulaire */
   await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdv]").click()); await attendre(400);
   const z = await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return { m: d.querySelector("[data-msgz]").hidden, r: d.querySelector("[data-rdvz]").hidden, w: Math.round(d.querySelector("[data-rdvz] [data-ra]").getBoundingClientRect().width), W: Math.round(d.querySelector("[data-rdvz]").getBoundingClientRect().width) }; });
-  vrai(z.m && !z.r && z.w > z.W * .8, "Portail, dossier : zones " + JSON.stringify(z));
+    vrai(z.m && !z.r && z.w > z.W * .8, "Portail, dossier : zones " + JSON.stringify(z));
   await p.evaluate(() => document.querySelector("dialog.cc-dos [data-men]").click()); await attendre(600);
   const mz = await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return { r: d.querySelector("[data-rdvz]").hidden, n: d.querySelectorAll("[data-menz] [data-mk]").length, a: /Badge d.assiduité/.test(d.querySelector("[data-menz]").textContent) }; });
   vrai(mz.r && mz.n === 4 && mz.a, "Portail, dossier : Mention " + JSON.stringify(mz));

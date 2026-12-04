@@ -84,3 +84,18 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 #ccBar .cc-n{position:absolute;top:3px;right:8px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d64535;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}#ccBar .cc-n[hidden]{display:none}
 /* 3 déc. (Jeremy : « enlever l'info sur ton cours aujourd'hui, ça donnerait plus de place à l'horaire ») : Portail → Horaire sans la carte du prochain cours */
 #ccHor .hg-now{display:none!important}
+/* 3 déc. (« ça fait vide ») : Dossiers et Signaler : cartes d'élève avec initiale de couleur, en-tête de groupe avec le nombre, pastilles des 30 jours */
+.cc-noms{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.cc-nom{flex-direction:row;align-items:center;gap:12px;min-height:68px;padding:10px 14px;position:relative;border:1px solid var(--ec-bord,rgba(30,42,68,.08))}
+.cc-nom::after{content:"›";margin-left:auto;font-size:1.4rem;line-height:1;color:var(--ec-faible,#9aa3b5);padding-left:6px}
+.cc-nom .cc-av{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.05rem;color:hsl(var(--h) 55% 32%);background:hsl(var(--h) 70% 92%)}
+.cc-nom .cc-q{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.cc-nom .cc-q b{font-size:1.08rem}
+.cc-px{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px;min-height:4px}.cc-px:empty{display:none}
+.cc-px i{font-style:normal;font-size:.7rem;font-weight:800;padding:2px 7px;border-radius:8px}
+.cc-px .ab{background:rgba(214,69,53,.12);color:#b3261e}.cc-px .av{background:rgba(235,106,34,.14);color:#B2470F}.cc-px .ss{background:rgba(232,187,74,.2);color:#7a5a06}.cc-px .ok{background:rgba(31,157,88,.1);color:#1d7a45}
+.cc-gt{display:flex;align-items:center;gap:8px;margin:14px 2px 0;padding:0}
+.cc-gt i{width:10px;height:10px;border-radius:50%;background:hsl(var(--h,25) 70% 50%);flex:none}
+.cc-gt span{margin-left:auto;font-weight:700;letter-spacing:0;text-transform:none;font-size:.78rem}
+.cc-gt.cc-gd i{background:#EB6A22}
+@media (max-width:640px){.cc-noms{grid-template-columns:1fr!important}}

@@ -93,6 +93,10 @@
     if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers();
     window.scrollTo(0, SCROLL[k] || 0); }
 
+  /* 3 déc. (Jeremy : « améliore l'interface des dossiers et du signalement, ça fait vide ») : cartes avec initiale de couleur (par groupe), en-tête de groupe avec le nombre */
+  const teinte = g => { let h = 7; for (const ch of String(g || "")) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return [210, 25, 150, 275, 345, 45, 185, 0][h % 8]; };   /* 8 teintes bien distinctes */
+  const carteNom = (x, sous, extra) => `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-eq="${esc(x.eq || "")}" data-n="${esc(norm(x.p))}" style="--h:${teinte(x.g)}"><span class="cc-av">${esc(String(x.p || "?").charAt(0).toUpperCase())}</span><span class="cc-q"><b>${esc(x.p)}</b><small>${esc(sous)}</small>${extra || ""}</span></button>`;
+  const enteteG = (g, n) => `<div class="cc-gt" style="--h:${teinte(g)}"><i></i>${esc(g || "Autres élèves")}<span>${n} élève${n > 1 ? "s" : ""}</span></div>`;
   /* ---------- onglet Dossiers (administrateur) ---------- */
   let DOS_FAIT = false;
   async function dossiers(){
@@ -106,12 +110,24 @@
     let N = {}; try { N = Object.assign({}, await prenomsDossier()); } catch(e){}
     const I = infos(), L = Object.keys(N).map(c => ({ c, p:N[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" })).sort((a, b) => a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
     const zn = $("#ccDnoms"); if (!L.length) { zn.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion de classe) est sur cet appareil.</p>`; return; }
-    let g0 = null; zn.innerHTML = L.map(x => (x.g !== g0 ? (g0 = x.g, `<div class="cc-gt">${esc(x.g || "Autres élèves")}</div>`) : "")
-      + `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-n="${esc(norm(x.p))}"><b>${esc(x.p)}</b><small>${esc(["N° " + x.c, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "))}</small></button>`).join("");
+    const NB = {}; L.forEach(x => NB[x.g] = (NB[x.g] || 0) + 1);
+    let g0 = null; zn.innerHTML = L.map(x => (x.g !== g0 ? (g0 = x.g, enteteG(x.g, NB[x.g])) : "")
+      + carteNom(x, ["N° " + x.c, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "), '<span class="cc-px"></span>')).join("");
+    apercus(zn);
     zn.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvrirDossier({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, k:(CLES_DOSSIER[b.dataset.c] || {}).k || "" }));
     $("#ccDch").oninput(); }
+  /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
+  async function apercus(zn){
+    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=17"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+      if (!window.DOSSIER_EL || !DOSSIER_EL.apercu) return;
+      const B = [...zn.querySelectorAll(".cc-nom")]; let i = 0;
+      const un = async () => { while (i < B.length) { const b = B[i++]; let a = null; try { a = await DOSSIER_EL.apercu(b.dataset.c); } catch(e){} if (!a || !b.isConnected) continue;
+        const P = [a.abs ? `<i class="ab">${a.abs} abs.</i>` : "", a.avis ? `<i class="av">${a.avis} avis</i>` : "", a.sst ? `<i class="ss">${a.sst} SST</i>` : ""].filter(Boolean).join("");
+        const z = b.querySelector(".cc-px"); if (z) z.innerHTML = P || `<i class="ok">Rien en 30 jours</i>`; } };
+      await Promise.all([un(), un(), un(), un()]); } catch(e){} }
   async function ouvrirDossier(e){
-    if (!window.DOSSIER_EL) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=12"; document.head.appendChild(l);
+    if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=12"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
+    if (!window.DOSSIER_EL) {
       await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=17"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
     if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
@@ -180,9 +196,10 @@
     const L = Object.keys(NOMS).map(c => ({ c, p:NOMS[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" }))
       .sort((a, b) => (b.c === d) - (a.c === d) || a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
     if (!L.length) { z.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion d'atelier) est sur cet appareil.</p>`; return; }
+    const NB = {}; L.forEach(x => NB[x.g] = (NB[x.g] || 0) + 1);
     let g0 = null; z.innerHTML = L.map(x => { let t = "";
-      if (x.c === d) t = `<div class="cc-gt">Dernier signalé</div>`; else if (x.g !== g0) { g0 = x.g; t = `<div class="cc-gt">${esc(x.g || "Autres élèves")}</div>`; }
-      return t + `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-eq="${esc(x.eq)}" data-n="${esc(norm(x.p))}"><b>${esc(x.p)}</b><small>${esc([x.g, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "))}</small></button>`; }).join("");
+      if (x.c === d) t = `<div class="cc-gt cc-gd"><i></i>Dernier signalé</div>`; else if (x.g !== g0) { g0 = x.g; t = enteteG(x.g, NB[x.g]); }
+      return t + carteNom(x, [x.g, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · ")); }).join("");
     z.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => choisir(b.dataset.c, b.dataset.g, b.dataset.eq));
     filtrer(); }
   function filtrer(){

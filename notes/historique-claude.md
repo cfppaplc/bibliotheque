@@ -114,6 +114,8 @@
 
 - 3 déc. : écrans d'entrée du magasin (code élève) et du comptoir (NIP) centrés (.entree-z), champ et bouton pleine largeur.
 
+- 3 déc. : Portail → Dossiers et Signaler : cartes d'élève avec initiale colorée par groupe (8 teintes), en-tête de groupe avec le nombre, une colonne au cellulaire; Dossiers : pastilles des 30 jours (DOSSIER_EL.apercu). Bogue corrigé : la feuille dossier-eleve.css n'était pas chargée si le script l'était déjà (formulaires écrasés).
+
 ## 8. Horaires
 - `horaire.html` (admin) + Administration → Horaire (`js/admin-sec-horaire.js`, `css/admin-sec-horaire.css`), « Horaire du groupe » / « Mon horaire » (`horaire-groupe.js`; bande de jours au cellulaire, vue Mois, fêtes `FT`), horaire de l'élève dans Mon accès, PDF (`js/horaire-pdf.js`). Données suivent le compte (`COFFRE.demarrer("horaire")`), paquets chiffrés `horaires/<id>.json`, `horaires/groupes.chiffre.json`.
 - **Règles de Jeremy** : « Régler » ne change jamais les heures d'un enseignant dans la session; une session (sauf la dernière) = 450 h et ne manque jamais de semaines; on n'étire jamais une session pour rien; fériés / maths / tempêtes / pédago / fin de session ont priorité et ne bougent pas; l'examen s'ajoute à la **tâche** (450 + 9), pas à la grille; 3 dernières heures d'un module = évaluation (mauve), gardée ensemble; max 24 h/sem. par enseignant (alerte jaune, rouge seulement si impossible), max 15 h d'un même module par semaine; « d'habitude on fait les tâches enseignantes en premier ». Tâche : 100 % = 1280 h/an dont 660 h de cours.
