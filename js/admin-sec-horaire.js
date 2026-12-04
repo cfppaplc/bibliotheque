@@ -169,7 +169,8 @@ window.ADMIN_HORAIRE = (function(){
     /* 1er déc. (Jeremy : « avis aux élèves quand leur horaire change cette semaine ») : changements des 7 prochains jours depuis la dernière version publiée */
     let B = null; try { B = JSON.parse(B0); } catch(e){} AVN = 0;
     if (B){ const a0 = iso(aujd()), a7 = iso(plus(aujd(), 7)); D.avisEl = D.avisEl || {};
-      for (const g in out.horaire){ const T = avisChangements(B, out, g), vieux = (D.avisEl[g] || []).filter(x => x.jusqu >= a0);
+      AVT = {};
+      for (const g in out.horaire){ const T = avisChangements(B, out, g); if (T.length) AVT[g] = T; const vieux = (D.avisEl[g] || []).filter(x => x.jusqu >= a0);
         D.avisEl[g] = vieux.concat(T.map((t, i) => ({ id:g + "-" + Date.now().toString(36) + i, t, jusqu:a7 }))).slice(-15); if (!D.avisEl[g].length) delete D.avisEl[g]; AVN += T.length; }
       out.avisEl = JSON.parse(JSON.stringify(D.avisEl)); }
     f[F_ENS] = JSON.stringify(await cx().proteger(out, ids, C));
@@ -202,6 +203,7 @@ window.ADMIN_HORAIRE = (function(){
       else BAN = { t:"Horaire publié. Ouvre « Portail » sur cet appareil (clé d'approbation) pour que les avis suivent aussi ce nouvel horaire.", c:"en" }; }
     await tempeteAviser();
     await coursAviser();
+    await horaireAviser();
     if (Z && Z.isConnected) dessiner(); }
   /* 1er déc. (Jeremy : « la tempête devrait déclencher une notif aux élèves ») : après « Publier », chaque journée « Fermeture (tempête) »
      d'aujourd'hui à 14 jours → avis aux élèves et aux enseignants (outils/tempete-avis.sql). Le serveur n'avise qu'une fois par journée. */
@@ -222,6 +224,14 @@ window.ADMIN_HORAIRE = (function(){
     for (const k in ENV) if (ENV[k] < a0) delete ENV[k]; try { localStorage.setItem("mpAvisEnv", JSON.stringify(ENV)); } catch(e){}
     const t0 = BAN && BAN.c === "ok" ? BAN.t + " " : "";
     BAN = err ? { t:t0 + (n ? pl(n, "avis") + " envoyé(s) aux élèves; " : "") + "avis non envoyé : " + err + ".", c:"err" } : { t:t0 + pl(n, "avis") + " envoyé(s) aux cellulaires des élèves.", c:"ok" }; }
+  /* 4 déc. (Jeremy : « fais la même chose pour les rendez-vous et les changements d'horaire, avec leur propre icône ») : les changements de la semaine
+     (avisChangements, faits à « Publier ») partent aussi en message au groupe, commençant par « Changement d'horaire : » : Mon accès les reçoit
+     avec l'icône de l'horaire. Un seul message par groupe et par publication. */
+  let AVT = {};
+  async function horaireAviser(){ const G = Object.keys(AVT); if (!G.length) return; const c = haCle(); if (!c.p_ens || !c.p_jeton) return; let n = 0;
+    for (const g of G) { let t = "Changement d'horaire : " + AVT[g].join(" "); if (t.length > 240) t = t.slice(0, 220).replace(/\s+\S*$/, "") + "… (voir ton horaire)";
+      try { const r = await haRpc("message_envoyer", Object.assign({}, c, { p_groupe:g, p_texte:t, p_jours:7 })); if (r && r.ok) n++; } catch(e){} }
+    AVT = {}; if (n && BAN && BAN.c === "ok") BAN = { t:BAN.t + " Changement d'horaire envoyé à " + pl(n, "groupe") + ".", c:"ok" }; }
   async function tempeteAviser(){
     const a0 = iso(aujd()), a14 = iso(plus(aujd(), 14)), L = (D.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0 && c.d <= a14); if (!L.length) return;
     const c = haCle(); if (!c.p_ens || !c.p_jeton) { BAN = { t:"Fermeture publiée, mais l'avis n'est pas parti : ouvre « Portail » sur cet appareil (clé d'approbation), puis publie de nouveau.", c:"en" }; return; }

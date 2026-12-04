@@ -57,6 +57,17 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 .msgE .msgI{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--th-acc,#EB6A22) 14%,transparent);color:var(--th-acc,#EB6A22)}.msgE .msgI svg{width:20px;height:20px}
 .msgE p{flex:1;margin:0;font-weight:700;line-height:1.3;color:var(--ec-txt,#14213d)!important}html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) .msgE{background:var(--ec-fond2,#1d1d1d);position:relative;z-index:1}html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) .msgE p{color:#f4f1ea!important}.msgE p small{display:block;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:2px}.msgE .lien{flex:none;background:none;border:0;font:inherit;font-weight:800;color:var(--th-acc,#EB6A22);padding:8px;cursor:pointer}
 @keyframes msgE{from{opacity:0;transform:translateY(8px)}}
+#msgArr{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(20,27,43,.72);opacity:0;pointer-events:none}
+#msgArr .maE{width:min(62vw,300px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#EB6A22 0 58%,rgba(235,106,34,.25) 59% 70%,transparent 71%);will-change:transform}
+#msgArr .maE svg{width:62%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.25))}
+#msgArr .maT{margin:0;text-align:center;color:#fff;opacity:0;padding:0 24px}#msgArr .maT b{display:block;font-size:1.5rem}#msgArr .maT small{display:block;margin-top:6px;font-size:1rem;opacity:.85;max-width:320px}
+.msgE.pose .msgI{animation-delay:0s}
+#msgArr .maE.rdv svg,#msgArr .maE.hor svg{width:58%}
+#msgArr .maAig{transform-origin:86px 80px;animation:maTour 1.2s cubic-bezier(.4,1.6,.5,1) .9s 2}
+#msgArr .maFl{animation:maGl 1s ease-in-out .9s 2}
+@keyframes maTour{to{transform:rotate(360deg)}}@keyframes maGl{50%{transform:translateX(6px)}}
+.msgE.nv .msgI.rdv .ic-a{transform-origin:17.5px 17.5px;animation:maTour 1s ease .3s}
+.msgE.nv .msgI.hor .ic-f{animation:maGl .8s ease-in-out .3s 2}
 .msgE .ev-r{transform-origin:12px 9.5px;transform:scaleY(-1)}.msgE .ev-l{transform:translateY(-3px)}
 .msgE{position:relative;overflow:visible}
 .msgE.nv{animation:msgEnv .9s cubic-bezier(.2,1.6,.4,1) 1.05s both}
@@ -324,22 +335,31 @@ function garderPourDeBon(){ try { if (navigator.storage && navigator.storage.per
 /* 1er déc. : accueil animé (salutation selon l'heure, tuiles à icônes) */
 /* 2 déc. (Jeremy : « envoyer une remarque à mes élèves, genre apportez votre calculatrice ») : messages de l'enseignant au groupe
    (étiquette du cours + « Aviser les élèves », outils/messages.sql), affichés sous la salutation jusqu'au jour du cours; « Vu » les cache sur cet appareil. */
-async function messagesEleve(K){ if (!K || !K.g) return; let L = []; const cc = String(K.c || "").split("-");
+/* 4 déc. : trois sortes, chacune son icône : message (enveloppe), rendez-vous (calendrier et horloge), changement d'horaire (calendrier et flèches) */
+const msgSorte = m => m.rdv ? "rdv" : /^Changement d'horaire/.test(m.texte || "") ? "hor" : "msg";
+const ICO = {
+  msg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="ev-l" x="7" y="5" width="10" height="9" rx="1" fill="currentColor" fill-opacity=".18"/><path class="ev-c" d="M3 9.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5"/><path class="ev-c" d="M3 9.5l9 6 9-6"/><path class="ev-r" d="M3 9.5l9-6 9 6"/></svg>',
+  rdv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h6"/><path d="M8 2v4M15 2v4M3 9h17"/><circle class="ic-h" cx="17.5" cy="17.5" r="4.5"/><path class="ic-a" d="M17.5 15.5v2l1.4 1"/></svg>',
+  hor:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h6"/><path d="M8 2v4M16 2v4M3 9h18"/><g class="ic-f"><path d="M14 16h7l-2-2M21 19h-7l2 2"/></g></svg>' };
+const msgIcone = m => '<span class="msgI ' + msgSorte(m) + '" aria-hidden="true">' + ICO[msgSorte(m)] + '</span>';
+async function messagesEleve(K){ if (!K || !K.g) return; MSG_K = K; let L = []; const cc = String(K.c || "").split("-");
   try { L = cc[1] && cc[2] ? await rpc("message_lire_eleve", { p_code:cc[1], p_cle:cc[2], p_groupe:K.g }) : await rpc("message_lire", { p_groupe:K.g }); }
   catch(e){ try { L = await rpc("message_lire", { p_groupe:K.g }); } catch(e2){ return; } }   /* 2 déc. : messages à un seul élève (outils/messages-eleve.sql) */
   let vus = []; try { vus = JSON.parse(localStorage.getItem("mpMsgVus") || "[]"); } catch(e){}
   window.mpRdvPerso = (Array.isArray(L) ? L : []).filter(m => m && m.rdv && m.rep !== "non").map(m => m.rdv);   /* 2 déc. : rendez-vous → horaire de l'élève (3 déc. : pas ceux qu'il a refusés) */
   L = (Array.isArray(L) ? L : []).filter(m => m && !vus.includes(m.id)); let z = document.getElementById("vMsg");
-  if (!L.length) { if (z) z.remove(); return; }
+  if (!L.length) { if (z) z.remove(); MSG_SIG = ""; return; }
+  { const sig = L.map(m => m.id + ":" + (m.rep || "")).join(","); if (z && sig === MSG_SIG) return; MSG_SIG = sig; }   /* 4 déc. : rien de neuf = on ne redessine pas */
   if (!z) { z = document.createElement("div"); z.id = "vMsg"; $("#vSub").after(z); }
   let anim = []; try { anim = JSON.parse(localStorage.getItem("mpMsgAnim") || "[]"); } catch(e){}   /* 2 déc. (Jeremy : « on voit le message sortir de l'enveloppe ») : une fois par message */
-  z.innerHTML = L.map(m => '<div class="msgE' + (anim.includes(m.id) ? '' : ' nv') + '" data-id="' + m.id + '"><span class="msgI" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect class="ev-l" x="7" y="5" width="10" height="9" rx="1" fill="currentColor" fill-opacity=".18"/><path class="ev-c" d="M3 9.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18V9.5"/><path class="ev-c" d="M3 9.5l9 6 9-6"/><path class="ev-r" d="M3 9.5l9-6 9 6"/></svg></span><p><small>' + (m.rdv ? "Rendez-vous pour toi" : m.perso ? "Message pour toi" : "Message pour le groupe") + (m.de ? " · de " + escH(String(m.de).slice(0, 20)) : "") + '</small>' + escH(m.texte) + (m.rdv && m.perso && m.rep ? '<em class="msgR ' + (m.rep === "oui" ? "ok" : "non") + '">' + (m.rep === "oui" ? "Tu as accepté" : "Tu as refusé") + '</em>' : '') + '</p>'
+  z.innerHTML = L.map(m => '<div class="msgE' + (anim.includes(m.id) ? '' : ' nv') + '" data-id="' + m.id + '">' + msgIcone(m) + '<p><small>' + (m.rdv ? "Rendez-vous pour toi" : msgSorte(m) === "hor" ? "Ton horaire change" : m.perso ? "Message pour toi" : "Message pour le groupe") + (m.de ? " · de " + escH(String(m.de).slice(0, 20)) : "") + '</small>' + escH(msgSorte(m) === "hor" ? String(m.texte).replace(/^Changement d'horaire : /, "") : m.texte) + (m.rdv && m.perso && m.rep ? '<em class="msgR ' + (m.rep === "oui" ? "ok" : "non") + '">' + (m.rep === "oui" ? "Tu as accepté" : "Tu as refusé") + '</em>' : '') + '</p>'
     /* 3 déc. (Jeremy : « l'élève, à la réception, accepte ou refuse ») : outils/messages-rdv.sql */
     + (m.rdv && m.perso && !m.rep && cc[1] && cc[2] ? '<div class="msgRb"><button type="button" class="btn" data-rr="oui">Accepter</button><button type="button" class="btn s" data-rr="non">Refuser</button></div>' : '<button type="button" class="lien">Vu</button>') + '</div>').join("");
   z.querySelectorAll(".msgE [data-rr]").forEach(b => b.onclick = async () => { const id = +b.closest(".msgE").dataset.id; b.parentElement.querySelectorAll("button").forEach(x => x.disabled = true);
     let ok = false; try { ok = (await rpc("rdv_repondre", { p_code:cc[1], p_cle:cc[2], p_id:id, p_rep:b.dataset.rr })) === true; } catch(e){}
     if (!ok) { b.parentElement.querySelectorAll("button").forEach(x => x.disabled = false); b.parentElement.insertAdjacentHTML("afterend", '<small class="msgErr">Pas envoyé. Réessaie dans un moment.</small>'); return; }
     messagesEleve(K); });
+  { const nv = L.filter(m => !anim.includes(m.id)); if (MSG_VIVANT && nv.length) arrivee(nv[0], z); }   /* 4 déc. : arrivée en direct */
   try { localStorage.setItem("mpMsgAnim", JSON.stringify(anim.concat(L.map(m => m.id)).slice(-100))); } catch(e){}
   z.querySelectorAll(".msgE > button.lien").forEach(b => b.onclick = () => { const id = +b.parentElement.dataset.id; try { const V = JSON.parse(localStorage.getItem("mpMsgVus") || "[]"); localStorage.setItem("mpMsgVus", JSON.stringify(V.concat(id).slice(-100))); } catch(e){}   /* 2 déc. : relu à chaque « Vu » (sinon le dernier effaçait les autres) */ b.parentElement.remove(); if (!z.children.length) z.remove(); }); }
 function accueilV2(K){ const h = new Date().getHours(), JS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], d = new Date();
@@ -559,6 +579,34 @@ document.querySelectorAll(".ou-c").forEach(a => a.addEventListener("click", () =
 /* 1er déc. (Jeremy : « Dimitri garde l'ancienne version de Mon accès ») : l'icône de l'écran d'accueil garde la page en mémoire des jours.
    Au retour à l'écran, si le site a été republié depuis (version.json), la page se recharge (pas pendant un vote commencé). */
 let VER0 = null;
+/* 4 déc. (Jeremy : « améliorer la réception des messages dans Mon accès en plein écran ») : l'icône d'écran d'accueil reste ouverte
+   en arrière-plan sans recharger; les messages sont relus au retour à l'écran et chaque minute pendant qu'il est affiché. */
+var MSG_K = null, MSG_SIG = "", MSG_VIVANT = false;   /* var : messagesEleve peut tourner avant cette ligne */
+const relireMsg = () => { if (MSG_K && document.visibilityState === "visible") { MSG_VIVANT = true; messagesEleve(MSG_K); } };
+/* 4 déc. (Jeremy : « je veux voir l'enveloppe arriver en gros dans l'écran, virevolter et se placer; utilise tout l'écran ») :
+   l'écran s'assombrit, une grosse enveloppe arrive en tournoyant, s'arrête au centre, puis vole jusqu'à sa place dans la liste où la lettre sort. */
+function arrivee(m, z){ const el = z.querySelector('.msgE[data-id="' + m.id + '"]'), ic = el && el.querySelector(".msgI"); if (!el || !ic) return;
+  document.getElementById("msgArr")?.remove(); try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch(e){}
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+  el.classList.remove("nv"); el.style.visibility = "hidden"; z.scrollIntoView({ block:"center" });
+  const o = document.createElement("div"); o.id = "msgArr"; o.setAttribute("aria-hidden", "true");
+  const so = msgSorte(m), GROS = { msg:'<svg viewBox="0 0 120 90"><rect x="4" y="8" width="112" height="78" rx="10" fill="#fff"/><path d="M8 14l52 38 52-38" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M8 82l38-30M112 82L74 52" stroke="#f3c7a8" stroke-width="5" stroke-linecap="round"/></svg>',
+    rdv:'<svg viewBox="0 0 120 110"><rect x="6" y="14" width="96" height="88" rx="12" fill="#fff"/><rect x="6" y="14" width="96" height="24" rx="12" fill="#ffd9c2"/><rect x="6" y="28" width="96" height="10" fill="#ffd9c2"/><path d="M30 6v18M78 6v18" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="86" cy="80" r="28" fill="#141b2b" stroke="#fff" stroke-width="6"/><path class="maAig" d="M86 64v16l11 8" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    hor:'<svg viewBox="0 0 120 110"><rect x="6" y="14" width="108" height="88" rx="12" fill="#fff"/><rect x="6" y="14" width="108" height="24" rx="12" fill="#ffd9c2"/><rect x="6" y="28" width="108" height="10" fill="#ffd9c2"/><path d="M32 6v18M88 6v18" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g class="maFl" fill="none" stroke="#EB6A22" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 62h58l-12-12"/><path d="M92 84H34l12 12"/></g></svg>' };
+  o.innerHTML = '<div class="maE ' + so + '">' + GROS[so] + '</div><p class="maT"><b></b><small></small></p>';
+  o.querySelector("b").textContent = (so === "rdv" ? "Nouveau rendez-vous" : so === "hor" ? "Ton horaire change" : "Nouveau message") + (m.de ? " de " + m.de : ""); o.querySelector("small").textContent = String(m.texte || "").replace(/^Changement d'horaire : /, "").slice(0, 90);
+  document.body.append(o); const E = o.querySelector(".maE"), T = o.querySelector(".maT");
+  o.animate([{ opacity:0 }, { opacity:1 }], { duration:300, fill:"forwards" });
+  const a1 = E.animate([{ transform:"translate(-60vw,-110vh) rotate(-720deg) scale(.3)" }, { transform:"translate(8vw,-6vh) rotate(-40deg) scale(1.15)", offset:.7 }, { transform:"translate(0,0) rotate(0) scale(1)" }], { duration:1300, easing:"cubic-bezier(.2,.9,.3,1)", fill:"forwards" });
+  T.animate([{ opacity:0, transform:"translateY(14px)" }, { opacity:1, transform:"none" }], { duration:400, delay:1000, fill:"forwards" });
+  a1.onfinish = () => { const w = E.animate([{ transform:"rotate(0)" }, { transform:"rotate(-8deg) scale(1.05)" }, { transform:"rotate(7deg) scale(1.05)" }, { transform:"rotate(0) scale(1)" }], { duration:700, delay:500, easing:"ease-in-out" });
+    w.onfinish = () => { const r0 = E.getBoundingClientRect(), r1 = ic.getBoundingClientRect(), dx = (r1.left + r1.width / 2) - (r0.left + r0.width / 2), dy = (r1.top + r1.height / 2) - (r0.top + r0.height / 2), k = r1.width / r0.width;
+      T.animate([{ opacity:1 }, { opacity:0 }], { duration:250, fill:"forwards" });
+      const a2 = E.animate([{ transform:"translate(0,0) rotate(0) scale(1)" }, { transform:"translate(" + dx + "px," + dy + "px) rotate(360deg) scale(" + k + ")" }], { duration:800, easing:"cubic-bezier(.5,0,.3,1)", fill:"forwards" });
+      o.animate([{ background:"rgba(20,27,43,.72)" }, { background:"rgba(20,27,43,0)" }], { duration:800, fill:"forwards" });
+      a2.onfinish = () => { o.remove(); el.style.visibility = ""; void el.offsetWidth; el.classList.add("nv", "pose"); }; }; }; }
+document.addEventListener("visibilitychange", relireMsg); addEventListener("focus", relireMsg); addEventListener("pageshow", e => { if (e.persisted) relireMsg(); });
+setInterval(relireMsg, 30000);
 const verSite = () => fetch("version.json?t=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.json() : null).then(o => o && o.v).catch(() => null);
 verSite().then(v => { VER0 = v; });
 document.addEventListener("visibilitychange", async () => { if (document.visibilityState !== "visible" || !VER0) return;

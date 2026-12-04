@@ -2331,6 +2331,34 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+/* 4 déc. (Jeremy : « améliorer la réception des messages dans Mon accès en plein écran ») : un message envoyé pendant que l'icône
+   d'écran d'accueil est ouverte arrive au retour à l'écran, sans recharger la page */
+test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'écran d'accueil, sans recharger)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; const L = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1];
+    r.fulfill({ body: JSON.stringify(/^message_lire/.test(f) ? L : null), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await p.waitForFunction(() => window.MSG_K, null, { timeout: 8000 });
+  vrai(!(await p.$("#vMsg .msgE")), "Aucun message au départ");
+  L.push({ id: 41, texte: "Apportez vos lunettes demain", d: new Date().toISOString(), de: "Jeremy" });
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await p.waitForSelector('#vMsg .msgE[data-id="41"]', { timeout: 5000, state: "attached" }).catch(() => { throw new Error("Message pas reçu au retour à l'écran"); });
+  const arr = await p.evaluate(() => (document.getElementById("msgArr") || {}).textContent || "absent; vivant=" + window.MSG_VIVANT + " anim=" + !!Element.prototype.animate + " rm=" + matchMedia("(prefers-reduced-motion: reduce)").matches);
+  vrai(/Nouveau message de Jeremy/.test(arr), "Grosse enveloppe « Nouveau message » absente : " + arr + " " + errs.join("|"));
+  await p.waitForSelector('#vMsg .msgE[data-id="41"]', { timeout: 6000 }); vrai(!(await p.$("#msgArr")), "L'enveloppe ne s'est pas posée");
+  /* rendez-vous et changement d'horaire : leur propre icône (4 déc.) */
+  for (const [m, titre, cl, lib] of [[{ id: 42, texte: "Récupération avec Jeremy", de: "Jeremy", perso: true, rdv: { d: "2026-12-08", de: "13:00", a: "14:00" } }, /Nouveau rendez-vous/, "rdv", /Rendez-vous pour toi/],
+      [{ id: 43, texte: "Changement d'horaire : Soudage (mardi 8 déc.) : maintenant de 8 h à 11 h.", de: "Jeremy" }, /Ton horaire change/, "hor", /Ton horaire change/]]) {
+    L.push(m); await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    await p.waitForSelector('#vMsg .msgE[data-id="' + m.id + '"]', { timeout: 5000, state: "attached" });
+    const t = await p.evaluate(() => (document.getElementById("msgArr") || {}).textContent || "absent"); vrai(titre.test(t), "Arrivée " + cl + " : " + t);
+    await p.waitForSelector('#vMsg .msgE[data-id="' + m.id + '"]', { timeout: 6000 });
+    vrai(await p.$('#vMsg .msgE[data-id="' + m.id + '"] .msgI.' + cl) && lib.test(await p.textContent('#vMsg .msgE[data-id="' + m.id + '"]')), "Icône ou étiquette " + cl);
+    if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/msg-" + cl + ".png" }); }
+  vrai(!/Changement d'horaire :/.test(await p.textContent("#vMsg")), "Le préfixe « Changement d'horaire : » ne doit pas s'afficher");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 /* 2 déc. (Jeremy : « carte qui se retourne ») : verso = mon parcours (début, outils autorisés publiés par numéro, badges élève du mois) */
 test("Mon accès : la carte se retourne (verso = parcours, badges de compétence terminées, élève du mois) et revient au recto", async b => {
   const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), j = n => { const x = new Date(Date.now() + n * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
