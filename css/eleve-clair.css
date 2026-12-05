@@ -182,7 +182,7 @@ html.ec .top{background:rgba(249,250,253,.97)}
 html.ec :is(.cherche,.mag-code){z-index:18}
 html.ec.ec-colle :is(.cherche,.mag-code):not([style*="static"]){background:var(--ec-fond);box-shadow:0 -12px 0 0 var(--ec-fond)}
 html.ec :is(.cherche,.mag-code)::after{content:"";position:absolute;left:-12px;right:-12px;top:100%;height:34px;pointer-events:none;opacity:0;transition:opacity .2s;
-  background:linear-gradient(var(--ec-fond),rgba(242,244,248,.85) 35%,rgba(242,244,248,0))}
+  background:linear-gradient(var(--ec-fond),color-mix(in srgb,var(--ec-fond) 85%,transparent) 35%,color-mix(in srgb,var(--ec-fond) 0%,transparent))}   /* 4 déc. (Jeremy : « enlève la barre blanche ») : fondu de la couleur du thème, plus blanc dans les thèmes foncés */
 html.ec.ec-colle :is(.cherche,.mag-code):not([style*="static"])::after{opacity:1}
 
 /* 29 nov. (Jeremy : « le mobile, c'est saccadé ») */

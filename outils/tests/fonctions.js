@@ -2357,6 +2357,16 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+/* 4 déc. (Jeremy : « enlève la barre blanche dans le magasin ») : fondu sous la recherche collante = couleur du thème */
+test("Magasin (thème foncé) : pas de barre blanche sous la recherche", async b => {
+  const ctx = await b.newContext({ viewport: { width: 393, height: 760 }, serviceWorkers: "block" });
+  await ctx.route(/supabase\.co/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("mpTheme", "milwaukee"); localStorage.setItem("magEleve", JSON.stringify({ code: "20221", cle: "K7Q9X2", ens: "jeremy.raymond", groupe: "2608PLC1", profs: ["jeremy.raymond"] })); });
+  const p = await ctx.newPage(); await p.goto(BASE + "magasin.html"); await attendre(2000);
+  const bg = await p.evaluate(() => getComputedStyle(document.querySelector(".cherche"), "::after").backgroundImage);
+  vrai(!/242, 244, 248|255, 255, 255/.test(bg), "Barre blanche : " + bg); await ctx.close();
+});
+
 test("Mon accès : paramètres (roue dentée à côté du nom) : apparence, grande animation, vibration, changer d'élève", async b => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
