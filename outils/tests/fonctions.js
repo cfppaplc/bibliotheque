@@ -2485,6 +2485,10 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
     vrai(await p.$('#vMsg .msgE[data-id="' + m.id + '"] .msgI.' + cl) && lib.test(await p.textContent('#vMsg .msgE[data-id="' + m.id + '"]')), "Icône ou étiquette " + cl);
     if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/msg-" + cl + ".png" }); }
   vrai(!/Changement d'horaire :/.test(await p.textContent("#vMsg")), "Le préfixe « Changement d'horaire : » ne doit pas s'afficher");
+  /* 5 déc. : glisser un message = Vu */
+  await p.evaluate(() => { const k = document.querySelector('#vMsg .msgE[data-id="41"]'), y = k.getBoundingClientRect().top + 20, ev = (t, x) => k.dispatchEvent(new PointerEvent(t, { pointerType: "touch", pointerId: 11, clientX: x, clientY: y, bubbles: true }));
+    ev("pointerdown", 100); ev("pointermove", 120); ev("pointermove", 220); ev("pointermove", 260); ev("pointerup", 260); }); await attendre(800);
+  vrai(!(await p.$('#vMsg .msgE[data-id="41"]')) && await p.evaluate(() => JSON.parse(localStorage.mpMsgVus || "[]").includes(41)), "Message : glisser ne l'archive pas");
   /* sondage (4 déc., Jeremy : « les sondages devraient apparaître de la même façon ») */
   VO = { mois: "2026-12", data: { t: "op", q: "Sortie de fin d'année ?", o: ["Oui", "Non"], c: { "20221": "x" } } };
   await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -2507,6 +2511,8 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
   /* 5 déc. (Jeremy) : acceptée = jaune (attendre la préparation), pas vert */
   vrai(await p.evaluate(() => { const z = document.createElement("a"); z.id = "vCmdT"; z.className = "cmdS approuve"; z.style.cssText = ""; document.body.append(z);
     z.id = "vCmd"; const k = getComputedStyle(z).getPropertyValue("--k").trim(); z.remove(); return k; }) === "#E8A317", "Commande acceptée : pas jaune");
+  vrai(await p.evaluate(() => { const h = document.documentElement, t0 = h.dataset.th, c0 = h.className; h.classList.add("ec"); h.dataset.th = "or"; const z = document.createElement("a"); z.className = "cmdS remis"; document.body.append(z); z.id = "vCmd";
+    const k = getComputedStyle(z).getPropertyValue("--k").trim(); z.remove(); h.dataset.th = t0 || ""; h.className = c0; return k; }) === "#1e8a55", "Thème Or : « Prête » doit être verte");
   /* 5 déc. (Jeremy : « on pourrait swiper pour la faire disparaître ») : glisser la carte la retire; elle revient si l'état change */
   await p.evaluate(() => { const k = document.getElementById("vCmd"), y = k.getBoundingClientRect().top + 20, ev = (t, x) => k.dispatchEvent(new PointerEvent(t, { pointerType: "touch", pointerId: 9, clientX: x, clientY: y, bubbles: true }));
     ev("pointerdown", 300); ev("pointermove", 280); ev("pointermove", 200); ev("pointermove", 120); ev("pointerup", 120); }); await attendre(700);

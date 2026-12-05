@@ -268,3 +268,4 @@
 - 5 déc. : idées 1-4-7 : Portail = glisser une commande à droite (Approuver) / à gauche (Refuser); Mon accès = « Ma journée » (#vJour, journee(), fabriquerAC partagé avec horaireOuvrir; option mpJourneeOff); comptoir = « Préparer en série » (serie(), option magSerie, coches dans magPrep|code de chaque élève).
 - 5 déc. : Mon accès : couleurs de Ma journée, Ma commande, interrupteurs et arrivée en grand = var(--ec-acc) (suivent le thème); étapes faites colorées en thème foncé.
 - 5 déc. : Ma commande : acceptée = jaune, attente = gris; glisser la carte la retire (mpCmdCache, revient si l'état change, glisserCacher); grosses animations (GROS) en currentColor = couleur du thème.
+- 5 déc. : Mon accès : glisser un message = Vu (sauf rendez-vous sans réponse); thème Or : « Prête » en vert.
