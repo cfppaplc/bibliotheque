@@ -1461,7 +1461,7 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   vrai(/^[A-Z]-\d+/.test((await m.textContent("td.rg")).trim()), "Rangée absente au comptoir");
   vrai(!!(await m.$(".cmd td.vg .ph")), "Comptoir : la photo du raccord ne s'affiche pas");
   vrai(!!(await m.$(".cmd .etapes .et.cours")), "Comptoir : la barre d'étapes est absente");
-  vrai(!!(await m.$("#app .avis-l .cloche svg")) && !/Activer sur cet appareil/.test(await m.textContent("#app")), "Comptoir : la cloche des avis remplace le bouton");
+  vrai(!(await m.$("#app .avis-l .cloche")) && !!(await m.$("#mgRegAvis .cloche svg")), "Comptoir : la cloche des avis est dans la roue dentée (5 déc.)");
   vrai(/Élève/.test(await m.textContent(".cmd .pr")), "Comptoir : sans compte du comptoir, le prénom ne doit pas paraître (aucun prénom en clair)");   /* 27 nov. (Loi 25) */
   /* 26 nov. : un article rangé dans plusieurs cases montre toutes ses cases (ex. coude 90° acier 3/4 : F-90, F-91, F-104) */
   const mc = await m.evaluate(() => { const a = CAT.find(x => (x.r2 || []).length); return a ? [rangee({ id: a.id }), autresCases({ id: a.id }).length, aussi({ id: a.id })] : null; });
@@ -1517,7 +1517,9 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
     if (process.env.CAPTURES) await h.screenshot({ path: process.env.CAPTURES + "/ferme.png" }); { const e = await h.evaluate(() => { HEURES = HEURES_DEF; return [etatMag(new Date(2026, 10, 26, 11, 45)), etatMag(new Date(2026, 10, 26, 9, 32)), etatMag(new Date(2026, 10, 26, 12, 10)), etatMag(new Date(2026, 10, 27, 17, 0)), etatMag(new Date(2026, 10, 26, 9, 25))].map(etatTxt); });
       vrai(/ferme bientôt.*11 h 50.*5 min/.test(e[0]) && /^Magasin ouvert · ferme à 9 h 30/.test(e[4]) && /fermé · rouvre à 9 h 35/.test(e[1]) && /rouvre à 13 h 00/.test(e[2]) && /rouvre lundi à 8 h 30/.test(e[3]), "Heures : états faux : " + e.join(" | ")); }
       { const f = await h.evaluate(() => [etatMag(new Date(2026, 10, 23, 9, 40)), etatMag(new Date(2026, 10, 23, 9, 25)), etatMag(new Date(2026, 10, 24, 10, 0)), etatMag(new Date(2026, 10, 27, 11, 35))].map(etatTxt));   /* 27 nov. : fermetures fixes (photo) */
-        const jf = await h.evaluate(() => { HEURES = JSON.parse(JSON.stringify(HEURES_DEF)); HEURES.fermes = ["2026-12-03"]; HSEM = 0; voirHoraire(); const L = []; for (let i = 0; i < 6; i++) { if (/3 décembre/.test(document.querySelector(".hAv")?.textContent || "")) return document.querySelectorAll(".hG th.jf").length; voirHoraire(1); } return -1; });   /* jour fermé d'avance */
+        const jf = await h.evaluate(() => { HEURES = JSON.parse(JSON.stringify(HEURES_DEF)); const d = new Date(); d.setDate(d.getDate() + 8); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);   /* 5 déc. : date future (le 3 déc. fixe était passé) */
+          const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), txt = d.toLocaleDateString("fr-CA", { day:"numeric", month:"long" });
+          HEURES.fermes = [iso]; HSEM = 0; voirHoraire(); const L = []; for (let i = 0; i < 6; i++) { if ((document.querySelector(".hAv")?.textContent || "").includes(txt)) return document.querySelectorAll(".hG th.jf").length; voirHoraire(1); } return -1; });   /* jour fermé d'avance */
         vrai(jf === 1, "Horaire de la semaine : le jour fermé d'avance n'est pas montré (" + jf + ")"); await h.evaluate(() => document.querySelector(".hOv")?.remove());
         vrai(/fermé · rouvre à 10 h 15/.test(f[0]) && /ferme bientôt · à 9 h 30/.test(f[1]) && /fermé · rouvre à 11 h 30/.test(f[2]) && /^Magasin ouvert · ferme à 11 h 50/.test(f[3]), "Heures : fermetures de la semaine fausses : " + f.join(" | ")); }
     await h.evaluate(() => localStorage.removeItem("magHeuresTest")); await h.close(); }
@@ -1825,6 +1827,7 @@ test("Comptoir : interrupteur Ouvert / Fermé du magasinier (jusqu’au retour �
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "true"); localStorage.setItem("magInstNon_magasin", "1"); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
   await p.evaluate(() => { HEURES = { jours: [0, 1, 2, 3, 4, 5, 6], plages: [["00:00", "23:59"]], fermes: [] }; majEtat(); majSwMag(); });
+  vrai(!(await p.$("#app .mgSw")), "Comptoir : l'interrupteur doit être dans la roue dentée (5 déc.)"); await p.click("#mgRegB"); await attendre(300);
   vrai(await p.$('.mgSw [data-sw="1"][aria-pressed="true"]'), "Comptoir : l'interrupteur ne montre pas « Ouvert »");
   await p.click('.mgSw [data-sw="0"]'); await attendre(800);
   vrai(REG.length === 1 && REG[0].p_ferme === true && REG[0].p_force === false && REG[0].p_cle === "k" && await p.$('.mgSw [data-sw="0"][aria-pressed="true"]'), "Comptoir : « Fermé » pas enregistré " + JSON.stringify(REG));
@@ -1832,6 +1835,14 @@ test("Comptoir : interrupteur Ouvert / Fermé du magasinier (jusqu’au retour �
   await p.click('.mgSw [data-sw="1"]'); await attendre(800);
   vrai(REG.length === 2 && REG[1].p_ferme === false && REG[1].p_force === true && await p.evaluate(() => etatMag().ouvert), "Comptoir : « Ouvert » hors des heures ne force pas l'ouverture " + JSON.stringify(REG));
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/comptoir-sw.png", clip: { x: 0, y: 0, width: 1280, height: 260 } });
+  /* 5 déc. (Jeremy : « une roue dentée de paramètres pour le magasinier aussi ») */
+  vrai(!(await p.$("#app .cloche")), "Comptoir : la cloche des notifications doit être dans la roue dentée");
+  vrai(await p.isVisible("#mgReg") && await p.isVisible("#mgReg [data-rg=magBipOff]") === false || await p.isVisible('#mgReg .rg-o:has([data-rg="magBipOff"])'), "Comptoir : paramètres absents");
+  await p.click('#mgReg .rg-o:has([data-rg="magGyroOff"])'); vrai(await p.evaluate(() => JSON.parse(localStorage.magGyroOff) === true), "Gyrophare : pas retenu");
+  await p.evaluate(() => { gyrophare(1); }); vrai(!(await p.$("#gyro:not([hidden])")), "Gyrophare coupé : il s'allume quand même");
+  vrai(await p.evaluate(() => { const b = document.getElementById("mgRegB").getBoundingClientRect(), g = document.querySelector("#mgRegB svg").getBoundingClientRect(); return Math.abs(b.x + b.width / 2 - g.x - g.width / 2) < 1.5; }), "Roue du comptoir décentrée");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/comptoir-param.png" });
+  await p.click("#mgReg .rg-x");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 /* 4 déc. (Jeremy : « enlève les rappels au magasin, il trouve ça tannant ») : le rappel de 5 min (1er déc.) est retiré */

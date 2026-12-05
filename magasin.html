@@ -135,6 +135,21 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
 .btn.petit{min-height:38px;padding:0 14px;font-size:.92rem}
 .cloche{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid var(--acc);background:transparent;color:var(--acc);display:inline-grid;place-items:center;cursor:pointer;padding:0}
 .cloche svg{width:22px;height:22px}.cloche.on{background:var(--vert);border-color:var(--vert);color:#fff}.cloche:disabled{opacity:.5}
+/* 5 déc. : roue dentée du comptoir */
+#mgRegB{flex:none;width:44px;height:44px;min-width:44px;padding:0!important;margin:0 0 0 8px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer;line-height:0}#mgRegB svg{display:block;margin:auto}
+#mgReg{position:fixed;inset:0;z-index:90;background:rgba(20,27,43,.45);display:flex;align-items:center;justify-content:center;padding:12px}#mgReg[hidden]{display:none}
+#mgReg .rg-f{width:min(560px,100%);max-height:90vh;overflow:auto;background:#f4f6fb;color:#14213d;border-radius:24px;padding:18px}
+#mgReg .rg-h{display:flex;align-items:center;justify-content:space-between}#mgReg h2{margin:0;font-size:1.3rem}
+#mgReg .rg-x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(30,42,68,.08);font-size:1.6rem;line-height:1;cursor:pointer;color:inherit}
+#mgReg .rg-g{margin:16px 0 0}#mgReg .rg-g>p{margin:0 4px 6px;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+#mgReg .rg-sw{display:grid;gap:8px;justify-items:start}#mgReg .rg-sw small{opacity:.7;font-size:.82rem}
+#mgReg .rg-b{padding:10px 14px;border-radius:16px;background:#fff}#mgReg .rg-b .avis-l{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;background:none!important;box-shadow:none!important;border:0!important;padding:0!important;width:auto!important;max-width:none!important}#mgReg .rg-b .avis-l .nt{flex:1;min-width:200px;display:grid}#mgReg .rg-b .avis-l .err{flex-basis:100%}#mgReg .rg-b .sous{margin:0}
+#mgReg .rg-o,#mgReg .rg-l{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 14px;margin-bottom:6px;border-radius:16px;background:#fff;color:inherit;font:inherit;font-weight:700;border:0;width:100%;text-align:left;cursor:pointer}
+#mgReg .rg-o span{display:grid}#mgReg .rg-o small{font-weight:500;opacity:.7;font-size:.82rem}#mgReg .rg-l span{font-size:1.4rem;opacity:.5}
+#mgReg .rg-o input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;min-height:0;padding:0;margin:0;border:0;border-radius:15px;background:rgba(30,42,68,.2);position:relative;cursor:pointer;transition:background .2s}
+#mgReg .rg-o input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+#mgReg .rg-o input:checked{background:#EB6A22}#mgReg .rg-o input:checked::after{transform:translateX(22px)}
+#mgReg .rg-sortir{display:block;width:100%;margin-top:16px;min-height:50px;border:0;background:none;font:inherit;font-weight:700;color:#c0392b;cursor:pointer}
 .avis-l{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:0 0 6px;font-size:.92rem}.avis-l .ok{color:var(--vert);font-weight:600}.avis-l .err{width:100%;margin:0;min-height:0}
 .regl{display:block;padding:8px 14px 10px;border-top:1px solid var(--ligne)}.regl summary{cursor:pointer;color:var(--doux);font-size:.88rem;font-weight:600}
 .regl[open] summary{margin-bottom:6px}.regl>div{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.regl p{margin:0}
@@ -495,7 +510,7 @@ function bip(){ if (MODE_PROF && LS.get("magSonOff", false)) return; try {   /* 
   o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1320, t + .14); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.start(t); o.stop(t + .34); } catch(e){} }
 /* 30 nov. (Jeremy : « le son de commande du magasinier extra fort », puis « un son plus agréable ») : carillon de 3 notes montantes
    (do-mi-sol, sons de cloche avec harmoniques et résonance douce), joué deux fois, fort grâce au compresseur, sans être criard. */
-function bipFort(){ try { const a = sonCtx(); if (!a) return; const c = a.createDynamicsCompressor(); c.threshold.value = -20; c.knee.value = 6; c.ratio.value = 8; const m = a.createGain(); m.gain.value = 1.65; c.connect(m); m.connect(a.destination);
+function bipFort(){ if (/[?&]mode=magasin/.test(location.search) && LS.get("magBipOff", false)) return; try {   /* 5 déc. : comptoir → Paramètres → Son */ const a = sonCtx(); if (!a) return; const c = a.createDynamicsCompressor(); c.threshold.value = -20; c.knee.value = 6; c.ratio.value = 8; const m = a.createGain(); m.gain.value = 1.65; c.connect(m); m.connect(a.destination);
   /* 1er déc. (Jeremy : « plus iPhone comme son ») : timbre de marimba (fondamentale + partiel 4x qui s'éteint vite), notes courtes et douces; mélodie originale */
   const note = (f, t) => [[1, .95, .55], [4, .18, .09], [10, .05, .03]].forEach(([h, v, d]) => { const o = a.createOscillator(), g = a.createGain(); o.type = "sine"; o.frequency.value = f * h; o.connect(g); g.connect(c);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); });
@@ -1338,13 +1353,13 @@ function majHautParleur(){ const e = $("#hpEt"); if (e) e.textContent = SON_N ? 
 async function magasinier(){ await nipComptoir();
   if (SON_SEUL) return hautParleur();
   $("#tTitre").textContent = "Comptoir du magasin";
-  $("#app").innerHTML = `<div class="mgSwL">${etatPill()}${swMag()}</div>${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button><button class="btn" id="mSt">Statistiques</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
+  $("#app").innerHTML = `<div class="mgSwL">${etatPill()}</div>${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button><button class="btn" id="mSt">Statistiques</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
   const i = $("#mC"), appl = () => { const c = lireCarte(i.value); FILTRE_CODE = c ? c.code : ""; dessinerMag(); };
   i.onkeydown = e => { if (e.key === "Enter") { appl(); if (FILTRE_CODE) { i.value = ""; i.placeholder = "Élève " + FILTRE_CODE + " · tape un autre code"; } else i.select(); } if (e.key === "Escape") { i.value = ""; appl(); } };
   i.oninput = () => { if (/^\d{5}$/.test(i.value.trim()) || i.value.trim() === "") appl(); };
   $("#mTous").onclick = () => { i.value = ""; i.placeholder = "Tape le numéro de l'élève"; appl(); i.focus(); }; $("#mAc").onclick = aCommander; $("#mSt").onclick = () => statsMagasin("c");
   document.addEventListener("keydown", e => { if ($("#ov").hidden && document.activeElement !== i && /^[0-9A-Za-z-]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { i.value = ""; i.focus(); } });   /* le lecteur tape même si le curseur est ailleurs */
-  brancherSwMag(); i.focus(); charger(); avisComptoir();
+  regComptoir(); brancherSwMag(); i.focus(); charger(); avisComptoir();
 }
 /* 4 déc. (Jeremy : « donne un interrupteur pour ouvrir et fermer le magasin au magasinier ») : au comptoir, Ouvert / Fermé (outils/magasin-force.sql,
    magasin_comptoir_regler avec le NIP du comptoir). « Ouvert » en dehors de l'horaire = ouvert hors des heures, « Fermé » = fermé, jusqu'au retour à l'horaire à 12 h ou 16 h 20 (Jeremy, 4 déc.). */
@@ -1446,14 +1461,36 @@ const CLOCHE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 function comptoirActif(z){ z.innerHTML = `<span class="cloche on" title="Notifications activées" role="img" aria-label="Notifications activées">${CLOCHE}</span><span class="nt"><b>Notifications activées</b><small>Nouvelles commandes sur cet iPad.</small></span><button class="lien nt-off" id="acNon">Désactiver</button>`;
   $("#acNon").onclick = async () => { try { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (sub) await rpcM("magasin_abonner", { p_abonnement:sub.toJSON(), p_oui:false }); } catch(e){}
     LS.set("magComptoirAbo", false); z.remove(); avisComptoir(); toast("Notifications désactivées sur cette tablette."); }; }
+/* 5 déc. (Jeremy : « une roue dentée de paramètres pour le magasinier aussi »; « ouvrir ou fermer le magasin, mets ça dans Paramètres ») : notifications (avisComptoir, retirées de la page), son et gyrophare
+   des nouvelles commandes (magBipOff, magGyroOff), Oublier le NIP de ce comptoir. */
+function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!top) return;
+  const b = document.createElement("button"); b.id = "mgRegB"; b.type = "button"; b.setAttribute("aria-label", "Paramètres"); b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  top.append(b);
+  const R = document.createElement("div"); R.id = "mgReg"; R.hidden = true; R.setAttribute("role", "dialog"); R.setAttribute("aria-modal", "true"); R.setAttribute("aria-label", "Paramètres du comptoir");
+  R.innerHTML = `<div class="rg-f"><div class="rg-h"><h2>Paramètres du comptoir</h2><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
+    <div class="rg-g"><p>Magasin en ligne</p><div class="rg-b rg-sw">${swMag()}<small>Jusqu'au retour à l'horaire (12 h ou 16 h 20).</small></div></div>
+    <div class="rg-g"><p>Notifications</p><div class="rg-b" id="mgRegAvis"></div></div>
+    <div class="rg-g"><p>Quand une commande entre</p>
+      <label class="rg-o"><span><b>Son</b><small>Un signal fort, même si la page est en arrière-plan</small></span><input type="checkbox" data-rg="magBipOff"></label>
+      <label class="rg-o"><span><b>Gyrophare</b><small>L'écran clignote en orange</small></span><input type="checkbox" data-rg="magGyroOff"></label>
+      <button type="button" class="rg-l" id="mgRegSon">Essayer le son<span>›</span></button></div>
+    <button type="button" class="rg-sortir" id="mgRegOub">Oublier le NIP de ce comptoir</button></div>`;
+  document.body.append(R);
+  R.querySelectorAll("[data-rg]").forEach(i => { i.checked = !LS.get(i.dataset.rg, false); i.onchange = () => LS.set(i.dataset.rg, !i.checked); });
+  R.querySelector(".rg-x").onclick = () => { R.hidden = true; $("#mC") && $("#mC").focus(); };
+  R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
+  $("#mgRegSon").onclick = () => { sonDebloquer(); const o = LS.get("magBipOff", false); LS.set("magBipOff", false); bipFort(); LS.set("magBipOff", o); };
+  $("#mgRegOub").onclick = () => { if (!confirm("Oublier le NIP sur cet appareil ? Il faudra l'entrer de nouveau pour ouvrir le comptoir.")) return; LS.set("magCle", ""); location.reload(); };
+  b.onclick = () => { majSwMag(); R.hidden = false; }; }
 /* avis du comptoir : notification de l'ordinateur ou de la tablette (page ouverte), son et titre qui clignote */
 function avisComptoir(){
   const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document, app = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  if (LS.get("magComptoirAbo", false) && "Notification" in window && Notification.permission === "granted") { const z = document.createElement("div"); z.className = "avis-l"; $("#app").prepend(z); comptoirActif(z); return; }
+  const cib = $("#mgRegAvis") || $("#app"); if ($("#mgRegAvis")) $("#mgRegAvis").innerHTML = "";   /* 5 déc. : dans la roue dentée du comptoir */
+  if (LS.get("magComptoirAbo", false) && "Notification" in window && Notification.permission === "granted") { const z = document.createElement("div"); z.className = "avis-l"; cib.prepend(z); comptoirActif(z); return; }
   const z = document.createElement("div"); z.className = "carte"; z.style.marginBottom = "12px";
-  if (ios && !app) return;   /* 27 nov. (Jeremy : « enlève l'avis ») : iPad bloqué par le SRI; le bandeau dans la page (bandeauMag) suffit */
+  if (ios && !app) { if ($("#mgRegAvis")) $("#mgRegAvis").innerHTML = `<p class="sous">Sur iPad : ouvre le comptoir depuis l'écran d'accueil pour recevoir les avis. Le son et le bandeau marchent quand la page est ouverte.</p>`; return; }   /* 27 nov. (Jeremy : « enlève l'avis ») : iPad bloqué par le SRI; le bandeau dans la page (bandeauMag) suffit */
   if (!("Notification" in window)) return;
-  z.className = "avis-l"; z.innerHTML = `<button class="cloche" id="acOui" title="Activer les notifications des nouvelles commandes" aria-label="Activer les notifications">${CLOCHE}</button><p class="err" id="acEr"></p>`; $("#app").prepend(z);
+  z.className = "avis-l"; z.innerHTML = `<button class="cloche" id="acOui" title="Activer les notifications des nouvelles commandes" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Activer les notifications</b><small>Nouvelles commandes sur cet appareil.</small></span><p class="err" id="acEr"></p>`; cib.prepend(z);
   $("#acOui").onclick = async () => { try {
       if (await Notification.requestPermission() !== "granted") throw new Error("avis refusés");   /* au toucher, avant toute attente (iPad) */
       if ("PushManager" in window && "serviceWorker" in navigator) { const reg = await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready;
@@ -1482,7 +1519,7 @@ async function charger(){ clearTimeout(magT);
    gyrophare = l'écran du comptoir clignote en orange sur tout le tour + gros voyant en haut, tant que le magasinier n'a pas touché « Vu ».
    Le son revient aux 30 s tant que ce n'est pas vu; l'écran reste allumé (wakeLock) au comptoir. */
 let GYRO_N = 0, GYRO_T = 0;
-function gyrophare(n){ GYRO_N += n; let g = $("#gyro");
+function gyrophare(n){ if (LS.get("magGyroOff", false)) return; GYRO_N += n;   /* 5 déc. : comptoir → Paramètres → Gyrophare */ let g = $("#gyro");
   if (!g) { g = document.createElement("div"); g.id = "gyro"; g.innerHTML = '<div class="gy-bord"></div><button type="button" class="gy-b"><span class="gy-l"></span><span class="gy-t"><b></b><small>Touche pour dire « Vu »</small></span></button>'; document.body.appendChild(g);
     g.querySelector(".gy-b").onclick = () => { vuGyro(); const c = document.querySelector("#mL .cmd.e-approuve"); if (c) c.scrollIntoView({ behavior:"smooth", block:"center" }); }; }
   g.querySelector(".gy-t b").textContent = GYRO_N > 1 ? GYRO_N + " nouvelles commandes" : "Nouvelle commande"; g.classList.add("on");
