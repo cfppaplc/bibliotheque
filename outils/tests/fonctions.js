@@ -5164,8 +5164,14 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
   /* 30 nov. (Jeremy : « je n'aime pas les pages dans des pages ») : onglet Dossiers natif (liste + dossier par-dessus le Portail, même adresse) */
   await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
+  /* 5 déc. (Jeremy : « je ne la vois pas dans l'onglet Dossiers du Portail ») : couronne de l'élève du mois dans la liste */
+  { const orC = await p.evaluate(async () => { const b = document.querySelector("#ccDos .cc-nom"), c = b.dataset.c, g = b.dataset.g || "2608PLC1", d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      CLES_DOSSIER[c] = { k: "ZZZZ99", g }; const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|carte|" + c + "|ZZZZ99")))].map(x => x.toString(16).padStart(2, "0")).join("");
+      const o = { mois, e: { [g]: h } }; if (typeof REGLAGES !== "undefined" && REGLAGES) REGLAGES.or = o; else window.REGLAGES = { or: o }; return c; });
+    await p.click('#ccBar [data-cc="cmd"], #ccBar button:first-child'); await attendre(300); await p.click('#ccBar [data-cc="dos"]'); await p.waitForSelector('#ccDos .cc-nom[data-c="' + orC + '"] .mp-cour', { timeout: 6000 }).catch(() => {});
+    vrai(!!(await p.$('#ccDos .cc-nom[data-c="' + orC + '"] .mp-cour')), "Portail, Dossiers : pas de couronne pour l'élève du mois"); }
   if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/portail-dossiers-390.png" }); await p.setViewportSize({ width: 1180, height: 820 }); await attendre(300); }
-  const dl = await p.evaluate(() => ({ url: location.pathname + location.search, n: [...document.querySelectorAll("#ccDos .cc-nom")].map(b => b.querySelector("b").textContent) }));
+  const dl = await p.evaluate(() => ({ url: location.pathname + location.search, n: [...document.querySelectorAll("#ccDos .cc-nom")].map(b => b.querySelector("b").textContent.trim()) }));
   vrai(/magasin\.html\?mode=prof/.test(dl.url) && dl.n.join() === "Kaleb", "Portail, Dossiers : liste native " + JSON.stringify(dl));
   const H0 = { "access-control-allow-origin": "*" };
   await ctx.route(/rpc\/panier_dossier_avis/, r => r.fulfill({ contentType: "application/json", headers: H0, body: JSON.stringify([{ id: "v1", t: new Date().toISOString(), regle: 4, vu: true, vus: 1 }, { id: "v2", t: new Date().toISOString(), regle: 2, vu: true, vus: 1 }]) }));
@@ -5648,7 +5654,7 @@ test("Élève du mois : couronne reconnue (même empreinte qu'Administration →
   const p = await b.newPage(); await p.goto(BASE + "confidentialite.html"); await p.addScriptTag({ url: BASE + "js/dossier-eleve.js?v=20" });
   const r = await p.evaluate(async () => { const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
     const h = async (c, k) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|carte|" + c + "|" + k)))].map(x => x.toString(16).padStart(2, "0")).join("");
-    window.REGLAGES = { or: { mois, e: { "2608PLC1": await h("20221", "K7Q9X2") } } };
+    window.REGLAGES = { or: { mois, e: { "2608PLC1": await h("20221", "K7Q9X2") } } };   /* page sans REGLAGES propre */
     return [await mpOrDuMois("2608PLCA1", "20221", "K7Q9X2"), await mpOrDuMois("2608PLC1", "59564", "AB12CD"), !!window.mpCouronne]; });
   vrai(r[0] === true && r[1] === false && r[2], "Couronne : " + JSON.stringify(r)); await p.close();
 });

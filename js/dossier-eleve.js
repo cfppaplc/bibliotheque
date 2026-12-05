@@ -102,7 +102,7 @@
   let OR_R = null;
   window.mpOrDuMois = async (g, c, k) => { if (!g || !c || !k) return false;
     try { if (!OR_R) OR_R = fetch("reglages.json", { cache:"no-cache" }).then(r => r.json()).catch(() => ({}));
-      const R = (window.REGLAGES && REGLAGES.or) ? REGLAGES : await OR_R, d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      const R = (typeof REGLAGES !== "undefined" && REGLAGES && REGLAGES.or) ? REGLAGES : await OR_R, d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
       if (!R || !R.or || R.or.mois !== mois || !R.or.e) return false;
       const n = x => String(x).replace(/[^A-Za-z0-9]/g, "").toUpperCase(), hp = x => { const m = n(x).match(/(\d{4}PLC)/); return m ? m[1] : n(x); };   /* 2608PLCA1 (registre) = 2608PLC1 (horaire) */
       const cles = Object.keys(R.or.e).filter(x => n(x) === n(g)).concat(Object.keys(R.or.e).filter(x => n(x) !== n(g) && hp(x) === hp(g))); if (!cles.length) return false;

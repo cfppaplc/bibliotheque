@@ -270,3 +270,4 @@
 - 5 déc. : Ma commande : acceptée = jaune, attente = gris; glisser la carte la retire (mpCmdCache, revient si l'état change, glisserCacher); grosses animations (GROS) en currentColor = couleur du thème.
 - 5 déc. : Mon accès : glisser un message = Vu (sauf rendez-vous sans réponse); thème Or : « Prête » en vert.
 - 5 déc. : couronne de l'élève du mois (mpOrDuMois/mpCouronne dans dossier-eleve.js v20) : dossier de l'élève (rond doré + étiquette) et Portail → Signaler (centre-controle.js v45).
+- 5 déc. : couronne aussi dans la liste Portail → Dossiers (apercus, centre-controle.js v46); mpOrDuMois lit le REGLAGES de la page (let) avant reglages.json.

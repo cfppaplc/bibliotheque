@@ -150,6 +150,8 @@
     try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=20"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
       if (!window.DOSSIER_EL || !DOSSIER_EL.apercu) return;
       const B = [...zn.querySelectorAll(".cc-nom")]; let i = 0;
+      if (window.mpOrDuMois) B.forEach(b => { const K = CLES_DOSSIER[b.dataset.c]; if (!K || !K.k) return;   /* 5 déc. (Jeremy : « je ne la vois pas dans l'onglet Dossiers du Portail ») */
+        mpOrDuMois(b.dataset.g || K.g, b.dataset.c, K.k).then(v => { if (v && !b.querySelector(".mp-cour")) { (b.querySelector("b") || b).insertAdjacentHTML("beforeend", " " + mpCouronne); b.classList.add("or"); } }); });
       const un = async () => { while (i < B.length) { const b = B[i++]; let a = null; try { a = await DOSSIER_EL.apercu(b.dataset.c); } catch(e){} if (!a || !b.isConnected) continue;
         const P = [a.abs ? `<i class="ab">${a.abs} abs.</i>` : "", a.avis ? `<i class="av">${a.avis} avis</i>` : "", a.sst ? `<i class="ss">${a.sst} SST</i>` : ""].filter(Boolean).join("");
         const z = b.querySelector(".cc-px"); if (z) z.innerHTML = P || `<i class="ok">Rien en 30 jours</i>`; } };
