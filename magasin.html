@@ -135,6 +135,12 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
 .btn.petit{min-height:38px;padding:0 14px;font-size:.92rem}
 .cloche{flex:none;width:42px;height:42px;border-radius:50%;border:2px solid var(--acc);background:transparent;color:var(--acc);display:inline-grid;place-items:center;cursor:pointer;padding:0}
 .cloche svg{width:22px;height:22px}.cloche.on{background:var(--vert);border-color:var(--vert);color:#fff}.cloche:disabled{opacity:.5}
+/* 5 déc. : préparer en série */
+.serieB{width:100%;min-height:54px;margin:0 0 12px;border-radius:16px;font-size:1.05rem}
+.se{max-width:900px;margin:0 auto;padding:16px}.se-r{margin:4px 0 14px;font-size:1rem}.se-g{margin:0 0 14px;padding:12px;border-radius:18px;background:var(--carte);box-shadow:var(--ombre)}
+.se-c{font-weight:800;font-size:1.05rem;color:#b04c10;margin:0 0 6px}.se-i{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--ligne);cursor:pointer}.se-i:first-of-type{border-top:0}
+.se-i input{width:28px;height:28px;flex:none;accent-color:#1e8a55}.se-i .q{flex:none;min-width:46px;font-weight:800;font-size:1.1rem}.se-i .nm{flex:1;min-width:0;display:grid}.se-i .nm small{color:var(--doux)}.se-i.ok{opacity:.5}.se-i.ok .nm{text-decoration:line-through}
+.se-i .ph{flex:none;width:52px;height:52px;border-radius:10px;border:1px solid var(--ligne);background:#fff;display:grid;place-items:center;overflow:hidden}.se-i .ph img{max-width:100%;max-height:100%;object-fit:contain}
 /* 5 déc. : roue dentée du comptoir */
 #mgRegB{flex:none;width:44px;height:44px;min-width:44px;padding:0!important;margin:0 0 0 8px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer;line-height:0}#mgRegB svg{display:block;margin:auto}
 #mgReg{position:fixed;inset:0;z-index:90;background:rgba(20,27,43,.45);display:flex;align-items:center;justify-content:center;padding:12px}#mgReg[hidden]{display:none}
@@ -1043,6 +1049,24 @@ function connexionPortail(msg){
 async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
   try { const { w, f } = await viaIndex(); await w.ACCES.deconnexion(); f.remove(); } catch(e){}
   try { localStorage.removeItem("dernierId"); localStorage.removeItem("dernierNom"); } catch(e){} location.reload(); }
+/* 5 déc. (Jeremy, idée 1 « approuver d'un geste ») : au Portail, glisser une commande en attente vers la droite = Approuver, vers la gauche = Refuser
+   (le formulaire du motif s'ouvre). Le défilement vertical reste normal (on ne suit le doigt que si le geste est horizontal). */
+(function(){ if (!/[?&]mode=prof/.test(location.search)) return; let c = null, x0 = 0, y0 = 0, dx = 0, suit = false, pid = null;
+  const fin = () => { if (!c) return; const k = c; k.style.transition = "transform .25s ease"; k.style.transform = ""; k.classList.remove("gl-ok", "gl-non");
+    setTimeout(() => { k.style.transition = ""; }, 260); c = null; suit = false; };
+  document.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; const k = e.target.closest("#app .cmd"); if (!k || !k.querySelector("[data-ok]") || e.target.closest("button,a,input,textarea,select")) return;
+    c = k; x0 = e.clientX; y0 = e.clientY; dx = 0; suit = false; pid = e.pointerId; }, { passive:true });
+  document.addEventListener("pointermove", e => { if (!c || e.pointerId !== pid) return; const ddx = e.clientX - x0, ddy = e.clientY - y0;
+    if (!suit) { if (Math.abs(ddy) > 12 && Math.abs(ddy) > Math.abs(ddx)) { c = null; return; } if (Math.abs(ddx) < 12) return; suit = true; }
+    dx = ddx; c.style.transform = "translateX(" + dx + "px) rotate(" + (dx / 60) + "deg)"; c.classList.toggle("gl-ok", dx > 90); c.classList.toggle("gl-non", dx < -90); }, { passive:true });
+  const lacher = e => { if (!c || e.pointerId !== pid) return; const k = c, v = dx, g = suit; fin();
+    if (g && v > 90) { const b = k.querySelector("[data-ok]"); if (b) { try { navigator.vibrate && navigator.vibrate(30); } catch(x){} b.click(); } }
+    else if (g && v < -90) { const b = k.querySelector("[data-non]"); if (b) b.click(); } };
+  document.addEventListener("pointerup", lacher); document.addEventListener("pointercancel", () => fin());
+  const st = document.createElement("style"); st.textContent = "#app .cmd:has([data-ok]){touch-action:pan-y}#app .cmd.gl-ok{box-shadow:0 0 0 3px #1e8a55,0 10px 26px rgba(30,138,85,.25)}#app .cmd.gl-non{box-shadow:0 0 0 3px #c0392b,0 10px 26px rgba(192,57,43,.25)}"
+    + "#app .cmd.gl-ok::after,#app .cmd.gl-non::after{position:absolute;top:12px;padding:4px 12px;border-radius:99px;font-weight:800;font-size:.85rem;color:#fff}#app .cmd{position:relative}"
+    + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
+  document.head.append(st); })();
 let CC_P = null;
 const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=44"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
@@ -1470,13 +1494,15 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
   R.innerHTML = `<div class="rg-f"><div class="rg-h"><h2>Paramètres du comptoir</h2><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
     <div class="rg-g"><p>Magasin en ligne</p><div class="rg-b rg-sw">${swMag()}<small>Jusqu'au retour à l'horaire (12 h ou 16 h 20).</small></div></div>
     <div class="rg-g"><p>Notifications</p><div class="rg-b" id="mgRegAvis"></div></div>
+    <div class="rg-g"><p>Préparation</p><label class="rg-o"><span><b>Préparer en série</b><small>Plusieurs commandes en une seule tournée, rangées par case</small></span><input type="checkbox" data-rg="magSerie" data-pos></label></div>
     <div class="rg-g"><p>Quand une commande entre</p>
       <label class="rg-o"><span><b>Son</b><small>Un signal fort, même si la page est en arrière-plan</small></span><input type="checkbox" data-rg="magBipOff"></label>
       <label class="rg-o"><span><b>Gyrophare</b><small>L'écran clignote en orange</small></span><input type="checkbox" data-rg="magGyroOff"></label>
       <button type="button" class="rg-l" id="mgRegSon">Essayer le son<span>›</span></button></div>
     <button type="button" class="rg-sortir" id="mgRegOub">Oublier le NIP de ce comptoir</button></div>`;
   document.body.append(R);
-  R.querySelectorAll("[data-rg]").forEach(i => { i.checked = !LS.get(i.dataset.rg, false); i.onchange = () => LS.set(i.dataset.rg, !i.checked); });
+  R.querySelectorAll("[data-rg]").forEach(i => { const pos = i.hasAttribute("data-pos"); i.checked = pos ? !!LS.get(i.dataset.rg, false) : !LS.get(i.dataset.rg, false);
+    i.onchange = () => { LS.set(i.dataset.rg, pos ? i.checked : !i.checked); if (pos) dessinerMag(); }; });
   R.querySelector(".rg-x").onclick = () => { R.hidden = true; $("#mC") && $("#mC").focus(); };
   R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
   $("#mgRegSon").onclick = () => { sonDebloquer(); const o = LS.get("magBipOff", false); LS.set("magBipOff", false); bipFort(); LS.set("magBipOff", o); };
@@ -1568,7 +1594,7 @@ function dessinerMag(){
   z.innerHTML = banNip + (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
 
     + (FILTRE_CODE ? "" : etagere())
-    + `<div class="sec">À préparer (${AP.length})</div>` + (AP.length ? AP.map(carte).join("") : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`)
+    + `<div class="sec">À préparer (${AP.length})</div>` + (LS.get("magSerie", false) && !FILTRE_CODE && AP.length > 1 ? `<button class="btn p serieB" id="serieB">Préparer en série · ${AP.length} commandes, une seule tournée</button>` : "") + (AP.length ? AP.map(carte).join("") : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`)
     + (rem.length ? `<div class="sec">Remis aujourd'hui (${rem.length})</div>` + rem.map(carte).join("") : "");
   flM();
   const nb = $("#nipRe"); if (nb) nb.onclick = async () => { clearTimeout(magT); LS.set("magCle", ""); if (await nipComptoir()) location.reload(); };
@@ -1598,6 +1624,22 @@ const tableMag = p => `<table>${parRangee(p.items).map(i => `<tr><td class="rg">
 /* préparation (25 nov., Jeremy : « les rangées pourraient flasher sur son iPad et quand il coche, ça cesse ») */
 /* 26 nov. (Jeremy : « une 2e commande approuvée du même élève n'apparaît jamais ») : la préparation ouverte se met à jour quand une autre commande
    du même élève est approuvée (elle s'ajoute, avec un avis); « Remis » remet alors toutes ses commandes, et les coches restent (clé = code de l'élève) */
+/* 5 déc. (Jeremy, idée 7 « préparer en série », en option dans Paramètres du comptoir : magSerie) : toutes les commandes approuvées en une seule liste,
+   rangée par case (une seule tournée dans les allées). Cocher une pièce la coche dans la préparation de chaque élève (mêmes clés magPrep|code). */
+document.addEventListener("click", e => { if (e.target.closest("#serieB")) serie(); });
+function serie(){ const ov = $("#ov"); ov.hidden = false; document.body.style.overflow = "hidden";
+  const dessiner = () => { const AP = regrouper(MAG.filter(x => x.etat === "approuve")), F = {}, Gs = new Map();
+    AP.forEach(p => { F[p.code] = new Set(LS.get("magPrep|" + p.code, [])); (p.items || []).forEach(i => { const c = rangee(i) || "", k = i.id || i.n;
+      if (!Gs.has(c)) Gs.set(c, new Map()); const G = Gs.get(c); if (!G.has(k)) G.set(k, { i, q:0, qui:[] }); const o = G.get(k); o.q += +i.q || 1; o.qui.push({ code:p.code, nom:p.prenom || "Élève " + p.code, q:+i.q || 1 }); }); });
+    let cases = [...Gs.keys()]; if (window.PlanMagasin && PlanMagasin.ordre) { const o = PlanMagasin.ordre(cases); if (Array.isArray(o) && o.length === cases.length) cases = o.map(k => cases[k]); }
+    let tot = 0, ok = 0;
+    const corps = cases.map(c => { const L = [...Gs.get(c).entries()]; return `<div class="se-g"><div class="se-c">${c ? "Case " + esc(caseTxt(c)) : "Sans case"}</div>` + L.map(([k, o]) => { tot++; const f = o.qui.every(x => F[x.code].has(k)); if (f) ok++;
+        return `<label class="se-i${f ? " ok" : ""}"><input type="checkbox" data-sk="${esc(k)}" data-sc="${esc(o.qui.map(x => x.code).join(","))}"${f ? " checked" : ""}><span class="q">${o.q} ×</span>${vigCmd(o.i)}<span class="nm">${esc(o.i.nom)}<small>${o.qui.map(x => esc(x.nom) + (x.q > 1 ? " × " + x.q : "")).join(" · ")}</small></span></label>`; }).join("") + `</div>`; }).join("");
+    ov.innerHTML = `<div class="top"><img src="img/metier-plus-icone.svg" alt=""><b>Préparer en série</b><span class="sp"></span><button id="seF">‹ Retour au comptoir</button></div>
+      <main class="se"><p class="se-r"><b>${ok} / ${tot}</b> pièces prises · ${AP.length} commandes. Ensuite, ouvre chaque commande pour choisir la boîte ou le comptoir.</p>${corps || `<p class="vide">Aucune commande à préparer.</p>`}</main>`;
+    $("#seF").onclick = () => { ov.hidden = true; document.body.style.overflow = ""; dessinerMag(); };
+    ov.querySelectorAll("[data-sk]").forEach(c => c.onchange = () => { c.dataset.sc.split(",").forEach(code => { const S = new Set(LS.get("magPrep|" + code, [])); c.checked ? S.add(c.dataset.sk) : S.delete(c.dataset.sk); LS.set("magPrep|" + code, [...S]); }); dessiner(); }); };
+  dessiner(); }
 let PREP_MAJ = null;
 function preparer(p){ if (!p) return;
   const code = p.code; let nb = (p.ids || [p.id]).length, L = [];

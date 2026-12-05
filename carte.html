@@ -64,6 +64,15 @@ html.ec #bVote,html.ec #voGo{background:#2f6fe0;color:#fff}   /* 1er déc. (Jere
 .msgE.pose .msgI{animation-delay:0s}
 #msgArr .maE.rdv svg,#msgArr .maE.hor svg,#msgArr .maE.vote svg,#msgArr .maE.cmd svg,#msgArr .maE.cmdOk svg,#msgArr .maE.cmdNon svg{width:58%}
 #msgArr .maCoche{stroke-dasharray:40;animation:maTrace .6s ease-out 1s both}@keyframes maTrace{from{stroke-dashoffset:40}}
+#vJour{margin:8px 0 4px}.jr{padding:14px;border-radius:18px;background:var(--ec-carte,#fff);box-shadow:0 8px 22px rgba(20,30,60,.08);color:var(--ec-txt,#14213d)}
+.jr-t{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.jr-t small{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.jr-h{border:0;background:none;font:inherit;font-weight:700;color:#EB6A22;cursor:pointer;min-height:36px}
+.jr-c{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid rgba(30,42,68,.08)}.jr-c:first-of-type{border-top:0}
+.jr-hr{flex:none;width:74px;display:grid;line-height:1.2}.jr-hr b{font-weight:800;font-size:1.05rem}.jr-hr .jr-a{font-weight:500;font-size:.8rem;opacity:.6;white-space:nowrap}
+.jr-m{flex:1;min-width:0;display:grid}.jr-m b{font-size:1rem}.jr-m small{opacity:.75;font-size:.85rem}.jr-m em{font-style:normal;font-size:.72rem;font-weight:800;color:#1e8a55;text-transform:uppercase;letter-spacing:.05em}
+.jr-c.p .jr-hr b{color:#EB6A22}.jr-p{margin:4px 0 0;font-size:.85rem;opacity:.7}
+.jr-inv{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;padding:0 16px;border-radius:16px;border:1px dashed rgba(30,42,68,.25);background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-align:left}.jr-inv span{font-size:1.3rem;opacity:.5}
+html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) .jr{background:var(--ec-fond2,#1d1d1d);color:#fff}
 #vCmd{display:flex;align-items:center;gap:12px;margin:8px 0 4px;padding:12px 14px;border-radius:18px;background:var(--ec-carte,#fff);border:1.5px solid var(--k,#E8A317);box-shadow:0 8px 22px rgba(20,30,60,.08);text-decoration:none;color:var(--ec-txt,#14213d)}
 #vCmd.attente{--k:#E8A317}#vCmd.approuve{--k:#1e8a55}#vCmd.refuse{--k:#c0392b}#vCmd.remis{--k:#EB6A22}
 #vCmd .msgI{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--k) 14%,transparent);color:var(--k)}#vCmd .msgI svg{width:20px;height:20px}#vCmd .cmdT{flex:1;display:flex;flex-direction:column;gap:3px}#vCmd small{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;opacity:.7}#vCmd b{font-size:1rem}
@@ -290,6 +299,7 @@ html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="ha
     <div id="reg" hidden role="dialog" aria-modal="true" aria-labelledby="regT"><div class="reg-f"><div class="reg-h"><h2 id="regT">Paramètres</h2><button type="button" class="reg-x" id="regX" aria-label="Fermer">×</button></div>
     <div class="th-choix"><p>Apparence</p><div class="th-seg" role="group" aria-label="Apparence"><button type="button" data-th="clair"><i></i>Clair</button><button type="button" data-th="fonce"><i></i>Foncé</button><button type="button" data-th="milwaukee"><i></i>Milwaukee</button><button type="button" data-th="rose"><i></i>Rose</button><button type="button" data-th="or" hidden><i></i>Or</button><button type="button" data-th="noel" hidden><i></i>Noël</button><button type="button" data-th="halloween" hidden><i></i>Halloween</button><button type="button" data-th="valentin" hidden><i></i>Saint-Valentin</button><button type="button" data-th="patrick" hidden><i></i>Saint-Patrick</button><button type="button" data-th="paques" hidden><i></i>Pâques</button></div></div>
     <div class="reg-g"><p>Notifications</p><label class="reg-o"><span><b>Notifications sur ce cellulaire</b><small data-nt-s>Commande prête, messages, rendez-vous, tempête</small></span><input type="checkbox" id="regNotif"></label></div>
+    <div class="reg-g"><p>Accueil</p><label class="reg-o"><span><b>Ma journée</b><small>Le prochain cours, l'heure et le local en haut de Mon accès</small></span><input type="checkbox" data-reg="mpJourneeOff" data-inv data-maj="journee" checked></label></div>
     <div class="reg-g"><p>Quand un message arrive</p>
       <label class="reg-o"><span><b>Grande animation</b><small>L'enveloppe arrive en grand dans l'écran</small></span><input type="checkbox" data-reg="mpAnimOff" data-inv checked></label>
       <label class="reg-o"><span><b>Vibration</b><small>Sur les cellulaires qui le permettent</small></span><input type="checkbox" data-reg="mpVibOff" data-inv checked></label></div>
@@ -580,7 +590,7 @@ function afficher(){
   const K = LS.get("mpCarte"); $("#vide").hidden = !!K; $("#vue").hidden = !K; if (!K) { derniere(); if (!matchMedia("(pointer:coarse)").matches) $("#cle").focus(); return; }   /* 27 nov. : sur iPhone, le focus placé par la page bloquait le clavier */
   const code = K.c.split("-")[1]; garderPourDeBon(); adresseAvecCarte(K); retenir(K);
   if (K.g === "ESSAI" && K.p === "Essai") { K.p = "Kaleb"; LS.set("mpCarte", K); }   /* 27 nov. : la carte d'essai s'appelle Kaleb */
-  versoPret(K);   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); horaireOffert(K); messagesEleve(K); cmdSuivi(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
+  versoPret(K);   $("#vG").textContent = K.g || "Métier+"; $("#vP").textContent = majP(K.p || ""); completerPrenom(K); Promise.resolve(horaireOffert(K)).then(journee); messagesEleve(K); cmdSuivi(K); factureOuverte(K.g).then(ok => { $("#bFac").hidden = !ok; $("#bBoutons").style.gridTemplateColumns = ok ? "1fr 1fr" : "1fr"; }); $("#vN").textContent = code; accueilV2(K); themeChoix(); themesGroupe(K.g); prechargerAcces(K);
   /* 28 nov. : le code QR mène à ses livres (index.html#livres=…) : l'appareil photo d'un iPad de la classe l'ouvre directement */
   const M = QRLib.matrice(location.origin + location.pathname.replace(/[^/]*$/, "") + "index.html#livres=" + K.c), k = M.length;
   $("#vQr").innerHTML = `<svg viewBox="0 0 ${k + 8} ${k + 8}" width="150" height="150"><rect width="${k + 8}" height="${k + 8}" fill="#fff"/>${M.map((r, y) => r.map((v, x) => v ? `<rect x="${x + 4}" y="${y + 4}" width="1.02" height="1.02"/>` : "").join("")).join("")}</svg>`;
@@ -661,7 +671,7 @@ let VER0 = null;
       catch(x){ M.textContent = "Internet ne répond pas. Réessaie dans un instant."; }
       b.disabled = false; b.textContent = "Changer mon NIP"; }; }
   R.querySelectorAll("[data-reg]").forEach(i => { const k = i.dataset.reg, on = localStorage.getItem(k) === "1"; i.checked = i.hasAttribute("data-inv") ? !on : on;
-    i.onchange = () => { const v = i.hasAttribute("data-inv") ? !i.checked : i.checked; try { v ? localStorage.setItem(k, "1") : localStorage.removeItem(k); } catch(e){} }; }); }
+    i.onchange = () => { const v = i.hasAttribute("data-inv") ? !i.checked : i.checked; try { v ? localStorage.setItem(k, "1") : localStorage.removeItem(k); } catch(e){} if (i.dataset.maj === "journee") journee(); }; }); }
 var MSG_K = null, MSG_SIG = "", MSG_VIVANT = false;   /* var : messagesEleve peut tourner avant cette ligne */
 const relireMsg = () => { if (MSG_K && document.visibilityState === "visible") { MSG_VIVANT = true; messagesEleve(MSG_K); if ($("#bVote").hidden && typeof voteOffert === "function") voteOffert(MSG_K); cmdSuivi(MSG_K); } };
 /* 4 déc. (Jeremy : « je veux voir l'enveloppe arriver en gros dans l'écran, virevolter et se placer; utilise tout l'écran ») :
@@ -813,6 +823,41 @@ async function connecterCarte(D, scan){
   if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=13");
   const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
 $("#scan").onclick = premierScan;
+/* 5 déc. : lecteur de l'horaire chiffré du groupe (session de l'appareil), partagé par horaireOuvrir et « Ma journée » */
+function fabriquerAC(s, D, P){ const sub = crypto.subtle, EC = { name:"ECDH", namedCurve:"P-256" }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  const id = s.id, priv = s.priv, eleve = !!D.comptes[id].eleve;
+  return { session:{ id, nom:D.comptes[id].nom, eleve }, eleve, async lireProtege(url){
+      if (!FICH_G.test(url)) throw new Error("réservé aux enseignants");
+      const Q = url === HOR.f ? P : await (await fetch(url, { cache:"no-cache" })).json(), env = Q && Q.cles && Q.cles[id];
+      if (!env || env[0] !== "E") throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès.");
+      const e = u8(env.slice(1)), bits = await sub.deriveBits({ name:"ECDH", public:await sub.importKey("raw", e.subarray(0, 65), EC, false, []) }, priv, 256);
+      const k = await sub.importKey("raw", await sub.decrypt({ name:"AES-GCM", iv:e.subarray(65, 77) }, await sub.importKey("raw", await sub.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]), e.subarray(77)), "AES-GCM", false, ["decrypt"]);
+      const dd = u8(Q.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
+      return JSON.parse(new TextDecoder().decode(await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())); } }; }
+/* 5 déc. (Jeremy, idée 4 « Ma journée », en option dans Paramètres : mpJourneeOff) : prochain cours, heure, local et remarque, tirés de l'horaire chiffré
+   du groupe avec la session déjà ouverte sur ce cellulaire (aucune demande de NIP ici). Après le dernier cours : le prochain jour de cours. */
+async function journee(){ let z = document.getElementById("vJour");
+  if (!HOR || localStorage.getItem("mpJourneeOff") === "1") { if (z) z.remove(); return; }
+  let s = null; try { s = await idbGet("session"); } catch(e){}
+  const place = h => { if (!z) { z = document.createElement("div"); z.id = "vJour"; $("#vSub").after(z); } z.innerHTML = h; };
+  if (!s || !s.priv) { place('<button type="button" class="jr-inv" id="jrInv">Ma journée : ouvre ton horaire une fois pour la voir ici<span>›</span></button>'); $("#jrInv").onclick = horaireOuvrir; return; }
+  try { const [D, P] = await Promise.all([fetch("comptes.json", { cache:"no-cache" }).then(r => r.json()), fetch(HOR.f, { cache:"no-cache" }).then(r => r.json())]);
+    if (!D.comptes || !D.comptes[s.id] || !P.cles || !P.cles[s.id]) { if (z) z.remove(); return; }
+    const H = await fabriquerAC(s, D, P).lireProtege(HOR.f), L = ((H.horaire || {})[HOR.g] || []).concat((window.mpRdvPerso || []).map(r => ({ d:r.d, de:r.de, a:r.a, type:"cours", module:(r.type || "Rendez-vous") + (r.avec ? " avec " + r.avec : ""), etx:r.etx || "", perso:true })));
+    const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), mt = new Date(), hm = String(mt.getHours()).padStart(2, "0") + ":" + String(mt.getMinutes()).padStart(2, "0");
+    let jour = null, T = [];
+    for (let k = 0; k < 14 && !T.length; k++) { const d = new Date(); d.setDate(d.getDate() + k); const j = iso(d);
+      T = L.filter(e => e.d === j && (e.type === "cours" || e.type === "autre") && (k > 0 || e.a > hm)).sort((x, y) => x.de.localeCompare(y.de)); if (T.length) jour = { d, k }; }
+    const conge = L.find(e => e.d === iso(new Date()) && (e.type === "conge" || e.type === "pedago"));
+    if (!T.length) { if (z) z.remove(); return; }
+    const h = v => String(v).replace(/^0/, "").replace(":", " h ").replace(/ h 00$/, " h"), quand = jour.k === 0 ? "Aujourd'hui" : jour.k === 1 ? "Demain" : jour.d.toLocaleDateString("fr-CA", { weekday:"long" }).replace(/^./, c => c.toUpperCase());
+    const e0 = T[0], enCours = jour.k === 0 && e0.de <= hm;
+    place('<div class="jr"><div class="jr-t"><small>Ma journée · ' + escH(quand) + (conge && jour.k > 0 ? " (congé aujourd'hui)" : "") + '</small><button type="button" class="jr-h" id="jrH">Horaire ›</button></div>'
+      + T.slice(0, 3).map((e, n) => '<div class="jr-c' + (n === 0 ? " p" : "") + '"><span class="jr-hr"><b>' + escH(h(e.de)) + '</b><span class="jr-a">à ' + escH(h(e.a)) + '</span></span><span class="jr-m"><b>' + escH(e.module || "Cours") + '</b>'
+        + (n === 0 && enCours ? '<em>En cours</em>' : '') + ((e.local || e.etx) ? '<small>' + escH([e.local && "Local " + e.local, e.etx].filter(Boolean).join(" · ")) + '</small>' : '') + '</span></div>').join("")
+      + (T.length > 3 ? '<p class="jr-p">+ ' + (T.length - 3) + ' autre' + (T.length > 4 ? "s" : "") + '</p>' : '') + '</div>');
+    $("#jrH").onclick = horaireOuvrir; }
+  catch(e){ if (z) z.remove(); } }
 async function horaireOuvrir(){
   if (!HOR) return;
   const sub = crypto.subtle, EC = { name:"ECDH", namedCurve:"P-256" }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -828,15 +873,7 @@ async function horaireOuvrir(){
       b.textContent = t0; try { await connecterCarte(D); } catch(e){ if (/^(annulé|remplacé)$/.test(e.message)) return; throw e; }
       b.textContent = "Ouverture…"; s = await idbGet("session").catch(() => null);
       if (!ok(s)) throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès. Demande à ton enseignant."); }
-    const id = s.id, priv = s.priv, eleve = !!D.comptes[id].eleve;
-    const AC = { session:{ id, nom:D.comptes[id].nom, eleve }, eleve, async lireProtege(url){
-      if (!FICH_G.test(url)) throw new Error("réservé aux enseignants");
-      const Q = url === HOR.f ? P : await (await fetch(url, { cache:"no-cache" })).json(), env = Q && Q.cles && Q.cles[id];
-      if (!env || env[0] !== "E") throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès.");
-      const e = u8(env.slice(1)), bits = await sub.deriveBits({ name:"ECDH", public:await sub.importKey("raw", e.subarray(0, 65), EC, false, []) }, priv, 256);
-      const k = await sub.importKey("raw", await sub.decrypt({ name:"AES-GCM", iv:e.subarray(65, 77) }, await sub.importKey("raw", await sub.digest("SHA-256", bits), "AES-GCM", false, ["decrypt"]), e.subarray(77)), "AES-GCM", false, ["decrypt"]);
-      const dd = u8(Q.d), clair = await sub.decrypt({ name:"AES-GCM", iv:dd.subarray(0, 12) }, k, dd.subarray(12));
-      return JSON.parse(new TextDecoder().decode(await new Response(new Blob([clair]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer())); } };
+    const AC = fabriquerAC(s, D, P);
     if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=48", "css/horaire-groupe.css?v=40");
     if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC, perso:window.mpRdvPerso || [] }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
   } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError|InvalidAccessError|DataError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }

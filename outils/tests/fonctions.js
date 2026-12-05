@@ -1430,7 +1430,11 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   const c2 = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }); await mock(c2);
   await c2.addInitScript(() => { localStorage.dernierId = "jeremy.raymond"; localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("cle-locale-essai-0123456789ab")); });   /* 28 nov. : plus de bouton « Activer » */
   const q = await c2.newPage(); q.on("pageerror", e => errs.push(e.message));
-  await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000); await q.click("[data-ok]"); await attendre(1000);
+  await q.goto(BASE + "magasin.html?mode=prof"); await attendre(2000);
+  /* 5 déc. (idée 1) : approuver en glissant la commande vers la droite (doigt simulé) */
+  await q.evaluate(() => { const k = document.querySelector("#app .cmd [data-ok]").closest(".cmd"), y = k.getBoundingClientRect().top + 20;
+    const ev = (t, x) => (t === "pointerdown" ? k : document).dispatchEvent(new PointerEvent(t, { pointerType: "touch", pointerId: 7, clientX: x, clientY: y, bubbles: true }));
+    let n = 0; k.querySelector("[data-ok]").addEventListener("click", () => n++); ev("pointerdown", 40); ev("pointermove", 60); ev("pointermove", 150); ev("pointermove", 220); ev("pointerup", 220); return n; }).then(n => vrai(n === 1, "Glisser vers la droite n'approuve pas")); await attendre(1000);
   vrai(P[0].etat === "approuve", "Approbation : " + P[0].etat);
   const c3 = await b.newContext({ viewport: { width: 1366, height: 768 }, serviceWorkers: "block" }); await mock(c3);
   const m = await c3.newPage(); m.on("pageerror", e => errs.push(e.message));
@@ -1857,6 +1861,26 @@ test("Comptoir : aucun rappel sonore au magasinier, même pour une commande appr
   await p.evaluate(() => { window.__b = 0; bipFort = () => { window.__b++; }; }); await p.evaluate(() => { charger(); rappelMag(); }); await attendre(3200);
   vrai(await p.evaluate(() => window.__b) === 0 && !(await p.textContent("#hpRap")).trim(), "Rappel : encore un son ou un message de rappel (" + await p.textContent("#hpRap") + ")");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
+/* 5 déc. (Jeremy, idée 7, en option dans Paramètres du comptoir) */
+test("Comptoir : préparer en série (option) : une seule liste par case, cocher coche chez chaque élève", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1]; let o = null; const t = new Date().toISOString();
+    if (f === "magasin_cle_verifier") o = true;
+    else if (f === "panier_magasin_c") o = [{ id: "c1", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "20221", prenom: "Zach", items: [{ id: "x1", nom: "Coude", q: 4 }] },
+      { id: "c2", etat: "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", prenom: "Alex", items: [{ id: "x1", nom: "Coude", q: 1 }, { id: "x2", nom: "Té", q: 1 }] }];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1"); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
+  vrai(!(await p.$("#serieB")), "Série : le bouton doit attendre l'option");
+  await p.click("#mgRegB"); await p.click('#mgReg .rg-o:has([data-rg="magSerie"])'); await p.click("#mgReg .rg-x"); await attendre(300);
+  await p.click("#serieB"); await attendre(400); const t = await p.textContent("#ov");
+  vrai(/5 ×\s*.*Coude/.test(t) && /Zach × 4 · Alex/.test(t) && /1 ×\s*.*Té/.test(t), "Série : liste " + t.slice(0, 300));
+  await p.click('#ov .se-i:has([data-sk="x1"])'); await attendre(200);
+  vrai(await p.evaluate(() => JSON.parse(localStorage["magPrep|20221"]).includes("x1") && JSON.parse(localStorage["magPrep|59564"]).includes("x1")), "Série : la coche ne passe pas aux deux élèves");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/comptoir-serie.png" });
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 
 test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bandeau (sans notifications de l'iPad)", async b => {   /* 27 nov. */
@@ -2393,6 +2417,25 @@ test("Magasin (thème foncé) : pas de barre blanche sous la recherche", async b
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html"); await attendre(2000);
   const bg = await p.evaluate(() => getComputedStyle(document.querySelector(".cherche"), "::after").backgroundImage);
   vrai(!/242, 244, 248|255, 255, 255/.test(bg), "Barre blanche : " + bg); await ctx.close();
+});
+
+/* 5 déc. (Jeremy, idée 4 « Ma journée », en option dans Paramètres) */
+test("Mon accès : Ma journée (prochain cours, heure, local) et l'option dans Paramètres", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  await ctx.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify({ comptes: { "g.essai": { eleve: true, nom: "Groupe" } } }), contentType: "application/json" }));
+  await ctx.route(/horaires\/groupe-ESSAI\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify({ cles: { "g.essai": "E" } }), contentType: "application/json" }));
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
+  const t = await p.evaluate(async () => { const d = new Date(); d.setDate(d.getDate() + 1); const j = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    HOR = { g: "2608PLC1", f: "horaires/groupe-ESSAI.chiffre.json" }; await idbSet("session", { id: "g.essai", priv: {} });
+    window.fabriquerAC = () => ({ lireProtege: async () => ({ horaire: { "2608PLC1": [{ d: j, de: "13:00", a: "16:00", type: "cours", module: "Soudage" }, { d: j, de: "08:00", a: "11:30", type: "cours", module: "Plans et devis", local: "104", etx: "Apporte ta calculatrice" }] } }) });
+    await journee(); return (document.getElementById("vJour") || {}).textContent || "absent"; });
+  vrai(/Ma journée · Demain/.test(t) && /8 h.*Plans et devis.*Local 104.*calculatrice.*13 h.*Soudage/.test(t), "Ma journée : " + t);
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/ma-journee.png" });
+  await p.click("#bReg"); await p.click('#reg .reg-o:has([data-reg="mpJourneeOff"])'); await attendre(300);
+  vrai(!(await p.$("#vJour")) && await p.evaluate(() => localStorage.mpJourneeOff === "1"), "Ma journée : l'option ne la cache pas");
+  vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 
 test("Mon accès : paramètres (roue dentée à côté du nom) : apparence, grande animation, vibration, changer d'élève", async b => {
