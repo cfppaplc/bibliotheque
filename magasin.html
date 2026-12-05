@@ -186,7 +186,24 @@ input.cache-code:not(:placeholder-shown){-webkit-text-security:disc;text-securit
 .phz{position:fixed;inset:0;z-index:200;background:rgba(10,15,30,.78);display:grid;place-items:center;padding:20px;cursor:zoom-out}
 .phz figure{margin:0;background:#fff;border-radius:18px;padding:16px;max-width:min(520px,92vw);text-align:center;color:#14213d}
 .phz img{width:100%;max-height:60vh;object-fit:contain}.phz figcaption{font-weight:700;margin-top:8px}.phz small{display:block;font-weight:400;color:#667;margin-top:4px}
-.acm .carte{padding:18px}.ac-t{font-size:1.05rem;margin:4px 0 10px}.ac-t+.cherche{margin-bottom:6px}
+.acm .carte{padding:18px}.ac-case{margin:8px 2px 4px;font-weight:800;color:#b04c10}
+/* 4 déc. : Pièces à commander refait */
+.acm{max-width:1180px;margin:0 auto;padding:18px 16px 40px}.acm-g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.acm-g{grid-template-columns:1fr}}
+.acm .carte.acm-aj,.acm .carte.acm-li{padding:22px;border-radius:22px}.acm-li{position:sticky;top:76px}
+.acm .carte h2.acm-h{margin:0 0 16px;font-size:1.3rem;font-weight:800;display:flex;align-items:center;gap:10px;color:inherit;text-transform:none;letter-spacing:0}.acm-n:not(:empty){display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 9px;border-radius:99px;background:#EB6A22;color:#fff;font-size:.95rem}
+.ac-et{display:flex;gap:14px;margin:0 0 18px}.ac-no{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#14213d;color:#fff;font-weight:800;font-size:.95rem;margin-top:2px}
+.ac-ec{flex:1;min-width:0}.acm .ac-t{font-size:1.05rem;font-weight:800;margin:4px 0 10px;color:inherit;text-transform:none;letter-spacing:0}.acm .ac-t small{font-weight:500;color:var(--doux);font-size:.85rem}
+.acm #acQ{min-height:54px;font-size:1.05rem}
+.acm .ac-q{gap:10px}.acm .ac-q [data-dq]{width:56px;height:56px;padding:0;border-radius:16px;font-size:1.6rem}.acm .ac-q #acN{min-width:64px;font-size:1.9rem}
+.acm .ac-rap{display:flex;gap:6px;flex-wrap:wrap;margin-left:6px}.acm .ac-rap .btn{min-height:44px;min-width:52px;border-radius:14px}
+.acm #acNo{width:100%;max-width:none;min-height:50px}
+.acm #acAj{width:100%;min-height:58px;font-size:1.1rem;border-radius:16px;background:#EB6A22;color:#fff;border:0;box-shadow:0 10px 24px rgba(235,106,34,.28)}
+.acm .ac-l{display:flex;align-items:center;gap:12px;padding:10px 6px 10px 0;margin:0;border:0;border-bottom:1px solid var(--ligne);border-radius:0;background:none}.acm .ac-l:last-child{border-bottom:0}
+.acm .ac-l em{display:block;font-style:normal;font-size:.85rem;color:#b04c10;margin-top:2px}
+.acm #acL .ac-l .qb{min-width:56px;height:36px;padding:0 10px;background:#fff3ea!important;color:#b04c10!important;font-size:1rem}
+.acm .ac-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--ligne);background:var(--carte);color:var(--doux);font-size:1.4rem;line-height:1;cursor:pointer}.acm .ac-x:hover{color:#c0392b;border-color:#c0392b}
+.acm .ac-vide{text-align:center;padding:28px 0;color:var(--doux)}.ac-t{font-size:1.05rem;margin:4px 0 10px}.ac-t+.cherche{margin-bottom:6px}
 .ac-s{display:grid;gap:6px;margin:6px 0 4px}.ac-p,.ac-c,.ac-l{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 10px;border-radius:14px;border:1px solid var(--ligne);background:var(--carte);color:inherit;font:inherit;cursor:pointer}
 .ac-c{border:2px solid var(--vert);background:rgba(30,138,85,.06);margin:8px 0 14px;cursor:default}.ac-libre{border-style:dashed}
 .ac-n{flex:1;min-width:0}.ac-n b{display:block;font-weight:700}.ac-n small{color:var(--doux)}
@@ -1375,16 +1392,24 @@ async function statsMagasin(qui){
       <div class="carte st-c"><h2>Par groupe</h2>${gr.length ? gr.map(([g, n]) => `<div class="st-top"><span>${esc(g)}</span><i style="--w:${Math.round(n / gr[0][1] * 100)}%"></i><b>${n}</b></div>`).join("") : `<p class="vide">Aucun.</p>`}</div>
       <p class="sous" style="text-align:center">${S.refuses ? S.refuses + " panier(s) refusé(s) · " : ""}Totaux seulement : aucun élève n'est identifié.</p>`; };
   dessiner(); }
+/* 4 déc. (Jeremy : « le magasinier pourrait écrire le numéro de case pour commander ») : « Z-69 », « z69 », « h7 » → les pièces rangées dans cette case
+   (r ou r2 du catalogue); les sous-cases suivent (« E12 » → E-12-A, E-12-B). Une recherche ordinaire si aucune case ne correspond. */
+const normCase = c => String(c || "").toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, "").replace(/(\D|^)0+(\d)/g, "$1$2");
+function parCase(t){ const q = normCase(t); if (!/^[A-Z]{1,8}\d{1,3}[A-Z0-9]*$/.test(q)) return [];
+  const exact = CAT.filter(a => casesDe({ id:a.id }).some(c => normCase(c) === q)); if (exact.length) return exact;
+  return CAT.filter(a => casesDe({ id:a.id }).some(c => { const n = normCase(c); return n.startsWith(q) && !/\d/.test(n.charAt(q.length)); })); }
 async function aCommander(){
   const ov = $("#ov"); ov.hidden = false; document.body.style.overflow = "hidden"; let choix = null, qte = 1;
-  ov.innerHTML = `<div class="top"><img src="img/metier-plus-icone.svg" alt=""><b>Pièces à commander</b><span class="sp"></span><button id="acF">‹ Retour au comptoir</button></div><main class="acm">
-    <div class="carte"><h2 class="ac-t">1. Quelle pièce manque ?</h2><div class="cherche" style="position:static;padding:0"><input id="acQ" type="search" autocomplete="off" placeholder="Cherche : coude 90 ABS 2, té cuivre 3/4…"></div>
-      <div id="acS" class="ac-s"></div><div id="acC" class="ac-c" hidden></div>
-      <h2 class="ac-t">2. Combien ?</h2><div class="ac-q"><button class="btn" data-dq="-1" aria-label="Moins">−</button><b id="acN">1</b><button class="btn" data-dq="1" aria-label="Plus">+</button>
-        ${[5, 10, 25, 50].map(n => `<button class="btn petit" data-nq="${n}">${n}</button>`).join("")}</div>
-      <input id="acNo" class="pre" maxlength="200" placeholder="Note (facultatif) : bac vide, urgent…" style="max-width:none;margin-top:12px">
-      <p class="err" id="acE"></p><button class="btn p" id="acAj" style="width:100%">Ajouter à la liste</button></div>
-    <div class="sec">À commander</div><div id="acL"><p class="vide">Chargement…</p></div></main>`;
+  /* 4 déc. (Jeremy : « améliore l'apparence de Pièces à commander, c'est laid ») : deux colonnes (ajouter | liste), étapes numérotées, gros boutons */
+  ov.innerHTML = `<div class="top"><img src="img/metier-plus-icone.svg" alt=""><b>Pièces à commander</b><span class="sp"></span><button id="acF">‹ Retour au comptoir</button></div><main class="acm"><div class="acm-g">
+    <section class="carte acm-aj"><h2 class="acm-h">Ajouter une pièce</h2>
+      <div class="ac-et"><span class="ac-no">1</span><div class="ac-ec"><h3 class="ac-t">Quelle pièce manque ?</h3><div class="cherche" style="position:static;padding:0"><input id="acQ" type="search" autocomplete="off" placeholder="Cherche : coude 90 ABS 2, ou numéro de case : Z-69"></div>
+        <div id="acS" class="ac-s"></div><div id="acC" class="ac-c" hidden></div></div></div>
+      <div class="ac-et"><span class="ac-no">2</span><div class="ac-ec"><h3 class="ac-t">Combien ?</h3><div class="ac-q"><button class="btn" data-dq="-1" aria-label="Moins">−</button><b id="acN">1</b><button class="btn" data-dq="1" aria-label="Plus">+</button>
+        <span class="ac-rap">${[5, 10, 25, 50].map(n => `<button class="btn petit" data-nq="${n}">${n}</button>`).join("")}</span></div></div></div>
+      <div class="ac-et"><span class="ac-no">3</span><div class="ac-ec"><h3 class="ac-t">Une note ? <small>facultatif</small></h3><input id="acNo" class="pre" maxlength="200" placeholder="Bac vide, urgent…"></div></div>
+      <p class="err" id="acE"></p><button class="btn p" id="acAj">Ajouter à la liste</button></section>
+    <section class="carte acm-li"><h2 class="acm-h">À commander <span class="acm-n" id="acNb"></span></h2><div id="acL"><p class="vide">Chargement…</p></div></section></div></main>`;
   const fermer = () => { ov.hidden = true; document.body.style.overflow = ""; $("#mC") && $("#mC").focus(); };
   $("#acF").onclick = fermer;
   const majQ = () => { $("#acN").textContent = qte; };
@@ -1394,16 +1419,17 @@ async function aCommander(){
   const montrerChoix = () => { const c = $("#acC"); if (!choix) { c.hidden = true; return; } c.hidden = false;
     c.innerHTML = carteP(choix) + `<button class="lien" id="acX">Changer</button>`; $("#acX").onclick = () => { choix = null; montrerChoix(); q.value = ""; q.focus(); }; };
   const q = $("#acQ"), sug = () => { const t = q.value.trim(); if (!t) { $("#acS").innerHTML = ""; return; }
-    const r = window.RechercheMag ? RechercheMag.chercher(t) : { L:[] }, L = r.L.slice(0, 6);
-    $("#acS").innerHTML = L.map(a => `<div class="ac-p" role="button" tabindex="0" data-ac="${esc(a.id)}">${carteP(a)}</div>`).join("")
+    const r = window.RechercheMag ? RechercheMag.chercher(t) : { L:[] }, C = parCase(t), L = C.length ? C.slice(0, 24) : r.L.slice(0, 6);
+    $("#acS").innerHTML = (C.length ? `<p class="ac-case">Case ${esc(caseTxt(casesDe(C[0]).find(c => normCase(c).startsWith(normCase(t))) || t.toUpperCase()))} · ${C.length} pièce${C.length > 1 ? "s" : ""}</p>` : "") + L.map(a => `<div class="ac-p" role="button" tabindex="0" data-ac="${esc(a.id)}">${carteP(a)}</div>`).join("")
       + `<div class="ac-p ac-libre" role="button" tabindex="0" data-libre="1"><span class="ac-n"><b>« ${esc(t)} »</b><small>Pas dans la liste ? Ajouter ce nom tel quel</small></span></div>`;
     $("#acS").querySelectorAll("[data-ac]").forEach(b => b.onclick = e => { if (e.target.closest("[data-ph]")) return; choix = CAT.find(a => a.id === b.dataset.ac); $("#acS").innerHTML = ""; q.value = ""; montrerChoix(); });
     $("#acS").querySelector("[data-libre]").onclick = () => { choix = { id:"", n:"", nom:t }; $("#acS").innerHTML = ""; q.value = ""; montrerChoix(); }; };
   q.oninput = sug;
   const liste = async () => { const z = $("#acL"); let L; try { L = (await rpcM("magasin_acommander_liste", {})).filter(x => !x.fait); } catch(e){ z.innerHTML = `<p class="vide">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; return; }
-    z.innerHTML = L.length ? L.map(x => { const a = CAT.find(c => x.n && c.n === x.n) || { nom:x.nom };
-        return `<div class="ac-l carte">${vignette(a)}<span class="ac-n"><b>${esc(x.nom)}</b><small>${esc([x.n, x.note].filter(Boolean).join(" · "))}</small></span><span class="qb">${x.q}</span><button class="btn petit" data-acr="${x.id}">Retirer</button></div>`; }).join("")
-      : `<p class="vide">Rien à commander pour l'instant.</p>`;
+    { const nb = $("#acNb"); if (nb) nb.textContent = L.length ? L.length : ""; }
+    z.innerHTML = L.length ? L.map(x => { const a = CAT.find(c => x.n && c.n === x.n) || { nom:x.nom }, cs = a.id ? casesDe({ id:a.id }).map(caseTxt).join(", ") : "";
+        return `<div class="ac-l">${vignette(a)}<span class="ac-n"><b>${esc(x.nom)}</b><small>${esc([x.n, cs && "case " + cs].filter(Boolean).join(" · "))}</small>${x.note ? `<em>${esc(x.note)}</em>` : ""}</span><span class="qb">× ${x.q}</span><button class="ac-x" data-acr="${x.id}" aria-label="Retirer ${esc(x.nom)}" title="Retirer">×</button></div>`; }).join("")
+      : `<p class="vide ac-vide">Rien à commander pour l'instant.</p>`;
     z.querySelectorAll("[data-acr]").forEach(b => b.onclick = async () => { b.disabled = true; try { await rpcM("magasin_acommander_maj", { p_id:+b.dataset.acr, p_fait:false, p_retirer:true }); } catch(e){} liste(); }); };
   $("#acAj").onclick = async () => { const t = q.value.trim(); if (!choix && t.length >= 2) choix = { id:"", n:"", nom:t };
     if (!choix) { $("#acE").textContent = "Choisis d'abord la pièce."; q.focus(); return; }

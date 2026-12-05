@@ -1438,10 +1438,18 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   await m.addInitScript(() => { localStorage.magCle = JSON.stringify("e".repeat(64)); });   /* NIP du comptoir déjà entré sur cet appareil */
   await m.goto(BASE + "magasin.html?mode=magasin"); await attendre(1500);
   /* 25 nov. (Jeremy) : le magasinier déclare une pièce à commander (catalogue), elle s'additionne dans la liste */
-  await m.click("#mAc"); await attendre(400); await m.fill("#acQ", "coude 90 abs 2"); await attendre(300); await m.click("[data-ac]"); await m.click('[data-nq="25"]'); await m.click("#acAj"); await attendre(800);
+  await m.click("#mAc"); await attendre(400);
+  /* 4 déc. (Jeremy : « le magasinier pourrait écrire le numéro de case pour commander ») */
+  { const cas = await m.evaluate(() => { const a = CAT.find(x => x.r && /^[A-Z]-\d+$/.test(x.r)); return a && a.r; });
+    await m.fill("#acQ", cas.replace("-", "").toLowerCase()); await attendre(300);
+    vrai(/^Case /.test(await m.textContent("#acS .ac-case").catch(() => "")) && await m.$$eval("#acS [data-ac]", (L, c) => L.length > 0 && L.every(x => x.textContent.includes(c)), cas), "Case " + cas + " : pièces de la case pas montrées");
+    if (process.env.CAPTURES) await m.screenshot({ path: process.env.CAPTURES + "/acom-case.png" });
+    await m.fill("#acQ", ""); }
+  await m.fill("#acQ", "coude 90 abs 2"); await attendre(300); await m.click("[data-ac]"); await m.click('[data-nq="25"]'); await m.click("#acAj"); await attendre(800);
   vrai(AC.length === 1 && AC[0].q === 25 && /ABS/.test(AC[0].nom) && AC[0].n, "Pièce à commander mal enregistrée : " + JSON.stringify(AC));
   vrai(/25/.test(await m.textContent("#acL")), "La liste du comptoir n'affiche pas la pièce");
   vrai(!!(await m.$("#acL .ac-l .ph")), "Pièces à commander : pas de photo dans la liste");
+  if (process.env.CAPTURES) await m.screenshot({ path: process.env.CAPTURES + "/acom-liste.png" });
   await m.click("#acF"); await attendre(300);
   await m.keyboard.type("MP-45678-AAAAAA"); await m.keyboard.press("Enter"); await attendre(300);
   await m.waitForFunction(() => !document.querySelector("[data-rem]"), null, { timeout: 2500 }).catch(() => {});   /* 29 nov. : la carte filtrée sort en fondu */
