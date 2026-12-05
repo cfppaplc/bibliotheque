@@ -681,7 +681,7 @@ window.ACCES = (function(){
     /* 30 nov. (Jeremy) : section « Classe et atelier » retirée; son contenu est dans Gestion de classe (ménage, inventaires, formations), Statistiques et Signalements et état. Ancien onglet « classe » → ONG_ANC */
     { k:"stats", nom:"Statistiques", ongs:[["stats", "Statistiques"]], desc:"Combien de fois chaque livre, quiz ou outil est ouvert. Anonyme : jamais par qui.", prim:["Rapport à imprimer", () => { if (window.ADMIN_PLUS) ADMIN_PLUS.rapport().catch(e => alert("Rapport impossible : " + e.message)); }, '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7"/>'] },
     { k:"fluidite", nom:"Fluidité", ongs:[["journaux", "Fluidité"]], desc:"Est-ce que Métier+ répond vite au TNI, au cellulaire, à l'ordinateur et à l'iPad?" },
-    { k:"signal", nom:"Signalements et état", ongs:[["site", "Signalements et état"]], desc:"Ce que les enseignants ont signalé, et si le site répond comme il faut." },
+    { k:"signal", nom:"Signalements et état", ongs:[["site", "Signalements et état"], ["loi25", "Confidentialité"]],   /* 4 déc. : Loi 25 (js/admin-sec-loi25.js) */ desc:"Ce que les enseignants ont signalé, et si le site répond comme il faut." },
     { k:"auto", nom:"Automatisations", ongs:[["auto", "Automatisations"]], desc:"Ce qui roule tout seul : surveillance, tests et sauvegarde." } ];
   const ICO_SEC = {
     accueil:'<path d="M3.5 10.5 12 4l8.5 6.5V19a1 1 0 0 1-1 1H15v-5.5H9V20H4.5a1 1 0 0 1-1-1z"/>',
@@ -924,7 +924,7 @@ window.ACCES = (function(){
       + '<div class="acces-pane"' + vol("stats") + '>' + volStats + '</div>'
       + '<div class="acces-pane"' + vol("hist") + '>' + volHist + '</div>'
       + '<div class="acces-pane"' + vol("site") + '><div id="gSite"></div></div>'
-      + ["accueil", "nouv", "groupes", "horaire", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
+      + ["accueil", "nouv", "groupes", "horaire", "journaux", "auto", "diff", "voir", "defi", "ajliv", "magasin", "mgcpt", "mgapp", "mgcat", "mgsort", "loi25"].map(k => '<div class="acces-pane"' + vol(k) + '><div id="gPlus_' + k + '"><p class="sous">Chargement…</p></div></div>').join("")
       + (aRech.length ? '<label class="acces-rech"><input type="checkbox" id="gRech" checked><span><b>Couper vraiment l\'accès</b> : nouvelle clé pour ' + aRech.map(f => '« ' + esc(titreDe(f)) + ' »').join(", ") + '. Une vieille copie gardée par quelqu\'un qui n\'a plus l\'accès ne s\'ouvrira plus (un peu plus long à publier).</span></label>' : '')
       + (jeton   /* clé déjà enregistrée : invisible et impossible à changer dans le panneau (demande de Jeremy, 8 nov.); redemandée seulement si GitHub la refuse */
         ? '<input type="hidden" id="gJeton" value="">'

@@ -924,7 +924,7 @@ window.ADMIN_PLUS = (function(){
   function dessiner(k, z){
     if (!z) return;
     SS_ANIM = 1;   /* cascade des sous-pages : seulement à l'arrivée par l'onglet */
-    try { ({ accueil, auto, journaux:z => window.ADMIN_SUIVI ? ADMIN_SUIVI.fluidite(z) : fluidite(z), classe:groupes, groupes, horaire:z => window.ADMIN_HORAIRE ? ADMIN_HORAIRE.vue(z) : (z.innerHTML = '<p class="acces-err">L\'horaire n\'a pas pu se charger. Recharge la page.</p>'), nouv, diff, voir:(window.ADMIN_COMPTES && ADMIN_COMPTES.voir) || voir, defi, ajliv, magasin:mgVue, mgcpt:mgComptoir, mgapp:mgApprob, mgcat:magasin, mgsort:z => window.ADMIN_SORTIES ? ADMIN_SORTIES.vue(z) : statsMg(z) })[k](z); } catch(e){ z.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; }
+    try { ({ loi25:z => window.ADMIN_LOI25 ? ADMIN_LOI25.vue(z) : (z.innerHTML = '<p class="sous">Chargement…</p>'), accueil, auto, journaux:z => window.ADMIN_SUIVI ? ADMIN_SUIVI.fluidite(z) : fluidite(z), classe:groupes, groupes, horaire:z => window.ADMIN_HORAIRE ? ADMIN_HORAIRE.vue(z) : (z.innerHTML = '<p class="acces-err">L\'horaire n\'a pas pu se charger. Recharge la page.</p>'), nouv, diff, voir:(window.ADMIN_COMPTES && ADMIN_COMPTES.voir) || voir, defi, ajliv, magasin:mgVue, mgcpt:mgComptoir, mgapp:mgApprob, mgcat:magasin, mgsort:z => window.ADMIN_SORTIES ? ADMIN_SORTIES.vue(z) : statsMg(z) })[k](z); } catch(e){ z.innerHTML = '<p class="acces-err">' + esc(e.message) + '</p>'; }
   }
   return { dessiner, rapport, ici:ouvrirIci, tiroir:tiroirOuvrir, journaux };   /* journaux : lu par js/admin-sec-suivi.js (Fluidité) */
 })();

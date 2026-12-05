@@ -118,7 +118,7 @@
     $("#ccDch").oninput(); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
-    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=18"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=19"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
       if (!window.DOSSIER_EL || !DOSSIER_EL.apercu) return;
       const B = [...zn.querySelectorAll(".cc-nom")]; let i = 0;
       const un = async () => { while (i < B.length) { const b = B[i++]; let a = null; try { a = await DOSSIER_EL.apercu(b.dataset.c); } catch(e){} if (!a || !b.isConnected) continue;
@@ -128,7 +128,7 @@
   async function ouvrirDossier(e){
     if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=12"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
     if (!window.DOSSIER_EL) {
-      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=18"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=19"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
     if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });

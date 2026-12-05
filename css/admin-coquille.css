@@ -329,3 +329,26 @@ body.clair .acces-box.gestion{--ad-barre-pleine:rgba(249,250,253,.97)}
 .acces-box.gestion .as-mag .as-hpl input[type=time]{width:136px;flex:0 0 auto}
 .acces-box.gestion .as-mag .as-hp>.abtn{justify-self:start;align-self:center;min-height:44px;padding:0 18px;border-radius:999px}
 .acces-box.gestion .as-mag .as-hpl:has(.as-seg){grid-column:1/-1;flex-wrap:wrap}
+/* 4 déc. : Confidentialité (Loi 25) — js/admin-sec-loi25.js */
+.acces-box.gestion .l25{display:grid;gap:14px}.acces-box.gestion .l25 .as-th{margin-bottom:10px}.acces-box.gestion .l25 .as-th h3{margin:0 0 4px}
+.acces-box.gestion .l25-act{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.acces-box.gestion .l25-f{display:grid;gap:10px;padding:14px;border-radius:14px;background:var(--ad-fort);border:1px solid var(--ad-bord);margin:8px 0}
+.acces-box.gestion .l25-f label{display:grid;gap:4px;font-weight:600;font-size:.9rem}.acces-box.gestion .l25-f small{font-weight:400;opacity:.7}
+.acces-box.gestion .l25-f :is(input:not([type=checkbox]),textarea,select){font:inherit;font-weight:400;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--ad-bord);background:var(--ad-carte);color:var(--ad-txt)}
+.acces-box.gestion .l25-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.acces-box.gestion .l25-cb{display:grid;gap:6px;align-content:end}.acces-box.gestion .l25-cb label{display:flex;gap:8px;align-items:center;font-weight:500}
+.acces-box.gestion .l25-l{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.acces-box.gestion .l25-i{padding:12px 14px;border-radius:14px;border:1px solid var(--ad-bord);border-left:5px solid #1e8a55;display:grid;gap:4px}.acces-box.gestion .l25-i.grave{border-left-color:#c0392b}
+.acces-box.gestion .l25-i>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.acces-box.gestion .l25-i p{margin:0}.acces-box.gestion .l25-i small{opacity:.8}
+.acces-box.gestion .l25-i .lien,.acces-box.gestion .l25 .lien{justify-self:start;border:0;background:none;font:inherit;font-weight:700;color:#EB6A22;cursor:pointer;padding:4px 0}
+.acces-box.gestion .l25-p{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--ad-fort);border:1px solid var(--ad-bord);margin:0 6px 4px 0}
+.acces-box.gestion .l25-p.r{background:#fbe9e7;color:#a8321f;border-color:#f0c4bd}.acces-box.gestion .l25-p.ok{background:#e3f4ea;color:#1e7a4b;border-color:#bfe3cd}
+.acces-box.gestion .l25-vide{margin:6px 0;opacity:.75}
+.acces-box.gestion .l25-rap{margin:0 0 8px;padding:10px 14px;border-radius:12px;background:#fff3d6;color:#7a5200;font-weight:600}
+.acces-box.gestion .l25-g{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.acces-box.gestion .l25-g li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 8px 6px 14px;border-radius:14px;border:1px solid var(--ad-bord)}
+.acces-box.gestion .l25-g li.v{border-color:#E8A317;background:color-mix(in srgb,#E8A317 8%,transparent)}
+.acces-box.gestion .l25-g li span{display:grid}.acces-box.gestion .l25-g small{opacity:.75}
+.acces-box.gestion .l25-per{margin-bottom:10px}
+.acces-box.gestion .l25-t{width:100%;border-collapse:collapse;font-size:.92rem}.acces-box.gestion .l25-t th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;opacity:.7;padding:6px 8px}
+.acces-box.gestion .l25-t td{padding:8px;border-top:1px solid var(--ad-bord)}

@@ -727,6 +727,8 @@ test("Administration : chaque onglet s'ouvre; Quoi de neuf se modifie et s'annul
   vrai(!p.errs.length, p.errs.join(" | "));
 });
 
+/* 4 déc. : Mon accès → Paramètres (roue dentée) : apparence, code Or et « Changer d'élève » y sont */
+const regOuvrir = p => p.evaluate(() => { const r = document.getElementById("reg"); if (r) r.hidden = false; });
 async function pageAdmin(b) {
   const p = await page(b, {}, "jeremy.raymond");
   await p.goto(BASE + "index.html"); await attendre(400);
@@ -1028,6 +1030,30 @@ test("Coffres : module de données COFFRES (hors de coffres.html) : aperçu, con
 
 /* 28 nov. (nouveau panneau) : vues d'ensemble Signalements et état, Automatisations (js/admin-sec-atelier.js); le détail d'avant reste dessous.
    30 nov. (Jeremy) : section « Classe et atelier » SUPPRIMÉE : chaque élément est trouvable à son nouvel endroit, les anciennes adresses mènent à Gestion de classe */
+/* 4 déc. (Jeremy : « comment renforcer notre site pour la Loi 25 » → 1 registre des incidents, 2 fin du DEP, 3 journal des consultations) */
+test("Administration : Confidentialité (Loi 25) : registre des incidents, fermer les dossiers d'un groupe, consultations", async b => {
+  const p = await pageAdmin(b), H = { "access-control-allow-origin": "*" }, INC = [], APP = [];
+  const vieux = new Date(Date.now() - 90 * 864e5).toISOString();
+  await p.route(/rpc\/(incident_lire|incident_noter|groupe_donnees|groupe_fermer|audit_lire)$/, r => { if (r.request().method() !== "POST") return r.fulfill({ headers: H, body: "" });
+    const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); APP.push([f, a]);
+    const rep = f === "incident_lire" ? INC : f === "incident_noter" ? (INC.unshift(Object.assign({ id: 7 }, a.p_data)), 7) : f === "groupe_donnees" ? [{ g: "2409PLC1", n: 42, der: vieux }, { g: "2608PLC1", n: 9, der: new Date().toISOString() }]
+      : f === "groupe_fermer" ? { ok: true, n: 42 } : [{ t: new Date().toISOString(), action: "dossier_vu", ens: "sylvain.gagne", cible: "20221" }];
+    r.fulfill({ contentType: "application/json", headers: H, body: JSON.stringify(rep) }); });
+  await p.evaluate(() => localStorage.setItem("magJeton|" + localStorage.getItem("dernierId"), JSON.stringify("jeton-essai")));
+  await p.onglet("loi25"); await p.waitForSelector("#gPlus_loi25 .l25", { timeout: 8000 });
+  const t = await p.textContent("#gPlus_loi25");
+  vrai(/Registre des incidents/.test(t) && /Aucun incident noté/.test(t) && /Sylvain Gagne/.test(t) && /20221/.test(t) && /plus d'activité depuis 60 jours/.test(t), "Confidentialité : contenu " + t.slice(0, 300));
+  await p.click("#gPlus_loi25 [data-inc-nv]"); await p.fill('#gPlus_loi25 [data-k="quoi"]', "iPad resté connecté au Portail pendant la pause"); await p.click("#gPlus_loi25 [data-inc-ok]");
+  await p.waitForFunction(() => /iPad resté connecté/.test(document.querySelector("#gPlus_loi25 .l25-l")?.textContent || ""), null, { timeout: 6000 });
+  vrai(APP.some(([f, a]) => f === "incident_noter" && a.p_jeton === "jeton-essai" && a.p_data.risque === "faible"), "Incident : appel " + JSON.stringify(APP.filter(x => x[0] === "incident_noter")));
+  p.once("dialog", d => d.accept("2409plc1")); await p.click('#gPlus_loi25 [data-fermer="2409PLC1"]');
+  await p.waitForFunction(() => /fermés : 42 données effacées/.test(document.querySelector("#gPlus_loi25 [data-g-r]")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+  vrai(APP.some(([f, a]) => f === "groupe_fermer" && a.p_groupe === "2409PLC1"), "Fermer les dossiers : pas appelé");
+  p.once("dialog", d => d.accept("autre")); const n0 = APP.filter(x => x[0] === "groupe_fermer").length; await p.click('#gPlus_loi25 [data-fermer="2608PLC1"]'); await attendre(500);
+  vrai(APP.filter(x => x[0] === "groupe_fermer").length === n0, "Fermer : un mauvais code ne doit rien effacer");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/loi25.png", fullPage: true });
+});
+
 test("Administration : Classe et atelier retirée (contenu déplacé, anciennes adresses), Signalements et état, Automatisations", async b => {
   const p = await pageAdmin(b);
   await p.waitForFunction(() => window.SEC_ATELIER, null, { timeout: 15000 });   /* 29 nov. : fichiers de l'admin chargés à la demande */
@@ -2331,6 +2357,18 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
+test("Mon accès : paramètres (roue dentée à côté du nom) : apparence, grande animation, vibration, changer d'élève", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
+  vrai(!(await p.isVisible(".th-seg")) && !(await p.isVisible("#oublier")), "Paramètres : l'apparence et « Changer d'élève » ne sont plus au bas de la page");
+  await p.click("#bReg"); await attendre(400); vrai(await p.isVisible("#reg .th-seg") && await p.isVisible("#oublier") && await p.isVisible('#reg a[href="confidentialite.html"]'), "Paramètres : contenu");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mon-acces-parametres.png" });
+  await p.click('#reg .reg-o:has([data-reg="mpAnimOff"])'); vrai(await p.evaluate(() => localStorage.mpAnimOff === "1"), "Grande animation : pas retenue");
+  await p.click("#regX"); vrai(!(await p.isVisible("#reg")), "Paramètres : ne se ferme pas"); vrai(!errs.length, errs.join(" | ")); await ctx.close();
+});
+
 /* 4 déc. (Jeremy : « améliorer la réception des messages dans Mon accès en plein écran ») : un message envoyé pendant que l'icône
    d'écran d'accueil est ouverte arrive au retour à l'écran, sans recharger la page */
 test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'écran d'accueil, sans recharger)", async b => {
@@ -2413,7 +2451,7 @@ test("Mon accès : édition Or de l'élève du mois (code OR-XXXX vérifié par 
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1200);
   vrai(await p.$eval('.th-seg [data-th="or"]', x => x.hidden), "Or : bouton visible sans code");
-  await p.click("#orB"); await p.type("#orI", "OR-AAAA"); await p.click("#orF .btn"); await attendre(600);
+  await regOuvrir(p); await p.click("#orB"); await p.type("#orI", "OR-AAAA"); await p.click("#orF .btn"); await attendre(600);
   vrai(/ne fonctionne pas/.test(await p.textContent("#orM")) && await p.getAttribute("html", "data-th") !== "or", "Or : mauvais code accepté");
   await p.fill("#orI", ""); await p.type("#orI", "or 7k2p"); await p.click("#orF .btn"); await attendre(800);
   const ob = await p.evaluate(() => [document.documentElement.dataset.th, localStorage.mpOr, document.getElementById("orM").textContent]);
@@ -2458,12 +2496,12 @@ test("Mon accès : apparence Clair / Foncé / Milwaukee (gardée sur l'appareil,
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1200);
   vrai(await p.getAttribute("html", "data-th") === "clair" && await p.getAttribute('.th-seg [data-th="clair"]', "aria-pressed") === "true", "Apparence : Clair par défaut");
-  await p.click('.th-seg [data-th="milwaukee"]'); await attendre(300);
+  await regOuvrir(p); await p.click('.th-seg [data-th="milwaukee"]'); await attendre(300);
   vrai(await p.getAttribute("html", "data-th") === "milwaukee" && await p.evaluate(() => localStorage.mpTheme) === "milwaukee", "Apparence : Milwaukee pas appliqué");
   vrai(await p.evaluate(() => /ff4a4e/i.test(decodeURIComponent(getComputedStyle(document.querySelector('#bBoutons a[href^="index.html"]')).getPropertyValue("--ti")))), "Apparence : icônes pas rouges en Milwaukee");
   vrai(await p.evaluate(() => /rgb\(14, 14, 14\)/.test(getComputedStyle(document.documentElement).backgroundColor)), "Apparence : fond pas noir");
   await p.goto(BASE + "coupe.html"); await attendre(400); vrai(await p.getAttribute("html", "data-th") === "milwaukee", "Apparence : pas suivie dans les outils");
-  await p.goto(BASE + "carte.html"); await attendre(800); await p.click('.th-seg [data-th="rose"]'); await attendre(300);
+  await p.goto(BASE + "carte.html"); await attendre(800); await regOuvrir(p); await p.click('.th-seg [data-th="rose"]'); await attendre(300);
   vrai(await p.getAttribute("html", "data-th") === "rose" && await p.evaluate(() => /d93a82/i.test(decodeURIComponent(getComputedStyle(document.querySelector('#bBoutons a[href^="index.html"]')).getPropertyValue("--ti")))), "Apparence : Rose (icônes roses)");
   await p.goto(BASE + "magasin.html?mode=prof"); await attendre(400); vrai(await p.getAttribute("html", "data-th") !== "milwaukee", "Apparence : appliquée au Portail des enseignants");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
@@ -2475,7 +2513,7 @@ test("Mon accès : thèmes permis par l'enseignant pour le groupe (reglages.json
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); if (!sessionStorage.vu) { localStorage.setItem("mpTheme", "milwaukee"); sessionStorage.vu = 1; } });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
   vrai(await p.getAttribute("html", "data-th") === "clair", "Thèmes permis : Milwaukee retiré mais encore appliqué");
-  vrai(await p.isVisible('.th-seg [data-th="fonce"]') && !(await p.isVisible('.th-seg [data-th="milwaukee"]')) && !(await p.isVisible('.th-seg [data-th="rose"]')), "Thèmes permis : mauvais choix offerts");
+  await regOuvrir(p); vrai(await p.isVisible('.th-seg [data-th="fonce"]') && !(await p.isVisible('.th-seg [data-th="milwaukee"]')) && !(await p.isVisible('.th-seg [data-th="rose"]')), "Thèmes permis : mauvais choix offerts");
   await p.goto(BASE + "coupe.html"); await attendre(300); await p.evaluate(() => localStorage.setItem("mpTheme", "milwaukee")); await p.reload(); await attendre(300);
   vrai(await p.getAttribute("html", "data-th") === "clair", "Thèmes permis : un outil applique un thème retiré");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
@@ -4937,12 +4975,12 @@ test("Mon accès (carte.html) : « Changer d'élève » : deux accès gardés su
   await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "[]" }));
   await p.addInitScript(() => { if (!sessionStorage.fait) { sessionStorage.fait = 1; localStorage.mpCarte = JSON.stringify({ c: "MP-12345-ABC123", g: "2608PLC1", p: "Kaleb", t: 1 });
     localStorage.mpCartes = JSON.stringify([{ c: "MP-54321-XYZ789", g: "2608PLC1", p: "Mathis", t: 1 }]); } });
-  await p.goto(BASE + "carte.html"); await p.click("#oublier"); await attendre(300);
+  await p.goto(BASE + "carte.html"); await regOuvrir(p); await p.click("#oublier"); await attendre(300);
   const a = await p.evaluate(() => ({ vide: !document.getElementById("vide").hidden, noms: [...document.querySelectorAll("#dern [data-rep]")].map(x => x.textContent) }));
   await p.screenshot({ path: "/tmp/mon-acces-derniere.png" });
   await p.click("#dern [data-rep='1']"); await attendre(300);
   const r = await p.evaluate(() => ({ vue: !document.getElementById("vue").hidden, p: document.getElementById("vP").textContent }));
-  await p.click("#oublier"); await attendre(200); await p.click("#dern [data-oub='0']"); await attendre(200);
+  await regOuvrir(p); await p.click("#oublier"); await attendre(200); await p.click("#dern [data-oub='0']"); await attendre(200);
   const x = await p.evaluate(() => ({ noms: [...document.querySelectorAll("#dern [data-rep]")].map(x => x.textContent) })); await p.close();
   if (!a.vide || a.noms.length !== 2 || !/Kaleb · 2608PLC1/.test(a.noms.join()) || !/Mathis/.test(a.noms.join()) || !r.vue || !r.p || x.noms.length !== 1) throw new Error(JSON.stringify({ a, r, x }));
   return "deux accès, reprise en un toucher";

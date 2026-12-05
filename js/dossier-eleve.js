@@ -4,7 +4,7 @@
    Fiche de l'élève de la Gestion d'atelier (outils-atelier.html, fiche()) en tableau de bord : tuiles de chiffres, petits graphiques,
    frise récente, filtres de période (Cette session / 30 jours / Tout) et « Imprimer le rapport » (feuille @media print de
    css/dossier-eleve.css, papier Lettre). Mêmes données et mêmes droits que l'ancienne fiche :
-   - absences vues de l'élève (absence_prof_eleve, 1 an), déchiffrées sur cet appareil avec la clé du compte de l'enseignant;
+   - absences vues de l'élève (absence_prof_eleve, 2 ans depuis le 4 déc.), déchiffrées sur cet appareil avec la clé du compte de l'enseignant;
    - commandes au magasin (panier_eleve) et avis du magasinier (panier_dossier_avis, sinon panier_eleve_avis).
    Loi 25 : rien de nouveau n'est recueilli ni envoyé; le prénom est celui du dossier de l'enseignant; le rapport est imprimé
    sur l'appareil (aucune génération sur un serveur). */
@@ -33,7 +33,7 @@
     const mo = now.getMonth(); return mo >= 7 ? new Date(now.getFullYear(), 7, 1) : mo === 0 ? new Date(now.getFullYear() - 1, 7, 1) : new Date(now.getFullYear(), 1, 1);
   }
   function depuis(per, g){ if (per === "tout") return 0; if (per === "30") return Date.now() - 30 * 864e5; return debutSession(g).getTime(); }
-  function libPer(per, g){ if (per === "tout") return "Tout le dossier (1 an)"; if (per === "30") return "30 derniers jours";
+  function libPer(per, g){ if (per === "tout") return "Tout le dossier (DEP)"; if (per === "30") return "30 derniers jours";
     return "Cette session (depuis le " + debutSession(g).toLocaleDateString("fr-CA", { day:"numeric", month:"long", year:"numeric" }).replace(/^1 /, "1er ") + ")"; }
 
   /* ---------- données (lues comme avant; rien de nouveau) ---------- */
@@ -244,7 +244,8 @@
     const fin = () => { if (dlg.open) dessiner(false); };
     let pret;
     if (!e.c || !j){ st.abs = st.cmd = st.avis = st.sst = null; pret = Promise.resolve(); fin(); }
-    else pret = Promise.all([absences(e.c, ens, j).then(x => { st.abs = x; fin(); }), commandes(e.c, ens, j).then(x => { st.cmd = x; fin(); }), avis(e.c, ens, j).then(x => { st.avis = x; fin(); }), sst(e.c, ens, j).then(x => { st.sst = x; fin(); })]);
+    else rpc("dossier_consulte", { p_ens:ens, p_jeton:j, p_code:String(e.c) }).catch(() => {});   /* 4 déc. (Loi 25) : journal des consultations (outils/loi25.sql) */
+    if (e.c && j) pret = Promise.all([absences(e.c, ens, j).then(x => { st.abs = x; fin(); }), commandes(e.c, ens, j).then(x => { st.cmd = x; fin(); }), avis(e.c, ens, j).then(x => { st.avis = x; fin(); }), sst(e.c, ens, j).then(x => { st.sst = x; fin(); })]);
     pret.then(() => { prechargerLogos(); });
     dlg._dossier = { st, pret, imprimer:() => imprimer(dlg, o, st) };
     /* 3 déc. : Message et Rendez-vous pour tout enseignant (l'administrateur, lui, reçoit aussi la clé, les réponses et la carte perdue : admin-sec-classe.js acces) */
