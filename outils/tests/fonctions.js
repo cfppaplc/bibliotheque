@@ -2433,6 +2433,8 @@ test("Mon accès : Ma journée (prochain cours, heure, local) et l'option dans P
     await journee(); return (document.getElementById("vJour") || {}).textContent || "absent"; });
   vrai(/Ma journée · Demain/.test(t) && /8 h.*Plans et devis.*Local 104.*calculatrice.*13 h.*Soudage/.test(t), "Ma journée : " + t);
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/ma-journee.png" });
+  /* 5 déc. (Jeremy : « les couleurs ne suivent pas le thème ») : thème Milwaukee = rouge, pas orange */
+  vrai(await p.evaluate(() => { document.documentElement.classList.add("ec"); document.documentElement.dataset.th = "milwaukee"; return getComputedStyle(document.querySelector(".jr-h")).color; }) === "rgb(208, 38, 43)", "Ma journée : la couleur ne suit pas le thème");
   await p.click("#bReg"); await p.click('#reg .reg-o:has([data-reg="mpJourneeOff"])'); await attendre(300);
   vrai(!(await p.$("#vJour")) && await p.evaluate(() => localStorage.mpJourneeOff === "1"), "Ma journée : l'option ne la cache pas");
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
