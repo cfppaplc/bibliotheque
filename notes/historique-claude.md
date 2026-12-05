@@ -263,3 +263,4 @@
 - 4 déc. : barre blanche sous la recherche du magasin (thèmes foncés) : fondu ::after d'eleve-clair.css v9 en color-mix(var(--ec-fond)).
 - 4 déc. : Mon accès → Paramètres : Notifications (magNotifE, cloche retirée du magasin) et Sécurité → Changer mon NIP (CARTE_CX.changerNip, outils/carte-nip.sql À EXÉCUTER). Portail : roue dentée (#ccRegB, CC.reglages : notifications, son magSonOff, Se former, Se déconnecter); carte Notifications retirée de Commandes.
 - 4-5 déc. : Pièces à commander (comptoir) : recherche par numéro de case (parCase, normCase) et écran refait (deux colonnes, étapes numérotées, liste avec case et ×).
+- 5 déc. : roue dentée du Portail centrée (centre-controle.css v10). Gardien Métier+ (tâche planifiée) mis en pause pour décembre à la demande de Jeremy (crédits) : le réactiver en janvier s'il le demande.

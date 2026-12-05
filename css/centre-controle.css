@@ -100,7 +100,7 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 .cc-gt.cc-gd i{background:#EB6A22}
 @media (max-width:640px){.cc-noms{grid-template-columns:1fr!important}}
 /* 4 déc. : roue dentée des paramètres du Portail (js/centre-controle.js, reglages()) */
-#ccRegB{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer}
+#ccRegB{flex:none;width:44px;height:44px;min-width:44px;max-width:44px;padding:0!important;margin:0;border-radius:50%;line-height:0;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer}
 #ccRegB:active svg{transform:rotate(60deg)}#ccRegB svg{transition:transform .3s}
 #ccReg{position:fixed;inset:0;z-index:80;background:rgba(20,27,43,.45);display:flex;align-items:flex-end;justify-content:center}#ccReg[hidden]{display:none}
 #ccReg .ccr-f{width:min(560px,100%);max-height:88vh;overflow:auto;background:#f4f6fb;color:#14213d;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:ccrIn .3s cubic-bezier(.2,.9,.3,1)}
@@ -116,3 +116,4 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 #ccReg .ccr-o input:checked{background:#EB6A22}#ccReg .ccr-o input:checked::after{transform:translateX(22px)}#ccReg .ccr-o input:disabled{opacity:.45}
 #ccReg .err{margin:2px 4px 0;font-size:.85rem}
 #ccReg .ccr-sortir{display:block;width:100%;margin-top:16px;min-height:50px;border:0;background:none;font:inherit;font-weight:700;color:#c0392b;cursor:pointer}
+#ccRegB svg{display:block;margin:auto}   /* 5 déc. (Jeremy : « la roue est décentrée ») */

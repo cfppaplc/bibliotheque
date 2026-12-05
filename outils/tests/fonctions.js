@@ -233,6 +233,8 @@ test("Portail : se connecter et se déconnecter sans quitter la page", async b =
   vrai(await p.evaluate(() => !document.querySelector("#tSortir").hidden && /déconnecter/.test(document.querySelector("#tSortir").textContent) && /Essai/.test(document.querySelector("#tQui").textContent)), "Connecté : pas de nom ni de « Se déconnecter »");
   /* 4 déc. (Jeremy : « le Portail aussi devrait avoir sa roue de paramètres ») : notifications et son dans la roue; plus de carte Notifications dans Commandes */
   await p.waitForSelector("#ccRegB", { timeout: 8000 }); vrai(!(await p.$("#app #avisZ")), "Portail : la carte Notifications est encore dans Commandes");
+  vrai(await p.evaluate(() => { const b = document.getElementById("ccRegB").getBoundingClientRect(), g = document.querySelector("#ccRegB svg").getBoundingClientRect();
+    return Math.abs(b.x + b.width / 2 - g.x - g.width / 2) < 1.5 && Math.abs(b.y + b.height / 2 - g.y - g.height / 2) < 1.5; }), "Roue dentée décentrée (5 déc.)");
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-roue.png", clip: { x: 0, y: 0, width: 1440, height: 90 } });
   await p.click("#ccRegB"); await attendre(300); vrai(await p.isVisible("#ccReg #ccrNotif") || await p.isVisible('#ccReg .ccr-o:has(#ccrNotif)'), "Paramètres du Portail : notifications absentes");
   await p.click('#ccReg .ccr-o:has(#ccrSon)'); vrai(await p.evaluate(() => JSON.parse(localStorage.getItem("magSonOff") || "false") === true), "Son : pas retenu");
