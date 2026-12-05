@@ -253,7 +253,10 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
 #reg .reg-o input{appearance:none;-webkit-appearance:none;flex:none;width:52px!important;height:30px!important;min-height:0!important;max-width:52px;padding:0!important;margin:0;border:0!important;box-shadow:none;border-radius:15px;background:rgba(30,42,68,.2);position:relative;cursor:pointer;transition:background .2s}
 #reg .reg-o input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 #reg .reg-o input:checked{background:#EB6A22}#reg .reg-o input:checked::after{transform:translateX(22px)}
-#reg .reg-l span{font-size:1.4rem;opacity:.5}#reg .or-code{margin:14px 0 4px}#reg #oublier{width:100%;margin-top:12px}
+#reg .reg-l span{font-size:1.4rem;opacity:.5}#reg button.reg-l{width:100%;border:0;font:inherit;font-weight:700;cursor:pointer;text-align:left}
+#reg .reg-nip{display:grid;gap:8px;padding:12px;margin:-2px 0 6px;border-radius:16px;background:var(--ec-carte,#fff)}#reg .reg-nip[hidden]{display:none}
+#reg .reg-nip input{min-height:50px;font-size:1.1rem;letter-spacing:.2em;text-align:center}#reg .reg-nip small{opacity:.7;font-size:.82rem;text-align:center}
+#reg .reg-nip .err{margin:0;min-height:1em;text-align:center}#reg .reg-nip .ok{margin:0;color:#1e8a55;font-weight:700;text-align:center}#reg .or-code{margin:14px 0 4px}#reg #oublier{width:100%;margin-top:12px}
 html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) :is(#reg .reg-f){background:var(--ec-fond,#151515)}
 html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) :is(#reg .reg-o,#reg .reg-l,.b-reg){background:var(--ec-fond2,#1d1d1d);border-color:rgba(255,255,255,.1)}
 </style>
@@ -286,10 +289,15 @@ html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="ha
     <!-- 4 déc. (Jeremy : « des paramètres dans Mon accès, avec une petite roue dentée à côté du nom ») -->
     <div id="reg" hidden role="dialog" aria-modal="true" aria-labelledby="regT"><div class="reg-f"><div class="reg-h"><h2 id="regT">Paramètres</h2><button type="button" class="reg-x" id="regX" aria-label="Fermer">×</button></div>
     <div class="th-choix"><p>Apparence</p><div class="th-seg" role="group" aria-label="Apparence"><button type="button" data-th="clair"><i></i>Clair</button><button type="button" data-th="fonce"><i></i>Foncé</button><button type="button" data-th="milwaukee"><i></i>Milwaukee</button><button type="button" data-th="rose"><i></i>Rose</button><button type="button" data-th="or" hidden><i></i>Or</button><button type="button" data-th="noel" hidden><i></i>Noël</button><button type="button" data-th="halloween" hidden><i></i>Halloween</button><button type="button" data-th="valentin" hidden><i></i>Saint-Valentin</button><button type="button" data-th="patrick" hidden><i></i>Saint-Patrick</button><button type="button" data-th="paques" hidden><i></i>Pâques</button></div></div>
+    <div class="reg-g"><p>Notifications</p><label class="reg-o"><span><b>Notifications sur ce cellulaire</b><small data-nt-s>Commande prête, messages, rendez-vous, tempête</small></span><input type="checkbox" id="regNotif"></label></div>
     <div class="reg-g"><p>Quand un message arrive</p>
       <label class="reg-o"><span><b>Grande animation</b><small>L'enveloppe arrive en grand dans l'écran</small></span><input type="checkbox" data-reg="mpAnimOff" data-inv checked></label>
       <label class="reg-o"><span><b>Vibration</b><small>Sur les cellulaires qui le permettent</small></span><input type="checkbox" data-reg="mpVibOff" data-inv checked></label></div>
     <div class="or-code"><button type="button" class="lien" id="orB">J'ai un code de l'élève du mois</button><form id="orF" hidden><input id="orI" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="OR-XXXX" aria-label="Code de l'élève du mois"><button type="submit" class="btn">Débloquer</button></form><p id="orM" class="sous" hidden></p></div>
+    <div class="reg-g"><p>Sécurité</p><button type="button" class="reg-l" id="nipB">Changer mon NIP<span>›</span></button>
+      <form class="reg-nip" id="nipF" hidden autocomplete="off"><input id="nip0" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="NIP actuel" aria-label="NIP actuel">
+        <input id="nip1" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="Nouveau NIP" aria-label="Nouveau NIP"><input id="nip2" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="Confirme le nouveau NIP" aria-label="Confirme le nouveau NIP">
+        <small>5 lettres et chiffres, au moins 2 lettres et un chiffre. Garde-le pour toi.</small><button type="submit" class="btn" id="nipOk">Changer mon NIP</button><p class="err" id="nipM"></p></form></div>
     <div class="reg-g"><p>Mes données</p><a class="reg-l" href="confidentialite.html">Ce que Métier+ garde sur moi<span>›</span></a></div>
     <button class="btn s" id="oublier">Changer d'élève</button>
     </div></div>
@@ -488,7 +496,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
-  const go = () => ["js/horaire-groupe.js?v=48", "css/horaire-groupe.css?v=40", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=12", "css/carte-connexion.css?v=5"]
+  const go = () => ["js/horaire-groupe.js?v=48", "css/horaire-groupe.css?v=40", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=13", "css/carte-connexion.css?v=5"]
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
@@ -625,6 +633,33 @@ let VER0 = null;
 { const R = document.getElementById("reg"), ouvrir = () => { R.hidden = false; }, fermer = () => { R.hidden = true; };
   document.getElementById("bReg").onclick = ouvrir; document.getElementById("regX").onclick = fermer; R.addEventListener("click", e => { if (e.target === R) fermer(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && !R.hidden) fermer(); });
+  /* 4 déc. (Jeremy : « dans Paramètres, on ajoute Notification et on allège le magasin ») : même réglage que l'ancienne cloche du magasin (magNotifE) :
+     avis de l'école (js/avis-eleve.js, mpAvisEleve) + paniers des 7 derniers jours (panier_abonner_eleve) */
+  { const N = document.getElementById("regNotif"), S = R.querySelector("[data-nt-s]"), ok = "PushManager" in window && "Notification" in window && "serviceWorker" in navigator;
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
+    const maj = () => { let on = false; try { on = JSON.parse(localStorage.getItem("magNotifE") || "false") === true; } catch(e){} N.checked = ok && on && Notification.permission === "granted";
+      N.disabled = !ok || ios; if (!ok) S.textContent = "Pas offert sur cet appareil"; else if (ios) S.textContent = "Sur iPhone : ajoute d'abord Mon accès à ton écran d'accueil"; else if (Notification.permission === "denied") S.textContent = "Refusées dans les réglages du cellulaire"; };
+    maj();
+    N.onchange = async () => { if (!N.checked) { try { localStorage.setItem("magNotifE", "false"); } catch(e){} if (window.mpAvisEleve) mpAvisEleve(false); S.textContent = "Désactivées"; return; }
+      try { if (await Notification.requestPermission() !== "granted") throw 0; localStorage.setItem("magNotifE", "true");
+        if (window.mpAvisEleve) await mpAvisEleve(true);
+        const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(), code = String((MSG_K && MSG_K.c) || "").split("-")[1];
+        if (sub && code) { const E = JSON.parse(localStorage.getItem("magEnvois") || "[]"); for (const x of E.filter(y => y && y.code === code && !y.abo && Date.now() - y.t < 7 * 864e5).slice(0, 5)) {
+          try { if (await rpc("panier_abonner_eleve", { p_id:x.id, p_abonnement:sub.toJSON() }) === true) x.abo = 1; } catch(e){} } localStorage.setItem("magEnvois", JSON.stringify(E)); }
+        S.textContent = "Activées : tu seras averti sur ce cellulaire"; }
+      catch(e){ N.checked = false; S.textContent = "Pas activées : réessaie, ou vérifie les réglages du cellulaire"; } maj(); }; }
+  /* 4 déc. (Jeremy : idée 2 « Mon NIP » : le changer soi-même) : js/carte-connexion.js changerNip (NIP actuel vérifié par le serveur) */
+  { const F = document.getElementById("nipF"), M = document.getElementById("nipM");
+    document.getElementById("nipB").onclick = () => { F.hidden = !F.hidden; M.textContent = ""; if (!F.hidden) document.getElementById("nip0").focus(); };
+    F.querySelectorAll("input").forEach(i => i.oninput = () => { i.value = i.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5); });
+    F.onsubmit = async e => { e.preventDefault(); const v = id => document.getElementById(id).value, b = document.getElementById("nipOk"); M.className = "err";
+      if (v("nip1") !== v("nip2")) { M.textContent = "Les deux nouveaux NIP ne sont pas pareils."; return; }
+      const c = String((LS.get("mpCarte") || {}).c || "").split("-")[1]; if (!/^\d{5}$/.test(c)) { M.textContent = "Ouvre d'abord ton accès avec ta carte."; return; }
+      b.disabled = true; b.textContent = "Un instant…";
+      try { if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=13"); const r = await CARTE_CX.changerNip(c, v("nip0"), v("nip1"));
+        if (r) M.textContent = r; else { F.reset(); M.className = "ok"; M.textContent = "C'est fait : ton nouveau NIP est enregistré. Utilise-le à ta prochaine connexion."; } }
+      catch(x){ M.textContent = "Internet ne répond pas. Réessaie dans un instant."; }
+      b.disabled = false; b.textContent = "Changer mon NIP"; }; }
   R.querySelectorAll("[data-reg]").forEach(i => { const k = i.dataset.reg, on = localStorage.getItem(k) === "1"; i.checked = i.hasAttribute("data-inv") ? !on : on;
     i.onchange = () => { const v = i.hasAttribute("data-inv") ? !i.checked : i.checked; try { v ? localStorage.setItem(k, "1") : localStorage.removeItem(k); } catch(e){} }; }); }
 var MSG_K = null, MSG_SIG = "", MSG_VIVANT = false;   /* var : messagesEleve peut tourner avant cette ligne */
@@ -775,7 +810,7 @@ async function connecterCarte(D, scan){
       try { const t = window.CARTE_CX.dernierScan(), h = new URLSearchParams(t.slice(t.indexOf("#") + 1)); g = h.get("g") || ""; pr = (h.get("p") || "").split(/\s+/)[0].slice(0, 30); } catch(e){}
       LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:g || String(c.nom || "").replace(/^Groupe\s+/i, ""), p:pr, t:Date.now() }); }   /* premier scan : l'accès reste sur ce cellulaire */
     await idbSet("session", { id:o.id, priv }); } } };
-  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=12");
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=13");
   const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
 $("#scan").onclick = premierScan;
 async function horaireOuvrir(){

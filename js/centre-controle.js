@@ -50,6 +50,34 @@
     const s = await lireSession(); if (!s || !s.priv || !s.id || (COMPTES[s.id] && COMPTES[s.id].eleve)) return false;
     SESS = s; const o = await fichier(); return !!(o && o.cles && o.cles[s.id]); }
 
+  /* ---------- paramètres (4 déc., Jeremy : « le Portail aussi devrait avoir sa roue de paramètres ») ----------
+     Roue dentée dans la barre du haut → panneau : notifications de cet appareil (abonner() de magasin.html, la carte « Notifications »
+     de la page Commandes est retirée), son à l'arrivée d'un panier (magSonOff, bip()), Se former, Se déconnecter. */
+  const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  function reglages(){
+    if ($("#ccRegB")) return; const top = $(".top"), so = $("#tSortir"); if (!top) return;
+    const b = document.createElement("button"); b.id = "ccRegB"; b.type = "button"; b.setAttribute("aria-label", "Paramètres"); b.innerHTML = GEAR; top.insertBefore(b, so || null);
+    const R = document.createElement("div"); R.id = "ccReg"; R.hidden = true; R.setAttribute("role", "dialog"); R.setAttribute("aria-modal", "true"); R.setAttribute("aria-label", "Paramètres");
+    document.body.append(R);
+    const ouvert = () => typeof Notification !== "undefined" && Notification.permission === "granted" && LS.get("magAbonne|" + ENS, false);
+    const dessin = () => { const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document && !navigator.standalone, ok = "PushManager" in window && "Notification" in window;
+      R.innerHTML = `<div class="ccr-f"><div class="ccr-h"><h2>Paramètres</h2><button type="button" class="ccr-x" aria-label="Fermer">×</button></div>
+        <div class="ccr-g"><p>Notifications</p><label class="ccr-o"><span><b>Notifications sur cet appareil</b><small>${!ok ? "Ce navigateur ne reçoit pas d'avis : garde la page ouverte, un son t'avertit." : ios ? "Sur iPhone et iPad : ouvre d'abord le Portail depuis l'écran d'accueil." : "Nouveaux paniers et absences de tes élèves"}</small></span><input type="checkbox" id="ccrNotif"${ouvert() ? " checked" : ""}${!ok || ios ? " disabled" : ""}></label>
+          ${ouvert() ? `<button type="button" class="ccr-l" id="avTest">Envoyer un avis d'essai<span>›</span></button>` : ""}<p class="err" id="avErr"></p></div>
+        <div class="ccr-g"><p>Son</p><label class="ccr-o"><span><b>Son à l'arrivée d'un panier</b><small>Quand le Portail est ouvert à l'écran</small></span><input type="checkbox" id="ccrSon"${LS.get("magSonOff", false) ? "" : " checked"}></label></div>
+        <div class="ccr-g"><p>Aide</p><a class="ccr-l" href="formation.html">Se former<span>›</span></a></div>
+        <button type="button" class="ccr-sortir" id="ccrSortir">Se déconnecter</button></div>`;
+      R.querySelector(".ccr-x").onclick = () => { R.hidden = true; };
+      R.querySelector("#ccrNotif").onchange = async e => { e.target.disabled = true; await abonner(e.target.checked); const m = $("#avErr") && $("#avErr").textContent; dessin(); if (m) $("#avErr").textContent = m; };
+      R.querySelector("#ccrSon").onchange = e => { LS.set("magSonOff", !e.target.checked); if (e.target.checked) bip(); };
+      const t = R.querySelector("#avTest"); if (t) t.onclick = async () => { const er = $("#avErr"); er.textContent = "";
+        try { const reg = await navigator.serviceWorker.ready; await reg.showNotification("Métier+ · Essai", { body:"Si tu vois ceci, les avis s'affichent sur cet appareil.", tag:"essai", icon:"img/magasin-prof-192.png" }); er.textContent = "Avis d'essai envoyé."; }
+        catch(x){ er.textContent = "Essai impossible : " + x.message; } };
+      R.querySelector("#ccrSortir").onclick = () => { R.hidden = true; const s = $("#tSortir"); if (s) s.click(); }; };
+    b.onclick = () => { dessin(); R.hidden = false; };
+    R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
+    addEventListener("keydown", e => { if (e.key === "Escape" && !R.hidden) R.hidden = true; }); }
+
   /* ---------- barre d'onglets ---------- */
   function init(){
     if (BAR) return;
@@ -57,6 +85,7 @@
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
     app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main>`);
+    reglages();   /* 4 déc. : roue dentée des paramètres */
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
@@ -236,5 +265,5 @@
   /* 3 déc. : Absences → « Voir dans l'horaire » : onglet Horaire, au jour de l'absence (mpHoraire.voir) */
   async function voirHoraire(d, id){ if (!HOR) return; aller("hor");
     for (let i = 0; i < 40; i++) { if (window.mpHoraire && mpHoraire.voir && mpHoraire.etat && $("#ccHor .hg-moi, #ccHor .hg-band")) { await new Promise(r => setTimeout(r, 150)); mpHoraire.voir(d, id); return; } await new Promise(r => setTimeout(r, 200)); } }
-  window.CC = { init, aller, voirHoraire, get horaire(){ return !!HOR; }, get onglet(){ return ONG; }, SST_L };
+  window.CC = { init, reglages, aller, voirHoraire, get horaire(){ return !!HOR; }, get onglet(){ return ONG; }, SST_L };
 })();

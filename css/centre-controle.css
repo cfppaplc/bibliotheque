@@ -99,3 +99,20 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 .cc-gt span{margin-left:auto;font-weight:700;letter-spacing:0;text-transform:none;font-size:.78rem}
 .cc-gt.cc-gd i{background:#EB6A22}
 @media (max-width:640px){.cc-noms{grid-template-columns:1fr!important}}
+/* 4 déc. : roue dentée des paramètres du Portail (js/centre-controle.js, reglages()) */
+#ccRegB{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid color-mix(in srgb,currentColor 25%,transparent);background:color-mix(in srgb,currentColor 6%,transparent);color:inherit;display:grid;place-items:center;cursor:pointer}
+#ccRegB:active svg{transform:rotate(60deg)}#ccRegB svg{transition:transform .3s}
+#ccReg{position:fixed;inset:0;z-index:80;background:rgba(20,27,43,.45);display:flex;align-items:flex-end;justify-content:center}#ccReg[hidden]{display:none}
+#ccReg .ccr-f{width:min(560px,100%);max-height:88vh;overflow:auto;background:#f4f6fb;color:#14213d;border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));animation:ccrIn .3s cubic-bezier(.2,.9,.3,1)}
+@media (min-width:700px){#ccReg{align-items:center}#ccReg .ccr-f{border-radius:24px}}
+@keyframes ccrIn{from{transform:translateY(30%);opacity:0}}
+#ccReg .ccr-h{display:flex;align-items:center;justify-content:space-between}#ccReg h2{margin:0;font-size:1.3rem}
+#ccReg .ccr-x{width:44px;height:44px;border-radius:50%;border:0;background:rgba(30,42,68,.08);font-size:1.6rem;line-height:1;cursor:pointer;color:inherit}
+#ccReg .ccr-g{margin:16px 0 0}#ccReg .ccr-g>p{margin:0 4px 6px;font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+#ccReg .ccr-o,#ccReg .ccr-l{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 14px;margin-bottom:6px;border-radius:16px;background:#fff;color:inherit;text-decoration:none;font:inherit;font-weight:700;border:0;width:100%;text-align:left;cursor:pointer}
+#ccReg .ccr-o span{display:grid}#ccReg .ccr-o small{font-weight:500;opacity:.7;font-size:.82rem}#ccReg .ccr-l span{font-size:1.4rem;opacity:.5}
+#ccReg .ccr-o input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:30px;min-height:0;padding:0;margin:0;border:0;border-radius:15px;background:rgba(30,42,68,.2);position:relative;cursor:pointer;transition:background .2s}
+#ccReg .ccr-o input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+#ccReg .ccr-o input:checked{background:#EB6A22}#ccReg .ccr-o input:checked::after{transform:translateX(22px)}#ccReg .ccr-o input:disabled{opacity:.45}
+#ccReg .err{margin:2px 4px 0;font-size:.85rem}
+#ccReg .ccr-sortir{display:block;width:100%;margin-top:16px;min-height:50px;border:0;background:none;font:inherit;font-weight:700;color:#c0392b;cursor:pointer}

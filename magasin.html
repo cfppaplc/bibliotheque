@@ -429,7 +429,7 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 .entree-z{max-width:460px;margin:5vh auto 0;text-align:center}.entree-z .err:empty{display:none}.entree-z .carte{text-align:left;padding:22px}
 .entree-z .carte input.code{display:block;width:100%;box-sizing:border-box;margin:0 auto}.entree-z .btn.p,.entree-z #nBio{display:block;width:100%;min-height:54px;margin:10px 0 0;font-size:17px}
 </style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=8">
+<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=9">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 <link rel="stylesheet" href="css/theme-eleve.css?v=18">
 <script src="js/fete-acces.js?v=9" defer></script>
@@ -474,7 +474,7 @@ function sonCtx(){ try { if (!SON) SON = new (window.AudioContext || window.webk
 function sonDebloquer(){ const a = sonCtx(); if (!a) return; try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch(e){}
   setTimeout(() => { if (a.state === "running") { const c = document.getElementById("sonOff"); if (c) c.remove(); } }, 150); }
 ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, sonDebloquer, { passive:true }));
-function bip(){ try { const a = sonCtx(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination);
+function bip(){ if (MODE_PROF && LS.get("magSonOff", false)) return; try {   /* 4 déc. : Portail → Paramètres → Son */ const a = sonCtx(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination);
   o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1320, t + .14); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.25, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .32); o.start(t); o.stop(t + .34); } catch(e){} }
 /* 30 nov. (Jeremy : « le son de commande du magasinier extra fort », puis « un son plus agréable ») : carillon de 3 notes montantes
    (do-mi-sol, sons de cloche avec harmoniques et résonance douce), joué deux fois, fort grâce au compresseur, sans être criard. */
@@ -907,7 +907,8 @@ async function pushSub(){ const reg = await navigator.serviceWorker.register("sw
   return sub; }
 async function aboEleve(id){ const sub = await pushSub(); if (await rpc("panier_abonner_eleve", { p_id:id, p_abonnement:sub.toJSON() }) !== true) return false;
   const E2 = LS.get("magEnvois", []); const x = E2.find(y => y.id === id); if (x) x.abo = 1; LS.set("magEnvois", E2); return true; }
-function notifEleve(){ const z = $("#notifE"); if (!z) return; if (!("PushManager" in window) || !("Notification" in window)) { z.innerHTML = ""; return; }   /* 26 nov. (Jeremy) : aussi sur les iPad (2 élèves par iPad, pas grave) */
+function notifEleve(){ const z = $("#notifE"); if (!z) return; z.innerHTML = ""; return;   /* 4 déc. (Jeremy : « dans Paramètres, on ajoute Notification et on allège le magasin ») : réglage déplacé dans Mon accès → Paramètres (carte.html); l'abonnement des paniers envoyés reste (magNotifE) */
+  if (!("PushManager" in window) || !("Notification" in window)) { z.innerHTML = ""; return; }   /* 26 nov. (Jeremy) : aussi sur les iPad (2 élèves par iPad, pas grave) */
   const on = LS.get("magNotifE", false) && Notification.permission === "granted";
   z.innerHTML = on ? `<span class="cloche on" role="img" aria-label="Notifications activées">${CLOCHE}</span><span class="nt"><b>Notifications activées</b><small>Tu seras averti sur ce cellulaire.</small></span><button class="lien nt-off" id="neNon">Désactiver</button>`
     : `<button class="cloche" id="neOui" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Sois averti quand ta commande est prête.</small></span><button class="lien nt-on" id="neOui2">Activer</button>`;
@@ -1010,11 +1011,14 @@ function connexionPortail(msg){
 async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
   try { const { w, f } = await viaIndex(); await w.ACCES.deconnexion(); f.remove(); } catch(e){}
   try { localStorage.removeItem("dernierId"); localStorage.removeItem("dernierNom"); } catch(e){} location.reload(); }
+let CC_P = null;
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=44"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
   $("#tQui").textContent = nomEns(ENS);
   { const b = $("#tSortir"); b.hidden = false; b.disabled = false; b.textContent = "Se déconnecter"; b.onclick = deconnexionPortail; }
+  ccCharger().then(() => { if (window.CC && CC.reglages) CC.reglages(); });   /* 4 déc. : roue dentée dès que l'enseignant est connecté (même avant la clé d'approbation) */
   if (Q.get("cle")) { JETON = Q.get("cle"); LS.set(cleJ(), JETON); history.replaceState(null, "", "magasin.html?mode=prof"); }
   if (/[#&]reactiver\b/.test(location.hash)) { JETON = ""; try { localStorage.removeItem(cleJ()); } catch(e){} history.replaceState(null, "", "magasin.html?mode=prof"); }   /* 28 nov. : clé remise à zéro par l'administrateur → réactiver sur cet appareil */
   { const h = (location.hash.match(/[#&]cle=([A-Za-z0-9_-]{16,80})/) || [])[1]; if (h) { JETON = h; LS.set(cleJ(), h); history.replaceState(null, "", "magasin.html?mode=prof"); } }   /* 28 nov. : ancien lien #cle= (compatibilité, en silence) */
@@ -1032,7 +1036,7 @@ async function prof(){
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) return connexionPortail("Connecte-toi pour voir tes commandes.");
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */
-  if (!window.CC) await new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=43"; s.onload = s.onerror = ok; document.head.appendChild(s); });
+  await ccCharger();
   if (window.CC) CC.init();
   await dessinerProf();
 }
@@ -1081,7 +1085,7 @@ async function dessinerProf(force){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
   const flA = window.mpPremium && mpPremium.avant ? mpPremium.avant($("#app"), ".cmd[data-cid]", el => el.dataset.cid) : () => {};   /* 29 nov. : approuver / refuser / nouveau panier animés (la carte glisse, arrive ou part) */
   $("#app").innerHTML = `<h1>Commandes à approuver</h1>${etatPill()}${instZone("Portail")}<p class="sous">${att.length ? att.length + " panier" + (att.length > 1 ? "s" : "") + " en attente." : "Aucun panier en attente."}</p>
-    <div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>
+    ${window.CC ? "" : `<div class="avis-l" id="avisZ">${perm === "granted" && LS.get("magAbonne|" + ENS, false) ? `<button class="cloche on" id="avTest" title="Notifications activées · toucher pour essayer" aria-label="Notifications activées, essayer">${CLOCHE}</button><span class="nt"><b>Notifications activées</b><small>Touche la cloche pour essayer.</small></span><button class="lien nt-off" id="avNon">Désactiver</button>` : (`<button class="cloche" id="avOui" title="Activer les notifications" aria-label="Activer les notifications">${CLOCHE}</button><span class="nt"><b>Notifications</b><small>Touche la cloche pour être averti des commandes.</small></span>`)}<p class="err" id="avErr" style="min-height:0;margin:0;width:100%"></p></div>`}   <!-- 4 déc. : au Portail, les notifications sont dans la roue dentée (js/centre-controle.js) -->
     ${AVIS.length ? `<div class="sec">Avis du magasinier</div><div class="carte avisMag">${AVIS.map(a => `<div class="avm"><span><b>${esc(nomCmd(a))}</b> <small class="sous">${a.prenom ? esc(a.code) + " · " : ""}${esc(a.groupe)} · ${heure(a.t)}</small><br>${esc(REGLES_L[a.regle] || "?")}</span><button class="btn" data-vu="${esc(a.id)}" title="Retirer de cette page (reste dans le dossier de l'élève)">Vu</button></div>`).join("")}<p class="sous" style="margin:8px 0 0">« Vu » retire l'avis d'ici; il reste dans le dossier de l'élève.</p></div>` : ""}
     <!-- 30 nov. (Jeremy) : page « Numéros des élèves » (mode=codes) retirée; numéros et codes QR : onglet Dossiers et Gestion de classe. -->
     ${document.getElementById("ccAbs") ? "" : `<div id="absZ"></div>`}

@@ -400,5 +400,22 @@ window.CARTE_CX = (function(){
     if (await preparerCartes(G.compte, kg, [{ c, k:String(k1).toUpperCase() }], true) !== 1) throw new Error("Le serveur a refusé la nouvelle carte.");
     if ((G.cartes || []).some(y => y.id === a && y.etat !== "desactivee")) await desactiver([a]).catch(() => 0);   /* au cas où l'ancienne serait encore là */
     ETAT = null; await noter("carte_remplacee", G.compte); return "faite"; }
-  return { dernierScan:() => BRUT, entrer, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
+  /* 4 déc. (Jeremy : Paramètres de Mon accès → « Changer mon NIP ») : NIP actuel vérifié par le serveur, clé du groupe (Kg) rouverte ici,
+     puis rechiffrée avec le nouveau NIP (outils/carte-nip.sql, carte_acces_nip_changer). Retourne "" si c'est fait, sinon le message à afficher. */
+  async function changerNip(c, ancien, nouveau){
+    ancien = String(ancien || "").toUpperCase(); nouveau = String(nouveau || "").toUpperCase(); const ca = { c:String(c) };
+    if (!nipValide(nouveau)) return "Le nouveau NIP : 5 lettres et chiffres, au moins 2 lettres et un chiffre.";
+    if (tropSimple(nouveau, ca.c)) return "Ce NIP est trop facile à deviner. Choisis-en un autre.";
+    if (nouveau === ancien) return "Le nouveau NIP doit être différent de l'ancien.";
+    try { const h = await codeH(ca.c), d = await rpc("carte_acces_debut", { p_code_h:h, p_id:null, p_app:appareil() });
+      if (d.r === "pause") return pauseTxt(d.s); if (d.r === "bloquee") return BLOQUEE; if (d.r !== "nip") return NON;
+      const { kw, verif } = await nipCles(ca, ancien, unb64(d.sel)), o = await rpc("carte_acces_ouvrir", { p_code_h:h, p_verif:verif, p_app:appareil() });
+      if (o.r === "mauvais") return "NIP actuel incorrect."; if (o.r === "bloquee") return BLOQUEE; if (o.r === "pause") return pauseTxt(o.s); if (o.r !== "ok") return NON;
+      const kg = await deaes(kw, o.env), sel = crypto.getRandomValues(new Uint8Array(16)), n = await nipCles(ca, nouveau, sel);
+      const r = await rpc("carte_acces_nip_changer", { p_code_h:h, p_verif:verif, p_sel:b64(sel), p_verif_nv:n.verif, p_env:await aes(n.kw, kg), p_app:appareil() });
+      if (r.r !== "ok") return r.r === "bloquee" ? BLOQUEE : r.r === "pause" ? pauseTxt(r.s) : "Ton NIP n'a pas pu être changé. Réessaie.";
+      try { if (window.BIO && BIO.nipOublier) BIO.nipOublier("carte|" + ca.c); } catch(e){}   /* Face ID gardait l'ancien NIP */
+      return ""; }
+    catch(e){ return e && e.absent ? "Cette fonction n'est pas encore installée sur le serveur." : (e && e.message) || "Internet ne répond pas. Réessaie dans un instant."; } }
+  return { dernierScan:() => BRUT, entrer, changerNip, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
 })();

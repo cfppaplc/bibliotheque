@@ -231,6 +231,13 @@ test("Portail : se connecter et se déconnecter sans quitter la page", async b =
   await p.waitForFunction(() => !document.querySelector("#tSortir").hidden || document.querySelector("#pcF"), null, { timeout: 20000 }); await attendre(800);
   vrai(await p.evaluate(() => localStorage.getItem("dernierId")) === "essai.prof", "Connexion : compte pas retenu");
   vrai(await p.evaluate(() => !document.querySelector("#tSortir").hidden && /déconnecter/.test(document.querySelector("#tSortir").textContent) && /Essai/.test(document.querySelector("#tQui").textContent)), "Connecté : pas de nom ni de « Se déconnecter »");
+  /* 4 déc. (Jeremy : « le Portail aussi devrait avoir sa roue de paramètres ») : notifications et son dans la roue; plus de carte Notifications dans Commandes */
+  await p.waitForSelector("#ccRegB", { timeout: 8000 }); vrai(!(await p.$("#app #avisZ")), "Portail : la carte Notifications est encore dans Commandes");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-roue.png", clip: { x: 0, y: 0, width: 1440, height: 90 } });
+  await p.click("#ccRegB"); await attendre(300); vrai(await p.isVisible("#ccReg #ccrNotif") || await p.isVisible('#ccReg .ccr-o:has(#ccrNotif)'), "Paramètres du Portail : notifications absentes");
+  await p.click('#ccReg .ccr-o:has(#ccrSon)'); vrai(await p.evaluate(() => JSON.parse(localStorage.getItem("magSonOff") || "false") === true), "Son : pas retenu");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-parametres.png" });
+  await p.click("#ccReg .ccr-x");
   await Promise.all([p.waitForNavigation({ timeout: 30000 }), p.click("#tSortir")]); await p.waitForSelector("#pcF", { timeout: 15000 });
   vrai(await p.evaluate(() => !localStorage.getItem("dernierId")), "Déconnexion : compte encore retenu");
   vrai(await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces"); r.onsuccess = () => { try { const g = r.result.transaction("s").objectStore("s").get("session"); g.onsuccess = () => ok(!g.result); g.onerror = () => ok(false); } catch (e) { ok(true); } }; r.onerror = () => ok(true); })), "Déconnexion : session encore ouverte");
@@ -1390,7 +1397,7 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   await p.fill("#cCode", "MP-12345-K7Q9X2"); await p.keyboard.press("Enter"); await attendre(1200);
   vrai(/Essai/.test(await p.textContent("#tQui")) && !/12345/.test(await p.textContent("#tQui")), "Carte scannée : élève pas reconnu, ou le numéro est affiché en haut au lieu du prénom");
   vrai(/Bonjour Essai/.test(await p.textContent("#tQui")), "Carte scannée : le prénom ne vient pas de la carte (" + await p.textContent("#tQui") + ")");
-  await attendre(500); vrai(!!(await p.$("#notifE .cloche[aria-label=\"Activer les notifications\"]")) && !!(await p.$("#notifE #neOui2")), "Élève : la cloche « Activer les notifications » est absente");
+  await attendre(500); vrai(!(await p.$("#notifE .cloche")), "Élève : la cloche des notifications doit être dans Mon accès → Paramètres, plus dans le magasin (4 déc.)");
   await p.fill("#fQ", "coude 90 abs 2"); await attendre(300);
   const res = await p.$$eval(".art .tx b", L => L.map(x => x.textContent));
   vrai(res.length >= 1 && /^Coude 90° ABS 2 po/.test(res[0]), "Recherche : " + res.join(" | "));
@@ -2373,8 +2380,16 @@ test("Mon accès : paramètres (roue dentée à côté du nom) : apparence, gran
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
   vrai(!(await p.isVisible(".th-seg")) && !(await p.isVisible("#oublier")), "Paramètres : l'apparence et « Changer d'élève » ne sont plus au bas de la page");
-  await p.click("#bReg"); await attendre(400); vrai(await p.isVisible("#reg .th-seg") && await p.isVisible("#oublier") && await p.isVisible('#reg a[href="confidentialite.html"]'), "Paramètres : contenu");
+  await p.click("#bReg"); await attendre(400); vrai(await p.isVisible("#regNotif") || await p.isVisible('#reg .reg-o:has(#regNotif)'), "Paramètres : réglage Notifications absent"); vrai(await p.isVisible("#reg .th-seg") && await p.isVisible("#oublier") && await p.isVisible('#reg a[href="confidentialite.html"]'), "Paramètres : contenu");
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/mon-acces-parametres.png" });
+  /* Changer mon NIP (4 déc.) : confirmation différente refusée; NIP actuel incorrect = message, rien de changé */
+  const NIPA = []; await p.route(/rpc\/carte_acces_(debut|ouvrir|nip_changer)$/, r => { const f = r.request().url().match(/carte_acces_(\w+)$/)[1]; NIPA.push(f);
+    r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(f === "debut" ? { r: "nip", sel: "AAAAAAAAAAAAAAAAAAAAAA==" } : { r: "mauvais" }) }); });
+  await p.evaluate(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-20221-K7Q9X2", g: "2608PLC1", p: "Zach" })));
+  await p.click("#nipB"); await p.fill("#nip0", "ab123"); await p.fill("#nip1", "QX7Z2"); await p.fill("#nip2", "QX7Z3"); await p.click("#nipOk");
+  vrai(/pas pareils/.test(await p.textContent("#nipM")) && !NIPA.length, "NIP : confirmation différente " + await p.textContent("#nipM"));
+  await p.fill("#nip2", "QX7Z2"); await p.click("#nipOk"); await p.waitForFunction(() => /incorrect/.test(document.getElementById("nipM").textContent), null, { timeout: 15000 }).catch(() => {});
+  vrai(/NIP actuel incorrect/.test(await p.textContent("#nipM")) && !NIPA.includes("nip_changer"), "NIP : mauvais NIP actuel " + await p.textContent("#nipM") + " " + NIPA.join(","));
   await p.click('#reg .reg-o:has([data-reg="mpAnimOff"])'); vrai(await p.evaluate(() => localStorage.mpAnimOff === "1"), "Grande animation : pas retenue");
   await p.click("#regX"); vrai(!(await p.isVisible("#reg")), "Paramètres : ne se ferme pas"); vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
@@ -4735,6 +4750,8 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
     carte_acces_ouvrir: a => { if (pause(a.p_app)) return { r: "pause", s: 3600 }; const [, c] = parCode(a.p_code_h); if (!c || c.etat !== "active") return { r: "non" };
       if (c.echecs >= 10) return { r: "bloquee" }; if (c.nip !== a.p_verif) return apresEchec(c, a.p_app);
       c.echecs = 0; c.derniere = new Date().toISOString(); return { r: "ok", env: c.env, g: T.groupe[c.compte].g, compte: c.compte }; },
+    carte_acces_nip_changer: a => { if (pause(a.p_app)) return { r: "pause", s: 3600 }; const [, c] = parCode(a.p_code_h); if (!c || c.etat !== "active") return { r: "non" };   /* 4 déc. : outils/carte-nip.sql */
+      if (c.echecs >= 10) return { r: "bloquee" }; if (c.nip !== a.p_verif) return apresEchec(c, a.p_app); Object.assign(c, { sel: a.p_sel, nip: a.p_verif_nv, env: a.p_env, echecs: 0 }); return { r: "ok" }; },
     carte_mdp_groupe: () => T.mdp,
     carte_groupe_lire: a => adm(a) ? { mdp_groupe: T.mdp, groupes: Object.entries(T.groupe).map(([compte, g]) => ({ compte, env: g.env, g: g.g, emp: g.emp, cartes: Object.entries(T.carte).filter(([, c]) => c.compte === compte).map(([id, c]) => ({ id, etat: c.etat, derniere: c.derniere, bloquee: c.etat === "active" && c.echecs >= 10, echecs: c.echecs, act: !!c.act })) })) } : null,
     carte_groupe_ecrire: a => { if (!adm(a)) return false; T.groupe[a.p_compte] = { env: a.p_env, g: a.p_g, emp: a.p_emp }; return true; },
@@ -4877,6 +4894,11 @@ test("Connexion élève par carte : groupe de l'atelier activé, élève de vend
   const r3 = await eleve({ c: "MP-12345-K7Q9X2", g: "2608PLCA1", p: "Kaleb", t: 1 });
   await ouvrirAdmin(ADM1); await cliquer('#cxEssaiDlg [data-zero="' + id1 + '"]'); await attendreDlg("remis à zéro");
   await dlg(r3); await r3.evaluate(() => document.getElementById("acMaCarte").click()); await titre(r3, "Choisis ton NIP"); await nip(r3, "PQ258"); await titre(r3, "Confirme"); await nip(r3, "PQ258"); await session(r3, "2608plca1");
+  /* 4 déc. : Mon accès → Paramètres → Changer mon NIP (vraie cryptographie, faux serveur) */
+  if (!PG) { const ch = (a0, a1) => r3.evaluate(([a0, a1]) => CARTE_CX.changerNip("12345", a0, a1), [a0, a1]);
+    vrai(await ch("PQ258", "ZK741") === "", "Changer le NIP : refusé");
+    vrai(/NIP actuel incorrect/.test(await ch("PQ258", "MW963")), "Changer le NIP : l'ancien NIP marche encore");
+    vrai(await ch("ZK741", "PQ258") === "", "Changer le NIP : le nouveau NIP n'ouvre pas la clé du groupe"); }
   /* 30 nov. : « … » → « Désactiver la carte » (confirmation au 2e toucher) dans la fenêtre des cartes */
   await ouvrirAdmin(ADM1); vrai(await p.locator('#cxEssaiDlg details.cxa-fin').count() === 1, "Fin de formation absente de la fenêtre des cartes");
   await p.evaluate(id => document.querySelector('#cxEssaiDlg details.cxa-m:has([data-des="' + id + '"]) summary').click(), id1);
