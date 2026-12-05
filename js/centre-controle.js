@@ -147,7 +147,7 @@
     $("#ccDch").oninput(); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
-    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=19"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=20"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
       if (!window.DOSSIER_EL || !DOSSIER_EL.apercu) return;
       const B = [...zn.querySelectorAll(".cc-nom")]; let i = 0;
       const un = async () => { while (i < B.length) { const b = B[i++]; let a = null; try { a = await DOSSIER_EL.apercu(b.dataset.c); } catch(e){} if (!a || !b.isConnected) continue;
@@ -155,9 +155,9 @@
         const z = b.querySelector(".cc-px"); if (z) z.innerHTML = P || `<i class="ok">Rien en 30 jours</i>`; } };
       await Promise.all([un(), un(), un(), un()]); } catch(e){} }
   async function ouvrirDossier(e){
-    if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=12"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
+    if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=13"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
     if (!window.DOSSIER_EL) {
-      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=19"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=20"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
     if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
@@ -217,6 +217,7 @@
   function etat(anim){
     const a = $("#ccSig .cc-a"), b = $("#ccSig .cc-b"); a.hidden = !!SIG.el; b.hidden = !SIG.el;
     if (SIG.el) { const e = SIG.el;
+      { const K = CLES_DOSSIER[e.code]; if (K && K.k && window.mpOrDuMois) mpOrDuMois(e.groupe || K.g, e.code, K.k).then(v => { const n = v && $("#ccEl .cc-elv b"); if (n && !n.querySelector(".mp-cour")) n.insertAdjacentHTML("beforeend", " " + mpCouronne); }); }
       $("#ccEl").innerHTML = `<div class="carte cc-elv${anim ? " cc-in" : ""}"><span class="av">${esc((e.prenom || "É").charAt(0).toUpperCase())}</span><div><b>${esc(e.prenom || "Élève")}</b><small>${esc([e.groupe, e.eq ? "Équipe " + e.eq : ""].filter(Boolean).join(" · "))}</small></div><button class="btn cc-chg" id="ccElX">Changer</button></div>`;
       $("#ccElX").onclick = () => { SIG.el = null; etat(); const c = $("#ccCh"); c.value = ""; filtrer(); window.scrollTo(0, 0); setTimeout(() => c.focus({ preventScroll:true }), 30); };
       if (anim) b.classList.add("cc-in"); } }
@@ -230,6 +231,9 @@
       if (x.c === d) t = `<div class="cc-gt cc-gd"><i></i>Dernier signalé</div>`; else if (x.g !== g0) { g0 = x.g; t = enteteG(x.g, NB[x.g]); }
       return t + carteNom(x, [x.g, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · ")); }).join("");
     z.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => choisir(b.dataset.c, b.dataset.g, b.dataset.eq));
+    if (!window.mpOrDuMois && !liste.ch) { liste.ch = 1; const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=20"; sc.onload = () => liste(); document.head.append(sc); }
+    if (window.mpOrDuMois) z.querySelectorAll(".cc-nom").forEach(b => { const c = b.dataset.c, K = CLES_DOSSIER[c]; if (!K || !K.k) return;   /* 5 déc. : couronne de l'élève du mois */
+      mpOrDuMois(b.dataset.g || K.g, c, K.k).then(v => { if (v && !b.querySelector(".mp-cour")) { const n = b.querySelector("b") || b; n.insertAdjacentHTML("beforeend", " " + mpCouronne); b.classList.add("or"); } }); });
     filtrer(); }
   function filtrer(){
     const q = norm(($("#ccCh") || {}).value || "").trim(), B = [...document.querySelectorAll("#ccNoms .cc-nom")];

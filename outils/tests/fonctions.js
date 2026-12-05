@@ -5643,6 +5643,16 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
 })();
 
 /* 3 déc. (Jeremy : « la page Gestion d'atelier devrait disparaître… un panneau avec leurs fonctions réduites ») : « Mes groupes » (js/mes-groupes.js) */
+/* 5 déc. (Jeremy : « la couronne de l'élève du mois dans les dossiers élève et dans Signaler ») */
+test("Élève du mois : couronne reconnue (même empreinte qu'Administration → Élève du mois)", async b => {
+  const p = await b.newPage(); await p.goto(BASE + "confidentialite.html"); await p.addScriptTag({ url: BASE + "js/dossier-eleve.js?v=20" });
+  const r = await p.evaluate(async () => { const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    const h = async (c, k) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|carte|" + c + "|" + k)))].map(x => x.toString(16).padStart(2, "0")).join("");
+    window.REGLAGES = { or: { mois, e: { "2608PLC1": await h("20221", "K7Q9X2") } } };
+    return [await mpOrDuMois("2608PLCA1", "20221", "K7Q9X2"), await mpOrDuMois("2608PLC1", "59564", "AB12CD"), !!window.mpCouronne]; });
+  vrai(r[0] === true && r[1] === false && r[2], "Couronne : " + JSON.stringify(r)); await p.close();
+});
+
 test("Mes groupes : panneau des enseignants (groupes, recherche, dossier de l'élève)", async b => {
   const D = { el: { a: { p: "Alex", c: "41000", k: "AAAAAA", g: "2608PLC1", t: 1, eq: 2 }, b: { p: "Léa", c: "41037", k: "BBBBBB", g: "2608PLC1", t: 1 }, z: { p: "Zoé", c: "41074", k: "CCCCCC", g: "2606PLC1", t: 1 } }, val: {}, grp: { "2608PLC1": { t: 1 }, "2606PLC1": { t: 1 } }, vus: {}, mv: {} };
   const p = await page(b, { viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }, "jeremy.raymond");

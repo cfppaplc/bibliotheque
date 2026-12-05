@@ -215,3 +215,7 @@ html.mc .de-axb{background:var(--mc-carte)}
 .de-axz .de-cal button.we{cursor:not-allowed;color:var(--gris,#9aa3b5);background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(127,127,127,.08) 6px 12px)}
 .de-axz .de-cal button.we::after{content:"";position:absolute;left:18%;right:18%;top:50%;height:1.5px;background:currentColor;transform:rotate(-35deg)}
 .de-axz .cl-rdv .de-ok{color:#1d7a45}.de-axz .cl-rdv .de-non{color:#b3261e}
+/* 5 déc. (Jeremy) : couronne de l'élève du mois dans le dossier */
+.mp-cour{width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block}
+.de-t .fi-av.or{background:linear-gradient(135deg,#f5d77a,#C9962B);color:#3a2a05;box-shadow:0 0 0 3px #fff3c4,0 6px 16px rgba(201,150,43,.4)}
+.de-qui .de-or{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:99px;background:#fff3c4;color:#7a5a0c;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}

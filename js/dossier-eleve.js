@@ -97,10 +97,23 @@
   try { const p = localStorage.getItem("dossierPeriode"); if (PER.some(x => x[0] === p)) PERIODE = p; } catch(x){}
 
   /* o = { e, dep, adm, formations:{fait, total, demo, html}, equipe, coffres, histo:[[t, texte]], modifier(), imprimerTout() } */
+  /* 5 déc. (Jeremy : « dans les dossiers élève, à l'ordi comme au cellulaire, on devrait voir la couronne de l'élève du mois »; « dans Signaler aussi ») :
+     même empreinte que Administration → Élève du mois (or.e[groupe] de reglages.json, mois courant) : SHA-256 « metier+|or|mois|carte|code|clé ». */
+  let OR_R = null;
+  window.mpOrDuMois = async (g, c, k) => { if (!g || !c || !k) return false;
+    try { if (!OR_R) OR_R = fetch("reglages.json", { cache:"no-cache" }).then(r => r.json()).catch(() => ({}));
+      const R = (window.REGLAGES && REGLAGES.or) ? REGLAGES : await OR_R, d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      if (!R || !R.or || R.or.mois !== mois || !R.or.e) return false;
+      const n = x => String(x).replace(/[^A-Za-z0-9]/g, "").toUpperCase(), hp = x => { const m = n(x).match(/(\d{4}PLC)/); return m ? m[1] : n(x); };   /* 2608PLCA1 (registre) = 2608PLC1 (horaire) */
+      const cles = Object.keys(R.or.e).filter(x => n(x) === n(g)).concat(Object.keys(R.or.e).filter(x => n(x) !== n(g) && hp(x) === hp(g))); if (!cles.length) return false;
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|carte|" + c + "|" + k));
+      const hx = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); return cles.some(k => R.or.e[k] === hx); } catch(e){ return false; } };
+  window.mpCouronne = '<svg class="mp-cour" viewBox="0 0 24 24" aria-label="Élève du mois" role="img"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="#E0B04A" stroke="#9a7416" stroke-width="1.2" stroke-linejoin="round"/><circle cx="12" cy="5" r="1.6" fill="#fff3c4"/></svg>';
   function ouvrir(dlg, o){
     const e = o.e, ini = (e.p || "?").split(/\s+/).map(m => m[0]).join("").slice(0, 2).toUpperCase();
     const st = { abs:undefined, cmd:undefined, avis:undefined, sst:undefined, inclA:true, inclV:true, inclS:true };
     dlg.classList.add("de");
+    mpOrDuMois(e.g, e.c, e.k).then(v => { if (!v) return; const av = dlg.querySelector(".de-t .fi-av"), h = dlg.querySelector(".de-qui h3"); if (av) av.classList.add("or"); if (h && !h.querySelector(".mp-cour")) h.insertAdjacentHTML("beforeend", " " + mpCouronne + '<span class="de-or">Élève du mois</span>'); });
     dlg.innerHTML = `<div class="fi-t de-t"><div class="fi-av">${esc(ini)}</div><div class="de-qui"><h3>${esc(e.p)}</h3><small>${[e.g ? "Groupe " + esc(e.g) : "", o.dep ? "DEP " + o.dep : "", e.c ? "code " + esc(e.c) : ""].filter(Boolean).join(" · ")}</small></div>
       <div class="de-act">${o.adm ? `<button data-mod class="de-bt">${svg("mod")}<span>Modifier</span></button>` : ""}${e.c && e.k ? `<button data-qr class="de-bt" aria-expanded="false">${svg("qr")}<span>Code QR</span></button>` : ""}<button data-rap class="de-bt" aria-expanded="false">${svg("imp")}<span>Imprimer</span></button><button data-x class="de-x" aria-label="Fermer">✕</button></div></div>
       <div class="fi-b de-b">

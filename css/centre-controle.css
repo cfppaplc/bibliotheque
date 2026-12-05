@@ -117,3 +117,5 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 #ccReg .err{margin:2px 4px 0;font-size:.85rem}
 #ccReg .ccr-sortir{display:block;width:100%;margin-top:16px;min-height:50px;border:0;background:none;font:inherit;font-weight:700;color:#c0392b;cursor:pointer}
 #ccRegB svg{display:block;margin:auto}   /* 5 déc. (Jeremy : « la roue est décentrée ») */
+/* 5 déc. : couronne de l'élève du mois (Signaler) */
+.mp-cour{width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block}.cc-nom.or{box-shadow:inset 0 0 0 2px #E0B04A}

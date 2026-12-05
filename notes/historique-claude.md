@@ -269,3 +269,4 @@
 - 5 déc. : Mon accès : couleurs de Ma journée, Ma commande, interrupteurs et arrivée en grand = var(--ec-acc) (suivent le thème); étapes faites colorées en thème foncé.
 - 5 déc. : Ma commande : acceptée = jaune, attente = gris; glisser la carte la retire (mpCmdCache, revient si l'état change, glisserCacher); grosses animations (GROS) en currentColor = couleur du thème.
 - 5 déc. : Mon accès : glisser un message = Vu (sauf rendez-vous sans réponse); thème Or : « Prête » en vert.
+- 5 déc. : couronne de l'élève du mois (mpOrDuMois/mpCouronne dans dossier-eleve.js v20) : dossier de l'élève (rond doré + étiquette) et Portail → Signaler (centre-controle.js v45).
