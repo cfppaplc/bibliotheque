@@ -2504,6 +2504,15 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
   CE = { etat: "remis", lieu: "comptoir" }; await p.reload(); await p.waitForFunction(() => /Ta commande est prête/.test((document.getElementById("msgArr") || {}).textContent || ""), null, { timeout: 8000 }).catch(() => { throw new Error("Réouverture : pas d'arrivée « prête »"); });
   vrai(/au comptoir/.test(await p.textContent("#msgArr")), "Réouverture : lieu"); await p.waitForFunction(() => !document.getElementById("msgArr"), null, { timeout: 6000 });
   await p.reload(); await attendre(2500); vrai(!(await p.$("#msgArr")), "Réouverture : l'arrivée ne doit pas rejouer");
+  /* 5 déc. (Jeremy) : acceptée = jaune (attendre la préparation), pas vert */
+  vrai(await p.evaluate(() => { const z = document.createElement("a"); z.id = "vCmdT"; z.className = "cmdS approuve"; z.style.cssText = ""; document.body.append(z);
+    z.id = "vCmd"; const k = getComputedStyle(z).getPropertyValue("--k").trim(); z.remove(); return k; }) === "#E8A317", "Commande acceptée : pas jaune");
+  /* 5 déc. (Jeremy : « on pourrait swiper pour la faire disparaître ») : glisser la carte la retire; elle revient si l'état change */
+  await p.evaluate(() => { const k = document.getElementById("vCmd"), y = k.getBoundingClientRect().top + 20, ev = (t, x) => k.dispatchEvent(new PointerEvent(t, { pointerType: "touch", pointerId: 9, clientX: x, clientY: y, bubbles: true }));
+    ev("pointerdown", 300); ev("pointermove", 280); ev("pointermove", 200); ev("pointermove", 120); ev("pointerup", 120); }); await attendre(700);
+  vrai(!(await p.$("#vCmd")), "Commande : glisser ne la retire pas"); await p.reload(); await attendre(2500); vrai(!(await p.$("#vCmd")), "Commande : revient après réouverture");
+  CE = { etat: "remis", lieu: "comptoir", t_recupere: new Date().toISOString() }; await p.evaluate(() => cmdSuivi(MSG_K)); await attendre(800);
+  vrai(!!(await p.$("#vCmd")), "Commande : ne revient pas quand l'état change");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
