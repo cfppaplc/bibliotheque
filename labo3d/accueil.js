@@ -11,6 +11,12 @@
     { titre: 'Brûleur au mazout — vue éclatée', href: 'chauffage/index.html', resume: 'Brûleur résidentiel à haute pression',
       mots: 'brûleur mazout huile gicleur pompe ventilateur électrodes transformateur allumage flamme cellule cad tube de souffle déflecteur',
       svg: '<rect x="6" y="14" width="20" height="20" rx="4" fill="none" stroke="' + O + '" stroke-width="3"/><path d="M26 22h12v6H26" fill="none" stroke="' + O + '" stroke-width="3" stroke-linejoin="round"/><path d="M40 25c3-3 5-1 5 1s-2 4-5 2" fill="none" stroke="' + R + '" stroke-width="2.5" stroke-linecap="round"/><circle cx="16" cy="24" r="5" fill="none" stroke="' + B + '" stroke-width="2.5"/>' }
+    ,{ titre: 'Thermopompe murale — cycle du réfrigérant', href: 'thermopompe/index.html', resume: 'Climatisation, chauffage et dégivrage',
+      mots: 'thermopompe climatiseur air climatisé mini-split mural réfrigérant compresseur vanne 4 voies inversion détendeur évaporateur condenseur serpentin dégivrage r-410a',
+      svg: '<rect x="5" y="20" width="18" height="18" rx="3" fill="none" stroke="' + O + '" stroke-width="3"/><circle cx="14" cy="29" r="5" fill="none" stroke="' + B + '" stroke-width="2.5"/><rect x="29" y="8" width="15" height="8" rx="3" fill="none" stroke="' + O + '" stroke-width="3"/><path d="M23 26h8V16M23 33h13V16" fill="none" stroke="' + R + '" stroke-width="2.5" stroke-linejoin="round"/>' }
+    ,{ titre: 'Centrale de ventilation — traitement d\'air', href: 'ventilation/index.html', resume: 'Filtres, serpentins, ventilateur, condensat',
+      mots: 'ventilation centrale traitement air cta filtres chambre serpentin chauffage refroidissement condensat siphon volets ventilateur courroie manomètre antigel économiseur gaines',
+      svg: '<rect x="4" y="14" width="40" height="20" rx="3" fill="none" stroke="' + O + '" stroke-width="3"/><path d="M14 14v20M24 14v20" stroke="' + B + '" stroke-width="2.5"/><circle cx="35" cy="24" r="5.5" fill="none" stroke="' + R + '" stroke-width="2.5"/>' }
   ];
   var AVENIR = [{ titre: "D'autres appareils s'ajouteront ici", resume: 'Bientôt' }];
 
