@@ -730,14 +730,14 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       R.secMesh(R.shapeGeo([[x0, y - .35], [x1, y - .35], [x1, y], [x0, y]]), S.G, null, g);
       R.secMesh(R.shapeGeo([[x0, y - 1.35], [x1, y - 1.35], [x1, y - .35], [x0, y - .35]]), S.Bo, null, g);   // sous-plancher
       var t2 = texCarreaux('#eef1f4', '#c3cbd3', 3); t2.repeat.set((x1 - x0) / 4, 2);
-      var mur = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, o.hauteur || 22, .3), R.cm(new THREE.MeshStandardMaterial({ color: R.C(0xf4f5f6), roughness: .8 }))); mur.position.set((x0 + x1) / 2, y + (o.hauteur || 22) / 2, z0); mur.receiveShadow = true; g.add(mur);
+      var mur = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, o.hauteur || 22, .3), R.cm(new THREE.MeshStandardMaterial({ color: R.C(0xdde1e6), roughness: .8 }))); mur.position.set((x0 + x1) / 2, y + (o.hauteur || 22) / 2, z0); mur.receiveShadow = true; g.add(mur);
       var crr = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, 8), R.cm(new THREE.MeshStandardMaterial({ map: t2, roughness: .3 }))); crr.position.set((x0 + x1) / 2, y + 4, z0 + .16); g.add(crr);
       return { g: g };
     }
     /* Cuisine : armoire de base sous l'évier (caisson ouvert par la coupe : fond, côtés, tablette du bas, coup de pied). */
     function decorCuisine(o) {
       o = o || {}; var x = o.x || 0, y = o.y || 0, w = o.largeur || 19, par = o.par, h = 17.25, d = 12;
-      var g = R.part(o.nom || 'Armoire de cuisine sous l\'évier (caisson en mélamine)', par); g.userData.fond = true; var m = R.cm(new THREE.MeshStandardMaterial({ color: R.C(0xf3f1ec), roughness: .6 }));
+      var g = R.part(o.nom || 'Armoire de cuisine sous l\'évier (caisson en mélamine)', par); g.userData.fond = true; var m = R.cm(new THREE.MeshStandardMaterial({ color: R.C(0xe3e0d9), roughness: .6 }));
       var bx = function (cx, cy, cz, sx, sy, sz) { var b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(cx, cy, cz); b.castShadow = b.receiveShadow = true; g.add(b); aretes(b); };
       bx(x, y + h / 2 + .5, -d / 2 + .1, w, h - 1, .3); bx(x - w / 2 + .15, y + h / 2, -1, .35, h - .75, d - 2); bx(x + w / 2 - .15, y + h / 2, -1, .35, h - .75, d - 2);
       bx(x, y + 2.1, -1, w, .35, d - 2); bx(x, y + 1, 4.6, w - .6, 1.9, .35);

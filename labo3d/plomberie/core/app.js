@@ -180,6 +180,12 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   function majCompteur() {
     var n = lecteur.etapes.length, k = $('etape');
     k.textContent = n ? (lecteur.i < n ? 'Étape ' + (lecteur.i + 1) + ' / ' + n : 'Terminé') : '';
+    var pg = $('progres');   // barre de progression des étapes (un segment par étape)
+    if (pg && pg.childNodes) {
+      if (pg.childNodes.length !== n) { pg.textContent = ''; for (var q = 0; q < n; q++) pg.appendChild(document.createElement('i')); }
+      for (var q2 = 0; q2 < n; q2++) pg.childNodes[q2].className = q2 < lecteur.i ? 'fait' : q2 === lecteur.i ? 'ici' : '';
+      pg.hidden = !n;
+    }
     majNav();
   }
   function avancerLecteur(dt) {

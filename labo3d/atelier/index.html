@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/editeur.css?v=2">
 </head>
 <body class="atelier">
+<style>@view-transition{navigation:auto}</style><div id="mpCharge" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b101a;transition:opacity .45s"><div style="display:grid;gap:18px;justify-items:center"><img src="../img/logo-metier-sombre.png" alt="Métier+" style="width:min(240px,52vw);height:auto"><div style="width:min(220px,48vw);height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;width:40%;height:100%;border-radius:4px;background:#EB6A22;animation:mpCh 1.1s ease-in-out infinite"></i></div></div><style>@keyframes mpCh{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}</style></div><script>(function(){var c=document.getElementById("mpCharge"),f=0;function fin(){if(f)return;f=1;c.style.opacity="0";setTimeout(function(){c.remove()},500)}window.addEventListener("load",function(){setTimeout(fin,450)});setTimeout(fin,9000)})();</script>
 <header class="barre">
   <a href="../" class="logo" aria-label="Métier+" title="Métier+"><img class="l-sombre" src="img/logo-metier-sombre.png" alt="Métier+" width="480" height="114"><img class="l-clair" src="img/logo-metier-clair.png" alt="Métier+" width="480" height="114"></a>
   <div class="titres">

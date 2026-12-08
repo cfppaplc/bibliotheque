@@ -10,7 +10,7 @@
  --mc-lueur:radial-gradient(900px 600px at 82% -12%,rgba(235,106,34,.10),transparent 60%);
  --mc-ressort:cubic-bezier(.34,1.56,.64,1);--mc-sortie:cubic-bezier(.16,1,.3,1);
  --marge:max(1vw,8px);
- --cad:linear-gradient(180deg,#ffffff 0%,#f5f7f9 58%,#e6eaee 100%);
+ --cad:linear-gradient(180deg,#e7ebf0 0%,#dde2e8 55%,#ccd3db 100%);
  --leg-fond:rgba(17,24,39,.9);--leg-txt:#f1f4fa;
  color-scheme:dark}
 :root[data-theme=clair]{--mc-fond:#f2f4f8;--mc-plein:#fff;--mc-carte:rgba(255,255,255,.78);--mc-carte-fort:#fff;
