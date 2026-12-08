@@ -150,9 +150,9 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
     var ouv = R.part('Passage ouvert : l\'air et les gaz traversent le siphon vide');
     // le passage lui-même est teinté orange en coupe par eauSiphon ; ici : étiquette + gaz
     var uBas = sip.pts.reduce(function (a, b) { return b.y < a.y ? b : a; }); ouv.visible = false;
-    var labOuv = R.etiquette("Passage ouvert : les gaz d'égout entrent dans la pièce", [uBas.x - 2.6, uBas.y + .4], { classe: 'val r mal', tag: 'passage', visible: function () { return ouv.visible; } });
+    var labOuv = R.etiquette("Passage ouvert : les odeurs d'égout entrent dans la pièce", [uBas.x - 2.6, uBas.y + .4], { classe: 'val r mal', tag: 'passage', visible: function () { return ouv.visible; } });
     var labAir = R.etiquette("Entrée d'air par l'évent", [VX_PRES + 2.2, 13.8], { classe: 'val', tag: 'air', visible: function () { return !!vh && etat.airEvent; } });
-    var labPiston = R.etiquette("Bouchon d'eau (piston) : en filant vers la colonne, il aspire l'air derrière lui", [ARM0 + 6, 12], { classe: 'val', tag: 'piston', visible: function () { return !!etat.piston; } });
+    var labPiston = R.etiquette("Bloc d'eau : il aspire l'air derrière lui", [ARM0 + 6, 12], { classe: 'val', tag: 'piston', visible: function () { return !!etat.piston; } });
     var tPulse = 0;
     function ouvertAff() { return ouv.visible; }
 
@@ -289,7 +289,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
      etiquettesSiphon(ctx, M) → {maj(model)} : « Garde 36 mm » près du siphon (vert ≥ 38, orange, rouge < 25)
      et « Dépression 58 mm CE » sur le bras pendant les essais. Bandeau « gaz d'égout » si le siphon est sec. */
   function etiquettesSiphon(ctx, M) {
-    if (!ctx.R || M.stub) return { maj: function (m) { ctx.ui.alerte(m.gasOpen() ? "Gaz d'égout dans la pièce!" : null); } };
+    if (!ctx.R || M.stub) return { maj: function (m) { ctx.ui.alerte(m.gasOpen() ? "Odeurs d'égout dans la pièce!" : null); } };
     var R = ctx.R, x = M.ARM0, sp = M.siphon, THREE = ctx.THREE, DX = -1.5, DIP = sp.dipY, WEIR = sp.weirY;
     // cote de garde DYNAMIQUE : du dip jusqu'au niveau d'eau réel (min des deux branches) ; retirée quand la garde est nulle
     var cg = new THREE.BufferGeometry(), cpos = new Float32Array(14 * 3); cg.setAttribute('position', new THREE.BufferAttribute(cpos, 3));
@@ -309,8 +309,8 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
         lg.setPos([DX - .35, g >= 2 ? (DIP + yTop) / 2 : DIP]);
         lg.setTexte('Garde ' + g + ' mm'); var c2 = 'lab val r ' + (g >= 38 ? 'ok' : g >= 25 ? '' : 'mal'); if (lg.e.className !== c2) lg.e.className = c2;
       }
-      lp._on = Math.abs(p) >= 2; lp.setTexte((p < 0 ? 'Dépression ' : 'Surpression ') + Math.abs(p) + ' mm CE');
-      ctx.ui.alerte(m.gasOpen() ? "Gaz d'égout dans la pièce!" : null);
+      lp._on = Math.abs(p) >= 2; lp.setTexte((p < 0 ? 'Aspiration : ' : 'Poussée : ') + Math.abs(p) + " mm d'eau");
+      ctx.ui.alerte(m.gasOpen() ? "Odeurs d'égout dans la pièce!" : null);
     } };
   }
   /* Verdict sur la garde restante (texte) */

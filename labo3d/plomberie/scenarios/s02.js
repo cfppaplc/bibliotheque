@@ -15,7 +15,7 @@
     article: {
       no: '2.5.6.3 4), tableau 2.5.6.3 et 2.5.6.4 1)',
       court: "Bras ≤ 1,8 m jusqu'à l'évent (DN 1-1/2)",
-      texte: "Le bras de siphon est la partie du tuyau de vidange entre le déversoir du siphon et le raccord du tuyau de ventilation. Sa longueur ne doit pas dépasser celle du tableau 2.5.6.3 (DN 1-1/4 : 1,5 m; DN 1-1/2 : 1,8 m; pente min. 1/50). Sauf ventilation humide, l'évent doit s'élever au-dessus du niveau de débordement de l'appareil avant de se raccorder à un autre évent (2.5.6.4 1)).",
+      texte: "Le bras de siphon, c'est le bout de tuyau entre le siphon et l'endroit où l'évent se branche. Il ne doit pas être trop long : 1,5 m au plus en 1-1/4, 1,8 m au plus en 1-1/2, avec une pente d'au moins 1/50 (tableau 2.5.6.3). L'évent doit monter plus haut que le bord du lavabo avant de rejoindre un autre évent (2.5.6.4 1)).",
       aConfirmer: "L'article général qui exige la ventilation de chaque siphon n'a pas été relevé : article à confirmer."
     },
     montages: { conforme: 'Avec évent', nonConforme: 'Sans évent' },
@@ -57,32 +57,32 @@
       var piston = { camera: 'bras', duree: 10, ralenti: .35, etiquettes: ['pression', 'piston'], debut: function () { m.start('sink'); } };
       var resultat = function (suite) {
         return { camera: 'coupe', duree: 10, etiquettes: ['garde'], proteger: ZS, debut: function () { st.tF = 0; },
-          legende: function () { return "Après la vidange, il reste " + reste(ctx) + " mm d'eau dans le U."; },
+          legende: function () { return "Le lavabo est vide. Il reste " + reste(ctx) + " mm d'eau dans le siphon."; },
           step: function (dt, c) { st.tF += dt; if (st.tF > 4 && st.tF - dt <= 4) c.ui.legende(MG.phraseGarde(reste(ctx)) + '.' + (suite || '')); } };
       };
       if (ctx.montage === 'nonConforme') return [
-        { camera: 'salle', duree: 9, etiquettes: ['article', 'surlignage'], legende: "Lavabo SANS évent : tout le tuyau jusqu'à la colonne devient le bras de siphon (≈ 3 m, plus que 1,8 m permis)." },
-        { camera: 'siphon', duree: 7, etiquettes: ['garde'], legende: "La vasque est pleine (≈ 7 L). Le siphon garde 50 mm d'eau : cette garde bloque les gaz d'égout." },
-        Object.assign(piston, { legende: "On tire la bonde. L'eau remplit TOUT le bras et descend comme un piston : derrière, une dépression tire sur le U." }),
+        { camera: 'salle', duree: 9, etiquettes: ['article', 'surlignage'], legende: "Ce lavabo n'a pas d'évent. Tout le tuyau jusqu'à la colonne compte donc comme bras de siphon : environ 3 m, alors que le maximum est 1,8 m." },
+        { camera: 'siphon', duree: 7, etiquettes: ['garde'], legende: "Le lavabo est plein (environ 7 L). Le siphon garde 50 mm d'eau. Cette eau bloque les odeurs d'égout." },
+        Object.assign(piston, { legende: "On tire la bonde. L'eau remplit tout le tuyau et descend d'un bloc, comme un piston. Derrière elle, ça aspire." }),
         { camera: 'coupe', duree: 10, ralenti: .35, etiquettes: ['garde', 'piston'], proteger: ZS, attendre: function () { return !m.busy(); },
-          legende: "La vasque se vide : tant qu'elle alimente le siphon, le U reste plein. Quand le tourbillon atteint la bonde, la dépression du bras vide la branche d'entrée.",
-          step: function (dt, c) { if (!m.stats.rupture && m.releasing && m.phi > .05) c.ui.legende("Bouchon d'eau (piston) : en filant vers la colonne, il aspire l'air derrière lui. La dépression tire sur l'eau du siphon."); if (m.stats.rupture) c.ui.legende("Gloup! La dépression (" + dep() + " mm CE) dépasse la garde : l'air de la pièce traverse le U et emporte l'eau."); } },
+          legende: "Le lavabo se vide. Tant qu'il envoie de l'eau, le siphon reste plein. À la fin, le tuyau se met à aspirer l'eau du siphon.",
+          step: function (dt, c) { if (!m.stats.rupture && m.releasing && m.phi > .05) c.ui.legende("Le bloc d'eau file vers la colonne et aspire l'air derrière lui. Ça tire sur l'eau du siphon."); if (m.stats.rupture) c.ui.legende("Gloup! Le tuyau aspire tellement fort qu'il vide le siphon. L'eau part avec l'air (aspiration : " + dep() + " mm d'eau)."); } },
         resultat(),
         { camera: 'coupe', duree: 7, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); },
           debut: function () { var r = m.restSeal(); if (r > .3) m.start('evap', Math.ceil(r / 3.2)); },
-          legende: "Quelques jours sans usage : l'évaporation (≈ 3 mm/semaine, estimation) enlève le reste. L'eau descend sous le dip." },
+          legende: "Quelques jours sans servir : l'eau qui reste s'évapore (environ 3 mm par semaine, estimation). Le niveau baisse encore." },
         { camera: 'coupe', duree: 10, ralenti: .6, etiquettes: ['passage'], proteger: ZS,
-          legende: "Passage ouvert (en orange) : il ne reste qu'une flaque au creux du U. Les gaz d'égout (en vert) passent par-dessus." },
-        { camera: 'colonne', duree: 10, etiquettes: ['passage'], legende: "Les gaz montent de l'égout par la colonne et le bras, traversent le siphon vide et sortent par le drain. Solution : un évent." }
+          legende: "Le passage est ouvert (en orange) : il ne reste qu'une petite flaque au fond du siphon. Les odeurs d'égout (en vert) passent par-dessus." },
+        { camera: 'colonne', duree: 10, etiquettes: ['passage'], legende: "Les odeurs montent de l'égout, traversent le siphon vide et entrent dans la salle de bain. La solution : ajouter un évent." }
       ];
       return [
-        { camera: 'salle', duree: 9, etiquettes: ['article', 'surlignage'], legende: "Montage conforme : un évent part du bras à environ 0,3 m du siphon. Le bras ne mesure plus que ≈ 0,3 m." },
-        { camera: 'evt', duree: 9, etiquettes: ['art2'], legende: "L'évent monte au-dessus du niveau de débordement du lavabo (trait orange) avant de rejoindre la colonne (2.5.6.4 1))." },
-        { camera: 'siphon', duree: 6, etiquettes: ['garde'], legende: "La vasque est pleine (≈ 7 L). Le siphon garde 50 mm d'eau." },
-        Object.assign(piston, { etiquettes: ['air'], legende: "On tire la bonde. L'eau remplit le début du bras, mais l'air entre par l'ÉVENT (bulles bleu pâle) juste derrière." }),
+        { camera: 'salle', duree: 9, etiquettes: ['article', 'surlignage'], legende: "Montage conforme : un évent part du tuyau à environ 0,3 m du siphon. Le bras de siphon ne mesure plus que 0,3 m." },
+        { camera: 'evt', duree: 9, etiquettes: ['art2'], legende: "L'évent monte plus haut que le bord du lavabo (trait orange) avant de rejoindre la colonne (2.5.6.4 1))." },
+        { camera: 'siphon', duree: 6, etiquettes: ['garde'], legende: "Le lavabo est plein (environ 7 L). Le siphon garde 50 mm d'eau." },
+        Object.assign(piston, { etiquettes: ['air'], legende: "On tire la bonde. L'eau remplit le début du tuyau, mais l'air entre tout de suite par l'évent (bulles bleu pâle)." }),
         { camera: 'coupe', duree: 8, ralenti: .5, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); },
-          legende: "La pression reste presque normale : la garde d'eau n'est pas aspirée." },
-        resultat(' Les gaz restent dans le réseau.')
+          legende: "Le tuyau n'aspire presque pas : l'eau du siphon reste en place." },
+        resultat(' Les odeurs restent dans les tuyaux.')
       ];
     }
   });

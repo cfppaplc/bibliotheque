@@ -51,7 +51,9 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
     }
     var tAff = -1, flash = {}, animer = false;
     function pieceDe(g) { if (g.userData.piece) return g; var r = null; g.traverse(function (o) { if (!r && o.userData.piece) r = o; }); return r; }
+    var dernierMouv = 0;   /* 8 déc. (Jeremy) : étiquettes cachées pendant que les pièces s'écartent ou se replacent */
     function appliquer(t) {
+      dernierMouv = performance.now();
       mobiles.forEach(function (g) {
         var ch = g.userData.chemin, o = offset(ch, t);
         if (animer) ch.forEach(function (sg) { if (t > sg[0] && t < sg[1]) { var pc = pieceDe(g); if (pc) flash[pc.uuid] = performance.now() + 1500; } });
@@ -97,6 +99,7 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
       var c0 = g.userData.c0, p0 = g.userData.p0, tmp = V(0, 0, 0), w = V(0, 0, 0), lab;
       lab = E.etiquette(f.court, function () { return tmp.copy(c0).add(g.getWorldPosition(w).sub(p0)); }, {
         visible: function () {
+          if (performance.now() - dernierMouv < 300) return false;
           if (E.selection() === g || cacheeEnCoupe(g)) return false;
           var fl = (flash[g.uuid] || 0) > performance.now(), sv = E.survol === g;
           lab.e.classList.toggle('survol', sv && !nomsOn && !fl);
