@@ -433,10 +433,10 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         var l = mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: cl }, monde); l.dataset.e = e.id;
         if (an && an.dn && an.dn[e.id] && v.dist(a, b) > 60) { var tx = mk('text', { x: (a[0] + b[0]) / 2 + 6, y: (a[1] + b[1]) / 2 - 6, class: 'iso-dn' }, monde); tx.textContent = O.dnTxt(an.dn[e.id]); }
       });
-      G.n.forEach(function (n) { var p = ecr(n.p); mk('circle', { cx: p[0], cy: p[1], r: n.ancre ? 6 : 4, class: 'iso-noeud' + (n.ancre ? ' ancre' : '') }, monde); });
+      G.n.forEach(function (n) { var p = ecr(n.p); mk('circle', { cx: p[0], cy: p[1], r: (n.ancre ? 6 : 4) * (TACT ? 1.6 : 1), class: 'iso-noeud' + (n.ancre ? ' ancre' : '') }, monde); });
       ancres().forEach(function (a) {
         if (G.n.some(function (n) { return n.ancre && n.ancre.piece === a.piece && n.ancre.nom === a.nom; })) return;
-        var p = ecr(a.pos); mk('circle', { cx: p[0], cy: p[1], r: 8, class: 'iso-port' + (a.source ? '' : ' secondaire') }, monde);
+        var p = ecr(a.pos); mk('circle', { cx: p[0], cy: p[1], r: TACT ? 13 : 8, class: 'iso-port' + (a.source ? '' : ' secondaire') }, monde);
       });
       if (courant && apercu && apercu.fin) {
         var s = ecr(courant.p), e2 = ecr(apercu.fin), pp = [courant.p], cur = courant.p;
@@ -454,18 +454,19 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     }
 
     /* ---------- trouver ce qui est sous le curseur ---------- */
-    function sous(x, y) {
-      var best = null, bd = 16;
+    var TACT = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);   /* au doigt : cibles plus grandes */
+    function sous(x, y, large) {
+      var R0 = large ? 56 : TACT ? 30 : 16, best = null, bd = R0;
       G.n.forEach(function (n) { var p = ecr(n.p), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = { type: 'noeud', n: n, p: n.p }; } });
       if (!best) ancres().forEach(function (a) {
         if (G.n.some(function (n) { return n.ancre && n.ancre.piece === a.piece && n.ancre.nom === a.nom; })) return;
-        var p = ecr(a.pos), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd + 4) { bd = d; best = { type: 'port', a: a, p: a.pos }; }
+        var p = ecr(a.pos), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd + (best ? 0 : 6)) { bd = d; best = { type: 'port', a: a, p: a.pos }; }
       });
       if (!best) G.e.forEach(function (e) {
         var A3 = noeud(G, e.a).p, B3 = noeud(G, e.b).p, a = ecr(A3), b = ecr(B3), ab = v.sub(b, a), l2 = ab[0] * ab[0] + ab[1] * ab[1]; if (l2 < 1) return;
         var t = ((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / l2; if (t < .05 || t > .95) return;
         var px = a[0] + ab[0] * t, py = a[1] + ab[1] * t, d = Math.hypot(px - x, py - y);
-        if (d < 10 && d < bd) {
+        if (d < (TACT ? 18 : 10) && d < bd) {
           var L = v.dist(A3, B3), s = Math.round(t * L / PAS) * PAS; s = Math.max(MIN_TRAIT, Math.min(L - MIN_TRAIT, s));
           if (L >= 2 * MIN_TRAIT) { bd = d; best = { type: 'trait', e: e, p: v.add(A3, v.mul(e.d, s)), s: s }; }
         }
@@ -706,7 +707,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       if (aPoser) { poserAppareil(x, y); return; }
       if (gomme) { var t = cibleEl && cibleEl.closest && cibleEl.closest('.iso-trait'); if (t) { effacerTrait(t.dataset.e); rendre(); } return; }
       if (!courant) {
-        var h = sous(x, y); if (!h) { dire('Commence sur un point orange (sortie d\'un appareil), un point ou un trait déjà dessiné.', true); return; }
+        var h = sous(x, y) || sous(x, y, true); if (!h) { dire('Commence sur un point orange (sortie d\'un appareil), un point ou un trait déjà dessiné.', true); return; }
         courant = demarrer(h); apercu = null; rendre(); return;
       }
       if (dbl) { finirTrait(); return; }
@@ -729,7 +730,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
           pince = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: vue.s, ox: vue.ox, oy: vue.oy };
           enAttente = null; apercu = null; rendre(); return;
         }
-        enAttente = { x: x, y: y, el: ev.target };
+        enAttente = { x: x, y: y, x0: x, y0: y, el: ev.target };
         if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); }
         return;
       }
@@ -760,7 +761,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       delete doigts[ev.pointerId];
       if (pince) { if (!Object.keys(doigts).length) pince = null; return; }
       var t = enAttente; enAttente = null;
-      if (t && !annule) agir(t.x, t.y, false, t.el);
+      if (t && !annule) { if (!courant && !gomme && !aPoser) agir(t.x0, t.y0, false, t.el); else agir(t.x, t.y, false, t.el); }   /* départ : là où le doigt s'est posé */
     }
     svg.addEventListener('pointerup', function (ev) { leve(ev, false); });
     svg.addEventListener('pointercancel', function (ev) { leve(ev, true); });
