@@ -386,8 +386,11 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         var app = e && e.famille === 'appareil' ? e : null;
         if (!app) cs.forEach(function (id) { var x = M.entree(M.piece(id)); if (x && x.famille === 'appareil') app = x; });
         var nomA = app ? app.nom.replace(/ — «.*$/, '').replace(/\s*\(.*$/, '').replace(/ (à|avec|sur|en) .*$/, '') : (e ? e.nom.replace(/ — «.*$/, '') : 'Tuyau');
-        return { piece: p.piece, nom: p.nom, pos: p.pos, dir: p.dir, dn: O.dnNum(p.dn), comp: comp, source: !!app && p.usage !== 'ventilation' && (e.famille === 'appareil' || e.famille === 'siphon'),
-          nomPiece: nomA, de: app ? ({ toilette: 'de la toilette', lavabo: 'du lavabo' }[app.construire.fonction] || 'de l\'appareil (' + nomA.toLowerCase() + ')') : 'du tuyau',
+        var deTuyau = !(e && (e.famille === 'appareil' || e.famille === 'siphon'));
+        /* source d'eau : sortie d'un appareil ou bout libre d'un tuyau d'évacuation existant (sauf s'il regarde vers le haut : c'est la suite d'un évent) */
+        var src = p.usage === 'evacuation' && (deTuyau ? p.dir[1] < .5 : !!app);
+        return { piece: p.piece, nom: p.nom, pos: p.pos, dir: p.dir, dn: O.dnNum(p.dn), comp: comp, source: src,
+          nomPiece: nomA, de: deTuyau ? 'du tuyau existant' : app ? ({ toilette: 'de la toilette', lavabo: 'du lavabo' }[app.construire.fonction] || 'de l\'appareil (' + nomA.toLowerCase() + ')') : 'du tuyau',
           sansSiphon: e && e.famille === 'appareil' && !e.siphonIntegre, entree: e };
       });
     }
@@ -783,7 +786,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       var P = pts.map(proj), x0 = Math.min.apply(null, P.map(function (p) { return p[0]; })), x1 = Math.max.apply(null, P.map(function (p) { return p[0]; }));
       var y0 = Math.min.apply(null, P.map(function (p) { return p[1]; })), y1 = Math.max.apply(null, P.map(function (p) { return p[1]; }));
       var W = svg.clientWidth || 800, H = svg.clientHeight || 600, m = 3600;
-      vue.s = Math.min(W / (x1 - x0 + m), H / (y1 - y0 + m)); vue.ox = W / 2 - (x0 + x1) / 2 * vue.s; vue.oy = H / 2 - (y0 + y1) / 2 * vue.s;
+      vue.s = Math.min(W / (x1 - x0 + m), H / (y1 - y0 + m)); if (!isFinite(vue.s) || vue.s <= 0) vue.s = .18; vue.s = Math.max(.03, Math.min(.6, vue.s)); vue.ox = W / 2 - (x0 + x1) / 2 * vue.s; vue.oy = H / 2 - (y0 + y1) / 2 * vue.s;
       rendre();
     }
     el.querySelector('.iso-outils').addEventListener('click', function (ev) {
