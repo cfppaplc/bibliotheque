@@ -387,7 +387,8 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       R.crochet({ frame: function (dt) {
         if (!lastH) return; dt = dt || 0;
         // niveaux affichés : interpolation continue vers le modèle (aucun saut d'une image à l'autre)
-        var kk = 1 - Math.exp(-dt / .04);   // ≤ 0,05 s : l'oscillation du U à 1,5 Hz (m.f0Hz) reste visible hS[0] += (lastH[0] - hS[0]) * kk; hS[1] += (lastH[1] - hS[1]) * kk;
+        var kk = 1 - Math.exp(-dt / .04);   // ≤ 0,05 s : l'oscillation du U à 1,5 Hz (m.f0Hz) reste visible
+        hS[0] += (lastH[0] - hS[0]) * kk; hS[1] += (lastH[1] - hS[1]) * kk;
         var ya = yAvalCible(); if (ya === null) yAvalS = null; else yAvalS = yAvalS === null ? ya : yAvalS + (ya - yAvalS) * kk;
         vAlpha += (vCible - vAlpha) * (1 - Math.exp(-dt / .35)); vmat.opacity = .3 * vAlpha; vmesh.visible = vAlpha > .02 && R.cut;
         yI = niv(hS[0]); var va = valAmont(nd); if (va > 0) vIn = Math.max(.15, Math.min(1, va));
