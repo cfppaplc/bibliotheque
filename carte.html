@@ -126,6 +126,8 @@ html.ec #vCmd .cmdE span.ok{background:var(--k);color:#fff;opacity:1}html.ec #vC
   animation:voEntre .42s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i) * 45ms);transition:transform .18s,box-shadow .18s,border-color .18s,background .18s}
 #voL .vo-c::before{content:attr(data-i);flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:hsl(var(--h) 70% 92%);color:hsl(var(--h) 55% 35%);font-size:1rem;transition:transform .25s}
 #voL .vo-c.op{grid-column:1/-1}
+#voL .vo-c.op.im{flex-direction:column;align-items:stretch;gap:8px;padding:10px}#voL .vo-c.op.im img{display:block;width:100%;height:auto;border-radius:10px;background:#111}
+#voL .vo-c.op.im span{text-align:center;font-weight:700}#voL .vo-c.op.im::before{position:absolute;left:18px;top:18px;z-index:1;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #voL .vo-c.op::before{content:"";width:22px;height:22px;background:#fff;border:2px solid rgba(30,42,68,.25)}
 #voL .vo-c:active{transform:scale(.97)}
 #voL .vo-c.choisi{border-color:#2f6fe0;background:#f3f7ff;box-shadow:0 8px 22px rgba(47,111,224,.22);transform:translateY(-2px)}
@@ -791,7 +793,10 @@ function voteOuvrir(){
   const teinte = t => [...String(t)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
   $("#voL").innerHTML = VOTE.L.map((x, i) => `<button class="vo-c${VOTE.op ? " op" : ""}" data-c="${x.c}" style="--i:${Math.min(i, 16)};--h:${teinte(x.p)}"></button>`).join("") + (VOTE.dq ? `<label class="vo-date">${escH(VOTE.dq)}<input type="date" id="voDt"${VOTE.dmin ? ` min="${VOTE.dmin}"` : ""}${VOTE.dmax ? ` max="${VOTE.dmax}"` : ""}><small>Facultatif</small></label>` : "") + `<button class="btn" id="voGo" disabled>Voter</button>`;
   $("#voL").querySelectorAll("[data-c]").forEach((b, i) => b.dataset.i = (VOTE.L[i].p || "?").charAt(0).toUpperCase());
-  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p; b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; go.classList.add("pret"); try { navigator.vibrate && navigator.vibrate(10); } catch(e){} }; });
+  $("#voL").querySelectorAll("[data-c]").forEach((b, i) => { b.textContent = VOTE.L[i].p;
+    { const m = /^(.*?)\s*\|\s*(img\/[\w\/.-]+\.(?:jpg|png|webp))$/.exec(VOTE.L[i].p || "");   /* 8 déc. : choix avec image (« Texte | img/… ») */
+      if (m) { b.textContent = ""; b.classList.add("im"); const im = document.createElement("img"); im.src = m[2]; im.alt = m[1]; im.loading = "lazy"; const sp = document.createElement("span"); sp.textContent = m[1]; b.append(im, sp); } }
+    b.onclick = () => { choix = b.dataset.c; $("#voL").querySelectorAll("[data-c]").forEach(x => x.classList.toggle("choisi", x === b)); const go = $("#voGo"); go.disabled = false; go.textContent = (VOTE.op ? "Voter : " : "Voter pour ") + VOTE.L[i].p; go.classList.add("pret"); try { navigator.vibrate && navigator.vibrate(10); } catch(e){} }; });
   $("#voGo").onclick = async () => { const go = $("#voGo"); go.disabled = true; go.textContent = "Envoi…"; $("#voE").textContent = "";
     const dt = VOTE.dq && $("#voDt") ? $("#voDt").value : "";
     if (dt && ((VOTE.dmin && dt < VOTE.dmin) || (VOTE.dmax && dt > VOTE.dmax))) { go.disabled = false; go.textContent = "Réessayer"; $("#voE").textContent = "Choisis une date entre le " + VOTE.dmin + " et le " + VOTE.dmax + "."; return; }

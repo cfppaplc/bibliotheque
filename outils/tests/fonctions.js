@@ -156,6 +156,23 @@ test("Sondage avec choix : l'élève répond à la question de l'enseignant", as
   await p.close();
 });
 
+/* 8 déc. (Jeremy : « un sondage pour les chandails, je t'envoie les images ») : choix « Texte | img/… » = image dans Mon accès */
+test("Sondage avec images (logo du chandail) : les 6 images s'affichent, le vote part avec le bon choix", async b => {
+  const p = await page(b, { serviceWorkers: "block" }); const appels = []; let deja = false;
+  await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
+    let o = null; if (f === "vote_lire") o = { mois: "schd", data: { t: "op", q: "Quel logo veux-tu sur le chandail du groupe ?", o: [1, 2, 3, 4, 5, 6].map(i => "Logo " + i + " | img/sondages/chandail-" + i + ".jpg"), c: { "41000": 1 } } };
+    else if (f === "vote_deja") o = deja; else if (f === "vote_envoyer") { o = { ok: true }; deja = true; } else o = [];
+    r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
+  await p.addInitScript(() => localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })));
+  await p.goto(BASE + "carte.html"); await p.waitForSelector("#bVote:not([hidden])", { timeout: 10000 }); await p.click("#bVote");
+  vrai((await p.locator("#voL [data-c]").allInnerTexts()).join(",") === "Logo 1,Logo 2,Logo 3,Logo 4,Logo 5,Logo 6", "Noms des choix : " + (await p.locator("#voL [data-c]").allInnerTexts()).join(","));
+  await p.evaluate(() => document.querySelectorAll("#voL img").forEach(i => i.loading = "eager")); await attendre(1200);
+  vrai(await p.evaluate(() => { const I = [...document.querySelectorAll("#voL .vo-c.im img")]; return I.length === 6 && I.every(i => i.complete && i.naturalWidth > 100); }), "Images des logos absentes");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/sondage-chandail.png", fullPage: true });
+  await p.click('#voL [data-c="o5"]'); await p.click("#voGo"); await p.waitForFunction(() => /comptée/.test(document.querySelector("#voS").textContent), null, { timeout: 8000 });
+  const env = appels.find(x => x[0] === "vote_envoyer"); vrai(env && env[1].p_choix === "o5", "Réponse envoyée : " + JSON.stringify(env && env[1])); await p.close();
+});
+
 test("Sondage du souper de Noël : note, date suggérée (bornée), réponse avec la date", async b => {   /* 1er déc. : outils/vote-plus.sql */
   const p = await page(b, { serviceWorkers: "block" }); const appels = []; let deja = false;
   await p.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], a = JSON.parse(r.request().postData() || "{}"); appels.push([f, a]);
