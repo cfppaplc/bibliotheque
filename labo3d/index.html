@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111827">
+<link rel="icon" href="data:,">
+<title>Labo 3D — Métier+</title>
+<!-- Police DM Sans (jsdelivr) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/700.css">
+<!-- Jetons et tuiles Métier+ partagés avec l'app Plomberie, puis ajouts de l'accueil -->
+<link rel="stylesheet" href="plomberie/css/app.css">
+<link rel="stylesheet" href="accueil.css">
+</head>
+<body>
+<header class="barre">
+  <a href="index.html" class="logo" aria-label="Métier+ — accueil"><img class="l-sombre" src="img/logo-metier-sombre.png" alt="Métier+" width="480" height="114"><img class="l-clair" src="img/logo-metier-clair.png" alt="Métier+" width="480" height="114"></a>
+</header>
+
+<main class="menu" id="accueil">
+  <div class="acc-tete">
+    <span class="acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l8.5 5v10L12 22l-8.5-5V7z"/><path d="M12 22V12M20.5 7L12 12 3.5 7"/></svg></span>
+    <div><h1 class="acc-titre" id="nomApp">Labo 3D</h1>
+    <p class="intro" id="phrase">Plomberie et chauffage en 3D, pour comprendre le Code et les appareils.</p></div>
+  </div>
+  <div class="acc-outils">
+    <div class="onglets" role="group" aria-label="Filtrer">
+      <button data-f="" aria-pressed="true">Tout</button><button data-f="C7" aria-pressed="false">C7 Évacuation</button><button data-f="C8" aria-pressed="false">C8 Ventilation</button><button data-f="CH" aria-pressed="false">Chauffage</button>
+    </div>
+    <label class="cherche"><span class="sr">Chercher</span><input type="search" id="cherche" placeholder="Chercher un article, un mot, une pièce" title="Ex. : 2.5.6.3, évent, gicleur" autocomplete="off" spellcheck="false"></label>
+  </div>
+
+  <section class="domaine" id="sec-chauffage" aria-labelledby="h-chauf">
+    <h2 class="dom-titre" id="h-chauf"><span class="dom-barre chauf"></span>Chauffage <span class="dom-sous">appareils en vue éclatée</span></h2>
+    <div class="grille" id="listeChauffage"></div>
+  </section>
+
+  <section class="domaine" id="sec-plomberie" aria-labelledby="h-plomb">
+    <h2 class="dom-titre" id="h-plomb"><span class="dom-barre plomb"></span>Plomberie <span class="dom-sous">situations du Code</span></h2>
+    <div id="listePlomberie"></div>
+  </section>
+
+
+  <p class="aucun" id="aucun" hidden>Rien ne correspond. Essaie un autre mot ou un numéro d'article.</p>
+  <noscript><p class="aucun">Active JavaScript pour voir la liste. Accès direct : <a href="plomberie/index.html">Plomberie</a> · <a href="chauffage/index.html">Chauffage</a></p></noscript>
+  <footer class="pied">© 2026 Jérémy Raymond. Tous droits réservés.</footer>
+</main>
+
+<script src="donnees-plomberie.js"></script>
+<script src="accueil.js"></script>
+</body>
+</html>

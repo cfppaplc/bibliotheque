@@ -1,0 +1,14 @@
+/* Accueil commun (Labo 3D) : ajouts aux styles de plomberie/css/app.css */
+.domaine{margin-top:8px}
+.domaine+.domaine{margin-top:26px}
+.dom-titre{display:flex;align-items:baseline;gap:10px;font-size:clamp(21px,2vw,26px);margin:10px 0 2px}
+.dom-barre{align-self:center;width:6px;height:22px;border-radius:3px}
+.dom-barre.plomb{background:var(--plomb)}
+.dom-barre.chauf{background:#ef4444}
+.dom-sous{font-size:15px;font-weight:500;color:var(--mc-doux);letter-spacing:0}
+.domaine .theme h2{margin-top:14px}
+.pas-CH{background:rgba(239,68,68,.16);color:#ff8a80}
+:root[data-theme=clair] .pas-CH{color:#b42318}
+.carte.avenir{border-style:dashed;background:transparent;color:var(--mc-faible);pointer-events:none}
+.carte.avenir .vign{opacity:.5}
+.carte.avenir strong{color:var(--mc-doux);font-weight:500}

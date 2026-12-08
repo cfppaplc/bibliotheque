@@ -81,6 +81,7 @@
 - Roue de la chance avec « Faire des équipes » (1er déc.).
 
 - 2026-12-07 : mythes.html (page dédiée, PAS dans Métier+ ni Défi+, à la demande de Jeremy) = boucle « Plombier : vrai ou faux ? » + partie à plusieurs : TNI hôte (« Jouer avec les iPad », code QR + code 4 chiffres), iPad `?j=code` (3 initiales, rien d'enregistré), relais Supabase `metierplus-mythes-<code>`, points 100 + vitesse, classement au TNI. Le Défi+ plombier-vrai-faux et img/labo/quiz/vraifaux/ publiés à 20 h 49 ont été retirés le soir même. Test ajouté.
+- 7 déc. : Labo 3D (page cachée, noindex, aucun lien) : `labo3d/` = accueil commun + `plomberie/` (17 situations du Code, livres C7/C8, liens `labo3d/plomberie/index.html#sNN`) + `chauffage/` (brûleur au mazout éclaté). Three.js r128 local dans `labo3d/vendor/`. Ne pas modifier dans le dépôt : sources hors dépôt (`/home/claude/plomberie3d`, `/home/claude/chauffage3d`), réassembler avec `SORTIE=<dépôt>/labo3d sh /home/claude/labo3d-src/assembler.sh`. Pages ajoutées aux tests (`outils/tests/pages.js`).
 
 ## 6. Gestion d'atelier, registre, coffres
 - `outils-atelier.html` (Gestion d'atelier), `passeport.html` (« Registre de formation », ancien « Passeport d'outils » : « ça fait enfantin »), `coffres.html`. Gestion = admin seulement (`window.GERE`, `?gestion=1`); lien de navigation seulement si un groupe est partagé. Chefs de groupe (`chef:true`) = droits d'admin dans la Gestion d'atelier seulement.
