@@ -5679,6 +5679,16 @@ test("Accueil de classe : les cours donnés sont gardés 3 jours de classe et se
 });
 
 
+/* 8 déc. (Jeremy : « animation 2, le U ne se vide plus ») : la ligne qui fait suivre le niveau d'eau du siphon était dans un commentaire */
+test("Labo 3D : le niveau d'eau du siphon suit la physique (ligne hors commentaire)", async b => {
+  const fs = require("fs"), R = __dirname + "/../../labo3d/";
+  ["plomberie/core/water.js", "atelier/core/water.js"].forEach(f => {
+    const t = fs.readFileSync(R + f, "utf8"), lignes = t.split("\n");
+    vrai(lignes.some(l => /^\s*hS\[0\] \+= \(lastH\[0\] - hS\[0\]\) \* kk;/.test(l)), f + " : la mise à jour du niveau du siphon est absente ou dans un commentaire");
+    vrai(!lignes.some(l => /\/\/.*hS\[0\] \+=/.test(l)), f + " : « hS[0] += » se trouve après // (commentaire)");
+  });
+});
+
 (async () => {
   const b = await chromium.launch(); let echecs = 0;
   for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x)))) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */
