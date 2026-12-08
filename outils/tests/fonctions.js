@@ -3799,8 +3799,9 @@ test("mythes.html : partie à plusieurs (2 iPad), points à la vitesse, classeme
   await h.click("#go"); await attendre(1500); await J[0].click("[data-c=f]"); await J[1].click("[data-c=v]"); await attendre(2200);
   vrai(/Bien vu/.test(await J[0].textContent("#scene")) && /mythe/.test(await J[1].textContent("#scene")), "Résultat sur l'iPad");
   await h.click("#suiv"); await attendre(1500); await J[1].reload(); await attendre(1200); vrai(/Mythe 2/.test(await J[1].textContent("#scene")), "iPad rechargé : question perdue");
-  for (let i = 0; i < 6; i++) { await h.click("#suiv"); await attendre(700); } await attendre(2500);
-  vrai(/Classement final/.test(await h.textContent("#scene")) && /ABC/.test(await h.textContent(".board")), "Classement final au TNI");
+  for (let i = 0; i < 6; i++) { await h.click("#suiv"); await attendre(700); } await attendre(4500);
+  vrai(/Classement final/.test(await h.textContent("#scene")) && /ABC/.test(await h.textContent(".board")) && /ABC connaît/.test(await h.textContent("#gagn")), "Classement final au TNI");
+  vrai(await h.evaluate(() => document.querySelector("#scene .s").getBoundingClientRect().bottom <= innerHeight + 2), "La scène finale déborde");
   vrai(/Partie terminée/.test(await J[0].textContent("#scene")), "Fin sur l'iPad");
   const dansDefi = await h.evaluate(async () => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); }); return window.QUIZ_LIVRES.some(x => x.id === "plombier-vrai-faux"); });
   vrai(!dansDefi, "Le vrai ou faux ne doit pas être dans Défi+"); vrai(!errs.length, errs.join(" | ")); await ctx.close();
