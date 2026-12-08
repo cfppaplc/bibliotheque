@@ -508,8 +508,18 @@ const bravo = () => { if (window.mpPremium) mpPremium.succes({}); };   /* 28 nov
 /* 30 nov. (Jeremy : « un son à l'entrée d'une commande ») : sur iPad (Safari), le son est bloqué tant qu'on n'a pas touché la page :
    un seul AudioContext, débloqué au premier toucher; au comptoir, une pastille le rappelle tant que le son n'est pas actif. */
 let SON = null;
-function sonCtx(){ try { if (!SON) SON = new (window.AudioContext || window.webkitAudioContext)(); if (SON.state === "suspended") SON.resume(); } catch(e){} return SON; }
-function sonDebloquer(){ const a = sonCtx(); if (!a) return; try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch(e){}
+/* 8 déc. (Jeremy : « le son sur la page comptoir ne fonctionne pas ») : trois causes possibles sur iPad et iPhone, corrigées ensemble :
+   1) après une veille ou un changement d'application, le son tombe à l'état « interrupted » (pas « suspended ») et n'était jamais relancé;
+   2) l'interrupteur Silence de l'appareil coupe ce type de son : on demande le mode « lecture » (navigator.audioSession, iOS 16.4+);
+   3) sur un iOS plus ancien, un court silence joué en boucle au premier toucher fait le même effet. */
+let SON_MUET = null;
+function sonCtx(){ try { if (!SON) { try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch(e){} SON = new (window.AudioContext || window.webkitAudioContext)(); }
+    if (SON.state !== "running" && SON.state !== "closed") SON.resume().catch(() => {}); } catch(e){} return SON; }
+function sonIOS(){ try { if (SON_MUET || navigator.audioSession || !/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return;
+    const n = 2000, o = new Uint8Array(44 + n), v = new DataView(o.buffer), txt = (p, t) => [...t].forEach((c, i) => o[p + i] = c.charCodeAt(0));
+    txt(0, "RIFF"); v.setUint32(4, 36 + n, true); txt(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, "data"); v.setUint32(40, n, true); o.fill(128, 44);
+    SON_MUET = new Audio(URL.createObjectURL(new Blob([o], { type:"audio/wav" }))); SON_MUET.loop = true; SON_MUET.setAttribute("playsinline", ""); SON_MUET.play().catch(() => { SON_MUET = null; }); } catch(e){} }
+function sonDebloquer(){ const a = sonCtx(); if (!a) return; sonIOS(); try { const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(0); } catch(e){}
   setTimeout(() => { if (a.state === "running") { const c = document.getElementById("sonOff"); if (c) c.remove(); } }, 150); }
 ["pointerdown", "keydown", "touchend"].forEach(t => addEventListener(t, sonDebloquer, { passive:true }));
 function bip(){ if (MODE_PROF && LS.get("magSonOff", false)) return; try {   /* 4 déc. : Portail → Paramètres → Son */ const a = sonCtx(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination);

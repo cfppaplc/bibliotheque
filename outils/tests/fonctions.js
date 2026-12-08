@@ -5270,6 +5270,16 @@ test("Magasin (élève) : commande acceptée = « en préparation », jamais « 
   return t;
 });
 
+/* 8 déc. (Jeremy : « le son sur la page comptoir ne fonctionne pas ») : sur iPad, après une veille, le son est « interrupted » et doit être relancé */
+test("Comptoir : le son interrompu (iPad après une veille) est relancé; mode lecture demandé", async b => {
+  const p = await page(b, { serviceWorkers: "block" });
+  await p.addInitScript(() => { window.__re = 0; window.AudioContext = class { constructor(){ this.state = "interrupted"; this.currentTime = 0; this.destination = {}; } resume(){ window.__re++; this.state = "running"; return Promise.resolve(); }
+      createBuffer(){ return {}; } createBufferSource(){ return { connect(){}, start(){} }; } }; navigator.audioSession = { type: "auto" }; });
+  await p.goto(BASE + "magasin.html"); await attendre(800);
+  const r = await p.evaluate(() => { sonDebloquer(); return [window.__re, navigator.audioSession.type]; });
+  vrai(r[0] >= 1, "Le son interrompu n'est pas relancé"); vrai(r[1] === "playback", "Mode lecture non demandé : " + r[1]); await p.close();
+});
+
 test("Magasin (comptoir) : pastille « activer le son », débloquée au toucher; bip sans erreur", async b => {
   const p = await b.newPage({ viewport: { width: 1080, height: 810 } }); const errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.route("**/rpc/**", r => r.fulfill({ contentType: "application/json", body: "[]" }));
