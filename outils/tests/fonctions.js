@@ -5657,6 +5657,28 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   if (process.env.CAPTURES) { const q = await ouvrir(1280, 800, true); await q.click(Z + '.hs-case[data-d="2026-12-02"][data-p="pm"]'); await attendre(700); await q.screenshot({ path: process.env.CAPTURES + "/ordinateur-1280-clair-ajout.png" }); await q.context().close(); }
 });
 
+/* 8 déc. (Jeremy : « dans Préparer les cours, on devrait garder les 3 derniers jours préparés : là, ils se suppriment ») */
+test("Accueil de classe : les cours donnés sont gardés 3 jours de classe et se recopient", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
+  await p.goto(BASE + "accueil.html"); await attendre(1500);
+  const r = await p.evaluate(() => {
+    const iso = d => d.toLocaleDateString("en-CA"), j = n => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
+    const c = JSON.parse(localStorage.getItem("accueil-atelier-v4") || "{}");
+    c.slot = j(1) + "|pm"; c.comp = "autre"; c.module = "Cours d'hier après-midi"; c.steps = "Étape A";
+    c.plans = { [j(1) + "|am"]: { comp: "autre", module: "Cours d'hier matin", steps: "B", t: 1 } };
+    c.plansPasses = { [j(9) + "|am"]: { module: "vieux 9" }, [j(8) + "|am"]: { module: "vieux 8" }, [j(7) + "|am"]: { module: "vieux 7" } };
+    localStorage.setItem("accueil-atelier-v4", JSON.stringify(c)); return [j(1), j(7), j(8), j(9)];
+  });
+  await p.reload(); await attendre(1800);
+  const c = await p.evaluate(() => JSON.parse(localStorage.getItem("accueil-atelier-v4")));
+  const pp = c.plansPasses || {};
+  vrai(pp[r[0] + "|pm"] && /hier après-midi/.test(pp[r[0] + "|pm"].module), "Le cours d'hier après-midi n'est pas gardé : " + JSON.stringify(Object.keys(pp)));
+  vrai(pp[r[0] + "|am"] && /hier matin/.test(pp[r[0] + "|am"].module), "Le cours préparé d'hier matin n'est pas gardé : " + JSON.stringify(Object.keys(pp)));
+  vrai(!pp[r[3] + "|am"] && pp[r[1] + "|am"] && pp[r[2] + "|am"], "Plus de 3 jours gardés : " + JSON.stringify(Object.keys(pp)));
+  vrai(!p.errs.length, "Accueil : erreurs " + p.errs.join(" | "));
+});
+
+
 (async () => {
   const b = await chromium.launch(); let echecs = 0;
   for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x)))) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */

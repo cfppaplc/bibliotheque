@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#111827">
+<link rel="icon" href="data:,">
+<title>Atelier 3D — construire un montage de plomberie</title>
+<!-- Police DM Sans (jsdelivr). Pour un hébergement sans CDN : copier dans vendor/ et changer ces 3 liens. -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/700.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/editeur.css">
+</head>
+<body class="atelier">
+<header class="barre">
+  <a href="../" class="logo" aria-label="Métier+" title="Métier+"><img class="l-sombre" src="img/logo-metier-sombre.png" alt="Métier+" width="480" height="114"><img class="l-clair" src="img/logo-metier-clair.png" alt="Métier+" width="480" height="114"></a>
+  <div class="titres">
+    <h1>Atelier 3D</h1>
+    <label class="nom-montage"><span class="sr">Nom du montage</span><input id="nomMontage" type="text" maxlength="80" spellcheck="false" autocomplete="off"></label>
+  </div>
+  <div class="ctrl" role="toolbar" aria-label="Montage">
+    <div class="menu-fichier">
+      <button id="bFichier" aria-haspopup="true" aria-expanded="false">Fichier</button>
+      <div class="popover" id="menuFichier" hidden role="menu">
+        <button role="menuitem" data-action="nouveau">Nouveau montage</button>
+        <button role="menuitem" data-action="ex-lavabo">Exemple : lavabo, siphon, bras, évent et colonne</button>
+        <button role="menuitem" data-action="ex-sdb">Exemple : salle de bain simple</button>
+        <hr>
+        <button role="menuitem" data-action="enregistrer">Enregistrer sur cet appareil</button>
+        <button role="menuitem" data-action="ouvrir">Ouvrir un montage enregistré…</button>
+        <hr>
+        <button role="menuitem" data-action="exporter">Exporter (JSON)…</button>
+        <button role="menuitem" data-action="importer">Importer (coller un JSON)…</button>
+        <button role="menuitem" data-action="situation">Exporter en situation (Plomberie 3D)…</button>
+      </div>
+    </div>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="bDessiner" class="iso-btn">Dessiner<span class="plus"> en iso</span></button>
+    <button id="bVerifier" class="onglet-btn" data-onglet="verifier">Vérifier</button>
+    <button id="bTester" class="onglet-btn acc" data-onglet="tester">Tester</button>
+    <button id="bListes" class="onglet-btn" data-onglet="listes">Listes</button>
+  </div>
+</header>
+
+<main class="poste">
+  <aside class="banque" aria-label="Banque de raccords">
+    <label class="cherche"><span class="sr">Chercher une pièce</span><input type="search" id="cherche" placeholder="Chercher (ex. coude 3, té sanitaire)" autocomplete="off" spellcheck="false"></label>
+    <div class="filtres">
+      <select id="fMat" aria-label="Matériau"><option value="">Matériau</option></select>
+      <select id="fUsage" aria-label="Usage"><option value="">Usage</option></select>
+      <select id="fFam" aria-label="Famille"><option value="">Famille</option></select>
+    </div>
+    <p class="aide-banque" id="aideBanque">Touche une pièce pour la poser. Touche d'abord un point orange pour l'emboîter à cet endroit.</p>
+    <div class="liste" id="liste" role="list"></div>
+    <p class="source" id="source"></p>
+  </aside>
+
+  <section class="vue">
+    <div class="figcarte"><div class="fig" id="fig">
+      <div class="load" id="load">Chargement de la 3D…</div>
+      <div class="outils3d" role="toolbar" aria-label="Pièce">
+        <button id="bAnnuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button>
+        <button id="bRetablir" title="Rétablir (Ctrl+Y)" aria-label="Rétablir">↷</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="bTourner" title="Tourner la pièce de 90° autour de sa sortie (R ; Maj+R : 45°)">Tourner</button>
+        <button id="bDupliquer" title="Dupliquer (Ctrl+D)">Dupliquer</button>
+        <button id="bSupprimer" class="mal" title="Supprimer (Suppr)">Supprimer</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="bCoupe" aria-pressed="false" title="Vue en coupe (plan du dessin)">Coupe</button>
+        <button id="bCadrer" title="Voir tout le montage" aria-label="Voir tout">⟲</button>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+      <div class="hint">Glisse depuis un point orange : tirer un tuyau · clic droit : déplacer la vue · molette : zoom</div>
+      <img class="filigrane" src="img/logo-metier-clair.png" alt="" aria-hidden="true" width="480" height="114">
+    </div>
+    <div class="leg" aria-live="polite"><span class="n" id="legN">Atelier</span><p id="legende">Chargement…</p></div></div>
+  </section>
+
+  <aside class="panneau" aria-label="Propriétés et outils">
+    <div class="onglets" role="tablist">
+      <button role="tab" data-onglet="piece" aria-selected="true">Pièce</button>
+      <button role="tab" data-onglet="verifier" aria-selected="false">Vérifier</button>
+      <button role="tab" data-onglet="tester" aria-selected="false">Tester</button>
+      <button role="tab" data-onglet="listes" aria-selected="false">Listes</button>
+    </div>
+    <div class="contenu" id="pPiece" data-panneau="piece"></div>
+    <div class="contenu" id="pVerifier" data-panneau="verifier" hidden>
+      <button class="gros" id="bLancerVerif">Vérifier le montage</button>
+      <div id="resVerif"></div>
+      <p class="note">Articles vérifiés du chapitre III – Plomberie (CNP 2020 modifié Québec) : 2.2.4.2, 2.2.4.3, 2.4.8.1, 2.4.9.3, 2.5.6.3, 2.5.6.4. Résumés : consulte le texte officiel.</p>
+    </div>
+    <div class="contenu" id="pTester" data-panneau="tester" hidden>
+      <label class="champ">Appareil qui se vide<select id="tApp"></select></label>
+      <label class="champ">Vitesse<select id="tVit"><option value="1">Temps réel</option><option value="0.5">Ralenti × 0,5</option><option value="0.25" selected>Ralenti × 0,25</option></select></label>
+      <button class="gros acc" id="bCouler">Faire couler l'eau</button>
+      <button id="bArreter" hidden>Arrêter et effacer l'eau</button>
+      <p id="tMsg" class="msg"></p>
+      <p class="note">Évacuation seulement : l'eau suit le réseau depuis l'appareil jusqu'à la sortie libre (siphon, bras, évent, colonne). L'alimentation (cuivre, PEX) est dessinée mais sa pression n'est pas simulée.</p>
+    </div>
+    <div class="contenu" id="pListes" data-panneau="listes" hidden>
+      <h2>Liste de coupe</h2><div id="lCoupe"></div><button id="bCopierCoupe">Copier la liste de coupe</button>
+      <h2>Liste de matériel</h2><div id="lMat"></div><button id="bCopierMat">Copier la liste de matériel</button>
+      <p class="note">Coupe = distance entre les fonds d'emboîture (le tuyau entre au complet dans chaque raccord).</p>
+    </div>
+  </aside>
+</main>
+<nav class="nav-mob" aria-label="Affichage"><button type="button" data-f="banque">Pièces</button><button type="button" data-f="" aria-pressed="true">3D</button><button type="button" data-f="panneau">Détails</button></nav>
+<footer class="pied">© 2026 Jérémy Raymond. Tous droits réservés.</footer>
+
+<dialog id="dlg">
+  <form method="dialog" class="dlg">
+    <h2 id="dlgTitre">Exporter</h2>
+    <p id="dlgTexte" class="note"></p>
+    <div id="dlgListe"></div>
+    <textarea id="dlgZone" rows="10" spellcheck="false"></textarea>
+    <div class="dlg-btns">
+      <button type="button" id="dlgCopier">Copier</button>
+      <button type="button" id="dlgTelecharger">Télécharger</button>
+      <button type="button" id="dlgOuvrir" class="acc">Ouvrir</button>
+      <button value="fermer">Fermer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ===== BIBLIOTHÈQUES 3D : SEUL ENDROIT À MODIFIER =====
+     three.js r128 + OrbitControls 0.128.0 (CDN). Pour une copie locale, remplacer par :
+       <script src="vendor/three.min.js"></script>
+       <script src="vendor/OrbitControls.js"></script> -->
+<script src="../vendor/three.min.js"></script>
+<script src="../vendor/OrbitControls.js"></script>
+<!-- Moteur de Plomberie 3D (copie de plomberie3d/core) -->
+<script src="core/scenario-api.js"></script>
+<script src="core/physics.js"></script>
+<script src="core/render.js"></script>
+<script src="core/fittings.js"></script>
+<script src="core/water.js"></script>
+<script src="core/montages.js"></script>
+<!-- Raccords d'alimentation (cuivre, PEX) et raccords génériques -->
+<script src="js/raccords-alimentation.js"></script>
+<!-- Éditeur -->
+<script src="js/editeur-outils.js"></script>
+<script src="js/editeur-catalogue.js"></script>
+<script src="js/editeur-modele.js"></script>
+<script src="js/editeur-analyse.js"></script>
+<script src="js/editeur-exemples.js"></script>
+<script src="js/editeur-rendu.js"></script>
+<script src="js/editeur-eau.js"></script>
+<script src="js/editeur-dessin.js"></script>
+<script src="js/editeur-ui.js"></script>
+<script>Atelier.ui.demarrer();</script>
+<script src="js/editeur-mobile.js"></script>
+</body>
+</html>

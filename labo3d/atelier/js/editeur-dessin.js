@@ -1,0 +1,854 @@
+/* =====================================================================
+   Atelier 3D — « Dessiner en iso » : on trace des lignes sur une grille isométrique (comme sur papier iso),
+   en partant des appareils déjà posés ; l'Atelier en fait des tuyaux ABS (évacuation et ventilation)
+   et choisit lui-même les raccords : coudes 90° (grand rayon au pied de colonne), té sanitaire,
+   combinaison Y + 45°, té de ventilation, bagues de réduction, pente de 1/50.
+   Les traits qu'aucun raccord ne peut réaliser sont refusés pendant le tracé.
+   ===================================================================== */
+var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
+(function (A) {
+  'use strict';
+  var O = A.outils, v = O.v, q = O.q;
+  var C30 = Math.cos(Math.PI / 6), PAS = 50.8, MIN_TRAIT = 100, MIN_V = 200, PENTE = 1 / 50;
+  var AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  var NOM_DIR = { '1,0,0': 'vers la droite', '-1,0,0': 'vers la gauche', '0,1,0': 'vers le haut', '0,-1,0': 'vers le bas', '0,0,1': 'vers l\'avant', '0,0,-1': 'vers le mur' };
+  var TAILLES = [1.25, 1.5, 2, 3, 4], BAGUES = [[2, 1.5], [3, 2], [3, 1.5], [4, 3], [4, 2], [1.5, 1.25]];
+  function sl(d) { return String(d); }   // 1.5 → « 1.5 » (ids de la banque)
+  function proj(p) { return [(p[0] - p[2]) * C30, -p[1] + (p[0] + p[2]) * .5]; }   // mm → papier (mm), +x à droite, +z à gauche
+  function cle(d) { return d.map(function (x) { return Math.round(x) || 0; }).join(','); }
+  function axeDe(d) { return Math.abs(d[0]) > .5 ? 0 : Math.abs(d[1]) > .5 ? 1 : 2; }
+  function neg(d) { return [-d[0], -d[1], -d[2]]; }
+  function egal(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
+  var DIAG = []; [[0, 1], [0, 2], [1, 2]].forEach(function (pr) { [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (sg) { var d = [0, 0, 0]; d[pr[0]] = sg[0] * Math.SQRT1_2; d[pr[1]] = sg[1] * Math.SQRT1_2; DIAG.push(d); }); });
+  function nomDir(d) {
+    var c = cle(d); if (NOM_DIR[c] && Math.abs(Math.abs(d[0]) + Math.abs(d[1]) + Math.abs(d[2]) - 1) < .01) return NOM_DIR[c];
+    var p = []; if (d[1] > .1) p.push('vers le haut'); if (d[1] < -.1) p.push('vers le bas'); if (d[0] > .1) p.push('vers la droite'); if (d[0] < -.1) p.push('vers la gauche'); if (d[2] > .1) p.push('vers l\'avant'); if (d[2] < -.1) p.push('vers le mur');
+    return 'à 45° ' + p.join(' et ');
+  }
+  function estV(d) { return Math.abs(d[1]) > .99; }
+  function estH(d) { return Math.abs(d[1]) < .01; }
+  function estAxe(d) { return Math.max(Math.abs(d[0]), Math.abs(d[1]), Math.abs(d[2])) > .99; }
+  function ventDn(d) { return d <= 1.5 ? Math.max(1.25, d) : d >= 4 ? 2 : 1.5; }
+
+  /* ---------- le dessin : nœuds (position provisoire en mm, ancre = sortie d'une pièce) et traits ---------- */
+  function creerDessin() { return { n: [], e: [], seq: 1 }; }
+  function noeud(G, id) { for (var i = 0; i < G.n.length; i++) if (G.n[i].id === id) return G.n[i]; return null; }
+  function traitsDe(G, id) { return G.e.filter(function (e) { return e.a === id || e.b === id; }); }
+  /* direction sortante (unitaire, sur un axe) du trait e vu depuis le nœud id */
+  function sortante(e, id) { return e.a === id ? e.d : neg(e.d); }
+  function autre(e, id) { return e.a === id ? e.b : e.a; }
+
+  /* ---------- règles : un ensemble de directions à un nœud est-il faisable avec un raccord ? ---------- */
+  function directionsOk(dirs) {
+    for (var i = 0; i < dirs.length; i++) for (var j = i + 1; j < dirs.length; j++) if (v.dot(dirs[i], dirs[j]) > .99) return 'deux traits dans la même direction se superposent';
+    if (dirs.length > 3) return 'quatre branches au même point : aucun raccord d\'évacuation ne fait ça (fais deux raccords séparés)';
+    if (dirs.length === 2) {
+      var c = v.dot(dirs[0], dirs[1]);
+      if (Math.abs(c - .7071) < .02) return 'le trait revient en arrière à 135° : un coude 45° ne tourne que de 45°';
+      if (!(c < -.99 || Math.abs(c) < .02 || Math.abs(c + .7071) < .02)) return 'cet angle ne se fait avec aucun coude (seulement 45° ou 90°)';
+    }
+    if (dirs.length === 3) {
+      var run = null;
+      for (var a = 0; a < 3 && !run; a++) for (var b = a + 1; b < 3; b++) if (v.dot(dirs[a], dirs[b]) < -.99) { run = [a, b]; break; }
+      if (!run) return 'trois directions en coin : aucun té ne fait ça (le té a deux sorties alignées et une branche)';
+      var cb = Math.abs(v.dot(dirs[3 - run[0] - run[1]], dirs[run[0]]));
+      if (!(cb < .02 || Math.abs(cb - .7071) < .02)) return 'la branche n\'arrive ni d\'équerre (té) ni à 45° (Y)';
+    }
+    return null;
+  }
+
+  /* ---------- analyse du dessin : sortie, chemins de l'eau, évents, diamètres ---------- */
+  function analyser(G, ctx, Y) {
+    var err = [], yOf = function (n) { return Y ? Y[n.id] : n.p[1]; };
+    var ends = G.n.filter(function (n) { return traitsDe(G, n.id).length === 1; });
+    var sources = G.n.filter(function (n) { return n.ancre && n.ancre.source; });
+    var libres = ends.filter(function (n) { return !n.ancre || !n.ancre.source; });
+    if (!sources.length) return { err: ['Pars de la sortie (point orange) d\'un appareil.'] };
+    if (!libres.length) return { err: ['Il manque la sortie du réseau : laisse un bout de trait libre vers le collecteur.'] };
+    var sortie = libres.reduce(function (m, n) { return yOf(n) < yOf(m) - 1 ? n : m; }, libres[0]);
+    // chemin de l'eau : de chaque appareil jusqu'à la sortie sans jamais monter
+    var mouille = {}, suiv = {};
+    sources.forEach(function (s) {
+      var prev = {}, vu = {}, file = [s.id]; vu[s.id] = 1;
+      while (file.length) {
+        var c = file.shift(); if (c === sortie.id) break;
+        traitsDe(G, c).forEach(function (e) {
+          var d = sortante(e, c), m = autre(e, c); if (d[1] > .1 || vu[m]) return;
+          var nm = noeud(G, m); if (nm.ancre && nm.ancre.source && m !== sortie.id) return;
+          vu[m] = 1; prev[m] = { de: c, e: e }; file.push(m);
+        });
+      }
+      if (!vu[sortie.id]) { err.push('L\'eau ' + s.ancre.de + ' devrait remonter pour se rendre à la sortie : son trait doit descendre ou rester à l\'horizontale.'); return; }
+      for (var x = sortie.id; x !== s.id; x = prev[x].de) {
+        var p = prev[x], w = mouille[p.e.id];
+        if (w && w.de !== p.de) err.push('L\'eau passerait dans les deux sens dans un même tuyau.');
+        mouille[p.e.id] = { de: p.de, a: x, src: (w ? w.src : []).concat([s]) };
+        if (suiv[p.de] && suiv[p.de] !== p.e.id) err.push('L\'eau aurait deux chemins à partir d\'un même point : un seul départ par raccord.');
+        suiv[p.de] = p.e.id;
+      }
+    });
+    // diamètres : évacuation = plus gros appareil en amont ; ventilation = prolongement ou demi-diamètre (min. 1-1/4)
+    var dn = {};
+    G.e.forEach(function (e) { var w = mouille[e.id]; if (w) dn[e.id] = Math.max.apply(null, w.src.map(function (s) { return s.ancre.dn; })); });
+    for (var it = 0; it < 6; it++) G.e.forEach(function (e) {
+      if (mouille[e.id]) return;
+      [e.a, e.b].forEach(function (nid) {
+        traitsDe(G, nid).forEach(function (f) {
+          if (f === e || !dn[f.id]) return;
+          var droit = cle(sortante(f, nid)) === cle(neg(sortante(e, nid))), deg = traitsDe(G, nid).length;
+          var c = (droit || deg === 2) ? dn[f.id] : ventDn(dn[f.id]);
+          if (!dn[e.id] || c > dn[e.id]) dn[e.id] = c;
+        });
+      });
+    });
+    G.e.forEach(function (e) { if (!dn[e.id]) dn[e.id] = 1.5; });
+    // une colonne (traits verticaux alignés, prolongement en évent compris) garde le même diamètre sur toute sa hauteur
+    var parC = {}; G.e.forEach(function (e) { parC[e.id] = e.id; });
+    function fc(x) { while (parC[x] !== x) x = parC[x] = parC[parC[x]]; return x; }
+    G.n.forEach(function (n) {
+      var vs = traitsDe(G, n.id).filter(function (e) { return estV(e.d); });
+      if (vs.length === 2 && cle(sortante(vs[0], n.id)) === cle(neg(sortante(vs[1], n.id)))) parC[fc(vs[0].id)] = fc(vs[1].id);
+    });
+    var maxC = {}; G.e.forEach(function (e) { if (estV(e.d)) maxC[fc(e.id)] = Math.max(maxC[fc(e.id)] || 0, dn[e.id]); });
+    G.e.forEach(function (e) { if (estV(e.d)) dn[e.id] = maxC[fc(e.id)]; });
+    G.e.forEach(function (e) {   // pas d'évent couché sur un drain horizontal ni d'évent qui descend d'un drain
+      if (mouille[e.id]) return;
+      [e.a, e.b].forEach(function (nid) {
+        var d = sortante(e, nid), wet = traitsDe(G, nid).filter(function (f) { return mouille[f.id]; });
+        if (!wet.length) return;
+        if (d[1] < -.1) err.push('Un évent ne peut pas partir vers le bas d\'un tuyau d\'évacuation.');
+        else if (d[1] < .1 && wet.every(function (f) { return estH(f.d); })) err.push('Un évent doit partir vers le haut d\'un drain horizontal, pas à plat.');
+      });
+    });
+    return { err: err, sortie: sortie, mouille: mouille, dn: dn };
+  }
+
+  /* ---------- géométrie : positions réelles (x, z exacts ; y avec la pente) ---------- */
+  function resoudre(G, ctx, an) {
+    var err = [], X = {}, Z = {}, Y = {}, depl = {};   // depl[composante] = [dx, 0, dz]
+    function groupe(k) {
+      var par = {}; G.n.forEach(function (n) { par[n.id] = n.id; });
+      function f(x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }
+      G.e.forEach(function (e) { if (Math.abs(e.d[k]) < .01) par[f(e.a)] = f(e.b); });
+      return f;
+    }
+    [0, 2].forEach(function (k) {
+      var f = groupe(k), val = {}, file = [];
+      G.n.forEach(function (n) {   // ancres : la pièce garde sa place si elle est déjà fixée, sinon elle se déplacera
+        if (!n.ancre) return; var g = f(n.id), c = n.ancre.comp;
+        if (val[g] !== undefined) return;
+        if (depl[c] && depl[c][k] !== undefined) { val[g] = n.ancre.pos[k] + depl[c][k]; file.push(g); }
+        else if (!file.length) { depl[c] = depl[c] || [0, 0, 0]; depl[c][k] = 0; val[g] = n.ancre.pos[k]; file.push(g); }
+      });
+      if (!file.length && G.n.length) { var g0 = f(G.n[0].id); val[g0] = G.n[0].p[k]; file.push(g0); }
+      while (file.length || G.n.some(function (n) { return val[f(n.id)] === undefined; })) {
+        if (!file.length) { var nn = G.n.filter(function (n) { return val[f(n.id)] === undefined; })[0]; val[f(nn.id)] = nn.p[k]; file.push(f(nn.id)); }
+        var g = file.shift();
+        G.n.forEach(function (n) {   // ancres d'autres pièces dans ce groupe : la pièce se déplace pour s'aligner
+          if (f(n.id) !== g || !n.ancre) return; var c = n.ancre.comp; depl[c] = depl[c] || [0, 0, 0];
+          if (depl[c][k] === undefined || depl[c].fixe !== true) { if (depl[c][k] === undefined) depl[c][k] = val[g] - n.ancre.pos[k]; }
+          if (Math.abs(n.ancre.pos[k] + depl[c][k] - val[g]) > 2) err.push(n.ancre.nomPiece + ' ne peut pas s\'aligner sur le dessin : déplace-le ou change le tracé.');
+        });
+        G.e.forEach(function (e) {
+          if (Math.abs(e.d[k]) < .01) return; var ga = f(e.a), gb = f(e.b);
+          if (ga === g && val[gb] === undefined) { val[gb] = val[g] + (noeud(G, e.b).p[k] - noeud(G, e.a).p[k]); file.push(gb); }
+          else if (gb === g && val[ga] === undefined) { val[ga] = val[g] - (noeud(G, e.b).p[k] - noeud(G, e.a).p[k]); file.push(ga); }
+        });
+      }
+      G.n.forEach(function (n) { (k === 0 ? X : Z)[n.id] = val[f(n.id)]; });
+    });
+    G.n.forEach(function (n) { if (n.ancre) { var c = depl[n.ancre.comp] || [0, 0, 0]; depl[n.ancre.comp] = [c[0] || 0, 0, c[2] || 0]; } });
+    G.e.forEach(function (e) {   // les longueurs dessinées peuvent changer, pas le sens
+      [0, 2].forEach(function (k) {
+      if (Math.abs(e.d[k]) < .01) return; var T = k === 0 ? X : Z, dl = (T[e.b] - T[e.a]) * Math.sign(e.d[k]) / Math.abs(e.d[k]);
+      if (dl < MIN_TRAIT - 1) err.push('Un trait ' + nomDir(e.d) + ' devient ' + (dl < 0 ? 'inversé' : 'trop court (' + O.piPo(Math.max(0, dl)) + ')') + ' une fois les appareils alignés : allonge-le ou change le tracé.');
+      });
+      if (Math.abs(e.d[0]) > .01 && Math.abs(e.d[2]) > .01 && Math.abs(Math.abs(X[e.b] - X[e.a]) - Math.abs(Z[e.b] - Z[e.a])) > 3) err.push('Un trait à 45° ne tombe plus à 45° une fois les appareils alignés : change le tracé ou déplace l\'appareil.');
+    });
+    // hauteurs : l'eau descend ; 1/50 sur les horizontaux, les verticaux s'allongent au besoin
+    var M = an.mouille, entrants = {}, ordre = [], deg = {};
+    G.n.forEach(function (n) { entrants[n.id] = []; deg[n.id] = 0; });
+    Object.keys(M).forEach(function (eid) { var w = M[eid]; entrants[w.a].push(eid); deg[w.a]++; });
+    var pret = G.n.filter(function (n) { return deg[n.id] === 0; }).map(function (n) { return n.id; });
+    var sortants = {}; Object.keys(M).forEach(function (eid) { (sortants[M[eid].de] = sortants[M[eid].de] || []).push(eid); });
+    while (pret.length) { var c0 = pret.shift(); ordre.push(c0); (sortants[c0] || []).forEach(function (eid) { if (--deg[M[eid].a] === 0) pret.push(M[eid].a); }); }
+    var eDe = {}; G.e.forEach(function (e) { eDe[e.id] = e; });
+    ordre.forEach(function (nid) {
+      var n = noeud(G, nid);
+      if (n.ancre) { Y[nid] = n.ancre.pos[1]; return; }
+      if (!entrants[nid].length) return;
+      var hz = [], vt = [];
+      entrants[nid].forEach(function (eid) {
+        var e = eDe[eid], u = M[eid].de, L = Math.hypot(X[nid] - X[u], Z[nid] - Z[u]);
+        if (estV(e.d)) vt.push([Y[u] - Math.abs(noeud(G, nid).p[1] - noeud(G, u).p[1]), Y[u] - MIN_V]);
+        else if (estH(e.d)) hz.push(Y[u] - L * PENTE);
+        else hz.push(Y[u] - L);   // 45° qui descend : la chute égale l'avancée
+      });
+      var y = hz.length ? Math.min.apply(null, hz) : Math.min.apply(null, vt.map(function (c) { return c[0]; }));
+      vt.forEach(function (c) { y = Math.min(y, c[1]); });
+      Y[nid] = Math.round(y * 10) / 10;
+    });
+    // évents : à plat entre eux (même hauteur), les verticaux prennent la longueur dessinée
+    var par = {}; G.n.forEach(function (n) { par[n.id] = n.id; });
+    function f(x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }
+    G.e.forEach(function (e) { if (!M[e.id] && estH(e.d) && Y[e.a] === undefined && Y[e.b] === undefined) par[f(e.a)] = f(e.b); });
+    G.e.forEach(function (e) { if (!M[e.id] && estH(e.d) && (Y[e.a] === undefined) !== (Y[e.b] === undefined)) { var fx = Y[e.a] === undefined ? e.a : e.b, ok = fx === e.a ? e.b : e.a; Y[fx] = Y[ok]; } });
+    var gy = {}; G.n.forEach(function (n) { if (Y[n.id] !== undefined) gy[f(n.id)] = Math.max(gy[f(n.id)] === undefined ? -1e9 : gy[f(n.id)], Y[n.id]); });
+    for (var tour = 0; tour < G.n.length + 2; tour++) {
+      var change = false;
+      G.e.forEach(function (e) {
+        if (M[e.id] || estH(e.d)) return;
+        var ya = Y[e.a] !== undefined ? Y[e.a] : gy[f(e.a)], yb = Y[e.b] !== undefined ? Y[e.b] : gy[f(e.b)];
+        var dl = estV(e.d) ? noeud(G, e.b).p[1] - noeud(G, e.a).p[1] : Math.sign(e.d[1]) * Math.hypot(X[e.b] - X[e.a], Z[e.b] - Z[e.a]);
+        if (ya !== undefined && yb === undefined) { gy[f(e.b)] = ya + dl; change = true; }
+        else if (yb !== undefined && ya === undefined) { gy[f(e.a)] = yb - dl; change = true; }
+      });
+      G.e.forEach(function (e) { if (!M[e.id] && estH(e.d)) { [e.a, e.b].forEach(function (x) { if (Y[x] === undefined && gy[f(x)] !== undefined) { Y[x] = gy[f(x)]; change = true; } }); } });
+      if (!change) break;
+    }
+    G.n.forEach(function (n) { if (Y[n.id] === undefined) Y[n.id] = gy[f(n.id)] !== undefined ? gy[f(n.id)] : n.p[1]; });
+    G.e.forEach(function (e) {
+      if (!estV(e.d)) { if (!estH(e.d) && Math.abs(Math.abs(Y[e.b] - Y[e.a]) - Math.hypot(X[e.b] - X[e.a], Z[e.b] - Z[e.a])) > 3) err.push('Un trait à 45° qui monte ou descend ne tombe plus à 45° avec les hauteurs réelles : allonge le vertical voisin.'); return; }
+      var dl = (Y[e.b] - Y[e.a]) * e.d[1];
+      if (dl < MIN_TRAIT - 1) err.push('Un trait vertical ' + nomDir(e.d) + ' devient ' + (dl < 0 ? 'inversé' : 'trop court') + ' avec les hauteurs réelles (pente de 1/50, sorties des appareils) : allonge-le.');
+    });
+    G.e.forEach(function (e) {
+      if (!estH(e.d)) return; var L = Math.hypot(X[e.b] - X[e.a], Z[e.b] - Z[e.a]), dy = Math.abs(Y[e.b] - Y[e.a]);
+      if (L > 1 && dy / L > .2) err.push('Un tuyau horizontal aurait une pente trop forte (' + Math.round(dy / L * 100) + ' %) : les hauteurs se contredisent ; allonge le vertical qui y mène.');
+    });
+    var P = {}; G.n.forEach(function (n) { P[n.id] = [X[n.id], Y[n.id], Z[n.id]]; });
+    return { err: err, P: P, depl: depl };
+  }
+
+  /* ---------- raccords : choix et orientation ---------- */
+  function rotDeux(l1, w1, l2, w2) {   // rotation qui amène l1 sur w1 et l2 (⟂) sur w2
+    var Q1 = q.entre(l1, w1), l2p = q.rot(Q1, l2);
+    var a2 = v.sub(l2p, v.mul(w1, v.dot(l2p, w1))), b2 = v.sub(w2, v.mul(w1, v.dot(w2, w1)));
+    var ang = Math.atan2(v.dot(w1, v.cross(a2, b2)), v.dot(a2, b2));
+    return q.norm(q.mul(q.axe(w1, ang), Q1));
+  }
+  function croisement(p1, d1, p2, d2) {   // point de la droite 1 le plus près de la droite 2
+    var w = v.sub(p1, p2), a = v.dot(d1, d1), b = v.dot(d1, d2), c = v.dot(d2, d2), d = v.dot(d1, w), e = v.dot(d2, w), den = a * c - b * b;
+    if (Math.abs(den) < 1e-9) return p1; var s = (b * e - c * d) / den; return v.add(p1, v.mul(d1, s));
+  }
+  function raccords(G, ctx, an, geo) {
+    var cat = ctx.cat, err = [], pieces = [], bout = {};   // bout[eid + ':' + nid] = {pos, dn}
+    function get(id) { return cat.get(id); }
+    function teId(sorte, dn, dnb) {
+      var pre = sorte === 'sanitaire' ? 'abs-te-sanitaire-' : sorte === 'combinaison' ? 'abs-combinaison-' : sorte === 'y' ? 'abs-y-' : 'abs-te-';
+      for (var i = TAILLES.indexOf(dnb); i >= 0 && i < TAILLES.length && TAILLES[i] <= dn; i++) {
+        var b = TAILLES[i], id = pre + sl(dn) + (b === dn ? '' : 'x' + sl(dn) + 'x' + sl(b));
+        if (get(id)) return { id: id, dnb: b };
+      }
+      return null;
+    }
+    G.n.forEach(function (n) {
+      var es = traitsDe(G, n.id), P = geo.P[n.id];
+      if (n.ancre || es.length === 1) { es.forEach(function (e) { bout[e.id + ':' + n.id] = { pos: n.ancre ? v.add(n.ancre.pos, geo.depl[n.ancre.comp]) : P, dn: n.ancre ? n.ancre.dn : an.dn[e.id], libre: !n.ancre }; }); return; }
+      var mo = an.mouille, ref = null, map = {}, nom = '';
+      if (es.length === 2) {
+        var d1 = sortante(es[0], n.id), d2 = sortante(es[1], n.id), dn = Math.max(an.dn[es[0].id], an.dn[es[1].id]), cs = v.dot(d1, d2);
+        if (cs < -.99) { err.push('Point intermédiaire inutile.'); return; }
+        if (Math.abs(cs + .7071) < .02) {
+          ref = 'abs-coude-18-' + sl(dn); if (!get(ref)) { err.push('Pas de coude 45° ' + O.dnTxt(dn) + ' dans la banque.'); return; }
+        } else {
+          var rayon = 'court', w0 = mo[es[0].id], w1 = mo[es[1].id];
+          if (w0 || w1) {
+            var ein = (w0 && w0.a === n.id) ? es[0] : es[1], eout = ein === es[0] ? es[1] : es[0];
+            var dIn = neg(sortante(ein, n.id)), dOut = sortante(eout, n.id);   // sens de l'eau
+            rayon = (estH(dIn) && dOut[1] < -.5) ? 'court' : 'grand';
+          }
+          ref = 'abs-coude-14-' + rayon + '-' + sl(dn); if (!get(ref)) { err.push('Pas de coude ' + O.dnTxt(dn) + ' dans la banque.'); return; }
+        }
+        map.a = es[0]; map.b = es[1]; nom = 'coude';
+      } else {
+        var run = null, br = null;
+        for (var i = 0; i < 3 && !run; i++) for (var j = i + 1; j < 3; j++) if (v.dot(sortante(es[i], n.id), sortante(es[j], n.id)) < -.99) { run = [es[i], es[j]]; br = es[3 - i - j]; break; }
+        if (!run) { err.push('Coin à trois directions.'); return; }
+        var dRun = sortante(run[0], n.id), vert = estV(dRun), bW = mo[br.id], bIn = bW && bW.a === n.id, dBr = sortante(br, n.id);
+        var y45 = Math.abs(Math.abs(v.dot(dBr, dRun)) - .7071) < .02;
+        var rW = run.filter(function (e) { return mo[e.id]; }), haut, bas, sorte;
+        if (y45) {   // Y : la branche penche vers « haut » ; l'eau va vers « bas »
+          haut = v.dot(dBr, sortante(run[0], n.id)) > 0 ? run[0] : run[1]; bas = haut === run[0] ? run[1] : run[0];
+          if (mo[bas.id] && mo[bas.id].de !== n.id) { err.push('Le Y est à l\'envers : sa branche doit pencher dans le sens où l\'eau s\'en va.'); return; }
+          if (bW && !bIn) { err.push('Un Y ne peut pas envoyer l\'eau dans sa branche : change le sens du trait.'); return; }
+          sorte = 'y';
+        } else {
+          if (vert) { haut = sortante(run[0], n.id)[1] > 0 ? run[0] : run[1]; bas = haut === run[0] ? run[1] : run[0]; }
+          else { var sortant = run.filter(function (e) { return mo[e.id] && mo[e.id].de === n.id; })[0]; bas = sortant || run[0]; haut = bas === run[0] ? run[1] : run[0]; }
+          if (bW && !bIn) { err.push('Un té ne peut pas envoyer l\'eau dans sa branche : utilise un coude (ou change le sens du trait).'); return; }
+          if (vert) sorte = bIn ? 'sanitaire' : 'ventilation';
+          else sorte = bIn ? 'combinaison' : 'ventilation';
+          if (vert && mo[bas.id] && mo[bas.id].de !== n.id) { err.push('L\'eau remonterait dans la colonne.'); return; }
+        }
+        void rW;
+        var dnR = Math.max(an.dn[run[0].id], an.dn[run[1].id], an.dn[br.id]), dnB = an.dn[br.id], t = teId(sorte, dnR, dnB);
+        if (!t && (sorte === 'combinaison' || sorte === 'y')) { var r2 = TAILLES.filter(function (x) { return x > dnR && teId(sorte, x, dnB); })[0]; if (r2) { dnR = r2; t = teId(sorte, r2, dnB); } }
+        if (!t) { err.push('Pas de ' + (sorte === 'sanitaire' ? 'té sanitaire' : sorte === 'combinaison' ? 'combinaison Y + 45°' : sorte === 'y' ? 'Y' : 'té') + ' ' + O.dnTxt(dnR) + ' x ' + O.dnTxt(dnB) + ' dans la banque.'); return; }
+        ref = t.id; map.haut = haut; map.bas = bas; map.branche = br; nom = sorte;
+      }
+      var ent = get(ref), pt = function (nm) { return ent.ports.filter(function (x) { return x.nom === nm; })[0]; };
+      var k1 = nom === 'coude' ? 'a' : 'haut', k2 = nom === 'coude' ? 'b' : 'branche';
+      var Q = rotDeux(pt(k1).dir, sortante(map[k1], n.id), pt(k2).dir, sortante(map[k2], n.id));
+      var I = croisement([0, 0, 0], pt(k1).dir, pt(k2).pos, pt(k2).dir);
+      if (nom === 'coude') I = croisement(pt('a').pos, pt('a').dir, pt('b').pos, pt('b').dir);
+      var pos = v.sub(P, q.rot(Q, I));
+      pieces.push({ ref: ref, pos: pos, quat: Q });
+      Object.keys(map).forEach(function (nm) { var p = pt(nm); bout[map[nm].id + ':' + n.id] = { pos: v.add(pos, q.rot(Q, p.pos)), dir: q.rot(Q, p.dir), dn: O.dnNum(p.dn) }; });
+    });
+    // tuyaux (et bagues de réduction quand le raccord est plus gros que le tuyau)
+    var tuyaux = [];
+    G.e.forEach(function (e) {
+      var A1 = bout[e.id + ':' + e.a], B1 = bout[e.id + ':' + e.b]; if (!A1 || !B1) return;
+      var dn = an.dn[e.id];
+      [A1, B1].forEach(function (Bt) {
+        if (!Bt.dir) return;
+        while (Bt.dn > dn + 1e-6) {
+          var bg = BAGUES.filter(function (b) { return b[0] === Bt.dn && b[1] >= dn; }).sort(function (x, y) { return x[1] - y[1]; })[0];
+          if (!bg) { err.push('Pas de bague de réduction ' + O.dnTxt(Bt.dn) + ' x ' + O.dnTxt(dn) + '.'); return; }
+          var be = get('abs-bague-' + sl(bg[0]) + 'x' + sl(bg[1])), pa = be.ports[0], pb = be.ports[1];
+          var Qb = q.entre(pb.dir, Bt.dir), posb = v.sub(Bt.pos, q.rot(Qb, pa.pos));
+          pieces.push({ ref: be.id, pos: posb, quat: Qb });
+          Bt.pos = v.add(posb, q.rot(Qb, pb.pos)); Bt.dn = bg[1];
+        }
+      });
+      var L = v.dist(A1.pos, B1.pos), dir = v.norm(v.sub(B1.pos, A1.pos));
+      if (L < 25 || v.dot(dir, e.d) < .97) { err.push('Un trait ' + nomDir(e.d) + ' est trop court pour ses raccords (' + O.piPo(Math.max(0, L)) + ' de tuyau) : allonge-le.'); return; }
+      tuyaux.push({ a: A1.pos, b: B1.pos, dn: dn, usage: an.mouille[e.id] ? 'evacuation' : 'ventilation' });
+    });
+    return { err: err, pieces: pieces, tuyaux: tuyaux };
+  }
+
+  /* ---------- conversion complète ---------- */
+  function convertir(G, ctx) {
+    var an0 = analyser(G, ctx); if (an0.err.length) return { ok: false, err: an0.err };
+    var geo = resoudre(G, ctx, an0); if (geo.err.length) return { ok: false, err: geo.err };
+    var Y = {}; Object.keys(geo.P).forEach(function (k) { Y[k] = geo.P[k][1]; });
+    var an = analyser(G, ctx, Y); if (an.err.length) return { ok: false, err: an.err };
+    if (an.sortie.id !== an0.sortie.id) { geo = resoudre(G, ctx, an); if (geo.err.length) return { ok: false, err: geo.err }; }
+    var rc = raccords(G, ctx, an, geo); if (rc.err.length) return { ok: false, err: rc.err };
+    var M = ctx.M, j = M.json(), seq = 1;
+    j.pieces = j.pieces.filter(function (p) { return !/^iso/.test(p.id); });
+    var depl = {}; G.n.forEach(function (n) { if (n.ancre) depl[n.ancre.comp] = geo.depl[n.ancre.comp]; });
+    Object.keys(depl).forEach(function (c) {
+      var d = depl[c]; if (!d || (!d[0] && !d[2])) return;
+      var ids = {}; ctx.composantes[c].forEach(function (id) { ids[id] = 1; });
+      j.pieces.forEach(function (p) { if (!ids[p.id]) return; if (p.type === 'tuyau') { p.a = v.add(p.a, d); p.b = v.add(p.b, d); } else p.pos = v.add(p.pos, d); });
+    });
+    rc.pieces.forEach(function (p) { j.pieces.push({ id: 'iso' + (seq++), ref: p.ref, pos: v.rond(p.pos, 2), quat: q.rond(q.norm(p.quat)) }); });
+    rc.tuyaux.forEach(function (t) { j.pieces.push({ id: 'iso' + (seq++), type: 'tuyau', materiau: 'ABS', dn: O.normDn(t.dn), usage: t.usage, a: v.rond(t.a, 2), b: v.rond(t.b, 2) }); });
+    return { ok: true, json: j, nb: { raccords: rc.pieces.length, tuyaux: rc.tuyaux.length }, depl: depl, an: an };
+  }
+
+  /* =====================================================================  Interface (grille iso)  */
+  function creerUI(app) {
+    var M = app.M, D = app.D, cat = app.cat, fig = document.getElementById('fig');
+    var sur3D = true, G = creerDessin(), hist = [], courant = null, curseur = null, gomme = false, mode45 = false, aPoser = null, vue = { s: .18, ox: 0, oy: 0 }, ouvert = false, dernierClic = { t: 0, x: 0, y: 0 };
+    var el = document.createElement('div'); el.className = 'iso'; el.hidden = true;
+    el.innerHTML = '<svg class="iso-svg" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="isoGr" patternUnits="userSpaceOnUse" width="1" height="1"></pattern></defs><g class="iso-grille"></g><g class="iso-monde"></g></svg>' +
+      '<p class="iso-aide">' + (window.matchMedia && matchMedia('(pointer:coarse)').matches ? 'Trace tes tuyaux en unifilaire sur la grille : touche le point orange d\'un appareil, glisse le doigt, lève-le pour poser. Deux doigts : déplacer et zoomer.' : 'Trace tes tuyaux en unifilaire sur la grille : pars du point orange d\'un appareil ; chaque clic fait un coude ; clique sur un tuyau pour t\'y raccorder ; double-clic ou Entrée : fin du trait.') + '</p>' +
+      '<p class="iso-msg" role="status" aria-live="polite"></p><div class="iso-apps" hidden></div>' +
+      '<div class="outils3d iso-outils" role="toolbar" aria-label="Dessin en iso">' +
+      '<button data-a="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button><span class="sep" aria-hidden="true"></span>' +
+      '<button data-a="app" aria-pressed="false">Appareils</button><button data-a="m45" aria-pressed="false" title="Tracer à 45° (touche 4)">45°</button><button data-a="fin" hidden>Finir le trait</button><button data-a="gomme" aria-pressed="false">Effacer un trait</button><button data-a="vider" class="mal">Tout effacer</button><span class="sep" aria-hidden="true"></span>' +
+      '<button data-a="cadrer" title="Voir tout" aria-label="Voir tout">⟲</button><button data-a="convertir" class="acc">Terminé</button></div>';
+    fig.appendChild(el);
+    var svg = el.querySelector('svg'), monde = el.querySelector('.iso-monde'), grille = el.querySelector('.iso-grille'), msg = el.querySelector('.iso-msg');
+    var NS = 'http://www.w3.org/2000/svg';
+    function mk(tag, at, par) { var e = document.createElementNS(NS, tag); Object.keys(at || {}).forEach(function (k) { e.setAttribute(k, at[k]); }); if (par) par.appendChild(e); return e; }
+    var RT = A.app ? null : null, camAvant = null;
+    var DROITE = v.norm([1, 0, -1]), HAUT = v.norm([-1, 2, -1]), VISEE = v.norm([1, 1, 1]);
+    function camSync() {
+      var R = app.R; if (!R || !R.cam || !ouvert) return;
+      var W = fig.clientWidth, H = fig.clientHeight, U = A.U_MM || 50.8, ppu = vue.s * U * 1.2247449, cam = R.cam;
+      var a = (W / 2 - vue.ox) / ppu, b = (vue.oy - H / 2) / ppu, t = v.add(v.mul(DROITE, a), v.mul(HAUT, b));
+      if (R.ctl) { R.ctl.target.set(t[0], t[1], t[2]); }
+      cam.up.set(0, 1, 0); cam.position.set(t[0] + VISEE[0] * 180, t[1] + VISEE[1] * 180, t[2] + VISEE[2] * 180); cam.lookAt(t[0], t[1], t[2]);
+      cam.zoom = ppu * (cam.top - cam.bottom) / H; cam.updateProjectionMatrix();
+      if (R.ctl) R.ctl.update();
+    }
+    function ecr(p3) { var p = proj(p3); return [p[0] * vue.s + vue.ox, p[1] * vue.s + vue.oy]; }
+    function dire(t, mal) { msg.textContent = t || ''; msg.classList.toggle('mal', !!mal); }
+    function sauver() { hist.push(JSON.stringify(G)); if (hist.length > 80) hist.shift(); }
+
+    /* ancres : sorties libres d'évacuation des pièces du montage */
+    var composantes = {};
+    function ancres() {
+      composantes = {};
+      function compSansIso(id0) {
+        var vu = {}, pile = [id0], out = [];
+        while (pile.length) { var id = pile.pop(); if (vu[id] || /^iso/.test(id)) continue; vu[id] = 1; out.push(id); M.voisins(id).forEach(function (n) { if (n && !vu[n.piece]) pile.push(n.piece); }); }
+        return out;
+      }
+      return M.libres().filter(function (p) { return p.usage !== 'alimentation' && !/^iso/.test(p.piece); }).map(function (p) {
+        var pc = M.piece(p.piece), e = M.entree(pc), cs = compSansIso(p.piece), comp = cs.slice().sort().join('|');
+        composantes[comp] = cs;
+        var app = e && e.famille === 'appareil' ? e : null;
+        if (!app) cs.forEach(function (id) { var x = M.entree(M.piece(id)); if (x && x.famille === 'appareil') app = x; });
+        var nomA = app ? app.nom.replace(/ — «.*$/, '').replace(/\s*\(.*$/, '').replace(/ (à|avec|sur|en) .*$/, '') : (e ? e.nom.replace(/ — «.*$/, '') : 'Tuyau');
+        return { piece: p.piece, nom: p.nom, pos: p.pos, dir: p.dir, dn: O.dnNum(p.dn), comp: comp, source: !!app && p.usage !== 'ventilation' && (e.famille === 'appareil' || e.famille === 'siphon'),
+          nomPiece: nomA, de: app ? ({ toilette: 'de la toilette', lavabo: 'du lavabo' }[app.construire.fonction] || 'de l\'appareil (' + nomA.toLowerCase() + ')') : 'du tuyau',
+          sansSiphon: e && e.famille === 'appareil' && !e.siphonIntegre, entree: e };
+      });
+    }
+
+    /* ---------- dessin à l'écran ---------- */
+    function dessinerGrille() {
+      grille.textContent = '';
+      var W = svg.clientWidth, H = svg.clientHeight, pas = 304.8 * vue.s; if (pas < 6) return;
+      var g = mk('g', { class: 'iso-lignes' }, grille);
+      // trois familles : verticales, +30°, −30° (tracées en coordonnées écran)
+      var x0 = vue.ox % (pas * C30), t = Math.tan(Math.PI / 6);
+      for (var x = x0 - pas * C30; x < W + pas; x += pas * C30) mk('line', { x1: x, y1: 0, x2: x, y2: H }, g);
+      var dy = pas, b0 = (vue.oy - vue.ox * t) % dy, b1 = (vue.oy + vue.ox * t) % dy;
+      for (var c = b0 - dy * Math.ceil(W * t / dy + 1); c < H + dy; c += dy) mk('line', { x1: 0, y1: c, x2: W, y2: c + W * t }, g);
+      for (var c2 = b1 - dy; c2 < H + W * t + dy; c2 += dy) mk('line', { x1: 0, y1: c2, x2: W, y2: c2 - W * t }, g);
+    }
+    var cible = null, apercu = null;
+    function rendre() {
+      camSync(); dessinerGrille(); monde.textContent = ''; el.querySelector('.iso-aide').hidden = G.e.length > 0;
+      // pièces du montage (boîtes iso légères) ; tuyaux existants en gris
+      M.pieces.forEach(function (p) {
+        if (sur3D) return;
+        if (M.estTuyau(p)) { var a = ecr(p.a), b = ecr(p.b); mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: 'iso-existant' }, monde); return; }
+        var e = M.entree(p); if (!e || e.famille !== 'appareil') return;
+        var o = D.objet(p.id); if (!o || !window.THREE) return;
+        var bb = new THREE.Box3().setFromObject(o); if (bb.isEmpty()) return;
+        var U = A.U_MM || 50.8, mn = bb.min.toArray().map(function (x) { return x * U; }), mx = bb.max.toArray().map(function (x) { return x * U; });
+        var C = function (i, j, k) { return ecr([i ? mx[0] : mn[0], j ? mx[1] : mn[1], k ? mx[2] : mn[2]]); };
+        var f = [[C(0, 1, 0), C(1, 1, 0), C(1, 1, 1), C(0, 1, 1)], [C(0, 0, 1), C(1, 0, 1), C(1, 1, 1), C(0, 1, 1)], [C(1, 0, 0), C(1, 0, 1), C(1, 1, 1), C(1, 1, 0)]];
+        var g = mk('g', { class: 'iso-app' }, monde);
+        f.forEach(function (pp, i) { mk('polygon', { points: pp.map(function (x) { return x.join(','); }).join(' '), class: 'f' + i }, g); });
+        var t = C(0, 1, 1), t2 = C(1, 1, 0), tx = mk('text', { x: (t[0] + t2[0]) / 2, y: Math.min(t[1], t2[1]) - 8, 'text-anchor': 'middle' }, g);
+        tx.textContent = e.nom.replace(/ — «.*$/, '').replace(/\s*\(.*$/, '').replace(/ (à|avec|sur|en) .*$/, '');
+      });
+      // traits
+      var an = null; try { an = analyser(G, {}); } catch (er) { an = null; }
+      G.e.forEach(function (e) {
+        var a = ecr(noeud(G, e.a).p), b = ecr(noeud(G, e.b).p), w = an && an.mouille && an.mouille[e.id];
+        var cl = 'iso-trait ' + (an && an.mouille ? (w ? 'evac' : 'event') : 'neutre') + (gomme ? ' gommable' : '');
+        var l = mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: cl }, monde); l.dataset.e = e.id;
+        if (an && an.dn && an.dn[e.id] && v.dist(a, b) > 60) { var tx = mk('text', { x: (a[0] + b[0]) / 2 + 6, y: (a[1] + b[1]) / 2 - 6, class: 'iso-dn' }, monde); tx.textContent = O.dnTxt(an.dn[e.id]); }
+      });
+      G.n.forEach(function (n) { var p = ecr(n.p); mk('circle', { cx: p[0], cy: p[1], r: n.ancre ? 6 : 4, class: 'iso-noeud' + (n.ancre ? ' ancre' : '') }, monde); });
+      ancres().forEach(function (a) {
+        if (G.n.some(function (n) { return n.ancre && n.ancre.piece === a.piece && n.ancre.nom === a.nom; })) return;
+        var p = ecr(a.pos); mk('circle', { cx: p[0], cy: p[1], r: 8, class: 'iso-port' + (a.source ? '' : ' secondaire') }, monde);
+      });
+      if (courant && apercu && apercu.fin) {
+        var s = ecr(courant.p), e2 = ecr(apercu.fin), pp = [courant.p], cur = courant.p;
+        (apercu.segs || []).forEach(function (g) { cur = v.add(cur, v.mul(g.d, g.L)); pp.push(cur); });
+        if (pp.length < 2) pp.push(apercu.fin);
+        mk('polyline', { points: pp.map(function (p3) { return ecr(p3).join(','); }).join(' '), class: 'iso-apercu' + (apercu.raison ? ' mal' : ''), fill: 'none' }, monde);
+        var lb = mk('text', { x: e2[0] + 10, y: e2[1] - 10, class: 'iso-lab' + (apercu.raison ? ' mal' : '') }, monde);
+        var txt = (apercu.segs || [{ d: apercu.d, L: apercu.L }]).map(function (g) { return O.piPo(g.L) + ' ' + nomDir(g.d); }).join(', puis ');
+        lb.textContent = apercu.raison ? 'Impossible' : txt;
+        dire(apercu.raison ? apercu.raison : 'Trait de ' + txt + (apercu.segs && apercu.segs.length > 1 ? ' (coude ajouté)' : '') + (apercu.cible ? ' : raccordé ici.' : '.'), !!apercu.raison);
+      }
+      if (cible) { var pc = ecr(cible.p); mk('circle', { cx: pc[0], cy: pc[1], r: 11, class: 'iso-cible' }, monde); }
+      el.querySelector('[data-a=fin]').hidden = !courant;
+      el.querySelector('[data-a=annuler]').disabled = !hist.length;
+    }
+
+    /* ---------- trouver ce qui est sous le curseur ---------- */
+    function sous(x, y) {
+      var best = null, bd = 16;
+      G.n.forEach(function (n) { var p = ecr(n.p), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd) { bd = d; best = { type: 'noeud', n: n, p: n.p }; } });
+      if (!best) ancres().forEach(function (a) {
+        if (G.n.some(function (n) { return n.ancre && n.ancre.piece === a.piece && n.ancre.nom === a.nom; })) return;
+        var p = ecr(a.pos), d = Math.hypot(p[0] - x, p[1] - y); if (d < bd + 4) { bd = d; best = { type: 'port', a: a, p: a.pos }; }
+      });
+      if (!best) G.e.forEach(function (e) {
+        var A3 = noeud(G, e.a).p, B3 = noeud(G, e.b).p, a = ecr(A3), b = ecr(B3), ab = v.sub(b, a), l2 = ab[0] * ab[0] + ab[1] * ab[1]; if (l2 < 1) return;
+        var t = ((x - a[0]) * ab[0] + (y - a[1]) * ab[1]) / l2; if (t < .05 || t > .95) return;
+        var px = a[0] + ab[0] * t, py = a[1] + ab[1] * t, d = Math.hypot(px - x, py - y);
+        if (d < 10 && d < bd) {
+          var L = v.dist(A3, B3), s = Math.round(t * L / PAS) * PAS; s = Math.max(MIN_TRAIT, Math.min(L - MIN_TRAIT, s));
+          if (L >= 2 * MIN_TRAIT) { bd = d; best = { type: 'trait', e: e, p: v.add(A3, v.mul(e.d, s)), s: s }; }
+        }
+      });
+      return best;
+    }
+    function dirsAu(nid) { return traitsDe(G, nid).map(function (e) { return sortante(e, nid); }); }
+    /* point de départ : sortie d'appareil (siphon ajouté sous un lavabo), nœud, ou milieu d'un trait */
+    function demarrer(h) {
+      if (h.type === 'port') {
+        var a = h.a;
+        if (a.sansSiphon) {
+          var ref = cat.trouver({ famille: 'siphon', fonction: 'siphonP', dn: O.normDn(a.dn) });
+          var r = ref && M.emboiter(a.piece, a.nom, ref.id);
+          if (!r || r.ok === false) { dire('Impossible d\'ajouter le siphon sous ' + a.nomPiece.toLowerCase() + '.', true); return null; }
+          var lib = M.ports(r.id).filter(function (p) { return !M.voisin(r.id, p.nom); })[0];
+          a = ancres().filter(function (x) { return x.piece === r.id && x.nom === lib.nom; })[0];
+          if (!a) return null;
+          app.ui.rafraichir(); dire('Siphon ' + O.dnTxt(a.dn) + ' ajouté sous ' + a.nomPiece.toLowerCase() + '. Trace son bras.');
+        }
+        var dA = a.dir.map(function (x) { return Math.round(x * 1000) / 1000; });
+        if (Math.max(Math.abs(dA[0]), Math.abs(dA[1]), Math.abs(dA[2])) < .99) { dire('Cette sortie n\'est pas alignée sur la grille : tourne la pièce de 45° d\'abord.', true); return null; }
+        sauver();
+        var n = { id: 'n' + (G.seq++), p: a.pos.slice(), ancre: { piece: a.piece, nom: a.nom, pos: a.pos.slice(), dir: dA.map(Math.round), dn: a.dn, comp: a.comp, source: a.source, nomPiece: a.nomPiece, de: a.de } };
+        G.n.push(n); return n;
+      }
+      if (h.type === 'noeud') {
+        if (h.n.ancre && traitsDe(G, h.n.id).length) { dire('Cette sortie est déjà raccordée.', true); return null; }
+        if (traitsDe(G, h.n.id).length >= 3) { dire('Ce point a déjà trois branches : aucun raccord n\'en prend une quatrième.', true); return null; }
+        return h.n;
+      }
+      if (h.type === 'trait') { sauver(); return couper(h.e, h.s); }
+      return null;
+    }
+    function couper(e, s) {
+      var A3 = noeud(G, e.a).p, n = { id: 'n' + (G.seq++), p: v.add(A3, v.mul(e.d, s)), ancre: null };
+      G.n.push(n); var e2 = { id: 'e' + (G.seq++), a: n.id, b: e.b, d: e.d.slice() }; e.b = n.id; G.e.push(e2); return n;
+    }
+    /* aperçu du trait depuis « courant » vers le curseur : direction sur un des 3 axes, longueur au 2 po */
+    /* ---------- chercheur de chemin « comme un plombier » ---------- */
+    var STUB = 150;
+    function typeDepart(depart) {   // « evac » : l'eau passe par ce départ ; « event » : sinon
+      if (depart.ancre) return depart.ancre.source ? 'evac' : 'event';
+      var an = null; try { an = analyser(G, {}); } catch (er) { an = null; }
+      return an && an.mouille && traitsDe(G, depart.id).some(function (e) { return an.mouille[e.id]; }) ? 'evac' : 'event';
+    }
+    function fusionSegs(l) {
+      var out = [];
+      l.forEach(function (g) { if (g.L < 1) return; var p = out[out.length - 1]; if (p && egal(p.d, g.d)) p.L += g.L; else out.push({ d: g.d.slice(), L: g.L }); });
+      return out;
+    }
+    function chemin(depart, h, dx, dy) {
+      var res = { d: null, L: 0, fin: null, cible: h, raison: null, segs: null, allonger: null };
+      var type = depart.ancre ? typeDepart(depart) : (h.p[1] > depart.p[1] + 40 ? 'event' : typeDepart(depart)), frais = depart.ancre && !traitsDe(G, depart.id).length, force = frais ? depart.ancre.dir : null;
+      var auSol = force && force[1] < -.5, pt = h.p, post = [];
+      function alignCurseur(d) { var u = proj(d); return u[0] * dx + u[1] * dy; }
+      if (h.type === 'trait' && estAxe(h.e.d)) {
+        var e = h.e, A3 = noeud(G, e.a).p, Lt = v.dist(A3, noeud(G, e.b).p), k = axeDe(e.d), st;
+        if (k === 1 && type === 'event') st = (Math.max(h.p[1], depart.p[1] + STUB) - A3[1]) * e.d[1];        // évent : à la hauteur visée, plus haut que le départ
+        else if (k === 1 && auSol) st = (Math.min(h.p[1], depart.p[1] - STUB - MIN_TRAIT) - A3[1]) * e.d[1];  // sortie au plancher : plus bas que le départ
+        else st = (depart.p[k] - A3[k]) * e.d[k];                                                             // bras de siphon : à sa hauteur (ou dans l'axe)
+        if (st < MIN_TRAIT || st > Lt - MIN_TRAIT) {
+          var bout = st > Lt - MIN_TRAIT ? noeud(G, e.b) : noeud(G, e.a), libre = !bout.ancre && traitsDe(G, bout.id).length === 1;
+          if (!libre) { res.raison = 'Ce tuyau ne se rend pas ' + (k === 1 ? 'à cette hauteur' : 'jusque-là') + ' et son bout est déjà raccordé : vise un autre endroit.'; res.fin = h.p; return res; }
+          res.allonger = { e: e.id, s: st };
+        }
+        pt = v.add(A3, v.mul(e.d, st)); h = { type: 'trait', e: e, s: st, p: pt }; res.cible = h;
+      } else if (h.type === 'port') {
+        var pd = h.a.dir.map(Math.round); post = [{ d: neg(pd), L: STUB }]; pt = v.add(h.p, v.mul(pd, STUB));
+      }
+      var start = depart.p, pre = [];
+      if (force) { pre = [{ d: force, L: STUB }]; start = v.add(start, v.mul(force, STUB)); }
+      var d3 = v.sub(pt, start);
+      if (type === 'evac' && d3[1] > 40) { res.raison = 'L\'eau ne monte pas : ce point est plus haut que le départ. Vise plus bas (le tuyau peut descendre, jamais monter).'; res.fin = h.p; return res; }
+      if (type === 'event' && d3[1] < -40) { res.raison = 'Un évent monte vers la colonne de ventilation, il ne redescend pas : vise plus haut.'; res.fin = h.p; return res; }
+      var comps = [0, 1, 2].filter(function (i) { return Math.abs(d3[i]) >= 60; }).map(function (i) { var d = [0, 0, 0]; d[i] = d3[i] > 0 ? 1 : -1; return { d: d, L: Math.abs(d3[i]) }; });
+      var vert = comps.filter(function (c) { return estV(c.d); }), hor = comps.filter(function (c) { return !estV(c.d); });
+      hor.sort(function (a, b) { return (force && egal(b.d, force) ? 1e9 : alignCurseur(b.d)) - (force && egal(a.d, force) ? 1e9 : alignCurseur(a.d)); });
+      var ordre = (type === 'event' || auSol) ? vert.concat(hor) : hor.concat(vert);   // évent : monter d'abord ; plancher : descendre d'abord ; bras : horizontal d'abord
+      var segs = fusionSegs(pre.concat(ordre, post));
+      if (!segs.length) { res.raison = 'Tu es déjà à cet endroit.'; res.fin = h.p; return res; }
+      for (var i = 1; i < segs.length; i++) if (egal(segs[i].d, neg(segs[i - 1].d))) {
+        res.raison = force && i === 1 ? 'La sortie ' + depart.ancre.de + ' part ' + nomDir(force) + ' : ce point est de l\'autre côté. Tourne l\'appareil ou vise ailleurs.' : 'Pas de chemin simple vers ce point : fais d\'abord un trait pour t\'en rapprocher.';
+        res.fin = h.p; return res;
+      }
+      segs.forEach(function (g) { g.L = Math.max(g.L, MIN_TRAIT); });
+      if (h.type === 'trait' && Math.abs(v.dot(segs[segs.length - 1].d, h.e.d)) > .99) { res.raison = 'Le chemin arriverait dans l\'axe de ce tuyau : vise-le d\'un autre côté.'; res.fin = h.p; return res; }
+      res.segs = segs; res.d = segs[0].d; res.L = segs[0].L; res.fin = h.type === 'port' ? h.p : pt;
+      res.raison = valider(depart, res);
+      return res;
+    }
+    function calculerApercu(x, y) {
+      var s = ecr(courant.p), dx = (x - s[0]) / vue.s, dy = (y - s[1]) / vue.s, h = sous(x, y), best = null, bs = -1e9;
+      if (h && (h.type === 'noeud' && h.n === courant)) h = null;
+      if (mode45) return apercu45(dx, dy, h);
+      if (h) return chemin(courant, h, dx, dy);
+      AXES.forEach(function (d) { var u = proj(d), sc = (u[0] * dx + u[1] * dy) / (Math.hypot(dx, dy) || 1); if (sc > bs) { bs = sc; best = d; } });
+      var u = proj(best), L = Math.max(0, u[0] * dx + u[1] * dy), res = { d: best, L: 0, fin: null, cible: null, raison: null, segs: null };
+      res.L = Math.max(MIN_TRAIT, Math.round(L / PAS) * PAS);
+      var frais = courant.ancre && !traitsDe(G, courant.id).length, force = frais ? courant.ancre.dir : null;
+      if (force && !egal(best, force)) {   // départ d'un appareil dans une autre direction : petit bout dans le sens de la sortie, puis le coude
+        if (egal(best, neg(force))) { res.raison = 'La sortie ' + courant.ancre.de + ' part ' + nomDir(force) + ' : on ne peut pas repartir dans l\'autre sens.'; res.fin = v.add(courant.p, v.mul(best, res.L)); return res; }
+        res.segs = [{ d: force, L: STUB }, { d: best, L: res.L }];
+        res.fin = v.add(v.add(courant.p, v.mul(force, STUB)), v.mul(best, res.L)); res.d = force; res.L = STUB;
+      } else { res.fin = v.add(courant.p, v.mul(best, res.L)); res.segs = [{ d: best, L: res.L }]; }
+      res.raison = valider(courant, res);
+      return res;
+    }
+    /* mode 45° : seulement les 12 diagonales (elles tombent à 30° l'une de l'autre à l'écran) */
+    function apercu45(dx, dy, h) {
+      var best = null, bs = -1e9, lv = Math.hypot(dx, dy) || 1;
+      DIAG.forEach(function (d) { var u = proj(d), lu = Math.hypot(u[0], u[1]), sc = (u[0] * dx + u[1] * dy) / (lv * lu); if (sc > bs) { bs = sc; best = d; } });
+      var u = proj(best), lu = Math.hypot(u[0], u[1]), res = { d: best, L: 0, fin: null, cible: null, raison: null, segs: null };
+      if (h) {
+        if (h.type === 'trait') {   // croisement de la diagonale avec le trait visé
+          var e = h.e, A3 = noeud(G, e.a).p, Lt = v.dist(A3, noeud(G, e.b).p), P1 = croisement(courant.p, best, A3, e.d), P2 = croisement(A3, e.d, courant.p, best);
+          var st = v.dot(v.sub(P2, A3), e.d), t = v.dot(v.sub(P1, courant.p), best);
+          if (v.dist(P1, P2) < 25 && st >= MIN_TRAIT && st <= Lt - MIN_TRAIT && t > 0) { h = { type: 'trait', e: e, s: st, p: v.add(A3, v.mul(e.d, st)) }; res.cible = h; res.L = t; res.fin = h.p; }
+          else { res.raison = 'Une diagonale à 45° dans cette direction ne croise pas ce tuyau : change de direction ou fais d\'abord un trait droit.'; res.fin = h.p; return res; }
+        } else {
+          var d3 = v.sub(h.p, courant.p), L3 = v.len(d3), dd = v.mul(d3, 1 / (L3 || 1));
+          if (DIAG.some(function (d) { return v.dot(d, dd) > .998; })) { best = DIAG.filter(function (d) { return v.dot(d, dd) > .998; })[0]; res.d = best; res.cible = h; res.L = L3; res.fin = h.p; }
+          else { res.raison = 'Ce point n\'est pas à 45° d\'ici : fais d\'abord un trait droit pour t\'aligner.'; res.fin = h.p; return res; }
+        }
+      } else {
+        var L = Math.max(0, (u[0] * dx + u[1] * dy) / lu) / lu;   // longueur réelle le long de la diagonale (raccourcie à l'écran)
+        res.L = Math.max(PAS, Math.round(L / PAS) * PAS); res.fin = v.add(courant.p, v.mul(best, res.L));
+      }
+      res.segs = [{ d: res.d, L: res.L }];
+      res.raison = valider(courant, res);
+      return res;
+    }
+    function valider(depart, r) {
+      var d = r.d, segs = r.segs || [{ d: r.d, L: r.L }];
+      for (var si = 0; si < segs.length; si++) if (segs[si].L < MIN_TRAIT - 1) return 'Trait trop court (' + O.piPo(segs[si].L) + ') : il faut au moins ' + O.piPo(MIN_TRAIT) + ' pour loger le tuyau entre deux raccords.';
+      var dFin = segs[segs.length - 1].d;
+      if (depart.ancre && !traitsDe(G, depart.id).length && !egal(d, depart.ancre.dir)) return 'La sortie ' + depart.ancre.de + ' part ' + nomDir(depart.ancre.dir) + ' : commence le trait dans cette direction.';
+      if (r.L < MIN_TRAIT - 1) return 'Trait trop court : il faut au moins ' + O.piPo(MIN_TRAIT) + ' pour loger le tuyau entre deux raccords.';
+      var x = directionsOk(dirsAu(depart.id).concat([d])); if (x) return 'Au point de départ : ' + x + '.';
+      if (r.cible) {
+        var c = r.cible, dIn = neg(dFin); d = dFin;
+        if (c.type === 'port') { if (!egal(dIn, c.a.dir.map(Math.round))) return 'Cette sortie part ' + nomDir(c.a.dir.map(Math.round)) + ' : le trait doit y arriver dans l\'autre sens.'; if (c.a.sansSiphon) return 'Pars de ce lavabo plutôt que d\'y arriver : le siphon sera ajouté.'; }
+        else if (c.type === 'noeud') {
+          if (c.n.ancre && traitsDe(G, c.n.id).length) return 'Cette sortie est déjà raccordée.';
+          x = directionsOk(dirsAu(c.n.id).concat([dIn])); if (x) return 'À l\'arrivée : ' + x + '.';
+        } else if (c.type === 'trait') {
+          var ct = Math.abs(v.dot(c.e.d, d));
+          if (ct > .02 && Math.abs(ct - .7071) > .02 && ct < .99) return 'Le trait arrive en biais sur ce tuyau : il doit arriver d\'équerre (té) ou à 45° (Y).';
+          if (ct > .99) return 'Le trait arrive dans l\'axe du tuyau existant : il faut qu\'il arrive de côté (té ou combinaison).';
+        }
+      }
+      return null;
+    }
+    function ajouterTrait(r) {
+      sauver();
+      var fin;
+      if (r.cible && r.cible.type === 'noeud') fin = r.cible.n;
+      else if (r.cible && r.cible.type === 'trait') {
+        var ec = r.cible.e, s0 = r.cible.s;
+        if (r.allonger) {   // le tuyau visé est trop court : on l'allonge par son bout libre
+          var A0 = noeud(G, ec.a), B0 = noeud(G, ec.b), Lt0 = v.dist(A0.p, B0.p);
+          if (s0 > Lt0 - MIN_TRAIT) B0.p = v.add(A0.p, v.mul(ec.d, s0 + MIN_TRAIT));
+          else { var dec = MIN_TRAIT - s0; A0.p = v.sub(A0.p, v.mul(ec.d, dec)); s0 = MIN_TRAIT; }
+        }
+        fin = couper(ec, s0);
+      }
+      else if (r.cible && r.cible.type === 'port') { var a = r.cible.a; fin = { id: 'n' + (G.seq++), p: a.pos.slice(), ancre: { piece: a.piece, nom: a.nom, pos: a.pos.slice(), dir: a.dir.map(Math.round), dn: a.dn, comp: a.comp, source: a.source, nomPiece: a.nomPiece, de: a.de } }; G.n.push(fin); }
+      else { fin = { id: 'n' + (G.seq++), p: r.fin.slice(), ancre: null }; G.n.push(fin); }
+      var segs = r.segs || [{ d: r.d, L: r.L }], de = courant;
+      for (var i = 0; i < segs.length - 1; i++) {
+        var coin = { id: 'n' + (G.seq++), p: v.add(de.p, v.mul(segs[i].d, segs[i].L)), ancre: null }; G.n.push(coin);
+        G.e.push({ id: 'e' + (G.seq++), a: de.id, b: coin.id, d: segs[i].d.slice() }); de = coin;
+      }
+      G.e.push({ id: 'e' + (G.seq++), a: de.id, b: fin.id, d: segs[segs.length - 1].d.slice() });
+      return { fin: fin, ferme: !!r.cible };
+    }
+    function effacerTrait(id) {
+      sauver(); G.e = G.e.filter(function (e) { return e.id !== id; });
+      G.n = G.n.filter(function (n) { return traitsDe(G, n.id).length; });
+      fusionner(); live();
+    }
+    function fusionner() {   // points intermédiaires alignés (deux traits dans le même axe) : un seul trait
+      var ch = true;
+      while (ch) {
+        ch = false;
+        G.n.forEach(function (n) {
+          if (ch || n.ancre) return; var es = traitsDe(G, n.id);
+          if (es.length !== 2 || cle(sortante(es[0], n.id)) !== cle(neg(sortante(es[1], n.id)))) return;
+          var a = autre(es[0], n.id), b = autre(es[1], n.id), d = es[0].a === n.id ? neg(es[0].d) : es[0].d;
+          G.e = G.e.filter(function (e) { return e !== es[0] && e !== es[1]; }); G.n = G.n.filter(function (x) { return x !== n; });
+          G.e.push({ id: 'e' + (G.seq++), a: a, b: b, d: d }); ch = true;
+        });
+      }
+    }
+    var etatLive = '';
+    function retirerIso() { var j = M.json(); var n0 = j.pieces.length; j.pieces = j.pieces.filter(function (p) { return !/^iso/.test(p.id); }); if (j.pieces.length !== n0) { M.charger(j, true); app.ui.rafraichir(); } }
+    function live() {
+      if (!G.e.length) { retirerIso(); etatLive = ''; return; }
+      ancres();
+      var r; try { r = convertir(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message] }; }
+      if (!r.ok) { retirerIso(); etatLive = r.err[0]; return; }
+      M.charger(r.json, true);
+      G.n.forEach(function (n) { if (n.ancre) { var d = r.depl[n.ancre.comp]; if (d) n.ancre.pos = v.add(n.ancre.pos, d); } });
+      Object.keys(r.depl).forEach(function (k) { var d = r.depl[k]; if (d && (Math.abs(d[0]) > 1 || Math.abs(d[2]) > 1)) { G.n.forEach(function (n) { if (n.ancre && n.ancre.comp === k) { /* déjà déplacé */ } }); } });
+      app.ui.rafraichir(); etatLive = '';
+    }
+    function finirTrait() { courant = null; apercu = null; fusionner(); dire(G.e.length ? 'Trait fini. Continue depuis un point ou un tuyau, ou touche Terminé.' : ''); rendre(); }
+
+    /* ---------- souris / doigt ---------- */
+    var panne = null, doigts = {}, pince = null, enAttente = null;
+    /* action d'un clic (souris) ou d'un doigt levé (tactile) au point x, y */
+    function surPlancher(x, y) {   // écran → plancher (y = 0), au 2 po
+      var px = (x - vue.ox) / vue.s, py = (y - vue.oy) / vue.s, a = px / C30, b = 2 * py;
+      return [Math.round((a + b) / 2 / PAS) * PAS, 0, Math.round((b - a) / 2 / PAS) * PAS];
+    }
+    function poserAppareil(x, y) {
+      var e = cat.get(aPoser), pos = surPlancher(x, y), r = M.ajouter(aPoser, pos);
+      if (!r || r.ok === false) { dire('Impossible de poser cet appareil : ' + ((r && r.raison) || 'erreur'), true); return; }
+      app.ui.rafraichir(); aPoser = null; el.querySelector('.iso-apps').hidden = true; majApps();
+      dire('Appareil posé (' + e.nom.replace(/ — «.*$/, '').replace(/\s*\(.*$/, '').replace(/ (à|avec|sur|en|et) .*$/, '').toLowerCase() + ') : touche son point orange pour tracer son raccordement.');
+      rendre();
+    }
+    function majApps() {
+      var bt = el.querySelector('[data-a=app]'), z = el.querySelector('.iso-apps');
+      z.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ref === aPoser)); });
+      bt.setAttribute('aria-pressed', String(!z.hidden));
+    }
+    function construireApps() {
+      var z = el.querySelector('.iso-apps'); z.textContent = '';
+      cat.filtrer({ famille: 'appareil' }).forEach(function (e) {
+        var b = document.createElement('button'); b.type = 'button'; b.dataset.ref = e.id;
+        b.textContent = e.nom.replace(/ — «.*$/, '').replace(/\s*\(.*$/, '').replace(/ (à|avec|sur|en|et) .*$/, '').replace(/^Boîte murale.*/, 'Laveuse');
+        b.addEventListener('click', function () { aPoser = aPoser === e.id ? null : e.id; courant = null; apercu = null; gomme = false; majApps(); dire(aPoser ? 'Touche la grille à l\'endroit où poser : ' + b.textContent.toLowerCase() + '.' : ''); rendre(); });
+        z.appendChild(b);
+      });
+    }
+    function agir(x, y, dbl, cibleEl) {
+      if (aPoser) { poserAppareil(x, y); return; }
+      if (gomme) { var t = cibleEl && cibleEl.closest && cibleEl.closest('.iso-trait'); if (t) { effacerTrait(t.dataset.e); rendre(); } return; }
+      if (!courant) {
+        var h = sous(x, y); if (!h) { dire('Commence sur un point orange (sortie d\'un appareil), un point ou un trait déjà dessiné.', true); return; }
+        courant = demarrer(h); apercu = null; rendre(); return;
+      }
+      if (dbl) { finirTrait(); return; }
+      apercu = calculerApercu(x, y);
+      if (apercu.raison) { rendre(); return; }
+      var res = ajouterTrait(apercu); courant = res.ferme ? null : res.fin; apercu = null;
+      if (res.ferme) fusionner();
+      live();
+      dire(etatLive ? 'À compléter : ' + etatLive : (res.ferme ? 'Raccordé.' : 'Tuyau posé. Continue, ou touche Finir.'), false);
+      rendre();
+    }
+    function pos(ev) { var r = svg.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+    svg.addEventListener('pointerdown', function (ev) {
+      var p = pos(ev), x = p[0], y = p[1];
+      if (ev.pointerType === 'touch') {   // au doigt : le trait suit le doigt et se pose quand on le lève ; deux doigts : déplacer et zoomer
+        doigts[ev.pointerId] = p; try { svg.setPointerCapture(ev.pointerId); } catch (er) { /* rien */ }
+        var ids = Object.keys(doigts);
+        if (ids.length === 2) {
+          var a = doigts[ids[0]], b = doigts[ids[1]];
+          pince = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: vue.s, ox: vue.ox, oy: vue.oy };
+          enAttente = null; apercu = null; rendre(); return;
+        }
+        enAttente = { x: x, y: y, el: ev.target };
+        if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); }
+        return;
+      }
+      if (ev.button === 1 || ev.button === 2 || ev.shiftKey) { panne = [ev.clientX, ev.clientY, vue.ox, vue.oy]; svg.setPointerCapture(ev.pointerId); ev.preventDefault(); return; }
+      var maint = Date.now(), dbl = maint - dernierClic.t < 350 && Math.hypot(x - dernierClic.x, y - dernierClic.y) < 8; dernierClic = { t: maint, x: x, y: y };
+      agir(x, y, dbl, ev.target);
+    });
+    svg.addEventListener('pointermove', function (ev) {
+      var p = pos(ev), x = p[0], y = p[1];
+      if (ev.pointerType === 'touch') {
+        if (!doigts[ev.pointerId]) return; doigts[ev.pointerId] = p;
+        if (pince) {
+          var ids = Object.keys(doigts); if (ids.length < 2) return;
+          var a = doigts[ids[0]], b = doigts[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          var s2 = Math.max(.03, Math.min(1.5, pince.s * d / pince.d));
+          vue.s = s2; vue.ox = c[0] - (pince.c[0] - pince.ox) * s2 / pince.s; vue.oy = c[1] - (pince.c[1] - pince.oy) * s2 / pince.s; rendre(); return;
+        }
+        if (enAttente) { enAttente.x = x; enAttente.y = y; if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); } }
+        return;
+      }
+      if (panne) { vue.ox = panne[2] + ev.clientX - panne[0]; vue.oy = panne[3] + ev.clientY - panne[1]; rendre(); return; }
+      cible = null;
+      if (courant) apercu = calculerApercu(x, y); else { var h = sous(x, y); cible = h; }
+      rendre();
+    });
+    function leve(ev, annule) {
+      if (ev.pointerType !== 'touch') { panne = null; return; }
+      delete doigts[ev.pointerId];
+      if (pince) { if (!Object.keys(doigts).length) pince = null; return; }
+      var t = enAttente; enAttente = null;
+      if (t && !annule) agir(t.x, t.y, false, t.el);
+    }
+    svg.addEventListener('pointerup', function (ev) { leve(ev, false); });
+    svg.addEventListener('pointercancel', function (ev) { leve(ev, true); });
+    svg.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    svg.addEventListener('wheel', function (ev) {
+      ev.preventDefault(); var r = svg.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top, f = Math.exp(-ev.deltaY * .0015);
+      var s2 = Math.max(.03, Math.min(1.5, vue.s * f)); vue.ox = x - (x - vue.ox) * s2 / vue.s; vue.oy = y - (y - vue.oy) * s2 / vue.s; vue.s = s2; rendre();
+    }, { passive: false });
+    function clavier(ev) {
+      if (!ouvert) return;
+      if (ev.key === 'Escape') { if (courant) { courant = null; apercu = null; dire('Trait annulé.'); rendre(); } ev.stopPropagation(); }
+      else if (ev.key === 'Enter') { if (courant) finirTrait(); }
+      else if (ev.key === '4' && !ev.ctrlKey && !ev.metaKey) { el.querySelector('[data-a=m45]').click(); }
+      else if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { annuler(); ev.preventDefault(); ev.stopPropagation(); }
+    }
+    document.addEventListener('keydown', clavier, true);
+    function annuler() { if (!hist.length) return; G = JSON.parse(hist.pop()); courant = null; apercu = null; live(); dire('Annulé.'); rendre(); }
+    function cadrer() {
+      var pts = [];
+      M.pieces.forEach(function (p) { if (M.estTuyau(p)) { pts.push(p.a, p.b); } else { var o = D.objet(p.id); if (o && window.THREE) { var bb = new THREE.Box3().setFromObject(o); if (!bb.isEmpty()) { var U = A.U_MM || 50.8; pts.push(bb.min.toArray().map(function (x) { return x * U; }), bb.max.toArray().map(function (x) { return x * U; })); } } else pts.push(p.pos); } });
+      G.n.forEach(function (n) { pts.push(n.p); });
+      if (!pts.length) pts = [[-1000, 0, -1000], [1000, 1500, 1000]];
+      var P = pts.map(proj), x0 = Math.min.apply(null, P.map(function (p) { return p[0]; })), x1 = Math.max.apply(null, P.map(function (p) { return p[0]; }));
+      var y0 = Math.min.apply(null, P.map(function (p) { return p[1]; })), y1 = Math.max.apply(null, P.map(function (p) { return p[1]; }));
+      var W = svg.clientWidth || 800, H = svg.clientHeight || 600, m = 3600;
+      vue.s = Math.min(W / (x1 - x0 + m), H / (y1 - y0 + m)); vue.ox = W / 2 - (x0 + x1) / 2 * vue.s; vue.oy = H / 2 - (y0 + y1) / 2 * vue.s;
+      rendre();
+    }
+    el.querySelector('.iso-outils').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return; var a = b.dataset.a;
+      if (a === 'annuler') annuler();
+      else if (a === 'fin') finirTrait();
+      else if (a === 'app') { var z = el.querySelector('.iso-apps'); if (!z.childNodes.length) construireApps(); z.hidden = !z.hidden; if (z.hidden) aPoser = null; majApps(); dire(z.hidden ? '' : 'Choisis un appareil, puis touche la grille pour le poser.'); rendre(); }
+      else if (a === 'm45') { mode45 = !mode45; b.setAttribute('aria-pressed', String(mode45)); gomme = false; el.querySelector('[data-a=gomme]').setAttribute('aria-pressed', 'false'); dire(mode45 ? 'Mode 45° : le trait suit les diagonales (coude 45°, Y, déport). Retouche 45° pour revenir aux traits droits.' : 'Traits droits.'); rendre(); }
+      else if (a === 'gomme') { gomme = !gomme; courant = null; b.setAttribute('aria-pressed', String(gomme)); dire(gomme ? 'Touche un trait pour l\'effacer.' : ''); rendre(); }
+      else if (a === 'vider') { if (!G.e.length) return; sauver(); G = creerDessin(); courant = null; live(); dire('Dessin effacé (Annuler le ramène).'); rendre(); }
+      else if (a === 'cadrer') cadrer();
+      else if (a === 'fermer') fermer();
+      else if (a === 'convertir') faire();
+    });
+    function faire() {
+      if (courant) finirTrait();
+      if (G.e.length && etatLive) { dire('Pas encore fini : ' + etatLive, true); return; }
+      fermer(); app.ui.ouvrirOnglet('verifier'); var bv = document.getElementById('bLancerVerif'); if (bv) setTimeout(function () { bv.click(); }, 200);
+      return;
+      if (!G.e.length) { dire('Trace d\'abord le réseau en partant des appareils.', true); return; }
+      ancres();
+      var r;
+      try { r = convertir(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message] }; }
+      if (!r.ok) { var u = r.err.filter(function (x, i) { return r.err.indexOf(x) === i; }); dire(u.slice(0, 2).join(' '), true); return; }
+      var c = M.charger(r.json);
+      if (!c || c.ok === false) { dire('Le montage n\'a pas pu être créé : ' + ((c && c.raison) || 'erreur'), true); return; }
+      // le dessin suit les appareils déplacés
+      G.n.forEach(function (n) { if (n.ancre) { var d = r.depl[n.ancre.comp]; if (d) { n.ancre.pos = v.add(n.ancre.pos, d); } } });
+      var bouge = Object.keys(r.depl).filter(function (k) { var d = r.depl[k]; return d && (Math.abs(d[0]) > 1 || Math.abs(d[2]) > 1); }).length;
+      fermer();
+      app.ui.rafraichir(); D.cadrer(M);
+      if (app.ui.toast) app.ui.toast('Réseau créé : ' + r.nb.tuyaux + ' tuyaux et ' + r.nb.raccords + ' raccords.' + (bouge ? ' ' + bouge + ' appareil(s) déplacé(s) pour s\'aligner.' : '') + ' Annuler (Ctrl+Z) défait tout.', 'ok');
+      setTimeout(function () { app.ui.ouvrirOnglet('verifier'); var bv = document.getElementById('bLancerVerif'); if (bv) bv.click(); }, 300);
+    }
+    var avant = null;
+    function ouvrir() {
+      avant = JSON.stringify(M.json());
+      var R = app.R; if (R && R.cam) { camAvant = { p: R.cam.position.clone(), z: R.cam.zoom, t: R.ctl ? R.ctl.target.clone() : null }; if (R.ctl) R.ctl.enabled = false; }
+      ouvert = true; el.hidden = false; document.body.classList.add('iso-ouvert'); courant = null; apercu = null; gomme = false;
+      el.querySelector('[data-a=gomme]').setAttribute('aria-pressed', 'false');
+      // nœuds ancrés : suivre les pièces (si on a bougé un appareil en 3D, le point le suit)
+      var an = ancres();
+      G.n.forEach(function (n) {
+        if (!n.ancre) return;
+        var p = M.port(n.ancre.piece, n.ancre.nom);
+        if (p) { var d = v.sub(p.pos, n.ancre.pos); n.ancre.pos = p.pos.slice(); if (v.len(d) > .5 && !traitsDe(G, n.id).length) n.p = p.pos.slice(); }
+      });
+      void an;
+      setTimeout(function () { if (ouvert) cadrer(); }, 120);
+      requestAnimationFrame(function () { cadrer(); var aApp = M.pieces.some(function (p) { var e = M.entree(p); return e && e.famille === 'appareil'; });
+        if (!aApp) { var z = el.querySelector('.iso-apps'); if (!z.childNodes.length) construireApps(); z.hidden = false; majApps(); }
+        dire(aApp ? 'Pars du point orange d\'un appareil.' : 'Choisis un appareil, puis touche la grille pour le poser.', false); });
+    }
+    function fermer() {
+      if (!ouvert) return;
+      ouvert = false; el.hidden = true; document.body.classList.remove('iso-ouvert'); courant = null; apercu = null;
+      var apres = M.json();
+      if (avant && JSON.stringify(apres) !== avant) { M.charger(JSON.parse(avant), true); M.charger(apres); app.ui.rafraichir(); }   // un seul Ctrl+Z défait tout le dessin
+      var R = app.R; if (R && R.ctl) R.ctl.enabled = true;
+      if (R && R.cam && camAvant) { R.cam.position.copy(camAvant.p); R.cam.zoom = camAvant.z; R.cam.updateProjectionMatrix(); if (R.ctl && camAvant.t) { R.ctl.target.copy(camAvant.t); R.ctl.update(); } }
+      if (app.D && G.e.length) app.D.cadrer(M);
+    }
+    window.addEventListener('resize', function () { if (ouvert) rendre(); });
+    return { _sous: function (x, y) { var h = sous(x, y); return h && h.type; }, _vue: function () { return vue; }, _etat: function () { return { courant: courant && courant.id, apercu: apercu, gomme: gomme, mode45: mode45 }; }, _ecr: ecr, ouvrir: ouvrir, fermer: fermer, estOuvert: function () { return ouvert; }, dessin: function () { return G; }, _convertir: function () { ancres(); return convertir(G, { M: M, cat: cat, composantes: composantes }); }, _faire: faire };
+  }
+
+  A.dessin = { creerUI: creerUI, convertir: convertir, analyser: analyser, directionsOk: directionsOk, proj: proj };
+})(Atelier);

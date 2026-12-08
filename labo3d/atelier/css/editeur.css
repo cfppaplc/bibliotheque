@@ -1,0 +1,214 @@
+/* Atelier 3D — mise en page de l'éditeur (s'ajoute à css/app.css de Plomberie 3D, style Métier+).
+   Banque à gauche, vue 3D CAD claire au centre, panneau des propriétés à droite. Animations : transform/opacity. */
+body.atelier{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.atelier .barre{flex:0 0 auto}
+body.atelier .titres{gap:2px}
+body.atelier .titres h1{font-size:13px;color:var(--mc-faible);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.nom-montage input{font:700 18px var(--mc-police);letter-spacing:-.02em;color:var(--mc-txt);background:transparent;border:1px solid transparent;border-radius:8px;padding:2px 6px;margin-left:-6px;width:min(520px,100%)}
+.nom-montage input:hover,.nom-montage input:focus{border-color:var(--mc-bord-fort);outline:none}
+.ctrl .onglet-btn[aria-pressed=true]{background:var(--mc-acc-doux);color:var(--mc-acc);font-weight:700}
+.ctrl .acc,.acc{background:var(--mc-acc);color:var(--mc-acc-txt);font-weight:700}
+.ctrl .acc:hover:not(:disabled),.acc:hover:not(:disabled){background:#f07a36}
+.menu-fichier{position:relative}
+.popover{position:absolute;z-index:40;top:calc(100% + 8px);left:0;min-width:330px;background:var(--mc-plein);border:1px solid var(--mc-bord-fort);border-radius:18px;padding:8px;box-shadow:var(--mc-ombre);display:flex;flex-direction:column;animation:bulle .18s var(--mc-sortie)}
+.popover button{justify-content:flex-start;border-radius:12px;text-align:left;width:100%}
+.popover hr{border:0;border-top:1px solid var(--mc-bord);margin:4px 6px;width:auto}
+
+.poste{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:280px minmax(0,1fr) 300px;gap:var(--marge);padding:0 var(--marge)}
+.banque,.panneau{min-height:0;display:flex;flex-direction:column;background:var(--mc-carte);border:1px solid var(--mc-bord);border-radius:20px;padding:10px}
+.cherche input,.champ select,.champ input,.filtres select{width:100%;font:500 15px var(--mc-police);color:var(--mc-txt);background:var(--mc-carte-fort);border:1px solid var(--mc-bord-fort);border-radius:12px;min-height:44px;padding:0 12px}
+.filtres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0 6px}
+.filtres select{font-size:13px;padding:0 6px;border-radius:10px}
+.filtres select option,.champ select option{background:var(--mc-plein);color:var(--mc-txt)}
+.aide-banque{margin:2px 2px 8px;font-size:12.5px;line-height:1.35;color:var(--mc-doux)}
+.aide-banque.port{color:var(--mc-acc);font-weight:700}
+.liste{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px}
+.carte{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:8px;padding:5px 8px 5px 4px;border-radius:14px;cursor:pointer;min-height:56px;border:1px solid transparent}
+.carte:hover{background:var(--mc-carte-fort);border-color:var(--mc-bord)}
+.carte:focus-visible{outline:3px solid var(--mc-acc);outline-offset:1px}
+.carte .vig{width:52px;height:52px;border-radius:12px;background:#f3f5f8;display:grid;place-items:center}
+.carte .n{font-size:13.5px;line-height:1.25;color:var(--mc-txt)}
+.carte .m{display:block;font-size:11.5px;color:var(--mc-faible)}
+.carte .ok,.carte .ko{width:12px;height:12px;border-radius:50%}
+.carte .ok{background:var(--mc-ok)}.carte .ko{background:var(--mc-mal)}
+.carte.incompat .n{color:var(--mc-faible)}
+.source{margin:6px 2px 0;font-size:11px;color:var(--mc-faible)}
+
+.vue{min-width:0;min-height:0;display:flex;flex-direction:column}
+.vue .figcarte{flex:1 1 auto}
+.outils3d{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.9);box-shadow:0 4px 18px rgba(30,42,68,.16);max-width:calc(100% - 20px);overflow-x:auto}
+.outils3d button{color:#141b2b;min-height:42px;font-size:14px;padding:0 12px}
+.outils3d button:hover:not(:disabled){background:#eef1f5}
+.outils3d button.mal{color:#b3261e}
+.outils3d button[aria-pressed=true]{background:#fde5d6;color:#8a3a0c;font-weight:700}
+.outils3d .sep{background:#d5dbe2}
+.outils3d #bAnnuler,.outils3d #bRetablir,.outils3d #bCadrer{font-size:20px;min-width:44px;padding:0}
+.fig .hint{bottom:66px}
+.fig .filigrane{bottom:70px}
+.toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:7;max-width:min(640px,calc(100% - 24px));background:#141b2b;color:#f1f4fa;font-size:14.5px;line-height:1.35;padding:8px 16px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:bulle .2s var(--mc-sortie)}
+.toast.mal{background:#8a1c10}.toast.ok{background:#0f5a31}
+
+/* points orange des sorties libres */
+.points{position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.pt{all:unset;position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;pointer-events:auto;cursor:crosshair;touch-action:none;display:block}
+.pt::after{content:"";position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;background:#EB6A22;box-shadow:0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.35);transition:transform .15s var(--mc-ressort)}
+.pt:hover::after{transform:scale(1.25)}
+.pt.alim::after{background:#fff;box-shadow:0 0 0 3px #EB6A22 inset,0 0 0 2px #fff,0 1px 4px rgba(0,0,0,.3);width:12px;height:12px;left:8px;top:8px}
+.pt.choisi::after{transform:scale(1.45);box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(235,106,34,.45)}
+.pt.choisi.vert::after{background:#1f9d58;box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(31,157,88,.45)}
+.pt.choisi.rouge::after{background:#d64535;box-shadow:0 0 0 3px #fff,0 0 0 6px rgba(214,69,53,.45)}
+.pt.cible::after{background:#1f9d58;transform:scale(1.5)}
+.lab.apercu{transform:translate(-50%,-100%);z-index:8}
+
+/* panneau de droite */
+.onglets{display:flex;gap:2px;padding:2px;border-radius:999px;background:var(--mc-carte-fort);margin-bottom:8px}
+.onglets button{flex:1 1 0;font-size:13.5px;padding:0 6px;min-height:40px}
+.onglets button[aria-selected=true]{background:var(--mc-acc);color:var(--mc-acc-txt);font-weight:700}
+.contenu{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.contenu h2{font-size:16px;margin:8px 0 0}
+.contenu h3{font-size:14px;margin:6px 0 0;color:var(--mc-doux)}
+.contenu p{margin:0;font-size:14px;line-height:1.4}
+.contenu .note{font-size:12.5px;color:var(--mc-faible)}
+.contenu button{background:var(--mc-carte-fort);border:1px solid var(--mc-bord);border-radius:12px;justify-content:center}
+.contenu button.gros{min-height:50px;font-weight:700;font-size:15.5px}
+.contenu button.acc{background:var(--mc-acc);color:var(--mc-acc-txt);border-color:transparent}
+.contenu .rangee{display:flex;gap:6px;flex-wrap:wrap}.contenu .rangee>*{flex:1 1 auto}
+.champ{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mc-doux)}
+.champ input[type=range]{min-height:36px;padding:0;accent-color:#EB6A22;background:transparent;border:0}
+.val-grosse{font-size:22px;font-weight:700;letter-spacing:-.02em;color:var(--mc-txt)}
+.fiche{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13.5px}
+.fiche dt{color:var(--mc-faible)}.fiche dd{margin:0}
+.msg{font-weight:500}
+.defaut{all:unset;box-sizing:border-box;display:block;padding:10px 12px;border-radius:14px;background:var(--mc-mal-doux);border:1px solid rgba(214,69,53,.35);cursor:pointer}
+.defaut b{display:block;color:var(--mc-mal);font-size:14px}.defaut span{font-size:13px;line-height:1.35;color:var(--mc-txt)}
+.defaut .art{font-size:12px;font-weight:700;color:var(--mc-mal)}
+.bravo{padding:10px 12px;border-radius:14px;background:var(--mc-ok-doux);color:var(--mc-ok);font-weight:700}
+.prop{padding:8px 10px;border-radius:14px;background:var(--mc-carte-fort);border:1px solid var(--mc-bord)}
+table.liste-t{width:100%;border-collapse:collapse;font-size:13px}
+table.liste-t td,table.liste-t th{padding:3px 4px;border-bottom:1px solid var(--mc-bord);text-align:left;vertical-align:top}
+table.liste-t th{color:var(--mc-faible);font-weight:500}
+table.liste-t td.n{text-align:right;white-space:nowrap}
+
+body.atelier>.pied{flex:0 0 auto;padding:3px calc(var(--marge) + 4px) 4px;text-align:right;font-size:11.5px;color:var(--mc-faible)}
+dialog{border:1px solid var(--mc-bord-fort);border-radius:22px;background:var(--mc-plein);color:var(--mc-txt);padding:0;width:min(680px,calc(100vw - 24px));box-shadow:var(--mc-ombre)}
+dialog::backdrop{background:rgba(10,14,24,.55)}
+.dlg{display:flex;flex-direction:column;gap:10px;padding:18px}
+.dlg h2{font-size:20px}
+.dlg textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--mc-carte-fort);color:var(--mc-txt);border:1px solid var(--mc-bord-fort);border-radius:12px;padding:10px;resize:vertical}
+.dlg-btns{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.dlg-btns button{background:var(--mc-carte-fort);border:1px solid var(--mc-bord)}
+.dlg-btns button.acc{background:var(--mc-acc);color:var(--mc-acc-txt)}
+#dlgListe{display:flex;flex-direction:column;gap:4px}
+#dlgListe .ligne{display:flex;gap:6px;align-items:center}#dlgListe .ligne span{flex:1 1 auto}
+.leg{min-height:auto}
+.leg{font-size:clamp(14px,.9vw + 4px,18px)}
+
+/* écrans étroits (iPad portrait, cellulaire) : la banque et le panneau passent sous la vue */
+@media (max-width:1100px){
+  .poste{grid-template-columns:240px minmax(0,1fr);grid-template-rows:minmax(0,1fr) 190px}
+  .panneau{grid-column:1/3}
+}
+@media (max-width:700px){
+  /* cellulaire : la 3D prend tout l'écran ; la banque et le panneau montent du bas comme des volets */
+  body.atelier{overflow:hidden;height:100vh;height:100dvh}
+  .poste{display:flex;flex-direction:column;padding:0 6px calc(60px + env(safe-area-inset-bottom));gap:0}
+  .vue{flex:1 1 auto;height:auto;min-height:0}
+  .banque,.panneau{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:50;max-height:64dvh;height:64dvh;border-radius:22px 22px 0 0;
+    background:var(--mc-plein);box-shadow:0 -12px 40px rgba(0,0,0,.35);transform:translateY(calc(100% + 70px));transition:transform .28s var(--mc-sortie);padding-top:18px}
+  .banque::before,.panneau::before{content:"";position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--mc-bord-fort)}
+  .panneau{overflow-y:auto}
+  body.feuille-banque .banque,body.feuille-panneau .panneau{transform:none}
+  .nav-mob{position:fixed;left:0;right:0;bottom:0;z-index:55;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:var(--mc-fond);border-top:1px solid var(--mc-bord)}
+  .nav-mob button{min-height:46px;border-radius:14px;font:700 15px var(--mc-police);color:var(--mc-doux);background:transparent}
+  .nav-mob button[aria-pressed=true]{background:var(--mc-acc-doux);color:var(--mc-acc)}
+  body.atelier .barre{flex-wrap:wrap;gap:4px 8px;min-height:0;padding:4px 8px 6px}
+  body.atelier .titres{flex:1 1 0;min-width:0}
+  body.atelier .titres h1{display:none}
+  .nom-montage input{font-size:15px;width:100%}
+  body.atelier .ctrl{order:9;flex:1 1 100%;display:flex;flex-wrap:nowrap;justify-content:space-between;gap:2px;max-width:none}
+  body.atelier .ctrl .sep{display:none}
+  body.atelier .ctrl button{flex:1 1 auto;white-space:nowrap;font-size:13.5px;padding:0 6px;min-height:40px}
+  .iso-btn .plus{display:none}
+  .popover{min-width:min(330px,92vw)}
+  .figcarte .fig{border-radius:16px}
+  .outils3d{max-width:calc(100% - 12px);overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;bottom:8px}
+  .outils3d::-webkit-scrollbar{display:none}
+  .outils3d button{flex:0 0 auto;white-space:nowrap;font-size:13px;padding:0 10px;min-height:40px}
+  .outils3d .sep{flex:0 0 auto}
+  .fig .hint{display:none}
+  .leg{padding:6px 10px}.leg p{font-size:13px;line-height:1.3}
+  .filigrane{width:90px!important;right:8px!important}
+  /* dessin iso en plein écran */
+  body .iso .iso-aide{font-size:11.5px;top:8px}
+  body .iso .iso-msg{top:auto;bottom:calc(70px + env(safe-area-inset-bottom));font-size:13px;width:max-content;max-width:92%}
+  body .iso .iso-outils{bottom:calc(10px + env(safe-area-inset-bottom))}
+  body .iso .iso-outils [data-a=convertir]{order:-2}
+  body .iso .iso-outils [data-a=fermer]{order:-1}
+}
+@media (min-width:701px){ .nav-mob{display:none} }
+/* annule les règles « accueil » de app.css (Plomberie 3D) */
+body.atelier .ctrl{display:flex}
+body.atelier .titres{display:flex}
+body.atelier .barre{max-width:none;margin:0;padding:6px calc(var(--marge) + 4px);min-height:58px}
+body.atelier .logo::before{content:"";width:9px;height:9px;border-left:2.5px solid var(--mc-acc);border-bottom:2.5px solid var(--mc-acc);transform:rotate(45deg);margin:0 9px 0 4px;border-radius:1px}
+.fig .ring,.fig .call{display:none!important}
+.banque .cherche{flex:0 0 auto;max-width:none}
+.banque .cherche input{padding-left:40px}
+.fig .hint{top:12px;left:14px;bottom:auto;max-width:calc(100% - 28px)}
+
+/* glisser une pièce de la banque */
+.carte { touch-action: pan-y; }
+.fantome { position: fixed; left: 0; top: 0; width: 56px; height: 56px; z-index: 50; pointer-events: none; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); opacity: .7; padding: 4px; }
+.fantome.dedans { opacity: .95; outline: 2px solid #EB6A22; }
+.fantome svg { width: 100%; height: 100%; }
+.pt.cible::after { transform: scale(1.7); }
+
+/* ---------- Dessiner en iso ---------- */
+.ctrl .iso-btn,.iso-btn{font-weight:600}
+body.iso-ouvert .iso-btn{background:var(--mc-acc-doux);color:var(--mc-acc);font-weight:700}
+.iso{position:absolute;inset:0;z-index:30;background:transparent;border-radius:inherit;overflow:hidden}
+.iso[hidden]{display:none}
+.iso-svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;font-family:var(--mc-police)}
+.iso-lignes line{stroke:rgba(70,95,135,.16);stroke-width:1}
+.iso-app .f0{fill:#eef1f6;stroke:#aab4c4;stroke-width:1}
+.iso-app .f1,.iso-app .f2{fill:#f6f8fb;stroke:#aab4c4;stroke-width:1}
+.iso-app text{font-size:12px;fill:#46526a;font-weight:600}
+.iso-existant{stroke:#9aa6b8;stroke-width:3;stroke-linecap:round}
+.iso-trait{stroke-width:3.5;stroke-linecap:round;opacity:.6}
+.iso-trait.evac{stroke:#1f2937}
+.iso-trait.event{stroke:#4f6b8f;stroke-dasharray:10 7;stroke-width:3}
+.iso-trait.neutre{stroke:#6b7280}
+.iso-trait.gommable{cursor:pointer}
+.iso-trait.gommable:hover{stroke:#d64535}
+.iso-dn{display:none}
+.iso-noeud{fill:#fff;stroke:#1f2937;stroke-width:2}
+.iso-noeud.ancre{fill:#EB6A22;stroke:#fff}
+.iso-port{fill:#EB6A22;stroke:#fff;stroke-width:2.5;cursor:pointer}
+.iso-port.secondaire{fill:#f3a06e}
+.iso-cible{fill:none;stroke:#EB6A22;stroke-width:2.5}
+.iso-apercu{stroke:#EB6A22;stroke-width:4;stroke-dasharray:8 6;stroke-linecap:round}
+.iso-apercu.mal{stroke:#d64535}
+.iso-lab{font-size:13px;font-weight:700;fill:#1f2937;paint-order:stroke;stroke:#fbfcfe;stroke-width:4}
+.iso-lab.mal{fill:#d64535}
+.iso-aide{position:absolute;left:14px;top:10px;right:14px;margin:0;font-size:12px;color:#6c7790;pointer-events:none}
+.iso-msg{position:absolute;left:50%;top:38px;transform:translateX(-50%);margin:0;max-width:min(720px,92%);padding:8px 14px;border-radius:12px;background:#fff;box-shadow:0 6px 20px rgba(30,42,68,.12);font-size:14px;color:#141b2b;pointer-events:none}
+.iso-msg:empty{display:none}
+.iso-msg.mal{color:#b4321f;background:#fff4f2}
+
+.iso-apps{position:absolute;left:12px;right:12px;bottom:76px;z-index:3;display:flex;gap:6px;overflow-x:auto;padding:6px;border-radius:16px;background:rgba(255,255,255,.95);box-shadow:0 4px 18px rgba(30,42,68,.14);scrollbar-width:none}
+.iso-apps[hidden]{display:none}
+.iso-apps::-webkit-scrollbar{display:none}
+.iso-apps button{flex:0 0 auto;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid #dfe5ee;background:#fff;color:#141b2b;font:600 14px var(--mc-police);white-space:nowrap}
+.iso-apps button[aria-pressed=true]{background:#EB6A22;border-color:#EB6A22;color:#1d0f06}
+.iso-outils [aria-pressed=true]{background:var(--mc-acc-doux);color:#b4501a;font-weight:700}
+@media (max-width:700px){ body .iso .iso-apps{bottom:calc(66px + env(safe-area-inset-bottom))} body .iso .iso-msg{bottom:calc(128px + env(safe-area-inset-bottom))} }
+
+#pastilleCode{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:6px;padding:0 5px;border-radius:999px;font:800 12px var(--mc-police);vertical-align:1px}
+#pastilleCode[hidden]{display:none}
+#pastilleCode.ok{background:var(--mc-ok);color:#06210f}
+#pastilleCode.mal{background:var(--mc-mal);color:#2b0703}
+
+/* dessin unifilaire par-dessus la 3D : on cache ce qui gênerait */
+body.iso-ouvert .fig > .outils3d:not(.iso-outils),body.iso-ouvert .fig .hint,body.iso-ouvert .fig .pt{display:none!important}
+.iso-aide{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.85);right:auto;max-width:min(560px,calc(100% - 28px))}
+.iso-aide[hidden]{display:none}

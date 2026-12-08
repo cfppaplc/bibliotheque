@@ -1,0 +1,612 @@
+/* =====================================================================
+   Atelier 3D — interface : banque, sélection, points orange, tirer / relier, panneaux, fichiers, clavier.
+   ===================================================================== */
+var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
+(function (A) {
+  'use strict';
+  var O = A.outils, v = O.v, P = Plomb3D, U = 50.8;
+  var $ = function (id) { return document.getElementById(id); };
+  var CLE_COURANT = 'atelier3d.courant', CLE_LISTE = 'atelier3d.montages';
+  var R = null, F = null, W = null, D = null, EAU = null, cat = null, M = null;
+  var sel = null;          // {type:'piece', id} | {type:'port', id, nom}
+  var dernier = null;      // dernière pose (pour « autre sortie »)
+  var onglet = 'piece', coupeAvantTest = null, analyseCache = null, defautsAff = [], survol = null, vitesse = .25;
+
+  /* ---------- stockage local (protégé) ---------- */
+  function lire(cle) { try { var s = localStorage.getItem(cle); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function ecrire(cle, val) { try { localStorage.setItem(cle, JSON.stringify(val)); return true; } catch (e) { return false; } }
+
+  /* ---------- messages ---------- */
+  var toastT = null;
+  function toast(t, genre, ms) {
+    var el = $('toast'); el.textContent = t; el.className = 'toast' + (genre ? ' ' + genre : ''); el.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, ms || (genre === 'mal' ? 6000 : 3500));
+  }
+  function legende(t, n) { $('legende').textContent = t; if (n) $('legN').textContent = n; }
+
+  /* ---------- analyse (écoulement) ---------- */
+  function analyse() { if (!analyseCache || analyseCache.v !== M.version) analyseCache = { v: M.version, r: A.analyse.analyser(M) }; return analyseCache.r; }
+
+  /* ---------- rafraîchir après chaque changement ---------- */
+  function rafraichir(raison) {
+    D.sync(M);
+    if (sel && !M.piece(sel.id)) sel = null;
+    if (sel && sel.type === 'port' && (!M.port(sel.id, sel.nom) || M.voisin(sel.id, sel.nom))) sel = null;
+    var an = analyse(); M.sensFlux = A.analyse.sensFlux(an);
+    defautsAff = onglet === 'verifier' && $('resVerif').dataset.lance ? an.defauts : [];
+    D.marques(M, { sel: sel && sel.type === 'piece' ? sel.id : null, defauts: defautsAff });
+    D.points(M, etatPoints());
+    if ($('nomMontage') !== document.activeElement) $('nomMontage').value = M.nom;
+    $('bAnnuler').disabled = !M.peutAnnuler(); $('bRetablir').disabled = !M.peutRetablir();
+    var piece = sel && sel.type === 'piece';
+    $('bTourner').disabled = $('bDupliquer').disabled = $('bSupprimer').disabled = !piece;
+    majBanque(); majPanneau();
+    if (raison !== 'selection') { ecrire(CLE_COURANT, M.json()); if (sel && sel.type === 'piece' && raison !== 'annuler') D.assurerVisible(M, sel.id); }
+  }
+  function etatPoints() {
+    var k = sel && sel.type === 'port' ? sel.id + ':' + sel.nom : null, c = null;
+    if (k && survol) { var r = M.compatAvec(sel.id, sel.nom, survol); c = r.ok ? 'vert' : 'rouge'; }
+    return { sel: k, compat: c };
+  }
+  function choisir(s) { sel = s; dernier = s && s.garderDernier ? dernier : null; rafraichir('selection'); }
+
+  /* ---------- banque ---------- */
+  function remplirFiltres() {
+    var add = function (id, liste) { var s = $(id); liste.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; s.appendChild(o); }); };
+    var mats = A.catalogue.MATERIAUX.filter(function (m) { return cat.tout.some(function (e) { return e.materiau === m; }); });
+    add('fMat', mats.map(function (m) { return [m, m === 'PVC-BNQ' ? 'PVC BNQ' : m === 'cuivre' ? 'Cuivre' : m]; }));
+    add('fUsage', Object.keys(A.catalogue.USAGES).filter(function (u) { return cat.tout.some(function (e) { return e.usage === u; }); }).map(function (u) { return [u, A.catalogue.USAGES[u]]; }));
+    add('fFam', Object.keys(A.catalogue.FAMILLES).filter(function (f) { return cat.tout.some(function (e) { return e.famille === f; }); }).map(function (f) { return [f, A.catalogue.FAMILLES[f]]; }));
+    ['cherche', 'fMat', 'fUsage', 'fFam'].forEach(function (id) { $(id).addEventListener(id === 'cherche' ? 'input' : 'change', function () { construireBanque(); }); });
+  }
+  var cartes = [];
+  function construireBanque() {
+    var l = cat.filtrer({ texte: $('cherche').value, materiau: $('fMat').value, usage: $('fUsage').value, famille: $('fFam').value });
+    var liste = $('liste'); liste.textContent = ''; cartes = [];
+    l.slice(0, 300).forEach(function (e) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'carte'; b.setAttribute('role', 'listitem'); b.dataset.ref = e.id;
+      var nomCourt = e.nom.replace(/ — «.*$/, '').replace(/\s*\[[^\]]*\]\s*/g, ' ');
+      b.innerHTML = '<span class="vig">' + A.catalogue.vignette(e) + '</span><span class="n"></span><span class="etat"></span>';
+      b.querySelector('.n').textContent = nomCourt; var m = document.createElement('span'); m.className = 'm';
+      m.textContent = (e.famille === 'appareil' ? 'Sortie ' : '') + O.dnTxt(e.dn) + ' · ' + (e.materiau === 'PVC-BNQ' ? 'PVC BNQ' : e.materiau) + ' · ' + (A.catalogue.USAGES[e.usage] || e.usage);
+      b.querySelector('.n').appendChild(m); b.title = e.nom + (e.codeNotes ? '\n' + e.codeNotes : '');
+      b.addEventListener('click', function (ev) { if (b._glisse) { b._glisse = false; ev.preventDefault(); return; } poser(e.id); });
+      brancherGlisser(b, e);
+      b.addEventListener('mouseenter', function () { survol = e.id; D.points(M, etatPoints()); });
+      b.addEventListener('mouseleave', function () { survol = null; D.points(M, etatPoints()); });
+      liste.appendChild(b); cartes.push(b);
+    });
+    if (!l.length) { var p = document.createElement('p'); p.className = 'note'; p.textContent = 'Aucune pièce. Essaie un autre mot ou enlève un filtre.'; liste.appendChild(p); }
+    majBanque();
+  }
+  function majBanque() {
+    var port = sel && sel.type === 'port' ? M.port(sel.id, sel.nom) : null, tuyau = sel && sel.type === 'piece' && M.estTuyau(M.piece(sel.id));
+    var aide = $('aideBanque');
+    if (port) { aide.textContent = 'Sortie ' + O.dnTxt(port.dn) + ' ' + port.materiau + ' choisie : touche une pièce verte pour l\'emboîter, ou glisse depuis le point pour tirer un tuyau.'; aide.className = 'aide-banque port'; }
+    else if (tuyau) { aide.textContent = 'Tuyau choisi : touche un té, un Y ou un regard pour couper le tuyau et l\'insérer ; un support pour le poser.'; aide.className = 'aide-banque port'; }
+    else { aide.textContent = 'Touche une pièce pour la poser. Touche d\'abord un point orange pour l\'emboîter à cet endroit.'; aide.className = 'aide-banque'; }
+    cartes.forEach(function (b) {
+      var et = b.querySelector('.etat'), c = port ? M.compatAvec(port.piece, port.nom, b.dataset.ref) : null;
+      et.className = 'etat' + (c ? (c.ok ? ' ok' : ' ko') : ''); b.classList.toggle('incompat', !!(c && !c.ok));
+      if (c) et.title = c.ok ? (c.mode === 'bout' ? 'S\'emboîte avec un bout de tuyau' : 'S\'emboîte') : c.raison; else et.removeAttribute('title');
+    });
+  }
+
+  /* ---------- poser une pièce de la banque ---------- */
+  function poser(ref, posLibre) {
+    var e = cat.get(ref); if (!e) return;
+    arreterTest();
+    if (sel && sel.type === 'port') {
+      var r = M.emboiter(sel.id, sel.nom, ref);
+      if (r.ok) { var base = { idA: sel.id, nomA: sel.nom, ref: ref, port: r.port }; sel = { type: 'piece', id: r.id }; dernier = base; toast(e.famille === 'tuyau' ? 'Tuyau tiré : règle sa longueur dans le panneau.' : (r.compat && r.compat.mode === 'bout' ? 'Emboîté avec un bout de tuyau (deux emboîtures).' : 'Emboîté.'), 'ok'); rafraichir(); return; }
+      if (r.propositions && r.propositions.length) {   // l'adaptateur s'ajoute tout seul
+        var x = r.propositions[0], ra = M.emboiter(sel.id, sel.nom, x.ref, { port: x.port });
+        if (ra.ok) {
+          var rb = M.emboiter(ra.id, x.sortie, ref);
+          if (rb.ok) { sel = { type: 'piece', id: rb.id }; toast('Ajouté avec ' + x.nom.replace(/ — «.*$/, '').toLowerCase() + ' (Ctrl+Z pour défaire).', 'ok'); rafraichir(); return; }
+          sel = { type: 'port', id: ra.id, nom: x.sortie }; toast(x.nom.replace(/ — «.*$/, '') + ' posé ; ' + rb.raison, 'mal'); rafraichir(); return;
+        }
+      }
+      proposerAdaptateur(r, ref); return;
+    }
+    if (sel && sel.type === 'piece' && M.estTuyau(M.piece(sel.id))) {
+      var t = sel.id, r2;
+      if (e.famille === 'support') r2 = M.poserSupport(t, ref);
+      else if (e.famille === 'tuyau') r2 = { ok: false, raison: 'pour allonger le tuyau, utilise le curseur de longueur' };
+      else r2 = M.insererSurTuyau(t, ref, insertionT !== null ? insertionT : undefined);
+      if (r2.ok) { sel = { type: 'piece', id: r2.id }; insertionT = null; toast(e.famille === 'support' ? 'Support posé au milieu du tuyau.' : 'Tuyau coupé : ' + e.nom.replace(/ — «.*$/, '') + ' inséré.', 'ok'); rafraichir(); }
+      else toast(r2.raison, 'mal');
+      return;
+    }
+    if (e.famille === 'support') { toast('Un support se pose sur un tuyau : choisis d\'abord le tuyau.', 'mal'); return; }
+    var b = M.boite(), x = b ? Math.ceil((b.max[0] + (e.famille === 'appareil' ? 900 : 400)) / 100) * 100 : 0;
+    var r3 = M.ajouter(ref, posLibre || [x, e.famille === 'appareil' ? 0 : 600, 0]);
+    if (r3.ok) { sel = { type: 'piece', id: r3.id }; toast('Pièce posée. Touche un de ses points orange pour continuer.', 'ok'); rafraichir(); D.cadrer(M); } else toast(r3.raison, 'mal');
+  }
+  var propositions = null, insertionT = null;
+  function proposerAdaptateur(r, ref) {
+    propositions = { ref: ref, liste: r.propositions || [], raison: r.raison, port: sel };
+    toast('Incompatible : ' + r.raison + '.', 'mal');
+    ouvrirOnglet('piece'); majPanneau();
+  }
+
+  /* ---------- points orange : choisir, tirer, relier ---------- */
+  var glisse = null;
+  function brancherPoints() {
+    var fig = $('fig');
+    fig.addEventListener('pointerdown', function (e) {
+      var el = e.target.closest && e.target.closest('.pt'); if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      arreterTest();
+      var id = el.dataset.piece, nom = el.dataset.port, p = M.port(id, nom); if (!p) return;
+      var r = fig.getBoundingClientRect();
+      glisse = { id: id, nom: nom, x0: e.clientX, y0: e.clientY, r: r, bouge: false, L: 0, cible: null, pid: e.pointerId };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* ancien navigateur */ }
+      if (R.ctl) R.ctl.enabled = false;
+    }, true);
+    fig.addEventListener('pointermove', function (e) {
+      if (!glisse) return; e.preventDefault();
+      var x = e.clientX - glisse.r.left, y = e.clientY - glisse.r.top;
+      if (!glisse.bouge && Math.hypot(e.clientX - glisse.x0, e.clientY - glisse.y0) < 8) return;
+      glisse.bouge = true;
+      var p = M.port(glisse.id, glisse.nom), cible = D.pointProche(x, y, 26, glisse.id + ':' + glisse.nom);
+      glisse.cible = cible;
+      if (cible) {
+        var pb = M.port(cible.piece, cible.port), s = M.solutionsRelier(glisse.id, glisse.nom, cible.piece, cible.port), ok = Array.isArray(s) && s.length > 0;
+        D.apercu(p.pos, pb.pos, p.dn, p.materiau, ok ? 0x1f9d58 : 0xd64535);
+        D.labelApercu(ok ? 'Relier : ' + s[0].label : 'Impossible : ' + (s.erreur || 'aucune solution simple'), x, y);
+        D.points(M, { sel: glisse.id + ':' + glisse.nom, cible: cible.piece + ':' + cible.port });
+        return;
+      }
+      var dir = p.raccord === 'tuyau' ? p.dir : M.dirTirage(glisse.id, glisse.nom), L = D.longueurSurAxe(p.pos, dir, x, y);
+      L = e.shiftKey ? Math.round(L) : Math.round(L / 12.7) * 12.7;   // crans de 1/2 po (Maj : au mm)
+      glisse.L = Math.max(0, L);
+      if (glisse.L < 10) { D.apercu(null); D.labelApercu(null); return; }
+      D.apercu(p.pos, v.add(p.pos, v.mul(dir, glisse.L)), p.dn, p.materiau, 0xEB6A22);
+      var hz = Math.abs(dir[1]) < .2 && (p.usage === 'evacuation' || p.usage === 'egout');
+      D.labelApercu((p.raccord === 'tuyau' ? 'Allonger de ' : O.dnTxt(p.dn) + ' ' + p.materiau + ' · ') + O.longueurTxt(glisse.L) + (hz && p.raccord !== 'tuyau' ? ' · pente 1/50' : ''), x, y);
+    }, true);
+    function fin(e) {
+      if (!glisse) return; var g = glisse; glisse = null;
+      if (R.ctl) R.ctl.enabled = true; D.apercu(null); D.labelApercu(null);
+      if (!g.bouge) {   // simple toucher
+        if (sel && sel.type === 'port' && (sel.id !== g.id || sel.nom !== g.nom)) { relier(sel.id, sel.nom, g.id, g.nom); return; }
+        if (sel && sel.type === 'port' && sel.id === g.id && sel.nom === g.nom) { choisir(null); return; }
+        propositions = null; relierChoix = null; choisir({ type: 'port', id: g.id, nom: g.nom }); ouvrirOnglet('piece'); return;
+      }
+      if (g.cible) { relier(g.id, g.nom, g.cible.piece, g.cible.port); return; }
+      if (g.L >= 10) {
+        var pg = M.port(g.id, g.nom), r = pg && pg.raccord === 'tuyau' ? M.allonger(g.id, g.nom, g.L) : M.tirerTuyau(g.id, g.nom, g.L);
+        if (r.ok) { sel = { type: 'piece', id: r.id }; toast((pg.raccord === 'tuyau' ? 'Tuyau allongé de ' : 'Tuyau de ') + O.longueurTxt(g.L) + (pg.raccord === 'tuyau' ? '.' : ' tiré.'), 'ok'); rafraichir(); } else { toast(r.raison, 'mal'); rafraichir('selection'); }
+      } else rafraichir('selection');
+      void e;
+    }
+    fig.addEventListener('pointerup', fin, true);
+    fig.addEventListener('pointercancel', fin, true);
+  }
+  var relierChoix = null;
+  function relier(idA, nomA, idB, nomB) {
+    var r = M.relier(idA, nomA, idB, nomB);
+    if (r.ok) { sel = { type: 'piece', id: r.ids[r.ids.length - 1] || idB }; toast('Relié : ' + r.solution + '.' + (r.autres && r.autres.length ? ' Pas la bonne façon ? Ctrl+Z.' : ''), 'ok'); relierChoix = null; rafraichir(); return; }
+    if (r.choix) { relierChoix = { A: [idA, nomA], B: [idB, nomB], choix: r.choix }; ouvrirOnglet('piece'); majPanneau(); toast('Plusieurs façons de relier : choisis dans le panneau.'); return; }
+    relierChoix = { A: [idA, nomA], B: [idB, nomB], erreur: r.raison };
+    toast('Impossible de relier : ' + r.raison + '.', 'mal', 7000); majPanneau();
+  }
+
+  /* ---------- glisser une pièce de la banque vers la vue ---------- */
+  function brancherGlisser(b, e) {
+    var dep = null, fant = null;
+    b.addEventListener('pointerdown', function (ev) { if (ev.button > 0) return; dep = [ev.clientX, ev.clientY, ev.pointerId]; });
+    b.addEventListener('pointermove', function (ev) {
+      if (!dep) return;
+      var dx = ev.clientX - dep[0], dy = ev.clientY - dep[1];
+      if (!fant) {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (ev.pointerType === 'touch' && Math.abs(dy) > Math.abs(dx)) { dep = null; return; }   // au doigt : glisser vers le haut ou le bas = faire défiler la liste
+        fant = document.createElement('div'); fant.className = 'fantome'; fant.innerHTML = b.querySelector('.vig').innerHTML;
+        document.body.appendChild(fant); try { b.setPointerCapture(dep[2]); } catch (er) { /* rien */ }
+      }
+      fant.style.transform = 'translate(' + (ev.clientX - 28) + 'px,' + (ev.clientY - 28) + 'px)';
+      var r = $('fig').getBoundingClientRect(), dedans = ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom;
+      fant.classList.toggle('dedans', dedans);
+      var pp = dedans ? D.pointProche(ev.clientX - r.left, ev.clientY - r.top, 34) : null;
+      var k = pp ? pp.piece + ':' + pp.port : null;
+      if (k !== b._cible) { var a = b._cible && D.pointEl(b._cible); if (a) a.classList.remove('cible'); var n = k && D.pointEl(k); if (n) n.classList.add('cible'); b._cible = k; }
+    });
+    function fin(ev, annule) {
+      if (!dep) return; dep = null;
+      if (!fant) return;
+      fant.remove(); fant = null; b._glisse = true; setTimeout(function () { b._glisse = false; }, 400);
+      var c = b._cible && D.pointEl(b._cible); if (c) c.classList.remove('cible'); b._cible = null;
+      if (annule) return;
+      var r = $('fig').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      if (x < 0 || y < 0 || x > r.width || y > r.height) return;
+      propositions = null; relierChoix = null;
+      var pp = D.pointProche(x, y, 34);
+      if (pp) { sel = { type: 'port', id: pp.piece, nom: pp.port }; poser(e.id); return; }
+      var id = D.piocher(x, y);
+      if (id && M.estTuyau(M.piece(id))) { sel = { type: 'piece', id: id }; insertionT = null; poser(e.id); return; }
+      sel = null;
+      var pos = D.surPlan(x, y, e.famille === 'appareil' ? 0 : 600);
+      poser(e.id, pos || undefined);
+    }
+    b.addEventListener('pointerup', function (ev) { fin(ev, false); });
+    b.addEventListener('pointercancel', function (ev) { fin(ev, true); });
+  }
+
+  /* ---------- clic dans la vue : choisir une pièce ---------- */
+  function brancherVue() {
+    var fig = $('fig'), down = null;
+    R.choisir = function () {};   // la sélection du noyau (cercle) est remplacée par celle de l'éditeur
+    R.renderer.domElement.addEventListener('pointerdown', function (e) { down = [e.clientX, e.clientY]; });
+    R.renderer.domElement.addEventListener('pointerup', function (e) {
+      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) { down = null; return; } down = null;
+      var r = fig.getBoundingClientRect(), id = D.piocher(e.clientX - r.left, e.clientY - r.top);
+      propositions = null; relierChoix = null; insertionT = null;
+      choisir(id ? { type: 'piece', id: id } : null);
+      if (id) ouvrirOnglet('piece');
+    });
+  }
+
+  /* ---------- panneau « Pièce » ---------- */
+  function h(tag, attrs, txt) { var e = document.createElement(tag); if (attrs) Object.keys(attrs).forEach(function (k) { if (k === 'onclick') e.addEventListener('click', attrs[k]); else e.setAttribute(k, attrs[k]); }); if (txt !== undefined) e.textContent = txt; return e; }
+  function fiche(lignes) { var dl = h('dl', { class: 'fiche' }); lignes.forEach(function (l) { if (l[1] === null || l[1] === undefined || l[1] === '') return; dl.appendChild(h('dt', null, l[0])); dl.appendChild(h('dd', null, l[1])); }); return dl; }
+  function majPanneau() {
+    var c = $('pPiece'); c.textContent = '';
+    if (propositions) {
+      var pr = propositions, eP = cat.get(pr.ref);
+      c.appendChild(h('h2', null, 'Ça n\'entre pas'));
+      c.appendChild(h('p', null, (eP ? eP.nom.replace(/ — «.*$/, '') : '') + ' : ' + pr.raison + '.'));
+      if (pr.liste.length) {
+        c.appendChild(h('p', null, 'Ajoute d\'abord :'));
+        pr.liste.forEach(function (x) {
+          c.appendChild(h('button', { class: 'gros acc', onclick: function () {
+            var r1 = M.emboiter(pr.port.id, pr.port.nom, x.ref, { port: x.port });
+            if (!r1.ok) { toast(r1.raison, 'mal'); return; }
+            var r2 = M.emboiter(r1.id, x.sortie, pr.ref);
+            propositions = null;
+            if (r2.ok) { sel = { type: 'piece', id: r2.id }; toast('Adaptateur et pièce emboîtés.', 'ok'); } else { sel = { type: 'port', id: r1.id, nom: x.sortie }; toast('Adaptateur posé ; ' + r2.raison, 'mal'); }
+            rafraichir();
+          } }, x.nom.replace(/ — «.*$/, '') + ', puis la pièce'));
+        });
+      } else c.appendChild(h('p', { class: 'note' }, 'Aucune réduction ou adaptateur de la banque ne convient.'));
+      c.appendChild(h('button', { onclick: function () { propositions = null; majPanneau(); } }, 'Annuler'));
+      return;
+    }
+    if (relierChoix) {
+      c.appendChild(h('h2', null, 'Relier deux sorties'));
+      if (relierChoix.erreur) { c.appendChild(h('p', null, relierChoix.erreur + '.')); c.appendChild(h('p', { class: 'note' }, 'Astuce : ajoute un coude sur une des sorties pour aligner, puis relie de nouveau.')); }
+      (relierChoix.choix || []).forEach(function (s) {
+        c.appendChild(h('button', { class: 'gros', onclick: function () { var r = M.appliquerRelier(s.plan); relierChoix = null; if (r.ok) { sel = { type: 'piece', id: r.ids[0] }; toast('Relié : ' + s.label + '.', 'ok'); } rafraichir(); } }, s.label));
+      });
+      var bc = h('button', { onclick: function () { var B = relierChoix.B; relierChoix = null; choisir({ type: 'port', id: B[0], nom: B[1] }); } }, 'Choisir plutôt cette sortie');
+      c.appendChild(bc); c.appendChild(h('button', { onclick: function () { relierChoix = null; majPanneau(); } }, 'Annuler'));
+      return;
+    }
+    if (!sel) {
+      c.appendChild(h('h2', null, 'Pour commencer'));
+      ['1. Pose un appareil (filtre Famille : Appareils) ou un raccord.', '2. Touche un point orange : c\'est une sortie libre.', '3. Touche une pièce verte de la banque : elle s\'emboîte au bon endroit. Ou glisse depuis le point pour tirer un tuyau.', '4. Touche deux points orange de suite pour les relier.', '5. Vérifier : le code ; Tester : l\'eau coule.'].forEach(function (t) { c.appendChild(h('p', null, t)); });
+      c.appendChild(h('p', { class: 'note' }, M.pieces.length + ' pièce(s) · ' + M.libres().length + ' sortie(s) libre(s).'));
+      return;
+    }
+    if (sel.type === 'port') {
+      var p = M.port(sel.id, sel.nom); if (!p) return;
+      c.appendChild(h('h2', null, 'Sortie libre ' + O.dnTxt(p.dn)));
+      c.appendChild(fiche([['Pièce', M.nomPiece(sel.id).replace(/ — «.*$/, '')], ['Sortie', p.nom], ['Matériau', p.materiau], ['Raccord', p.raccord + (p.emboiture ? ' (emboîture ' + Math.round(p.emboiture) + ' mm)' : '')], ['Usage', A.catalogue.USAGES[p.usage] || p.usage]]));
+      c.appendChild(h('h3', null, 'Tirer un tuyau ' + O.dnTxt(p.dn)));
+      var lg = h('input', { type: 'number', min: '10', step: '1', value: '600', 'aria-label': 'Longueur en mm' });
+      var lab = h('label', { class: 'champ' }, 'Longueur (mm)'); lab.appendChild(lg); c.appendChild(lab);
+      var info = h('p', { class: 'note' }, O.piPo(600)); c.appendChild(info);
+      lg.addEventListener('input', function () { info.textContent = O.piPo(+lg.value || 0); });
+      c.appendChild(h('button', { class: 'gros acc', onclick: function () { var r = M.tirerTuyau(sel.id, sel.nom, +lg.value); if (r.ok) { sel = { type: 'piece', id: r.id }; rafraichir(); } else toast(r.raison, 'mal'); } }, 'Tirer le tuyau'));
+      c.appendChild(h('p', { class: 'note' }, 'Ou : touche une pièce de la banque (pastille verte) pour l\'emboîter ; touche un autre point orange pour relier les deux sorties.'));
+      return;
+    }
+    var piece = M.piece(sel.id); if (!piece) return;
+    var e = M.entree(piece);
+    if (M.estTuyau(piece)) {
+      var L = M.longueur(piece), hz = M.estHorizontal(piece);
+      c.appendChild(h('h2', null, 'Tuyau ' + piece.materiau + ' ' + O.dnTxt(piece.dn)));
+      c.appendChild(h('p', { class: 'val-grosse' }, O.piPo(L)));
+      c.appendChild(h('p', { class: 'note' }, 'Longueur de coupe : ' + O.mmTxt(L) + (L > 0 ? '' : '')));
+      var rg = h('input', { type: 'range', min: '20', max: String(Math.max(3660, Math.ceil(L / 100) * 100 + 600)), step: '12.7', value: String(L), 'aria-label': 'Longueur' });
+      var lr = h('label', { class: 'champ' }, 'Longueur (curseur, crans de 1/2 po)'); lr.appendChild(rg); c.appendChild(lr);
+      var nb = h('input', { type: 'number', min: '10', step: '1', value: String(Math.round(L)), 'aria-label': 'Longueur en mm' });
+      var ln = h('label', { class: 'champ' }, 'Longueur exacte (mm)'); ln.appendChild(nb); c.appendChild(ln);
+      var appliquer = function (val) { var r = M.setLongueur(piece.id, val); if (r && r.ok === false) toast(r.raison, 'mal'); rafraichir(); };
+      rg.addEventListener('input', function () { $('legende').textContent = 'Longueur : ' + O.longueurTxt(+rg.value); });
+      rg.addEventListener('change', function () { appliquer(+rg.value); });
+      nb.addEventListener('change', function () { appliquer(+nb.value); });
+      if (hz && (piece.usage === 'evacuation' || piece.usage === 'egout')) {
+        var pe = M.pente(piece), hzL = Math.hypot(piece.b[0] - piece.a[0], piece.b[2] - piece.a[2]);
+        c.appendChild(h('h3', null, 'Pente : ' + O.penteTxt(pe || 0) + ' (chute ' + Math.round((pe || 0) * hzL) + ' mm)'));
+        var sp = h('select', { 'aria-label': 'Pente' });
+        [[1 / 50, '1/50 — 1/4 po/pi (minimum, DN 3 et moins)'], [1 / 25, '1/25 — 1/2 po/pi'], [1 / 100, '1/100 — 1/8 po/pi'], [0, '0 — à plat'], [-1 / 100, 'Contre-pente 1/100 (pour montrer l\'erreur)']].forEach(function (x) {
+          var o = h('option', { value: String(x[0]) }, x[1]); if (pe !== null && Math.abs(pe - x[0]) < 3e-4) o.selected = true; sp.appendChild(o);
+        });
+        if (pe !== null && ![1 / 50, 1 / 25, 1 / 100, 0, -1 / 100].some(function (x) { return Math.abs(pe - x) < 3e-4; })) { var oo = h('option', { value: String(pe), selected: 'selected' }, O.penteTxt(pe)); sp.insertBefore(oo, sp.firstChild); }
+        var lp = h('label', { class: 'champ' }, 'Pente dans le sens de l\'écoulement'); lp.appendChild(sp); c.appendChild(lp);
+        sp.addEventListener('change', function () { var r = M.setPente(piece.id, +sp.value); if (r && r.ok === false) toast(r.raison, 'mal'); rafraichir(); });
+      }
+      c.appendChild(h('h3', null, 'Couper pour insérer un raccord'));
+      var ri = h('input', { type: 'range', min: '0', max: String(Math.round(L)), step: '1', value: String(insertionT !== null ? insertionT : Math.round(L / 2)), 'aria-label': 'Endroit de la coupe' });
+      var lri = h('label', { class: 'champ' }, 'Endroit de la coupe (depuis le bout ' + (M.amontTuyau(piece.id) === 'a' ? 'amont' : 'aval') + ')'); lri.appendChild(ri); c.appendChild(lri);
+      var lriN = h('p', { class: 'note' }, O.piPo(insertionT !== null ? insertionT : L / 2) + ' — puis touche un té, un Y ou un regard dans la banque.'); c.appendChild(lriN);
+      ri.addEventListener('input', function () { insertionT = +ri.value; lriN.textContent = O.piPo(insertionT) + ' — puis touche un té, un Y ou un regard dans la banque.'; });
+      c.appendChild(fiche([['Usage', A.catalogue.USAGES[piece.usage] || piece.usage], ['Bouts', (M.voisin(piece.id, 'a') ? 'a raccordé' : 'a libre') + ' · ' + (M.voisin(piece.id, 'b') ? 'b raccordé' : 'b libre')]]));
+      return;
+    }
+    c.appendChild(h('h2', null, e ? e.nom.replace(/ — «.*$/, '') : 'Pièce inconnue'));
+    if (e) {
+      var surnom = (/ — (.*)$/.exec(e.nom) || [])[1];
+      c.appendChild(fiche([['Matériau', e.materiau === 'PVC-BNQ' ? 'PVC BNQ' : e.materiau], ['Diamètre', O.dnTxt(e.dn)], ['Famille', A.catalogue.FAMILLES[e.famille] || e.famille], ['Usage', A.catalogue.USAGES[e.usage] || e.usage], ['Au chantier', surnom || null],
+        ['Sorties', M.ports(piece.id).map(function (p) { return p.nom + ' ' + O.dnTxt(p.dn) + (M.voisin(piece.id, p.nom) ? ' ✓' : ' (libre)'); }).join(' · ')], ['Magasin', e.magasin]]));
+      if (e.codeNotes) c.appendChild(h('p', { class: 'prop' }, e.codeNotes));
+    }
+    var rang = h('div', { class: 'rangee' });
+    rang.appendChild(h('button', { onclick: function () { tourner(45); } }, 'Tourner 45°'));
+    rang.appendChild(h('button', { onclick: function () { tourner(90); } }, 'Tourner 90°'));
+    c.appendChild(rang);
+    if (dernier && dernier.ref === piece.ref) {
+      var nbC = M.portsCompatibles(M.port(dernier.idA, dernier.nomA) || { materiau: '', dn: '', raccord: '' }, dernier.ref).length;
+      var ap = M.attache(piece.id);
+      if (ap && nbC > 1) c.appendChild(h('button', { onclick: autreSortie }, 'Emboîter par une autre sortie (' + ap.port.nom + ' utilisée)'));
+    }
+    c.appendChild(h('h3', null, 'Déplacer tout le montage relié'));
+    var dep = h('div', { class: 'rangee' });
+    [['←', [-25.4, 0, 0]], ['→', [25.4, 0, 0]], ['↑', [0, 25.4, 0]], ['↓', [0, -25.4, 0]], ['Avant', [0, 0, 25.4]], ['Arrière', [0, 0, -25.4]]].forEach(function (x) {
+      dep.appendChild(h('button', { title: '1 po (Maj : 1 pi)', onclick: function (ev) { M.deplacer(piece.id, v.mul(x[1], ev.shiftKey ? 12 : 1)); rafraichir(); } }, x[0]));
+    });
+    c.appendChild(dep); c.appendChild(h('p', { class: 'note' }, 'Flèches du clavier : 1 po (Maj : 1 pi) ; Alt + ↑↓ : avant / arrière.'));
+  }
+  function autreSortie() {
+    if (!dernier) return; var d = dernier, pA = M.port(d.idA, d.nomA);
+    M.annuler(); pA = M.port(d.idA, d.nomA); if (!pA) return;
+    var l = M.portsCompatibles(pA, d.ref); if (!l.length) return;
+    var i = 0; l.forEach(function (x, k) { if (x.k === d.port) i = k; });
+    var suivant = l[(i + 1) % l.length].k, r = M.emboiter(d.idA, d.nomA, d.ref, { port: suivant });
+    if (r.ok) { dernier = Object.assign({}, d, { port: r.port }); sel = { type: 'piece', id: r.id }; }
+    rafraichir();
+  }
+  function tourner(deg) {
+    if (!sel || sel.type !== 'piece') return;
+    var id = sel.id;
+    if (M.estTuyau(M.piece(id))) {   // tuyau choisi : on tourne le raccord où il est emboîté (il entraîne le tuyau)
+      var at = M.attache(id), rac = at && M.piece(at.voisin.piece);
+      if (!rac || M.estTuyau(rac)) { toast('Ce tuyau n\'est emboîté dans aucun raccord : choisis un raccord pour le tourner.', 'mal'); return; }
+      id = rac.id; sel = { type: 'piece', id: id };
+    }
+    var r = M.tourner(id, deg); if (r && r.ok === false) toast(r.raison, 'mal'); rafraichir();
+  }
+
+  /* ---------- onglets ---------- */
+  function ouvrirOnglet(n) {
+    onglet = n;
+    document.querySelectorAll('.onglets [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.onglet === n)); });
+    document.querySelectorAll('[data-panneau]').forEach(function (p) { p.hidden = p.dataset.panneau !== n; });
+    document.querySelectorAll('.onglet-btn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.onglet === n)); });
+    if (n === 'listes') majListes();
+    if (n === 'tester') majTester();
+    if (n !== 'tester') arreterTest();
+    if (n === 'verifier') lancerVerif(); else if (defautsAff.length) { defautsAff = []; D.marques(M, { sel: sel && sel.type === 'piece' ? sel.id : null }); }
+  }
+
+  /* ---------- Vérifier ---------- */
+  function lancerVerif() {
+    var an = analyse(), c = $('resVerif'); c.textContent = ''; c.dataset.lance = '1';
+    defautsAff = an.defauts;
+    D.marques(M, { sel: sel && sel.type === 'piece' ? sel.id : null, defauts: an.defauts });
+    an.infos.forEach(function (t) { c.appendChild(h('p', { class: 'prop' }, t)); });
+    if (!an.defauts.length && an.chemins.length) c.appendChild(h('p', { class: 'bravo' }, 'Aucun défaut trouvé sur ' + an.chemins.length + ' appareil(s) : siphons ventilés, bras, pentes, raccords et diamètres conformes aux articles vérifiés.'));
+    an.defauts.forEach(function (d) {
+      var b = h('button', { class: 'defaut', onclick: function () { sel = { type: 'piece', id: d.ids[0] }; D.centrerSur(M, d.ids[0]); rafraichir('selection'); D.marques(M, { sel: d.ids[0], defauts: defautsAff }); } });
+      b.appendChild(h('span', { class: 'art' }, 'Art. ' + d.article)); b.appendChild(h('b', null, d.titre)); b.appendChild(h('span', null, d.texte));
+      c.appendChild(b);
+    });
+    an.chemins.forEach(function (ch) {
+      if (!ch.trap) return;
+      c.appendChild(h('p', { class: 'note' }, ch.appareil.nom.replace(/ — «.*$/, '') + ' : ' + (ch.vent ? 'bras de siphon ' + O.longueurTxt(ch.vent.bras) + ' (max. ' + String(A.analyse.BRAS_MAX[O.normDn(ch.trap.dn)] || '?').replace('.', ',') + ' m en ' + O.dnTxt(ch.trap.dn) + ')' : 'aucun évent trouvé')));
+    });
+    legende(an.defauts.length ? an.defauts.length + ' défaut(s) : les pièces en cause sont surlignées en rouge.' : 'Vérification terminée.', 'Vérifier');
+  }
+
+  /* ---------- Tester ---------- */
+  function majTester() {
+    var s = $('tApp'), avant = s.value; s.textContent = '';
+    M.pieces.forEach(function (p) { var e = M.entree(p); if (e && e.famille === 'appareil') { var o = h('option', { value: p.id }, e.nom.replace(/ — «.*$/, '').replace(/ \(.*$/, '') + ' (' + p.id + ')'); s.appendChild(o); } });
+    if (avant && Array.prototype.some.call(s.options, function (o) { return o.value === avant; })) s.value = avant;
+    $('bCouler').disabled = !s.options.length;
+    if (!s.options.length) $('tMsg').textContent = 'Ajoute un appareil (lavabo, toilette…) relié au réseau pour faire couler l\'eau.';
+  }
+  function lancerTest() {
+    var id = $('tApp').value; if (!id) return;
+    sel = null; D.reinit(M); D.points(M, {}); D.marques(M, {});
+    if (coupeAvantTest === null) coupeAvantTest = R.cut;
+    R.setCut(true); $('bCoupe').setAttribute('aria-pressed', 'true');   // l'eau se voit dans la vue en coupe (plan du dessin)
+    var r = EAU.demarrer(M, analyse(), id, function (t, fin) { $('tMsg').textContent = t; legende(t, 'Tester'); if (fin) $('bCouler').textContent = 'Faire couler de nouveau'; });
+    if (!r.ok) { $('tMsg').textContent = r.raison + '.'; toast(r.raison, 'mal'); D.reinit(M); rafraichir('selection'); return; }
+    $('bArreter').hidden = false; $('bCouler').textContent = 'Faire couler de nouveau';
+  }
+  function arreterTest() {
+    if (!EAU || !EAU.actif()) return;
+    EAU.arreter(); D.reinit(M); $('bArreter').hidden = true;
+    if (coupeAvantTest !== null) { R.setCut(coupeAvantTest); $('bCoupe').setAttribute('aria-pressed', String(R.cut)); coupeAvantTest = null; } $('bCouler').textContent = 'Faire couler l\'eau'; rafraichir('selection');
+  }
+
+  /* ---------- Listes ---------- */
+  function texteCoupe() {
+    var l = M.listeCoupe(); if (!l.length) return 'Aucun tuyau.';
+    return 'LISTE DE COUPE — ' + M.nom + '\n' + l.map(function (g) {
+      return (g.materiau === 'PVC-BNQ' ? 'PVC BNQ' : g.materiau) + ' ' + O.dnTxt(g.dn) + ' (' + g.bouts.length + ' bout' + (g.bouts.length > 1 ? 's' : '') + ', total ' + O.piPo(g.total) + ')\n' +
+        g.bouts.map(function (b, i) { return '  ' + (i + 1) + '. ' + O.piPo(b.longueur) + ' (' + Math.round(b.longueur) + ' mm)'; }).join('\n');
+    }).join('\n');
+  }
+  function texteMateriel() {
+    var m = M.listeMateriel();
+    return 'LISTE DE MATÉRIEL — ' + M.nom + '\nRaccords et appareils :\n' + (m.raccords.map(function (r) { return '  ' + r.nb + ' × ' + r.nom.replace(/ — «.*$/, ''); }).join('\n') || '  aucun') +
+      '\nTuyaux :\n' + (m.tuyaux.map(function (t) { return '  ' + (t.materiau === 'PVC-BNQ' ? 'PVC BNQ' : t.materiau) + ' ' + O.dnTxt(t.dn) + ' : ' + O.piPo(t.total) + ' (' + Math.round(t.total) + ' mm, ' + t.nb + ' bout' + (t.nb > 1 ? 's' : '') + ')'; }).join('\n') || '  aucun');
+  }
+  function majListes() {
+    var c = $('lCoupe'); c.textContent = '';
+    var l = M.listeCoupe();
+    if (!l.length) c.appendChild(h('p', { class: 'note' }, 'Aucun tuyau.'));
+    l.forEach(function (g) {
+      c.appendChild(h('h3', null, (g.materiau === 'PVC-BNQ' ? 'PVC BNQ' : g.materiau) + ' ' + O.dnTxt(g.dn) + ' — total ' + O.piPo(g.total)));
+      var t = h('table', { class: 'liste-t' }); g.bouts.forEach(function (b, i) { var tr = h('tr'); tr.appendChild(h('td', null, String(i + 1))); tr.appendChild(h('td', null, O.piPo(b.longueur))); tr.appendChild(h('td', { class: 'n' }, Math.round(b.longueur) + ' mm')); t.appendChild(tr); });
+      c.appendChild(t);
+    });
+    var m = M.listeMateriel(), cm = $('lMat'); cm.textContent = '';
+    var t2 = h('table', { class: 'liste-t' }); var th = h('tr'); th.appendChild(h('th', null, 'Qté')); th.appendChild(h('th', null, 'Pièce')); t2.appendChild(th);
+    m.raccords.forEach(function (r) { var tr = h('tr'); tr.appendChild(h('td', { class: 'n' }, String(r.nb))); tr.appendChild(h('td', null, r.nom.replace(/ — «.*$/, ''))); t2.appendChild(tr); });
+    m.tuyaux.forEach(function (tt) { var tr = h('tr'); tr.appendChild(h('td', { class: 'n' }, O.piPo(tt.total))); tr.appendChild(h('td', null, 'Tuyau ' + (tt.materiau === 'PVC-BNQ' ? 'PVC BNQ' : tt.materiau) + ' ' + O.dnTxt(tt.dn))); t2.appendChild(tr); });
+    cm.appendChild(t2);
+  }
+  function copier(txt) {
+    var fini = function () { toast('Copié.', 'ok'); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(fini, function () { copierVieux(txt) ? fini() : toast('Copie refusée : sélectionne le texte et copie-le.', 'mal'); }); return; } } catch (e) { /* repli */ }
+    if (copierVieux(txt)) fini(); else toast('Copie refusée : sélectionne le texte et copie-le.', 'mal');
+  }
+  function copierVieux(txt) {
+    var z = document.createElement('textarea'); z.value = txt; z.style.position = 'fixed'; z.style.opacity = '0'; document.body.appendChild(z); z.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } z.remove(); return ok;
+  }
+
+  /* ---------- Fichier ---------- */
+  function nomFichier(ext) { return (M.nom || 'montage').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + ext; }
+  function telecharger(txt, nom) {
+    try { var b = new Blob([txt], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+    catch (e) { toast('Téléchargement impossible ici : utilise Copier.', 'mal'); }
+  }
+  function dialogue(o) {
+    var d = $('dlg'); $('dlgTitre').textContent = o.titre; $('dlgTexte').textContent = o.texte || ''; $('dlgZone').value = o.zone || '';
+    $('dlgZone').hidden = o.zone === undefined && !o.saisie; $('dlgZone').readOnly = !o.saisie;
+    $('dlgCopier').hidden = !o.copier; $('dlgTelecharger').hidden = !o.telecharger; $('dlgOuvrir').hidden = !o.ouvrir;
+    $('dlgCopier').onclick = function () { copier($('dlgZone').value); };
+    $('dlgTelecharger').onclick = function () { telecharger($('dlgZone').value, o.telecharger); };
+    $('dlgOuvrir').onclick = function () { if (o.ouvrir($('dlgZone').value) !== false) d.close(); };
+    var L = $('dlgListe'); L.textContent = ''; (o.liste || []).forEach(function (x) { L.appendChild(x); });
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+  function actionFichier(a) {
+    $('menuFichier').hidden = true; $('bFichier').setAttribute('aria-expanded', 'false'); arreterTest();
+    if (a === 'nouveau') { M.vider(); sel = null; rafraichir(); D.cadrer(M); toast('Nouveau montage. Annuler (Ctrl+Z) le ramène.'); }
+    else if (a === 'ex-lavabo' || a === 'ex-sdb') chargerExemple(a === 'ex-lavabo' ? 'lavabo' : 'sdb');
+    else if (a === 'enregistrer') {
+      var l = lire(CLE_LISTE) || {}; l[M.nom] = { json: M.json(), date: new Date().toISOString() };
+      var okE = ecrire(CLE_LISTE, l);
+      toast(okE ? '« ' + M.nom + ' » est enregistré sur cet appareil.' : 'Enregistrement impossible (stockage du navigateur plein ou bloqué) : utilise Exporter.', okE ? 'ok' : 'mal');
+    } else if (a === 'ouvrir') {
+      var lst = lire(CLE_LISTE) || {}, noms = Object.keys(lst).sort(), lignes = noms.map(function (n) {
+        var li = h('div', { class: 'ligne' }); li.appendChild(h('span', null, n + ' — ' + new Date(lst[n].date).toLocaleDateString('fr-CA')));
+        li.appendChild(h('button', { type: 'button', onclick: function () { var r = M.charger(lst[n].json); if (r.ok) { sel = null; rafraichir(); D.cadrer(M); $('dlg').close(); toast('« ' + n + ' » ouvert.', 'ok'); } else toast(r.raison, 'mal'); } }, 'Ouvrir'));
+        li.appendChild(h('button', { type: 'button', onclick: function () { if (!confirm('Supprimer « ' + n + ' » de cet appareil?')) return; delete lst[n]; ecrire(CLE_LISTE, lst); li.remove(); } }, 'Supprimer'));
+        return li;
+      });
+      dialogue({ titre: 'Ouvrir un montage enregistré', texte: noms.length ? 'Montages enregistrés sur cet appareil (navigateur) :' : 'Aucun montage enregistré sur cet appareil.', liste: lignes });
+    } else if (a === 'exporter') dialogue({ titre: 'Exporter le montage (JSON)', texte: 'Copie ce texte ou télécharge le fichier ; Importer le rouvre ici ou sur un autre appareil.', zone: JSON.stringify(M.json(), null, 1), copier: true, telecharger: nomFichier('.atelier3d.json') });
+    else if (a === 'importer') dialogue({ titre: 'Importer un montage', texte: 'Colle ici le JSON d\'un montage (format atelier3d-montage), puis Ouvrir.', zone: '', saisie: true, ouvrir: function (t) {
+      var r = M.charger(t); if (!r.ok) { toast(r.raison, 'mal'); return false; }
+      sel = null; rafraichir(); D.cadrer(M); toast(r.inconnues.length ? 'Ouvert ; pièces absentes de la banque : ' + r.inconnues.join(', ') : 'Montage importé.', r.inconnues.length ? 'mal' : 'ok'); return true;
+    } });
+    else if (a === 'situation') {
+      var ex = M.exportSituation();
+      dialogue({ titre: 'Exporter en situation (Plomberie 3D)', texte: 'Données pour F.reseau(…) de Plomberie 3D (unite : mm). Dans une situation : ctx.F.reseau(donnees). ' + (ex.notes.length ? 'À noter : ' + ex.notes.join(' ; ') + '.' : ''), zone: JSON.stringify(ex, null, 1), copier: true, telecharger: nomFichier('.reseau.json') });
+    }
+  }
+  function chargerExemple(id) {
+    try { var j = A.exemples.construire(id, cat); M.charger(j); sel = null; rafraichir(); D.cadrer(M, true); toast('Exemple ouvert : ' + j.nom + '.', 'ok'); return true; }
+    catch (e) { toast('Exemple indisponible avec cette banque : ' + e.message, 'mal'); return false; }
+  }
+
+  /* ---------- clavier ---------- */
+  function clavier(e) {
+    var t = e.target, saisie = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT');
+    var ctrl = e.ctrlKey || e.metaKey, k = e.key;
+    if (ctrl && (k === 'z' || k === 'Z') && !e.shiftKey) { if (saisie) return; e.preventDefault(); arreterTest(); if (M.annuler()) { rafraichir(); toast('Annulé.'); } return; }
+    if (ctrl && (k === 'y' || k === 'Y' || ((k === 'z' || k === 'Z') && e.shiftKey))) { if (saisie) return; e.preventDefault(); arreterTest(); if (M.retablir()) { rafraichir(); toast('Rétabli.'); } return; }
+    if (saisie) return;
+    if (ctrl && (k === 'd' || k === 'D')) { e.preventDefault(); dupliquer(); return; }
+    if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); supprimer(); return; }
+    if (k === 'r' || k === 'R') { e.preventDefault(); tourner(e.shiftKey ? 45 : 90); return; }
+    if (k === 'Escape') { propositions = null; relierChoix = null; choisir(null); return; }
+    var fl = { ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], ArrowUp: e.altKey ? [0, 0, -1] : [0, 1, 0], ArrowDown: e.altKey ? [0, 0, 1] : [0, -1, 0] }[k];
+    if (fl && sel && sel.type === 'piece') { e.preventDefault(); M.deplacer(sel.id, v.mul(fl, e.shiftKey ? 304.8 : 25.4)); rafraichir(); }
+  }
+  function supprimer() { if (!sel || sel.type !== 'piece') return; arreterTest(); var n = M.nomPiece(sel.id); M.supprimer(sel.id); sel = null; rafraichir(); toast('Supprimé : ' + n.replace(/ — «.*$/, '') + '. Ctrl+Z pour annuler.'); }
+  function dupliquer() { if (!sel || sel.type !== 'piece') return; var r = M.dupliquer(sel.id); if (r.ok) { sel = { type: 'piece', id: r.id }; rafraichir(); toast('Copie placée 300 mm en arrière : déplace-la avec les flèches.'); } }
+
+  /* ---------- boucle ---------- */
+  var last = 0;
+  function boucle(now) {
+    var dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now;
+    if (EAU && EAU.actif()) EAU.step(dt * vitesse);
+    R.frame(dt * (EAU && EAU.actif() ? vitesse : 1));
+    D.placerPoints();
+    requestAnimationFrame(boucle);
+  }
+
+  /* ---------- démarrage ---------- */
+  function demarrer() {
+    if (/[?&]theme=clair/.test(location.search || '')) document.documentElement.setAttribute('data-theme', 'clair');
+    try {
+      R = P.render.creer($('fig'), { onPerte: function () { $('load').textContent = 'La vue 3D s\'est interrompue (contexte WebGL perdu). Recharge la page.'; $('load').className = 'load err'; $('load').hidden = false; } });
+      F = P.fittings.creer(R); W = P.water.creer(R, F);
+    } catch (e) {
+      $('load').textContent = e && e.message === 'lib' ? 'La bibliothèque 3D n\'a pas pu être téléchargée (connexion Internet ou filtre réseau).' : 'Erreur au démarrage de la 3D : ' + ((e && e.message) || e);
+      $('load').className = 'load err'; return;
+    }
+    if (!R.ok) { $('load').textContent = 'La vue 3D ne peut pas s\'afficher : WebGL n\'est pas disponible dans ce navigateur.'; $('load').className = 'load err'; }
+    else $('load').hidden = true;
+    R.setCut(false);
+    A.catalogue.charger(function (c, err) {
+      cat = c; M = A.modele.creer(cat); D = A.rendu.creer(R, F, cat, $('fig'));
+      EAU = A.eau.creer(R, W, P, P.montages, D);
+      $('source').textContent = cat.tout.length + ' pièces · ' + (cat.source === 'catalogue-essai.json' ? 'banque d\'essai' : 'banque Atelier 3D');
+      if (err) toast(err, 'mal', 10000);
+      remplirFiltres(); construireBanque(); brancherPoints(); brancherVue(); brancherBoutons();
+      var courant = lire(CLE_COURANT), ok = false;
+      if (courant && /[?&]exemple=/.test(location.search) === false) { var r = M.charger(courant, true); ok = r.ok && M.pieces.length > 0; }
+      if (!ok) { var ex = (/[?&]exemple=(\w+)/.exec(location.search) || [])[1] || 'lavabo'; try { M.charger(A.exemples.construire(ex, cat), true); } catch (e) { M.charger({ format: 'atelier3d-montage', pieces: [] }, true); } }
+      rafraichir('selection'); D.cadrer(M, true);
+      legende('Touche un point orange (sortie libre), puis une pièce de la banque. Glisse depuis un point pour tirer un tuyau.', 'Atelier');
+      A.app = { M: M, R: R, D: D, cat: cat, EAU: EAU, ui: { poser: poser, relier: relier, choisir: choisir, rafraichir: rafraichir, ouvrirOnglet: ouvrirOnglet, lancerTest: lancerTest, actionFichier: actionFichier, analyse: analyse, sel: function () { return sel; }, toast: toast } };
+      (function () {   // pastille du code : se met à jour toute seule après chaque changement
+        var bv0 = document.getElementById('bVerifier'), t = null; if (!bv0) return;
+        var pc = document.createElement('span'); pc.id = 'pastilleCode'; pc.hidden = true; bv0.appendChild(pc);
+        function maj() {
+          var an = null; try { an = A.analyse.analyser(M); } catch (er) { an = null; }
+          if (!an || !an.chemins.length) { pc.hidden = true; return; }
+          var n = an.defauts.length; pc.hidden = false; pc.className = n ? 'mal' : 'ok';
+          pc.textContent = n ? String(n) : '✓'; bv0.title = n ? n + ' défaut' + (n > 1 ? 's' : '') + ' au code : touche pour les voir' : 'Conforme aux articles vérifiés';
+        }
+        M.surChangement(function () { clearTimeout(t); t = setTimeout(maj, 350); }); maj();
+        bv0.addEventListener('click', function () { setTimeout(function () { var bv = document.getElementById('bLancerVerif'); if (bv) bv.click(); }, 50); });
+      })();
+      if (A.dessin) { var ISO = A.dessin.creerUI(A.app); A.app.iso = ISO; var bD = document.getElementById('bDessiner'); if (bD) bD.addEventListener('click', function () { if (ISO.estOuvert()) ISO.fermer(); else ISO.ouvrir(); }); }
+      requestAnimationFrame(boucle);
+    });
+  }
+  function brancherBoutons() {
+    $('bFichier').addEventListener('click', function (e) { e.stopPropagation(); var m = $('menuFichier'); m.hidden = !m.hidden; $('bFichier').setAttribute('aria-expanded', String(!m.hidden)); });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.menu-fichier')) { $('menuFichier').hidden = true; $('bFichier').setAttribute('aria-expanded', 'false'); } });
+    document.querySelectorAll('#menuFichier [data-action]').forEach(function (b) { b.addEventListener('click', function () { actionFichier(b.dataset.action); }); });
+    document.querySelectorAll('.onglet-btn, .onglets [role=tab]').forEach(function (b) { b.addEventListener('click', function () { ouvrirOnglet(b.dataset.onglet); }); });
+    $('bLancerVerif').addEventListener('click', lancerVerif);
+    $('bCouler').addEventListener('click', lancerTest);
+    $('bArreter').addEventListener('click', arreterTest);
+    $('tVit').addEventListener('change', function () { vitesse = +$('tVit').value; }); vitesse = +$('tVit').value;
+    $('bCopierCoupe').addEventListener('click', function () { copier(texteCoupe()); });
+    $('bCopierMat').addEventListener('click', function () { copier(texteMateriel()); });
+    $('bAnnuler').addEventListener('click', function () { arreterTest(); if (M.annuler()) rafraichir(); });
+    $('bRetablir').addEventListener('click', function () { arreterTest(); if (M.retablir()) rafraichir(); });
+    $('bTourner').addEventListener('click', function (e) { tourner(e.shiftKey ? 45 : 90); });
+    $('bDupliquer').addEventListener('click', dupliquer);
+    $('bSupprimer').addEventListener('click', supprimer);
+    $('bCoupe').addEventListener('click', function () { R.setCut(!R.cut); $('bCoupe').setAttribute('aria-pressed', String(R.cut)); D.placerPoints(); });
+    $('bCadrer').addEventListener('click', function () { D.cadrer(M); });
+    $('nomMontage').addEventListener('change', function () { M.renommer($('nomMontage').value); rafraichir(); });
+    document.addEventListener('keydown', clavier);
+  }
+
+  A.ui = Object.freeze({ demarrer: demarrer });
+})(Atelier);

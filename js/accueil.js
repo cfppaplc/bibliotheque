@@ -1295,7 +1295,12 @@ function slotActif(){ const d = new Date(), m = d.getHours() * 60 + d.getMinutes
   const p = ps.find(x => m >= x.start && m < x.end) || ps.find(x => x.start > m); return p ? isoJour(d) + "|" + p.key : null; }
 function perPassee(per){ const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), p = periods().find(x => x.key === per); return !p || m >= p.end; }
 function contenuActuel(){ return { prog: cfg.prog, comp: cfg.comp, module: cfg.module, steps: cfg.steps, liens: cfg.liens || {}, examen: cfg.examen === jourAuj(), duree: +cfg.duree || SPAN, debut: cfg.debut || "", local: cfg.local || "", menageMin: cfg.menageMin || "" }; }
-function contenuDe(k){ if (k === cfg.slot) return contenuActuel(); return (cfg.plans || {})[k] || null; }
+function contenuDe(k){ if (k === cfg.slot) return contenuActuel(); return (cfg.plans || {})[k] || (cfg.plansPasses || {})[k] || null; }
+/* 8 déc. (Jeremy : « on devrait garder les 3 derniers jours préparés ») : un cours donné n'est plus perdu ;
+   il va dans cfg.plansPasses, gardé pour les 3 derniers jours de classe (on peut le recopier vers une période libre). */
+function garderPasse(k, P){ if (!k || !P) return; cfg.plansPasses = cfg.plansPasses || {}; cfg.plansPasses[k] = JSON.parse(JSON.stringify(Object.assign({}, P, { examen: false, t: P.t || Date.now() }))); taillerPasses(); }
+function taillerPasses(){ const pp = cfg.plansPasses || {}, jours = [...new Set(Object.keys(pp).map(k => k.split("|")[0]))].sort().reverse(), garde = jours.slice(0, 3);
+  Object.keys(pp).forEach(k => { if (!garde.includes(k.split("|")[0])) delete pp[k]; }); }
 let JOUR_PREP = "", PER_PREP = "am";
 function remplirPrep(jour, per){
   JOUR_PREP = jour; PER_PREP = per;
@@ -1333,16 +1338,17 @@ function semaine(){
   if (!SEM0){ const d = new Date((JOUR_PREP || auj) + "T12:00"); if (d.getDay() === 6) d.setDate(d.getDate() + 2); if (d.getDay() === 0) d.setDate(d.getDate() + 1); SEM0 = isoJour(lundiDe(d)); }
   /* 8 nov. (Jeremy) : on prépare seulement la semaine actuelle et la suivante (fin de semaine : la semaine qui vient et la suivante) */
   const b0 = new Date(); b0.setHours(12, 0, 0, 0); if (b0.getDay() === 6) b0.setDate(b0.getDate() + 2); if (b0.getDay() === 0) b0.setDate(b0.getDate() + 1);
-  const semMin = isoJour(lundiDe(b0)), semMax = (() => { const d = lundiDe(b0); d.setDate(d.getDate() + 7); return isoJour(d); })();
+  const pk = Object.keys(cfg.plansPasses || {}).sort(), semMin0 = isoJour(lundiDe(b0)), semMin = pk.length && pk[0].split("|")[0] < semMin0 ? isoJour(lundiDe(new Date(pk[0].split("|")[0] + "T12:00"))) : semMin0, semMax = (() => { const d = lundiDe(b0); d.setDate(d.getDate() + 7); return isoJour(d); })();
   if (SEM0 < semMin) SEM0 = semMin; if (SEM0 > semMax) SEM0 = semMax;
   const l0 = new Date(SEM0 + "T12:00"), jours = [...Array(5)].map((_, i) => { const d = new Date(l0); d.setDate(d.getDate() + i); return isoJour(d); });
   const choisi = (JOUR_PREP || auj) + "|" + PER_PREP, actif = slotActif() || cfg.slot;
   const fin = new Date(l0); fin.setDate(fin.getDate() + 4);
-  let h = `<div class="sem-tete"><button type="button" class="sem-fl" data-sem="-7" aria-label="Semaine précédente"${SEM0 <= semMin ? " disabled" : ""}>‹</button><b>${SEM0 === semMin ? "Cette semaine" : "Semaine prochaine"} <small class="sem-du">· du ${l0.toLocaleDateString("fr-CA", { day:"numeric", month:"long" })}</small></b><button type="button" class="sem-fl" data-sem="7" aria-label="Semaine suivante"${SEM0 >= semMax ? " disabled" : ""}>›</button></div><div class="sem-grille"><span></span>`;
+  let h = `<div class="sem-tete"><button type="button" class="sem-fl" data-sem="-7" aria-label="Semaine précédente"${SEM0 <= semMin ? " disabled" : ""}>‹</button><b>${SEM0 < semMin0 ? "Semaine passée" : SEM0 === semMin0 ? "Cette semaine" : "Semaine prochaine"} <small class="sem-du">· du ${l0.toLocaleDateString("fr-CA", { day:"numeric", month:"long" })}</small></b><button type="button" class="sem-fl" data-sem="7" aria-label="Semaine suivante"${SEM0 >= semMax ? " disabled" : ""}>›</button></div><div class="sem-grille"><span></span>`;
   jours.forEach(j => { h += `<span class="sem-j${j === auj ? " auj" : ""}">${new Date(j + "T12:00").toLocaleDateString("fr-CA", { weekday:"short" }).replace(".", "")}<small>${+j.slice(8)}</small></span>`; });
   ["am", "pm"].forEach(per => { h += `<span class="sem-p">${per === "am" ? "Matin" : "Après-midi"}</span>`;
     jours.forEach(j => { const k = j + "|" + per, passe = j < auj || (j === auj && perPassee(per)), P = contenuDe(k), t = titreCours(P);
-      h += `<button type="button" class="sem-c${P ? " plein" : ""}${k === choisi ? " on" : ""}${k === actif ? " tab" : ""}" data-k="${k}"${passe ? " disabled" : ""} title="${t ? t.replace(/"/g, "&quot;") : "Période libre"}">${k === actif ? '<i class="sem-tag">Au tableau</i>' : ""}<span>${t ? esc(t) : passe ? "" : "+"}</span></button>`; }); });
+      const donne = passe && P && k !== actif;
+      h += `<button type="button" class="sem-c${P ? " plein" : ""}${donne ? " donne" : ""}${k === choisi ? " on" : ""}${k === actif ? " tab" : ""}" data-k="${k}"${passe && !donne ? " disabled" : ""} title="${t ? (donne ? "Cours donné : " : "") + t.replace(/"/g, "&quot;") + (donne ? " (touche pour le copier)" : "") : "Période libre"}">${k === actif ? '<i class="sem-tag">Au tableau</i>' : ""}<span>${t ? esc(t) : passe ? "" : "+"}</span></button>`; }); });
   { const P = contenuDe(choisi), libre = choisi !== actif && cfg.plans && cfg.plans[choisi];
     if (COPIE) h += `<div class="sem-act"><span>Touche une case libre (+) pour y copier le cours.</span><button type="button" class="btn" data-sa="annuler">Annuler</button></div>`;
     else if (P) h += `<div class="sem-act"><button type="button" class="btn" data-sa="copier">Copier ce cours vers…</button>${libre ? '<button type="button" class="btn" data-sa="effacer">Effacer ce cours</button>' : ""}</div>`; }
@@ -1355,8 +1361,10 @@ function semaine(){
       effacerPlan(choisi); save(); peMsg("Cours effacé."); const [j, per] = choisi.split("|"); remplirPrep(j === auj ? "" : j, per); repeindrePrep(); } });
   box.querySelectorAll("[data-sem]").forEach(b => b.onclick = () => { const d = new Date(SEM0 + "T12:00"); d.setDate(d.getDate() + +b.dataset.sem); SEM0 = isoJour(d); semaine(); });
   box.querySelectorAll(".sem-c").forEach(b => { b.onclick = () => { if (b._glisse) { b._glisse = false; return; }
-      if (COPIE){ if (b.classList.contains("plein") || b.disabled){ peMsg("Choisis une case libre (+)."); return; } const src = COPIE; COPIE = null; copierCours(src, b.dataset.k); return; } const [j, per] = b.dataset.k.split("|"); remplirPrep(j === auj ? "" : j, per); };
-    if (b.classList.contains("plein")) b.addEventListener("pointerdown", e => glisserCours(e, b)); });
+      if (COPIE){ if (b.classList.contains("plein") || b.disabled){ peMsg("Choisis une case libre (+)."); return; } const src = COPIE; COPIE = null; copierCours(src, b.dataset.k); return; }
+      if (b.classList.contains("donne")){ COPIE = b.dataset.k; peMsg("Cours donné : touche une case libre (+) pour le reprendre."); semaine(); return; }   /* un cours donné ne se modifie pas : on le copie */
+      const [j, per] = b.dataset.k.split("|"); remplirPrep(j === auj ? "" : j, per); };
+    if (b.classList.contains("plein") && !b.classList.contains("donne")) b.addEventListener("pointerdown", e => glisserCours(e, b)); });
 }
 /* glisser un cours vers une période libre = copie (rien n'est jamais écrasé) */
 /* Tableau interactif : après un glissé, la fenêtre pouvait rester blanche (affichage pas rafraîchi) : on force un nouveau dessin */
@@ -1428,6 +1436,8 @@ function appliquerPlans(){
   Object.keys(plans).forEach(k => { if (!k.includes("|")){ plans[k + "|am"] = plans[k]; delete plans[k]; change = true; } });   /* plans d'un jour entier (version du 30 oct., 17 h 50) → le matin */
   const s = slotActif(), borne = s || auj + "|zz";
   const arrives = Object.keys(plans).filter(k => k <= borne).sort();
+  if (arrives.length || (s && cfg.slot !== s)){ const v0 = cfg.slot; if (v0 && v0 !== s && v0 < (s || borne)) garderPasse(v0, contenuActuel()); }   /* le cours qui finit est gardé */
+  arrives.forEach(x => { if (x !== s) garderPasse(x, plans[x]); });   /* périodes déjà passées (appareil fermé à ce moment) : gardées aussi */
   if (arrives.length){ const k = arrives[arrives.length - 1], P = plans[k], ici = k === s;
     ["prog", "comp", "module", "steps"].forEach(x => { if (P[x] !== undefined) cfg[x] = P[x]; });
     cfg.liens = P.liens || {}; cfg.examen = ici && P.examen ? jourAuj() : ""; cfg.duree = ici ? (+P.duree || SPAN) : SPAN; cfg.debut = ici ? (P.debut || "") : ""; cfg.local = P.local || ""; cfg.menageMin = P.menageMin || "";

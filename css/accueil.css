@@ -173,6 +173,8 @@ html #prep .sheet-in.prep2 { width: min(1240px, calc(100vw - 32px)); display: gr
 .sem-c:not(.plein) > span { font-size: 20px; font-weight: 400; opacity: .45; }
 .sem-c.plein { border-style: solid; background: rgba(235,106,34,.12); border-color: rgba(235,106,34,.45); }
 .sem-c:disabled { opacity: .35; cursor: default; }
+.sem-c.donne { opacity: .8; background: rgba(132,146,170,.14); border-color: rgba(132,146,170,.5); border-style: dashed; cursor: pointer; }
+.sem-c.donne span { font-style: italic; }
 .sem-c.on { outline: 2.5px solid #EB6A22; outline-offset: 1px; }
 .sem-c.sem-vise { background: rgba(235,106,34,.25); border-style: solid; }
 .sem-c.sem-src { opacity: .4; }

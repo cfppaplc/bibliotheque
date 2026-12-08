@@ -59,6 +59,10 @@
     $('listePlomberie').appendChild(g.el); groupes.push(g);
   });
   groupes.push({ el: $('sec-plomberie'), items: items.slice() });
+  /* ---- Atelier ---- */
+  var ga = { el: $('sec-atelier'), items: [] }, at = tuile('atelier/index.html', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path d="M10 10v14h16v14h12" fill="none" stroke="' + O + '" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="10" cy="10" r="3.5" fill="' + B + '"/><circle cx="38" cy="38" r="3.5" fill="' + B + '"/></svg>', null, 'Atelier', 'Atelier 3D — construis ton montage', 'Dessine en unifilaire : tuyaux, raccords et code en direct', false);
+  $('listeAtelier').appendChild(at);
+  var iat = { el: at, f: '', cle: norm('atelier construire montage dessiner unifilaire iso raccords tuyaux banque abs pvc cuivre pex vérifier code') }; items.push(iat); ga.items.push(iat); groupes.push(ga);
   /* ---- Chauffage ---- */
   var gc = { el: $('sec-chauffage'), items: [] };
   APPAREILS.forEach(function (ap) {

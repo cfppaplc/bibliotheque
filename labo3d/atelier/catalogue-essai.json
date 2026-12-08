@@ -1,0 +1,1034 @@
+[
+ {
+  "id": "abs-coude-court-1-1/2",
+  "nom": "Coude 1/4 court ABS 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "coude",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "a",
+    "pos": [
+     0.0,
+     61.9,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "b",
+    "pos": [
+     61.9,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "coude",
+   "params": {
+    "rayon": "court"
+   }
+  },
+  "magasin": "Coude 90° court"
+ },
+ {
+  "id": "abs-coude-grand-1-1/2",
+  "nom": "Coude 1/4 grand rayon ABS 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "coude",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "a",
+    "pos": [
+     0.0,
+     87.4,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "b",
+    "pos": [
+     87.4,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "coude",
+   "params": {
+    "rayon": "grand"
+   }
+  },
+  "magasin": "Coude 90° long"
+ },
+ {
+  "id": "abs-coude-court-3",
+  "nom": "Coude 1/4 court ABS 3\" CF",
+  "materiau": "ABS",
+  "famille": "coude",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "a",
+    "pos": [
+     0.0,
+     119.1,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "b",
+    "pos": [
+     119.1,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "coude",
+   "params": {
+    "rayon": "court"
+   }
+  },
+  "magasin": "Coude 90° court"
+ },
+ {
+  "id": "abs-coude-grand-3",
+  "nom": "Coude 1/4 grand rayon ABS 3\" CF",
+  "materiau": "ABS",
+  "famille": "coude",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "a",
+    "pos": [
+     0.0,
+     141.3,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "b",
+    "pos": [
+     141.3,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "coude",
+   "params": {
+    "rayon": "grand"
+   }
+  },
+  "magasin": "Coude 90° long"
+ },
+ {
+  "id": "abs-coude-18-1-1/2",
+  "nom": "Coude 1/8 ABS 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "coude",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "a",
+    "pos": [
+     0.0,
+     46.1,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "b",
+    "pos": [
+     32.57,
+     -32.57,
+     0.0
+    ],
+    "dir": [
+     0.7071067811865476,
+     -0.7071067811865476,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "coude",
+   "params": {
+    "rayon": "1/8"
+   }
+  },
+  "magasin": "Coude 45°"
+ },
+ {
+  "id": "abs-coude-18-3",
+  "nom": "Coude 1/8 ABS 3\" CF",
+  "materiau": "ABS",
+  "famille": "coude",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "a",
+    "pos": [
+     0.0,
+     82.5,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "b",
+    "pos": [
+     58.34,
+     -58.34,
+     0.0
+    ],
+    "dir": [
+     0.7071067811865476,
+     -0.7071067811865476,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "coude",
+   "params": {
+    "rayon": "1/8"
+   }
+  },
+  "magasin": "Coude 45°"
+ },
+ {
+  "id": "abs-tesan-3x3x1-1/2",
+  "nom": "Té sanitaire ABS 3\" x 3\" x 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "te",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0.0,
+     72.4,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0.0,
+     -94.0,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "branche",
+    "pos": [
+     84.8,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "teSanitaire",
+   "params": {}
+  },
+  "codeNotes": "Interdit dans un tuyau d'évacuation nominalement horizontal (2.2.4.2 1))"
+ },
+ {
+  "id": "abs-tesan-3x3x3",
+  "nom": "Té sanitaire ABS 3\" CF",
+  "materiau": "ABS",
+  "famille": "te",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0.0,
+     92.7,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0.0,
+     -94.0,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "branche",
+    "pos": [
+     90.2,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "teSanitaire",
+   "params": {}
+  },
+  "codeNotes": "Interdit dans un tuyau d'évacuation nominalement horizontal (2.2.4.2 1))"
+ },
+ {
+  "id": "abs-tesan-1-1/2",
+  "nom": "Té sanitaire ABS 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "te",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0.0,
+     51.8,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0.0,
+     -73.4,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "branche",
+    "pos": [
+     66.3,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "teSanitaire",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-y-3x3x1-1/2",
+  "nom": "« Y » ABS 3\" x 3\" x 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "y",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0.0,
+     124.3,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0.0,
+     -77.3,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "branche",
+    "pos": [
+     102.27,
+     102.27,
+     0.0
+    ],
+    "dir": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "y",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-te-1-1/2",
+  "nom": "Té ABS 1-1/2\" CF (té de ventilation)",
+  "materiau": "ABS",
+  "famille": "te",
+  "usage": "ventilation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0.0,
+     49.3,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0.0,
+     -49.2,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   },
+   {
+    "nom": "branche",
+    "pos": [
+     49.3,
+     0.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "teVentilation",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-regard-3",
+  "nom": "Té de nettoyage ABS 3\" CF (regard)",
+  "materiau": "ABS",
+  "famille": "regard",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0.0,
+     90.2,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0.0,
+     -90.2,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "regard",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-siphon-1-1/2",
+  "nom": "Siphon en P ABS 1-1/2\" (écrou coulissant 1-1/4\")",
+  "materiau": "ABS",
+  "famille": "siphon",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "entree",
+    "pos": [
+     0.0,
+     17.3,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/4",
+    "raccord": "CF",
+    "emboiture": 17.3
+   },
+   {
+    "nom": "sortie",
+    "pos": [
+     157.2,
+     -50.7,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "siphonP",
+   "params": {
+    "gardeMm": 50
+   }
+  },
+  "codeNotes": "Garde d'eau d'au moins 38 mm (2.2.3.1 1)a))"
+ },
+ {
+  "id": "abs-siphon-1-1/4",
+  "nom": "Siphon en P ABS 1-1/4\" (écrou coulissant 1-1/4\")",
+  "materiau": "ABS",
+  "famille": "siphon",
+  "usage": "evacuation",
+  "dn": "1-1/4",
+  "ports": [
+   {
+    "nom": "entree",
+    "pos": [
+     0.0,
+     17.3,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "1-1/4",
+    "raccord": "CF",
+    "emboiture": 17.3
+   },
+   {
+    "nom": "sortie",
+    "pos": [
+     139.4,
+     -44.3,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/4",
+    "raccord": "CF",
+    "emboiture": 17.3
+   }
+  ],
+  "construire": {
+   "fonction": "siphonP",
+   "params": {
+    "gardeMm": 50
+   }
+  },
+  "codeNotes": "Garde d'eau d'au moins 38 mm (2.2.3.1 1)a))"
+ },
+ {
+  "id": "abs-red-3x1-1/2",
+  "nom": "Réduction ABS 3\" x 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "reduction",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "grand",
+    "pos": [
+     0.0,
+     68.1,
+     0.0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "petit",
+    "pos": [
+     0.0,
+     -47.5,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "reduction",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-bague-3x1-1/2",
+  "nom": "Bague réduite ABS 3\" CM x 1-1/2\" CF",
+  "materiau": "ABS",
+  "famille": "reduction",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "grand",
+    "pos": [
+     0,
+     38.1,
+     0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CM",
+    "emboiture": 38.1
+   },
+   {
+    "nom": "petit",
+    "pos": [
+     0.0,
+     -17.5,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "bague",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-bouchon-3",
+  "nom": "Bouchon ABS 3\" CF",
+  "materiau": "ABS",
+  "famille": "bouchon",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "bout",
+    "pos": [
+     0.0,
+     -38.1,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "bouchon",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-tuyau-1-1/2",
+  "nom": "Tuyau ABS 1-1/2\"",
+  "materiau": "ABS",
+  "famille": "tuyau",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [],
+  "construire": {
+   "fonction": "tuyau",
+   "params": {}
+  }
+ },
+ {
+  "id": "abs-tuyau-3",
+  "nom": "Tuyau ABS 3\"",
+  "materiau": "ABS",
+  "famille": "tuyau",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [],
+  "construire": {
+   "fonction": "tuyau",
+   "params": {}
+  }
+ },
+ {
+  "id": "app-lavabo",
+  "nom": "Lavabo (tuyau d'about 1-1/4\")",
+  "materiau": "ABS",
+  "famille": "appareil",
+  "usage": "evacuation",
+  "dn": "1-1/4",
+  "ports": [
+   {
+    "nom": "evacuation",
+    "pos": [
+     0,
+     497.8,
+     0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "1-1/4",
+    "raccord": "CM",
+    "emboiture": 17.3
+   }
+  ],
+  "construire": {
+   "fonction": "lavabo",
+   "params": {}
+  },
+  "debordement": 817.9,
+  "codeNotes": "Siphon et vidange d'un lavabo domestique : DN 1-1/4 minimum (tableau 2.4.9.3)"
+ },
+ {
+  "id": "app-toilette",
+  "nom": "Toilette (W.-C.), sortie 3\"",
+  "materiau": "ABS",
+  "famille": "appareil",
+  "usage": "evacuation",
+  "dn": "3",
+  "ports": [
+   {
+    "nom": "evacuation",
+    "pos": [
+     0.0,
+     -38.1,
+     0.0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": "3",
+    "raccord": "CF",
+    "emboiture": 38.1
+   }
+  ],
+  "construire": {
+   "fonction": "toilette",
+   "params": {
+    "alimentation": false
+   }
+  },
+  "siphonIntegre": true,
+  "debordement": 387
+ },
+ {
+  "id": "app-baignoire",
+  "nom": "Baignoire avec siphon 1-1/2\"",
+  "materiau": "ABS",
+  "famille": "appareil",
+  "usage": "evacuation",
+  "dn": "1-1/2",
+  "ports": [
+   {
+    "nom": "evacuation",
+    "pos": [
+     322.3,
+     -198.0,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/2",
+    "raccord": "CF",
+    "emboiture": 17.5
+   }
+  ],
+  "construire": {
+   "fonction": "baignoire",
+   "params": {
+    "siphon": true
+   }
+  },
+  "siphonIntegre": true,
+  "debordement": 304.8
+ },
+ {
+  "id": "app-douche",
+  "nom": "Receveur de douche avec siphon 2\"",
+  "materiau": "ABS",
+  "famille": "appareil",
+  "usage": "evacuation",
+  "dn": "2",
+  "ports": [
+   {
+    "nom": "evacuation",
+    "pos": [
+     193.7,
+     -144.6,
+     0.0
+    ],
+    "dir": [
+     1,
+     0,
+     0
+    ],
+    "dn": "2",
+    "raccord": "CF",
+    "emboiture": 19.1
+   }
+  ],
+  "construire": {
+   "fonction": "receveurDouche",
+   "params": {
+    "siphon": true
+   }
+  },
+  "siphonIntegre": true,
+  "debordement": 81.3
+ }
+]
