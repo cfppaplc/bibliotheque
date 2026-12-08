@@ -76,8 +76,8 @@
     var pBub = W.chemin([[0, YE + 2], [0, YE]].concat(trapPassage, nc ? crown.concat([[sip.sortie.x, sip.sortie.y - 2]]) : [[ARM0 + 1.6, armY(ARM0 + 1.6)]]));
     var pAir = nc ? null : W.chemin([[XT, Y_EV], [XT, teS.mouth.y + .4], [teS.mouth.x - .2, teS.mouth.y], [teS.mouth.x - 1.2, armY(teS.mouth.x - 1.2)]]);
     var etat = { air: false, gaz: false };
-    R.etiquette("Passage ouvert : les gaz d'égout entrent dans la pièce", [-2.6, sip.dipY - .6], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.gaz; } });
-    R.etiquette("Rupture : l'air de la pièce traverse le U", [-2.4, sip.dipY], { classe: 'val r mal', tag: 'rupture', visible: function () { return etat.rupt; } });
+    R.etiquette("Passage ouvert : les odeurs d'égout entrent dans la pièce", [-2.6, sip.dipY - .6], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.gaz; } });
+    R.etiquette("Le siphon se vide : l'air de la pièce passe à travers", [-2.4, sip.dipY], { classe: 'val r mal', tag: 'rupture', visible: function () { return etat.rupt; } });
     if (!nc) R.etiquette("Entrée d'air par l'évent", [XT + 2.4, 17], { classe: 'val', tag: 'air', visible: function () { return etat.air; } });
     function animer(m, dt) {
       var E = W.emettre, coule = m.qIn > .004;
@@ -115,11 +115,11 @@
 
   Plomb3D.register({
     id: 's05', livre: 'C8',
-    titre: 'Chute excessive du bras = siphon en S',
+    titre: 'Bras qui descend trop : siphon en S',
     article: {
-      court: 'Chute du bras ≤ diamètre intérieur (pas de siphon en S)',
+      court: 'Le bras ne descend pas plus que son diamètre intérieur (pas de siphon en S)',
       no: '2.5.6.3 1)b)',
-      texte: 'La chute totale du bras de siphon ne doit pas dépasser le diamètre intérieur du bras. Le siphon en S est ainsi interdit de fait (note A-2.2.3.1 4)).'
+      texte: "En tout, le bras de siphon ne doit pas descendre plus que son diamètre intérieur. Résultat : le siphon en S est interdit en pratique (note A-2.2.3.1 4))."
     },
     montages: { conforme: 'Siphon en P', nonConforme: 'Siphon en S' },
     montageInitial: 'nonConforme',
@@ -142,8 +142,8 @@
         R.croix([st.M.xS + .1, 5.6], 1.6, 'Siphon en S : interdit');
         R.surligner(st.M.traceBras(), 'mal', { tag: 'chute' });
         var xc = st.M.xS + 1.4;
-        R.cote([xc, st.M.crown.y + .45], [xc, Y_H], 'Chute du bras ≈ ' + chute + ' mm (max. ' + Math.round(DI) + ' mm)', { decalage: -.01, pos: [xc + 4.2, 1.2], classe: 'val mal', tag: 'chute' });
-      } else R.surligner(st.M.traceBras(), 'ok', { texte: 'Bras de siphon : chute ≈ ' + chute + ' mm (max. ' + Math.round(DI) + ' mm)', posTexte: [11.5, 13.4] });
+        R.cote([xc, st.M.crown.y + .45], [xc, Y_H], 'Le bras descend d\'environ ' + chute + ' mm (max. ' + Math.round(DI) + ' mm)', { decalage: -.01, pos: [xc + 4.2, 1.2], classe: 'val mal', tag: 'chute' });
+      } else R.surligner(st.M.traceBras(), 'ok', { texte: 'Bras de siphon : descend d\'environ ' + chute + ' mm (max. ' + Math.round(DI) + ' mm)', posTexte: [11.5, 13.4] });
     },
     step: function (dt, ctx) {
       var m = ctx.state.model; m.advance(dt);
@@ -155,36 +155,36 @@
       var ZS = nc ? [-1.4, 5.4, 4.6, 11.4] : [-1.4, 6.6, 3.6, 13.2];
       var vidange = { camera: 'descente', duree: 11, ralenti: .35, debut: function () { m.start('sink'); } };
       var bilan = { camera: 'coupe', duree: 11, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy() && st.tFin > 8; },
-        debut: function () { st.tFin = -1; }, legende: "La cuve finit de se vider; un peu d'eau retombe dans le U.",
+        debut: function () { st.tFin = -1; }, legende: "La cuve finit de se vider. Un peu d'eau retombe dans le siphon.",
         step: function (dt, c) {
-          if (st.tFin < 0 && !m.busy()) { st.tFin = 0; c.ui.legende('Fin de la vidange : il reste ' + g() + " mm d'eau dans le U."); }
+          if (st.tFin < 0 && !m.busy()) { st.tFin = 0; c.ui.legende('Fin de la vidange : il reste ' + g() + " mm d'eau dans le siphon."); }
           else if (st.tFin >= 0) { st.tFin += dt; if (st.tFin > 4 && st.tFin - dt <= 4) c.ui.legende(MG.phraseGarde(g()) + '.'); }
         } };
       if (nc) return [
         { camera: 'cuisine', duree: 10, etiquettes: ['article', 'croix'],
-          legende: "Vieil évier, siphon en S : après la couronne, le tuyau plonge dans le plancher. Interdit de fait (2.5.6.3 1)b))." },
+          legende: "Vieil évier avec un siphon en S : juste après le haut de la courbe, le tuyau plonge dans le plancher. Interdit en pratique (2.5.6.3 1)b))." },
         { camera: 'descente', duree: 9, etiquettes: ['chute'],
-          legende: "Chute du bras jusqu'à l'arrivée d'air ≈ " + st.chute + ' mm : bien plus que son diamètre intérieur (' + Math.round(DI) + ' mm en ABS 1-1/2).' },
-        { camera: 'siphon', duree: 7, etiquettes: ['garde'], legende: "La cuve droite contient ≈ 7 L d'eau. Le siphon garde 50 mm d'eau : elle bloque les gaz d'égout." },
+          legende: "Avant l'arrivée d'air, le bras descend d'environ " + st.chute + ' mm : bien plus que son diamètre intérieur (' + Math.round(DI) + ' mm en ABS 1-1/2).' },
+        { camera: 'siphon', duree: 7, etiquettes: ['garde'], legende: "La cuve de droite contient environ 7 L d'eau. Le siphon garde 50 mm d'eau. Cette eau bloque les odeurs d'égout." },
         Object.assign(vidange, { etiquettes: ['pression'],
-          legende: "On enlève le bouchon. L'eau remplit la descente : cette colonne d'eau qui tombe tire sur le U, comme un boyau." }),
+          legende: "On enlève le bouchon. L'eau remplit le tuyau qui plonge. En tombant, cette eau tire sur le siphon, comme quand on siphonne avec un boyau." }),
         { camera: 'coupe', duree: 10, ralenti: .5, etiquettes: ['rupture'], proteger: ZS, attendre: function () { return !m.busy() || m.seal() < 1; },
-          legende: "Effet de siphon : tant que la descente est pleine, elle aspire l'eau du U.",
-          step: function (dt, c) { if (m.stats.rupture) c.ui.legende('Gloup! Dépression ≈ ' + dep() + " mm CE, bien plus que la garde : l'air traverse le U et l'eau part dans la descente."); } },
+          legende: "Effet de siphon : tant que le tuyau qui plonge est plein, il aspire l'eau du siphon.",
+          step: function (dt, c) { if (m.stats.rupture) c.ui.legende('Gloup! Le tuyau aspire bien plus fort que la garde ne peut tenir (environ ' + dep() + " mm d'eau). L'air traverse le siphon et l'eau part dans le tuyau."); } },
         bilan,
         { camera: 'coupe', duree: 8, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); },
           debut: function () { var r = m.restSeal(); if (r > .3) m.start('evap', Math.ceil(r / 3.2)); },
-          legende: "Quelques jours sans usage : l'évaporation (≈ 3 mm/semaine, estimation) enlève le reste." },
+          legende: "Quelques jours sans servir : l'eau qui reste s'évapore (environ 3 mm par semaine, estimation)." },
         { camera: 'gaz', duree: 12, etiquettes: ['passage'],
-          legende: "Passage ouvert : les gaz d'égout (en vert) remontent la descente, traversent le U et entrent dans la cuisine." }
+          legende: "Passage ouvert : les odeurs d'égout (en vert) remontent le tuyau, traversent le siphon et entrent dans la cuisine." }
       ];
       return [
         { camera: 'cuisine', duree: 10, etiquettes: ['article', 'surlignage'],
-          legende: 'Siphon en P : le bras part à 2 % jusqu\'au té de l\'évent (chute ≈ ' + st.chute + ' mm). La descente vient APRÈS l\'évent : ' + (st.verdict.ok ? 'conforme.' : 'NON conforme.') },
-        { camera: 'siphon', duree: 6, etiquettes: ['garde'], legende: "Même cuve (≈ 7 L). Le siphon garde 50 mm d'eau." },
-        Object.assign(vidange, { etiquettes: ['air'], legende: "On enlève le bouchon. L'eau tombe après le té; l'air entre par l'évent juste au-dessus : rien ne tire sur le U." }),
+          legende: 'Siphon en P : le bras part avec une pente de 2 % jusqu\'au té de l\'évent (il descend d\'environ ' + st.chute + ' mm). Le tuyau qui plonge vient après l\'évent : ' + (st.verdict.ok ? 'conforme.' : 'NON conforme.') },
+        { camera: 'siphon', duree: 6, etiquettes: ['garde'], legende: "Même cuve (environ 7 L). Le siphon garde 50 mm d'eau." },
+        Object.assign(vidange, { etiquettes: ['air'], legende: "On enlève le bouchon. L'eau tombe après le té. L'air entre par l'évent juste au-dessus : rien ne tire sur le siphon." }),
         { camera: 'coupe', duree: 10, ralenti: .5, etiquettes: ['garde'], proteger: ZS,
-          legende: "Pas de descente avant l'arrivée d'air, donc pas d'effet de siphon : la pression reste presque normale." },
+          legende: "Rien ne plonge avant l'arrivée d'air, donc pas d'effet de siphon. Le tuyau n'aspire presque pas." },
         bilan
       ];
     }

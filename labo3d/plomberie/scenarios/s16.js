@@ -1,7 +1,7 @@
 /* s16 — Bâtiment de 3 étages : colonne de chute et colonne de ventilation (livre C8).
    Petit immeuble en coupe : sous-sol + rez-de-chaussée + 2e + 3e étage (hauteurs RACCOURCIES dans la vue), une salle de bain
-   par étage (toilette, receveur de douche, lavabo) qui se branche par un branchement 3" (Y + coude 1/8) à une colonne de chute
-   ABS 3". Pied de colonne sous la dalle : regard de nettoyage (Y), coude 1/4 grand rayon, collecteur PVC BNQ.
+   par étage (toilette, receveur de douche, lavabo) qui se branche par un branchement 3" (Y + coude 45°) à une colonne de chute
+   ABS 3". Pied de colonne sous la dalle : regard de nettoyage (Y), coude 90° grand rayon, collecteur PVC BNQ.
    Conforme : chaque lavabo a un évent 2" (ventilation humide de la toilette et de la douche de la même salle de bain), qui
    monte au-dessus du niveau de débordement (2.5.6.4 1)) et rejoint une COLONNE DE VENTILATION 2" parallèle ; celle-ci est
    raccordée en bas à la colonne de chute juste sous le branchement le plus bas (2.5.4.2 3)) et en haut au tuyau de
@@ -59,7 +59,7 @@
     };
   }
 
-  /* ---------- Géométrie : Y sur le branchement + coude 1/8 (tout en nombres, pour les données JSON) ---------- */
+  /* ---------- Géométrie : Y sur le branchement + coude 45° (tout en nombres, pour les données JSON) ---------- */
   function yBr(k, x) { return FL[k] - 6.8 + SL * (x - 1.025); }                      // axe du branchement 3" de l'étage k (pente 1/50)
   function joindre(k, c) {                                                            // centre du Y tel que sa branche (45°) passe par c
     var kk = (c[1] - yBr(k, c[0])) / (W45[1] - SL * W45[0]);
@@ -89,17 +89,17 @@
         { type: 'tuyau', de: bas, a: s + 'col.bas', dn: '3', nom: NC },
         { type: 'brideColonne', x: 0, y: F, dn: '3' });
       bas = s + 'col.haut';
-      /* toilette : descente 3", coude 1/8, Y 3" sur le branchement */
+      /* toilette : descente 3", coude 45°, Y 3" sur le branchement */
       p.push({ id: s + 'cT', type: 'coude', centre: p4(g.cT), de: [0, -1], vers: [-W45[0], -W45[1]], dn: '3', rayon: '1/8' },
         { type: 'tuyau', de: [XT, F - 1.2], a: s + 'cT.p1', dn: '3', nom: 'Tuyau ABS 3" — descente de la toilette' },
         { id: s + 'yT', type: 'y', centre: p4(g.yT), axe: AXE, cote: COTE, dn: '3', dnb: '3' },
         { type: 'tuyau', de: s + 'cT.p2', a: s + 'yT.branche', dn: '3' },
-        /* douche : bras 2", coude 1/8, Y 3" x 3" x 2" */
+        /* douche : bras 2", coude 45°, Y 3" x 3" x 2" */
         { id: s + 'cD', type: 'coude', centre: p4(g.cD), de: [-1, -SL], vers: [-W45[0], -W45[1]], dn: '2', rayon: '1/8' },
         { type: 'tuyau', de: p4(g.sD), a: s + 'cD.p1', dn: '2', nom: 'Tuyau ABS 2" — bras de siphon de la douche' },
         { id: s + 'yD', type: 'y', centre: p4(g.yD), axe: AXE, cote: COTE, dn: '3', dnb: '2' },
         { type: 'tuyau', de: s + 'cD.p2', a: s + 'yD.branche', dn: '2' },
-        /* lavabo : bras 1-1/2", raccord sur la descente (té sanitaire si ventilé, sinon coude), coude 1/8, Y */
+        /* lavabo : bras 1-1/2", raccord sur la descente (té sanitaire si ventilé, sinon coude), coude 45°, Y */
         { id: s + 'sL', type: 'siphonP', entree: [XL, F + 10], dn: '1-1/2', gardeMm: 50 },
         { id: s + 'cL', type: 'coude', centre: p4(g.cL), de: [0, -1], vers: [-W45[0], -W45[1]], dn: dnV, rayon: '1/8' },
         { id: s + 'yL', type: 'y', centre: p4(g.yL), axe: AXE, cote: COTE, dn: '3', dnb: dnV },
@@ -117,29 +117,29 @@
         p.push({ id: s + 'tL', type: 'teSanitaire', centre: [XV, r4(g.armY(XV - 1.074))], axe: [0, 1], cote: [-1, 0], dn: '2', dnb: '1-1/2', sweep: .9, nom: 'Té sanitaire ABS 2" x 2" x 1-1/2" CF (lavabo : vidange en bas, évent en haut)' },
           { type: 'tuyau', de: s + 'sL.sortie', a: s + 'tL.branche', dn: '1-1/2', nom: 'Tuyau ABS 1-1/2" — bras de siphon du lavabo (pente 2 %)' },
           { type: 'tuyau', de: s + 'tL.bas', a: s + 'cL.p1', dn: '2', nom: 'Tuyau ABS 2" — descente du lavabo (ventilation humide de la salle de bain)' },
-          { id: s + 'cV', type: 'coude', centre: [XV, yv], de: [0, 1], vers: AXE, dn: '2', rayon: 'court', nom: 'Coude 1/4 ABS 2" CF (évent)' },
+          { id: s + 'cV', type: 'coude', centre: [XV, yv], de: [0, 1], vers: AXE, dn: '2', rayon: 'court', nom: 'Coude 90° ABS 2" CF (évent)' },
           { type: 'tuyau', de: s + 'tL.haut', a: s + 'cV.p1', dn: '2', nom: "Tuyau ABS 2\" — évent du lavabo (monte au-dessus du niveau de débordement)" },
           { id: s + 'tV', type: 'te', centre: [XVS, yt], axe: [0, 1], cote: [-1, 0], dn: '2', dnb: '2', nom: 'Té ABS 2" CF (évent du ' + NIV[k].toLowerCase() + ' sur la colonne de ventilation)' },
           { type: 'tuyau', de: s + 'cV.p2', a: s + 'tV.branche', dn: '2', nom: "Tuyau ABS 2\" — évent vers la colonne de ventilation" },
           { type: 'brideColonne', x: XVS, y: F, dn: '2' });
       } else {
-        p.push({ id: s + 'cA', type: 'coude', centre: [XV, r4(g.armY(XV))], de: AXE.map(function (v, i) { return i ? -v : v; }), vers: [0, -1], dn: '1-1/2', rayon: 'court', nom: 'Coude 1/4 court ABS 1-1/2" CF (aucun évent)' },
+        p.push({ id: s + 'cA', type: 'coude', centre: [XV, r4(g.armY(XV))], de: AXE.map(function (v, i) { return i ? -v : v; }), vers: [0, -1], dn: '1-1/2', rayon: 'court', nom: 'Coude 90° court ABS 1-1/2" CF (aucun évent)' },
           { type: 'tuyau', de: s + 'sL.sortie', a: s + 'cA.p1', dn: '1-1/2', nom: 'Tuyau ABS 1-1/2" — bras de siphon du lavabo (pente 2 %)' },
           { type: 'tuyau', de: s + 'cA.p2', a: s + 'cL.p1', dn: '1-1/2', nom: 'Tuyau ABS 1-1/2" — descente du lavabo (aucun évent)' });
       }
     }
-    /* colonne de ventilation : pied (Y 45° → coude 1/8 → horizontal → coude), 3 tés, coude du haut, collecteur d'air vers le tuyau de ventilation de colonne */
+    /* colonne de ventilation : pied (Y 45° → coude 45° → horizontal → coude), 3 tés, coude du haut, collecteur d'air vers le tuyau de ventilation de colonne */
     if (ventile) {
       var yTop = r4(YH - SL * (XVS - 1.025));
       p.push({ id: 'vb1', type: 'coude', centre: p4(G.cvb), de: [Math.SQRT1_2, Math.SQRT1_2], vers: AXE, dn: '2', rayon: '1/8' },
         { type: 'tuyau', de: 'yv.branche', a: 'vb1.p1', dn: '2', nom: NV + ' (raccord au pied, sous le branchement le plus bas)' },
-        { id: 'vb2', type: 'coude', centre: [XVS, r4(G.cvb[1] + SL * (XVS - G.cvb[0]))], de: AXE, vers: [0, 1], dn: '2', rayon: 'court', nom: 'Coude 1/4 ABS 2" CF (pied de la colonne de ventilation)' },
+        { id: 'vb2', type: 'coude', centre: [XVS, r4(G.cvb[1] + SL * (XVS - G.cvb[0]))], de: AXE, vers: [0, 1], dn: '2', rayon: 'court', nom: 'Coude 90° ABS 2" CF (pied de la colonne de ventilation)' },
         { type: 'tuyau', de: 'vb1.p2', a: 'vb2.p1', dn: '2', nom: NV + ' (raccord au pied)' },
         { type: 'crochet', en: [26, r4(G.cvb[1] + SL * (26 - G.cvb[0]))], dn: '2', yAppui: FL[0] - 1.35 },
         { type: 'tuyau', de: 'vb2.p2', a: 'e0tV.bas', dn: '2', nom: NV },
         { type: 'tuyau', de: 'e0tV.haut', a: 'e1tV.bas', dn: '2', nom: NV },
         { type: 'tuyau', de: 'e1tV.haut', a: 'e2tV.bas', dn: '2', nom: NV },
-        { id: 'vh', type: 'coude', centre: [XVS, YH], de: [0, 1], vers: [-AXE[0], -AXE[1]], dn: '2', rayon: 'court', nom: 'Coude 1/4 ABS 2" CF (sommet de la colonne de ventilation)' },
+        { id: 'vh', type: 'coude', centre: [XVS, YH], de: [0, 1], vers: [-AXE[0], -AXE[1]], dn: '2', rayon: 'court', nom: 'Coude 90° ABS 2" CF (sommet de la colonne de ventilation)' },
         { type: 'tuyau', de: 'e2tV.haut', a: 'vh.p1', dn: '2', nom: NV },
         { id: 'th', type: 'te', centre: [0, yTop], axe: [0, 1], cote: [1, 0], dn: '3', dnb: '2', nom: 'Té ABS 3" x 3" x 2" CF (raccord du haut de la colonne de ventilation)' },
         { type: 'tuyau', de: 'vh.p2', a: 'th.branche', dn: '2', nom: NV + ' (raccord du haut, sous le toit)' },
@@ -185,7 +185,7 @@
       G.etages.push(e);
     });
     G.cvb = [0, 0];
-    if (ventile) {   // coude 1/8 au bout de la branche du Y de pied (branche à 45° vers la droite)
+    if (ventile) {   // coude 45° au bout de la branche du Y de pied (branche à 45° vers la droite)
       var L = 2.86 * Math.max(P3.R, P2.R * 1.1), mx = Math.SQRT1_2 * L, t = 1.9;
       G.cvb = [mx + t * Math.SQRT1_2, YVB + mx + t * Math.SQRT1_2];
     }
@@ -272,18 +272,18 @@
       var lg = R.etiquette('Garde 50 mm', [XL - 3.2, (sip.dipY + sip.weirY) / 2], { classe: 'val r ok', tag: 'garde' + tag });
       var lp = R.etiquette('', [XV + 1.4, F0 + 12.2], { classe: 'val', tag: 'pression' + tag, visible: function () { return lp._on; } });
       labs.push({ g: lg, p: lp, d: -1 });
-      if (!ventile) R.etiquette("Passage ouvert : les gaz d'égout entrent dans la pièce", [XL - 2.4, sip.dipY - 1.4], { classe: 'val r mal', tag: 'passage' + tag, visible: function () { return M.etat.ouvert[k]; } });
+      if (!ventile) R.etiquette("Passage ouvert : les odeurs d'égout entrent dans la pièce", [XL - 2.4, sip.dipY - 1.4], { classe: 'val r mal', tag: 'passage' + tag, visible: function () { return M.etat.ouvert[k]; } });
     });
     st.maj = function () {
       [0, 1].forEach(function (k) {
         var m = st.ph.m[k], L = labs[k], g = Math.round(m.seal()), p = Math.round(m.pressure());
         if (g !== L.d) { L.d = g; L.g.setTexte('Garde ' + g + ' mm'); var c2 = 'lab val r ' + (g >= 38 ? 'ok' : g >= 25 ? '' : 'mal'); if (L.g.e.className !== c2) L.g.e.className = c2; }
-        L.p._on = Math.abs(p) >= 2; L.p.setTexte((p < 0 ? 'Dépression ' : 'Surpression ') + Math.abs(p) + ' mm CE au siphon');
+        L.p._on = Math.abs(p) >= 2; L.p.setTexte((p < 0 ? 'Aspiration : ' : 'Poussée : ') + Math.abs(p) + " mm d'eau au siphon");
       });
     };
     var ph = st.ph;
-    R.etiquette('Nappe sur la paroi ≈ ' + nf(ph.vt, 1) + ' m/s (estimation)', [-7.5, FL[1] + 12], { classe: 'val r', tag: 'vitesse' });
-    R.etiquette('Surpression au pied ≈ ' + Math.round(ph.pied.piedMm) + ' mm CE (estimation)', [-1.6, B - 7.6], { classe: 'val r ' + (ventile ? '' : 'mal'), tag: 'pied' });
+    R.etiquette('Eau sur la paroi : environ ' + nf(ph.vt, 1) + ' m/s (estimation)', [-7.5, FL[1] + 12], { classe: 'val r', tag: 'vitesse' });
+    R.etiquette('Poussée au pied : environ ' + Math.round(ph.pied.piedMm) + " mm d'eau (estimation)", [-1.6, B - 7.6], { classe: 'val r ' + (ventile ? '' : 'mal'), tag: 'pied' });
     R.etiquette('Colonne de ventilation exigée au-delà de 4 étages (2.5.4.2 1))', [34, T + 17], { classe: 'val', tag: 'seuils' });
     R.etiquette('Évent de décharge exigé au-delà de 11 étages (2.5.4.3 1))', [34, T + 13.5], { classe: 'val', tag: 'seuils' });
     if (ventile) R.etiquette("L'air circule par la colonne de ventilation", [XVS + 1.6, FL[1] + 8], { classe: 'val', tag: 'air', visible: function () { return M.etat.air; } });
@@ -295,7 +295,7 @@
     article: {
       no: '2.5.1.1 1)',
       court: 'Chaque siphon doit être protégé par un tuyau de ventilation',
-      texte: "2.5.1.1 1) : les siphons doivent être protégés par un tuyau de ventilation (sauf exceptions). 2.5.4.1 1) : le haut de toute colonne se termine par un tuyau de ventilation de colonne. 2.5.4.2 1) : une colonne de ventilation est obligatoire quand la colonne de chute reçoit des appareils de plus de 4 étages ; 3) elle se raccorde à la colonne, à la hauteur ou juste sous le branchement le plus bas. 2.5.4.3 1) : évent de décharge (« yoke vent ») au-delà de 11 étages, pour chaque tranche de 5 étages. 2.5.6.4 1) : un évent monte au-dessus du niveau de débordement avant de rejoindre un autre évent. Ici (3 étages), la colonne de ventilation n'est pas exigée par 2.5.4.2, mais c'est elle qui ventile les salles de bain.",
+      texte: "2.5.1.1 1) : chaque siphon doit être protégé par un tuyau de ventilation (sauf exceptions). 2.5.4.1 1) : le haut de chaque colonne se prolonge par un tuyau de ventilation de colonne. 2.5.4.2 1) : une colonne de ventilation (un tuyau d'air qui monte à côté de la colonne de chute) est obligatoire quand la colonne de chute reçoit des appareils sur plus de 4 étages ; 3) elle se branche sur la colonne de chute, à la hauteur du branchement le plus bas ou juste en dessous. 2.5.4.3 1) : au-delà de 11 étages, il faut un évent de décharge (« yoke vent », un tuyau qui relie les deux colonnes) à chaque groupe de 5 étages. 2.5.6.4 1) : un évent monte plus haut que le niveau de débordement avant de rejoindre un autre évent. Ici (3 étages), 2.5.4.2 n'exige pas la colonne de ventilation, mais c'est elle qui donne de l'air aux salles de bain.",
       aConfirmer: "Termes français officiels (« colonne de ventilation », « évent de décharge ») et limites de la ventilation humide sur plusieurs étages (2.5.2.1) : article à confirmer"
     },
     montages: { conforme: 'Colonne de ventilation', nonConforme: 'Aucun évent' },
@@ -356,31 +356,31 @@
         legende: nc ? "Les pièces : sous-sol + 3 étages, une salle de bain par étage sur une colonne de chute ABS 3\". Aucun évent : seulement la sortie au toit."
           : "Les pièces : sous-sol + 3 étages, une salle de bain par étage sur une colonne de chute ABS 3\", et une colonne de ventilation ABS 2\" parallèle." };
       var toit = { camera: 'toit', duree: 10, etiquettes: ['seuils'], proteger: [-4, T - 4, 12, T + 6],
-        legende: nc ? "Avec 3 étages, ni la colonne de ventilation (plus de 4 étages, 2.5.4.2) ni l'évent de décharge (plus de 11) ne sont exigés. Mais chaque siphon doit être ventilé."
-          : "Ni la colonne de ventilation (exigée au-delà de 4 étages) ni l'évent de décharge (au-delà de 11) ne sont exigés ici, mais la colonne ventile les 3 salles de bain." };
+        legende: nc ? "Avec 3 étages, le code n'exige ni la colonne de ventilation (plus de 4 étages, 2.5.4.2) ni l'évent de décharge (plus de 11). Mais chaque siphon doit avoir son arrivée d'air."
+          : "Ni la colonne de ventilation (exigée au-delà de 4 étages) ni l'évent de décharge (au-delà de 11) ne sont exigés ici. Mais la colonne de ventilation donne de l'air aux 3 salles de bain." };
       var haut = { camera: 'toit', duree: 9, etiquettes: ['surlignage'],
         legende: "En haut, la colonne de ventilation rejoint le tuyau de ventilation de colonne, au-dessus du lavabo le plus haut (2.5.6.4 1)), puis sort au toit." };
       var decharge = { camera: 'haut', duree: 10, ralenti: .45, etiquettes: nc ? ['vitesse'] : ['vitesse', 'air'], debut: function () { chasse(true); },
-        legende: nc ? "On tire la chasse au 3e et au 2e en même temps. L'eau descend en nappe collée à la paroi et entraîne l'air du centre vers le bas."
-          : "Chasses au 3e et au 2e en même temps. L'air entraîné par la nappe est remplacé par l'air du toit et de la colonne de ventilation." };
+        legende: nc ? "On tire la chasse au 3e et au 2e en même temps. L'eau descend collée à la paroi du tuyau et entraîne l'air du centre vers le bas."
+          : "Chasses au 3e et au 2e en même temps. L'air que l'eau entraîne est remplacé par l'air du toit et de la colonne de ventilation." };
       var au2 = { camera: 'lav2', duree: 12, ralenti: .3, etiquettes: ['garde2', 'pression2'], proteger: ZS2, debut: function () { m[1].start('up'); },
-        legende: nc ? "Lavabo du 2e : la chasse du 3e passe devant son branchement (≈ " + dep2 + " mm CE de dépression, estimation). Aucun évent pour amener l'air."
-          : "Lavabo du 2e : l'évent amène l'air juste à côté du siphon. La dépression au siphon reste de quelques mm.",
-        step: function (dt, c) { if (nc && m[1].stats.rupture) c.ui.legende("Gloup! La dépression dépasse la garde de 50 mm : l'air de la salle de bain traverse le siphon. C'est le siphonnage induit."); } };
+        legende: nc ? "Lavabo du 2e : l'eau du 3e passe devant son branchement. Ça aspire (environ " + dep2 + " mm d'eau, estimation). Aucun évent pour amener l'air."
+          : "Lavabo du 2e : l'évent amène l'air juste à côté du siphon. Ça aspire à peine au siphon (quelques mm).",
+        step: function (dt, c) { if (nc && m[1].stats.rupture) c.ui.legende("Gloup! Ça aspire plus fort que la garde de 50 mm ne peut tenir : l'air de la salle de bain traverse le siphon. C'est le siphonnage induit."); } };
       var auR = { camera: 'lavR', duree: 12, ralenti: .3, etiquettes: ['gardeR', 'pressionR'], proteger: ZSR, debut: function () { st.tPh[0] = 0; m[0].start('up'); },
-        legende: nc ? "Rez-de-chaussée : les deux chasses passent devant le branchement (≈ " + dep1 + " mm CE, estimation), puis l'air comprimé au pied remonte."
-          : "Rez-de-chaussée : même essai. L'évent et la colonne de ventilation équilibrent la pression au branchement.",
-        step: function (dt, c) { if (nc && m[0].stats.bubbles) c.ui.legende("Le siphon est vide : la surpression du pied pousse maintenant les gaz d'égout dans la salle de bain (bulles vertes)."); } };
+        legende: nc ? "Rez-de-chaussée : l'eau des deux chasses passe devant le branchement (environ " + dep1 + " mm d'eau, estimation). Puis l'air comprimé au pied remonte."
+          : "Rez-de-chaussée : même essai. L'évent et la colonne de ventilation gardent la pression presque normale au branchement.",
+        step: function (dt, c) { if (nc && m[0].stats.bubbles) c.ui.legende("Le siphon est vide. Maintenant, la poussée du pied envoie les odeurs d'égout dans la salle de bain (bulles vertes)."); } };
       var fini = false, attente = { camera: 'lavR', duree: 6, etiquettes: nc ? ['passageR'] : ['gardeR'], proteger: ZSR, attendre: function () { return !m[0].busy() && !m[1].busy(); },
-        legende: "Les décharges passent ; l'eau des siphons oscille puis se calme.",
-        step: function (dt, c) { if (!fini && !m[0].busy() && !m[1].busy()) { fini = true; c.ui.legende(g(0) > 0 ? 'Au rez-de-chaussée, il reste ' + g(0) + " mm d'eau dans le U." : "Au rez-de-chaussée, il ne reste qu'une flaque au creux du U : les gaz d'égout passent."); } } };
+        legende: "L'eau des chasses passe. L'eau des siphons bouge, puis se calme.",
+        step: function (dt, c) { if (!fini && !m[0].busy() && !m[1].busy()) { fini = true; c.ui.legende(g(0) > 0 ? 'Au rez-de-chaussée, il reste ' + g(0) + " mm d'eau dans le siphon." : "Au rez-de-chaussée, il ne reste qu'une petite flaque au fond du siphon : les odeurs d'égout passent."); } } };
       var pied = { camera: nc ? 'pied' : 'sousSol', duree: 10, etiquettes: nc ? ['pied'] : ['pied', 'air'], debut: function () { chasse(false); },
-        legende: nc ? "Au pied, l'air entraîné est comprimé (≈ " + pP + " mm CE, estimation). Sans colonne de ventilation raccordée au pied, il ressort par les siphons du bas."
-          : "Au pied (≈ " + pP + " mm CE, estimation), l'air remonte par la colonne de ventilation, raccordée juste sous le branchement le plus bas (2.5.4.2 3))." };
+        legende: nc ? "Au pied, l'air entraîné est comprimé (environ " + pP + " mm d'eau, estimation). Sans colonne de ventilation branchée au pied, il ressort par les siphons du bas."
+          : "Au pied (environ " + pP + " mm d'eau, estimation), l'air remonte par la colonne de ventilation, branchée juste sous le branchement le plus bas (2.5.4.2 3))." };
       if (nc) return [
         pieces,
         { camera: 'rdc', duree: 10, etiquettes: ['article', 'croix'],
-          legende: "Rez-de-chaussée : le bras du lavabo descend directement au branchement. Aucun évent : le siphon n'est protégé par aucun tuyau de ventilation (2.5.1.1 1))." },
+          legende: "Rez-de-chaussée : le bras du lavabo descend tout droit au branchement. Aucun évent : rien ne protège le siphon (2.5.1.1 1))." },
         toit, decharge, au2, auR, attente, pied,
         { camera: 'immeuble', duree: 11, etiquettes: ['gardeR', 'garde2'],
           legende: function () { return 'RDC : ' + MG.phraseGarde(g(0)).replace('Garde', 'garde') + '. 2e : ' + g(1) + ' mm. Voir « Colonne de ventilation ».'; } }
@@ -388,10 +388,10 @@
       return [
         pieces,
         { camera: 'rdc', duree: 10, etiquettes: ['article', 'surlignage'],
-          legende: "Chaque lavabo a un évent qui monte au-dessus du débordement et rejoint la colonne de ventilation : le siphon est protégé (2.5.1.1 1), 2.5.6.4 1))." },
+          legende: "Chaque lavabo a un évent qui monte plus haut que le niveau de débordement et rejoint la colonne de ventilation. Le siphon est protégé (2.5.1.1 1), 2.5.6.4 1))." },
         toit, haut, decharge, au2, auR, attente, pied,
         { camera: 'immeuble', duree: 10, etiquettes: ['gardeR', 'garde2'],
-          legende: function () { return 'RDC : ' + MG.phraseGarde(g(0)).replace('Garde', 'garde') + '. 2e : ' + g(1) + ' mm. Les pressions restent équilibrées.'; } }
+          legende: function () { return 'RDC : ' + MG.phraseGarde(g(0)).replace('Garde', 'garde') + '. 2e : ' + g(1) + ' mm. La pression reste presque normale.'; } }
       ];
     }
   });

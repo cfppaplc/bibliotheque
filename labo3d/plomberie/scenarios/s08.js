@@ -111,11 +111,11 @@
 
   Plomb3D.register({
     id: 's08', livre: 'C8',
-    titre: 'Évent raccordé sous le niveau de débordement',
+    titre: 'Évent branché sous le niveau de débordement',
     article: {
       no: '2.5.6.4 1) et 2)',
       court: 'Évent au-dessus du niveau de débordement avant de se raccorder',
-      texte: "Sauf ventilation humide, tout tuyau de ventilation doit s'élever au-dessus du niveau de débordement de chaque appareil desservi avant de se raccorder à un autre évent. Un évent ne doit pas pouvoir servir de drain si le tuyau d'évacuation se bouche."
+      texte: "Le niveau de débordement, c'est la hauteur où l'eau passerait par-dessus le bord de l'appareil. Chaque évent doit monter plus haut que ce niveau, pour chaque appareil qu'il dessert, avant de rejoindre un autre évent (sauf en ventilation humide). Ainsi, si le drain se bouche, l'eau ne peut pas passer par l'évent : un évent ne doit jamais servir de drain."
     },
     montages: { conforme: 'Évent au-dessus', nonConforme: 'Évent trop bas' },
     montageInitial: 'nonConforme',
@@ -207,33 +207,33 @@
       var st = ctx.state, g = st.g, m = st.m;
       var pompe = function (v) { return function () { m.pompe = v; }; };
       var regle = { camera: 'piece', duree: 10, etiquettes: ['article', 'debord'],
-        legende: "Laveuse : le niveau de débordement est le haut de la colonne de vidange. L'évent doit monter plus haut avant de tourner (2.5.6.4 1))." };
+        legende: "Laveuse : le niveau de débordement, c'est le haut de la colonne de vidange (le tuyau où entre le boyau de la laveuse). L'évent doit monter plus haut avant de tourner (2.5.6.4 1))." };
       if (g.nc) return [
         regle,
-        { camera: 'piece', duree: 9, etiquettes: ['surlignage'], legende: "L'évent tourne à l'horizontale " + fmt(g.ecartMm) + ' mm SOUS le niveau de débordement, puis rejoint la colonne de chute. NON conforme.' },
-        { camera: 'bras', duree: 8, etiquettes: ['bouchon'], legende: "Un jour, le drain se bouche après le té de l'évent (charpie, savon). La laveuse se vide : ≈ 0,5 L/s (estimation)." },
+        { camera: 'piece', duree: 9, etiquettes: ['surlignage'], legende: "L'évent tourne à l'horizontale " + fmt(g.ecartMm) + ' mm sous le niveau de débordement, puis rejoint la colonne de chute. NON conforme.' },
+        { camera: 'bras', duree: 8, etiquettes: ['bouchon'], legende: "Un jour, le drain se bouche après le té de l'évent (charpie, savon). La laveuse se vide : environ 0,5 L/s (estimation)." },
         { camera: 'monte', duree: 10, ralenti: .5, etiquettes: ['eau'], debut: pompe(true), attendre: function () { return m.deborde(); },
-          legende: "L'eau ne passe plus : elle monte dans la colonne de vidange ET dans l'évent, au même niveau (vases communicants)." },
+          legende: "L'eau ne passe plus. Elle monte dans la colonne de vidange et dans l'évent, à la même hauteur (vases communicants)." },
         { camera: 'monte', duree: 11, ralenti: .5, etiquettes: ['eau'],
-          legende: "L'eau atteint la partie horizontale de l'évent et coule vers la colonne : l'évent sert de drain. Interdit (2.5.6.4 2))." },
+          legende: "L'eau atteint la partie horizontale de l'évent et coule vers la colonne : l'évent sert de drain. C'est interdit (2.5.6.4 2))." },
         { camera: 'piece', duree: 9, etiquettes: ['eau'],
           legende: "La laveuse finit de se vider sans déborder : personne ne voit que le drain est bouché." },
         { camera: 'evH', duree: 11, etiquettes: ['depots'], debut: function () { m.pompe = false; m.dep = 0; m.depOn = true; },
           step: function (dt) { if (m.depOn) m.dep = Math.min(1, m.dep + dt / 9); },
-          legende: "Lavage après lavage (vue accélérée), charpie et savon se déposent dans l'évent : il se bouche et l'air ne passe plus." },
+          legende: "Lavage après lavage (vue accélérée), la charpie et le savon se déposent dans l'évent. Il se bouche et l'air ne passe plus." },
         { camera: 'piece', duree: 9, etiquettes: ['surlignage', 'debord'],
           legende: "Solution : monter l'évent plus haut que le haut de la colonne de vidange avant de tourner. Voir « Évent au-dessus »." }
       ];
       return [
         regle,
-        { camera: 'piece', duree: 8, etiquettes: ['surlignage'], legende: "Ici, l'évent monte et ne tourne qu'à " + fmt(g.ecartMm) + ' mm AU-DESSUS du haut de la colonne de vidange. Conforme.' },
-        { camera: 'bras', duree: 8, etiquettes: ['bouchon'], legende: "Même essai : le drain est bouché après le té de l'évent. La laveuse se vide (≈ 0,5 L/s, estimation)." },
+        { camera: 'piece', duree: 8, etiquettes: ['surlignage'], legende: "Ici, l'évent monte et ne tourne qu'à " + fmt(g.ecartMm) + ' mm au-dessus du haut de la colonne de vidange. Conforme.' },
+        { camera: 'bras', duree: 8, etiquettes: ['bouchon'], legende: "Même essai : le drain est bouché après le té de l'évent. La laveuse se vide (environ 0,5 L/s, estimation)." },
         { camera: 'monte', duree: 10, ralenti: .5, etiquettes: ['eau'], debut: pompe(true), attendre: function () { return m.deborde(); },
-          legende: "L'eau monte dans la colonne de vidange et dans l'évent, au même niveau (vases communicants)." },
+          legende: "L'eau monte dans la colonne de vidange et dans l'évent, à la même hauteur (vases communicants)." },
         { camera: 'monte', duree: 10, ralenti: .5, etiquettes: ['eau', 'debord'],
           legende: "Le haut de la colonne de vidange est plus bas que l'évent : c'est là que l'eau déborde, sur le plancher." },
         { camera: 'piece', duree: 9, etiquettes: ['eau'], step: function () { if (m.vPlancher > 6) m.pompe = false; },
-          legende: "Tu VOIS le problème et tu fais déboucher le drain. L'évent est resté sec : il ne sert jamais de drain (2.5.6.4 2))." }
+          legende: "Tu vois le problème et tu fais déboucher le drain. L'évent est resté sec : il ne sert jamais de drain (2.5.6.4 2))." }
       ];
     }
   });

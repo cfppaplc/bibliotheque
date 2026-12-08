@@ -25,7 +25,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   var DUREE_MAX_ATTENTE = 40;
   /* 8 déc. (Jeremy : « tu défiles les infos trop vite, ça devrait être au prof de faire Suivant ») :
      une étape joue son animation puis ATTEND le bouton Suivant. Avance automatique seulement pour les captures/tests (?auto=1, ?acc=, ?etape=). */
-  var AUTO = /[?&](auto|acc|etape)=/.test((typeof location !== 'undefined' && location.search) || ''), ffAuto = false;   // s : sécurité si une étape « attendre » ne finit jamais
+  var AUTO = typeof location === 'undefined' || !location.search && !location.href || /[?&](auto|acc|etape)=/.test(location.search || ''), ffAuto = false;   // banc de test (sans vraie page) : avance seule   // s : sécurité si une étape « attendre » ne finit jamais
 
   /* ---------- 3D (une seule fois) ---------- */
   function erreur3DMsg(t) { var l = $('load'); l.textContent = t; l.className = 'load err'; l.hidden = false; }
@@ -304,7 +304,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
     $('choix').addEventListener('change', function () { location.hash = '#' + $('choix').value; });
     $('rejouer').addEventListener('click', rejouer);
     $('suivant').addEventListener('click', suivant); $('precedent').addEventListener('click', precedent);
-    document.addEventListener('keydown', function (ev) {
+    if (document.addEventListener) document.addEventListener('keydown', function (ev) {
       if (!ctx || $('scene').hidden || /input|select|textarea/i.test((ev.target && ev.target.tagName) || '')) return;
       if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { suivant(); ev.preventDefault(); }
       else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { precedent(); ev.preventDefault(); }

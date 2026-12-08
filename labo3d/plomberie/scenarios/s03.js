@@ -93,8 +93,8 @@
     titre: 'Bras de siphon trop long (évent trop loin)',
     article: {
       no: '2.5.6.3 4), tableau 2.5.6.3',
-      court: 'Bras de siphon max. : 1,5 m (DN 1-1/4), 1,8 m (DN 1-1/2), 2,4 m (DN 2)',
-      texte: "La longueur du bras de siphon (du déversoir du siphon au raccord du tuyau de ventilation) ne doit pas dépasser : DN 1-1/4 : 1,5 m; DN 1-1/2 : 1,8 m; DN 2 : 2,4 m; DN 3 : 3,6 m (pente min. 1/50); DN 4 : 9,8 m (pente min. 1/100)."
+      court: 'Bras de siphon : 1,5 m au plus en 1-1/4, 1,8 m en 1-1/2, 2,4 m en 2 po',
+      texte: "Le bras de siphon va du haut du siphon jusqu'à l'endroit où l'évent se branche. Il ne doit pas être plus long que : 1,5 m en 1-1/4; 1,8 m en 1-1/2; 2,4 m en 2 po; 3,6 m en 3 po (pente d'au moins 1/50); 9,8 m en 4 po (pente d'au moins 1/100)."
     },
     montages: { conforme: 'Évent à 1,2 m', nonConforme: 'Évent à 2,4 m' },
     montageInitial: 'nonConforme',
@@ -120,28 +120,28 @@
       var ZS = [-1.4, 6.6, 3.6, 13.2];
       var vidange = { camera: 'bras', duree: 11, ralenti: .35, debut: function () { m.start('sink'); } };
       var bilan = { camera: 'coupe', duree: 12, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy() && st.tFin > 8; },
-        debut: function () { st.tFin = -1; }, legende: "La cuve finit de se vider; un peu d'eau retombe dans le U.",
+        debut: function () { st.tFin = -1; }, legende: "La cuve finit de se vider. Un peu d'eau retombe dans le siphon.",
         step: function (dt, c) {
-          if (st.tFin < 0 && !m.busy()) { st.tFin = 0; c.ui.legende('Fin de la vidange : il reste ' + g() + " mm d'eau dans le U."); }
+          if (st.tFin < 0 && !m.busy()) { st.tFin = 0; c.ui.legende('Fin de la vidange : il reste ' + g() + " mm d'eau dans le siphon."); }
           else if (st.tFin >= 0) { st.tFin += dt; if (st.tFin > 4 && st.tFin - dt <= 4) c.ui.legende('Bras ' + (nc ? 'NON conforme' : 'conforme') + '. ' + MG.phraseGarde(g()) + '.'); }
         } };
       if (nc) return [
         { camera: 'cuisine', duree: 10, etiquettes: ['article', 'surlignage'],
-          legende: "Évier de cuisine : le bras va du siphon au té de l'évent. Ici " + fmtM(L) + ', plus que 1,8 m permis en ABS 1-1/2.' },
-        { camera: 'siphon', duree: 7, etiquettes: ['garde'], legende: "La cuve droite contient ≈ 7 L d'eau de vaisselle. Le siphon garde 50 mm d'eau." },
-        Object.assign(vidange, { etiquettes: ['pression'], legende: "On enlève le bouchon. L'eau remplit le long bras : ce bouchon d'eau fait piston avant d'atteindre l'évent." }),
+          legende: "Évier de cuisine : le bras de siphon va du siphon au té de l'évent. Ici, il mesure " + fmtM(L) + ' : plus que le 1,8 m permis en ABS 1-1/2.' },
+        { camera: 'siphon', duree: 7, etiquettes: ['garde'], legende: "La cuve de droite contient environ 7 L d'eau de vaisselle. Le siphon garde 50 mm d'eau." },
+        Object.assign(vidange, { etiquettes: ['pression'], legende: "On enlève le bouchon. L'eau remplit le long tuyau et descend d'un bloc, comme un piston, avant d'arriver à l'évent." }),
         { camera: 'coupe', duree: 10, ralenti: .5, etiquettes: ['garde'], proteger: ZS, debut: function () { st.tR = -1; }, attendre: function () { return st.tR > 5 || !m.busy(); },
-          legende: "Vue en coupe : la dépression derrière le piston tire l'eau du U vers le bras.",
-          step: function (dt, c) { if (m.stats.rupture && st.tR < 0) { st.tR = 0; c.ui.legende('Gloup! Dépression de ' + dep() + " mm CE : l'air de la pièce traverse le U en bulles et emporte de l'eau."); } else if (st.tR >= 0) st.tR += dt; } },
+          legende: "Vue en coupe : derrière le bloc d'eau, ça aspire. L'eau du siphon est tirée vers le tuyau.",
+          step: function (dt, c) { if (m.stats.rupture && st.tR < 0) { st.tR = 0; c.ui.legende('Gloup! Le tuyau aspire fort (' + dep() + " mm d'eau). L'air de la pièce traverse le siphon en bulles et emporte de l'eau."); } else if (st.tR >= 0) st.tR += dt; } },
         bilan
       ];
       return [
         { camera: 'cuisine', duree: 9, etiquettes: ['article', 'surlignage'],
           legende: 'Même évier, évent à ' + fmtM(L) + ' du siphon : moins que 1,8 m (tableau 2.5.6.3, ABS 1-1/2, pente 1/50).' },
-        { camera: 'siphon', duree: 6, etiquettes: ['garde'], legende: "Même cuve (≈ 7 L), même siphon : garde de 50 mm." },
-        Object.assign(vidange, { etiquettes: ['air'], legende: "On enlève le bouchon. Le bouchon d'eau est court : l'air entre par l'évent juste derrière lui." }),
+        { camera: 'siphon', duree: 6, etiquettes: ['garde'], legende: "Même cuve (environ 7 L), même siphon : il garde 50 mm d'eau." },
+        Object.assign(vidange, { etiquettes: ['air'], legende: "On enlève le bouchon. Le bloc d'eau est court : l'air entre par l'évent juste derrière lui." }),
         { camera: 'coupe', duree: 10, ralenti: .5, etiquettes: ['garde'], proteger: ZS,
-          legende: "La pression reste presque normale : l'eau du U bouge à peine, puis la fin de vidange le remplit." },
+          legende: "Le tuyau n'aspire presque pas. L'eau du siphon bouge à peine, puis la fin de la vidange le remplit." },
         bilan
       ];
     }

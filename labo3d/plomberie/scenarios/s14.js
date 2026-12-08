@@ -22,7 +22,7 @@
       { type: 'decorSousSol', x0: -14, x1: X_MUR, y: 0, hauteur: 20, trous: trou },
       { type: 'dalle', y: 24, epaisseur: .3, x0: -14, x1: X_MUR + 4, trous: trou },
       { type: 'brideColonne', x: 0, y: 24, dn: '3' },
-      { id: 'el', type: 'coude', centre: FOOT, de: [0, -1], vers: [1, -SLOPE], dn: '3', rayon: 3, nom: 'Coude 1/4 grand rayon ABS 3" CF (pied de colonne)' },
+      { id: 'el', type: 'coude', centre: FOOT, de: [0, -1], vers: [1, -SLOPE], dn: '3', rayon: 3, nom: 'Coude 90° grand rayon ABS 3" CF (pied de colonne)' },
       { id: 'ad', type: 'adaptateurBNQ', en: 'el.p2', dir: [1, -SLOPE], nom: 'Adaptateur ABS 3" CM x 3" CF BNQ (sous la dalle)' },
       { type: 'tuyau', de: 'ad.bout', a: { depuis: 'el.p2', dir: [1, -SLOPE], jusquaX: XFIN }, dn: 'bnq3', role: "collecteur principal enfoui (vers l'égout)", bout: true }
     ];
@@ -39,9 +39,9 @@
     id: 's14', livre: 'C7',
     titre: "Regard de nettoyage au pied de colonne : bouchon et débouchage",
     article: {
-      court: "Regard de nettoyage au pied de colonne (ou ≤ 3 m en amont)",
+      court: "Regard de nettoyage au pied de colonne (ou 3 m ou moins avant)",
       no: "2.4.7.1 7)",
-      texte: "Une colonne doit avoir un regard de nettoyage à son pied, à 3 m ou moins en amont du pied, ou sur le Y qui raccorde la colonne au collecteur."
+      texte: "Un regard de nettoyage, c'est une ouverture avec un bouchon vissé pour passer le furet. Une colonne doit en avoir un : à son pied, à 3 m ou moins avant le pied (en remontant le courant), ou sur le « Y » qui relie la colonne au collecteur."
     },
     montages: { conforme: 'Avec regard', nonConforme: 'Sans regard' },
     montageInitial: 'nonConforme',
@@ -128,7 +128,7 @@
       } else {
         R.articleScene('2.4.7.1 7)', [-8.5, 12.5]);
         R.croix([0, YC], 2.2);
-        R.etiquette('Aucun regard de nettoyage au pied ni à 3 m en amont', [-5.5, YC - 2.8], { classe: 'val mal', tag: 'croix' });
+        R.etiquette('Aucun regard de nettoyage au pied ni dans les 3 m avant', [-5.5, YC - 2.8], { classe: 'val mal', tag: 'croix' });
         S.surl = R.surligner([[0, el.p1.y], [0, YC]], 'mal', { epaisseur: .14, tag: 'croix' });
       }
       R.etiquette('Bouchon (graisse, papier)', [XB, yAt(XB) - 3.3], { tag: 'bouchon' });
@@ -177,18 +177,18 @@
       var VA = ['volume'];
       var commun = [
         { camera: 'sousSol', duree: 10, ralenti: .7, debut: function () { S.t = 0; }, etiquettes: VA,
-          legende: "Un bouchon (graisse, papier) bloque le collecteur enfoui. Deux chasses à l'étage (≈ 6 L chacune, estimation) : l'eau s'accumule." },
+          legende: "Un bouchon (graisse, papier) bloque le collecteur enfoui. Deux chasses à l'étage (environ 6 L chacune, estimation) : l'eau s'accumule." },
         { camera: 'bouchon', duree: 8, ralenti: .7, attendre: function () { return S.t > CHASSES[1][1] + .5; }, etiquettes: VA,
-          legende: function () { return "Le collecteur se remplit, puis l'eau monte dans la colonne (" + nf(S.vMax, 1) + " L). Elle refoulera par l'appareil le plus bas."; } }
+          legende: function () { return "Le collecteur se remplit, puis l'eau monte dans la colonne (" + nf(S.vMax, 1) + " L). Elle va ressortir par l'appareil le plus bas."; } }
       ];
       if (!conf) return [
         { camera: 'intro', duree: 9, etiquettes: ['article', 'croix'],
-          legende: "Au sous-sol, la colonne plonge sous la dalle sans AUCUN regard de nettoyage, ni au pied ni à 3 m en amont (2.4.7.1 7))." }
+          legende: "Au sous-sol, la colonne plonge sous la dalle sans aucun regard de nettoyage, ni au pied ni dans les 3 m avant (2.4.7.1 7))." }
       ].concat(commun, [
         { camera: 'regard', duree: 11, etiquettes: ['croix'], debut: function () { if (S.surl) S.surl.montrer(true); },
           legende: "Pour déboucher, le furet doit atteindre le bouchon. Sans regard, il faudrait couper la colonne pleine d'eau d'égout ou casser la dalle." },
         { camera: 'sousSol', duree: 10, etiquettes: ['article', 'croix'],
-          legende: "Il faut un regard au pied de la colonne, sur le Y du pied ou à 3 m ou moins en amont (2.4.7.1 7)). Voir « Avec regard »." }
+          legende: "Il faut un regard au pied de la colonne, sur le « Y » du pied ou à 3 m ou moins avant le pied (2.4.7.1 7)). Voir « Avec regard »." }
       ]);
       return [
         { camera: 'intro', duree: 9, etiquettes: ['article', 'distance'],
@@ -204,12 +204,12 @@
           legende: "Le câble du furet entre par le regard, descend la colonne, suit le coude grand rayon et avance jusqu'au bouchon." },
         { camera: 'bouchon', duree: 10, ralenti: .5, etiquettes: ['volume'],
           debut: function () { S.tD = 0; },
-          step: function (dt, c) { S.tD += dt; S.obs = Math.max(0, 1 - S.tD / 1.6); if (S.obs <= 0 && b.bloque) { b.deboucher(); } if (!b.bloque) c.ui.legende("Le bouchon cède : l'eau accumulée se vide vers l'égout (≈ 2,5 L/s, estimation). Le niveau baisse."); },
+          step: function (dt, c) { S.tD += dt; S.obs = Math.max(0, 1 - S.tD / 1.6); if (S.obs <= 0 && b.bloque) { b.deboucher(); } if (!b.bloque) c.ui.legende("Le bouchon cède : l'eau accumulée se vide vers l'égout (environ 2,5 L/s, estimation). Le niveau baisse."); },
           legende: "La tête du furet tourne et défait le bouchon…" },
         { camera: 'regard', duree: 10, attendre: function () { return b.volumeL < .05; }, etiquettes: [],
           debut: function () { S.tR = 0; },
           step: function (dt) { S.tR += dt; S.cable = Math.max(0, 1 - S.tR / 4.5); S.plug = S.tR < 4.5 ? 1 : Math.max(0, 1 - (S.tR - 4.5) / 4.5); },
-          legende: "On retire le câble, puis on revisse le bouchon du regard : il doit rester étanche aux gaz d'égout." },
+          legende: "On retire le câble, puis on revisse le bouchon du regard. Il doit rester étanche, sinon les odeurs d'égout passent." },
         { camera: 'sousSol', duree: 8, etiquettes: ['article', 'distance'],
           legende: "Débouché en quelques minutes, sans rien démonter : c'est le rôle du regard au pied de colonne (2.4.7.1 7))." }
       ]);

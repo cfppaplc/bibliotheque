@@ -47,7 +47,7 @@
       .forEach(function (q) { R.secMesh(R.shapeGeo(q), B, null, gT); });
     F.lathe([[0, yt + H], [T.rh + .05, yt + H], [T.rh + .05, yt + H + .3], [0, yt + H + .3]], It, R.part('Couvercle vissé du siphon à tambour (joint d\'étanchéité)'), { mat: M.metal, sec: R.sec.G });
     var r = F.reseau({ unite: 'u', pieces: [
-      { id: 'cT', type: 'coude', centre: [ab.x, yin], de: [0, -1], vers: [1, 0], dn: '1-1/2', rayon: 'grand', nom: 'Coude 1/4 ABS 1-1/2" CF' },
+      { id: 'cT', type: 'coude', centre: [ab.x, yin], de: [0, -1], vers: [1, 0], dn: '1-1/2', rayon: 'grand', nom: 'Coude 90° ABS 1-1/2" CF' },
       { type: 'tuyau', de: [ab.x, ab.y], a: 'cT.p1', dn: '1-1/2', nom: 'Tuyau ABS 1-1/2" — vidange de la baignoire' },
       { type: 'tuyau', de: 'cT.p2', a: [xt - T.ri, yin], dn: '1-1/2', nom: 'Tuyau ABS 1-1/2" — entrée basse du tambour' },
       { type: 'tuyau', de: [xt + T.ri, yout], a: [15.6, yout], dn: '1-1/2', role: 'sortie haute du siphon à tambour', bout: true },
@@ -95,12 +95,12 @@
     R.etiquette('Cloche amovible', [x - 3.6, .9], { tag: 'cloche' });
     var gC = Math.round((c.niveauY - c.clocheBasY) * U_MM);
     S.gardeC = gC;
-    R.etiquette('Garde ≈ ' + gC + ' mm (exemple)', [x - 4, yCb + .2], { classe: 'val mal', tag: 'gardeC' });
-    R.etiquette('Dans la cuve : ≈ ' + nf(S.v.cloche, 2) + ' m/s (estimation)', [x - 4.2, yF - 1.2], { classe: 'val mal', tag: 'vitC' });
+    R.etiquette('Garde : environ ' + gC + ' mm (exemple)', [x - 4, yCb + .2], { classe: 'val mal', tag: 'gardeC' });
+    R.etiquette('Dans la cuve : environ ' + nf(S.v.cloche, 2) + ' m/s (estimation)', [x - 4.2, yF - 1.2], { classe: 'val mal', tag: 'vitC' });
     R.etiquette('Dépôts : zone morte', [x + 3, yF - .4], { classe: 'val', tag: 'depC' });
     R.etiquette('Sans cloche : aucune garde', [x - 4, -1.3], { classe: 'val mal', tag: 'gaz' });
-    R.etiquette('Dans le tambour : ≈ ' + nf(S.v.tambour, 2) + ' m/s (estimation)', [xt - 4.6, yt + 1.4], { classe: 'val mal', tag: 'vitT' });
-    R.etiquette('Dépôts au fond : pas d\'autonettoyage', [xt + 1, yt - .9], { classe: 'val', tag: 'depT' });
+    R.etiquette('Dans le tambour : environ ' + nf(S.v.tambour, 2) + ' m/s (estimation)', [xt - 4.6, yt + 1.4], { classe: 'val mal', tag: 'vitT' });
+    R.etiquette('Dépôts au fond : il ne se nettoie pas tout seul', [xt + 1, yt - .9], { classe: 'val', tag: 'depT' });
     R.etiquette('Couvercle vissé : joint à garder étanche', [xt + 1.5, -.9], { classe: 'val', tag: 'couv' });
     R.diametre('1-1/2"', [ab.x - 1, yin + 1.3]); R.diametre('4"', [xt + 2, yt + .6], { tag: 'dn' });
     R.ombres(10, -2, 22);
@@ -146,15 +146,15 @@
     var low = 0; sip.pts.forEach(function (p, i) { if (p.y < sip.pts[low].y) low = i; });
     var path = sip.pts.slice(low).concat([V(15.4, sip.yo - SLOPE * (15.4 - sip.sortie.x))]);
     S.cheminDep = W.chemin(path.map(function (p) { return [p.x, p.y - P15.ri * .62]; }));
-    var gD = R.part('Résidus (savon, cheveux) au fond du U'), mD = new THREE.Mesh(new THREE.SphereGeometry(P15.ri * .55, 14, 10), R.mats.debris);
+    var gD = R.part('Résidus (savon, cheveux) au fond du siphon'), mD = new THREE.Mesh(new THREE.SphereGeometry(P15.ri * .55, 14, 10), R.mats.debris);
     mD.scale.set(1.5, .55, 1); S.cheminDep.at(0, mD.position); gD.add(mD); gD.visible = false; S.dep = { g: gD, m: mD, t: 0 };
     S.tmp = V(0, 0);
     var yb = sip.dipY - 2 * P15.ri;
     R.articleScene('2.2.3.1 1)a)', [xo - 8, -3.5]);
     R.etiquette('Siphon en P ABS 1-1/2" CF', [xo + 4.5, yb - .6]);
     S.labG = R.etiquette('Garde 50 mm', [xo - 4.2, (sip.dipY + sip.weirY) / 2], { classe: 'val ok', tag: 'garde' });
-    S.labVP = R.etiquette('Dans le U : ≈ ' + nf(S.v.p, 1) + ' m/s (estimation)', [xo + 5, sip.yo + 1.2], { classe: 'val ok', tag: 'vitP' });
-    R.etiquette('Résidus au fond du U', [xo + 4, yb - .8], { classe: 'val', tag: 'depP' });
+    S.labVP = R.etiquette('Dans le siphon : environ ' + nf(S.v.p, 1) + ' m/s (estimation)', [xo + 5, sip.yo + 1.2], { classe: 'val ok', tag: 'vitP' });
+    R.etiquette('Résidus au fond du siphon', [xo + 4, yb - .8], { classe: 'val', tag: 'depP' });
     R.diametre('1-1/2"', [12, sip.yo + .9]);
     R.ombres(6, -1, 18);
     R.vues({
@@ -169,7 +169,7 @@
     article: {
       court: "Siphon à cloche interdit; siphon à tambour interdit (sauf intercepteur)",
       no: "2.2.3.1 4) et 5)",
-      texte: "Le siphon à cloche est interdit. Le siphon à tambour est interdit, sauf s'il sert d'intercepteur."
+      texte: "Le siphon à cloche est interdit. Le siphon à tambour est interdit aussi, sauf s'il sert d'intercepteur (un appareil qui retient des déchets, comme la graisse ou le sable)."
     },
     montages: { conforme: 'Siphon en P', nonConforme: 'Cloche et tambour' },
     montageInitial: 'nonConforme',
@@ -223,18 +223,18 @@
       var croix = function (on) { return function () { (S.croix || []).forEach(function (c) { c.montrer(on); }); }; };
       if (ctx.montage === 'nonConforme') return [
         { camera: 'intro', duree: 10, debut: croix(true), etiquettes: ['article', 'croix'],
-          legende: "Salle de bain ancienne : avaloir à cloche dans le plancher, siphon à tambour sous la baignoire. Interdits (2.2.3.1 4) et 5))." },
+          legende: "Salle de bain ancienne : avaloir à cloche dans le plancher, siphon à tambour sous la baignoire. Les deux sont interdits (2.2.3.1 4) et 5))." },
         { camera: 'cloche', duree: 12, debut: function () { S.flowC = true; }, etiquettes: ['gardeC'],
-          legende: "L'eau passe entre la cuve et la cloche, sous la jupe, puis déborde dans le tuyau central. Garde faible : ≈ " + (S.gardeC || 36) + " mm (exemple)." },
+          legende: "L'eau passe entre la cuve et la cloche, sous le bord de la cloche, puis tombe dans le tuyau du centre. La garde est faible : environ " + (S.gardeC || 36) + " mm (exemple)." },
         { camera: 'cloche', duree: 10, etiquettes: ['vitC', 'depC'],
-          legende: "Dans la grande cuve, l'eau ralentit (≈ " + nf(v.cloche, 2) + " m/s, estimation) : les solides se déposent au fond. C'est une zone morte." },
+          legende: "Dans la grande cuve, l'eau ralentit (environ " + nf(v.cloche, 2) + " m/s, estimation). Les déchets se déposent au fond : c'est une zone morte (l'eau n'y bouge presque pas)." },
         { camera: 'cloche', duree: 12, ralenti: .6, debut: function () { S.flowC = false; S.tL = 0; },
           step: function (dt) { S.tL += dt; S.lift = Math.min(1, S.tL / 5); if (S.lift >= .35) S.gaz = true; }, etiquettes: ['gaz'],
-          legende: "Pour nettoyer, on enlève la cloche : il n'y a plus de garde du tout. Les gaz d'égout montent par le tuyau central." },
+          legende: "Pour nettoyer, on enlève la cloche : il n'y a plus de garde du tout. Les odeurs d'égout montent par le tuyau du centre." },
         { camera: 'tambour', duree: 12, debut: function () { S.gaz = false; S.flowT = true; }, etiquettes: ['vitT', 'depT'],
-          legende: "Tambour : l'eau entre en bas d'un cylindre de 4 po et sort en haut. Elle y passe très lentement (≈ " + nf(v.tambour, 2) + " m/s, estimation)." },
+          legende: "Tambour : l'eau entre en bas d'un cylindre de 4 po et sort en haut. Elle y passe très lentement (environ " + nf(v.tambour, 2) + " m/s, estimation)." },
         { camera: 'tambour', duree: 9, debut: function () { S.flowT = false; }, etiquettes: ['couv'],
-          legende: "Le tambour ne s'autonettoie pas : les dépôts restent au fond. Son couvercle vissé doit aussi rester étanche aux gaz." },
+          legende: "Le tambour ne se nettoie pas tout seul : les dépôts restent au fond. Son couvercle vissé doit aussi rester étanche, sinon les odeurs passent." },
         { camera: 'intro', duree: 10, debut: croix(true), etiquettes: ['article', 'croix'],
           legende: "Cloche : interdite (2.2.3.1 4)). Tambour : interdit, sauf comme intercepteur (2.2.3.1 5)). Voir « Siphon en P »." }
       ];
@@ -243,11 +243,11 @@
         { camera: 'intro', duree: 9, etiquettes: ['article', 'garde'],
           legende: "Montage conforme : la baignoire se vide dans un siphon en P 1-1/2 po. Même diamètre partout, garde de 50 mm (2.2.3.1 1)a))." },
         { camera: 'siphon', duree: 7, debut: function () { S.montrerDep = true; }, etiquettes: ['depP'],
-          legende: "Avec le temps, des résidus (savon, cheveux) se déposent au fond du U." },
+          legende: "Avec le temps, des résidus (savon, cheveux) se déposent au fond du siphon." },
         { camera: 'siphon', duree: 12, ralenti: .4, debut: function () { m.start('sink'); }, etiquettes: ['vitP'],
-          legende: "On vide la baignoire : l'eau remplit le U et passe vite (≈ " + nf(v.p, 1) + " m/s, estimation). Elle balaie le fond : le siphon s'autonettoie." },
+          legende: "On vide la baignoire. L'eau remplit le siphon et passe vite (environ " + nf(v.p, 1) + " m/s, estimation). Elle balaie le fond : le siphon se nettoie tout seul." },
         { camera: 'siphon', duree: 6, attendre: function () { return !m.busy(); }, etiquettes: ['garde'],
-          legende: "Fin de vidange : la dernière eau remplit de nouveau le siphon." },
+          legende: "Fin de la vidange : la dernière eau remplit de nouveau le siphon." },
         { camera: 'intro', duree: 9, etiquettes: ['garde', 'article'],
           legende: function () { return MG.phraseGarde(reste()) + '. Passage lisse, sans zone morte.'; } }
       ];

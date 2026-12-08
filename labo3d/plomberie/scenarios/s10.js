@@ -111,7 +111,7 @@
     var pGas = W.chemin([[26, sewY(26)]].concat(elF.pts.slice().reverse(), [elF.p1, [COL, G.yt - 1.5]], sanA.cl.slice().reverse(), [[G.ARM1, G.yt]], trapPassage.slice().reverse(), [[0, yE + 3.4], [0, yE + 5.2], [-1.4, yE + 8.5]]));
     var pGasB = W.chemin([[4.4, G.armY(4.4)]].concat(sip.pts.slice().reverse(), [[0, yE + 3.4], [0, yE + 5.2], [-1.4, yE + 8.5]]));
     var uBas = sip.pts.reduce(function (a, b) { return b.y < a.y ? b : a; }), etat = { air: false, ouvert: false, gazRempli: false, chasse: 0 };
-    R.etiquette("Passage ouvert : les gaz d'égout entrent dans la pièce", [uBas.x - 2.6, uBas.y + .4], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.ouvert; } });
+    R.etiquette("Passage ouvert : les odeurs d'égout entrent dans la pièce", [uBas.x - 2.6, uBas.y + .4], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.ouvert; } });
     if (o.ventile) R.etiquette("L'air entre par le toit", [COL + 3.2, yTop + 1.4], { classe: 'val', tag: 'air', visible: function () { return etat.air; } });
     function animer(m, dt) {
       etat.chasse = Math.max(0, etat.chasse - dt);   // la chasse coule déjà quand la dépression arrive au siphon
@@ -158,8 +158,8 @@
     titre: 'Sortie de ventilation au toit trop basse (neige, givre)',
     article: {
       no: '2.5.6.5 5)a)',
-      court: 'Sortie de ventilation ≥ 150 mm au-dessus du toit',
-      texte: "Un tuyau de ventilation qui sort par le toit doit dépasser d'au moins 150 mm le toit (ou la surface de l'eau pluviale). Protection contre le gel (agrandir le terminal, min. 3 po) : source secondaire, article à confirmer.",
+      court: "La sortie de ventilation dépasse le toit d'au moins 150 mm",
+      texte: "Un tuyau de ventilation qui sort par le toit doit dépasser le toit d'au moins 150 mm (ou l'eau de pluie qui peut s'y accumuler). Contre le gel, on agrandit le bout du tuyau (au moins 3 po) : source secondaire, article à confirmer.",
       aConfirmer: "La règle d'agrandissement du terminal contre le gel n'a pas été relevée dans le code : article à confirmer."
     },
     montages: { conforme: 'Sortie à 200 mm', nonConforme: 'Sortie à 50 mm' },
@@ -223,20 +223,20 @@
       var decharge = { camera: 'colonne', duree: 7, ralenti: .4, etiquettes: nc ? ['debord'] : ['air', 'debord'], debut: function () { if (st.M) st.M.etat.chasse = 7; } };
       var cuisine = { camera: 'cuisine', duree: 6, ralenti: .4, etiquettes: [], debut: function () { m.start('up'); } };
       var auSiphon = { camera: 'coupe', duree: 10, ralenti: .3, etiquettes: ['garde', 'pression'], proteger: ZS,
-        step: function (dt, c) { if (nc && m.stats.rupture) c.ui.legende("Gloup! La dépression dépasse la garde : l'air de la cuisine traverse le siphon et emporte l'eau."); } };
-      var fini = false, attente = { camera: 'coupe', duree: 5, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); }, legende: "La décharge passe; l'eau du siphon oscille puis se calme.",
-        step: function (dt, c) { if (!fini && !m.busy()) { fini = true; c.ui.legende(g() > 0 ? 'La décharge est passée : il reste ' + g() + " mm d'eau dans le U." : 'La décharge est passée : le U est vide.'); } } };
+        step: function (dt, c) { if (nc && m.stats.rupture) c.ui.legende("Gloup! Ça aspire plus fort que la garde ne peut tenir : l'air de la cuisine traverse le siphon et emporte l'eau."); } };
+      var fini = false, attente = { camera: 'coupe', duree: 5, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); }, legende: "L'eau de la chasse passe. L'eau du siphon bouge, puis se calme.",
+        step: function (dt, c) { if (!fini && !m.busy()) { fini = true; c.ui.legende(g() > 0 ? 'La chasse est passée : il reste ' + g() + " mm d'eau dans le siphon." : 'La chasse est passée : le siphon est vide.'); } } };
       if (nc) return [
         { camera: 'toit', duree: 10, etiquettes: ['article', 'cotes'], legende: "La colonne sort du toit de seulement 50 mm. Le code exige au moins 150 mm au-dessus du toit (2.5.6.5 5)a))." },
         { camera: 'givre', duree: 10, etiquettes: ['givre'], step: function (dt) { st.givre = Math.min(1, st.givre + dt / 7); },
-          legende: "En hiver, l'air chaud et humide du réseau gèle au bout du tuyau froid : un anneau de givre rétrécit l'ouverture." },
-        Object.assign(neige, { etiquettes: ['neige', 'neige120'], legende: "Tempête : 120 mm de neige (exemple). La sortie, trop basse, est enterrée : plus aucun air n'entre par le toit." }),
+          legende: "En hiver, l'air chaud et humide des tuyaux gèle au bout du tuyau froid. Un anneau de givre rétrécit l'ouverture." },
+        Object.assign(neige, { etiquettes: ['neige', 'neige120'], legende: "Tempête : 120 mm de neige (exemple). La sortie est trop basse : elle est enterrée. Plus aucun air n'entre par le toit." }),
         Object.assign(decharge, { legende: "On tire la chasse à l'étage : l'eau descend la colonne et entraîne l'air vers le bas… sans air neuf par le toit." }),
-        Object.assign(cuisine, { legende: "Pendant ce temps, à l'évier de cuisine : la colonne est en dépression. Elle tire sur la garde d'eau par le bras." }),
-        Object.assign(auSiphon, { legende: "La dépression aspire l'eau du siphon de l'évier." }),
+        Object.assign(cuisine, { legende: "Pendant ce temps, à l'évier de cuisine : la colonne aspire. Elle tire sur la garde d'eau par le bras." }),
+        Object.assign(auSiphon, { legende: "Ça aspire l'eau du siphon de l'évier." }),
         attente,
         { camera: 'coupe', duree: 9, etiquettes: ['garde'], proteger: ZS,
-          legende: function () { return g() > 0 ? MG.phraseGarde(g()) + '. Chaque chasse en enlève encore.' : "Passage ouvert : siphon vide, les gaz d'égout entrent dans la cuisine."; } },
+          legende: function () { return g() > 0 ? MG.phraseGarde(g()) + '. Chaque chasse en enlève encore.' : "Passage ouvert : siphon vide, les odeurs d'égout entrent dans la cuisine."; } },
         { camera: 'toit', duree: 9, etiquettes: ['cotes'], legende: "Solution : sortie d'au moins 150 mm, plus haute là où il neige beaucoup. Voir « Sortie à 200 mm »." }
       ];
       return [
@@ -245,7 +245,7 @@
         { camera: 'givre', duree: 9, etiquettes: [], legende: "Contre le givre, on agrandit souvent le bout de la sortie (au moins 3 po) : bonne pratique, article à confirmer." },
         Object.assign(decharge, { legende: "On tire la chasse à l'étage. L'eau entraîne de l'air vers le bas… et de l'air neuf entre par la sortie au toit." }),
         Object.assign(cuisine, { legende: "Pendant ce temps, à l'évier de cuisine : l'air arrive par le toit et l'évent." }),
-        Object.assign(auSiphon, { legende: "Au siphon de l'évier, la dépression reste faible." }),
+        Object.assign(auSiphon, { legende: "Au siphon de l'évier, ça aspire à peine." }),
         attente,
         { camera: 'coupe', duree: 8, etiquettes: ['garde'], proteger: ZS, legende: function () { return MG.phraseGarde(g()) + ". La garde d'eau tient."; } }
       ];

@@ -16,7 +16,7 @@
   var xy = function (p) { return p.x !== undefined ? [p.x, p.y] : p; };
   function cumul(pts) { var c = [0]; for (var i = 1; i < pts.length; i++) { var a = xy(pts[i - 1]), b = xy(pts[i]); c.push(c[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } return c; }
 
-  /* Montage en DONNÉES (JSON pur). g : géométrie calculée (positions du Y, du coude 1/8 et de l'avaloir). */
+  /* Montage en DONNÉES (JSON pur). g : géométrie calculée (positions du Y, du coude 45° et de l'avaloir). */
   function donnees(g, P3rh) {
     var trou = [{ x: 0, r: P3rh + .08 }, { x: g.xe, r: 2.45 }];
     return { format: 'plomb3d-reseau', version: 1, unite: 'u', pieces: [
@@ -25,14 +25,14 @@
       { type: 'dalle', y: Y_E1, epaisseur: .3, x0: -8, x1: g.xFin + 5, trous: [trou[0]] },
       { type: 'brideColonne', x: 0, y: Y_E1, dn: '3' },
       { type: 'tuyau', de: [0, 30], a: [0, FOOT[1] + 3], dn: '3', nom: 'Tuyau ABS 3" — colonne de chute (plusieurs étages)' },
-      { id: 'el', type: 'coude', centre: FOOT, de: [0, -1], vers: [1, -SLOPE], dn: '3', rayon: 3, nom: 'Coude 1/4 grand rayon ABS 3" CF (pied de colonne)' },
+      { id: 'el', type: 'coude', centre: FOOT, de: [0, -1], vers: [1, -SLOPE], dn: '3', rayon: 3, nom: 'Coude 90° grand rayon ABS 3" CF (pied de colonne)' },
       { id: 'ad', type: 'adaptateurBNQ', en: 'el.p2', dir: [1, -SLOPE], nom: 'Adaptateur ABS 3" CM x 3" CF BNQ (au pied de colonne)' },
       { id: 'Y', type: 'y', centre: [g.xY, g.yY], axe: [-1, SLOPE], cote: [SLOPE, 1], dn: 'bnq3', dnb: 'bnq3', nom: '« Y » PVC BNQ 3" CF (branchement de l\'avaloir)' },
       { type: 'tuyau', de: 'ad.bout', a: 'Y.haut', dn: 'bnq3', role: 'collecteur principal enfoui (pente 2 %)' },
       { type: 'tuyau', de: 'Y.bas', a: { depuis: 'Y.bas', dir: [1, -SLOPE], jusquaX: g.xFin + 4 }, dn: 'bnq3', role: "collecteur principal vers l'égout", bout: true },
       { id: 'av', type: 'avaloirSol', x: g.xe, y: 0, sens: 1, nom: 'Avaloir de sol ABS 3" (grille chromée)' },
       { id: 'ad2', type: 'adaptateurBNQ', en: 'av.sortie', dir: [1, 0], nom: 'Adaptateur ABS 3" CM x 3" CF BNQ (sortie du siphon)' },
-      { id: 'c8', type: 'coude', centre: [g.cx, g.cy], de: [1, 0], vers: g.dDesc, dn: 'bnq3', rayon: .95, nom: 'Coude 1/8 PVC BNQ 3" CF' },
+      { id: 'c8', type: 'coude', centre: [g.cx, g.cy], de: [1, 0], vers: g.dDesc, dn: 'bnq3', rayon: .95, nom: 'Coude 45° PVC BNQ 3" CF' },
       { type: 'tuyau', de: 'ad2.bout', a: 'c8.p1', dn: 'bnq3', role: "branchement de l'avaloir" },
       { type: 'tuyau', de: 'c8.p2', a: 'Y.branche', dn: 'bnq3', role: "branchement de l'avaloir" }
     ] };
@@ -40,11 +40,11 @@
 
   Plomb3D.register({
     id: 's13', livre: 'C7',
-    titre: "Branchement trop près du pied de colonne (contre-pression)",
+    titre: "Branchement trop près du pied de colonne",
     article: {
       court: "Aucun branchement à moins de 1,5 m du pied de colonne",
       no: "2.4.2.1 2)",
-      texte: "Sur un collecteur, près du pied d'une colonne qui reçoit 30 facteurs d'évacuation ou plus ou qui dessert plusieurs étages, aucun branchement à moins de 1,5 m horizontalement du pied de la colonne (zone de surpression)."
+      texte: "Prends une colonne qui dessert plusieurs étages, ou qui reçoit 30 facteurs d'évacuation ou plus (la charge des appareils branchés). Sur le collecteur, aucun branchement ne doit se faire à moins de 1,5 m de son pied, mesuré à l'horizontale. Près du pied, l'eau qui arrive pousse l'air : c'est une zone de poussée."
     },
     montages: { conforme: 'À 1,8 m', nonConforme: 'À 1,0 m' },
     montageInitial: 'nonConforme',
@@ -58,7 +58,7 @@
       if (!ctx.R) return;
       var R = ctx.R, F = ctx.F, W = ctx.water, V = R.V, P3 = F.spec('3'), PB = F.spec('bnq3');
 
-      /* ---------- Géométrie : Y à d m du pied, coude 1/8 sous la sortie du siphon de l'avaloir ---------- */
+      /* ---------- Géométrie : Y à d m du pied, coude 45° sous la sortie du siphon de l'avaloir ---------- */
       var el0 = { p2: V(FOOT[0] + 3, FOOT[1] - 3 * SLOPE) }, xY = d * U_PAR_M, yY = el0.p2.y - SLOPE * (xY - el0.p2.x);
       var dirB = V(SLOPE, 1).normalize().add(V(-1, SLOPE).normalize()).normalize(), Lb = 2.86 * PB.R * 1.1;
       var gs = F.siphonPGeom({ entree: [0, EY], dn: '3' }), mouth = V(xY, yY).addScaledVector(dirB, Lb);
@@ -101,9 +101,9 @@
       var nc = ctx.montage === 'nonConforme', zoneX = ZONE * U_PAR_M;
       R.articleScene('2.4.2.1 2)', [xY * .5, 7]);
       R.surligner([[el.p2.x, el.p2.y], [zoneX, el.p2.y - SLOPE * (zoneX - el.p2.x)]], 'acc', { epaisseur: .16, tag: 'zone' });
-      R.etiquette('Zone de surpression : 1,5 m du pied', [zoneX * .62, -11.4], { classe: 'val', tag: 'zone' });
+      R.etiquette('Zone de poussée : 1,5 m du pied', [zoneX * .62, -11.4], { classe: 'val', tag: 'zone' });
       R.ligneCote([[0, 2.2], [xY, 2.2], [xY, 2.6], [xY, .3], [0, 2.6], [0, .3], [0, 2.2], [.3, 2.32], [0, 2.2], [.3, 2.08], [xY, 2.2], [xY - .3, 2.32], [xY, 2.2], [xY - .3, 2.08]], { tag: 'distance' });
-      R.etiquette(nf(d, 1) + ' m du pied ' + (nc ? '(min. 1,5 m)' : '(≥ 1,5 m)'), [xY / 2, 3.4], { classe: nc ? 'val mal' : 'val ok', tag: 'distance' });
+      R.etiquette(nf(d, 1) + ' m du pied ' + (nc ? '(min. 1,5 m)' : '(1,5 m ou plus)'), [xY / 2, 3.4], { classe: nc ? 'val mal' : 'val ok', tag: 'distance' });
       if (nc) R.croix([xY, yY], 2.0);
       R.etiquette('Colonne de chute : plusieurs étages', [-4.5, 14]);
       R.etiquette('Avaloir de sol 3"', [xe - 2.5, 3.6]);
@@ -145,8 +145,8 @@
       var E = ctx.water.emettre;
       if (coule) E(S.fl.air, 'a', 14, dt, S.pAir, 7, .5);
       if (m.gasFlow > 0) { E(S.fl.bulle, 'b', Math.min(30, 8 + m.gasFlow * .4), dt, S.pBul, 2.4, .4); E(S.fl.gaz, 'g', 14, dt, S.pGaz, 1.6, .7); }
-      S.labPied.setTexte('Surpression au pied : ' + Math.round(S.pPiedLive) + ' mm CE');
-      S.labBr.setTexte(S.bilan ? 'Max. au branchement : ≈ ' + Math.round(S.pBrMax) + ' mm CE (estimation)' : 'Au branchement : ' + Math.round(S.pBrLive) + ' mm CE');
+      S.labPied.setTexte('Poussée au pied : ' + Math.round(S.pPiedLive) + " mm d'eau");
+      S.labBr.setTexte(S.bilan ? 'Max. au branchement : environ ' + Math.round(S.pBrMax) + " mm d'eau (estimation)" : 'Au branchement : ' + Math.round(S.pBrLive) + " mm d'eau");
       var gm = Math.round(m.seal()); S.labG.setTexte('Garde ' + gm + ' mm');
       var cl = 'lab val ' + (gm >= 38 ? 'ok' : 'mal'); if (S.labG.e.className !== cl) S.labG.e.className = cl;
     },
@@ -156,17 +156,17 @@
       var reste = function () { return Math.round(m.restSeal()); };
       return [
         { camera: 'intro', duree: 10, etiquettes: ['article', 'distance'],
-          legende: nc ? "Au sous-sol, l'avaloir de sol est branché à " + d + " m du pied de la colonne. Interdit à moins de 1,5 m (2.4.2.1 2))."
+          legende: nc ? "Au sous-sol, l'avaloir de sol est branché à " + d + " m du pied de la colonne. C'est interdit à moins de 1,5 m (2.4.2.1 2))."
             : "Même sous-sol, mais l'avaloir est branché à " + d + " m du pied : plus loin que les 1,5 m exigés (2.4.2.1 2))." },
         { camera: 'colonne', duree: 8, ralenti: .5, debut: function () { S.t = 0; S.pBrMax = 0; }, etiquettes: [],
-          legende: "Plusieurs étages se vident en même temps (≈ " + Q + " L/s au pied, estimation). L'eau descend en nappe collée à la paroi." },
+          legende: "Plusieurs étages se vident en même temps (environ " + Q + " L/s au pied, estimation). L'eau descend collée à la paroi du tuyau." },
         { camera: 'pied', duree: 9, ralenti: .35, etiquettes: ['pression', 'zone'], proteger: [-1.5, -10, 14, -4], attendre: function () { return S.lance; },
-          legende: "Au pied, l'eau remplit le collecteur sur environ un mètre (estimation) : c'est le ressaut. L'air poussé devant est comprimé." },
+          legende: "Au pied, l'eau remplit le collecteur sur environ un mètre (estimation) : c'est le ressaut (un bouchon d'eau). L'air poussé devant est comprimé." },
         { camera: 'siphon', duree: 12, ralenti: .35, etiquettes: ['branchement', 'garde'],
-          legende: nc ? "La surpression arrive au siphon de l'avaloir par l'arrière : l'eau recule et monte vers la grille…"
-            : function () { return "À " + d + " m, la surpression est presque disparue (≈ " + Math.round(S.pBr) + " mm CE, estimation) : la garde bouge à peine."; },
-          step: function (dt, c) { if (nc && m.stats.bubbles) c.ui.legende("Gloup! L'air et les gaz d'égout traversent le siphon en bulles et sortent par la grille."); } },
-        { camera: 'siphon', duree: 6, attendre: function () { return !m.busy(); }, etiquettes: ['garde'], legende: "La décharge est passée; l'eau du siphon se calme." },
+          legende: nc ? "La poussée arrive au siphon de l'avaloir par l'arrière. L'eau recule et monte vers la grille…"
+            : function () { return "À " + d + " m, la poussée a presque disparu (environ " + Math.round(S.pBr) + " mm d'eau, estimation) : la garde bouge à peine."; },
+          step: function (dt, c) { if (nc && m.stats.bubbles) c.ui.legende("Gloup! L'air et les odeurs d'égout traversent le siphon en bulles et sortent par la grille."); } },
+        { camera: 'siphon', duree: 6, attendre: function () { return !m.busy(); }, etiquettes: ['garde'], legende: "Les étages ont fini de se vider. L'eau du siphon se calme." },
         { camera: 'intro', duree: 11, debut: function () { S.bilan = true; }, etiquettes: ['garde', nc ? 'croix' : 'distance'],
           legende: function () { return MG.phraseGarde(reste()) + (nc ? '. Voir « À 1,8 m ».' : '.'); } }
       ];

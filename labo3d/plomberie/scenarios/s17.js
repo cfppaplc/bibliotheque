@@ -2,7 +2,7 @@
    Vitrine : maison à étage avec sous-sol, en coupe (vue raccourcie en hauteur et, pour la cuisine, en largeur).
    Étage : salle de bain (baignoire, lavabo, toilette). Rez-de-chaussée : évier de cuisine double.
    Sous-sol : bac à laver et avaloir de sol. Une colonne de chute ABS 3" qui se termine au toit (une seule sortie),
-   un « Y » avec regard au pied, un coude 1/4 grand rayon sous la dalle, un adaptateur ABS x BNQ et le collecteur
+   un « Y » avec regard au pied, un coude 90° grand rayon sous la dalle, un adaptateur ABS x BNQ et le collecteur
    principal en PVC BNQ jusqu'à la rue. Chaque appareil a son siphon, son bras et son évent. Lavabo et baignoire : évent
    raccordé à la partie ventilation de la colonne. Évier et bac à laver : évent commun qui monte dans le mur extérieur et
    rejoint l'évent de la baignoire au-dessus du débordement de tous les appareils (aucun évent raccordé sur une partie de drain).
@@ -144,11 +144,11 @@
       { type: 'solin', x: 0, y: TOIT, dn: '3', collet: 1.6 });
     return { format: 'plomb3d-reseau', version: 1, unite: 'u', pieces: p };
   }
-  /* Branche de l'avaloir : Y + coude 1/8 (conforme) ou coude 1/4 + té couché (non conforme). Ports reçus : av, J. */
+  /* Branche de l'avaloir : Y + coude 45° (conforme) ou coude 90° + té couché (non conforme). Ports reçus : av, J. */
   function donneesAvaloir(A, nc) {
     var ys = r4(A.sortie.y), b = A.branche, p = [{ id: 'ad2', type: 'adaptateurBNQ', en: 'av.sortie', dir: [1, 0], nom: 'Adaptateur ABS 3" CM x 3" CF BNQ (avaloir)' }];
-    if (nc) p.push({ id: 'cA', type: 'coude', centre: [r4(b.x), ys], de: [1, 0], vers: [0, -1], dn: 'bnq3', rayon: 1, nom: 'Coude 1/4 PVC BNQ 3" (branche de l\'avaloir)' });
-    else p.push({ id: 'cA', type: 'coude', centre: [r4(b.x - (ys - b.y)), ys], de: [1, 0], vers: [.7071, -.7071], dn: 'bnq3', rayon: .9, nom: 'Coude 1/8 PVC BNQ 3" (branche de l\'avaloir)' });
+    if (nc) p.push({ id: 'cA', type: 'coude', centre: [r4(b.x), ys], de: [1, 0], vers: [0, -1], dn: 'bnq3', rayon: 1, nom: 'Coude 90° PVC BNQ 3" (branche de l\'avaloir)' });
+    else p.push({ id: 'cA', type: 'coude', centre: [r4(b.x - (ys - b.y)), ys], de: [1, 0], vers: [.7071, -.7071], dn: 'bnq3', rayon: .9, nom: 'Coude 45° PVC BNQ 3" (branche de l\'avaloir)' });
     p.push({ type: 'tuyau', de: 'ad2.bout', a: 'cA.p1', dn: 'bnq3', nom: 'Tuyau PVC BNQ 3" — branche de l\'avaloir de sol' },
       { type: 'tuyau', de: 'cA.p2', a: 'J.branche', dn: 'bnq3', nom: 'Tuyau PVC BNQ 3" — branche de l\'avaloir de sol' });
     return { format: 'plomb3d-reseau', version: 1, unite: 'u', pieces: p };
@@ -259,8 +259,8 @@
     /* surlignages, articles, croix */
     var S = st.S = {};
     S.coll = R.surligner([[elF.p2.x, ycol(elF.p2.x)], [XEND, ycol(XEND)]], nc ? 'mal' : 'ok',
-      { tag: nc ? 'd3' : 'sColl', texte: nc ? 'Contre-pente : remonte de ' + nf(CP * (XEND - elF.p2.x) * U_MM) + ' mm vers la rue' : 'Collecteur PVC BNQ : pente 2 % (1/4 po/pi)', posTexte: [22, YP - 4.4] });
-    S.av = R.surligner([[0, YP - .9], [XJ, ycol(XJ) - .9]], 'acc', { tag: 'sAv', epaisseur: .07, texte: 'Branchement à ' + nf(XJ * U_MM / 1000, 1) + ' m du pied (≥ 1,5 m)', posTexte: [XJ - 16, YP - 6.6] });
+      { tag: nc ? 'd3' : 'sColl', texte: nc ? 'Contre-pente : le tuyau remonte de ' + nf(CP * (XEND - elF.p2.x) * U_MM) + ' mm vers la rue' : 'Collecteur PVC BNQ : pente 2 % (1/4 po/pi)', posTexte: [22, YP - 4.4] });
+    S.av = R.surligner([[0, YP - .9], [XJ, ycol(XJ) - .9]], 'acc', { tag: 'sAv', epaisseur: .07, texte: 'Branchement à ' + nf(XJ * U_MM / 1000, 1) + ' m du pied (1,5 m ou plus)', posTexte: [XJ - 16, YP - 6.6] });
     S.niv = R.surligner([[XL - 5.2, A.lav.debordementY], [EV.l.x - .8, A.lav.debordementY]], 'acc', { tag: 'niv', epaisseur: .07, texte: 'Niveau de débordement du lavabo', posTexte: [XL + 1, A.lav.debordementY + 1.4] });
     S.bras = R.surligner(fx.k.traceBras, nc ? 'mal' : 'ok', { tag: nc ? 'd1' : 'sBras',
       texte: nc ? 'Aucun évent : bras de 2,4 m jusqu\'à la colonne (vue raccourcie)' : 'Bras de siphon : 0,3 m jusqu\'à l\'évent', posTexte: [XK + 4, 6.2] });
@@ -278,8 +278,8 @@
       R.etiquette('Té sanitaire couché : interdit à l\'horizontale', [XJ + 2.4, ycol(XJ) - 2.4], { classe: 'val mal', tag: 'd2' });
       L.stag = R.etiquette('', [14, YP + 2.6], { classe: 'val mal', tag: 'stag' });
     }
-    L.bilan = R.etiquette(nc ? '3 défauts' : 'Toutes les gardes ≥ 38 mm', [20, 12], { classe: nc ? 'val mal' : 'val ok', tag: 'bilan' });
-    L.sortie = R.etiquette('Sortie : ' + Math.round(SORTIE_H * U_MM) + ' mm au-dessus du toit (≥ 150 mm)', [2.4, TOIT + 2.4], { classe: 'val ok', tag: 'sortie' });
+    L.bilan = R.etiquette(nc ? '3 défauts' : 'Toutes les gardes : 38 mm ou plus', [20, 12], { classe: nc ? 'val mal' : 'val ok', tag: 'bilan' });
+    L.sortie = R.etiquette('Sortie : ' + Math.round(SORTIE_H * U_MM) + ' mm au-dessus du toit (150 mm ou plus)', [2.4, TOIT + 2.4], { classe: 'val ok', tag: 'sortie' });
 
     /* ---- vues (boîtes) ---- */
     R.vues({
@@ -365,10 +365,10 @@
     titre: "Maison complète : le réseau d'évacuation et de ventilation",
     article: {
       no: '2.4.8.1 1), 2.2.4.2 1), 2.5.6.3 4)',
-      court: 'Pente 1/50, pas de té sanitaire couché, bras de siphon ≤ 1,8 m (DN 1-1/2)',
-      texte: "Tuyaux d'évacuation DN 3 ou moins : pente d'au moins 1/50 (2.4.8.1 1)). Té sanitaire interdit dans un tuyau nominalement horizontal (2.2.4.2 1)). " +
-        "Bras de siphon DN 1-1/2 : 1,8 m max. jusqu'à l'évent (2.5.6.3 4), tableau 2.5.6.3). Aussi : ventilation de colonne (2.5.4.1 1)), évent au-dessus du débordement (2.5.6.4 1)), " +
-        "coude à grand rayon au pied (2.2.4.3), regard (2.4.7.1 7)), branchement à 1,5 m ou plus du pied (2.4.2.1 2)), garde de 38 mm (2.2.3.1 1)a)).",
+      court: 'Pente 1/50, pas de té sanitaire couché, bras de siphon de 1,8 m au plus (1-1/2)',
+      texte: "Tuyaux d'évacuation de 3 po ou moins : pente d'au moins 1/50 (2.4.8.1 1)). Pas de té sanitaire dans un tuyau horizontal, même avec une petite pente (2.2.4.2 1)). " +
+        "Bras de siphon en 1-1/2 : 1,8 m au plus jusqu'à l'évent (2.5.6.3 4), tableau 2.5.6.3). Aussi : tuyau de ventilation de colonne au toit (2.5.4.1 1)), évent plus haut que le niveau de débordement (2.5.6.4 1)), " +
+        "coude à grand rayon au pied (2.2.4.3), regard de nettoyage (2.4.7.1 7)), branchement à 1,5 m ou plus du pied (2.4.2.1 2)), garde d'eau de 38 mm ou plus (2.2.3.1 1)a)).",
       aConfirmer: "L'article général qui exige la ventilation de chaque siphon n'a pas été relevé : article à confirmer."
     },
     montages: { conforme: 'Conforme', nonConforme: 'Non conforme' },
@@ -398,7 +398,7 @@
       var vT = PH.colonne({ ventilee: true, debitLs: 1.5 }).vitesseTerminaleMs, eC = PH.ecoulementPente({ dn: '3', pente: SL, debitLs: 1.5 });
       var pied = PH.piedColonne({ coude: 'grand', debitLs: 1.5 });
       var montrerX = function (k) { if (st.X) st.X[k].montrer(true); };
-      var chasse = function (c) { st.wcT = 0; st.actif = 'wc'; poserDebit(c, [XW + 6.5, ETAGE + 9]); if (M) M.L.vit.setTexte('Colonne : ≈ ' + nf(vT, 1) + ' m/s (estimation)'); m.ev.start('up'); };
+      var chasse = function (c) { st.wcT = 0; st.actif = 'wc'; poserDebit(c, [XW + 6.5, ETAGE + 9]); if (M) M.L.vit.setTexte('Colonne : environ ' + nf(vT, 1) + ' m/s (estimation)'); m.ev.start('up'); };
       var vider = function (k, p) { return function (c) { m[k].vasquePleine(); m[k].start('sink'); st.actif = k; poserDebit(c, p); }; };
       var suivre = function (plan) { var fait = {}; return function (dt, c, t) { plan.forEach(function (q) { if (t >= q[0] && !fait[q[0]]) { fait[q[0]] = true; cam(c, q[1]); } }); }; };
       var fin = function (k) { return function () { return m[k].qIn < .06; }; };
@@ -406,14 +406,14 @@
         legende: nc ? "Même maison, mais trois erreurs de chantier se cachent dans le réseau. Suis l'eau : elle va les révéler une à une."
           : "Maison à étage avec sous-sol, en coupe. Chaque appareil se vide dans la colonne de chute 3 po, puis dans le collecteur, jusqu'à la rue." };
       var toilette = { camera: 'wc', duree: 13, ralenti: .5, etiquettes: ['debit', 'vit'], debut: chasse, step: suivre([[3.5, 'maison'], [9, 'sousSol']]),
-        legende: "On tire la chasse de la toilette. L'eau suit le branchement 3 po, descend la colonne en nappe collée à la paroi et file vers la rue." };
+        legende: "On tire la chasse de la toilette. L'eau suit le branchement 3 po, descend la colonne collée à la paroi et file vers la rue." };
       if (!nc) return [
         piecesEt,
         toilette,
         { camera: 'lavabo', duree: 12, ralenti: .6, etiquettes: ['gl', 'debit'], debut: vider('lav', [XL + 5.5, ETAGE + 19]), step: suivre([[6, 'etage']]),
           legende: "On vide le lavabo. L'eau passe le siphon, le court bras de siphon, puis entre dans la colonne. L'évent laisse entrer l'air derrière elle." },
         { camera: 'bain', duree: 13, etiquettes: ['gb', 'debit'], attendre: fin('bain'), debut: vider('bain', [XB - 8, ETAGE + 12]), step: suivre([[8, 'maison']]),
-          legende: "On vide la baignoire (≈ 12 L, estimation). Le siphon est sous le plancher; son évent monte jusqu'à la colonne." },
+          legende: "On vide la baignoire (environ 12 L, estimation). Le siphon est sous le plancher; son évent monte jusqu'à la colonne." },
         { camera: 'cuisine', duree: 12, etiquettes: ['gk', 'sBras'], debut: vider('ev', [XK - 8, 21]), step: suivre([[7, 'maison']]),
           legende: "Au rez-de-chaussée, l'évier double se vide. Le bras de siphon mesure 0,3 m jusqu'à l'évent : moins que 1,8 m (tableau 2.5.6.3)." },
         { camera: 'buanderie', duree: 12, etiquettes: ['gc', 'debit'], debut: vider('bac', [XBAC + 8, YSS + 17]), step: suivre([[6, 'sousSol']]),
@@ -421,13 +421,13 @@
         { camera: 'toit', duree: 10, etiquettes: ['air', 'a1'], debut: function () { if (M) M.etat.airDemo = true; },
           legende: "L'air entre par la sortie au toit : la colonne se termine par un tuyau de ventilation de colonne (2.5.4.1 1))." },
         { camera: 'etage', duree: 10, etiquettes: ['niv', 'a7'],
-          legende: "L'air descend et entre dans chaque évent. Chaque évent monte au-dessus du débordement de son appareil avant de rejoindre la colonne (2.5.6.4 1))." },
+          legende: "L'air descend et entre dans chaque évent. Chaque évent monte plus haut que le niveau de débordement de son appareil avant de rejoindre la colonne (2.5.6.4 1))." },
         { camera: 'pied', duree: 10, etiquettes: ['a5', 'a6'], debut: function () { if (M) M.etat.airDemo = false; },
-          legende: "Au pied de la colonne : un « Y » avec regard de nettoyage (2.4.7.1 7)), puis un coude 1/4 à grand rayon sous la dalle (2.2.4.3)." },
-        { camera: 'collecteur', duree: 11, etiquettes: ['sColl', 'vit'], debut: function (c) { chasse(c); if (M) M.L.vit.setPos([24, YP - 1.6]); if (M) M.L.vit.setTexte('Collecteur : ≈ ' + nf(eC.vitesseMs, 1) + ' m/s (estimation)'); },
-          legende: "Adaptateur ABS × PVC BNQ, puis collecteur principal en pente 2 % (2.4.8.1 1)). L'eau file et emporte les solides vers la rue." },
+          legende: "Au pied de la colonne : un « Y » avec regard de nettoyage (2.4.7.1 7)), puis un coude 90° à grand rayon sous la dalle (2.2.4.3)." },
+        { camera: 'collecteur', duree: 11, etiquettes: ['sColl', 'vit'], debut: function (c) { chasse(c); if (M) M.L.vit.setPos([24, YP - 1.6]); if (M) M.L.vit.setTexte('Collecteur : environ ' + nf(eC.vitesseMs, 1) + ' m/s (estimation)'); },
+          legende: "Un adaptateur relie l'ABS au PVC BNQ. Puis le collecteur principal descend avec une pente de 2 % (2.4.8.1 1)). L'eau file et emporte les déchets vers la rue." },
         { camera: 'avaloir', duree: 10, etiquettes: ['sAv', 'a8'],
-          legende: "L'avaloir se branche par un « Y » et un coude 1/8, à 1,9 m du pied (≥ 1,5 m, 2.4.2.1 2)) : hors de la surpression du pied (≈ " + pied.piedMm + ' mm CE, estimation).' },
+          legende: "L'avaloir se branche par un « Y » et un coude 45°, à 1,9 m du pied (1,5 m ou plus, 2.4.2.1 2)). Il est loin de la poussée du pied (environ " + pied.piedMm + " mm d'eau, estimation)." },
         { camera: 'maison', duree: 10, etiquettes: ['bilan'],
           legende: function () { var mn = Math.min(g('ev'), g('lav'), g('bain'), g('bac')); return 'Bilan : garde la plus basse ' + mn + ' mm, ' + MG.verdictGarde(mn) + ". L'air circule, l'eau file vers la rue : réseau conforme."; } }
       ];
@@ -436,24 +436,24 @@
         piecesEt,
         Object.assign({}, toilette, { step: suivre([[3.5, 'maison'], [8.5, 'collecteur']]), legende: "On tire la chasse de la toilette, à l'étage. L'eau descend la colonne… et arrive dans le collecteur, sous la dalle." }),
         { camera: 'collecteur', duree: 11, etiquettes: ['d3', 'a2', 'croix'], debut: function () { montrerX('d3'); },
-          legende: "Défaut 1 sur 3 : le collecteur REMONTE vers la rue (contre-pente). L'eau ne sort pas au complet. Il faut au moins 1/50 (2.4.8.1 1))." },
-        { camera: 'collecteur', duree: 9, etiquettes: ['stag', 'croix'], debut: function () { if (M) M.L.stag.setTexte('Eau immobile : ≈ ' + nf(vol, 1) + ' L (calcul)'); },
-          legende: "L'eau reste dans le collecteur entre les décharges. Les solides s'y déposent : odeurs, puis bouchon sous la dalle." },
+          legende: "Défaut 1 sur 3 : le collecteur remonte vers la rue (contre-pente). L'eau ne sort pas au complet. Il faut une pente d'au moins 1/50 (2.4.8.1 1))." },
+        { camera: 'collecteur', duree: 9, etiquettes: ['stag', 'croix'], debut: function () { if (M) M.L.stag.setTexte('Eau immobile : environ ' + nf(vol, 1) + ' L (calcul)'); },
+          legende: "L'eau reste dans le collecteur entre les chasses. Les déchets s'y déposent : odeurs, puis bouchon sous la dalle." },
         { camera: 'bain', duree: 8, etiquettes: ['gb', 'croix'], debut: vider('bain', [XB - 8, ETAGE + 12]), step: suivre([[4.5, 'maison']]),
-          legende: "On vide la baignoire (≈ 12 L, estimation). Suis l'eau jusqu'au sous-sol." },
+          legende: "On vide la baignoire (environ 12 L, estimation). Suis l'eau jusqu'au sous-sol." },
         { camera: 'avaloir', duree: 11, ralenti: .5, etiquettes: ['d2', 'a3', 'croix'], debut: function () { montrerX('d2'); },
-          legende: "Défaut 2 sur 3 : l'avaloir se branche par un té sanitaire COUCHÉ. Interdit dans un tuyau horizontal (2.2.4.2 1))." },
+          legende: "Défaut 2 sur 3 : l'avaloir se branche par un té sanitaire couché. C'est interdit dans un tuyau horizontal (2.2.4.2 1))." },
         { camera: 'avaloir', duree: 10, etiquettes: ['gAv', 'croix'], attendre: fin('bain'),
-          legende: "L'eau du collecteur frappe le té et REMONTE dans la branche de l'avaloir. Les débris s'y déposent et la bouchent. Il faut un « Y » et un coude 1/8." },
+          legende: "L'eau du collecteur frappe le té et remonte dans la branche de l'avaloir. Les débris s'y déposent et la bouchent. Il faut un « Y » et un coude 45°." },
         { camera: 'cuisine', duree: 10, etiquettes: ['d1', 'a4', 'croix'], debut: function () { montrerX('d1'); },
-          legende: "Défaut 3 sur 3 : l'évier n'a PAS d'évent. Tout le tuyau jusqu'à la colonne devient le bras : 2,4 m, plus que 1,8 m (tableau 2.5.6.3)." },
+          legende: "Défaut 3 sur 3 : l'évier n'a pas d'évent. Tout le tuyau jusqu'à la colonne compte donc comme bras de siphon : 2,4 m, plus que 1,8 m (tableau 2.5.6.3)." },
         { camera: 'cuisine', duree: 9, etiquettes: ['gk', 'debit', 'croix'], debut: vider('ev', [XK - 8, 21]), attendre: function () { return m.ev.qIn < .45; },
-          legende: "On vide l'évier. L'eau remplit TOUT le long bras et descend comme un piston : derrière, une dépression tire sur la garde d'eau." },
+          legende: "On vide l'évier. L'eau remplit tout le long tuyau et descend d'un bloc, comme un piston. Derrière elle, ça aspire." },
         { camera: 'coupeEv', duree: 9, ralenti: .35, etiquettes: ['gk'], debut: function () { st.tR = -1; }, attendre: function () { return st.tR > 4 || !m.ev.busy(); },
-          legende: "Tant que l'évier alimente le siphon, le U reste plein. Quand le tourbillon atteint la bonde, la dépression du bras vide la branche d'entrée.",
-          step: function (dt, c) { if (m.ev.stats.rupture && st.tR < 0) { st.tR = 0; c.ui.legende("Gloup! Dépression de " + Math.round(-m.ev.stats.pMinDisp) + " mm CE : l'air de la pièce traverse le U en bulles et emporte de l'eau."); } else if (st.tR >= 0) st.tR += dt; } },
+          legende: "Tant que l'évier envoie de l'eau, le siphon reste plein. À la fin, le tuyau se met à aspirer l'eau du siphon.",
+          step: function (dt, c) { if (m.ev.stats.rupture && st.tR < 0) { st.tR = 0; c.ui.legende("Gloup! Le tuyau aspire fort (" + Math.round(-m.ev.stats.pMinDisp) + " mm d'eau). L'air de la pièce traverse le siphon en bulles et emporte de l'eau."); } else if (st.tR >= 0) st.tR += dt; } },
         { camera: 'coupeEv', duree: 7, etiquettes: ['gk'], attendre: function () { return !m.ev.busy(); },
-          legende: "La fin de la vidange retombe dans le U, puis l'eau se calme.",
+          legende: "La fin de la vidange retombe dans le siphon, puis l'eau se calme.",
           step: function (dt, c) { if (!m.ev.busy() && !st.dit) { st.dit = true; c.ui.legende(MG.phraseGarde(g('ev')) + ". Il faut un évent près du siphon."); } } },
         { camera: 'maison', duree: 11, etiquettes: ['croix', 'bilan'],
           legende: "3 défauts : contre-pente (2.4.8.1 1)), té sanitaire couché (2.2.4.2 1)), évier sans évent (tableau 2.5.6.3). Voir « Conforme »." }

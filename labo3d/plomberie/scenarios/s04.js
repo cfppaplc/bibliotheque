@@ -133,9 +133,9 @@
     id: 's04', livre: 'C8',
     titre: 'Bras trop court : siphon ventilé à la couronne',
     article: {
-      court: "Bras de siphon d'au moins 2 × le diamètre",
+      court: "Bras de siphon d'au moins 2 fois le diamètre",
       no: '2.5.6.3 1)a)',
-      texte: "La longueur développée du bras de siphon doit être d'au moins 2 fois le diamètre du tuyau de vidange. Cela empêche de raccorder l'évent à la couronne du siphon."
+      texte: "Le bras de siphon, mesuré en suivant le tuyau, doit avoir au moins 2 fois le diamètre du tuyau de vidange. Ainsi, on ne peut pas brancher l'évent sur la couronne du siphon (le haut de sa courbe de sortie)."
     },
     montages: { conforme: 'Évent sur bras', nonConforme: 'À la couronne' },
     montageInitial: 'nonConforme',
@@ -154,8 +154,8 @@
       if (nc) {
         R.croix(st.M.croixEn, 1.4);
         R.etiquette('Évent à la couronne : interdit', [-2.2, 5.2], { classe: 'val r mal', tag: 'croix' });
-        R.etiquette('Bras de siphon ≈ 0 mm (min. 2 × 1-1/2 po = 3 po, 76 mm)', [6.2, 6.0], { classe: 'val mal', tag: 'bras' });
-      } else R.surligner(st.M.traceBras(), 'ok', { texte: 'Bras de siphon : ≈ ' + String(st.LM).replace('.', ',') + ' m (min. 3 po, 76 mm)', posTexte: [7, 5.4] });
+        R.etiquette('Bras de siphon : presque 0 mm (min. 2 × 1-1/2 po = 3 po, 76 mm)', [6.2, 6.0], { classe: 'val mal', tag: 'bras' });
+      } else R.surligner(st.M.traceBras(), 'ok', { texte: 'Bras de siphon : environ ' + String(st.LM).replace('.', ',') + ' m (min. 3 po, 76 mm)', posTexte: [7, 5.4] });
     },
     step: function (dt, ctx) {
       var m = ctx.state.model; m.advance(dt);
@@ -166,37 +166,37 @@
       var dep = function () { return Math.round(Math.max(0, -m.stats.pMinDisp)); };
       var ZS = [-1.4, 4.4, 3.0, 9.6];
       var bilan = { camera: 'coupe', duree: 12, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy() && st.tFin > 8; },
-        debut: function () { st.tFin = -1; }, legende: "Le bac finit de se vider; un peu d'eau retombe dans le U.",
+        debut: function () { st.tFin = -1; }, legende: "Le bac finit de se vider. Un peu d'eau retombe dans le siphon.",
         step: function (dt, c) {
-          if (st.tFin < 0 && !m.busy()) { st.tFin = 0; c.ui.legende('Fin de la vidange : il reste ' + g() + " mm d'eau dans le U."); }
+          if (st.tFin < 0 && !m.busy()) { st.tFin = 0; c.ui.legende('Fin de la vidange : il reste ' + g() + " mm d'eau dans le siphon."); }
           else if (st.tFin >= 0) { st.tFin += dt; if (st.tFin > 4 && st.tFin - dt <= 4) c.ui.legende(MG.phraseGarde(g()) + '.' + (nc ? ' Solution : « Évent sur bras ».' : '')); }
         } };
       if (nc) return [
         { camera: 'buanderie', duree: 10, etiquettes: ['article', 'croix'],
-          legende: "Bac à laver au sous-sol : l'évent est raccordé directement sur la couronne du siphon. Le code l'empêche (2.5.6.3 1)a))." },
+          legende: "Bac à laver au sous-sol : l'évent est branché directement sur la couronne du siphon (le haut de la courbe). Le code ne le permet pas (2.5.6.3 1)a))." },
         { camera: 'siphon', duree: 9, etiquettes: ['bras'],
-          legende: "Entre le déversoir et l'évent, presque pas de bras : il en faut au moins 2 × le diamètre, soit 3 po (76 mm) en 1-1/2." },
+          legende: "Entre le haut du siphon et l'évent, il n'y a presque pas de bras. Il en faut au moins 2 fois le diamètre : 3 po (76 mm) en 1-1/2." },
         { camera: 'coupe', duree: 11, ralenti: .35, etiquettes: ['garde'], debut: function () { m.start('sink'); },
-          legende: "On vide le bac. L'eau remonte la sortie du U… et continue tout droit DANS l'évent, avec la charpie et le savon." },
+          legende: "On vide le bac. L'eau remonte la sortie du siphon… et continue tout droit dans l'évent, avec la charpie et le savon." },
         { camera: 'coupe', duree: 7, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); },
-          legende: function () { return "Pour l'instant, l'évent amène encore de l'air : la garde tient (" + g() + ' mm).'; } },
+          legende: function () { return "Pour l'instant, l'évent laisse encore entrer l'air : la garde tient (" + g() + ' mm).'; } },
         { camera: 'siphon', duree: 10, etiquettes: ['depot'],
           debut: function () { m.vasquePleine(); },
           step: function (dt, c, t) { st.M.boucher(Math.min(1, t / 7)); },
-          legende: "Quelques mois plus tard : charpie et savon collent dans l'évent, juste au-dessus du siphon. Il finit par se boucher (explication courante)." },
+          legende: "Quelques mois plus tard, la charpie et le savon collent dans l'évent, juste au-dessus du siphon. L'évent finit par se boucher (explication courante)." },
         { camera: 'bras', duree: 11, ralenti: .35, etiquettes: ['pression'],
           debut: function () { st.M.boucher(1); m.setVent(EV_BOUCHE); m.start('sink'); },
-          legende: "On vide encore le bac. L'évent bouché n'amène plus d'air : le tuyau jusqu'à la colonne se remplit et fait piston.",
-          step: function (dt, c) { if (m.stats.rupture) c.ui.legende('Gloup! La dépression (' + dep() + " mm CE) dépasse la garde : l'air traverse le U en bulles et emporte de l'eau."); } },
+          legende: "On vide encore le bac. L'évent bouché ne laisse plus entrer d'air. Le tuyau jusqu'à la colonne se remplit et descend d'un bloc, comme un piston.",
+          step: function (dt, c) { if (m.stats.rupture) c.ui.legende('Gloup! Le tuyau aspire plus fort que la garde ne peut tenir (' + dep() + " mm d'eau). L'air traverse le siphon en bulles et emporte de l'eau."); } },
         bilan
       ];
       return [
         { camera: 'buanderie', duree: 10, etiquettes: ['article', 'surlignage'],
-          legende: "L'évent part du bras à ≈ " + String(st.LM).replace('.', ',') + ' m du siphon : plus que 2 × le diamètre (76 mm). Bras ' + (st.verdict.ok ? 'conforme' : 'NON conforme') + ' (2.5.6.3 1)a)).' },
+          legende: "L'évent part du tuyau à environ " + String(st.LM).replace('.', ',') + ' m du siphon : plus que 2 fois le diamètre (76 mm). Bras ' + (st.verdict.ok ? 'conforme' : 'NON conforme') + ' (2.5.6.3 1)a)).' },
         { camera: 'bras', duree: 11, ralenti: .35, etiquettes: ['air'], debut: function () { m.start('sink'); },
-          legende: "On vide le bac. L'eau coule au fond du bras et passe SOUS l'ouverture de l'évent. L'air entre par l'évent (bulles bleu pâle)." },
+          legende: "On vide le bac. L'eau coule au fond du tuyau et passe sous l'ouverture de l'évent. L'air entre par l'évent (bulles bleu pâle)." },
         { camera: 'coupe', duree: 9, ralenti: .5, etiquettes: ['garde'], proteger: ZS,
-          legende: "L'évent reste sec et propre : il continuera d'amener l'air pendant des années." },
+          legende: "L'évent reste sec et propre : il laissera entrer l'air pendant des années." },
         bilan
       ];
     }

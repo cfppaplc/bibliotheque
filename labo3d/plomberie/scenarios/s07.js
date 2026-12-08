@@ -11,7 +11,7 @@
   var PH = Plomb3D.physics, CODE = Plomb3D.code, ABS = Plomb3D.ABS;
   var U_MM = 50.8, SL = CODE.PENTE_MIN_DN3;
   var R3 = ABS['3'].de / 4, RI3 = ABS['3'].di / 4;          // rayons ext. / int. du tuyau 3" (u)
-  var RAD_GR = 4.0625 / 2;                                    // coude 1/4 grand rayon 3" (ASTM D3311, u)
+  var RAD_GR = 4.0625 / 2;                                    // coude 90° grand rayon 3" (ASTM D3311, u)
   var X_COL = 20, Y_COUDE = -4.4, X_MOUTH = X_COL - (R3 + .15);   // embouchure du té sanitaire
   var SAG = .9;                                               // flèche du ventre (u) quand le support manque
   var Q_WC = 1.5, V_WC = 6;                                   // chasse de toilette : ≈ 1,5 L/s, 6 L (valeurs typiques)
@@ -89,8 +89,8 @@
     titre: 'Pente insuffisante et contre-pente',
     article: {
       no: '2.4.8.1 1)',
-      court: 'Pente min. 1/50 (2 %) pour DN 3 ou moins',
-      texte: "Les tuyaux d'évacuation de DN 3 ou moins doivent avoir une pente d'au moins 1/50 (2 %, environ 1/4 po/pi)."
+      court: "Pente d'au moins 1/50 (2 %) pour les tuyaux de 3 po ou moins",
+      texte: "Les tuyaux d'évacuation de 3 po ou moins doivent descendre d'au moins 1/50 (2 %). Cela donne environ 1/4 po par pied."
     },
     montages: { conforme: 'Pente 1/50', nonConforme: 'Contre-pente' },
     montageInitial: 'nonConforme',
@@ -124,14 +124,14 @@
       R.etiquette('Colonne de chute', [X_COL + 2.4, -7.5]);
       R.diametre('3"', [X_COL + 1.3, 3.5]); R.diametre('3"', [-1.4, -2.4]);
       if (!g.nc) {
-        R.surligner(g.main, 'ok', { texte: 'Pente 1/50 (≈ 1/4 po/pi) ou plus', posTexte: [6.5, g.yC(6.5) + 2.2] });
+        R.surligner(g.main, 'ok', { texte: 'Pente 1/50 (environ 1/4 po/pi) ou plus', posTexte: [6.5, g.yC(6.5) + 2.2] });
         var yb = function (x) { return g.yC(x) - R3; };
-        R.cote([g.x0, yb(g.x0)], [X_MOUTH, yb(X_MOUTH)], fmt(g.L * U_MM / 1000, 2) + ' m, chute de ' + fmt(g.L * SL * U_MM) + ' mm', { decalage: -.7, classe: 'val', tag: 'cotes' });
-        R.etiquette('Té sanitaire : horizontal → vertical, permis', [X_COL - 4.6, g.yMouth + 2.6], { classe: 'val ok', tag: 'te' });
+        R.cote([g.x0, yb(g.x0)], [X_MOUTH, yb(X_MOUTH)], fmt(g.L * U_MM / 1000, 2) + ' m, descend de ' + fmt(g.L * SL * U_MM) + ' mm', { decalage: -.7, classe: 'val', tag: 'cotes' });
+        R.etiquette('Té sanitaire : passe de l\'horizontal au vertical, permis', [X_COL - 4.6, g.yMouth + 2.6], { classe: 'val ok', tag: 'te' });
         st.labV = R.etiquette('', [9, g.yC(9) - 2.6], { classe: 'val', tag: 'eau', visible: function () { return st.ec.t >= 0 && st.ec.Q > .05; } });
       } else {
         var xr = (g.xLow + X_MOUTH) / 2;
-        R.surligner(g.main.filter(function (p) { return p[0] >= g.xLow - .01; }), 'mal', { texte: 'Contre-pente : remonte de ' + fmt(g.monteeMm) + ' mm', posTexte: [xr + 1.2, g.yC(xr) - 2.8] });
+        R.surligner(g.main.filter(function (p) { return p[0] >= g.xLow - .01; }), 'mal', { texte: 'Contre-pente : le tuyau remonte de ' + fmt(g.monteeMm) + ' mm', posTexte: [xr + 1.2, g.yC(xr) - 2.8] });
         R.croix([10.2, -2.6], 1.3);
         R.etiquette('Support manquant : le tuyau plie', [10.2, -1.2], { classe: 'val mal', tag: 'croix' });
         st.labPool = R.etiquette('', [g.xLow - 1.5, g.yC(g.xLow) - 2.6], { classe: 'val', tag: 'eau', visible: function () { return st.ec.V > .02; } });
@@ -191,7 +191,7 @@
       st.n.maj(st.f, dtv, { calme: st.calme });
       if (st.sedN) st.sedN.maj(st.fs, dt);
       if (st.labPool) st.labPool.setTexte('Eau immobile : ' + fmt(e.V, 1) + ' L, ' + fmt(Math.min(g.profMm, (e.lvl - (g.yC(g.xLow) - RI3)) * U_MM)) + ' mm de profond');
-      if (st.labV && e.Q !== undefined) st.labV.setTexte('Vitesse ≈ ' + fmt(PH.ecoulementPente({ dn: '3', pente: SL, debitLs: Math.max(.05, e.Q) }).vitesseMs, 2) + ' m/s (estimation)');
+      if (st.labV && e.Q !== undefined) st.labV.setTexte('Vitesse : environ ' + fmt(PH.ecoulementPente({ dn: '3', pente: SL, debitLs: Math.max(.05, e.Q) }).vitesseMs, 2) + ' m/s (estimation)');
     },
 
     etapes: function (ctx) {
@@ -200,18 +200,18 @@
       var finie = function () { return e.fini; };
       if (g.nc) return [
         { camera: 'piece', etiquettes: ['article', 'croix'], duree: 9,
-          legende: "Branchement de toilette en ABS 3 po : pente d'au moins 1/50 exigée (2.4.8.1 1)). Ici, un support manque : le tuyau plie." },
+          legende: "Branchement de toilette en ABS 3 po : le code exige une pente d'au moins 1/50 (2.4.8.1 1)). Ici, il manque un support : le tuyau plie." },
         { camera: 'branchement', etiquettes: ['surlignage'], duree: 8,
-          legende: 'Après le creux, le tuyau REMONTE de ' + fmt(g.monteeMm) + " mm jusqu'au té de la colonne : c'est une contre-pente." },
+          legende: 'Après le creux, le tuyau remonte de ' + fmt(g.monteeMm) + " mm jusqu'au té de la colonne : c'est une contre-pente." },
         { camera: 'creux', etiquettes: ['eau'], duree: 12, ralenti: .4, debut: chasse, proteger: [g.xLow - 4, g.yC(g.xLow) - 1.3, X_MOUTH, g.yC(g.xLow) + 1.3],
-          legende: "On tire la chasse (6 L à ≈ 1,5 L/s, estimation). L'eau descend, puis remplit d'abord le creux.",
-          step: function (dt, c) { if (e.plein) c.ui.legende('Creux plein (' + fmt(g.volume, 1) + " L) : alors seulement, l'eau passe par-dessus la remontée."); } },
+          legende: "On tire la chasse (6 L à environ 1,5 L/s, estimation). L'eau descend et remplit d'abord le creux.",
+          step: function (dt, c) { if (e.plein) c.ui.legende('Le creux est plein (' + fmt(g.volume, 1) + " L). Seulement alors, l'eau passe par-dessus la bosse."); } },
         { camera: 'creux', etiquettes: ['eau'], duree: 8, attendre: finie, legende: "La chasse est finie. Le haut du tuyau se vide… mais pas le creux." },
         { camera: 'creux', etiquettes: ['eau'], duree: 9,
-          legende: function () { return 'Il reste ' + fmt(g.volume, 1) + " L d'eau immobile : un 2e siphon, involontaire. L'eau stagne et sent mauvais."; } },
+          legende: function () { return 'Il reste ' + fmt(g.volume, 1) + " L d'eau qui ne bouge pas : un 2e siphon, fait sans le vouloir. L'eau stagne et sent mauvais."; } },
         { camera: 'creux', etiquettes: ['depots'], duree: 11, debut: function () { e.sedOn = true; },
           step: function (dt) { if (e.sedOn) e.sed = Math.min(1, e.sed + dt / 9); },
-          legende: "Chasse après chasse (vue accélérée), papier et matières se déposent dans l'eau immobile : le passage rétrécit." },
+          legende: "Chasse après chasse (vue accélérée), le papier et les matières se déposent dans l'eau qui ne bouge pas. Le passage rétrécit." },
         { camera: 'piece', etiquettes: ['surlignage', 'croix'], duree: 9,
           legende: "Résultat : eau qui stagne, dépôts, odeurs, puis bouchon. NON conforme (2.4.8.1 1)). Voir « Pente 1/50 »." }
       ];
@@ -221,12 +221,12 @@
         { camera: 'branchement', etiquettes: ['surlignage', 'cotes'], duree: 8,
           legende: 'Sur ' + fmt(g.L * U_MM / 1000, 2) + ' m, le tuyau descend de ' + fmt(g.L * SL * U_MM) + " mm : c'est 1/50, environ 1/4 po par pied." },
         { camera: 'branchement', etiquettes: ['eau'], duree: 10, ralenti: .4, debut: chasse,
-          legende: "On tire la chasse (6 L à ≈ 1,5 L/s, estimation). L'eau forme un ruban au fond du tuyau et file vers la colonne." },
+          legende: "On tire la chasse (6 L à environ 1,5 L/s, estimation). L'eau forme un ruban au fond du tuyau et file vers la colonne." },
         { camera: 'colonne', etiquettes: ['te'], duree: 9, ralenti: .4,
           legende: "Le té sanitaire fait passer l'eau de l'horizontal au vertical : permis ici (2.2.4.2 1))." },
         { camera: 'creux', etiquettes: [], duree: 7, attendre: finie, legende: "La chasse est finie : le tuyau se vide au complet. Aucune eau ne reste dans le branchement." },
         { camera: 'piece', etiquettes: ['surlignage'], duree: 9,
-          legende: "Résultat : l'eau file à ≈ " + fmt(ok.vitesseMs, 2) + " m/s (estimation, Manning) et emporte les solides. Conforme." }
+          legende: "Résultat : l'eau file à environ " + fmt(ok.vitesseMs, 2) + " m/s (estimation, formule de Manning) et emporte les solides. Conforme." }
       ];
     }
   });

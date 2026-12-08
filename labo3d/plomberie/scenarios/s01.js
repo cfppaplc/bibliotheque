@@ -38,7 +38,7 @@
     var trapPassage = sip.pts.map(function (p) { return [p.x, Math.max(p.y, yPassage)]; });
     var pGas = W.chemin([[X_FIN, sewY(X_FIN)], [sip.sortie.x, sip.sortie.y]].concat(trapPassage.slice().reverse(), [[0, -1.2], [0, .4], [-.6, 3.5], [-2.4, 7.5]]));
     var etat = { gaz: false };
-    R.etiquette("Passage ouvert : les gaz d'égout entrent dans le sous-sol", [-2.2, sip.dipY - .9], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.gaz; } });
+    R.etiquette("Passage ouvert : les odeurs d'égout entrent dans le sous-sol", [-2.2, sip.dipY - .9], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.gaz; } });
     var nFil = null, nCorps = null;
     if (amorceur) {
       // amorceur de siphon (soupape) sur l'eau froide
@@ -81,7 +81,7 @@
     article: {
       court: "Garde d'eau d'au moins 38 mm (1-1/2 po)",
       no: '2.2.3.1 1)a)',
-      texte: "La profondeur de la garde d'eau d'un siphon doit être d'au moins 38 mm (1-1/2 po). Le CNP 2020 ne fixe aucune profondeur maximale. (Évaporation ≈ 3 mm par semaine : estimation de source secondaire, pas une exigence.)",
+      texte: "La garde d'eau, c'est l'eau qui reste au fond du siphon et qui bloque les odeurs. Elle doit avoir au moins 38 mm de haut (1-1/2 po). Le CNP 2020 ne fixe pas de maximum. (L'eau s'évapore d'environ 3 mm par semaine : c'est une estimation tirée d'une autre source, pas une exigence du code.)",
       aConfirmer: "L'obligation d'un amorceur de siphon (ex. avaloir de sol peu utilisé) n'a pas été relevée dans le code : article à confirmer. Ici, l'amorceur et l'usage régulier sont présentés comme de bonnes pratiques."
     },
     montages: { conforme: 'Amorceur', nonConforme: 'Sans usage' },
@@ -108,45 +108,45 @@
       var ZS = [-1.6, -8.2, 5, -3.2];   // zone du U : aucune étiquette ne la couvre
       if (ctx.montage === 'nonConforme') return [
         { camera: 'avaloir', duree: 10, etiquettes: ['article', 'min38'],
-          legende: "Avaloir de sol d'un sous-sol peu utilisé. Son siphon 3 po garde " + GARDE + " mm d'eau; le code exige au moins 38 mm (2.2.3.1 1)a))." },
+          legende: "Un avaloir de sol (drain au plancher) dans un sous-sol où on va peu. Son siphon 3 po garde " + GARDE + " mm d'eau. Le code exige au moins 38 mm (2.2.3.1 1)a))." },
         { camera: 'coupe', duree: 10, ralenti: .5, etiquettes: ['garde', 'min38'], proteger: ZS, debut: function () { m.start('evap', 4); },
           attendre: function () { return m.evapLeft <= 0; },
-          legende: "Semaine 0. Personne n'y verse d'eau : l'eau du siphon s'évapore, ≈ 3 mm par semaine (estimation; plus vite l'hiver).",
+          legende: "Semaine 0. Personne ne verse d'eau dans le drain. L'eau du siphon s'évapore : environ 3 mm par semaine (estimation; plus vite l'hiver).",
           step: function (dt, c) {
-            if (m.seal() < CODE.GARDE_MIN_MM) c.ui.legende('Semaine ' + sem() + ' : ' + g() + " mm d'eau, sous les 38 mm exigés pour la garde d'un siphon (2.2.3.1 1)a)).");
-            else if (sem() >= 1) c.ui.legende('Semaine ' + sem() + " sans usage : il reste " + g() + " mm d'eau (≈ 3 mm de moins par semaine, estimation).");
+            if (m.seal() < CODE.GARDE_MIN_MM) c.ui.legende('Semaine ' + sem() + ' : ' + g() + " mm d'eau. C'est moins que les 38 mm exigés dans un siphon (2.2.3.1 1)a)).");
+            else if (sem() >= 1) c.ui.legende('Semaine ' + sem() + " sans servir : il reste " + g() + " mm d'eau (environ 3 mm de moins par semaine, estimation).");
           } },
         { camera: 'coupe', duree: 10, etiquettes: ['garde'], proteger: ZS, debut: function () { m.start('evap', 12); },
           attendre: function () { return m.evapLeft <= 0; },
           legende: 'Les semaines passent…',
-          step: function (dt, c) { c.ui.legende('Semaine ' + sem() + ' sans usage : ' + (g() > 0 ? 'il reste ' + g() + " mm d'eau. Le niveau descend vers le creux du U." : 'le siphon est sec.')); } },
+          step: function (dt, c) { c.ui.legende('Semaine ' + sem() + ' sans servir : ' + (g() > 0 ? 'il reste ' + g() + " mm d'eau. Le niveau descend vers le fond du siphon." : 'le siphon est sec.')); } },
         { camera: 'coupe', duree: 10, ralenti: .5, etiquettes: ['passage'], proteger: ZS,
-          legende: "Le siphon est sec : il ne reste qu'une flaque au creux du U. Passage ouvert (en orange) : l'air et les gaz passent par-dessus." },
+          legende: "Le siphon est sec : il ne reste qu'une petite flaque au fond. Passage ouvert (en orange) : l'air et les odeurs passent par-dessus." },
         { camera: 'piece', duree: 11, etiquettes: ['passage'],
-          legende: "Les gaz d'égout (en vert) remontent le drain, traversent le siphon sec et entrent dans le sous-sol par la grille." },
+          legende: "Les odeurs d'égout (en vert) remontent le drain, traversent le siphon sec et entrent dans le sous-sol par la grille." },
         { camera: 'avaloir', duree: 10, etiquettes: ['min38'],
-          legende: 'Bilan (estimation à ' + fmt(TAUX) + ' mm/sem.) : sous 38 mm après ≈ ' + fmt(EV.semainesAvant38) + ' semaines, sec après ≈ ' + fmt(EV.semainesAvantSec, 0) + ' semaines. Voir « Amorceur ».' }
+          legende: 'Bilan (estimation à ' + fmt(TAUX) + ' mm/sem.) : sous 38 mm après environ ' + fmt(EV.semainesAvant38) + ' semaines, sec après environ ' + fmt(EV.semainesAvantSec, 0) + ' semaines. Voir « Amorceur ».' }
       ];
       var cycle = function () {
         return { camera: 'corps', duree: 12, ralenti: .5, etiquettes: ['garde', 'min38'], proteger: ZS,
           debut: function () { st.fill = false; m.start('evap', 3); },
           attendre: function () { return st.fill && !m.busy(); },
-          legende: function () { return 'Semaine ' + sem() + " : l'eau s'évapore, ≈ 3 mm par semaine (estimation)…"; },
+          legende: function () { return 'Semaine ' + sem() + " : l'eau s'évapore, environ 3 mm par semaine (estimation)…"; },
           step: function (dt, c) {
             if (!st.fill && m.evapLeft <= 0) { st.fill = true; st.avant = g(); m.start('fill'); }
-            if (!st.fill) c.ui.legende('Semaine ' + sem() + " : l'eau s'évapore, ≈ 3 mm par semaine (estimation). Il reste " + g() + ' mm.');
+            if (!st.fill) c.ui.legende('Semaine ' + sem() + " : l'eau s'évapore, environ 3 mm par semaine (estimation). Il reste " + g() + ' mm.');
             if (st.fill) c.ui.legende('Semaine ' + sem() + ' : la garde était à ' + st.avant + " mm. L'amorceur envoie un peu d'eau : le siphon se remplit (" + g() + ' mm).');
           } };
       };
       return [
         { camera: 'amorceur', duree: 10, etiquettes: ['article', 'amorceur'],
-          legende: "Même avaloir, avec un amorceur de siphon sur l'eau froide : il envoie un peu d'eau au siphon par un tube de cuivre." },
+          legende: "Même drain, avec un amorceur de siphon branché sur l'eau froide. Il envoie un peu d'eau au siphon par un petit tube de cuivre." },
         cycle(),
         cycle(),
         { camera: 'coupe', duree: 9, etiquettes: ['garde', 'min38'], proteger: ZS,
           legende: function () { return 'Semaine ' + sem() + '. ' + MG.phraseGarde(g()) + '.'; } },
         { camera: 'amorceur', duree: 10, etiquettes: ['amorceur'],
-          legende: "Bonne pratique pour un avaloir peu utilisé : un amorceur, ou y verser de l'eau régulièrement (exigence du code : article à confirmer)." }
+          legende: "Bonne pratique pour un drain qui sert peu : un amorceur, ou y verser de l'eau souvent. (Ce que le code exige : article à confirmer.)" }
       ];
     }
   });

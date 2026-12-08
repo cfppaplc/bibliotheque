@@ -141,7 +141,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       o = o || {}; var Pp = spec(dn); d1 = vv(d1).normalize(); d2 = vv(d2).normalize(); c = vv(c);
       var type = typeof o.rayon === 'number' ? null : (o.rayon || 'court');
       var rad = typeof o.rayon === 'number' ? o.rayon : (G_COUDE[type][dn] || 1.2 * Pp.R * 2 / U) * U;
-      var nom = o.nom || (type === 'grand' ? 'Coude 1/4 grand rayon ABS ' : type === '1/8' ? 'Coude 1/8 ABS ' : 'Coude 1/4 court ABS ') + Pp.n + ' CF';
+      var nom = o.nom || (type === 'grand' ? 'Coude 90° grand rayon ABS ' : type === '1/8' ? 'Coude 45° ABS ' : 'Coude 90° court ABS ') + Pp.n + ' CF';
       var g = R.part(nom, o.par);
       var p1 = c.clone().addScaledVector(d1, -rad), p2 = c.clone().addScaledVector(d2, rad), cu = new THREE.QuadraticBezierCurve3(p1, c.clone(), p2);
       pipeRun(cu, Pp, g, { mat: M.fit, sec: S.B, segs: 24 }); hub(p1, d1.clone().negate(), Pp, g); hub(p2, d2, Pp, g);
@@ -392,7 +392,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       o = o || {}; var x = o.x || 0, dy = o.y || 0, I = frame(V(x, 0), V(0, 1)), par = o.par;
       var inn = [], outC = [];
       for (var k = 0; k <= 14; k++) { var a = k / 14 * Math.PI / 2; inn.push([.45 + 3 * Math.sin(a), 13.55 + dy + 2.4 * (1 - Math.cos(a))]); outC.push([.55 + 3.1 * Math.sin(a), 13.4 + dy + 2.45 * (1 - Math.cos(a))]); }
-      lathe(inn.concat([[3.75, 16.1 + dy], [4.05, 16.1 + dy], [4.15, 16 + dy], [4.15, 15.85 + dy], [3.7, 15.85 + dy]], outC.slice().reverse()), I, R.part('Lavabo (vasque en porcelaine)', par), { mat: M.ceram, sec: S.G, seg: 48 });
+      lathe(inn.concat([[3.75, 16.1 + dy], [4.05, 16.1 + dy], [4.15, 16 + dy], [4.15, 15.85 + dy], [3.7, 15.85 + dy]], outC.slice().reverse()), I, R.part('Lavabo en porcelaine', par), { mat: M.ceram, sec: S.G, seg: 48 });
       var gC = R.part('Comptoir', par), sh = new THREE.Shape([V2(-4.8, -6.5), V2(4.8, -6.5), V2(4.8, 3), V2(-4.8, 3)]), hp = new THREE.Path();
       hp.absarc(0, 0, 3.8, 0, Math.PI * 2, true); sh.holes.push(hp);
       var eg = new THREE.ExtrudeGeometry(sh, { depth: .75, bevelEnabled: false, curveSegments: 48 }); eg.rotateX(Math.PI / 2); eg.translate(x, 15.85 + dy, 0);

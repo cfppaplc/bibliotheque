@@ -1,7 +1,7 @@
 /* s06 — Changements de direction de plus de 135° dans le bras (livre C8).
    Contexte : salle de bain, BAIGNOIRE encastrée (drain + trop-plein, siphon 1-1/2" sous le plancher).
    Sous le plancher, le bras de siphon contourne l'alimentation en cuivre par un détour vers l'arrière (z < 0) :
-   4 coudes au 1/8 (4 × 45° = 180°). La vraie VUE EN PLAN (caméra de haut) montre le détour ; le bras est coupé à
+   4 coudes de 45° (4 × 45° = 180°). La vraie VUE EN PLAN (caméra de haut) montre le détour ; le bras est coupé à
    l'horizontale (dessus enlevé) pour voir l'eau suivre les coudes (nappe 3D du noyau, hors du plan z = 0).
    Non conforme (« 4 coudes ») : l'air n'arrive qu'à la colonne ; les 180° sont dans le bras (2.5.6.3 1)c)).
    Conforme (« Évent avant ») : té de ventilation juste après le siphon ; le bras est droit ; les coudes
@@ -16,7 +16,7 @@
   'use strict';
   var MG = Plomb3D.montages, PH = Plomb3D.physics, CODE = Plomb3D.code;
   var SL = .0208, ZD = -1.8, XB = -3.25, COL = 14, X_TE = 4.4, VENT_Y = 10.2, LEQ_45 = .6;   // LEQ_45 : estimation (m)
-  var XC = [5.9, 7.7, 9.6, 11.4], ZC = [0, ZD, ZD, 0];                                  // centres des 4 coudes au 1/8
+  var XC = [5.9, 7.7, 9.6, 11.4], ZC = [0, ZD, ZD, 0];                                  // centres des 4 coudes de 45°
   var r4 = function (x) { return Math.round(x * 1e4) / 1e4; };
   var fmt = function (v) { return v.toLocaleString('fr-CA', { maximumFractionDigits: 1 }); };
 
@@ -80,7 +80,7 @@
     dirs.push(d0);
     var groupes = [], coudes = [], pts = [debut.clone()];
     C.forEach(function (c, k) {
-      var h = F.coude(c, dirs[k], dirs[k + 1], '1-1/2', { rayon: '1/8', nom: 'Coude 1/8 ABS 1-1/2" CF (45°) — changement de direction n° ' + (k + 1) });
+      var h = F.coude(c, dirs[k], dirs[k + 1], '1-1/2', { rayon: '1/8', nom: 'Coude 45° ABS 1-1/2" CF — changement de direction n° ' + (k + 1) });
       groupes.push(h.g); coudes.push({ c: c, p1: h.p1, p2: h.p2 }); pts.push(h.p1); h.pts.slice(1, -1).forEach(function (q) { pts.push(q); }); pts.push(h.p2);
     });
     pts.push(fin.clone());
@@ -169,11 +169,11 @@
 
   Plomb3D.register({
     id: 's06', livre: 'C8',
-    titre: 'Changements de direction de plus de 135° dans le bras',
+    titre: 'Trop de coudes dans le bras (plus de 135°)',
     article: {
-      court: 'Changements de direction du bras ≤ 135°',
+      court: 'Le bras tourne de 135° au plus, en tout',
       no: '2.5.6.3 1)c) et 2)',
-      texte: 'Le total des changements de direction dans un bras de siphon ne doit pas dépasser 135° (225° pour une toilette ou un appareil à action siphonique).'
+      texte: "Dans un bras de siphon, on additionne les angles de tous les coudes. Le total ne doit pas dépasser 135°. Pour une toilette ou un appareil à action siphonique (qui se vide par effet de siphon), la limite est 225°."
     },
     montages: { conforme: 'Évent avant', nonConforme: '4 coudes' },
     montageInitial: 'nonConforme',
@@ -194,8 +194,8 @@
       R.articleScene('2.5.6.3 1)c)', [-9, 4.6]);
       if (!conf) R.etiquette('4 coudes de 45° = ' + st.total + '° (max. ' + CODE.BRAS_ANGLE_MAX_DEG + '°)', [k[1].c.x + 1, k[1].c.y - 1.6, ZD], { classe: 'val mal', tag: 'angles' });
       else {
-        R.surligner([[G.ARM0 - .45, G.yo], [X_TE, G.armY(X_TE)]], 'ok', { texte: 'Bras ≈ ' + Math.round(st.devM * 1000) + ' mm, droit (0°)', posTexte: [1.5, G.yo - 2.6] });
-        R.etiquette("Après l'évent : vidange ventilée, coudes permis", [k[1].c.x + 1, k[1].c.y - 1.6, ZD], { classe: 'val', tag: 'angles' });
+        R.surligner([[G.ARM0 - .45, G.yo], [X_TE, G.armY(X_TE)]], 'ok', { texte: 'Bras : environ ' + Math.round(st.devM * 1000) + ' mm, droit (0°)', posTexte: [1.5, G.yo - 2.6] });
+        R.etiquette("Après l'évent : tuyau ventilé, les coudes sont permis", [k[1].c.x + 1, k[1].c.y - 1.6, ZD], { classe: 'val', tag: 'angles' });
       }
     },
     step: function (dt, ctx) {
@@ -210,28 +210,28 @@
       var sb = st.M ? st.M.siphon.pts.reduce(function (a, b) { return b.y < a.y ? b : a; }).y : 0, ZS = [-1.6, sb - .4, 3.4, sb + 4.6];
       if (ctx.montage === 'nonConforme') return [
         { camera: 'piece', duree: 9, etiquettes: ['article', 'angles'], debut: decor(true),
-          legende: "Sous le bain, le bras contourne l'alimentation en cuivre : 4 coudes de 45° = 180°. Le maximum est 135° (2.5.6.3 1)c))." },
+          legende: "Sous le bain, le bras fait un détour autour du tuyau de cuivre : 4 coudes de 45° = 180°. Le maximum est 135° (2.5.6.3 1)c))." },
         { camera: 'plan', duree: 9, etiquettes: ['angles'], debut: decor(false),
-          legende: "Vue en plan, sous le plancher : le détour autour du cuivre. Les 4 coudes sont avant la colonne, seule arrivée d'air." },
+          legende: "Vue d'en haut, sous le plancher : le détour autour du cuivre. Les 4 coudes sont avant la colonne, le seul endroit où l'air peut entrer." },
         { camera: 'plan', duree: 12, ralenti: .35, etiquettes: ['pression'], debut: function () { decor(false)(); m.start('sink'); },
-          legende: "Fin de la vidange du bain : les derniers litres partent d'un coup. Freinée à chaque coude, l'eau remplit tout le bras.",
-          step: function (dt, c) { if (m.stats.rupture) c.ui.legende("Ce bouchon d'eau tire comme un piston : dépression de " + dep() + ' mm CE derrière le siphon.'); } },
+          legende: "Fin de la vidange du bain : les derniers litres partent d'un coup. L'eau ralentit à chaque coude et remplit tout le bras.",
+          step: function (dt, c) { if (m.stats.rupture) c.ui.legende("Ce bloc d'eau tire comme un piston. Derrière le siphon, ça aspire (" + dep() + " mm d'eau)."); } },
         { camera: 'coupe', duree: 9, ralenti: .5, etiquettes: ['garde'], proteger: ZS, debut: decor(true), attendre: function () { return !m.busy(); },
-          legende: "Au siphon : la dépression aspire la garde d'eau. Gloup! L'air de la pièce traverse le U en bulles." },
+          legende: "Au siphon : ça aspire l'eau de la garde. Gloup! L'air de la pièce traverse le siphon en bulles." },
         { camera: 'coupe', duree: 10, etiquettes: ['garde'], proteger: ZS,
-          legende: function () { return MG.phraseGarde(g()) + '. Les coudes ont freiné l\'eau (estimation).'; } },
+          legende: function () { return MG.phraseGarde(g()) + '. Les coudes ont ralenti l\'eau (estimation).'; } },
         { camera: 'piece', duree: 8, etiquettes: ['angles'],
           legende: "Solution : un évent avant les coudes, ou au plus 135° dans le bras (ex. 3 coudes de 45°). Voir « Évent avant »." }
       ];
       return [
         { camera: 'piece', duree: 9, etiquettes: ['article', 'surlignage'], debut: decor(true),
-          legende: 'Même détour, mais un té de ventilation suit le siphon : le bras est droit, 0° de changement de direction. ' + (st.verdict.ok ? 'Conforme.' : 'NON conforme.') },
+          legende: 'Même détour, mais un té de ventilation suit tout de suite le siphon. Le bras est droit : il ne tourne pas du tout (0°). ' + (st.verdict.ok ? 'Conforme.' : 'NON conforme.') },
         { camera: 'plan', duree: 9, etiquettes: ['angles'], debut: decor(false),
-          legende: "Vue en plan : les 4 coudes sont après l'évent. C'est du tuyau de vidange ventilé, plus du bras de siphon." },
+          legende: "Vue d'en haut : les 4 coudes sont après l'évent. Ce n'est plus du bras de siphon, c'est du tuyau de vidange ventilé." },
         { camera: 'plan', duree: 12, ralenti: .35, etiquettes: ['air'], debut: function () { decor(false)(); m.start('sink'); },
-          legende: "Même fin de vidange. L'eau freine encore aux coudes, mais l'air arrive par l'évent, juste derrière le siphon." },
+          legende: "Même fin de vidange. L'eau ralentit encore aux coudes, mais l'air arrive par l'évent, juste derrière le siphon." },
         { camera: 'coupe', duree: 9, ralenti: .5, etiquettes: ['garde'], proteger: ZS, debut: decor(true), attendre: function () { return !m.busy(); },
-          legende: "Au siphon : rien ne tire sur la garde d'eau. La pression reste presque normale." },
+          legende: "Au siphon : rien ne tire sur la garde d'eau. Le tuyau n'aspire presque pas." },
         { camera: 'coupe', duree: 9, etiquettes: ['garde'], proteger: ZS,
           legende: function () { return MG.phraseGarde(g()) + '.'; } }
       ];

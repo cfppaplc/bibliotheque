@@ -3,7 +3,7 @@
    Une toilette et une base de douche (receveur 36 x 36 po, siphon 2" entre les solives) se vident dans un collecteur
    ABS 3" (pente 1/50) suspendu sous les solives ; il se raccorde à la colonne par un té sanitaire (horizontal → vertical : permis).
    Non conforme : la branche de la douche entre par un té sanitaire couché sur le dos dans le tuyau horizontal (2.2.4.2 1)).
-   Conforme : « Y » + coude 1/8 : la branche arrive à 45° dans le sens de l'écoulement.
+   Conforme : « Y » + coude 45° : la branche arrive à 45° dans le sens de l'écoulement.
    Physique : Plomb3D.physics.ecoulementPente (Manning) pour la hauteur d'eau ; remous au raccord = perte de charge
    K·v²/2g avec K ≈ 1,2 (raccord à 90°) et K ≈ 0,25 (Y à 45°) : ordres de grandeur, ESTIMATION. */
 (function () {
@@ -36,7 +36,7 @@
       { type: 'decorSalleBain', x0: -8, x1: 34, y: 0, hauteur: 12, profondeur: 9 },
       { type: 'toilette', x: 0, y: 0, alimentation: false, nom: 'Toilette (sortie 3" au plancher)' },
       { id: 'rd', type: 'receveurDouche', x: XD, y: 0, sens: 1, nom: 'Base de douche 36" x 36" (drain 2")' },
-      { id: 'cF', type: 'coude', centre: [0, Y_COUDE], de: [0, -1], vers: [1, -SL], dn: '3', rayon: 'grand', nom: 'Coude 1/4 grand rayon ABS 3" CF (sous la toilette)' },
+      { id: 'cF', type: 'coude', centre: [0, Y_COUDE], de: [0, -1], vers: [1, -SL], dn: '3', rayon: 'grand', nom: 'Coude 90° grand rayon ABS 3" CF (sous la toilette)' },
       { type: 'tuyau', de: [0, -.3], a: 'cF.p1', dn: '3', nom: 'Tuyau ABS 3" — descente de la toilette' },
       { id: 'j', type: nc ? 'teSanitaire' : 'y', centre: [XJ, r4(yM(XJ))], axe: AXE, cote: COTE, dn: '3', dnb: '2', sweep: .9,
         nom: nc ? 'Té sanitaire ABS 3" x 3" x 2" CF COUCHÉ dans un tuyau horizontal (interdit)' : '« Y » ABS 3" x 3" x 2" CF (dans le tuyau horizontal)' },
@@ -53,16 +53,16 @@
     ];
     return { format: 'plomb3d-reseau', version: 1, unite: 'u', pieces: p };
   }
-  /* Branche de la douche : sortie du siphon 2" → bras → coude 1/4 vers le bas → (coude 1/8) → raccord */
+  /* Branche de la douche : sortie du siphon 2" → bras → coude 90° vers le bas → (coude 45°) → raccord */
   function donneesBranche(nc, b) {
     var p = [
-      { id: 'cv', type: 'coude', centre: [r4(b.xDrop), r4(b.yArm)], de: [1, -SL], vers: [0, -1], dn: '2', rayon: 'grand', nom: 'Coude 1/4 grand rayon ABS 2" CF' },
+      { id: 'cv', type: 'coude', centre: [r4(b.xDrop), r4(b.yArm)], de: [1, -SL], vers: [0, -1], dn: '2', rayon: 'grand', nom: 'Coude 90° grand rayon ABS 2" CF' },
       { type: 'tuyau', de: 'rd.sortie', a: 'cv.p1', dn: '2', nom: 'Tuyau ABS 2" — bras de siphon de la douche' }
     ];
     if (nc) p.push({ type: 'tuyau', de: 'cv.p2', a: [r4(b.mouth[0]), r4(b.mouth[1])], dn: '2', nom: 'Tuyau ABS 2" — descente de la douche' });
     else p.push(
-      { id: 'cb', type: 'coude', centre: [r4(b.c8[0]), r4(b.c8[1])], de: [0, -1], vers: b.din, dn: '2', rayon: '1/8', nom: 'Coude 1/8 ABS 2" CF' },
-      { type: 'tuyau', de: 'cb.p2', a: [r4(b.mouth[0]), r4(b.mouth[1])], dn: '2', nom: 'Tuyau ABS 2" — bout entre le coude 1/8 et le « Y »' },
+      { id: 'cb', type: 'coude', centre: [r4(b.c8[0]), r4(b.c8[1])], de: [0, -1], vers: b.din, dn: '2', rayon: '1/8', nom: 'Coude 45° ABS 2" CF' },
+      { type: 'tuyau', de: 'cb.p2', a: [r4(b.mouth[0]), r4(b.mouth[1])], dn: '2', nom: 'Tuyau ABS 2" — bout entre le coude 45° et le « Y »' },
       { type: 'tuyau', de: 'cv.p2', a: 'cb.p1', dn: '2', nom: 'Tuyau ABS 2" — descente de la douche' });
     return { format: 'plomb3d-reseau', version: 1, unite: 'u', pieces: p };
   }
@@ -73,9 +73,9 @@
     article: {
       no: '2.2.4.2 1)',
       court: 'Pas de té sanitaire dans un tuyau horizontal',
-      texte: "Le té sanitaire est interdit dans un tuyau d'évacuation nominalement horizontal (sauf pour raccorder un évent). Il est permis pour passer de l'horizontal au vertical, par exemple un bras de siphon qui entre dans une colonne."
+      texte: "Le té sanitaire est interdit dans un tuyau d'évacuation horizontal, même s'il a une petite pente (sauf pour brancher un évent). Il est permis pour passer de l'horizontal au vertical, par exemple quand un bras de siphon entre dans une colonne."
     },
-    montages: { conforme: '« Y » + 1/8', nonConforme: 'Té couché' },
+    montages: { conforme: '« Y » + 45°', nonConforme: 'Té couché' },
     montageInitial: 'nonConforme',
 
     build: function (ctx) {
@@ -118,8 +118,8 @@
       /* ---------- Langage visuel ---------- */
       R.articleScene('2.2.4.2 1)', [XD + 1, -7.4]);
       if (nc) { R.croix([XJ, yM(XJ)], 2.2); R.etiquette('Té sanitaire couché sur le dos : interdit', [XJ - 3, yM(XJ) - 2.8], { classe: 'val mal', tag: 'croix' }); }
-      else R.etiquette('« Y » + coude 1/8 : la branche entre à 45°', [XJ - 3, yM(XJ) - 2.8], { classe: 'val ok', tag: 'raccord' });
-      R.etiquette('Té sanitaire permis : horizontal → vertical', [X_COL - 4.5, yM(X_MOUTH) - 2.6], { classe: 'val ok', tag: 'te' });
+      else R.etiquette('« Y » + coude 45° : la branche entre à 45°', [XJ - 3, yM(XJ) - 2.8], { classe: 'val ok', tag: 'raccord' });
+      R.etiquette('Té sanitaire permis : de l\'horizontal au vertical', [X_COL - 4.5, yM(X_MOUTH) - 2.6], { classe: 'val ok', tag: 'te' });
       R.diametre('2"', [st.xBr + 1, rb.cv.p2.y - .8], { tag: 'dn' }); R.diametre('3"', [9.5, yM(9.5) - 1.5], { tag: 'dn' });
       R.etiquette('Solive 2 x 10', [-4, -3.6], { tag: 'noms' });
       st.labJ = R.etiquette('', [XJ - 5.5, yM(XJ) - 2.9], { classe: nc ? 'val mal' : 'val ok', tag: 'eau', visible: function () { return st.e.surge > .2; } });
@@ -177,8 +177,8 @@
       st.nD.couler(e.qm > .02, dt); st.nB.couler(e.qb > .02, dt);
       st.nM.couler(plein(st.nD) || plein(st.nB), dt); st.nC.couler(plein(st.nM), dt);
       st.nD.maj(st.fDv, dt); st.nM.maj(st.fM, dt); st.nB.maj(st.fB, dt); st.nC.maj(st.fCv, dt);
-      st.labJ.setTexte(st.nc ? "Raccord plein : l'eau remonte de ≈ " + fmt(ph.remonteMm) + ' mm dans la branche (estimation)'
-        : 'Pointe ≈ ' + fmt(ph.fracJ * 100) + ' % du diamètre (estimation)');
+      st.labJ.setTexte(st.nc ? "Raccord plein : l'eau remonte d'environ " + fmt(ph.remonteMm) + ' mm dans la branche (estimation)'
+        : 'Plus haut niveau : environ ' + fmt(ph.fracJ * 100) + ' % du diamètre (estimation)');
     },
 
     etapes: function (ctx) {
@@ -186,18 +186,18 @@
       var go = function () { e.t = 0; e.fini = false; };
       var fin = { camera: 'raccord', duree: 7, etiquettes: [], attendre: function () { return !!e.fini; } };
       if (nc) return [
-        { camera: 'intro', duree: 10, etiquettes: ['article', 'croix'], legende: "Sous la salle de bain, la douche se raccorde au collecteur par un té sanitaire couché. Interdit dans un tuyau horizontal (2.2.4.2 1))." },
+        { camera: 'intro', duree: 10, etiquettes: ['article', 'croix'], legende: "Sous la salle de bain, la douche se branche sur le collecteur (le gros tuyau couché) par un té sanitaire couché. C'est interdit dans un tuyau horizontal (2.2.4.2 1))." },
         { camera: 'raccord', duree: 7, ralenti: .4, etiquettes: [], debut: go, legende: "On tire la chasse : l'eau de la toilette arrive dans le collecteur. Une seconde plus tard, la douche se vide." },
-        { camera: 'raccord', duree: 12, ralenti: .3, etiquettes: ['eau'], legende: "Les deux eaux se heurtent à angle droit : le raccord se remplit et l'eau REMONTE dans la branche de la douche." },
-        Object.assign(fin, { legende: "Ce remous revient à chaque décharge : les solides s'arrêtent au raccord et finissent par le boucher." }),
+        { camera: 'raccord', duree: 12, ralenti: .3, etiquettes: ['eau'], legende: "Les deux eaux se frappent à angle droit. Le raccord se remplit et l'eau remonte dans la branche de la douche." },
+        Object.assign(fin, { legende: "Ce remous revient chaque fois que l'eau passe. Les déchets s'arrêtent au raccord et finissent par le boucher." }),
         { camera: 'colonne', duree: 9, etiquettes: ['te'], legende: "Le té sanitaire reste permis pour passer de l'horizontal au vertical, comme ici à la colonne (2.2.4.2 1))." },
-        { camera: 'salle', duree: 9, etiquettes: ['croix'], legende: "Dans un tuyau horizontal, il faut un « Y » et un coude 1/8. Voir « Y » + 1/8." }
+        { camera: 'salle', duree: 9, etiquettes: ['croix'], legende: "Dans un tuyau horizontal, il faut un « Y » et un coude 45°. Voir « Y » + 45°." }
       ];
       return [
-        { camera: 'intro', duree: 10, etiquettes: ['article', 'raccord'], legende: "Montage conforme : la branche de la douche entre dans le collecteur par un « Y » et un coude 1/8 (2.2.4.2 1))." },
+        { camera: 'intro', duree: 10, etiquettes: ['article', 'raccord'], legende: "Montage conforme : la branche de la douche entre dans le collecteur par un « Y » et un coude 45° (2.2.4.2 1))." },
         { camera: 'raccord', duree: 7, ralenti: .4, etiquettes: [], debut: go, legende: "Même essai : la chasse de la toilette, puis la douche. La branche arrive à 45°, dans le sens de l'écoulement." },
-        { camera: 'raccord', duree: 12, ralenti: .3, etiquettes: ['eau'], legende: "Les deux eaux se rejoignent en douceur : le ruban s'épaissit, mais rien ne remonte dans la branche." },
-        Object.assign(fin, { legende: function () { return "Pointe momentanée après le « Y » : ≈ " + fmt(ph.fracJ * 100) + " % du diamètre (estimation). Les solides continuent leur chemin."; } }),
+        { camera: 'raccord', duree: 12, ralenti: .3, etiquettes: ['eau'], legende: "Les deux eaux se rejoignent en douceur. La couche d'eau s'épaissit, mais rien ne remonte dans la branche." },
+        Object.assign(fin, { legende: function () { return "Juste après le « Y », l'eau monte un court instant à environ " + fmt(ph.fracJ * 100) + " % du diamètre (estimation). Les déchets continuent leur chemin."; } }),
         { camera: 'colonne', duree: 9, etiquettes: ['te'], legende: "À la colonne, le té sanitaire est permis : il fait passer l'eau de l'horizontal au vertical (2.2.4.2 1))." },
         { camera: 'salle', duree: 8, etiquettes: ['raccord'], legende: "Toilette et douche se vident sans remous : le « Y » garde le collecteur propre." }
       ];

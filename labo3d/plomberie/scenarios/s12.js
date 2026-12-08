@@ -1,9 +1,9 @@
 /* s12 — Coude court au pied de colonne et coude à grand rayon (livre C7).
    Décor : colonne de chute de deux étages qui descend au sous-sol ; le pied est SOUS la dalle de béton (coupe : dalle,
    pierre concassée, mur de fondation) et le collecteur PVC BNQ vert est enfoui.
-   Non conforme : coude 1/4 court au pied (rayon d'axe < diamètre) → la nappe qui descend frappe le coude,
+   Non conforme : coude 90° court au pied (rayon d'axe < diamètre) → la nappe qui descend frappe le coude,
    remplit la section (ressaut) et comprime l'air : surpression au pied.
-   Conforme : coude 1/4 à grand rayon (rayon d'axe ≥ diamètre) → l'eau tourne et se couche au fond du collecteur.
+   Conforme : coude 90° à grand rayon (rayon d'axe ≥ diamètre) → l'eau tourne et se couche au fond du collecteur.
    Colonne : nappe annulaire mince, noyau d'air au centre (jamais pleine) ; pleine section SEULEMENT au coude et dans le ressaut.
    Physique : Plomb3D.physics.piedColonne (surpression [E]), vitesseTerminale (Wyly & Eaton [V]), filmColonne, ressaut [E]. */
 (function () {
@@ -38,7 +38,7 @@
       { id: 'br', type: 'tuyau', de: 'san.branche', a: { depuis: 'san.branche', dir: [1, SLOPE], jusquaX: BR_X }, dn: '3', role: "branchement de la toilette de l'étage", bout: true },
       { type: 'tuyau', de: 'san.haut', a: [0, 40], dn: '3', role: 'colonne (vers la ventilation de colonne au toit)', bout: true },
       { id: 'el', type: 'coude', centre: FOOT, de: [0, -1], vers: [1, -SLOPE], dn: '3', rayon: RAYON[montage],
-        nom: court ? 'Coude 1/4 court ABS 3" CF (rayon d\'axe < diamètre : interdit au pied de colonne)' : 'Coude 1/4 grand rayon ABS 3" CF (rayon d\'axe ≥ diamètre)' },
+        nom: court ? 'Coude 90° court ABS 3" CF (rayon d\'axe < diamètre : interdit au pied de colonne)' : 'Coude 90° grand rayon ABS 3" CF (rayon d\'axe ≥ diamètre)' },
       { type: 'tuyau', de: 'el.p1', a: 'san.bas', dn: '3', nom: 'Tuyau ABS 3" — colonne de chute (traverse la dalle du sous-sol)' },
       { id: 'ad', type: 'adaptateurBNQ', en: 'el.p2', dir: [1, -SLOPE], nom: 'Adaptateur ABS 3" CM x 3" CF BNQ (sous la dalle)' },
       { type: 'tuyau', de: 'ad.bout', a: { depuis: 'el.p2', dir: [1, -SLOPE], jusquaX: END_X }, dn: 'bnq3', role: "collecteur principal enfoui (pente 2 %, vers l'égout)", bout: true },
@@ -52,7 +52,7 @@
     article: {
       court: "Coude à grand rayon au pied de colonne",
       no: "2.2.4.3 1) et 2)",
-      texte: "Les coudes à 90° de DN 4 ou moins dont le rayon d'axe est inférieur au diamètre ne peuvent joindre deux tuyaux d'évacuation, sauf du horizontal au vertical dans le sens de l'écoulement, à l'entrée d'un bras de siphon dans un mur ou selon 2.5.6.3 2). Au pied de colonne (vertical vers horizontal), il faut un coude à grand rayon ou 2 coudes au 1/8."
+      texte: "Un coude 90° de 4 po ou moins à courbe serrée (rayon, mesuré au centre du tuyau, plus petit que le diamètre) ne peut pas relier deux tuyaux d'évacuation. Exceptions : passer de l'horizontal au vertical dans le sens de l'écoulement, l'entrée d'un bras de siphon dans un mur, ou le cas de 2.5.6.3 2). Au pied de colonne (du vertical à l'horizontal), il faut un coude à grand rayon ou 2 coudes de 45°."
     },
     montages: { conforme: 'Grand rayon', nonConforme: 'Coude court' },
     montageInitial: 'nonConforme',
@@ -116,8 +116,8 @@
       R.articleScene('2.2.4.3', [-6, 3.2]);
       if (court) {
         R.croix([mid.x, mid.y], 2.1);
-        R.etiquette("Coude court : rayon d'axe < diamètre", [6.5, -8.6], { classe: 'val mal', tag: 'croix' });
-      } else R.surligner(el.pts, 'ok', { epaisseur: .14, texte: "Grand rayon : rayon d'axe ≥ diamètre", posTexte: [7, -8.8] });
+        R.etiquette("Coude court : rayon plus petit que le diamètre", [6.5, -8.6], { classe: 'val mal', tag: 'croix' });
+      } else R.surligner(el.pts, 'ok', { epaisseur: .14, texte: "Grand rayon : rayon au moins égal au diamètre", posTexte: [7, -8.8] });
       R.etiquette('Colonne de chute ABS 3" (2 étages)', [-5, 12]);
       R.etiquette("Branchement d'une toilette de l'étage", [11, TEE_Y + 2.2]);
       R.etiquette('Collecteur enfoui PVC BNQ (pente 2 %)', [17, yEnd - 1.8]);
@@ -150,8 +150,8 @@
       var E = ctx.water.emettre;
       if (S.e > .05) E(S.fl.air, 'a', 16 * S.e, dt, S.airDesc, 7, .5);
       if (S.court && S.p > .25 * S.pc.piedMm) E(S.fl.bulle, 'b', 8 * S.p / S.pc.piedMm, dt, S.airMonte, 2.4, .45);
-      S.labV.setTexte('Nappe sur la paroi ≈ ' + nf(S.vt, 1) + ' m/s (estimation)');
-      S.labP.setTexte(S.bilan ? 'Surpression max. au pied : ' + Math.round(S.pMax) + ' mm CE (estimation)' : 'Surpression au pied : ' + Math.round(S.p) + ' mm CE');
+      S.labV.setTexte('Eau sur la paroi : environ ' + nf(S.vt, 1) + ' m/s (estimation)');
+      S.labP.setTexte(S.bilan ? 'Poussée max. au pied : ' + Math.round(S.pMax) + " mm d'eau (estimation)" : 'Poussée au pied : ' + Math.round(S.p) + " mm d'eau");
     },
 
     etapes: function (ctx) {
@@ -159,29 +159,29 @@
       var P0 = Math.round(S.pc.piedMm), P1 = Math.round(S.pcAutre.piedMm);
       var demarrer = function () { S.t = 0; S.pMax = 0; S.arrive = false; };
       var decharge = { camera: 'colonne', duree: 9, ralenti: .5, debut: demarrer, etiquettes: ['vitesse'],
-        legende: "Chasse d'une toilette à l'étage (≈ " + nf(Q, 1) + " L/s, estimation). L'eau descend en nappe collée à la paroi; le centre reste plein d'air." };
+        legende: "Chasse d'une toilette à l'étage (environ " + nf(Q, 1) + " L/s, estimation). L'eau descend collée à la paroi. Le centre du tuyau reste plein d'air." };
       var fin = { camera: 'pied', duree: 7, attendre: function () { return S.t > RISE + HOLD + FALL + 1.5; }, etiquettes: ['pression'],
-        legende: 'La décharge se termine : le débit baisse et la pression au pied revient à zéro.' };
+        legende: "La chasse se termine. Il passe moins d'eau et la poussée au pied revient à zéro." };
       if (court) return [
         { camera: 'intro', duree: 10, etiquettes: ['article', 'croix'],
-          legende: "Sous la dalle du sous-sol, la colonne tourne vers le collecteur par un coude 1/4 COURT. Interdit au pied de colonne (2.2.4.3)." },
+          legende: "Sous la dalle du sous-sol, la colonne tourne vers le collecteur par un coude 90° court. C'est interdit au pied de colonne (2.2.4.3)." },
         decharge,
         { camera: 'pied', duree: 12, ralenti: .35, etiquettes: ['pression'], proteger: [-2, -9, 9, -3],
-          legende: "Au coude court, la nappe frappe le dessus du coude au lieu de tourner : l'eau remplit toute la section. C'est le ressaut.",
-          step: function (dt, c) { if (S.p > .8 * S.pc.piedMm) c.ui.legende("Ressaut : l'air entraîné est coincé et comprimé (jusqu'à ≈ " + P0 + " mm CE, estimation). Des bulles remontent."); } },
+          legende: "Au coude court, l'eau frappe le dessus du coude au lieu de tourner. Elle remplit tout le tuyau : c'est le ressaut (un bouchon d'eau).",
+          step: function (dt, c) { if (S.p > .8 * S.pc.piedMm) c.ui.legende("Ressaut : l'air que l'eau entraîne est coincé et comprimé (jusqu'à environ " + P0 + " mm d'eau, estimation). Des bulles remontent."); } },
         fin,
         { camera: 'sousSol', duree: 11, debut: function () { S.bilan = true; }, etiquettes: ['pression', 'croix'],
-          legende: function () { return 'Max. ≈ ' + Math.round(S.pMax) + ' mm CE, contre ≈ ' + P1 + " avec un grand rayon (estimation) : assez pour vider des siphons près du pied."; } }
+          legende: function () { return 'Poussée max. : environ ' + Math.round(S.pMax) + " mm d'eau, contre environ " + P1 + " avec un grand rayon (estimation). C'est assez pour vider des siphons près du pied."; } }
       ];
       return [
         { camera: 'intro', duree: 10, etiquettes: ['article', 'surlignage'],
-          legende: "Montage conforme : sous la dalle, un coude 1/4 à GRAND RAYON (rayon d'axe ≥ diamètre), comme l'exige 2.2.4.3." },
+          legende: "Montage conforme : sous la dalle, un coude 90° à grand rayon (rayon au moins égal au diamètre), comme l'exige 2.2.4.3." },
         decharge,
         { camera: 'pied', duree: 12, ralenti: .35, etiquettes: ['pression'], proteger: [-2, -9, 9, -3],
-          legende: "La nappe suit la grande courbe et se couche au fond : le ressaut se forme plus loin et plus doucement; la surpression au pied est bien plus faible." },
+          legende: "L'eau suit la grande courbe et se couche au fond. Le ressaut se forme plus loin et plus doucement. La poussée au pied est bien plus faible." },
         fin,
         { camera: 'sousSol', duree: 10, debut: function () { S.bilan = true; }, etiquettes: ['pression', 'surlignage'],
-          legende: function () { return 'Max. ≈ ' + Math.round(S.pMax) + ' mm CE, contre ≈ ' + P1 + ' avec un coude court (estimation). Deux coudes 1/8 sont aussi acceptés.'; } }
+          legende: function () { return 'Poussée max. : environ ' + Math.round(S.pMax) + " mm d'eau, contre environ " + P1 + ' avec un coude court (estimation). Deux coudes de 45° sont aussi acceptés.'; } }
       ];
     }
   });

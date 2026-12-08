@@ -11,10 +11,10 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
   var FICHES = C3.pieces.FICHES;
   var ETAPES = [
     '',
-    "Préallumage : le moteur démarre et l'allumeur fait déjà jaillir l'arc entre les pointes des électrodes.",
-    "Allumage : l'arc entre les électrodes enflamme le brouillard de mazout.",
-    "Flamme établie : la tête de combustion accroche la flamme ; la cellule au CdS la voit.",
-    "En marche : l'arc reste actif tant que le brûleur fonctionne (allumage continu) ; la cellule au CdS surveille la flamme."
+    "Préallumage : le moteur démarre. L'allumeur fait déjà sauter l'étincelle entre les pointes des électrodes.",
+    "Allumage : l'étincelle allume le fin brouillard de mazout.",
+    "La flamme est en place : la tête de combustion la retient au bout du tube. La cellule au CdS (l'œil du brûleur) voit la flamme.",
+    "En marche : l'étincelle continue tant que le brûleur fonctionne (allumage continu). La cellule au CdS surveille la flamme."
   ];
   var DEFAUT = "Touche une pièce pour afficher sa fiche.";
 

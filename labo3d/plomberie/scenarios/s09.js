@@ -117,7 +117,7 @@
     var pGas = W.chemin([[26, sewY(26)]].concat(elF.pts.slice().reverse(), [elF.p1, [COL, G.yt - 1.5]], sanA.cl.slice().reverse(), [[G.ARM1, G.yt]], trapPassage.slice().reverse(), [[0, yE + 3.4], [0, yE + 5.2], [-1.4, yE + 8.5]]));
     var pGasB = W.chemin([[4.4, G.armY(4.4)]].concat(sip.pts.slice().reverse(), [[0, yE + 3.4], [0, yE + 5.2], [-1.4, yE + 8.5]]));
     var uBas = sip.pts.reduce(function (a, b) { return b.y < a.y ? b : a; }), etat = { air: false, ouvert: false, gazRempli: false, chasse: 0 };
-    R.etiquette("Passage ouvert : les gaz d'égout entrent dans la pièce", [uBas.x - 2.6, uBas.y + .4], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.ouvert; } });
+    R.etiquette("Passage ouvert : les odeurs d'égout entrent dans la pièce", [uBas.x - 2.6, uBas.y + .4], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.ouvert; } });
     if (o.ventile) R.etiquette("L'air entre par le toit", [COL + 3.2, yTop + 1.4], { classe: 'val', tag: 'air', visible: function () { return etat.air; } });
     function animer(m, dt) {
       etat.chasse = Math.max(0, etat.chasse - dt);   // la chasse coule déjà quand la dépression arrive au siphon
@@ -145,11 +145,11 @@
 
   Plomb3D.register({
     id: 's09', livre: 'C8',
-    titre: "Siphonnage induit par une décharge à l'étage",
+    titre: "Siphon vidé par une chasse à l'étage",
     article: {
       no: '2.5.4.1 1)',
       court: 'Toute colonne se termine en haut par un tuyau de ventilation de colonne',
-      texte: "L'extrémité supérieure de toute colonne de chute doit se terminer par un tuyau de ventilation de colonne. C'est par là que l'air entre pour remplacer l'air entraîné par l'eau qui descend."
+      texte: "Le haut de chaque colonne de chute doit se prolonger par un tuyau de ventilation de colonne. C'est par là que l'air entre pour remplacer l'air que l'eau entraîne en descendant."
     },
     montages: { conforme: 'Colonne ventilée', nonConforme: 'Colonne fermée' },
     montageInitial: 'nonConforme',
@@ -184,24 +184,24 @@
       var pieces = { camera: 'maison', duree: 8, etiquettes: ['noms'],
         legende: "Maison à deux niveaux : lavabo au rez-de-chaussée, toilette à l'étage, une seule colonne de chute de 3 po." };
       var event = { camera: 'evtWc', duree: 9, etiquettes: ['debord'],
-        legende: "L'évent du lavabo monte plus haut que le débordement de la toilette avant de rejoindre la colonne (2.5.6.4 1))." };
+        legende: "L'évent du lavabo monte plus haut que le niveau de débordement de la toilette avant de rejoindre la colonne (2.5.6.4 1))." };
       var M = ctx.state.M, decharge = { camera: 'etage', duree: 7, ralenti: .4, etiquettes: nc ? [] : ['air'], debut: function () { if (M) M.etat.chasse = 7; },
-        legende: nc ? "On tire la chasse à l'étage : l'eau descend en nappe collée à la paroi et entraîne l'air du centre vers le bas."
+        legende: nc ? "On tire la chasse à l'étage. L'eau descend collée à la paroi du tuyau et entraîne l'air du centre vers le bas."
           : "On tire la chasse à l'étage. L'eau entraîne de l'air vers le bas… et de l'air neuf entre par le toit." };
       var auSiphon = { camera: 'coupe', duree: 12, ralenti: .3, etiquettes: ['garde', 'pression'], proteger: ZS, debut: function () { m.start('up'); },
-        legende: nc ? "Pendant ce temps, au lavabo du rez-de-chaussée : aucun air n'arrive par le haut. La dépression tire sur la garde d'eau."
-          : "Au lavabo, la dépression reste faible : la colonne et l'évent amènent l'air nécessaire.",
-        step: function (dt, c) { if (nc && m.stats.rupture) c.ui.legende("Gloup! La dépression dépasse la garde : l'air de la pièce traverse le siphon. C'est le siphonnage induit."); } };
-      var fini = false, attente = { camera: 'coupe', duree: 5, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); }, legende: "La décharge passe; l'eau du siphon oscille puis se calme.",
-        step: function (dt, c) { if (!fini && !m.busy()) { fini = true; c.ui.legende(g() > 0 ? 'La décharge est passée : il reste ' + g() + " mm d'eau dans le U." : 'La décharge est passée : le U est vide.'); } } };
+        legende: nc ? "Pendant ce temps, au lavabo du rez-de-chaussée : aucun air n'arrive par le haut. Ça aspire et ça tire sur la garde d'eau."
+          : "Au lavabo, ça aspire à peine : la colonne et l'évent amènent l'air qu'il faut.",
+        step: function (dt, c) { if (nc && m.stats.rupture) c.ui.legende("Gloup! Ça aspire plus fort que la garde ne peut tenir : l'air de la pièce traverse le siphon. C'est le siphonnage induit (un siphon vidé par l'eau d'un autre appareil)."); } };
+      var fini = false, attente = { camera: 'coupe', duree: 5, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); }, legende: "L'eau de la chasse passe. L'eau du siphon bouge, puis se calme.",
+        step: function (dt, c) { if (!fini && !m.busy()) { fini = true; c.ui.legende(g() > 0 ? 'La chasse est passée : il reste ' + g() + " mm d'eau dans le siphon." : 'La chasse est passée : le siphon est vide.'); } } };
       if (nc) return [
         pieces, event,
         { camera: 'etage', duree: 9, etiquettes: ['article', 'croix'],
-          legende: "La colonne est fermée sous le toit : pas de tuyau de ventilation de colonne (2.5.4.1 1)). L'évent du lavabo s'y raccorde." },
+          legende: "La colonne est fermée sous le toit : pas de tuyau de ventilation de colonne (2.5.4.1 1)). L'évent du lavabo se branche dessus." },
         decharge, auSiphon, attente,
         { camera: 'coupe', duree: 10, etiquettes: ['passage'], proteger: ZS,
-          legende: function () { return g() > 0 ? MG.phraseGarde(g()) + '. Chaque chasse en enlève encore.' : "Passage ouvert : il ne reste qu'une flaque au creux du U. Les gaz d'égout (en vert) entrent dans la pièce."; } },
-        { camera: 'colonne', duree: 8, etiquettes: ['passage'], legende: "Les gaz montent de l'égout par la colonne et le bras, traversent le siphon vide et entrent dans la salle d'eau." },
+          legende: function () { return g() > 0 ? MG.phraseGarde(g()) + '. Chaque chasse en enlève encore.' : "Passage ouvert : il ne reste qu'une petite flaque au fond du siphon. Les odeurs d'égout (en vert) entrent dans la pièce."; } },
+        { camera: 'colonne', duree: 8, etiquettes: ['passage'], legende: "Les odeurs montent de l'égout par la colonne et le bras, traversent le siphon vide et entrent dans la salle d'eau." },
         { camera: 'etage', duree: 8, etiquettes: ['croix'], legende: "Solution : prolonger la colonne au-dessus du toit (tuyau de ventilation de colonne). Voir « Colonne ventilée »." }
       ];
       return [
