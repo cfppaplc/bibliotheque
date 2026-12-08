@@ -85,12 +85,36 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     if (port) { aide.textContent = 'Sortie ' + O.dnTxt(port.dn) + ' ' + port.materiau + ' choisie : touche une pièce verte pour l\'emboîter, ou glisse depuis le point pour tirer un tuyau.'; aide.className = 'aide-banque port'; }
     else if (tuyau) { aide.textContent = 'Tuyau choisi : touche un té, un Y ou un regard pour couper le tuyau et l\'insérer ; un support pour le poser.'; aide.className = 'aide-banque port'; }
     else { aide.textContent = 'Touche une pièce pour la poser. Touche d\'abord un point orange pour l\'emboîter à cet endroit.'; aide.className = 'aide-banque'; }
-    cartes.forEach(function (b) {
-      var et = b.querySelector('.etat'), c = port ? M.compatAvec(port.piece, port.nom, b.dataset.ref) : null;
+    /* 8 déc. (Jeremy : « la liste devrait suggérer les raccords de la bonne grosseur ») : point choisi = seulement ce qui s'y emboîte,
+       le même diamètre en premier ; tuyau choisi = les pièces de son diamètre en premier ; « Tout voir » montre le reste */
+    var dnCible = port ? O.normDn(port.dn) : tuyau ? O.normDn(M.piece(sel.id).dn) : null, cle = port ? sel.id + ':' + sel.nom : tuyau ? sel.id : '';
+    if (cle !== banqueCle) { banqueCle = cle; toutVoir = false; }
+    var rangs = [], caches = 0;
+    cartes.forEach(function (b, i) {
+      var et = b.querySelector('.etat'), c = port ? M.compatAvec(port.piece, port.nom, b.dataset.ref) : null, e = cat.get(b.dataset.ref);
       et.className = 'etat' + (c ? (c.ok ? ' ok' : ' ko') : ''); b.classList.toggle('incompat', !!(c && !c.ok));
       if (c) et.title = c.ok ? (c.mode === 'bout' ? 'S\'emboîte avec un bout de tuyau' : 'S\'emboîte') : c.raison; else et.removeAttribute('title');
+      var memeDn = dnCible && e && e.ports.some(function (q) { return O.normDn(q.dn) === dnCible; });
+      var r = !dnCible ? 0 : port ? (c && c.ok ? (memeDn && c.mode !== 'bout' ? 0 : memeDn ? 1 : 2) : 9) : (memeDn ? (/^(te|y|nettoyage|regard|support)/.test(e.famille) ? 0 : 1) : 9);
+      var cache = r === 9 && !toutVoir; b.hidden = cache; if (cache) caches++;
+      rangs.push([r, i, b]);
     });
+    if (dnCible) {
+      rangs.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+      var liste = $('liste'); rangs.forEach(function (x) { liste.appendChild(x[2]); });
+      var plus = $('banquePlus'); if (!plus) { plus = document.createElement('button'); plus.type = 'button'; plus.id = 'banquePlus'; plus.className = 'btn banque-plus'; plus.addEventListener('click', function () { toutVoir = !toutVoir; majBanque(); }); }
+      liste.appendChild(plus); plus.hidden = !caches && !toutVoir;
+      plus.textContent = toutVoir ? 'Voir seulement les pièces pour ' + O.dnTxt(dnCible) : 'Tout voir (' + caches + ' autres pièces)';
+      var vus = rangs.filter(function (x) { return !x[2].hidden; }).length;
+      aide.textContent = (port ? 'Sortie ' + O.dnTxt(port.dn) + ' ' + port.materiau + ' : ' + vus + ' pièce' + (vus > 1 ? 's' : '') + ' qui s\'y emboîte' + (vus > 1 ? 'nt' : '') + ', le même diamètre en premier. Ou glisse depuis le point pour tirer un tuyau.' : 'Tuyau ' + O.dnTxt(dnCible) + ' : té, Y ou regard du même diamètre pour couper et insérer ; un support pour le poser.');
+      if (liste.scrollTop) liste.scrollTop = 0;
+    } else {
+      var pl = $('banquePlus'); if (pl) pl.hidden = true;
+      if (cartes.length && cartes[0].parentNode && rangsOrdre !== 'cat') { var lst = $('liste'); cartes.forEach(function (b) { lst.appendChild(b); }); }
+    }
+    rangsOrdre = dnCible ? 'dn' : 'cat';
   }
+  var banqueCle = '', toutVoir = false, rangsOrdre = 'cat';
 
   /* ---------- poser une pièce de la banque ---------- */
   function poser(ref, posLibre) {

@@ -212,3 +212,7 @@ body.iso-ouvert .iso-btn{background:var(--mc-acc-doux);color:var(--mc-acc);font-
 body.iso-ouvert .fig > .outils3d:not(.iso-outils),body.iso-ouvert .fig .hint,body.iso-ouvert .fig .pt{display:none!important}
 .iso-aide{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.85);right:auto;max-width:min(560px,calc(100% - 28px))}
 .iso-aide[hidden]{display:none}
+
+.banque-plus{display:block;width:calc(100% - 8px);margin:8px 4px 12px;min-height:44px}
+.banque-plus[hidden]{display:none}
+#liste .carte[hidden]{display:none}
