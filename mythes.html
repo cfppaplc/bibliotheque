@@ -89,7 +89,11 @@ html.joueur[data-fond=acier] .ruban{display:none}
 .logo::after{content:"";position:absolute;inset:0;-webkit-mask:url(img/pavillon-avenir-blanc.png) center/contain no-repeat;mask:url(img/pavillon-avenir-blanc.png) center/contain no-repeat;background:linear-gradient(110deg,transparent 42%,#f2c230 50%,transparent 58%) 100% 0/320% 100% no-repeat;animation:reflet 4.5s ease-in-out 1.2s infinite}
 @keyframes logoIn{from{opacity:0;transform:translateY(-60px) scale(1.5) rotate(-6deg)}}@keyframes flotte{50%{transform:translateY(-7px)}}@keyframes reflet{0%,55%{background-position:100% 0}100%{background-position:0 0}}
 #marque{display:flex;align-items:center;gap:.7em}#marque .logo{width:auto;height:46px;animation:none;filter:none}
-html.mu #pause,html.mu #plein{display:none}html.mu #marque{font-size:0;gap:0}#bas button{white-space:nowrap}
+#suiv.appel{background:var(--cuivre)!important;color:#14171a!important;border-color:var(--cuivre2)!important;padding:0 26px!important;font-size:1.3em!important;box-shadow:0 0 24px #ff8a1f88}
+html.mu #pause,html.mu #plein,html.mu #marque{display:none}#bas button{white-space:nowrap}
+/* 8 déc. 10 h 22 (Jeremy : « ça overlap; je ne vois pas Code QR ») : barre du bas compacte en partie (tous les boutons tiennent, même sur un petit écran) et scène réduite si elle dépasse */
+html.mu #bas{left:2vw;right:2vw;gap:8px;bottom:2.5vh}html.mu #bas button{padding:0 12px;font-size:.8em;flex:none}html.mu #prog{min-width:60px}html.mu #qrB{border-color:var(--cuivre2)!important;color:var(--cuivre2)}
+@media (max-width:900px){html.mu #prog{display:none}html.mu #bas{justify-content:center;flex-wrap:wrap}}
 html.mu .tampon{font-size:clamp(30px,3.8vw,60px)}html.mu .reel{font-size:clamp(22px,2.8vw,44px)}html.mu .votes{height:clamp(30px,4vh,44px)}html.mu .s:has(.tampon){gap:1.4vh}
 #qrO{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:2vh;background:#0b0f13e6;cursor:pointer}#qrO .qrb img,#qrO .qrb canvas{width:min(52vh,460px)!important}
 .mythe.qc{font-size:clamp(28px,3.6vw,60px)}
@@ -299,7 +303,7 @@ function reveler(i, choix){ if (reveleA === i) return; reveleA = i; const x = M[
       if (!MU.fait[i]) { MU.j[id].p += g; if (ok) MU.j[id].b++; } if (ok) n++; res[id] = { ok, g, rep:!!r }; }
     if (!MU.fait[i]) MU.fait[i] = res; const C = classe(); MU.mv = {}; C.forEach((y, r) => { if (MU.fait[i][y.id]) MU.fait[i][y.id].rang = r + 1; MU.mv[y.id] = (av[y.id] == null ? r : av[y.id]) - r; });
     ligneMU = `<div class="votes">${nb.map((c, j) => c ? `<span class="${j === x.bon ? "vx" : "vv"}" style="flex:${c}">${vf ? x.ch[j] : LT[j]} · ${c}</span>` : "").join("")}</div><p class="reponse">${rap ? `Le plus rapide : <b style="color:${MU.j[rap].c}">${MU.j[rap].n}</b> en ${(R[rap].ms / 1000).toFixed(1).replace(".", ",")} s` : "Personne n'a trouvé la bonne réponse."}</p>`; MU.dern = { t:"rev", p:MU.p, i, b:x.ch[x.bon], v:!(vf && x.bon === 1), res:MU.fait[i], n:C.length, tot:Object.fromEntries(C.map(y => [y.id, y.p])) }; diffuser(MU.dern);
-    setTimeout(() => miniCl(), 1600); }
+    setTimeout(() => miniCl(), 1600); $("#suiv").classList.add("appel"); }
   if (choix != null && choix === x.bon) { const g = 100 + Math.round(Math.max(0, QUESTION - elapsed()) * 25); PTS += g; BONS++; $("#ptsN").textContent = PTS; $("#pts").hidden = false;
     const d = document.createElement("div"); d.className = "plus"; d.textContent = "+" + g; document.body.append(d); setTimeout(() => d.remove(), 1500); }
   if (SC[k].t === "m" && elapsed() < QUESTION) t0 = performance.now() - QUESTION * 1000 - 1;
@@ -309,7 +313,7 @@ function reveler(i, choix){ if (reveleA === i) return; reveleA = i; const x = M[
 const elapsed = () => ((pause ? pauseT : performance.now()) - t0) / 1000;
 let premier = true, enTr = false;
 function aller(n){ if (enTr) return; if (!premier) { enTr = true; const v = $("#vague"); v.classList.remove("go"); void v.offsetWidth; v.classList.add("go"); son("vague"); setTimeout(() => aller2(n), 480); return; } premier = false; aller2(n); }
-function aller2(n){ enTr = false; NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; const mc = $(".minicl"); if (mc) mc.remove(); if (MU && n >= SC.length) n = SC.length - 1; if (SALLE && n !== 0) SALLE = false; k = (n + SC.length) % SC.length; if (SC[k].t === "fin") SC[k].d = PTS > 0 ? 40 : 18; t0 = performance.now(); reveleA = null; pause = false; $("#pause").textContent = "Pause";
+function aller2(n){ enTr = false; $("#suiv").classList.remove("appel"); NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; const mc = $(".minicl"); if (mc) mc.remove(); if (MU && n >= SC.length) n = SC.length - 1; if (SALLE && n !== 0) SALLE = false; k = (n + SC.length) % SC.length; if (SC[k].t === "fin") SC[k].d = PTS > 0 ? 40 : 18; t0 = performance.now(); reveleA = null; pause = false; $("#pause").textContent = "Pause";
   const s = SC[k]; s.t === "intro" ? intro() : s.t === "fin" ? fin() : mythe(s.i);
   P.querySelectorAll("b").forEach((b, j) => b.style.width = j < k ? "100%" : "0"); }
 function tic(){ if (!pause && !(SALLE && k)) { const s = SC[k], e = elapsed();
@@ -317,7 +321,7 @@ function tic(){ if (!pause && !(SALLE && k)) { const s = SC[k], e = elapsed();
     if (s.t === "m" && reveleA !== s.i) { const r = Math.max(0, QUESTION - e), c = $("#ct"), a = $("#ca2"); NV.style.transition = "none"; NV.style.transform = "translateY(" + (100 - Math.min(1, e / QUESTION) * 100) + "%)";
       if (c && c.textContent !== String(Math.ceil(r))) { c.textContent = Math.ceil(r); if (Math.ceil(r) <= 3 && r > 0) { son("tic"); const g = $("#gc"); g.textContent = Math.ceil(r); g.classList.remove("go"); void g.offsetWidth; g.classList.add("go"); } } if (a) a.setAttribute("stroke-dashoffset", String(314 * (1 - r / QUESTION)));
       if (e >= QUESTION) reveler(s.i, null); }
-    if (e >= s.d && !enTr && !SALLE && !(MU && s.t === "fin")) aller(k + 1); }
+    if (e >= s.d && !enTr && !SALLE && !MU) aller(k + 1); }   /* 8 déc. 10 h 22 (Jeremy : « enlève le défilement automatique ») : en partie, seule la flèche fait avancer */
   minuteur = requestAnimationFrame(tic); }
 const cv = $("#eclat"), cx = cv.getContext("2d"); let gouttes = [];
 /* Sons fabriqués sur place (aucun fichier) : seulement en partie avec les iPad, jamais dans la boucle de corridor */
@@ -364,7 +368,8 @@ function salle(){ eveil(); document.documentElement.classList.add("mu"); SALLE =
     b.onclick = () => { const o = $("#qrO"); if (o) { o.remove(); return; } const d = document.createElement("div"); d.id = "qrO"; d.innerHTML = `<div class="qrb"></div><div class="code">${MU.code}</div><p class="reponse">Touche l'écran pour fermer</p>`; d.onclick = () => d.remove(); document.body.append(d);
       try { new QRCode(d.firstChild, { text:location.origin + location.pathname + "?j=" + MU.code, width:460, height:460, correctLevel:QRCode.CorrectLevel.H }); } catch(e){} }; }
   if (!$("#sonB")) { const b = document.createElement("button"); b.id = "sonB"; b.textContent = "Son : oui"; b.onclick = () => { SON = !SON; b.textContent = "Son : " + (SON ? "oui" : "non"); }; $("#bas").insertBefore(b, $("#pause")); } /* 8 déc. (Jeremy : « toujours le même code QR ») : le code est tiré une fois puis gardé sur cet appareil */
-  let code = ""; try { code = localStorage.getItem("mythesCode") || ""; } catch(e){} if (!/^\d{4}$/.test(code)) { code = String(1000 + Math.floor(Math.random() * 9000)); try { localStorage.setItem("mythesCode", code); } catch(e){} }
+  /* 10 h 23 (« le même code QR toute la journée ») : le code vient de la date, donc identique toute la journée, même après un rechargement ou sur un autre ordinateur */
+  const dj = new Date(), code = String(1000 + ((dj.getFullYear() * 372 + dj.getMonth() * 31 + dj.getDate()) * 7919) % 9000);
   const url = location.origin + location.pathname + "?j=" + code;
   if (MU) { MU.attFin = false; MU.g = Date.now(); MU.j = {}; MU.fait = {}; MU.mv = {}; MU.q = null; MU.dern = { t:"attente" }; diffuser({ t:"nouv" }); } else {
   MU = { code, g:Date.now(), j:{}, fait:{}, q:null, dern:{ t:"attente" } };
@@ -451,6 +456,8 @@ P.querySelectorAll("i").forEach((seg, j) => { seg.title = j === 0 ? "Début" : j
 /* 8 déc. (Jeremy : « un bouton recommencer ») : en partie = mêmes joueurs, points à zéro; sinon retour au début */
 { const b = document.createElement("button"); b.id = "reco"; b.textContent = "Recommencer"; $("#bas").insertBefore(b, $("#pause"));
   b.onclick = () => { if (MU && nJ()) { for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; MU.mv = {}; const mc = $(".minicl"); if (mc) mc.remove(); prets(); } else { premier = true; aller(0); } }; }
+setInterval(() => { const e = Z.firstElementChild; if (!e || document.documentElement.classList.contains("joueur")) return; e.style.scale = ""; const b = $("#bas").getBoundingClientRect().top - 8, r = e.getBoundingClientRect(), h = r.height, dispo = b - Math.max(8, innerHeight * .03);
+  if (h > dispo || r.width > innerWidth) { e.style.scale = String(Math.max(.5, Math.min(dispo / h, innerWidth / r.width, 1))); e.style.transformOrigin = "50% 50%"; } }, 400);
 $("#pause").onclick = () => { pause = !pause; if (pause) pauseT = performance.now(); else t0 += performance.now() - pauseT; $("#pause").textContent = pause ? "Reprendre" : "Pause"; };
 $("#plein").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch(e){} };
 addEventListener("keydown", e => { if (e.key === "ArrowRight") aller(k + 1); else if (e.key === "ArrowLeft") aller(k - 1); else if (e.key === " ") { e.preventDefault(); $("#pause").click(); } });
