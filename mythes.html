@@ -91,6 +91,7 @@ html.joueur[data-fond=acier] .ruban{display:none}
 #marque{display:flex;align-items:center;gap:.7em}#marque .logo{width:auto;height:46px;animation:none;filter:none}
 html.mu #pause,html.mu #plein{display:none}html.mu #marque{font-size:0;gap:0}#bas button{white-space:nowrap}
 html.mu .tampon{font-size:clamp(30px,3.8vw,60px)}html.mu .reel{font-size:clamp(22px,2.8vw,44px)}html.mu .votes{height:clamp(30px,4vh,44px)}html.mu .s:has(.tampon){gap:1.4vh}
+#qrO{position:fixed;inset:0;z-index:6;display:grid;place-content:center;justify-items:center;gap:2vh;background:#0b0f13e6;cursor:pointer}#qrO .qrb img,#qrO .qrb canvas{width:min(52vh,460px)!important}
 .mythe.qc{font-size:clamp(28px,3.6vw,60px)}
 .vf.qcm,.choixT{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 1.6vw;width:min(940px,100%)}
 .vf.qcm button,.choixT span{display:flex;gap:.6em;align-items:center;text-align:left;font:800 clamp(20px,2.3vw,38px)/1.1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;padding:.4em .8em;border:3px solid #55636e;border-radius:16px;background:var(--nuit2);color:var(--blanc)}
@@ -283,7 +284,7 @@ function tableau(){ const T = LB().slice(0, 8), max = Math.max(1, ...T.map(x => 
     ${T.length ? `<div class="board">${T.map((x, n) => `<div class="ligne${n === 0 ? " n1" : ""}${MOI && x.t === MOI.t ? " moi" : ""}" style="animation-delay:${.3 + n * .18}s"><span class="rg">${n + 1}</span><span class="nm">${x.i.replace(/[^A-Z-]/g, "")}</span><span class="br" style="width:${Math.max(8, x.p / max * 100)}%"></span><span class="sc">${x.p}</span></div>`).join("")}</div>`
       : `<p class="reponse">Personne encore. Touche <b>Faux</b> vite au prochain tour pour être le premier !</p>`}
     <p class="reponse"><b>DEP Plomberie et chauffage (5333)</b> · Viens voir l'atelier au Pavillon de l'Avenir.</p></div>`; }
-function mythe(i){ const x = M[i], vf = x.ch.length === 2; QUESTION = (MU ? 15 : 12) + (x.s || 0); SC[k].d = QUESTION + (MU ? 22 : REPONSE);   /* en partie : réponse plus courte (8 groupes en une heure) */
+function mythe(i){ const x = M[i], vf = x.ch.length === 2; QUESTION = (MU ? 15 : 12) + (x.s || 0); SC[k].d = QUESTION + (MU ? 45 : REPONSE);   /* en partie : 45 s pour commenter la réponse (Jeremy, 8 déc. 10 h 18 : « augmente le temps »); la flèche passe avant */
   Z.innerHTML = `<div class="s"><p class="etiq">Question ${i + 1} sur ${M.length}</p><h2 class="mythe${vf ? "" : " qc"}">${(vf ? "« " + x.q + " »" : x.q).split(" ").map((w, j) => `<span class="mot" style="animation-delay:${.15 + j * (vf ? .09 : .05)}s">${w}</span>`).join("")}</h2>
     <svg class="compte" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="av" id="ca2" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="0"/><text x="60" y="62" id="ct">${QUESTION}</text></svg>
     ${MU ? `<div class="choixT">${x.ch.map((c, j) => `<span>${vf ? "" : `<b>${LT[j]}</b>`}${c}</span>`).join("")}</div><div class="jrs" id="chips" style="justify-content:center">${Object.entries(MU.j).map(([id, y]) => `<span data-j="${id}" style="border-color:${y.c};color:${y.c}">${y.n}</span>`).join("")}</div><p class="reponse" id="rp"><b id="nrep">0</b> sur ${nJ()} ont répondu sur leur iPad</p>`
@@ -327,6 +328,10 @@ function son(type, n){ if (!SON || !SONOK) return; try { AC = AC || new (window.
     ({ tic:() => note(880, .08, 0, "square", .08), tampon:() => { note(140, .35, 0, "sawtooth", .35, 40); note(70, .5, 0, "sine", .5, 30); }, joint:() => { note(523, .12); note(784, .2, .1); },
        rep:() => note(660, .1, 0, "triangle", .15), bon:() => { note(523, .12); note(659, .12, .1); note(784, .3, .2); }, non:() => note(200, .4, 0, "sawtooth", .15, 110), vague:() => note(300, .45, 0, "sine", .08, 900),
        fanfare:() => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => note(f, i === 5 ? .9 : .16, i * .15, "triangle", .22)), roule:() => { for (let i = 0; i < (n || 20); i++) note(110 + i * 3, .05, i * .06, "square", .06); } })[type](); } catch(e){} }
+/* 8 déc. 10 h 12 (Jeremy : « les iPad doivent rester connectés pour la journée ») : l'écran ne se met plus en veille (TNI et iPad),
+   et un iPad qui n'entend plus le TNI depuis 12 s se rebranche tout seul au relais. */
+const eveil = async () => { try { if (navigator.wakeLock && !document.hidden) await navigator.wakeLock.request("screen"); } catch(e){} };
+document.addEventListener("visibilitychange", () => { if (!document.hidden && SONOK) eveil(); });
 const COUL = ["#3fd3e6", "#f0a765", "#7be08a", "#ff7ac3", "#ffd166", "#a78bfa", "#ff6b5e", "#5fa8ff"];
 const flash = c => { const d = document.createElement("div"); d.className = "flash"; d.style.background = c; document.body.append(d); setTimeout(() => d.remove(), 1200); };
 /* ---------- 7 déc. (Jeremy : « 4 iPad, le classement au tableau; à 100 % cette interface ») : partie à plusieurs ----------
@@ -342,7 +347,7 @@ function relais(topic, quand, etat){
     canal.subscribe(st => { if (g !== gen) return; pret = st === "SUBSCRIBED"; if (pret) { const a = attente; attente = []; a.forEach(envoyer); } else if (!reT) reT = setTimeout(abonner, 2000); etat && etat(pret); }); };
   const envoyer = o => { if (!pret) { attente.push(o); return; } canal.send({ type:"broadcast", event:"m", payload:o }).catch(() => {}); };
   document.addEventListener("visibilitychange", () => { if (document.hidden) { cache = Date.now(); return; } if (!pret || (cache && Date.now() - cache > 15000)) abonner(); });
-  addEventListener("online", abonner); abonner(); return envoyer; }
+  addEventListener("online", abonner); abonner(); envoyer.re = abonner; return envoyer; }
 let MU = null, SALLE = false, diffuser = () => {};
 const nJ = () => MU ? Object.keys(MU.j).length : 0, classe = () => Object.entries(MU.j).map(([id, y]) => ({ id, ...y })).sort((a, b) => b.p - a.p || a.n.localeCompare(b.n));
 const ini3 = t => String(t || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
@@ -352,15 +357,19 @@ function prets(){ SALLE = true; MU.p = (MU.p || 0) + 1; MU.attFin = false; MU.de
   setTimeout(() => { if (SALLE) aller(1); }, 3400); }
 /* 8 déc. (Jeremy : « 8 groupes en moins d'une heure, facile entre chaque groupe ») : « Groupe suivant » vide les joueurs, garde le même code QR,
    et renvoie tout seul chaque iPad à l'écran des initiales (pas besoin de rescanner). */
-function salle(){ document.documentElement.classList.add("mu"); SALLE = true; SONOK = true; k = 0; reveleA = null; NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; { const mc = $(".minicl"); if (mc) mc.remove(); }
+function salle(){ eveil(); document.documentElement.classList.add("mu"); SALLE = true; SONOK = true; k = 0; reveleA = null; NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; { const mc = $(".minicl"); if (mc) mc.remove(); }
   if (!$("#grpB")) { const b = document.createElement("button"); b.id = "grpB"; b.textContent = "Groupe suivant"; b.onclick = salle; $("#bas").insertBefore(b, $("#pause")); }
+  /* 8 déc. 10 h 07 (Jeremy : « plus accès au code QR entre les parties ») : bouton « Code QR » toujours là, par-dessus n'importe quel écran */
+  if (!$("#qrB")) { const b = document.createElement("button"); b.id = "qrB"; b.textContent = "Code QR"; $("#bas").insertBefore(b, $("#grpB"));
+    b.onclick = () => { const o = $("#qrO"); if (o) { o.remove(); return; } const d = document.createElement("div"); d.id = "qrO"; d.innerHTML = `<div class="qrb"></div><div class="code">${MU.code}</div><p class="reponse">Touche l'écran pour fermer</p>`; d.onclick = () => d.remove(); document.body.append(d);
+      try { new QRCode(d.firstChild, { text:location.origin + location.pathname + "?j=" + MU.code, width:460, height:460, correctLevel:QRCode.CorrectLevel.H }); } catch(e){} }; }
   if (!$("#sonB")) { const b = document.createElement("button"); b.id = "sonB"; b.textContent = "Son : oui"; b.onclick = () => { SON = !SON; b.textContent = "Son : " + (SON ? "oui" : "non"); }; $("#bas").insertBefore(b, $("#pause")); } /* 8 déc. (Jeremy : « toujours le même code QR ») : le code est tiré une fois puis gardé sur cet appareil */
   let code = ""; try { code = localStorage.getItem("mythesCode") || ""; } catch(e){} if (!/^\d{4}$/.test(code)) { code = String(1000 + Math.floor(Math.random() * 9000)); try { localStorage.setItem("mythesCode", code); } catch(e){} }
   const url = location.origin + location.pathname + "?j=" + code;
   if (MU) { MU.attFin = false; MU.g = Date.now(); MU.j = {}; MU.fait = {}; MU.mv = {}; MU.q = null; MU.dern = { t:"attente" }; diffuser({ t:"nouv" }); } else {
   MU = { code, g:Date.now(), j:{}, fait:{}, q:null, dern:{ t:"attente" } };
   diffuser = relais("metierplus-mythes-" + code, m => {
-    if (m.t === "j" && m.id) { const n = ini3(m.n) || "???"; for (const id in MU.j) if (MU.j[id].n === n && id !== m.id) { MU.j[m.id] = MU.j[id]; delete MU.j[id]; }   /* même initiales = même joueur qui revient */
+    if (m.t === "j" && m.id) { const n = /^iPad \d{1,2}$/.test(m.n) ? m.n : ini3(m.n) || "???"; for (const id in MU.j) if (MU.j[id].n === n && id !== m.id) { MU.j[m.id] = MU.j[id]; delete MU.j[id]; }   /* même initiales = même joueur qui revient */
       if (!MU.j[m.id]) { MU.j[m.id] = { n, p:0, b:0, c:COUL[Object.keys(MU.j).length % COUL.length] }; son("joint"); } majSalle(); const d = MU.dern.t === "q" ? { ...MU.dern, d:Math.max(1, QUESTION - (Date.now() - MU.q.t) / 1000) } : MU.dern; diffuser({ t:"etat", id:m.id, n, g:MU.g, c:MU.j[m.id].c, e:d }); }
     else if (m.t === "x" && MU.j[m.id]) { delete MU.j[m.id]; majSalle(); }
     else if (m.t === "r" && MU.q && m.i === MU.q.i && MU.j[m.id] && !MU.q.rep[m.id] && reveleA !== m.i) { MU.q.rep[m.id] = { c:m.c, ms:Date.now() - MU.q.t };
@@ -390,11 +399,17 @@ function finMU(){ const C = classe(), N = C.length, max = Math.max(1, ...C.map(y
     document.body.classList.remove("secoue"); void document.body.offsetWidth; document.body.classList.add("secoue"); [0, 450, 900, 1500].forEach(t => setTimeout(eclabousser, t)); }, tFin * 1000);
   $("#rejouer").onclick = () => { for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; MU.mv = {}; prets(); }; }
 /* ---------- iPad de l'élève : ?j=code ---------- */
-function joueur(code){ document.documentElement.classList.add("joueur"); SONOK = true; const cle = "mythesJ" + code; let moi = {}; try { moi = JSON.parse(sessionStorage.getItem(cle) || "{}"); } catch(e){} if (!moi.h || Date.now() - moi.h > 15 * 60000) moi = {};
+function joueur(code){ document.documentElement.classList.add("joueur"); SONOK = true; eveil(); addEventListener("pointerdown", eveil); const cle = "mythesJ" + code; let moi = {}; try { moi = JSON.parse(sessionStorage.getItem(cle) || "{}"); } catch(e){} /* 8 déc. 10 h 14 (Jeremy : « des numéros d'iPad à la place des initiales ») : le numéro est entré une seule fois et gardé sur l'iPad;
+     à « Groupe suivant », l'iPad se rebranche tout seul sous le même numéro (rien à taper entre les groupes). `&ipad=N` le fixe par l'adresse. */
+  let num = new URLSearchParams(location.search).get("ipad") || ""; try { if (num) localStorage.setItem("mythesIpad", num); else num = localStorage.getItem("mythesIpad") || ""; } catch(e){}
+  const parNum = () => ({ id:"ip" + num, n:"iPad " + num, h:Date.now() }); if (/^[1-9]\d?$/.test(num)) moi = parNum(); else { num = ""; moi = {}; }
   let envoyer = null, decT = null, qEnCours = null, repondu = null, vu = null, pend = null, recu = false;
-  setInterval(() => { if (!moi.id || !envoyer) return; if (!recu) envoyer({ t:"j", id:moi.id, n:moi.n }); if (pend) envoyer(pend); }, 2500);
+  let entendu = Date.now();
+  setInterval(() => { if (!envoyer) return; if (!document.hidden && Date.now() - entendu > 12000) { entendu = Date.now(); recu = false; envoyer.re(); return; }
+    if (!moi.id) return; if (!recu) envoyer({ t:"j", id:moi.id, n:moi.n }); if (pend) envoyer(pend); }, 2500);
   const ecran = h => { clearInterval(decT); NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; Z.innerHTML = `<div class="s">${h}</div>`; };
-  const attendre = t => ecran(`<p class="etiq">${moi.n}</p><h2 class="mythe" style="font-size:clamp(40px,7vw,90px)">${t || "Regarde le tableau !"}</h2>`);
+  const attendre = t => { ecran(`<p class="etiq">${moi.n}</p><h2 class="mythe" style="font-size:clamp(40px,7vw,90px)">${t || "Regarde le tableau !"}</h2>${t ? "" : '<button id="chg" style="background:none;border:0;color:var(--doux);opacity:.55;font-size:14px;text-decoration:underline;margin-top:5vh;min-height:44px">Changer le numéro de cet iPad</button>'}`);
+    const c = $("#chg"); if (c) c.onclick = () => { if (envoyer && moi.id) envoyer({ t:"x", id:moi.id }); num = ""; try { localStorage.removeItem("mythesIpad"); } catch(e){} oublier(); }; };
   function question(m){ qEnCours = m.i; const fin = Date.now() + m.d * 1000, vf = m.ch.length === 2;
     ecran(`<p class="etiq">${moi.n} · Question ${m.i + 1} sur 7 · <span id="jt">${Math.ceil(m.d)}</span> s</p><h2 class="mythe" style="font-size:clamp(26px,4.6vw,56px)">${vf ? "« " + m.q + " »" : m.q}</h2><div class="jvf${vf ? "" : " qcm"}">${m.ch.map((c, j) => vf ? `<button class="${j ? "f" : "v"}" data-c="${j}">${c}</button>` : `<button data-c="${j}"><b>${LT[j]}</b>${c}</button>`).join("")}</div>`);
     NV.style.transform = "translateY(0)"; void NV.offsetWidth; NV.style.transition = "transform " + m.d + "s linear"; NV.style.transform = "translateY(100%)"; let dr = 99;   /* l'eau se vide avec le temps */
@@ -409,19 +424,19 @@ function joueur(code){ document.documentElement.classList.add("joueur"); SONOK =
     else if (e.t === "fin") { const r = (e.rangs || {})[moi.id]; ecran(`<p class="etiq">Partie terminée</p><p class="gros-res" style="color:${r && r.r === 1 ? "#ffd166" : "var(--eau)"}">${r ? ord(r.r) : "Merci !"}</p><p class="reponse">${r ? `<b>${r.p} points</b> · ${r.b} bonne${r.b > 1 ? "s" : ""} réponse${r.b > 1 ? "s" : ""} sur 7` : ""}<br>Regarde le classement au tableau.</p>`); if (r && r.r === 1) { son("fanfare"); flash("#ffd16688"); [0, 500, 1000].forEach(t => setTimeout(eclabousser, t)); } }
     else if (e.t === "prets") attendre("Prêts ?");
     else attendre(); }
-  const oublier = () => { try { sessionStorage.removeItem(cle); } catch(e){} moi = {}; qEnCours = null; repondu = null; vu = null; pend = null; recu = false; document.documentElement.style.removeProperty("--moi"); saisie(); };
-  function brancher(){ recu = false; if (envoyer) { envoyer({ t:"j", id:moi.id, n:moi.n }); attendre(); return; } envoyer = relais("metierplus-mythes-" + code, m => { if (m.t === "etat" && m.id === moi.id) { if (moi.g != null && m.g !== moi.g) { envoyer({ t:"x", id:moi.id }); oublier(); return; }   /* iPad resté sur l'ancien groupe */
+  const oublier = () => { try { sessionStorage.removeItem(cle); } catch(e){} moi = {}; qEnCours = null; repondu = null; vu = null; pend = null; recu = false; document.documentElement.style.removeProperty("--moi"); if (num) { moi = parNum(); brancher(); } else saisie(); };
+  function brancher(){ recu = false; if (envoyer) { envoyer({ t:"j", id:moi.id, n:moi.n }); attendre(); return; } envoyer = relais("metierplus-mythes-" + code, m => { entendu = Date.now(); if (m.t === "etat" && m.id === moi.id) { if (moi.g != null && m.g !== moi.g) { envoyer({ t:"x", id:moi.id }); oublier(); return; }   /* iPad resté sur l'ancien groupe */
         recu = true;
         moi.g = m.g; try { sessionStorage.setItem(cle, JSON.stringify(moi)); } catch(e){} if (m.c) document.documentElement.style.setProperty("--moi", m.c); montrer(m.e); }
       else if (m.t === "nouv") oublier(); else if (moi.id && recu && m.t !== "etat" && m.t !== "j" && m.t !== "r" && m.t !== "x") { if (m.g && moi.g != null && m.g !== moi.g) { envoyer({ t:"x", id:moi.id }); oublier(); } else montrer(m); } },
       ok => { if (ok && moi.id) envoyer({ t:"j", id:moi.id, n:moi.n }); }); attendre("Connexion…"); }
   if (moi.id && moi.n) brancher(); else saisie();
   function saisie(){ let L = ""; const maj = () => Z.querySelectorAll(".ini span").forEach((sp, j) => { sp.textContent = L[j] || ""; sp.classList.toggle("cur", j === L.length); });
-  ecran(`<i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">Connais-tu le métier ? · Partie ${code}</p><p class="reponse"><b>Entre tes initiales</b> (3 lettres)</p><div class="ini"><span></span><span></span><span></span></div>
-    <div class="clav">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c => `<button data-l="${c}">${c}</button>`).join("")}<button class="ef" data-ef>Effacer</button><button class="ok" data-ok>Jouer</button></div>`);
-  maj(); Z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { if (L.length < 3) { L += b.dataset.l; maj(); } });
-  Z.querySelector("[data-ef]").onclick = () => { L = L.slice(0, -1); maj(); };
-  Z.querySelector("[data-ok]").onclick = () => { if (!L) return; moi = { id:Math.random().toString(36).slice(2, 10), n:L, h:Date.now() }; try { sessionStorage.setItem(cle, JSON.stringify(moi)); } catch(e){} brancher(); }; } }
+    ecran(`<i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">Connais-tu le métier ? · Partie ${code}</p><p class="reponse"><b>Numéro de cet iPad</b></p><div class="ini"><span></span><span></span></div>
+      <div class="clav">${"1234567890".split("").map(c => `<button data-l="${c}">${c}</button>`).join("")}<button class="ef" data-ef>Effacer</button><button class="ok" data-ok>Jouer</button></div>`);
+    maj(); Z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { if (L.length < 2) { L += b.dataset.l; maj(); } });
+    Z.querySelector("[data-ef]").onclick = () => { L = L.slice(0, -1); maj(); };
+    Z.querySelector("[data-ok]").onclick = () => { if (!+L) return; num = String(+L); try { localStorage.setItem("mythesIpad", num); } catch(e){} moi = parNum(); brancher(); }; } }
 const ord = r => r + (r === 1 ? "er" : "e");
 function eclabousser(){ cv.width = innerWidth; cv.height = innerHeight; const x0 = innerWidth / 2, y0 = innerHeight * .22;
   for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 16; gouttes.push({ x:x0, y:y0, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 6, r:3 + Math.random() * 7, c:Math.random() < .7 ? "#3fd3e6" : "#f0a765", l:1 }); }

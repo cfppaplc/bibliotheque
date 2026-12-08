@@ -3793,23 +3793,24 @@ test("mythes.html : partie à plusieurs (2 iPad), points à la vitesse, classeme
   await ctx.route("**/lib/supabase/**", r => r.fulfill({ body: "", contentType: "text/javascript" }));
   const h = await ctx.newPage(); h.on("pageerror", e => errs.push("TNI " + e.message)); await h.goto(BASE + "mythes.html"); await attendre(1200);
   await h.click("#multi"); await attendre(500); const code = (await h.textContent(".code")).trim(), J = [];
-  for (const n of ["ABC", "XYZ"]) { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(n + " " + e.message)); await p.goto(BASE + "mythes.html?j=" + code); await attendre(500);
-    for (const l of n) await p.click("[data-l=" + l + "]"); await p.click("[data-ok]"); await attendre(400); J.push(p); }
-  vrai(/ABC/.test(await h.textContent("#jrs")) && /XYZ/.test(await h.textContent("#jrs")), "Joueurs absents de la salle");
+  /* 8 déc. : numéro d'iPad (entré une fois, gardé) à la place des initiales; le 2e iPad le reçoit par l'adresse (même stockage dans l'essai) */
+  { const p = await ctx.newPage(); p.on("pageerror", e => errs.push("iPad 1 " + e.message)); await p.goto(BASE + "mythes.html?j=" + code); await attendre(500); await p.click('[data-l="1"]'); await p.click("[data-ok]"); await attendre(400); J.push(p); }
+  { const p = await ctx.newPage(); p.on("pageerror", e => errs.push("iPad 2 " + e.message)); await p.goto(BASE + "mythes.html?j=" + code + "&ipad=2"); await attendre(900); J.push(p); }
+  vrai(/iPad 1/.test(await h.textContent("#jrs")) && /iPad 2/.test(await h.textContent("#jrs")), "Joueurs absents de la salle");
   await h.click("#go"); await attendre(1500); await J[0].click('[data-c="1"]'); await J[1].click('[data-c="0"]'); await attendre(2200);
   vrai(/Bonne réponse/.test(await J[0].textContent("#scene")) && /Raté/.test(await J[1].textContent("#scene")), "Résultat sur l'iPad");
   await h.click("#suiv"); await attendre(1500); await J[1].reload(); await attendre(1200); vrai(/Question 2/.test(await J[1].textContent("#scene")), "iPad rechargé : question perdue");
   /* 8 déc. : pas seulement des vrai ou faux (question 2 = 4 choix), et « Recommencer » remet les points à zéro avec les mêmes joueurs */
   vrai(await J[1].locator(".jvf.qcm [data-c]").count() === 4, "Question 2 : 4 choix attendus");
   for (let i = 0; i < 6; i++) { await h.click("#suiv"); await attendre(700); } await attendre(4500);
-  vrai(/Classement final/.test(await h.textContent("#scene")) && /ABC/.test(await h.textContent(".board")) && /ABC connaît/.test(await h.textContent("#gagn")), "Classement final au TNI");
+  vrai(/Classement final/.test(await h.textContent("#scene")) && /iPad 1/.test(await h.textContent(".board")) && /iPad 1 connaît/.test(await h.textContent("#gagn")), "Classement final au TNI");
   vrai(await h.evaluate(() => document.querySelector("#scene .s").getBoundingClientRect().bottom <= innerHeight + 2), "La scène finale déborde");
   vrai(/Partie terminée/.test(await J[0].textContent("#scene")), "Fin sur l'iPad");
   await h.click("#reco"); await J[0].waitForSelector("[data-c]", { timeout: 8000 }); vrai(/Question 1 sur 7/.test(await h.textContent("#scene")) && !(await h.locator(".minicl").count()), "Recommencer");
+  await h.click("#qrB"); vrai(await h.locator("#qrO .qrb img, #qrO .qrb canvas").count() > 0 && (await h.textContent("#qrO .code")).trim() === code, "Bouton Code QR en cours de partie"); await h.click("#qrO");
   /* 8 déc. : « Groupe suivant » = même code, joueurs vidés, chaque iPad revient seul aux initiales */
-  await h.click("#grpB"); await attendre(800); vrai((await h.textContent(".code")).trim() === code, "Le code doit rester le même"); await J[0].waitForSelector("[data-l]", { timeout: 5000 });
-  for (const l of "NEW") await J[0].click("[data-l=" + l + "]"); await J[0].click("[data-ok]"); await attendre(800);
-  { const t = await h.textContent("#jrs"); vrai(/NEW/.test(t) && !/ABC|XYZ/.test(t), "Groupe suivant : joueurs " + t); }
+  await h.click("#grpB"); await attendre(800); vrai((await h.textContent(".code")).trim() === code, "Le code doit rester le même"); await attendre(1500);
+  { const t = await h.textContent("#jrs"); vrai(/iPad 1/.test(t) && /iPad 2/.test(t) && !(await J[0].locator("[data-l]").count()), "Groupe suivant : les iPad doivent se rebrancher seuls (" + t + ")"); }
   const dansDefi = await h.evaluate(async () => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); }); return window.QUIZ_LIVRES.some(x => x.id === "plombier-vrai-faux"); });
   vrai(!dansDefi, "Le vrai ou faux ne doit pas être dans Défi+"); vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
