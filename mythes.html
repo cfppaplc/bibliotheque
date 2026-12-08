@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Plombier : vrai ou faux ?</title>
+<title>Plombier : connais-tu le métier ?</title>
 <meta name="claude:search" content="Présentation animée en boucle de cinq minutes qui démolit sept mythes sur le métier de plombier et chauffagiste, pour des élèves du secondaire. Chaque mythe s'affiche avec un compte à rebours et des boutons Vrai ou Faux, puis un tampon FAUX et une petite simulation animée : calcul de pente, compteur de salaire, besoins de main-d'œuvre, parcours du DEP. Ambiance tuyauterie de cuivre et eau qui circule, pensée pour un tableau interactif ou une télé de corridor.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +89,15 @@ html.joueur[data-fond=acier] .ruban{display:none}
 .logo::after{content:"";position:absolute;inset:0;-webkit-mask:url(img/pavillon-avenir-blanc.png) center/contain no-repeat;mask:url(img/pavillon-avenir-blanc.png) center/contain no-repeat;background:linear-gradient(110deg,transparent 42%,#f2c230 50%,transparent 58%) 100% 0/320% 100% no-repeat;animation:reflet 4.5s ease-in-out 1.2s infinite}
 @keyframes logoIn{from{opacity:0;transform:translateY(-60px) scale(1.5) rotate(-6deg)}}@keyframes flotte{50%{transform:translateY(-7px)}}@keyframes reflet{0%,55%{background-position:100% 0}100%{background-position:0 0}}
 #marque{display:flex;align-items:center;gap:.7em}#marque .logo{width:auto;height:46px;animation:none;filter:none}
+html.mu #pause,html.mu #plein{display:none}html.mu #marque{font-size:0;gap:0}#bas button{white-space:nowrap}
+html.mu .tampon{font-size:clamp(30px,3.8vw,60px)}html.mu .reel{font-size:clamp(22px,2.8vw,44px)}html.mu .votes{height:clamp(30px,4vh,44px)}html.mu .s:has(.tampon){gap:1.4vh}
+.mythe.qc{font-size:clamp(28px,3.6vw,60px)}
+.vf.qcm,.choixT{display:grid;grid-template-columns:1fr 1fr;gap:1.2vh 1.6vw;width:min(940px,100%)}
+.vf.qcm button,.choixT span{display:flex;gap:.6em;align-items:center;text-align:left;font:800 clamp(20px,2.3vw,38px)/1.1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;padding:.4em .8em;border:3px solid #55636e;border-radius:16px;background:var(--nuit2);color:var(--blanc)}
+.vf.qcm button b,.choixT b,.jvf.qcm b{color:var(--cuivre2);flex:none}
+.jvf.qcm{display:grid;grid-template-columns:1fr 1fr;gap:2vw}.jvf.qcm button{min-height:22vh;font-size:clamp(28px,5.5vw,62px);color:var(--blanc);border-color:#55636e;display:flex;gap:.5em;align-items:center;justify-content:center;padding:.3em}
+@media (orientation:portrait){.jvf.qcm{grid-template-columns:1fr}.jvf.qcm button{min-height:14vh}}
+.tampon.vrai{color:#7be08a;border-color:#7be08a;background:rgba(123,224,138,.08);box-shadow:0 0 60px rgba(123,224,138,.35)}
 .gros-res{font:800 clamp(64px,12vw,160px)/1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif}
 </style>
 </head>
@@ -216,35 +225,38 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 const $ = s => document.querySelector(s), Z = $("#scene"), P = $("#prog");
 let QUESTION = 9; const REPONSE = 29, NV = $("#niveau");   /* secondes : 7 mythes × 38 s + intro et fin ≈ 5 min */
 const tuiles = L => `<div class="tuiles">${L.map((t, i) => `<div class="tuile" style="animation-delay:${.4 + i * .5}s">${t[0]}<small>${t[1]}</small></div>`).join("")}</div>`;
+/* 8 déc. (Jeremy : « un peu enfantin; des questions plus compliquées, pas juste des vrai ou faux; toutes les bonnes réponses étaient Faux ») :
+   q = question, ch = choix (2 = Vrai/Faux, 4 = choix multiples), bon = indice du bon choix, s = secondes en plus, r = explication */
+const LT = "ABCD";
 const M = [
-  { m:"Plombier, c'est déboucher des toilettes toute la journée.",
+  { q:"Plombier, c'est déboucher des toilettes toute la journée.", ch:["Vrai","Faux"], bon:1, s:0,
     r:"Le plombier-chauffagiste installe le <em>chauffage</em>, l'<em>eau chaude</em> et l'<em>énergie</em> des bâtiments.",
     sim: () => tuiles([["Thermopompes","chauffer et climatiser"],["Géothermie","la chaleur du sol"],["Plancher radiant","l'eau chaude sous tes pieds"],["Gaz naturel","brûleurs et chaudières"],["Caméra d'inspection","voir dans les tuyaux"],["Hôpitaux, tours, usines","de gros chantiers"]]) },
-  { m:"Pas besoin d'être bon à l'école pour être plombier.",
+  { q:"Un renvoi de 40 pi doit avoir une pente de ¼ po par pied. De combien doit-il descendre en tout ?", ch:["4 po","10 po","16 po","40 po"], bon:1, s:10,
     r:"On <em>calcule</em> tous les jours : pentes, pressions, débits, chaleur. Et on lit des <em>plans</em> et le <em>Code</em>.",
     sim: el => { el.innerHTML = `<svg class="pente" viewBox="0 0 1000 330"><line class="tu" x1="80" y1="90" x2="920" y2="90" id="pt"/><line class="ea" x1="80" y1="90" x2="920" y2="90" id="pe"/>
       <text x="80" y="50">40 pi de renvoi</text><text x="920" y="200" text-anchor="end" id="pc">pente : 0</text><text class="gr" x="500" y="300" text-anchor="middle" id="pr">40 pi × ¼ po/pi = ?</text></svg>`;
       setTimeout(() => { const y = 230, t = $("#pt"), e = $("#pe"); [t, e].forEach(l => { l.style.transition = "all 2.5s cubic-bezier(.3,.8,.3,1)"; l.setAttribute("y2", y); }); $("#pc").textContent = "pente : ¼ po par pied"; }, 900);
       setTimeout(() => { const e = $("#pr"); if (e) e.textContent = "40 pi × ¼ po/pi = 10 po de chute"; }, 3800); } },
-  { m:"Les métiers, ça paie mal.",
-    r:"Un <em>compagnon tuyauteur</em> gagne jusqu'à <em>50,87 $ de l'heure</em>. L'apprenti est payé dès le départ.",
+  { q:"Combien gagne de l'heure un compagnon tuyauteur, au taux le plus élevé ?", ch:["28,40 $","36,15 $","50,87 $","64,20 $"], bon:2, s:3,
+    r:"Un <em>compagnon tuyauteur</em> gagne jusqu'à <em>50,87 $ de l'heure</em>.",
     sim: el => { el.innerHTML = `<div class="compteur"><span id="cs">23,93</span> $<small> / heure</small></div><div class="barre"><i id="cb"></i></div><p class="reponse" id="ca">Apprenti, 1re période</p><p class="src">Taux horaires selon les conventions collectives (août 2026), Commission de la construction du Québec. Le montant annuel suppose 40 h par semaine, 48 semaines, au taux le plus élevé.</p>`;
       const a = 23.93, b = 50.87, t0 = performance.now() + 800, d = 3200;
       const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / d)), v = a + (b - a) * (1 - (1 - k) ** 3); const n = $("#cs"); if (!n) return; n.textContent = v.toFixed(2).replace(".", ","); if (k < 1) requestAnimationFrame(f); else $("#ca").innerHTML = "Compagnon : <b>environ 97 000 $ par année</b>"; };
       requestAnimationFrame(f); setTimeout(() => { const i = $("#cb"); if (i) i.style.width = "100%"; }, 800); } },
-  { m:"Il n'y a pas d'avenir dans la construction.",
-    r:"Le Québec cherche <em>17 000 personnes par année</em> en construction jusqu'en 2030. Aucun robot ne dégèle un tuyau à −30 °C.",
-    sim: el => { el.innerHTML = `<div class="compteur"><span id="cn">0</span><small> personnes par année</small></div><p class="src">Besoins de main-d'œuvre, Perspectives professionnelles 2026-2030, Commission de la construction du Québec.</p>`;
-      const t0 = performance.now() + 600; const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 3000)), n = $("#cn"); if (!n) return; n.textContent = Math.round(17000 * (1 - (1 - k) ** 3)).toLocaleString("fr-CA"); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); } },
-  { m:"La plomberie, c'est un métier de gars.",
-    r:"On dit <em>tuyauteur</em> et <em>tuyauteuse</em>. Ce qui compte, ce n'est pas les bras : c'est la tête et les mains.",
-    sim: () => tuiles([["Minutie","un joint parfait du premier coup"],["Logique","trouver la panne"],["Habileté manuelle","braser, souder, assembler"],["Débrouillardise","chaque chantier est différent"],["Esprit d'équipe","sur le chantier, on s'entraide"],["Service au client","rassurer, expliquer"]]) },
-  { m:"Pour un bon emploi, ça prend de longues études qui coûtent cher.",
-    r:"Le <em>DEP Plomberie et chauffage</em> : 1 500 heures, dans une école publique, sans frais de scolarité.",
+  { q:"Pendant son apprentissage sur les chantiers, l'apprenti plombier est payé.", ch:["Vrai","Faux"], bon:0, s:0,
+    r:"L'<em>apprenti</em> est payé dès le départ : <em>23,93 $ de l'heure</em> en 1re période. Il apprend le métier en travaillant.",
     sim: el => { const E = [["Secondaire","vérifie les préalables avec ton conseiller"],["DEP 5333","1 500 heures, surtout à l'atelier"],["Apprenti","payé dès la 1re journée"],["Compagnon","ta carte, ton métier"]];
       el.innerHTML = `<div class="chemin">${E.map((e, i) => (i ? '<span class="fl">›</span>' : "") + `<div class="etape" id="e${i}"><b>${e[0]}</b><span>${e[1]}</span></div>`).join("")}</div>`;
       E.forEach((e, i) => setTimeout(() => { const n = $("#e" + i); if (n) n.classList.add("on"); }, 700 + i * 1300)); } },
-  { m:"Le plombier pose juste des tuyaux.",
+  { q:"Combien de personnes le Québec doit-il recruter chaque année en construction d'ici 2030 ?", ch:["17 000","35 000","60 000","90 000"], bon:0, s:3,
+    r:"Le Québec cherche <em>17 000 personnes par année</em> en construction jusqu'en 2030. Aucun robot ne dégèle un tuyau à −30 °C.",
+    sim: el => { el.innerHTML = `<div class="compteur"><span id="cn">0</span><small> personnes par année</small></div><p class="src">Besoins de main-d'œuvre, Perspectives professionnelles 2026-2030, Commission de la construction du Québec.</p>`;
+      const t0 = performance.now() + 600; const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 3000)), n = $("#cn"); if (!n) return; n.textContent = Math.round(17000 * (1 - (1 - k) ** 3)).toLocaleString("fr-CA"); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); } },
+  { q:"Combien d'heures dure le DEP Plomberie et chauffage ?", ch:["600 heures","900 heures","1 200 heures","1 500 heures"], bon:3, s:3,
+    r:"<em>1 500 heures</em>, surtout à l'atelier, dans une école publique, <em>sans frais de scolarité</em>. Ce qui compte : la tête et les mains.",
+    sim: () => tuiles([["Minutie","un joint parfait du premier coup"],["Logique","trouver la panne"],["Habileté manuelle","braser, souder, assembler"],["Débrouillardise","chaque chantier est différent"],["Esprit d'équipe","sur le chantier, on s'entraide"],["Service au client","rassurer, expliquer"]]) },
+  { q:"Lequel de ces réseaux n'est PAS installé par le plombier-chauffagiste ?", ch:["Le réseau Internet","L'eau potable","Les eaux usées","Le chauffage à l'eau chaude"], bon:0, s:3,
     r:"Le plombier <em>protège la santé de tout le monde</em> : eau potable, eaux usées, chauffage des hôpitaux et des écoles.",
     sim: el => { el.innerHTML = `<svg class="ville" viewBox="0 0 1100 330"><path class="p" d="M110 120 V250 H990 V200 M440 250 V190 M720 250 V160"/><path class="w" d="M110 120 V250 H990 V200 M440 250 V190 M720 250 V160"/>
       <rect class="b" x="60" y="20" width="100" height="100" rx="12"/><text x="110" y="80">Eau</text><rect class="b" x="370" y="110" width="140" height="80" rx="10"/><text x="440" y="160">Maison</text>
@@ -253,7 +265,7 @@ const M = [
 const SC = [{ t:"intro", d:14 }].concat(M.map((x, i) => ({ t:"m", i, d:QUESTION + REPONSE })), [{ t:"fin", d:16 }]);
 P.innerHTML = SC.map(() => "<i><b></b></i>").join("");
 let k = 0, t0 = 0, pause = false, pauseT = 0, minuteur = null, reveleA = null;
-function intro(){ PTS = 0; BONS = 0; MOI = null; $("#pts").hidden = true; $("#ptsN").textContent = "0"; Z.innerHTML = `<div class="s"><i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">Plomberie et chauffage</p><h1 class="mythe titre-eau">Vrai ou faux ?</h1><p class="reponse">7 idées reçues sur le métier de plombier-chauffagiste.<br><b>Touche Vrai ou Faux</b> avant la fin du compte à rebours.</p>${MU ? "" : '<button class="gobtn sec" id="multi">Jouer avec les iPad</button>'}</div>`;
+function intro(){ PTS = 0; BONS = 0; MOI = null; $("#pts").hidden = true; $("#ptsN").textContent = "0"; Z.innerHTML = `<div class="s"><i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">Plomberie et chauffage</p><h1 class="mythe titre-eau">Connais-tu le métier ?</h1><p class="reponse">7 questions sur le métier de plombier-chauffagiste.<br><b>Réponds</b> avant la fin du compte à rebours.</p>${MU ? "" : '<button class="gobtn sec" id="multi">Jouer avec les iPad</button>'}</div>`;
   const b = $("#multi"); if (b) b.onclick = () => { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); } catch(e){} salle(); }; }
 const LB = () => { try { return JSON.parse(localStorage.getItem("mythesMeneurs") || "[]"); } catch(e){ return []; } };
 function fin(){ $("#pts").hidden = true; if (MU) { finMU(); return; } if (PTS > 0) initiales(); else tableau(); }
@@ -271,26 +283,27 @@ function tableau(){ const T = LB().slice(0, 8), max = Math.max(1, ...T.map(x => 
     ${T.length ? `<div class="board">${T.map((x, n) => `<div class="ligne${n === 0 ? " n1" : ""}${MOI && x.t === MOI.t ? " moi" : ""}" style="animation-delay:${.3 + n * .18}s"><span class="rg">${n + 1}</span><span class="nm">${x.i.replace(/[^A-Z-]/g, "")}</span><span class="br" style="width:${Math.max(8, x.p / max * 100)}%"></span><span class="sc">${x.p}</span></div>`).join("")}</div>`
       : `<p class="reponse">Personne encore. Touche <b>Faux</b> vite au prochain tour pour être le premier !</p>`}
     <p class="reponse"><b>DEP Plomberie et chauffage (5333)</b> · Viens voir l'atelier au Pavillon de l'Avenir.</p></div>`; }
-function mythe(i){ const x = M[i];
-  Z.innerHTML = `<div class="s"><p class="etiq">Mythe ${i + 1} sur 7</p><h2 class="mythe">${("« " + x.m + " »").split(" ").map((w, j) => `<span class="mot" style="animation-delay:${.15 + j * .09}s">${w}</span>`).join("")}</h2>
+function mythe(i){ const x = M[i], vf = x.ch.length === 2; QUESTION = (MU ? 15 : 12) + (x.s || 0); SC[k].d = QUESTION + (MU ? 22 : REPONSE);   /* en partie : réponse plus courte (8 groupes en une heure) */
+  Z.innerHTML = `<div class="s"><p class="etiq">Question ${i + 1} sur ${M.length}</p><h2 class="mythe${vf ? "" : " qc"}">${(vf ? "« " + x.q + " »" : x.q).split(" ").map((w, j) => `<span class="mot" style="animation-delay:${.15 + j * (vf ? .09 : .05)}s">${w}</span>`).join("")}</h2>
     <svg class="compte" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="av" id="ca2" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="0"/><text x="60" y="62" id="ct">${QUESTION}</text></svg>
-    ${MU ? `<div class="jrs" id="chips" style="justify-content:center">${Object.entries(MU.j).map(([id, y]) => `<span data-j="${id}" style="border-color:${y.c};color:${y.c}">${y.n}</span>`).join("")}</div><p class="reponse" id="rp"><b id="nrep">0</b> sur ${nJ()} ont répondu sur leur iPad</p>` : `<div class="vf"><button class="v" data-r="v">Vrai</button><button class="f" data-r="f">Faux</button></div><p class="reponse" id="rp"></p>`}</div>`;
-  if (MU) { MU.q = { i, t:Date.now(), rep:{} }; MU.dern = { t:"q", i, m:x.m, d:QUESTION }; diffuser(MU.dern); }
-  Z.querySelectorAll("[data-r]").forEach(b => b.onclick = () => reveler(i, b.dataset.r)); }
+    ${MU ? `${vf ? "" : `<div class="choixT">${x.ch.map((c, j) => `<span><b>${LT[j]}</b>${c}</span>`).join("")}</div>`}<div class="jrs" id="chips" style="justify-content:center">${Object.entries(MU.j).map(([id, y]) => `<span data-j="${id}" style="border-color:${y.c};color:${y.c}">${y.n}</span>`).join("")}</div><p class="reponse" id="rp"><b id="nrep">0</b> sur ${nJ()} ont répondu sur leur iPad</p>`
+      : `<div class="vf${vf ? "" : " qcm"}">${x.ch.map((c, j) => vf ? `<button class="${j ? "f" : "v"}" data-r="${j}">${c}</button>` : `<button data-r="${j}"><b>${LT[j]}</b>${c}</button>`).join("")}</div><p class="reponse" id="rp"></p>`}</div>`;
+  if (MU) { MU.q = { i, t:Date.now(), rep:{} }; MU.dern = { t:"q", i, q:x.q, ch:x.ch, d:QUESTION }; diffuser(MU.dern); }
+  Z.querySelectorAll("[data-r]").forEach(b => b.onclick = () => reveler(i, +b.dataset.r)); }
 let PTS = 0, BONS = 0, MOI = null;
 function reveler(i, choix){ if (reveleA === i) return; reveleA = i; const x = M[i]; let ligneMU = "";
   if (MU) { const R = (MU.q && MU.q.i === i) ? MU.q.rep : {}, res = {}, av = {}; let n = 0, rap = null; classe().forEach((y, r) => av[y.id] = r);
-    const nV = Object.values(R).filter(r => r.c === "v").length; for (const id in R) if (R[id].c === "f" && MU.j[id] && (!rap || R[id].ms < R[rap].ms)) rap = id;
-    for (const id in MU.j) { const r = R[id], ok = !!r && r.c === "f", g = ok ? 100 + Math.round(Math.max(0, QUESTION - r.ms / 1000) * 25) : 0;
+    const vf = x.ch.length === 2, nb = x.ch.map((c, j) => Object.values(R).filter(r => r.c === j).length); for (const id in R) if (R[id].c === x.bon && MU.j[id] && (!rap || R[id].ms < R[rap].ms)) rap = id;
+    for (const id in MU.j) { const r = R[id], ok = !!r && r.c === x.bon, g = ok ? 100 + Math.round(Math.max(0, QUESTION - r.ms / 1000) * 25) : 0;
       if (!MU.fait[i]) { MU.j[id].p += g; if (ok) MU.j[id].b++; } if (ok) n++; res[id] = { ok, g, rep:!!r }; }
     if (!MU.fait[i]) MU.fait[i] = res; const C = classe(); MU.mv = {}; C.forEach((y, r) => { if (MU.fait[i][y.id]) MU.fait[i][y.id].rang = r + 1; MU.mv[y.id] = (av[y.id] == null ? r : av[y.id]) - r; });
-    ligneMU = `<div class="votes">${nV ? `<span class="vv" style="flex:${nV}">Vrai · ${nV}</span>` : ""}${n ? `<span class="vx" style="flex:${n}">Faux · ${n}</span>` : ""}</div><p class="reponse">${rap ? `Le plus rapide : <b style="color:${MU.j[rap].c}">${MU.j[rap].n}</b> en ${(R[rap].ms / 1000).toFixed(1).replace(".", ",")} s` : "Personne n'a trouvé : c'est un mythe."}</p>`; MU.dern = { t:"rev", i, res:MU.fait[i], n:C.length, tot:Object.fromEntries(C.map(y => [y.id, y.p])) }; diffuser(MU.dern);
+    ligneMU = `<div class="votes">${nb.map((c, j) => c ? `<span class="${j === x.bon ? "vx" : "vv"}" style="flex:${c}">${vf ? x.ch[j] : LT[j]} · ${c}</span>` : "").join("")}</div><p class="reponse">${rap ? `Le plus rapide : <b style="color:${MU.j[rap].c}">${MU.j[rap].n}</b> en ${(R[rap].ms / 1000).toFixed(1).replace(".", ",")} s` : "Personne n'a trouvé la bonne réponse."}</p>`; MU.dern = { t:"rev", i, b:x.ch[x.bon], v:!(vf && x.bon === 1), res:MU.fait[i], n:C.length, tot:Object.fromEntries(C.map(y => [y.id, y.p])) }; diffuser(MU.dern);
     setTimeout(() => miniCl(), 1600); }
-  if (choix === "f") { const g = 100 + Math.round(Math.max(0, QUESTION - elapsed()) * 25); PTS += g; BONS++; $("#ptsN").textContent = PTS; $("#pts").hidden = false;
+  if (choix != null && choix === x.bon) { const g = 100 + Math.round(Math.max(0, QUESTION - elapsed()) * 25); PTS += g; BONS++; $("#ptsN").textContent = PTS; $("#pts").hidden = false;
     const d = document.createElement("div"); d.className = "plus"; d.textContent = "+" + g; document.body.append(d); setTimeout(() => d.remove(), 1500); }
   if (SC[k].t === "m" && elapsed() < QUESTION) t0 = performance.now() - QUESTION * 1000 - 1;
   document.body.classList.remove("secoue"); void document.body.offsetWidth; document.body.classList.add("secoue"); eclabousser(); son("tampon"); NV.style.transition = "transform .7s cubic-bezier(.6,0,.9,.4)"; NV.style.transform = "translateY(100%)";
-  Z.innerHTML = `<div class="s"><p class="tampon">Faux</p>${ligneMU}${choix ? `<p class="reponse">${choix === "f" ? "<b>Bien vu !</b> C'est un mythe." : "<b>Pas tout à fait.</b> C'est un mythe."}</p>` : ""}<h2 class="reel">${x.r}</h2><div class="sim" id="sim"></div></div>`;
+  Z.innerHTML = `<div class="s"><p class="tampon${x.ch.length === 2 && x.bon === 1 ? "" : " vrai"}">${x.ch[x.bon]}</p>${ligneMU}${choix != null ? `<p class="reponse">${choix === x.bon ? "<b>Bonne réponse.</b>" : "<b>Pas tout à fait.</b>"}</p>` : ""}<h2 class="reel">${x.r}</h2><div class="sim" id="sim"></div></div>`;
   setTimeout(() => { const s = $("#sim"); if (s && reveleA === i) { const h = x.sim(s); if (typeof h === "string") s.innerHTML = h; } }, 1400); }
 const elapsed = () => ((pause ? pauseT : performance.now()) - t0) / 1000;
 let premier = true, enTr = false;
@@ -298,7 +311,7 @@ function aller(n){ if (enTr) return; if (!premier) { enTr = true; const v = $("#
 function aller2(n){ enTr = false; NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; const mc = $(".minicl"); if (mc) mc.remove(); if (MU && n >= SC.length) n = SC.length - 1; if (SALLE && n !== 0) SALLE = false; k = (n + SC.length) % SC.length; if (SC[k].t === "fin") SC[k].d = PTS > 0 ? 40 : 18; t0 = performance.now(); reveleA = null; pause = false; $("#pause").textContent = "Pause";
   const s = SC[k]; s.t === "intro" ? intro() : s.t === "fin" ? fin() : mythe(s.i);
   P.querySelectorAll("b").forEach((b, j) => b.style.width = j < k ? "100%" : "0"); }
-function tic(){ if (!pause) { const s = SC[k], e = elapsed();
+function tic(){ if (!pause && !(SALLE && k)) { const s = SC[k], e = elapsed();
     P.children[k].firstChild.style.width = Math.min(100, e / s.d * 100) + "%";
     if (s.t === "m" && reveleA !== s.i) { const r = Math.max(0, QUESTION - e), c = $("#ct"), a = $("#ca2"); NV.style.transition = "none"; NV.style.transform = "translateY(" + (100 - Math.min(1, e / QUESTION) * 100) + "%)";
       if (c && c.textContent !== String(Math.ceil(r))) { c.textContent = Math.ceil(r); if (Math.ceil(r) <= 3 && r > 0) { son("tic"); const g = $("#gc"); g.textContent = Math.ceil(r); g.classList.remove("go"); void g.offsetWidth; g.classList.add("go"); } } if (a) a.setAttribute("stroke-dashoffset", String(314 * (1 - r / QUESTION)));
@@ -337,20 +350,28 @@ function prets(){ SALLE = true; MU.dern = { t:"prets" }; diffuser(MU.dern); cons
   Z.innerHTML = `<div class="s"><i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">${n} joueur${n > 1 ? "s" : ""}</p><h1 class="mythe titre-eau">Prêts ?</h1><p class="reponse">Les yeux sur ton iPad. <b>Plus tu réponds vite, plus tu marques.</b></p></div>`;
   [3, 2, 1].forEach((c, i) => setTimeout(() => { if (!SALLE) return; const g = $("#gc"); g.textContent = c; g.classList.remove("go"); void g.offsetWidth; g.classList.add("go"); son("tic"); }, 600 + i * 900));
   setTimeout(() => { if (SALLE) aller(1); }, 3400); }
-function salle(){ SALLE = true; SONOK = true; if (!$("#sonB")) { const b = document.createElement("button"); b.id = "sonB"; b.textContent = "Son : oui"; b.onclick = () => { SON = !SON; b.textContent = "Son : " + (SON ? "oui" : "non"); }; $("#bas").insertBefore(b, $("#pause")); } const code = String(1000 + Math.floor(Math.random() * 9000)), url = location.origin + location.pathname + "?j=" + code;
-  MU = { code, j:{}, fait:{}, q:null, dern:{ t:"attente" } };
+/* 8 déc. (Jeremy : « 8 groupes en moins d'une heure, facile entre chaque groupe ») : « Groupe suivant » vide les joueurs, garde le même code QR,
+   et renvoie tout seul chaque iPad à l'écran des initiales (pas besoin de rescanner). */
+function salle(){ document.documentElement.classList.add("mu"); SALLE = true; SONOK = true; k = 0; reveleA = null; NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; { const mc = $(".minicl"); if (mc) mc.remove(); }
+  if (!$("#grpB")) { const b = document.createElement("button"); b.id = "grpB"; b.textContent = "Groupe suivant"; b.onclick = salle; $("#bas").insertBefore(b, $("#pause")); }
+  if (!$("#sonB")) { const b = document.createElement("button"); b.id = "sonB"; b.textContent = "Son : oui"; b.onclick = () => { SON = !SON; b.textContent = "Son : " + (SON ? "oui" : "non"); }; $("#bas").insertBefore(b, $("#pause")); } /* 8 déc. (Jeremy : « toujours le même code QR ») : le code est tiré une fois puis gardé sur cet appareil */
+  let code = ""; try { code = localStorage.getItem("mythesCode") || ""; } catch(e){} if (!/^\d{4}$/.test(code)) { code = String(1000 + Math.floor(Math.random() * 9000)); try { localStorage.setItem("mythesCode", code); } catch(e){} }
+  const url = location.origin + location.pathname + "?j=" + code;
+  if (MU) { MU.g = Date.now(); MU.j = {}; MU.fait = {}; MU.mv = {}; MU.q = null; MU.dern = { t:"attente" }; diffuser({ t:"nouv" }); } else {
+  MU = { code, g:Date.now(), j:{}, fait:{}, q:null, dern:{ t:"attente" } };
   diffuser = relais("metierplus-mythes-" + code, m => {
     if (m.t === "j" && m.id) { const n = ini3(m.n) || "???"; for (const id in MU.j) if (MU.j[id].n === n && id !== m.id) { MU.j[m.id] = MU.j[id]; delete MU.j[id]; }   /* même initiales = même joueur qui revient */
-      if (!MU.j[m.id]) { MU.j[m.id] = { n, p:0, b:0, c:COUL[Object.keys(MU.j).length % COUL.length] }; son("joint"); } majSalle(); const d = MU.dern.t === "q" ? { ...MU.dern, d:Math.max(1, QUESTION - (Date.now() - MU.q.t) / 1000) } : MU.dern; diffuser({ t:"etat", id:m.id, n, c:MU.j[m.id].c, e:d }); }
+      if (!MU.j[m.id]) { MU.j[m.id] = { n, p:0, b:0, c:COUL[Object.keys(MU.j).length % COUL.length] }; son("joint"); } majSalle(); const d = MU.dern.t === "q" ? { ...MU.dern, d:Math.max(1, QUESTION - (Date.now() - MU.q.t) / 1000) } : MU.dern; diffuser({ t:"etat", id:m.id, n, g:MU.g, c:MU.j[m.id].c, e:d }); }
+    else if (m.t === "x" && MU.j[m.id]) { delete MU.j[m.id]; majSalle(); }
     else if (m.t === "r" && MU.q && m.i === MU.q.i && MU.j[m.id] && !MU.q.rep[m.id] && reveleA !== m.i) { MU.q.rep[m.id] = { c:m.c, ms:Date.now() - MU.q.t };
       const nr = Object.keys(MU.q.rep).length, e = $("#nrep"); if (e) e.textContent = nr; const ch = document.querySelector('#chips [data-j="' + m.id + '"]'); if (ch) { ch.classList.add("ok"); ch.style.background = MU.j[m.id].c; ch.style.color = "#06131d"; } son("rep"); if (nr >= nJ()) reveler(m.i, null); }
-  }, ok => { const e = $("#etatR"); if (e) e.textContent = ok ? "" : "Connexion au relais…"; });
+  }, ok => { MU.ok = ok; const e = $("#etatR"); if (e) e.textContent = ok ? "" : "Connexion au relais…"; }); }
   pause = false; Z.innerHTML = `<div class="s"><p class="etiq">Partie avec les iPad</p><div class="salle"><div class="qrb" id="qr"></div><div style="display:grid;gap:2vh">
     <p class="url">Scanne le code ou va sur <b>${location.host}${location.pathname}</b> et entre le code</p><div class="code">${code}</div>
     <div class="jrs" id="jrs"></div><p class="reponse" id="etatR">Connexion au relais…</p><div style="display:flex;gap:1.2vw;flex-wrap:wrap"><button class="gobtn" id="go" disabled>Commencer</button><button class="gobtn sec" id="anul">Annuler</button></div></div></div></div>`;
   try { new QRCode($("#qr"), { text:url, width:300, height:300, correctLevel:QRCode.CorrectLevel.H }); } catch(e){ $("#qr").textContent = url; }
-  $("#go").onclick = () => { QUESTION = 15; SC.forEach(x => { if (x.t === "m") x.d = QUESTION + REPONSE; }); for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; prets(); };
-  $("#anul").onclick = () => { location.href = location.pathname; }; majSalle(); }
+  $("#go").onclick = () => { for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; prets(); };
+  $("#anul").onclick = () => { location.href = location.pathname; }; if (MU.ok) $("#etatR").textContent = ""; majSalle(); }
 function majSalle(){ const e = $("#jrs"); if (!e) return; const C = classe(); e.innerHTML = C.length ? C.map(y => `<span style="border-color:${y.c};color:${y.c}">${y.n}</span>`).join("") : '<p class="reponse" style="margin:0">En attente des joueurs…</p>'; const g = $("#go"); if (g) g.disabled = !C.length; }
 function miniCl(){ if (!MU || SC[k].t !== "m") return; const o = $(".minicl"); if (o) o.remove(); const C = classe(); if (!C.length) return;
   const d = document.createElement("div"); d.className = "minicl"; const F = MU.fait[SC[k].i] || {}, V = MU.mv || {};
@@ -359,38 +380,42 @@ function finMU(){ const C = classe(), N = C.length, max = Math.max(1, ...C.map(y
   MU.dern = { t:"fin", rangs:Object.fromEntries(C.map((y, r) => [y.id, { r:r + 1, p:y.p, b:y.b }])), n:N }; const D = MU.dern;
   Z.innerHTML = `<div class="s"><p class="etiq">Classement final</p><h2 class="mythe" id="gagn" style="font-size:clamp(44px,5.5vw,92px)">${N ? "Et le gagnant est…" : "Classement"}</h2>
     <div class="board">${C.map((y, n) => `<div class="ligne${n === 0 ? " n1" : ""}" style="animation-delay:${.6 + (N - 1 - n) * pas}s"><span class="rg">${n + 1}</span><span class="nm"><u style="background:${y.c}"></u>${y.n}</span><span class="br" style="width:${Math.max(8, y.p / max * 100)}%"></span><span class="sc">${y.p}</span></div>`).join("")}</div>
-    <p class="reponse"><b>DEP Plomberie et chauffage (5333)</b> · Viens voir l'atelier au Pavillon de l'Avenir.</p><button class="gobtn sec" id="rejouer">Rejouer avec les mêmes joueurs</button></div>`;
+    <p class="reponse"><b>DEP Plomberie et chauffage (5333)</b> · Viens voir l'atelier au Pavillon de l'Avenir.</p><div style="display:flex;gap:1.2vw;flex-wrap:wrap;justify-content:center"><button class="gobtn" id="suivG">Groupe suivant</button><button class="gobtn sec" id="rejouer">Rejouer avec les mêmes joueurs</button></div></div>`;
+  $("#suivG").onclick = salle;
   son("roule", Math.round(tFin / .06));
   setTimeout(() => { diffuser(D); const g = $("#gagn"); if (!g || !N || MU.dern !== D) return; g.textContent = C[0].n + " connaît le mieux le métier !"; g.style.color = C[0].c; g.style.textShadow = "0 0 40px " + C[0].c + "88"; g.style.animation = "none"; void g.offsetWidth; g.style.animation = "pop .6s cubic-bezier(.2,1.6,.4,1)"; son("fanfare"); flash(C[0].c + "55");
     document.body.classList.remove("secoue"); void document.body.offsetWidth; document.body.classList.add("secoue"); [0, 450, 900, 1500].forEach(t => setTimeout(eclabousser, t)); }, tFin * 1000);
   $("#rejouer").onclick = () => { for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; MU.mv = {}; prets(); }; }
 /* ---------- iPad de l'élève : ?j=code ---------- */
-function joueur(code){ document.documentElement.classList.add("joueur"); SONOK = true; const cle = "mythesJ" + code; let moi = {}; try { moi = JSON.parse(sessionStorage.getItem(cle) || "{}"); } catch(e){}
+function joueur(code){ document.documentElement.classList.add("joueur"); SONOK = true; const cle = "mythesJ" + code; let moi = {}; try { moi = JSON.parse(sessionStorage.getItem(cle) || "{}"); } catch(e){} if (!moi.h || Date.now() - moi.h > 15 * 60000) moi = {};
   let envoyer = null, decT = null, qEnCours = null;
   const ecran = h => { clearInterval(decT); NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; Z.innerHTML = `<div class="s">${h}</div>`; };
   const attendre = t => ecran(`<p class="etiq">${moi.n}</p><h2 class="mythe" style="font-size:clamp(40px,7vw,90px)">${t || "Regarde le tableau !"}</h2>`);
-  function question(m){ qEnCours = m.i; const fin = Date.now() + m.d * 1000;
-    ecran(`<p class="etiq">${moi.n} · Mythe ${m.i + 1} sur 7 · <span id="jt">${Math.ceil(m.d)}</span> s</p><h2 class="mythe" style="font-size:clamp(28px,5vw,60px)">« ${m.m} »</h2><div class="jvf"><button class="v" data-c="v">Vrai</button><button class="f" data-c="f">Faux</button></div>`);
+  function question(m){ qEnCours = m.i; const fin = Date.now() + m.d * 1000, vf = m.ch.length === 2;
+    ecran(`<p class="etiq">${moi.n} · Question ${m.i + 1} sur 7 · <span id="jt">${Math.ceil(m.d)}</span> s</p><h2 class="mythe" style="font-size:clamp(26px,4.6vw,56px)">${vf ? "« " + m.q + " »" : m.q}</h2><div class="jvf${vf ? "" : " qcm"}">${m.ch.map((c, j) => vf ? `<button class="${j ? "f" : "v"}" data-c="${j}">${c}</button>` : `<button data-c="${j}"><b>${LT[j]}</b>${c}</button>`).join("")}</div>`);
     NV.style.transform = "translateY(0)"; void NV.offsetWidth; NV.style.transition = "transform " + m.d + "s linear"; NV.style.transform = "translateY(100%)"; let dr = 99;   /* l'eau se vide avec le temps */
     decT = setInterval(() => { const r = Math.max(0, Math.ceil((fin - Date.now()) / 1000)), e = $("#jt"); if (e) e.textContent = r; if (r !== dr) { dr = r; if (r && r <= 3) son("tic"); } if (!r) { clearInterval(decT); if (qEnCours === m.i && Z.querySelector(".jvf")) attendre("Temps écoulé !"); } }, 250);
-    Z.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { envoyer({ t:"r", id:moi.id, i:m.i, c:b.dataset.c }); qEnCours = null; son("rep"); attendre(`Tu as répondu <span style="color:${b.dataset.c === "f" ? "var(--cuivre2)" : "var(--eau)"}">${b.textContent}</span>. Regarde le tableau !`); }); }
+    Z.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { const c = +b.dataset.c; envoyer({ t:"r", id:moi.id, i:m.i, c }); qEnCours = null; son("rep"); attendre(`Tu as répondu <span style="color:var(--cuivre2)">${m.ch[c]}</span>. Regarde le tableau !`); }); }
   function montrer(e){ if (!e) return;
     if (e.t === "q") { if (qEnCours !== e.i) question(e); }
     else if (e.t === "rev") { const r = e.res && e.res[moi.id], tot = (e.tot || {})[moi.id] || 0; qEnCours = null;
-      ecran(`<p class="tampon">Faux</p><p class="gros-res" style="color:${r && r.ok ? "var(--eau)" : "var(--cuivre2)"}">${r && r.ok ? "Bien vu ! +" + r.g : r && r.rep ? "C'était un mythe" : "Pas de réponse"}</p><p class="reponse"><b>${tot} points</b>${r && r.rang ? ` · ${ord(r.rang)} sur ${e.n}` : ""}</p>`);
+      ecran(`<p class="tampon${e.v ? " vrai" : ""}">${e.b || ""}</p><p class="gros-res" style="color:${r && r.ok ? "var(--eau)" : "var(--cuivre2)"}">${r && r.ok ? "Bonne réponse ! +" + r.g : r && r.rep ? "Raté" : "Pas de réponse"}</p><p class="reponse"><b>${tot} points</b>${r && r.rang ? ` · ${ord(r.rang)} sur ${e.n}` : ""}</p>`);
       flash(r && r.ok ? "#1f9d6b" : "#b3342b"); son(r && r.ok ? "bon" : "non"); try { navigator.vibrate && navigator.vibrate(r && r.ok ? [60, 40, 60] : 250); } catch(x){} if (r && r.ok) eclabousser(); }
     else if (e.t === "fin") { const r = (e.rangs || {})[moi.id]; ecran(`<p class="etiq">Partie terminée</p><p class="gros-res" style="color:${r && r.r === 1 ? "#ffd166" : "var(--eau)"}">${r ? ord(r.r) : "Merci !"}</p><p class="reponse">${r ? `<b>${r.p} points</b> · ${r.b} bonne${r.b > 1 ? "s" : ""} réponse${r.b > 1 ? "s" : ""} sur 7` : ""}<br>Regarde le classement au tableau.</p>`); if (r && r.r === 1) { son("fanfare"); flash("#ffd16688"); [0, 500, 1000].forEach(t => setTimeout(eclabousser, t)); } }
     else if (e.t === "prets") attendre("Prêts ?");
     else attendre(); }
-  function brancher(){ envoyer = relais("metierplus-mythes-" + code, m => { if (m.t === "etat" && m.id === moi.id) { if (m.c) document.documentElement.style.setProperty("--moi", m.c); montrer(m.e); } else if (m.t !== "etat" && m.t !== "j" && m.t !== "r") montrer(m); },
-      ok => { if (ok) envoyer({ t:"j", id:moi.id, n:moi.n }); }); attendre("Connexion…"); }
-  if (moi.id && moi.n) { brancher(); return; }
-  let L = ""; const maj = () => Z.querySelectorAll(".ini span").forEach((sp, j) => { sp.textContent = L[j] || ""; sp.classList.toggle("cur", j === L.length); });
-  ecran(`<i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">Plombier : vrai ou faux ? · Partie ${code}</p><p class="reponse"><b>Entre tes initiales</b> (3 lettres)</p><div class="ini"><span></span><span></span><span></span></div>
+  const oublier = () => { try { sessionStorage.removeItem(cle); } catch(e){} moi = {}; qEnCours = null; document.documentElement.style.removeProperty("--moi"); saisie(); };
+  function brancher(){ if (envoyer) { envoyer({ t:"j", id:moi.id, n:moi.n }); attendre(); return; } envoyer = relais("metierplus-mythes-" + code, m => { if (m.t === "etat" && m.id === moi.id) { if (moi.g != null && m.g !== moi.g) { envoyer({ t:"x", id:moi.id }); oublier(); return; }   /* iPad resté sur l'ancien groupe */
+        moi.g = m.g; try { sessionStorage.setItem(cle, JSON.stringify(moi)); } catch(e){} if (m.c) document.documentElement.style.setProperty("--moi", m.c); montrer(m.e); }
+      else if (m.t === "nouv") oublier(); else if (moi.id && m.t !== "etat" && m.t !== "j" && m.t !== "r" && m.t !== "x") montrer(m); },
+      ok => { if (ok && moi.id) envoyer({ t:"j", id:moi.id, n:moi.n }); }); attendre("Connexion…"); }
+  if (moi.id && moi.n) brancher(); else saisie();
+  function saisie(){ let L = ""; const maj = () => Z.querySelectorAll(".ini span").forEach((sp, j) => { sp.textContent = L[j] || ""; sp.classList.toggle("cur", j === L.length); });
+  ecran(`<i class="logo" role="img" aria-label="Pavillon de l'Avenir"></i><p class="etiq">Connais-tu le métier ? · Partie ${code}</p><p class="reponse"><b>Entre tes initiales</b> (3 lettres)</p><div class="ini"><span></span><span></span><span></span></div>
     <div class="clav">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c => `<button data-l="${c}">${c}</button>`).join("")}<button class="ef" data-ef>Effacer</button><button class="ok" data-ok>Jouer</button></div>`);
   maj(); Z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { if (L.length < 3) { L += b.dataset.l; maj(); } });
   Z.querySelector("[data-ef]").onclick = () => { L = L.slice(0, -1); maj(); };
-  Z.querySelector("[data-ok]").onclick = () => { if (!L) return; moi = { id:Math.random().toString(36).slice(2, 10), n:L }; try { sessionStorage.setItem(cle, JSON.stringify(moi)); } catch(e){} brancher(); }; }
+  Z.querySelector("[data-ok]").onclick = () => { if (!L) return; moi = { id:Math.random().toString(36).slice(2, 10), n:L, h:Date.now() }; try { sessionStorage.setItem(cle, JSON.stringify(moi)); } catch(e){} brancher(); }; } }
 const ord = r => r + (r === 1 ? "er" : "e");
 function eclabousser(){ cv.width = innerWidth; cv.height = innerHeight; const x0 = innerWidth / 2, y0 = innerHeight * .22;
   for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 16; gouttes.push({ x:x0, y:y0, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 6, r:3 + Math.random() * 7, c:Math.random() < .7 ? "#3fd3e6" : "#f0a765", l:1 }); }
@@ -400,14 +425,17 @@ function gouttesAnim(){ cx.clearRect(0, 0, cv.width, cv.height); gouttes = goutt
   cx.globalAlpha = 1; if (gouttes.length) requestAnimationFrame(gouttesAnim); else cx.clearRect(0, 0, cv.width, cv.height); }
 /* 7 déc. (Jeremy : « on doit pouvoir naviguer entre les questions ») : flèches à l'écran, segments de la barre, glisser au TNI */
 $("#prec").onclick = () => aller(k - 1); $("#suiv").onclick = () => aller(k + 1);
-P.querySelectorAll("i").forEach((seg, j) => { seg.title = j === 0 ? "Début" : j === SC.length - 1 ? "Tableau des meneurs" : "Mythe " + j; seg.onclick = () => aller(j); });
+P.querySelectorAll("i").forEach((seg, j) => { seg.title = j === 0 ? "Début" : j === SC.length - 1 ? "Tableau des meneurs" : "Question " + j; seg.onclick = () => aller(j); });
 { let x0 = null; addEventListener("pointerdown", e => { x0 = e.target.closest("button") ? null : e.clientX; }); addEventListener("pointerup", e => { if (x0 == null) return; const d = e.clientX - x0; x0 = null; if (Math.abs(d) > 120) aller(k + (d < 0 ? 1 : -1)); }); }
+/* 8 déc. (Jeremy : « un bouton recommencer ») : en partie = mêmes joueurs, points à zéro; sinon retour au début */
+{ const b = document.createElement("button"); b.id = "reco"; b.textContent = "Recommencer"; $("#bas").insertBefore(b, $("#pause"));
+  b.onclick = () => { if (MU && nJ()) { for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; MU.mv = {}; const mc = $(".minicl"); if (mc) mc.remove(); prets(); } else { premier = true; aller(0); } }; }
 $("#pause").onclick = () => { pause = !pause; if (pause) pauseT = performance.now(); else t0 += performance.now() - pauseT; $("#pause").textContent = pause ? "Reprendre" : "Pause"; };
 $("#plein").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch(e){} };
 addEventListener("keydown", e => { if (e.key === "ArrowRight") aller(k + 1); else if (e.key === "ArrowLeft") aller(k - 1); else if (e.key === " ") { e.preventDefault(); $("#pause").click(); } });
 { const q = new URLSearchParams(location.search).get("fond"); let f = q; try { if (q) localStorage.setItem("mythesFond", q); else f = localStorage.getItem("mythesFond"); } catch(e){}
   if (!/^(plan|cuivre|eau|acier|tuyaux)$/.test(f || "")) f = "acier";
-  if (f !== "tuyaux") { document.documentElement.dataset.fond = f; if (f === "acier") ["a", "b"].forEach(c => { const r = document.createElement("div"); r.className = "ruban " + c; r.textContent = Array(8).fill("ATTENTION MYTHE").join("  ///  "); $("#fond2").append(r); });
+  if (f !== "tuyaux") { document.documentElement.dataset.fond = f; if (f === "acier") ["a", "b"].forEach(c => { const r = document.createElement("div"); r.className = "ruban " + c; r.textContent = Array(8).fill("PLOMBERIE ET CHAUFFAGE").join("  ///  "); $("#fond2").append(r); });
     if (f === "acier") $("#fond2").insertAdjacentHTML("beforeend", `<div class="bande h"></div><div class="bande b"></div><svg class="chantier" viewBox="0 0 1600 420" preserveAspectRatio="none"><g fill="none" stroke="#06090c" stroke-width="7"><path d="M90 420V150H330V420M90 240H330M90 330H330M170 150V420M250 150V420M90 150L170 240M250 150L330 240M170 330L250 420"/><path d="M1180 420V210H1500V420M1180 280H1500M1180 350H1500M1260 210V420M1340 210V420M1420 210V420"/><path d="M620 420V40M660 420V40M620 40H660M620 90L660 130M660 90L620 130M620 170L660 210M660 170L620 210M620 250L660 290M660 250L620 290M620 330L660 370M660 330L620 370" stroke-width="5"/><path d="M470 40H1120M470 40V62H1120V40M640 4L470 40M640 4L1120 40M640 4V40M520 40L560 62L600 40M700 40L740 62L780 40L820 62L860 40L900 62L940 40L980 62L1020 40L1060 62L1100 40" stroke-width="5"/></g><g class="chariot"><rect x="962" y="60" width="36" height="12" fill="#06090c"/><g class="charge"><path d="M980 70V200" stroke="#06090c" stroke-width="3"/><path d="M950 200h60v34h-60z" fill="#06090c"/><path d="M950 200h60v6h-60z" fill="#f2c230" opacity=".7"/></g></g><g fill="#06090c"><rect x="470" y="62" width="70" height="40"/><rect x="0" y="405" width="1600" height="15"/><path d="M380 420l40-70h30l40 70zM1540 420l22-44h14l22 44z"/></g><g class="gyro"><circle cx="640" cy="2" r="26" fill="#ff8a1f" opacity=".35"/><circle cx="640" cy="2" r="9" fill="#ffb35c"/></g><g class="soud"><circle cx="250" cy="240" r="34" fill="#9fe8ff" opacity=".35"/><circle cx="250" cy="240" r="9" fill="#fff"/><path d="M250 240l-40 30M250 240l-18 46M250 240l30 40M250 240l-52 8" stroke="#ffd166" stroke-width="3"/></g></svg>`);
     if (f !== "plan") { const B = $("#fond2"); for (let i = 0; i < (f === "acier" ? 10 : 16); i++) { const b = document.createElement("i"), t = f === "eau" ? 8 + Math.random() * 26 : 3 + Math.random() * 5; if (f === "acier") b.style.bottom = "26px"; b.style.cssText = `left:${Math.random() * 100}%;width:${t}px;height:${t}px;animation-duration:${7 + Math.random() * 9}s;animation-delay:${-Math.random() * 14}s;--dx:${(Math.random() * 80 - 40) | 0}px`; B.append(b); } } } }
 const JC = new URLSearchParams(location.search).get("j");
