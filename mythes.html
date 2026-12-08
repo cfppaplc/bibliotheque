@@ -385,7 +385,10 @@ function salle(){ eveil(); document.documentElement.classList.add("mu"); SALLE =
   }, ok => { MU.ok = ok; const e = $("#etatR"); if (e) e.textContent = ok ? "" : "Connexion au relais…"; });
   /* 8 déc. 10 h (Jeremy, en classe : « les questions ne suivent pas ») : un message perdu sur le réseau ne se rattrapait jamais.
      Le TNI répète donc l'état de la partie toutes les 2,5 s; l'iPad répète son arrivée et sa réponse tant qu'elles ne sont pas confirmées. */
-  setInterval(() => { if (!MU || MU.attFin) return; const d = MU.dern; diffuser({ ...d, g:MU.g, ...(d.t === "q" && MU.q ? { d:Math.max(1, QUESTION - (Date.now() - MU.q.t) / 1000) } : {}) }); }, 2500); }
+  /* 10 h 49 (« encore des problèmes de reconnexion dans la salle d'attente ») : le battement part d'un worker, que le navigateur ne ralentit pas
+     quand l'onglet du TNI n'est plus au premier plan (ex. pendant qu'on écrit ailleurs); un minuteur ordinaire tombait à 1 par minute. */
+  const bat = () => { if (!MU || MU.attFin) return; const d = MU.dern; diffuser({ ...d, g:MU.g, ...(d.t === "q" && MU.q ? { d:Math.max(1, QUESTION - (Date.now() - MU.q.t) / 1000) } : {}) }); };
+  try { const w = new Worker(URL.createObjectURL(new Blob(["setInterval(()=>postMessage(0),2500)"], { type:"text/javascript" }))); w.onmessage = bat; } catch(e){ setInterval(bat, 2500); } }
   pause = false; Z.innerHTML = `<div class="s"><p class="etiq">Partie avec les iPad</p><div class="salle"><div class="qrb" id="qr"></div><div style="display:grid;gap:2vh">
     <p class="url">Scanne le code ou va sur <b>${location.host}${location.pathname}</b> et entre le code</p><div class="code">${code}</div>
     <div class="jrs" id="jrs"></div><p class="reponse" id="etatR">Connexion au relais…</p><div style="display:flex;gap:1.2vw;flex-wrap:wrap"><button class="gobtn" id="go" disabled>Commencer</button><button class="gobtn sec" id="anul">Annuler</button></div></div></div></div>`;
@@ -412,10 +415,10 @@ function joueur(code){ document.documentElement.classList.add("joueur"); SONOK =
   let num = new URLSearchParams(location.search).get("ipad") || ""; try { if (num) localStorage.setItem("mythesIpad", num); else num = localStorage.getItem("mythesIpad") || ""; } catch(e){}
   const parNum = () => ({ id:"ip" + num, n:"iPad " + num, h:Date.now() }); if (/^[1-9]\d?$/.test(num)) moi = parNum(); else { num = ""; moi = {}; }
   let envoyer = null, decT = null, qEnCours = null, repondu = null, vu = null, pend = null, recu = false;
-  let entendu = Date.now();
-  const hors = document.createElement("div"); hors.textContent = "Reconnexion…"; hors.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:7;background:#b3342b;color:#fff;font:700 16px system-ui,sans-serif;padding:.4em 1em;border-radius:999px;display:none"; document.body.append(hors);
+  let entendu = Date.now(), dernRe = 0;
+  const hors = document.createElement("div"); hors.textContent = "En attente du tableau…"; hors.style.cssText = "position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:7;background:#1c252d;border:1px solid #f2c230;color:#f2c230;font:700 16px system-ui,sans-serif;padding:.4em 1em;border-radius:999px;display:none"; document.body.append(hors);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && envoyer) { recu = false; entendu = Date.now(); envoyer.re(); } });
-  setInterval(() => { if (!envoyer) return; const muet = Date.now() - entendu > 7000; hors.style.display = muet && moi.id ? "" : "none"; if (!document.hidden && muet) { entendu = Date.now() - 3000; recu = false; envoyer.re(); return; }
+  setInterval(() => { if (!envoyer) return; const muet = Date.now() - entendu > 7000; hors.style.display = muet && moi.id ? "" : "none"; if (!document.hidden && muet && Date.now() - dernRe > 15000) { dernRe = Date.now(); recu = false; envoyer.re(); return; }
     if (!moi.id) return; if (!recu) envoyer({ t:"j", id:moi.id, n:moi.n }); if (pend) envoyer(pend); }, 2500);
   const ecran = h => { clearInterval(decT); NV.style.transition = "none"; NV.style.transform = "translateY(100%)"; Z.innerHTML = `<div class="s">${h}</div>`; };
   const attendre = t => { ecran(`<p class="etiq">${moi.n}</p><h2 class="mythe" style="font-size:clamp(40px,7vw,90px)">${t || "Regarde le tableau !"}</h2>${t ? "" : '<button id="chg" style="background:none;border:0;color:var(--doux);opacity:.55;font-size:14px;text-decoration:underline;margin-top:5vh;min-height:44px">Changer le numéro de cet iPad</button>'}`);
