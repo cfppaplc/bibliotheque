@@ -244,23 +244,23 @@ const M = [
       <text x="80" y="50">40 pi de renvoi</text><text x="920" y="200" text-anchor="end" id="pc">pente : 0</text><text class="gr" x="500" y="300" text-anchor="middle" id="pr">40 pi × ¼ po/pi = ?</text></svg>`;
       setTimeout(() => { const y = 230, t = $("#pt"), e = $("#pe"); [t, e].forEach(l => { l.style.transition = "all 2.5s cubic-bezier(.3,.8,.3,1)"; l.setAttribute("y2", y); }); $("#pc").textContent = "pente : ¼ po par pied"; }, 900);
       setTimeout(() => { const e = $("#pr"); if (e) e.textContent = "40 pi × ¼ po/pi = 10 po de chute"; }, 3800); } },
-  { q:"Combien gagne de l'heure un compagnon tuyauteur, au taux le plus élevé ?", ch:["28,40 $","36,15 $","50,87 $","64,20 $"], bon:2, s:3,
-    r:"Un <em>compagnon tuyauteur</em> gagne jusqu'à <em>50,87 $ de l'heure</em>.",
-    sim: el => { el.innerHTML = `<div class="compteur"><span id="cs">23,93</span> $<small> / heure</small></div><div class="barre"><i id="cb"></i></div><p class="reponse" id="ca">Apprenti, 1re période</p><p class="src">Taux horaires selon les conventions collectives (août 2026), Commission de la construction du Québec. Le montant annuel suppose 40 h par semaine, 48 semaines, au taux le plus élevé.</p>`;
+  { q:"Combien peut gagner par année un compagnon tuyauteur, au taux le plus élevé ?", ch:["55 000 $","70 000 $","85 000 $","Plus de 100 000 $"], bon:3, s:3,
+    r:"Un <em>compagnon tuyauteur</em> gagne jusqu'à <em>50,87 $ de l'heure</em> : <em>plus de 100 000 $ par année</em>.",
+    sim: el => { el.innerHTML = `<div class="compteur"><span id="cs">23,93</span> $<small> / heure</small></div><div class="barre"><i id="cb"></i></div><p class="reponse" id="ca">Apprenti, 1re période</p><p class="src">Taux horaires selon les conventions collectives (août 2026), Commission de la construction du Québec. Le montant annuel suppose 40 h par semaine, 50 semaines, au taux le plus élevé.</p>`;
       const a = 23.93, b = 50.87, t0 = performance.now() + 800, d = 3200;
-      const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / d)), v = a + (b - a) * (1 - (1 - k) ** 3); const n = $("#cs"); if (!n) return; n.textContent = v.toFixed(2).replace(".", ","); if (k < 1) requestAnimationFrame(f); else $("#ca").innerHTML = "Compagnon : <b>environ 97 000 $ par année</b>"; };
+      const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / d)), v = a + (b - a) * (1 - (1 - k) ** 3); const n = $("#cs"); if (!n) return; n.textContent = v.toFixed(2).replace(".", ","); if (k < 1) requestAnimationFrame(f); else $("#ca").innerHTML = "Compagnon : <b>plus de 100 000 $ par année</b>"; };
       requestAnimationFrame(f); setTimeout(() => { const i = $("#cb"); if (i) i.style.width = "100%"; }, 800); } },
   { q:"Pendant son apprentissage sur les chantiers, l'apprenti plombier est payé.", ch:["Vrai","Faux"], bon:0, s:0,
     r:"L'<em>apprenti</em> est payé dès le départ : <em>23,93 $ de l'heure</em> en 1re période. Il apprend le métier en travaillant.",
-    sim: el => { const E = [["Secondaire","vérifie les préalables avec ton conseiller"],["DEP 5333","1 500 heures, surtout à l'atelier"],["Apprenti","payé dès la 1re journée"],["Compagnon","ta carte, ton métier"]];
+    sim: el => { const E = [["Secondaire","vérifie les préalables avec ton conseiller"],["DEP 5333","1 600 heures, surtout à l'atelier"],["Apprenti","payé dès la 1re journée"],["Compagnon","ta carte, ton métier"]];
       el.innerHTML = `<div class="chemin">${E.map((e, i) => (i ? '<span class="fl">›</span>' : "") + `<div class="etape" id="e${i}"><b>${e[0]}</b><span>${e[1]}</span></div>`).join("")}</div>`;
       E.forEach((e, i) => setTimeout(() => { const n = $("#e" + i); if (n) n.classList.add("on"); }, 700 + i * 1300)); } },
   { q:"Combien de personnes le Québec doit-il recruter chaque année en construction d'ici 2030 ?", ch:["17 000","35 000","60 000","90 000"], bon:0, s:3,
     r:"Le Québec cherche <em>17 000 personnes par année</em> en construction jusqu'en 2030. Aucun robot ne dégèle un tuyau à −30 °C.",
     sim: el => { el.innerHTML = `<div class="compteur"><span id="cn">0</span><small> personnes par année</small></div><p class="src">Besoins de main-d'œuvre, Perspectives professionnelles 2026-2030, Commission de la construction du Québec.</p>`;
       const t0 = performance.now() + 600; const f = t => { const k = Math.min(1, Math.max(0, (t - t0) / 3000)), n = $("#cn"); if (!n) return; n.textContent = Math.round(17000 * (1 - (1 - k) ** 3)).toLocaleString("fr-CA"); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); } },
-  { q:"Combien d'heures dure le DEP Plomberie et chauffage ?", ch:["600 heures","900 heures","1 200 heures","1 500 heures"], bon:3, s:3,
-    r:"<em>1 500 heures</em>, surtout à l'atelier, dans une école publique, <em>sans frais de scolarité</em>. Ce qui compte : la tête et les mains.",
+  { q:"Combien d'heures dure le DEP Plomberie et chauffage ?", ch:["900 heures","1 200 heures","1 600 heures","2 000 heures"], bon:2, s:3,
+    r:"<em>1 600 heures</em>, surtout à l'atelier, dans une école publique, <em>sans frais de scolarité</em>. Ce qui compte : la tête et les mains.",
     sim: () => tuiles([["Minutie","un joint parfait du premier coup"],["Logique","trouver la panne"],["Habileté manuelle","braser, souder, assembler"],["Débrouillardise","chaque chantier est différent"],["Esprit d'équipe","sur le chantier, on s'entraide"],["Service au client","rassurer, expliquer"]]) },
   { q:"Lequel de ces réseaux n'est PAS installé par le plombier-chauffagiste ?", ch:["Le réseau Internet","L'eau potable","Les eaux usées","Le chauffage à l'eau chaude"], bon:0, s:3,
     r:"Le plombier <em>protège la santé de tout le monde</em> : eau potable, eaux usées, chauffage des hôpitaux et des écoles.",
