@@ -655,16 +655,23 @@ let VER0 = null;
   { const N = document.getElementById("regNotif"), S = R.querySelector("[data-nt-s]"), ok = "PushManager" in window && "Notification" in window && "serviceWorker" in navigator;
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches;
     const maj = () => { let on = false; try { on = JSON.parse(localStorage.getItem("magNotifE") || "false") === true; } catch(e){} N.checked = ok && on && Notification.permission === "granted";
-      N.disabled = !ok || ios; if (!ok) S.textContent = "Pas offert sur cet appareil"; else if (ios) S.textContent = "Sur iPhone : ajoute d'abord Mon accès à ton écran d'accueil"; else if (Notification.permission === "denied") S.textContent = "Refusées dans les réglages du cellulaire"; };
+      /* 8 déc. (Jeremy : « ça ne demande plus quand on autorise les notifs sur Apple ») : Apple ne pose la question qu'UNE fois, et seulement dans
+         l'application ajoutée à l'écran d'accueil. La page dit donc toujours où on en est : déjà autorisées (rien à demander), refusées (chemin
+         dans Réglages), ou pas encore installée (l'interrupteur reste touchable et explique les 3 étapes au lieu d'être grisé). */
+      const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      N.disabled = !ok && !ios; if (ios) S.textContent = "Sur iPhone : ajoute d'abord Mon accès à ton écran d'accueil (touche ici pour voir comment)"; else if (!ok) S.textContent = "Pas offert sur cet appareil";
+      else if (Notification.permission === "denied") S.textContent = apple ? "Refusées sur cet iPhone. Pour les remettre : Réglages → Notifications → Mon accès → Autoriser" : "Refusées. Pour les remettre : réglages du cellulaire → Applications → Notifications";
+      else if (Notification.permission === "granted" && !N.checked) S.textContent = (apple ? "Déjà autorisées sur cet iPhone" : "Déjà autorisées sur ce cellulaire") + " : active l'interrupteur, aucune autre question ne sera posée"; };
     maj();
-    N.onchange = async () => { if (!N.checked) { try { localStorage.setItem("magNotifE", "false"); } catch(e){} if (window.mpAvisEleve) mpAvisEleve(false); S.textContent = "Désactivées"; return; }
+    N.onchange = async () => { if (ios) { N.checked = false; S.textContent = "1. Dans Safari, touche Partager (le carré avec la flèche). 2. Choisis « Sur l'écran d'accueil ». 3. Ouvre Mon accès avec la nouvelle icône, puis reviens ici activer les notifications."; return; }
+      if (!N.checked) { try { localStorage.setItem("magNotifE", "false"); } catch(e){} if (window.mpAvisEleve) mpAvisEleve(false); S.textContent = "Désactivées"; return; }
       try { if (await Notification.requestPermission() !== "granted") throw 0; localStorage.setItem("magNotifE", "true");
         if (window.mpAvisEleve) await mpAvisEleve(true);
         const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(), code = String((MSG_K && MSG_K.c) || "").split("-")[1];
         if (sub && code) { const E = JSON.parse(localStorage.getItem("magEnvois") || "[]"); for (const x of E.filter(y => y && y.code === code && !y.abo && Date.now() - y.t < 7 * 864e5).slice(0, 5)) {
           try { if (await rpc("panier_abonner_eleve", { p_id:x.id, p_abonnement:sub.toJSON() }) === true) x.abo = 1; } catch(e){} } localStorage.setItem("magEnvois", JSON.stringify(E)); }
         S.textContent = "Activées : tu seras averti sur ce cellulaire"; }
-      catch(e){ N.checked = false; S.textContent = "Pas activées : réessaie, ou vérifie les réglages du cellulaire"; } maj(); }; }
+      catch(e){ N.checked = false; maj(); if (!(ok && Notification.permission === "denied")) S.textContent = "Pas activées : réessaie dans un instant"; return; } maj(); }; }
   /* 4 déc. (Jeremy : idée 2 « Mon NIP » : le changer soi-même) : js/carte-connexion.js changerNip (NIP actuel vérifié par le serveur) */
   { const F = document.getElementById("nipF"), M = document.getElementById("nipM");
     document.getElementById("nipB").onclick = () => { F.hidden = !F.hidden; M.textContent = ""; if (!F.hidden) document.getElementById("nip0").focus(); };

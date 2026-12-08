@@ -2460,6 +2460,22 @@ test("Mon accès : Ma journée (prochain cours, heure, local) et l'option dans P
   vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 
+/* 8 déc. (Jeremy : « ça ne demande plus quand on autorise les notifs sur Apple ») : la page dit toujours où on en est */
+test("Mon accès : notifications sur iPhone (pas installé : 3 étapes; déjà autorisées; refusées : chemin dans Réglages)", async b => {
+  const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+  const ouvrir = async init => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", userAgent: UA });
+    await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
+    await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1")); if (init) await ctx.addInitScript(init);
+    const p = await ctx.newPage(); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500); await p.click("#bReg"); await attendre(400); return [ctx, p]; };
+  let [ctx, p] = await ouvrir(() => { delete window.PushManager; });   /* Safari, pas sur l'écran d'accueil */
+  vrai(!(await p.isDisabled("#regNotif")) && /écran d'accueil/.test(await p.textContent("#reg [data-nt-s]")), "iPhone pas installé : interrupteur grisé ou sans message");
+  await p.evaluate(() => { const n = document.getElementById("regNotif"); n.checked = true; n.onchange(); }); vrai(/Partager/.test(await p.textContent("#reg [data-nt-s]")) && !(await p.isChecked("#regNotif")), "iPhone pas installé : les étapes ne s'affichent pas"); await ctx.close();
+  [ctx, p] = await ouvrir(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); window.PushManager = window.PushManager || function(){}; Object.defineProperty(Notification, "permission", { get: () => "granted" }); });
+  vrai(/Déjà autorisées sur cet iPhone/.test(await p.textContent("#reg [data-nt-s]")), "Déjà autorisées : " + await p.textContent("#reg [data-nt-s]")); await ctx.close();
+  [ctx, p] = await ouvrir(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); window.PushManager = window.PushManager || function(){}; Object.defineProperty(Notification, "permission", { get: () => "denied" }); });
+  vrai(/Réglages → Notifications → Mon accès/.test(await p.textContent("#reg [data-nt-s]")), "Refusées : " + await p.textContent("#reg [data-nt-s]")); await ctx.close();
+});
+
 test("Mon accès : paramètres (roue dentée à côté du nom) : apparence, grande animation, vibration, changer d'élève", async b => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => r.fulfill({ body: "null", contentType: "application/json", headers: { "access-control-allow-origin": "*" } }));
