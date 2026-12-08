@@ -217,3 +217,15 @@ body.en-scene .logo::before{content:"";width:9px;height:9px;border-left:2.5px so
 @media (max-height:700px) and (min-width:561px){ .barre{min-height:50px;padding-top:3px;padding-bottom:3px} }
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* étapes : le prof avance avec Suivant (8 déc.) */
+.leg #legende{flex:1 1 auto}
+.nav-etapes{flex:0 0 auto;display:flex;gap:8px;align-self:center;margin-left:auto}
+.nav-et{min-height:48px;min-width:48px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:700 .8em/1 inherit;font-family:inherit;cursor:pointer}
+.nav-et[hidden]{display:none}
+.nav-et.suiv{opacity:.45}
+.nav-et.suiv.pret{opacity:1;background:#EB6A22;border-color:#EB6A22;color:#1d0f06;animation:pretPulse 1.8s ease-in-out 2}
+.nav-et.attends{animation:attends .35s}
+@keyframes pretPulse{50%{box-shadow:0 0 0 6px rgba(235,106,34,.35)}}
+@keyframes attends{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@media (max-width:700px){.nav-etapes{align-self:flex-end}}

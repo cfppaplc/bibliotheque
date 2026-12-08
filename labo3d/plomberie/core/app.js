@@ -22,7 +22,10 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   var R = null, F = null, W = null, ctx = null, courant = null, last = 0, enBoucle = false, legBase = '', legExtra = '';
   /* légende = texte de l'étape + valeurs des étiquettes qui n'ont pas pu être placées dans la vue (cellulaire) */
   function majLegende() { var t = legBase + (legExtra ? ' — ' + legExtra : ''); if ($('legende').textContent !== t) $('legende').textContent = t; }
-  var DUREE_MAX_ATTENTE = 40;   // s : sécurité si une étape « attendre » ne finit jamais
+  var DUREE_MAX_ATTENTE = 40;
+  /* 8 déc. (Jeremy : « tu défiles les infos trop vite, ça devrait être au prof de faire Suivant ») :
+     une étape joue son animation puis ATTEND le bouton Suivant. Avance automatique seulement pour les captures/tests (?auto=1, ?acc=, ?etape=). */
+  var AUTO = /[?&](auto|acc|etape)=/.test((typeof location !== 'undefined' && location.search) || ''), ffAuto = false;   // s : sécurité si une étape « attendre » ne finit jamais
 
   /* ---------- 3D (une seule fois) ---------- */
   function erreur3DMsg(t) { var l = $('load'); l.textContent = t; l.className = 'load err'; l.hidden = false; }
@@ -160,7 +163,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   function etapeCourante() { return lecteur.etapes[lecteur.i] || null; }
   function texte(v) { return typeof v === 'function' ? v(ctx) : v; }
   function allerEtape(i) {
-    lecteur.i = i; lecteur.t = 0;
+    lecteur.i = i; lecteur.t = 0; lecteur.pret = false;
     var e = etapeCourante();
     majCompteur();
     aide(!e);
@@ -177,17 +180,37 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   function majCompteur() {
     var n = lecteur.etapes.length, k = $('etape');
     k.textContent = n ? (lecteur.i < n ? 'Étape ' + (lecteur.i + 1) + ' / ' + n : 'Terminé') : '';
+    majNav();
   }
   function avancerLecteur(dt) {
     if (lecteur.fini) {
-      if (ctx.scenario.boucle && lecteur.etapes.length) { lecteur.pause += dt; if (lecteur.pause > 4) rejouer(); }
+      if (AUTO && ctx.scenario.boucle && lecteur.etapes.length) { lecteur.pause += dt; if (lecteur.pause > 4) rejouer(); }
       return;
     }
     var e = etapeCourante(); if (!e) return;
     lecteur.t += dt;
     if (e.step) appeler(function () { e.step(dt, ctx, lecteur.t); });
     var min = e.duree || 0, ok = lecteur.t >= min && (!e.attendre || appeler(function () { return e.attendre(ctx); }) || lecteur.t > DUREE_MAX_ATTENTE);
-    if (ok) allerEtape(lecteur.i + 1);
+    if (ok) { if (AUTO || ffAuto) allerEtape(lecteur.i + 1); else if (!lecteur.pret) { lecteur.pret = true; majNav(); } }
+  }
+  /* boutons ‹ Suivant › de la légende */
+  function majNav() {
+    var sv = $('suivant'), pr = $('precedent'); if (!sv) return;
+    var n = lecteur.etapes.length, fin = lecteur.fini || lecteur.i >= n;
+    sv.hidden = !n || fin; pr.hidden = !n || lecteur.i <= 0 && !fin;
+    sv.classList.toggle('pret', !!lecteur.pret); sv.setAttribute('aria-disabled', String(!lecteur.pret));
+    sv.textContent = lecteur.i >= n - 1 ? 'Terminer ›' : 'Suivant ›';
+  }
+  function suivant() {
+    if (!ctx || lecteur.fini) return;
+    if (!lecteur.pret) { var sv = $('suivant'); if (sv) { sv.classList.remove('attends'); void sv.offsetWidth; sv.classList.add('attends'); } return; }   // l'animation joue encore
+    allerEtape(lecteur.i + 1);
+  }
+  function precedent() {
+    if (!ctx) return; var cible = Math.max(0, (lecteur.fini ? lecteur.etapes.length : lecteur.i) - 1);
+    construire(); ffAuto = true;
+    for (var k = 0; k < 20000 && !lecteur.fini && lecteur.i < cible; k++) uneImage(1 / 30, false);
+    ffAuto = false; if (R) R.goView(lecteur.camera || R.nomsVues()[0], true);
   }
 
   /* ---------- Construire / rejouer ---------- */
@@ -280,6 +303,12 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
     init3D(); construireMenus();
     $('choix').addEventListener('change', function () { location.hash = '#' + $('choix').value; });
     $('rejouer').addEventListener('click', rejouer);
+    $('suivant').addEventListener('click', suivant); $('precedent').addEventListener('click', precedent);
+    document.addEventListener('keydown', function (ev) {
+      if (!ctx || $('scene').hidden || /input|select|textarea/i.test((ev.target && ev.target.tagName) || '')) return;
+      if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { suivant(); ev.preventDefault(); }
+      else if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { precedent(); ev.preventDefault(); }
+    });
     $('m_conforme').addEventListener('click', function () { setMontage('conforme'); });
     $('m_nonConforme').addEventListener('click', function () { setMontage('nonConforme'); });
     // Bouton à bascule à libellé fixe (demande du maquettiste) : « Coupe », aria-pressed = coupe active
