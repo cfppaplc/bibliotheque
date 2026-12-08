@@ -16,6 +16,25 @@ html,body{margin:0;height:100%;background:var(--nuit);color:var(--blanc);font:cl
 h1,h2,.gros{font-family:"Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script src="lib/qrcode/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
+<script src="lib/supabase/supabase.min.js" integrity="sha384-jP+y6mxch/vbLrNpx4basfv6ciZQuHwdRHgZGa6Mhja0Xm4p87ok2OQavTrRIGxH" crossorigin="anonymous"></script>
+<style>
+/* 7 déc. : partie à plusieurs (iPad des élèves) — même habillage que la présentation */
+.salle{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4vw;align-items:center;text-align:left;width:min(1200px,100%)}
+.qrb{background:#fff;padding:18px;border-radius:22px;box-shadow:0 0 0 6px var(--cuivre)}.qrb img,.qrb canvas{display:block;width:min(30vh,300px)!important;height:auto!important}
+.code{font:800 clamp(70px,9vw,150px)/1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;color:var(--eau);letter-spacing:.08em}
+.url{color:var(--doux);font-size:1.1em}.url b{color:var(--blanc)}
+.jrs{display:flex;flex-wrap:wrap;gap:.6em;min-height:2.4em}.jrs span{font:800 clamp(24px,2.4vw,40px)/1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;letter-spacing:.1em;padding:.25em .7em;border-radius:999px;background:var(--nuit2);border:2px solid var(--eau);animation:arrive .5s cubic-bezier(.2,1.2,.4,1)}
+.gobtn{font:800 clamp(26px,3vw,48px)/1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;padding:.45em 1.4em;border-radius:999px;border:3px solid var(--cuivre);background:var(--cuivre);color:#1a0d02;cursor:pointer;min-height:44px}
+.gobtn.sec{background:transparent;color:var(--cuivre2)}.gobtn:disabled{opacity:.35;cursor:default}
+.minicl{position:fixed;top:3vh;right:3vw;z-index:3;background:#123247dd;border:2px solid #2a6283;border-radius:16px;padding:.5em .9em;display:grid;gap:.25em;font:800 clamp(18px,1.7vw,28px)/1.1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;min-width:9em}
+.minicl div{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:.5em;animation:arrive .5s cubic-bezier(.2,1.2,.4,1) backwards}.minicl i{font-style:normal;color:var(--doux)}.minicl b{color:var(--eau)}.minicl .n1 i{color:#ffd166}
+html.joueur #bas,html.joueur #prog{display:none!important}html.joueur #scene{padding:3vh 4vw}
+.jvf{display:flex;gap:3vw;width:100%}.jvf button{flex:1;min-height:34vh;font:800 clamp(48px,10vw,110px)/1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif;border-radius:28px;border:4px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent);cursor:pointer}
+.jvf .v{color:var(--eau)}.jvf .f{color:var(--cuivre2)}.jvf button:active{background:color-mix(in srgb,currentColor 35%,transparent)}
+@media (orientation:portrait){.jvf{flex-direction:column}.jvf button{min-height:24vh}.salle{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.gros-res{font:800 clamp(64px,12vw,160px)/1 "Barlow Condensed","Arial Narrow","Liberation Sans Narrow",sans-serif}
+</style>
 </head>
 <body>
 <style>
@@ -137,7 +156,7 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 <script>
 {
 const $ = s => document.querySelector(s), Z = $("#scene"), P = $("#prog");
-const QUESTION = 9, REPONSE = 29;   /* secondes : 7 mythes × 38 s + intro et fin ≈ 5 min */
+let QUESTION = 9; const REPONSE = 29;   /* secondes : 7 mythes × 38 s + intro et fin ≈ 5 min */
 const tuiles = L => `<div class="tuiles">${L.map((t, i) => `<div class="tuile" style="animation-delay:${.4 + i * .5}s">${t[0]}<small>${t[1]}</small></div>`).join("")}</div>`;
 const M = [
   { m:"Plombier, c'est déboucher des toilettes toute la journée.",
@@ -148,7 +167,7 @@ const M = [
     sim: el => { el.innerHTML = `<svg class="pente" viewBox="0 0 1000 330"><line class="tu" x1="80" y1="90" x2="920" y2="90" id="pt"/><line class="ea" x1="80" y1="90" x2="920" y2="90" id="pe"/>
       <text x="80" y="50">40 pi de renvoi</text><text x="920" y="200" text-anchor="end" id="pc">pente : 0</text><text class="gr" x="500" y="300" text-anchor="middle" id="pr">40 pi × ¼ po/pi = ?</text></svg>`;
       setTimeout(() => { const y = 230, t = $("#pt"), e = $("#pe"); [t, e].forEach(l => { l.style.transition = "all 2.5s cubic-bezier(.3,.8,.3,1)"; l.setAttribute("y2", y); }); $("#pc").textContent = "pente : ¼ po par pied"; }, 900);
-      setTimeout(() => { $("#pr").textContent = "40 pi × ¼ po/pi = 10 po de chute"; }, 3800); } },
+      setTimeout(() => { const e = $("#pr"); if (e) e.textContent = "40 pi × ¼ po/pi = 10 po de chute"; }, 3800); } },
   { m:"Les métiers, ça paie mal.",
     r:"Un <em>compagnon tuyauteur</em> gagne jusqu'à <em>50,87 $ de l'heure</em>. L'apprenti est payé dès le départ.",
     sim: el => { el.innerHTML = `<div class="compteur"><span id="cs">23,93</span> $<small> / heure</small></div><div class="barre"><i id="cb"></i></div><p class="reponse" id="ca">Apprenti, 1re période</p><p class="src">Taux horaires selon les conventions collectives (août 2026), Commission de la construction du Québec. Le montant annuel suppose 40 h par semaine, 48 semaines, au taux le plus élevé.</p>`;
@@ -176,9 +195,10 @@ const M = [
 const SC = [{ t:"intro", d:14 }].concat(M.map((x, i) => ({ t:"m", i, d:QUESTION + REPONSE })), [{ t:"fin", d:16 }]);
 P.innerHTML = SC.map(() => "<i><b></b></i>").join("");
 let k = 0, t0 = 0, pause = false, pauseT = 0, minuteur = null, reveleA = null;
-function intro(){ PTS = 0; BONS = 0; MOI = null; $("#pts").hidden = true; $("#ptsN").textContent = "0"; Z.innerHTML = `<div class="s"><p class="etiq">Plomberie et chauffage</p><h1 class="mythe titre-eau">Vrai ou faux ?</h1><p class="reponse">7 idées reçues sur le métier de plombier-chauffagiste.<br><b>Touche Vrai ou Faux</b> avant la fin du compte à rebours.</p></div>`; }
+function intro(){ PTS = 0; BONS = 0; MOI = null; $("#pts").hidden = true; $("#ptsN").textContent = "0"; Z.innerHTML = `<div class="s"><p class="etiq">Plomberie et chauffage</p><h1 class="mythe titre-eau">Vrai ou faux ?</h1><p class="reponse">7 idées reçues sur le métier de plombier-chauffagiste.<br><b>Touche Vrai ou Faux</b> avant la fin du compte à rebours.</p>${MU ? "" : '<button class="gobtn sec" id="multi">Jouer avec les iPad</button>'}</div>`;
+  const b = $("#multi"); if (b) b.onclick = salle; }
 const LB = () => { try { return JSON.parse(localStorage.getItem("mythesMeneurs") || "[]"); } catch(e){ return []; } };
-function fin(){ $("#pts").hidden = true; if (PTS > 0) initiales(); else tableau(); }
+function fin(){ $("#pts").hidden = true; if (MU) { finMU(); return; } if (PTS > 0) initiales(); else tableau(); }
 function initiales(){ let L = ""; const maj = () => Z.querySelectorAll(".ini span").forEach((sp, j) => { sp.textContent = L[j] || ""; sp.classList.toggle("cur", j === L.length); });
   Z.innerHTML = `<div class="s"><p class="etiq">${BONS} bonne${BONS > 1 ? "s" : ""} réponse${BONS > 1 ? "s" : ""} sur 7</p><h2 class="mythe titre-eau" style="font-size:clamp(60px,8vw,140px)!important">${PTS} points</h2>
     <p class="reponse"><b>Entre tes initiales</b> pour le tableau des meneurs</p><div class="ini"><span></span><span></span><span></span></div>
@@ -196,20 +216,27 @@ function tableau(){ const T = LB().slice(0, 8), max = Math.max(1, ...T.map(x => 
 function mythe(i){ const x = M[i];
   Z.innerHTML = `<div class="s"><p class="etiq">Mythe ${i + 1} sur 7</p><h2 class="mythe">${("« " + x.m + " »").split(" ").map((w, j) => `<span class="mot" style="animation-delay:${.15 + j * .09}s">${w}</span>`).join("")}</h2>
     <svg class="compte" viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="50"/><circle class="av" id="ca2" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="0"/><text x="60" y="62" id="ct">${QUESTION}</text></svg>
-    <div class="vf"><button class="v" data-r="v">Vrai</button><button class="f" data-r="f">Faux</button></div><p class="reponse" id="rp"></p></div>`;
+    ${MU ? `<p class="reponse" id="rp"><b id="nrep">0</b> sur ${nJ()} ont répondu sur leur iPad</p>` : `<div class="vf"><button class="v" data-r="v">Vrai</button><button class="f" data-r="f">Faux</button></div><p class="reponse" id="rp"></p>`}</div>`;
+  if (MU) { MU.q = { i, t:Date.now(), rep:{} }; MU.dern = { t:"q", i, m:x.m, d:QUESTION }; diffuser(MU.dern); }
   Z.querySelectorAll("[data-r]").forEach(b => b.onclick = () => reveler(i, b.dataset.r)); }
 let PTS = 0, BONS = 0, MOI = null;
-function reveler(i, choix){ if (reveleA === i) return; reveleA = i; const x = M[i];
+function reveler(i, choix){ if (reveleA === i) return; reveleA = i; const x = M[i]; let ligneMU = "";
+  if (MU) { const R = (MU.q && MU.q.i === i) ? MU.q.rep : {}, res = {}; let n = 0;
+    for (const id in MU.j) { const r = R[id], ok = !!r && r.c === "f", g = ok ? 100 + Math.round(Math.max(0, QUESTION - r.ms / 1000) * 25) : 0;
+      if (!MU.fait[i]) { MU.j[id].p += g; if (ok) MU.j[id].b++; } if (ok) n++; res[id] = { ok, g, rep:!!r }; }
+    if (!MU.fait[i]) MU.fait[i] = res; const C = classe(); C.forEach((y, r) => { if (MU.fait[i][y.id]) MU.fait[i][y.id].rang = r + 1; });
+    ligneMU = `<p class="reponse"><b>${n} sur ${nJ()}</b> ${n > 1 ? "ont" : "a"} trouvé : c'est un mythe.</p>`; MU.dern = { t:"rev", i, res:MU.fait[i], n:C.length, tot:Object.fromEntries(C.map(y => [y.id, y.p])) }; diffuser(MU.dern);
+    setTimeout(() => miniCl(), 1600); }
   if (choix === "f") { const g = 100 + Math.round(Math.max(0, QUESTION - elapsed()) * 25); PTS += g; BONS++; $("#ptsN").textContent = PTS; $("#pts").hidden = false;
     const d = document.createElement("div"); d.className = "plus"; d.textContent = "+" + g; document.body.append(d); setTimeout(() => d.remove(), 1500); }
   if (SC[k].t === "m" && elapsed() < QUESTION) t0 = performance.now() - QUESTION * 1000 - 1;
   document.body.classList.remove("secoue"); void document.body.offsetWidth; document.body.classList.add("secoue"); eclabousser();
-  Z.innerHTML = `<div class="s"><p class="tampon">Faux</p>${choix ? `<p class="reponse">${choix === "f" ? "<b>Bien vu !</b> C'est un mythe." : "<b>Pas tout à fait.</b> C'est un mythe."}</p>` : ""}<h2 class="reel">${x.r}</h2><div class="sim" id="sim"></div></div>`;
+  Z.innerHTML = `<div class="s"><p class="tampon">Faux</p>${ligneMU}${choix ? `<p class="reponse">${choix === "f" ? "<b>Bien vu !</b> C'est un mythe." : "<b>Pas tout à fait.</b> C'est un mythe."}</p>` : ""}<h2 class="reel">${x.r}</h2><div class="sim" id="sim"></div></div>`;
   setTimeout(() => { const s = $("#sim"); if (s && reveleA === i) { const h = x.sim(s); if (typeof h === "string") s.innerHTML = h; } }, 1400); }
 const elapsed = () => ((pause ? pauseT : performance.now()) - t0) / 1000;
 let premier = true, enTr = false;
 function aller(n){ if (enTr) return; if (!premier) { enTr = true; const v = $("#vague"); v.classList.remove("go"); void v.offsetWidth; v.classList.add("go"); setTimeout(() => aller2(n), 480); return; } premier = false; aller2(n); }
-function aller2(n){ enTr = false; k = (n + SC.length) % SC.length; if (SC[k].t === "fin") SC[k].d = PTS > 0 ? 40 : 18; t0 = performance.now(); reveleA = null; pause = false; $("#pause").textContent = "Pause";
+function aller2(n){ enTr = false; const mc = $(".minicl"); if (mc) mc.remove(); if (MU && n >= SC.length) n = SC.length - 1; if (SALLE && n !== 0) SALLE = false; k = (n + SC.length) % SC.length; if (SC[k].t === "fin") SC[k].d = PTS > 0 ? 40 : 18; t0 = performance.now(); reveleA = null; pause = false; $("#pause").textContent = "Pause";
   const s = SC[k]; s.t === "intro" ? intro() : s.t === "fin" ? fin() : mythe(s.i);
   P.querySelectorAll("b").forEach((b, j) => b.style.width = j < k ? "100%" : "0"); }
 function tic(){ if (!pause) { const s = SC[k], e = elapsed();
@@ -217,9 +244,74 @@ function tic(){ if (!pause) { const s = SC[k], e = elapsed();
     if (s.t === "m" && reveleA !== s.i) { const r = Math.max(0, QUESTION - e), c = $("#ct"), a = $("#ca2");
       if (c && c.textContent !== String(Math.ceil(r))) { c.textContent = Math.ceil(r); if (Math.ceil(r) <= 3 && r > 0) { const g = $("#gc"); g.textContent = Math.ceil(r); g.classList.remove("go"); void g.offsetWidth; g.classList.add("go"); } } if (a) a.setAttribute("stroke-dashoffset", String(314 * (1 - r / QUESTION)));
       if (e >= QUESTION) reveler(s.i, null); }
-    if (e >= s.d && !enTr) aller(k + 1); }
+    if (e >= s.d && !enTr && !SALLE && !(MU && s.t === "fin")) aller(k + 1); }
   minuteur = requestAnimationFrame(tic); }
 const cv = $("#eclat"), cx = cv.getContext("2d"); let gouttes = [];
+/* ---------- 7 déc. (Jeremy : « 4 iPad, le classement au tableau; à 100 % cette interface ») : partie à plusieurs ----------
+   Le TNI est l'hôte : il pose la question aux iPad (relais Supabase, comme Défi+), compte les points (100 + vitesse) et
+   montre le classement. Les élèves entrent seulement 3 initiales (Loi 25 : rien n'est enregistré, tout s'efface à la fin). */
+const SB_URL = "https://nhxhfiaznuifcbobjuuv.supabase.co", SB_CLE = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
+function relais(topic, quand, etat){
+  let canal = null, pret = false, attente = [], gen = 0, cache = 0, reT = null;
+  if (!window.supabase) { etat && etat(false); return () => {}; }
+  const sb = window.supabase.createClient(SB_URL, SB_CLE, { realtime:{ params:{ eventsPerSecond:20 } } });
+  const abonner = () => { const g = ++gen; clearTimeout(reT); reT = null; if (canal) { try { sb.removeChannel(canal); } catch(x){} } pret = false;
+    canal = sb.channel(topic, { config:{ broadcast:{ self:false } } }); canal.on("broadcast", { event:"m" }, ({ payload }) => { try { quand(payload); } catch(x){} });
+    canal.subscribe(st => { if (g !== gen) return; pret = st === "SUBSCRIBED"; if (pret) { const a = attente; attente = []; a.forEach(envoyer); } else if (!reT) reT = setTimeout(abonner, 2000); etat && etat(pret); }); };
+  const envoyer = o => { if (!pret) { attente.push(o); return; } canal.send({ type:"broadcast", event:"m", payload:o }).catch(() => {}); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { cache = Date.now(); return; } if (!pret || (cache && Date.now() - cache > 15000)) abonner(); });
+  addEventListener("online", abonner); abonner(); return envoyer; }
+let MU = null, SALLE = false, diffuser = () => {};
+const nJ = () => MU ? Object.keys(MU.j).length : 0, classe = () => Object.entries(MU.j).map(([id, y]) => ({ id, ...y })).sort((a, b) => b.p - a.p || a.n.localeCompare(b.n));
+const ini3 = t => String(t || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+function salle(){ SALLE = true; const code = String(1000 + Math.floor(Math.random() * 9000)), url = location.origin + location.pathname + "?j=" + code;
+  MU = { code, j:{}, fait:{}, q:null, dern:{ t:"attente" } };
+  diffuser = relais("metierplus-mythes-" + code, m => {
+    if (m.t === "j" && m.id) { const n = ini3(m.n) || "???"; for (const id in MU.j) if (MU.j[id].n === n && id !== m.id) { MU.j[m.id] = MU.j[id]; delete MU.j[id]; }   /* même initiales = même joueur qui revient */
+      if (!MU.j[m.id]) MU.j[m.id] = { n, p:0, b:0 }; majSalle(); const d = MU.dern.t === "q" ? { ...MU.dern, d:Math.max(1, QUESTION - (Date.now() - MU.q.t) / 1000) } : MU.dern; diffuser({ t:"etat", id:m.id, n, e:d }); }
+    else if (m.t === "r" && MU.q && m.i === MU.q.i && MU.j[m.id] && !MU.q.rep[m.id] && reveleA !== m.i) { MU.q.rep[m.id] = { c:m.c, ms:Date.now() - MU.q.t };
+      const nr = Object.keys(MU.q.rep).length, e = $("#nrep"); if (e) e.textContent = nr; if (nr >= nJ()) reveler(m.i, null); }
+  }, ok => { const e = $("#etatR"); if (e) e.textContent = ok ? "" : "Connexion au relais…"; });
+  pause = false; Z.innerHTML = `<div class="s"><p class="etiq">Partie avec les iPad</p><div class="salle"><div class="qrb" id="qr"></div><div style="display:grid;gap:2vh">
+    <p class="url">Scanne le code ou va sur <b>${location.host}${location.pathname}</b> et entre le code</p><div class="code">${code}</div>
+    <div class="jrs" id="jrs"></div><p class="reponse" id="etatR">Connexion au relais…</p><div style="display:flex;gap:1.2vw;flex-wrap:wrap"><button class="gobtn" id="go" disabled>Commencer</button><button class="gobtn sec" id="anul">Annuler</button></div></div></div></div>`;
+  try { new QRCode($("#qr"), { text:url, width:300, height:300, correctLevel:QRCode.CorrectLevel.H }); } catch(e){ $("#qr").textContent = url; }
+  $("#go").onclick = () => { QUESTION = 15; SC.forEach(x => { if (x.t === "m") x.d = QUESTION + REPONSE; }); for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; SALLE = false; aller(1); };
+  $("#anul").onclick = () => { location.href = location.pathname; }; majSalle(); }
+function majSalle(){ const e = $("#jrs"); if (!e) return; const C = classe(); e.innerHTML = C.length ? C.map(y => `<span>${y.n}</span>`).join("") : '<p class="reponse" style="margin:0">En attente des joueurs…</p>'; const g = $("#go"); if (g) g.disabled = !C.length; }
+function miniCl(){ if (!MU || SC[k].t !== "m") return; const o = $(".minicl"); if (o) o.remove(); const C = classe(); if (!C.length) return;
+  const d = document.createElement("div"); d.className = "minicl"; d.innerHTML = C.slice(0, 6).map((y, r) => `<div class="${r ? "" : "n1"}" style="animation-delay:${r * .12}s"><i>${r + 1}</i><span>${y.n}</span><b>${y.p}</b></div>`).join(""); document.body.append(d); }
+function finMU(){ const C = classe(), max = Math.max(1, ...C.map(y => y.p)); MU.dern = { t:"fin", rangs:Object.fromEntries(C.map((y, r) => [y.id, { r:r + 1, p:y.p, b:y.b }])), n:C.length }; diffuser(MU.dern);
+  Z.innerHTML = `<div class="s"><p class="etiq">Classement final</p><h2 class="mythe" style="font-size:clamp(44px,5.5vw,92px)">${C.length ? C[0].n + " connaît le mieux le métier !" : "Classement"}</h2>
+    <div class="board">${C.map((y, n) => `<div class="ligne${n === 0 ? " n1" : ""}" style="animation-delay:${.3 + n * .25}s"><span class="rg">${n + 1}</span><span class="nm">${y.n}</span><span class="br" style="width:${Math.max(8, y.p / max * 100)}%"></span><span class="sc">${y.p}</span></div>`).join("")}</div>
+    <p class="reponse"><b>DEP Plomberie et chauffage (5333)</b> · Viens voir l'atelier au Pavillon de l'Avenir.</p><button class="gobtn sec" id="rejouer">Rejouer avec les mêmes joueurs</button></div>`;
+  if (C.length) setTimeout(eclabousser, 300 + C.length * 250); $("#rejouer").onclick = () => { for (const id in MU.j) { MU.j[id].p = 0; MU.j[id].b = 0; } MU.fait = {}; aller(1); }; }
+/* ---------- iPad de l'élève : ?j=code ---------- */
+function joueur(code){ document.documentElement.classList.add("joueur"); const cle = "mythesJ" + code; let moi = {}; try { moi = JSON.parse(sessionStorage.getItem(cle) || "{}"); } catch(e){}
+  let envoyer = null, decT = null, qEnCours = null;
+  const ecran = h => { clearInterval(decT); Z.innerHTML = `<div class="s">${h}</div>`; };
+  const attendre = t => ecran(`<p class="etiq">${moi.n}</p><h2 class="mythe" style="font-size:clamp(40px,7vw,90px)">${t || "Regarde le tableau !"}</h2>`);
+  function question(m){ qEnCours = m.i; const fin = Date.now() + m.d * 1000;
+    ecran(`<p class="etiq">${moi.n} · Mythe ${m.i + 1} sur 7 · <span id="jt">${Math.ceil(m.d)}</span> s</p><h2 class="mythe" style="font-size:clamp(28px,5vw,60px)">« ${m.m} »</h2><div class="jvf"><button class="v" data-c="v">Vrai</button><button class="f" data-c="f">Faux</button></div>`);
+    decT = setInterval(() => { const r = Math.max(0, Math.ceil((fin - Date.now()) / 1000)), e = $("#jt"); if (e) e.textContent = r; if (!r) { clearInterval(decT); if (qEnCours === m.i && Z.querySelector(".jvf")) attendre("Temps écoulé !"); } }, 250);
+    Z.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { envoyer({ t:"r", id:moi.id, i:m.i, c:b.dataset.c }); qEnCours = null; attendre(`Tu as répondu <span style="color:${b.dataset.c === "f" ? "var(--cuivre2)" : "var(--eau)"}">${b.textContent}</span>. Regarde le tableau !`); }); }
+  function montrer(e){ if (!e) return;
+    if (e.t === "q") { if (qEnCours !== e.i) question(e); }
+    else if (e.t === "rev") { const r = e.res && e.res[moi.id], tot = (e.tot || {})[moi.id] || 0; qEnCours = null;
+      ecran(`<p class="tampon">Faux</p><p class="gros-res" style="color:${r && r.ok ? "var(--eau)" : "var(--cuivre2)"}">${r && r.ok ? "Bien vu ! +" + r.g : r && r.rep ? "C'était un mythe" : "Pas de réponse"}</p><p class="reponse"><b>${tot} points</b>${r && r.rang ? ` · ${ord(r.rang)} sur ${e.n}` : ""}</p>`);
+      if (r && r.ok) eclabousser(); }
+    else if (e.t === "fin") { const r = (e.rangs || {})[moi.id]; ecran(`<p class="etiq">Partie terminée</p><p class="gros-res" style="color:${r && r.r === 1 ? "#ffd166" : "var(--eau)"}">${r ? ord(r.r) : "Merci !"}</p><p class="reponse">${r ? `<b>${r.p} points</b> · ${r.b} bonne${r.b > 1 ? "s" : ""} réponse${r.b > 1 ? "s" : ""} sur 7` : ""}<br>Regarde le classement au tableau.</p>`); if (r && r.r === 1) eclabousser(); }
+    else attendre(); }
+  function brancher(){ envoyer = relais("metierplus-mythes-" + code, m => { if (m.t === "etat" && m.id === moi.id) montrer(m.e); else if (m.t !== "etat" && m.t !== "j" && m.t !== "r") montrer(m); },
+      ok => { if (ok) envoyer({ t:"j", id:moi.id, n:moi.n }); }); attendre("Connexion…"); }
+  if (moi.id && moi.n) { brancher(); return; }
+  let L = ""; const maj = () => Z.querySelectorAll(".ini span").forEach((sp, j) => { sp.textContent = L[j] || ""; sp.classList.toggle("cur", j === L.length); });
+  ecran(`<p class="etiq">Plombier : vrai ou faux ? · Partie ${code}</p><p class="reponse"><b>Entre tes initiales</b> (3 lettres)</p><div class="ini"><span></span><span></span><span></span></div>
+    <div class="clav">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map(c => `<button data-l="${c}">${c}</button>`).join("")}<button class="ef" data-ef>Effacer</button><button class="ok" data-ok>Jouer</button></div>`);
+  maj(); Z.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { if (L.length < 3) { L += b.dataset.l; maj(); } });
+  Z.querySelector("[data-ef]").onclick = () => { L = L.slice(0, -1); maj(); };
+  Z.querySelector("[data-ok]").onclick = () => { if (!L) return; moi = { id:Math.random().toString(36).slice(2, 10), n:L }; try { sessionStorage.setItem(cle, JSON.stringify(moi)); } catch(e){} brancher(); }; }
+const ord = r => r + (r === 1 ? "er" : "e");
 function eclabousser(){ cv.width = innerWidth; cv.height = innerHeight; const x0 = innerWidth / 2, y0 = innerHeight * .22;
   for (let i = 0; i < 90; i++) { const a = Math.random() * Math.PI * 2, v = 6 + Math.random() * 16; gouttes.push({ x:x0, y:y0, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 6, r:3 + Math.random() * 7, c:Math.random() < .7 ? "#3fd3e6" : "#f0a765", l:1 }); }
   if (gouttes.length <= 90) requestAnimationFrame(gouttesAnim); }
@@ -233,7 +325,8 @@ P.querySelectorAll("i").forEach((seg, j) => { seg.title = j === 0 ? "Début" : j
 $("#pause").onclick = () => { pause = !pause; if (pause) pauseT = performance.now(); else t0 += performance.now() - pauseT; $("#pause").textContent = pause ? "Reprendre" : "Pause"; };
 $("#plein").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch(e){} };
 addEventListener("keydown", e => { if (e.key === "ArrowRight") aller(k + 1); else if (e.key === "ArrowLeft") aller(k - 1); else if (e.key === " ") { e.preventDefault(); $("#pause").click(); } });
-aller(0); tic();
+const JC = new URLSearchParams(location.search).get("j");
+if (JC && /^\d{4}$/.test(JC)) joueur(JC); else { aller(0); tic(); }
 }
 </script>
 </body>

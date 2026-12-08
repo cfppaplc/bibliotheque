@@ -80,7 +80,7 @@
 - Simulateur (`simulateur.html`, panneau d'alarme, « Défi panne »). Loup-Garou au cellulaire (`loup-garou.html`, `js/loup-garou.js`; TNI = autorité; cartes en bois gravé; ambiance sonore; « les gens ferment les yeux la nuit » : pas de mini-jeu de nuit; photo de groupe en bandeau du lobby seulement).
 - Roue de la chance avec « Faire des équipes » (1er déc.).
 
-- 2026-12-07 : Défi+ « Plombier : vrai ou faux ? » (quiz-livres.js, id plombier-vrai-faux, 7 questions Vrai/Faux + diapos img/labo/quiz/vraifaux/00-07.jpg) pour jouer sur iPad avec classement au TNI; mythes.html = boucle autonome (corridor, meneurs en localStorage mythesMeneurs). Test ajouté.
+- 2026-12-07 : mythes.html (page dédiée, PAS dans Métier+ ni Défi+, à la demande de Jeremy) = boucle « Plombier : vrai ou faux ? » + partie à plusieurs : TNI hôte (« Jouer avec les iPad », code QR + code 4 chiffres), iPad `?j=code` (3 initiales, rien d'enregistré), relais Supabase `metierplus-mythes-<code>`, points 100 + vitesse, classement au TNI. Le Défi+ plombier-vrai-faux et img/labo/quiz/vraifaux/ publiés à 20 h 49 ont été retirés le soir même. Test ajouté.
 
 ## 6. Gestion d'atelier, registre, coffres
 - `outils-atelier.html` (Gestion d'atelier), `passeport.html` (« Registre de formation », ancien « Passeport d'outils » : « ça fait enfantin »), `coffres.html`. Gestion = admin seulement (`window.GERE`, `?gestion=1`); lien de navigation seulement si un groupe est partagé. Chefs de groupe (`chef:true`) = droits d'admin dans la Gestion d'atelier seulement.

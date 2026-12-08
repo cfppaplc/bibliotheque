@@ -3784,15 +3784,26 @@ test("Administration chargée à la demande : rien pour un visiteur, tout à l'o
   vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close();
 });
 
-/* 7 déc. (Jeremy : « 4 iPad, le classement au tableau; utilise le site ») : Défi+ « Plombier : vrai ou faux ? » + mythes.html (boucle) */
-test("Défi+ « Plombier : vrai ou faux ? » : 7 questions Vrai/Faux, réponse Faux, diapos trouvées; mythes.html tourne sans erreur", async b => {
-  const p = await b.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "mythes.html"); await attendre(1500);
-  await p.click("#suiv"); await attendre(1200); await p.click("[data-r=f]"); await attendre(800); vrai(/Faux/.test(await p.textContent(".tampon")), "mythes.html : pas de tampon FAUX");
-  const r = await p.evaluate(async () => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); });
-    const q = window.QUIZ_LIVRES.find(x => x.id === "plombier-vrai-faux"), Q = q.qs.filter(x => !x.t), I = q.qs.filter(x => x.img).map(x => x.img);
-    const ok = await Promise.all(I.map(u => fetch(u).then(r => r.ok)));
-    return { n: Q.length, faux: Q.every(x => x.bon === 1 && x.ch.join() === "Vrai,Faux" && x.expl), img: ok.every(Boolean), con: q.qs.some(x => x.t === "connexion") }; });
-  vrai(r.n === 7 && r.faux && r.img && r.con, "Quiz vrai ou faux : " + JSON.stringify(r)); vrai(!errs.length, errs.join(" | ")); await p.close();
+/* 7 déc. (Jeremy : « 4 iPad, le classement au tableau; à 100 % cette interface; pas sur Métier+, seulement sur sa page ») :
+   mythes.html = partie à plusieurs (TNI hôte, iPad ?j=code). Relais remplacé par BroadcastChannel pour l'essai.
+   Bogue corrigé : la pente plantait si on changeait de scène avant la fin (#pr disparu). */
+test("mythes.html : partie à plusieurs (2 iPad), points à la vitesse, classement final, iPad rechargé qui revient; pas dans Défi+", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(`Object.defineProperty(window,"supabase",{writable:false,value:{createClient:()=>({channel(t){const bc=new BroadcastChannel(t);let f=null;return{on(_,__,cb){f=cb;bc.onmessage=e=>f&&f({payload:e.data});return this},subscribe(cb){setTimeout(()=>cb("SUBSCRIBED"),50);return this},send(o){bc.postMessage(o.payload);return Promise.resolve()}}},removeChannel(){}})}});`);
+  await ctx.route("**/lib/supabase/**", r => r.fulfill({ body: "", contentType: "text/javascript" }));
+  const h = await ctx.newPage(); h.on("pageerror", e => errs.push("TNI " + e.message)); await h.goto(BASE + "mythes.html"); await attendre(1200);
+  await h.click("#multi"); await attendre(500); const code = (await h.textContent(".code")).trim(), J = [];
+  for (const n of ["ABC", "XYZ"]) { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(n + " " + e.message)); await p.goto(BASE + "mythes.html?j=" + code); await attendre(500);
+    for (const l of n) await p.click("[data-l=" + l + "]"); await p.click("[data-ok]"); await attendre(400); J.push(p); }
+  vrai(/ABC/.test(await h.textContent("#jrs")) && /XYZ/.test(await h.textContent("#jrs")), "Joueurs absents de la salle");
+  await h.click("#go"); await attendre(1500); await J[0].click("[data-c=f]"); await J[1].click("[data-c=v]"); await attendre(2200);
+  vrai(/Bien vu/.test(await J[0].textContent("#scene")) && /mythe/.test(await J[1].textContent("#scene")), "Résultat sur l'iPad");
+  await h.click("#suiv"); await attendre(1500); await J[1].reload(); await attendre(1200); vrai(/Mythe 2/.test(await J[1].textContent("#scene")), "iPad rechargé : question perdue");
+  for (let i = 0; i < 6; i++) { await h.click("#suiv"); await attendre(700); } await attendre(2500);
+  vrai(/Classement final/.test(await h.textContent("#scene")) && /ABC/.test(await h.textContent(".board")), "Classement final au TNI");
+  vrai(/Partie terminée/.test(await J[0].textContent("#scene")), "Fin sur l'iPad");
+  const dansDefi = await h.evaluate(async () => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); }); return window.QUIZ_LIVRES.some(x => x.id === "plombier-vrai-faux"); });
+  vrai(!dansDefi, "Le vrai ou faux ne doit pas être dans Défi+"); vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 
 test("Défi+ : couvertures des livres trouvées (pas de 404 sous css/)", async b => {
