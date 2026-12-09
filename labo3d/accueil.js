@@ -12,7 +12,19 @@
     { id: 'ventilation', f: 'AP', et: 'Ventilation', titre: 'Centrale de ventilation', href: 'ventilation/index.html', resume: 'Filtres, serpentins, condensat et ventilateur.',
       mots: 'ventilation centrale traitement air cta filtres chambre serpentin chauffage refroidissement condensat siphon volets ventilateur courroie manomètre antigel économiseur gaines' },
     { id: 'echangeur', f: 'AP', et: 'Ventilation', titre: 'Échangeur d\'air', href: 'echangeur/index.html', resume: 'Le VRC de maison : noyau, filtres, dégivrage et drain.',
-      mots: 'ventilation échangeur air vrc vre récupérateur chaleur noyau courants croisés filtres dégivrage condensat drain bouches conduits maison sous-sol équilibrage' }
+      mots: 'ventilation échangeur air vrc vre récupérateur chaleur noyau courants croisés filtres dégivrage condensat drain bouches conduits maison sous-sol équilibrage' },
+    { id: 'pc-circulateur', f: 'AP', et: 'Chauffage', titre: 'Circulateur', href: 'pieces/index.html#circulateur', resume: 'La roue qui pousse l\'eau dans le réseau. Mode bloqué.',
+      mots: 'chauffage eau chaude pièce circulateur pompe rotor noyé roue volute stator bobinage brides' },
+    { id: 'pc-vase', f: 'AP', et: 'Chauffage', titre: 'Vase d\'expansion', href: 'pieces/index.html#vase', resume: 'La membrane qui laisse l\'eau prendre sa place en chauffant.',
+      mots: 'chauffage eau chaude pièce vase expansion membrane coussin air pression gonflage crevée' },
+    { id: 'pc-soupape', f: 'AP', et: 'Chauffage', titre: 'Soupape de sûreté', href: 'pieces/index.html#soupape', resume: 'Elle s\'ouvre quand il y a trop de pression.',
+      mots: 'chauffage eau chaude pièce soupape sûreté sécurité pression clapet ressort levier décharge' },
+    { id: 'pc-purgeur', f: 'AP', et: 'Chauffage', titre: 'Purgeur d\'air', href: 'pieces/index.html#purgeur', resume: 'Le flotteur qui laisse sortir l\'air du réseau.',
+      mots: 'chauffage eau chaude pièce purgeur air automatique flotteur pointeau bulles évent' },
+    { id: 'pc-vanne3', f: 'AP', et: 'Chauffage', titre: 'Vanne 3 voies', href: 'pieces/index.html#vanne3', resume: 'Elle mélange l\'eau chaude et l\'eau de retour.',
+      mots: 'chauffage eau chaude pièce vanne mélangeuse 3 voies trois boisseau moteur actionneur mélange' },
+    { id: 'pc-clapet', f: 'AP', et: 'Chauffage', titre: 'Clapet antiretour', href: 'pieces/index.html#clapet', resume: 'Le battant qui empêche l\'eau de revenir.',
+      mots: 'chauffage eau chaude pièce clapet antiretour retenue battant gravité circulateur' }
   ];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, attrs, kids) {
