@@ -181,3 +181,4 @@ html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(90deg
 .bat-pile canvas.bat-tour{position:absolute;inset:0;width:100%;height:100%;display:block}
 .bat-pile img:first-child{animation:none;opacity:0}
 @media (max-width:900px){.bat-pile canvas.bat-tour{height:56%}}
+.bat-pile canvas.bat-tour{opacity:0}.bat-pile canvas.bat-tour:first-child{opacity:1}
