@@ -12,8 +12,8 @@
     ['b00', .5],
     ['ouv', .5, 'Dedans', 'Chaque étage cache ses réseaux.', 'La façade se retire. En noir, l\'évacuation. En bleu et rouge, l\'eau. En orange, le chauffage. En gris, la ventilation.'],
     ['b02', .68, 'Plomberie', 'La salle de bain.', '17 situations du Code : siphons, évents, colonnes. Vois l\'eau couler et comprends pourquoi.', '#sec-plomberie', 'Voir les situations'],
-    ['b03', .62, 'Chauffage', 'La chaufferie.', 'Le brûleur au mazout, pièce par pièce : éclate-le, coupe-le, mets-le en marche.', 'chauffage/index.html', 'Ouvrir le brûleur'],
-    ['b04', .66, 'Ventilation', 'Sur le toit.', 'La centrale de traitement d\'air : filtres, serpentins, ventilateur. Entre dans la chambre à filtres.', 'ventilation/index.html', 'Ouvrir la centrale'],
+    ['b03', .62, 'Chauffage', 'La chaufferie.', 'Le brûleur au mazout, pièce par pièce : éclate-le, coupe-le, mets-le en marche.', 'chauffage/index.html', 'Ouvrir le brûleur', 'pieces/index.html', 'Les pièces vues de près'],
+    ['b04', .66, 'Ventilation', 'Sur le toit.', 'La centrale de traitement d\'air : filtres, serpentins, ventilateur. Entre dans la chambre à filtres.', 'ventilation/index.html', 'Ouvrir la centrale', 'echangeur/index.html', "L'échangeur d'air"],
     ['b05', .68, 'Atelier 3D', 'À toi de construire.', 'Dessine tes tuyaux : les raccords se posent tout seuls. Vérifie le code, puis fais couler l\'eau.', 'atelier/index.html', 'Ouvrir l\'Atelier 3D'],
     ['tour', .5, 'Climatisation', 'Fais le tour : sur le mur.', 'La thermopompe murale : suis le réfrigérant en climatisation, en chauffage et en dégivrage.', 'thermopompe/index.html', 'Ouvrir la thermopompe'],
     ['b07', .58, 'Labo 3D', 'Tout est là.', 'Cherche une situation, un article du Code ou une pièce.', '#liste', 'Voir toute la liste']
@@ -59,7 +59,7 @@
     if (!i) { if (txt0) s.appendChild(txt0); return; }
     var d = document.createElement('div'); d.className = 'bat-bloc';
     d.innerHTML = '<p class="surtitre"></p><h2></h2><p class="intro"></p>'; d.children[0].textContent = c[2]; d.children[1].textContent = c[3]; d.children[2].textContent = c[4];
-    if (c[5]) { var a = document.createElement('a'); a.className = 'btn-p'; a.href = c[5]; a.textContent = c[6] + ' '; a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'); d.appendChild(a); }
+    if (c[5]) { var a = document.createElement('a'); a.className = 'btn-p'; a.href = c[5]; a.textContent = c[6] + ' '; a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'); var bl = document.createElement('div'); bl.className = 'liens'; bl.appendChild(a); if (c[7]) { var a2 = document.createElement('a'); a2.className = 'btn-s'; a2.href = c[7]; a2.textContent = c[8]; bl.appendChild(a2); } d.appendChild(bl); }
     s.appendChild(d);
   });
   function aller(i) { var r = chaps.children[i].getBoundingClientRect(); window.scrollTo({ top: window.pageYOffset + r.top - 68, behavior: calme ? 'auto' : 'smooth' }); }

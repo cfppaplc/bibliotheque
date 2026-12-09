@@ -182,3 +182,17 @@ html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(90deg
 .bat-pile img:first-child{animation:none;opacity:0}
 @media (max-width:900px){.bat-pile canvas.bat-tour{height:56%}}
 .bat-pile canvas.bat-tour{opacity:0}.bat-pile canvas.bat-tour:first-child{opacity:1}
+
+/* 9 déc. : rayons par métier */
+.carte .liv.CH,.carte .liv.VE,.carte .liv.CL{color:var(--acc2)}
+.rayon>h2 b{font-weight:inherit}
+#sec-appareils .grille.grande{grid-template-columns:minmax(0,560px)}
+.bat-bloc .liens{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.bat-bloc a.btn-s{pointer-events:auto;text-shadow:none;background:rgba(10,14,24,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* 9 déc. : chercher ou filtrer cache vraiment la bâtisse (display:block l'emportait sur [hidden]) : les résultats arrivent tout de suite */
+html.bat-page .hero.bat[hidden],.hero[hidden]{display:none!important}
+
+.top-liste{display:none;flex:0 0 auto;align-items:center;min-height:44px;padding:0 16px;margin-left:10px;border-radius:999px;border:1px solid var(--bord-f);background:none;color:var(--txt);font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;white-space:nowrap}
+html.bat-page .top-liste{display:inline-flex}
+.top-liste:hover,.top-liste[aria-pressed=true]{background:var(--carte)}
+@media (max-width:600px){.top-liste{padding:0 11px;font-size:13px;margin-left:6px}.top .cherche{min-width:0}}

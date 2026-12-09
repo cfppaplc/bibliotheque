@@ -5,25 +5,25 @@
   var APPAREILS = [
     { id: 'atelier', f: 'AT', et: 'Atelier', titre: 'Atelier 3D', href: 'atelier/index.html', resume: 'Dessine tes tuyaux en unifilaire : raccords, pentes et code en direct.',
       mots: 'atelier construire montage dessiner unifilaire iso raccords tuyaux banque abs pvc cuivre pex vérifier code liste matériel' },
-    { id: 'chauffage', f: 'AP', et: 'Chauffage', titre: 'Brûleur au mazout', href: 'chauffage/index.html', resume: 'Vue éclatée, coupe et mise en marche.',
+    { id: 'chauffage', f: 'CH', et: 'Chauffage', titre: 'Brûleur au mazout', href: 'chauffage/index.html', resume: 'Vue éclatée, coupe et mise en marche.',
       mots: 'brûleur mazout huile gicleur pompe ventilateur électrodes transformateur allumage flamme cellule cad tube de souffle déflecteur chauffage' },
-    { id: 'thermopompe', f: 'AP', et: 'Climatisation', titre: 'Thermopompe murale', href: 'thermopompe/index.html', resume: 'Le cycle du réfrigérant : climatisation, chauffage et dégivrage.',
+    { id: 'thermopompe', f: 'CL', et: 'Climatisation', titre: 'Thermopompe murale', href: 'thermopompe/index.html', resume: 'Le cycle du réfrigérant : climatisation, chauffage et dégivrage.',
       mots: 'thermopompe climatiseur air climatisé mini-split mural réfrigérant compresseur vanne 4 voies inversion détendeur évaporateur condenseur serpentin dégivrage r-410a' },
-    { id: 'ventilation', f: 'AP', et: 'Ventilation', titre: 'Centrale de ventilation', href: 'ventilation/index.html', resume: 'Filtres, serpentins, condensat et ventilateur.',
+    { id: 'ventilation', f: 'VE', et: 'Ventilation', titre: 'Centrale de ventilation', href: 'ventilation/index.html', resume: 'Filtres, serpentins, condensat et ventilateur.',
       mots: 'ventilation centrale traitement air cta filtres chambre serpentin chauffage refroidissement condensat siphon volets ventilateur courroie manomètre antigel économiseur gaines' },
-    { id: 'echangeur', f: 'AP', et: 'Ventilation', titre: 'Échangeur d\'air', href: 'echangeur/index.html', resume: 'Le VRC de maison : noyau, filtres, dégivrage et drain.',
+    { id: 'echangeur', f: 'VE', et: 'Ventilation', titre: 'Échangeur d\'air', href: 'echangeur/index.html', resume: 'Le VRC de maison : noyau, filtres, dégivrage et drain.',
       mots: 'ventilation échangeur air vrc vre récupérateur chaleur noyau courants croisés filtres dégivrage condensat drain bouches conduits maison sous-sol équilibrage' },
-    { id: 'pc-circulateur', f: 'AP', et: 'Chauffage', titre: 'Circulateur', href: 'pieces/index.html#circulateur', resume: 'La roue qui pousse l\'eau dans le réseau. Mode bloqué.',
+    { id: 'pc-circulateur', f: 'CH', et: 'Chauffage', titre: 'Circulateur', href: 'pieces/index.html#circulateur', resume: 'La roue qui pousse l\'eau dans le réseau. Mode bloqué.',
       mots: 'chauffage eau chaude pièce circulateur pompe rotor noyé roue volute stator bobinage brides' },
-    { id: 'pc-vase', f: 'AP', et: 'Chauffage', titre: 'Vase d\'expansion', href: 'pieces/index.html#vase', resume: 'La membrane qui laisse l\'eau prendre sa place en chauffant.',
+    { id: 'pc-vase', f: 'CH', et: 'Chauffage', titre: 'Vase d\'expansion', href: 'pieces/index.html#vase', resume: 'La membrane qui laisse l\'eau prendre sa place en chauffant.',
       mots: 'chauffage eau chaude pièce vase expansion membrane coussin air pression gonflage crevée' },
-    { id: 'pc-soupape', f: 'AP', et: 'Chauffage', titre: 'Soupape de sûreté', href: 'pieces/index.html#soupape', resume: 'Elle s\'ouvre quand il y a trop de pression.',
+    { id: 'pc-soupape', f: 'CH', et: 'Chauffage', titre: 'Soupape de sûreté', href: 'pieces/index.html#soupape', resume: 'Elle s\'ouvre quand il y a trop de pression.',
       mots: 'chauffage eau chaude pièce soupape sûreté sécurité pression clapet ressort levier décharge' },
-    { id: 'pc-purgeur', f: 'AP', et: 'Chauffage', titre: 'Purgeur d\'air', href: 'pieces/index.html#purgeur', resume: 'Le flotteur qui laisse sortir l\'air du réseau.',
+    { id: 'pc-purgeur', f: 'CH', et: 'Chauffage', titre: 'Purgeur d\'air', href: 'pieces/index.html#purgeur', resume: 'Le flotteur qui laisse sortir l\'air du réseau.',
       mots: 'chauffage eau chaude pièce purgeur air automatique flotteur pointeau bulles évent' },
-    { id: 'pc-vanne3', f: 'AP', et: 'Chauffage', titre: 'Vanne 3 voies', href: 'pieces/index.html#vanne3', resume: 'Elle mélange l\'eau chaude et l\'eau de retour.',
+    { id: 'pc-vanne3', f: 'CH', et: 'Chauffage', titre: 'Vanne 3 voies', href: 'pieces/index.html#vanne3', resume: 'Elle mélange l\'eau chaude et l\'eau de retour.',
       mots: 'chauffage eau chaude pièce vanne mélangeuse 3 voies trois boisseau moteur actionneur mélange' },
-    { id: 'pc-clapet', f: 'AP', et: 'Chauffage', titre: 'Clapet antiretour', href: 'pieces/index.html#clapet', resume: 'Le battant qui empêche l\'eau de revenir.',
+    { id: 'pc-clapet', f: 'CH', et: 'Chauffage', titre: 'Clapet antiretour', href: 'pieces/index.html#clapet', resume: 'Le battant qui empêche l\'eau de revenir.',
       mots: 'chauffage eau chaude pièce clapet antiretour retenue battant gravité circulateur' }
   ];
   var $ = function (id) { return document.getElementById(id); };
@@ -48,14 +48,27 @@
   }
 
   var items = [], groupes = [];
-  /* ---- Atelier et appareils ---- */
-  var ga = { el: $('sec-appareils'), items: [] };
-  APPAREILS.forEach(function (ap) {
-    var a = carte({ href: ap.href, img: ap.id, f: ap.f, et: ap.et, titre: ap.titre, art: ap.resume });
-    $('listeAppareils').appendChild(a);
-    var it = { el: a, f: ap.f, cle: norm([ap.titre, ap.resume, ap.mots, ap.et].join(' ')) }; items.push(it); ga.items.push(it);
+  /* ---- Atelier et appareils, rangés par rayon (9 déc. : le Labo a grossi, on s'y retrouve par métier) ---- */
+  var RAYONS = [
+    { f: 'AT', el: $('sec-appareils'), liste: $('listeAppareils') },
+    { f: 'CH', titre: 'Chauffage', sous: "le brûleur et les pièces vues de près" },
+    { f: 'VE', titre: 'Ventilation', sous: "la centrale de l'école et l'échangeur d'air de maison" },
+    { f: 'CL', titre: 'Climatisation', sous: "la thermopompe murale" }
+  ];
+  RAYONS.forEach(function (r) {
+    if (!r.el) {   // section créée ici, placée après les situations de plomberie
+      r.liste = h('div', { class: 'grille' });
+      r.el = h('section', { class: 'rayon', id: 'sec-' + r.f.toLowerCase() }, [h('h2', {}, [h('b', { text: r.titre + ' ' }), h('span', { text: r.sous })]), r.liste]);
+      $('aucun').parentNode.insertBefore(r.el, $('aucun'));
+    }
+    var g = { el: r.el, items: [] };
+    APPAREILS.filter(function (ap) { return ap.f === r.f; }).forEach(function (ap) {
+      var a = carte({ href: ap.href, img: ap.id, f: ap.f, et: ap.et, titre: ap.titre, art: ap.resume });
+      r.liste.appendChild(a);
+      var it = { el: a, f: ap.f, cle: norm([ap.titre, ap.resume, ap.mots, ap.et].join(' ')) }; items.push(it); g.items.push(it);
+    });
+    groupes.push(g);
   });
-  groupes.push(ga);
 
   /* ---- Situations du Code ---- */
   var D = window.LABO_PLOMBERIE || { situations: [], themes: [], livres: {} };
@@ -107,16 +120,28 @@
   function filtrer() {
     var mots = norm(etat.q).split(/\s+/).filter(Boolean), n = 0;
     items.forEach(function (it) {
-      var ok = (!etat.f || it.f === etat.f) && mots.every(function (m) { return it.cle.indexOf(m) >= 0; });
+      var ok = (!etat.f || it.f === etat.f || (etat.f === 'PL' && (it.f === 'C7' || it.f === 'C8'))) && mots.every(function (m) { return it.cle.indexOf(m) >= 0; });
       it.el.hidden = !ok; if (ok) n++;
     });
     groupes.forEach(function (g) { g.el.hidden = !g.items.some(function (it) { return !it.el.hidden; }); });
     $('aucun').hidden = n > 0;
-    $('hero').hidden = !!(etat.f || mots.length);
+    var cacher = !!(etat.l || etat.f || mots.length), avant = $('hero').hidden;
+    $('hero').hidden = cacher;
+    if (cacher !== avant) window.scrollTo(0, 0);
+    var tb = $('topListe'); if (tb) { tb.setAttribute('aria-pressed', String(cacher)); tb.textContent = cacher ? 'La bâtisse' : 'Toute la liste'; }   // la bâtisse fait 8 écrans : on remet la page en haut quand elle disparaît ou revient
     $('compte').textContent = (etat.f || mots.length) ? n + (n > 1 ? ' résultats' : ' résultat') : '';
     boutons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-f') === etat.f)); });
   }
   boutons.forEach(function (b) { b.addEventListener('click', function () { etat.f = b.getAttribute('data-f'); filtrer(); }); });
+  /* 9 déc. : « Toute la liste » en haut = aller à la liste sans défiler les 8 écrans de la bâtisse (et revenir) */
+  var bl = $('topListe');
+  function liste(v) { etat.l = v; if (!v) { etat.f = ''; etat.q = ''; champ.value = ''; } filtrer(); if (bl) { bl.setAttribute('aria-pressed', String(!!v)); bl.textContent = v ? 'La bâtisse' : 'Toute la liste'; } }
+  if (bl) bl.addEventListener('click', function () { liste(!$('hero').hidden ? true : false); });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href="#liste"],a[href^="#sec-"]'); if (!a) return;
+    e.preventDefault(); liste(true);
+    var c = a.getAttribute('href') !== '#liste' && document.querySelector(a.getAttribute('href')); if (c) setTimeout(function () { window.scrollTo(0, window.pageYOffset + c.getBoundingClientRect().top - 130); }, 60);
+  });
   champ.addEventListener('input', function () { etat.q = champ.value; filtrer(); });
   document.addEventListener('keydown', function (ev) {
     if (ev.key === '/' && document.activeElement !== champ) { champ.focus(); ev.preventDefault(); }

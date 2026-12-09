@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/700.css">
-<link rel="stylesheet" href="accueil.css?v=9">
+<link rel="stylesheet" href="accueil.css?v=12">
 </head>
 <body>
 <header class="top">
@@ -20,6 +20,7 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
     <input type="search" id="cherche" placeholder="Chercher : évent, 2.5.6.3, compresseur…" autocomplete="off" spellcheck="false">
     <kbd aria-hidden="true">/</kbd></label>
+  <button type="button" class="top-liste" id="topListe" aria-pressed="false">Toute la liste</button>
 </header>
 
 <main id="accueil">
@@ -38,12 +39,12 @@
   </section>
 
   <div class="filtres" role="group" aria-label="Filtrer">
-    <button data-f="" aria-pressed="true">Tout</button><button data-f="AT" aria-pressed="false">Atelier</button><button data-f="AP" aria-pressed="false">Appareils</button><button data-f="C7" aria-pressed="false">C7 Évacuation</button><button data-f="C8" aria-pressed="false">C8 Ventilation</button>
+    <button data-f="" aria-pressed="true">Tout</button><button data-f="AT" aria-pressed="false">Atelier</button><button data-f="PL" aria-pressed="false">Plomberie</button><button data-f="CH" aria-pressed="false">Chauffage</button><button data-f="VE" aria-pressed="false">Ventilation</button><button data-f="CL" aria-pressed="false">Climatisation</button>
     <span class="compte" id="compte" aria-live="polite"></span>
   </div>
 
   <section class="rayon" id="sec-appareils" aria-labelledby="h-app">
-    <h2 id="h-app">Construire et explorer <span>l'atelier et les appareils en 3D</span></h2>
+    <h2 id="h-app">Atelier 3D <span>construis ton montage, vérifie le code, fais couler l'eau</span></h2>
     <div class="grille grande" id="listeAppareils"></div>
   </section>
 
@@ -58,7 +59,7 @@
 </main>
 
 <script src="donnees-plomberie.js"></script>
-<script src="accueil.js?v=5"></script>
-<script src="batisse-photos.js?v=4"></script>
+<script src="accueil.js?v=9"></script>
+<script src="batisse-photos.js?v=5"></script>
 </body>
 </html>
