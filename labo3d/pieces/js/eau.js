@@ -453,6 +453,26 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ---------- 11. Transformateur AT72D : primaire alimenté en 120 V → champ magnétique alternatif dans le noyau (lueur douce qui pulse)
+     → 24 V au secondaire. Curseur « Charge branchée » : nombre de valves de 7 VA (exemple, à valider) ; au-delà de 40 VA, la bobine chauffe. ---------- */
+  SIMS.transfo = function (E, mod, F) {
+    var T = E.THREE, W = mod.fils, n = 1, VA1 = 7, MAX = 40, tps = 0, lu = 0, ch = 0, courant = false, CHAMP = new T.Color('#5aa8ff'), ROUGI = new T.Color('#ff3a12');
+    function tous(l, v, coul) { for (var i = 0; i < l.length; i++) l[i].allumer(v, coul); }
+    return {
+      valeur: function (v) { n = serre(Math.round(Number(v) || 1), 1, 7); },
+      frame: function (dt, on, mode) {
+        courant = on && mode === 'on'; tps += dt;
+        lu += ((courant ? 1 : 0) - lu) * Math.min(1, dt * 4);
+        var p = lu * (.2 + .1 * Math.sin(tps * 5)), i;
+        for (i = 0; i < mod.noyau.length; i++) mod.noyau[i].emissive.copy(CHAMP).multiplyScalar(p);
+        ch += ((courant && n * VA1 > MAX ? 1 : 0) - ch) * Math.min(1, dt * .8);
+        for (i = 0; i < mod.chauffe.length; i++) mod.chauffe[i].emissive.copy(ROUGI).multiplyScalar(.5 * ch);
+        tous(W.prim, courant ? 1 : 0, JAUNE); tous(W.sec, courant ? 1 : 0, VERT);
+      },
+      etat: function () { return { valeur: n, valves: n, va: n * VA1, max: MAX, courant: courant, surcharge: n * VA1 > MAX }; }
+    };
+  };
+
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};
     M.actif = function () { return on; };

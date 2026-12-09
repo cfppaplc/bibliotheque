@@ -1343,6 +1343,140 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     return K.fin({ k: k, elems: elems, fils: W, voyants: voy, pont: pont, lueur: lueur, afficher: afficher, levTh: lev, rotor: rot });
   }
 
-  var FABRIQUES = { circulateur: circulateur, vase: vase, soupape: soupape, purgeur: purgeur, vanne3: vanne3, clapet: clapet, aquastat: aquastat, relais: relais, valvezone: valvezone, chaudiere: chaudiere };
+  /* ====================================================================
+     11. TRANSFORMATEUR DE COMMANDE AT72D, 120 V → 24 V, 40 VA (aucune marque) — construit en
+         MILLIMÈTRES, groupe à l'échelle 0,22. Boîte de jonction 4 × 4 po en bas (ouverture vers
+         le haut), plaque dessus (y = 0), transformateur debout sur la plaque.
+         Tôles du noyau dans des plans parallèles à YZ (empilées le long de X) ; bobine autour de
+         la jambe centrale (axe Y). Le plan de coupe (Z = 0) passe par la jambe centrale : on voit
+         les tôles sur la tranche et les deux enroulements l'un autour de l'autre. Les faces de
+         coupe sont des plans dessinés (z = −0,1), cachés dans la matière tant qu'on ne coupe pas.
+         Intérieur reconstitué (voir SOURCES.md).
+     ==================================================================== */
+  function transfo(E) {
+    var K = elec(outils(E, 30)), T = K.T, PI = K.PI, k = .22, H = outilsMM(K), S = new T.Group(), i;
+    S.scale.setScalar(k); K.G.add(S);
+    function P(id) { return K.piece(id, S); }
+    var M = H.M, rr = H.rr, C = H.C;
+    function couche(s, h, y) { var g = new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 6 }); g.rotateX(-PI / 2); g.translate(0, y, 0); return g; }   // forme (x, z) épaissie vers le haut
+    function anneau(a, b, c, d, r) { var s = rr(-a, -b, a, b, r); s.holes.push(rr(-c, -d, c, d, Math.max(.5, r - (a - c)), true)); return s; }
+    function plan(w, h, tex, x, y, par, mat) { var m = new T.Mesh(new T.PlaneGeometry(w, h), mat || H.mat({ map: tex, roughness: .6 })); m.position.set(x, y, -.1); m.raycast = function () {}; par.add(m); return m; }
+    var mGalva = H.mat({ color: C(0xb4bac0), roughness: .4, metalness: .8, side: T.DoubleSide }, true), mBake = H.mat({ color: C(0x1b1b1d), roughness: .8 });
+    var mCarc = H.mat({ color: C(0xd9d2bd), roughness: .7, side: T.DoubleSide }, true), mRuban = H.mat({ color: C(0xd8b85c), roughness: .78, side: T.DoubleSide, emissive: 0x000000 }, true);
+    var mOrange = H.mat({ color: C(0xd9772a), roughness: .6 }), mInox = H.mat({ color: C(0xd9dcdf), roughness: .22, metalness: .95 });
+    function rayures(a, b, n, horiz) { return H.toile(horiz ? 4 : n * 8, horiz ? 8 : 4, function (c, w, h) { for (var j = 0; j < (horiz ? 2 : n * 2); j++) { c.fillStyle = j % 2 ? a : b; if (horiz) c.fillRect(0, j * 4, w, 4); else c.fillRect(j * 4, 0, 4, h); } }); }
+    function points(fond, coul, r, pas, w, h) { return H.toile(w, h, function (c) { c.fillStyle = fond; c.fillRect(0, 0, w, h); c.fillStyle = coul; for (var y = pas / 2; y < h; y += pas) for (var x = pas / 2; x < w; x += pas) { c.beginPath(); c.arc(x, y, r, 0, 6.3); c.fill(); } }); }
+
+    /* ---------- boîte de jonction 4 × 4 po, galvanisée ---------- */
+    var gBo = P('boite');
+    M(couche(anneau(51, 51, 49.8, 49.8, 6), 54, -55.6), mGalva, gBo, null, 35, true); M(couche(rr(-51, -51, 51, 51, 6), 1.2, -55.6), mGalva, gBo, null, 35, true);
+    K.e(K.cyl(9.5, 6, 'x', 16), 'acier', gBo, { pos: [-54.5, -36, -8] }); K.e(K.cyl(11, 2, 'x', 6), 'acier', gBo, { pos: [-49, -36, -8] });
+    K.e(K.cyl(2.4, 2, 'z', 8), 'acier', gBo, { pos: [-30, -36, -48.6], aretes: false });
+    K.mobile(gBo, [[.1, .95, 0, -45, 0]]);
+    /* plaque de montage (couvercle de la boîte) */
+    var gPl = P('plaque');
+    var sp = rr(-51, -51, 51, 51, 7); sp.holes.push(H.rond(33.5, 8, 5));
+    M(couche(sp, 1.6, -1.6), mGalva, gPl, null, 35, true);
+    [[-42, -42], [42, 42]].forEach(function (p) { var g = new T.Group(); g.rotation.x = -PI / 2; g.position.set(p[0], 0, p[1]); gPl.add(g); H.vis(g, 0, 0, 0, 3); });
+    M(K.tore(5, 1.3, 'y', 16), mBake, gPl, [33.5, .4, -8], false);
+    K.mobile(gPl, []);
+
+    /* ---------- noyau de tôles feuilletées (paquet E-I), empilé le long de X ---------- */
+    var gNo = P('noyau');
+    var tCote = rayures('#9aa1a8', '#5f666d', 1, true); tCote.wrapS = tCote.wrapT = T.RepeatWrapping; tCote.repeat.set(1, .5);
+    var mFace = H.mat({ color: C(0x7d848b), roughness: .48, metalness: .65, emissive: 0x000000 }, true), mCote = H.mat({ map: tCote, roughness: .5, metalness: .5, emissive: 0x000000 }, true);
+    var sE = rr(-30, 6, 30, 56, 1.5); sE.holes.push(rr(8, 16, 22, 46, .8, true), rr(-22, 16, -8, 46, .8, true));
+    var gE = new T.ExtrudeGeometry(sE, { depth: 28, bevelEnabled: false, curveSegments: 4 }); gE.rotateY(PI / 2); gE.translate(-14, 0, 0);
+    M(gE, [mFace, mCote], gNo, null, 35, true);
+    var mSecN = H.mat({ map: rayures('#aab1b8', '#565d64', 14), roughness: .5, metalness: .4, emissive: 0x000000 }); plan(28, 50, null, 0, 31, gNo, mSecN);
+    K.e(K.cyl(1.8, 30, 'x', 8), 'acier', gNo, { pos: [0, 11, -26], aretes: false }); K.e(K.cyl(1.8, 30, 'x', 8), 'acier', gNo, { pos: [0, 51, -26], aretes: false });   // rivets (ceux du devant ne sont pas dessinés : ils cacheraient la coupe)
+    K.mobile(gNo, [[.1, .95, -86, 0, 0]]);
+    /* étrier d'acier : tient le noyau sur la plaque */
+    var gEt = P('etrier');
+    var sEt = new T.Shape(); [[-38, 0], [-38, 1.4], [-31.4, 1.4], [-31.4, 57.4], [31.4, 57.4], [31.4, 1.4], [38, 1.4], [38, 0], [30, 0], [30, 56], [-30, 56], [-30, 0]].forEach(function (p, n) { if (n) sEt.lineTo(p[0], p[1]); else sEt.moveTo(p[0], p[1]); });
+    var gS = new T.ExtrudeGeometry(sEt, { depth: 12, bevelEnabled: false }); gS.rotateY(PI / 2); gS.translate(-6, 0, 0);
+    M(gS, mGalva, gEt, null, 35, true);
+    K.mobile(gEt, [[.1, .95, -86, 62, 0]]);
+
+    /* ---------- carcasse de bobine, enroulement primaire (fil fin), enroulement secondaire (fil plus gros) ---------- */
+    var gCa = P('carcasse');
+    M(couche(anneau(15.4, 9.4, 14.2, 8.2, 1), 30, 16), mCarc, gCa, null, 35, true);
+    M(couche(anneau(27, 21, 14.2, 8.2, 2), 1.4, 16), mCarc, gCa, null, 35, true); M(couche(anneau(27, 21, 14.2, 8.2, 2), 1.4, 44.6), mCarc, gCa, null, 35, true);
+    K.mobile(gCa, [[.1, .95, 0, 42, 0]]);
+    var gPr = P('primaire');
+    var tPr = rayures('#c9793a', '#8c4a1f', 1, true); tPr.wrapS = tPr.wrapT = T.RepeatWrapping; tPr.repeat.set(1, 1.6);
+    var mPr = H.mat({ map: tPr, roughness: .42, metalness: .35, side: T.DoubleSide, emissive: 0x000000 }, true);
+    M(couche(anneau(20.5, 14.5, 15.5, 9.5, 2), 27, 17.5), mPr, gPr, null, false, true);
+    var mSecP = H.mat({ map: points('#6b3d1a', '#e0935a', 2, 5.4, 80, 432), roughness: .5, emissive: 0x000000 });
+    plan(5, 27, null, 18, 31, gPr, mSecP); plan(5, 27, null, -18, 31, gPr, mSecP);
+    K.mobile(gPr, [[.1, .95, 0, 88, 0]]);
+    var gSe = P('secondaire');
+    var tSe = rayures('#c9793a', '#8c4a1f', 1, true); tSe.wrapS = tSe.wrapT = T.RepeatWrapping; tSe.repeat.set(1, .42);
+    var mSe = H.mat({ map: tSe, roughness: .42, metalness: .35, side: T.DoubleSide, emissive: 0x000000 }, true);
+    M(couche(anneau(25.9, 19.9, 21.2, 15.2, 2.5), 27, 17.5), mSe, gSe, null, false, true);
+    M(couche(anneau(26.6, 20.6, 26, 20, 3), 27, 17.5), mRuban, gSe, null, 40, true);
+    var mSecS = H.mat({ map: points('#6b3d1a', '#e0935a', 6.2, 14.5, 80, 432), roughness: .5, emissive: 0x000000 });
+    plan(4.8, 27, null, 23.6, 31, gSe, mSecS); plan(4.8, 27, null, -23.6, 31, gSe, mSecS);
+    /* étiquette claire, sans logo (sur le ruban, côté droit) */
+    var tEt = H.toile(480, 300, function (c, w, h) {
+      c.fillStyle = '#f1eee4'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d2024'; c.textAlign = 'center';
+      c.font = 'bold 92px ' + H.POLICE; c.fillText('AT72D', w / 2, 100); c.font = 'bold 54px ' + H.POLICE; c.fillText('120 V / 24 V', w / 2, 172);
+      c.font = '44px ' + H.POLICE; c.fillText('40 VA · Classe 2', w / 2, 240);
+    });
+    var ge = new T.PlaneGeometry(37, 23); ge.rotateY(PI / 2);
+    var et = new T.Mesh(ge, K.matiere(new T.MeshStandardMaterial({ map: tEt, roughness: .6 }))); et.position.set(26.72, 31, 0); et.raycast = function () {}; gSe.add(et);
+    K.mobile(gSe, [[.1, .95, 0, 134, 0]]);
+
+    /* ---------- bornes à vis du secondaire 24 V (sur le dessus, hors de la boîte) ---------- */
+    var gBn = P('bornes'), gv = new T.Group(); gv.rotation.x = -PI / 2; gv.position.set(22.5, 50.4, 0); gBn.add(gv);
+    M(K.boite(15, 4.4, 28), mBake, gBn, [22.5, 48.2, 0]);
+    H.vis(gv, 0, -8, 0, 2.7, true); H.vis(gv, 0, 8, 0, 2.7, true); H.marque(gv, '24 V', 0, 0, .12, 9, 4);
+    K.mobile(gBn, [[.1, .95, 34, 152, 0]]);
+
+    /* ---------- fils ---------- */
+    var W = { prim: [], sec: [] }, NOIR = '#1c1e21', BLANC = '#e4e1d6', VERTF = '#2e7d4f', GAINE = '#d9d6cb', BEIGE = '#b9aa8b', ZF = -8;
+    function fil(par, pts, r, coul, ray) { return H.fil(par, pts, r, coul, ray || 3); }
+    function marette(par, x, y) { M(K.tour([[0, 0], [4.2, 0], [4.6, 3], [2.6, 12], [0, 12]], 'y', 14), mOrange, par, [x, y, ZF], false); }
+    /* fils du primaire : ils traversent la plaque et se raccordent dans la boîte avec des marettes */
+    var gFP = P('filsPrimaire');
+    W.prim.push(fil(gFP, [[22, 17.5, ZF - 6], [31, 12, ZF], [31, -24, ZF], [8, -24, ZF], [2, -21, ZF]], 1.5, NOIR));
+    W.prim.push(fil(gFP, [[24, 17.5, ZF - 9], [36, 12, ZF], [36, -48, ZF], [8, -48, ZF], [2, -45, ZF]], 1.5, BLANC));
+    marette(gFP, 0, -22); marette(gFP, 0, -46);
+    /* câble 120 V qui arrive à la boîte */
+    var gAl = P('alim');
+    W.prim.push(fil(gAl, [[-57, -36, ZF], [-80, -36, ZF], [-80, -112, ZF]], 5, GAINE, 14));
+    W.prim.push(fil(gAl, [[-50, -35, ZF], [-40, -24, ZF], [-8, -24, ZF], [-2, -21, ZF]], 1.5, NOIR)); W.prim.push(fil(gAl, [[-50, -37, ZF], [-40, -48, ZF], [-8, -48, ZF], [-2, -45, ZF]], 1.5, BLANC));
+    fil(gAl, [[-50, -36, ZF], [-36, -36, ZF - 20], [-30, -36, -47]], 1.4, VERTF);
+    /* câble basse tension : des bornes 24 V vers le thermostat, puis vers la charge */
+    var gBT = P('cableBT'), TX = 150, TZ = -51;
+    W.sec.push(fil(gBT, [[22.5, 52.4, 8], [36, 52.4, 8], [50, 44, 2], [62, 40, 0]], 1, '#a3372c', 4)); W.sec.push(fil(gBT, [[22.5, 52.4, -8], [36, 52.4, -8], [50, 42, -2], [62, 40, 0]], 1, BLANC, 4));
+    W.sec.push(fil(gBT, [[62, 40, 0], [104, 40, 0], [TX - 7, 40, TZ + 6], [TX - 7, 57, TZ + 6]], 2.6, BEIGE, 20));
+    W.sec.push(fil(gBT, [[TX + 7, 57, TZ + 6], [TX + 7, 10, TZ + 6], [TX + 10, -38, -14], [TX + 10, -52, 0]], 2.6, BEIGE, 20));
+    /* thermostat mural */
+    var gTh = P('thermostat'); gTh.scale.setScalar(.64); gTh.position.set(TX * .36, 54 * .36, TZ * .36);   // plus petit que nature : c'est le transformateur qui est à l'étude
+    K.e(H.ext(rr(TX - 37, 54, TX + 37, 158, 7), 2.4, TZ), 'blanc', gTh);
+    var gth = new T.ExtrudeGeometry(rr(TX - 35, 56, TX + 35, 156, 9), { depth: 15, bevelEnabled: true, bevelThickness: 2.2, bevelSize: 2.2, bevelSegments: 2, curveSegments: 6 }); gth.translate(0, 0, TZ + 2.4);
+    K.e(gth, 'plast', gTh, { angle: 50 });
+    var tTh = H.toile(400, 176, function (c, w, h) {
+      c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, w, h); c.fillStyle = '#23272d'; c.textAlign = 'center';
+      for (var n = 0; n <= 20; n++) { var x = 40 + n * 16, g = n % 5 === 0; c.fillRect(x - (g ? 2 : 1), 96, g ? 4 : 2, g ? 44 : 26); if (g) { c.font = 'bold 34px ' + H.POLICE; c.fillText(String(10 + n), x, 76); } }
+      c.fillStyle = '#c8362a'; c.fillRect(40 + 11 * 16 - 3, 92, 6, 62);
+    });
+    var cad = new T.Mesh(new T.PlaneGeometry(50, 22), H.mat({ map: tTh, roughness: .35 })); cad.position.set(TX, 128, TZ + 19.75); gTh.add(cad);
+    for (i = 0; i < 6; i++) K.e(K.boite(40, 1.5, .8), 'gris', gTh, { pos: [TX, 76 + i * 5, TZ + 19.8], aretes: false });
+    /* charge : une petite valve de zone 24 V (les autres ne sont pas dessinées) */
+    var gCh = P('charge'), VX = TX + 10, VY = -84;
+    K.e(K.cyl(8, 96, 'x', 16), 'cuivre', gCh, { pos: [VX, VY, 0] }); K.e(K.cyl(13, 30, 'x', 20), 'laiton', gCh, { pos: [VX, VY, 0] }); K.e(K.cyl(15, 22, 'y', 20), 'laiton', gCh, { pos: [VX, VY + 3, 0] });
+    var gcv = new T.ExtrudeGeometry(rr(-30, -20, 30, 20, 5), { depth: 30, bevelEnabled: true, bevelThickness: 1.2, bevelSize: 1.2, bevelSegments: 2, curveSegments: 6 }); gcv.rotateX(-PI / 2); gcv.translate(VX, VY + 15, 0);
+    M(gcv, mInox, gCh, null, 50);
+
+    function anc(g, x, y, z) { K.ancre(g, x * k, y * k, (z || 0) * k); }
+    anc(gBo, -51, -50, 0); anc(gPl, -46, 0, 0); anc(gNo, 0, 56, -2); anc(gEt, -31, 30, 0); anc(gCa, -14.8, 22, -1); anc(gPr, -18, 38, -1); anc(gSe, 26, 24, -1); anc(gBn, 22.5, 51, 0);
+    anc(gFP, 36, -30, ZF); anc(gAl, -80, -80, ZF); anc(gBT, 100, 40, 0); anc(gCh, VX + 30, VY + 30, 0);
+    K.cadres.tout = [-100 * k, -118 * k, -52 * k, 215 * k, 126 * k, 52 * k]; K.cadres.transfo = [-64 * k, -60 * k, -52 * k, 64 * k, 62 * k, 30 * k]; K.cadres.bobine = [-36 * k, 2 * k, -30 * k, 36 * k, 60 * k, 0];
+    return K.fin({ k: k, fils: W, noyau: [mFace, mCote, mSecN], chauffe: [mRuban, mSecP, mSecS, mPr, mSe] });
+  }
+
+  var FABRIQUES = { circulateur: circulateur, vase: vase, soupape: soupape, purgeur: purgeur, vanne3: vanne3, clapet: clapet, aquastat: aquastat, relais: relais, valvezone: valvezone, chaudiere: chaudiere, transfo: transfo };
   C3.pieces = Object.freeze({ construire: function (E, id) { return FABRIQUES[id](E); }, IDS: Object.keys(FABRIQUES) });
 })(Ventilation3D);

@@ -618,6 +618,82 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 11. TRANSFORMATEUR DE COMMANDE AT72D ============================== */
+  var PLAQUE_T = 'à valider sur l\'étiquette du transformateur';
+  function chargeT(n) { return n + (n > 1 ? ' valves · ' : ' valve · ') + n * 7 + ' VA sur 40'; }
+  function etatTransfo(s) {
+    return 'Courant : ' + (s.courant ? 'en marche' : 'coupé') + ' · charge : ' + chargeT(s.valves) + (s.surcharge ? ' · Surcharge : le transformateur chauffe' : ' · charge permise') + ' (7 VA par valve : exemple, à valider)';
+  }
+  CAT.transfo = {
+    nom: 'Transformateur', sous: 'de commande AT72D (24 V, 40 VA)', menu: 'Il change le 120 V en 24 V pour les commandes',
+    vue: [.75, .34, 1], vueCoupe: [.1, .1, 1],
+    modes: [{ id: 'on', nom: 'Courant : en marche', titre: 'Le primaire est alimenté en 120 V' }, { id: 'off', nom: 'Courant : coupé', titre: 'Le disjoncteur est ouvert' }],
+    modeDefaut: 'on', titreMarche: 'Voir le courant passer',
+    curseur: { nom: 'Charge branchée', min: 1, max: 7, pas: 1, val: 1, unite: '', format: chargeT },
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » coupe le noyau et la bobine et ouvre la boîte. « En marche » montre le courant. « Suivant » lance les étapes.",
+    cles: [[JAUNE, 'Le courant passe : 120 V'], [VERT, 'Le courant passe : 24 V'], ['#5aa8ff', 'Champ magnétique dans le noyau']],
+    fiches: {
+      boite: { nom: 'Boîte de jonction', en: 'junction box', court: 'Boîte de jonction',
+        role: "Une boîte d'acier galvanisé de 4 po sur 4 po. Les raccords en 120 V se font dedans, à l'abri. Le câble d'alimentation y entre par un connecteur. La boîte est mise à la terre.",
+        val: 'Boîte 4 × 4 po ; mise à la terre selon le code en vigueur (à valider)' },
+      plaque: { nom: 'Plaque de montage', en: 'mounting plate', court: 'Plaque de montage',
+        role: "Le transformateur est fixé sur une plaque qui se visse sur la boîte et lui sert de couvercle. Il existe aussi des montages à pattes ou sur une débouchure.",
+        val: 'Types de montage : ' + PLAQUE_T },
+      noyau: { nom: 'Noyau de tôles feuilletées', en: 'laminated core', court: 'Noyau de tôles',
+        role: "Un paquet de minces tôles d'acier, en forme de E et de I. Le champ magnétique y circule facilement. Des tôles minces et isolées entre elles chauffent moins qu'un bloc plein. La lueur bleue du dessin représente le champ magnétique : dans la vraie vie, on ne le voit pas." },
+      etrier: { nom: "Étrier d'acier", en: 'mounting strap', court: 'Étrier',
+        role: "Il serre le paquet de tôles et tient le transformateur sur la plaque." },
+      carcasse: { nom: 'Carcasse de bobine', en: 'bobbin', court: 'Carcasse de bobine',
+        role: "Une bobine de plastique isolant autour de la jambe centrale du noyau. Les deux enroulements sont bobinés dessus." },
+      primaire: { nom: 'Enroulement primaire (120 V)', en: 'primary winding', court: 'Primaire (120 V)',
+        role: "Beaucoup de tours de fil de cuivre très fin. Il reçoit le 120 V. Le courant alternatif qui y passe crée un champ magnétique qui change de sens sans arrêt dans le noyau.",
+        val: 'Environ 5 fois plus de tours que le secondaire (120 V / 24 V = 5) ; nombre de tours réel non connu' },
+      secondaire: { nom: 'Enroulement secondaire (24 V)', en: 'secondary winding', court: 'Secondaire (24 V)',
+        role: "Moins de tours, d'un fil plus gros. Le champ magnétique du noyau y fait naître une tension de 24 V. Il ne touche pas au primaire : aucun fil ne relie les deux. Un ruban isolant le recouvre.",
+        val: '24 V, 40 VA, classe 2 (' + PLAQUE_T + ')' },
+      bornes: { nom: 'Bornes à vis du secondaire (24 V)', en: 'secondary terminals', court: 'Bornes 24 V',
+        role: "Deux vis sur le dessus, hors de la boîte. On y branche le circuit de commande : thermostat, valves de zone, relais. Si on fait toucher les deux bornes, c'est un court-circuit : le transformateur brûle.",
+        val: 'À vide, on mesure souvent de 24 à 28 V (à valider au multimètre)' },
+      filsPrimaire: { nom: 'Fils du primaire et marettes', en: 'primary leads and wire nuts', court: 'Fils du primaire',
+        role: "Un fil noir et un fil blanc sortent de la bobine, traversent la plaque et se raccordent dans la boîte avec des marettes : noir avec noir, blanc avec blanc.",
+        val: 'Couleurs des fils du primaire : ' + PLAQUE_T },
+      alim: { nom: 'Câble 120 V', en: 'line supply', court: 'Câble 120 V',
+        role: "Il arrive du panneau électrique. On coupe le disjoncteur et on vérifie avec un multimètre avant d'ouvrir la boîte." },
+      cableBT: { nom: 'Câble basse tension (24 V)', en: 'low-voltage cable', court: 'Câble 24 V',
+        role: "Un câble à deux fils. Il part des bornes 24 V, passe par le thermostat et va à la charge. Classe 2 veut dire que la puissance est limitée : ce câblage basse tension est permis sans conduit.",
+        val: 'Règles du câblage de classe 2 : à valider selon le code en vigueur' },
+      thermostat: { nom: 'Thermostat', en: 'thermostat', court: 'Thermostat',
+        role: "Un interrupteur en série dans le circuit 24 V. Dans le dessin, il est fermé : la charge est alimentée." },
+      charge: { nom: 'Charge : valve de zone 24 V', en: 'load', court: 'Charge (valve de zone)',
+        role: "Ce que le transformateur alimente. Une seule valve est dessinée ; le curseur « Charge branchée » en ajoute d'autres pour le calcul. On additionne les VA de tout ce qui est branché.",
+        val: 'Environ 7 VA par valve de zone ; un relais : quelques VA (à valider sur chaque appareil)' }
+    },
+    etapes: [
+      { titre: 'À quoi sert le transformateur', mode: 'on', curseur: 1, cadre: 'tout', hi: ['alim', 'secondaire', 'cableBT', 'charge'],
+        texte: "Les thermostats, les valves de zone et les relais fonctionnent en 24 V. La maison fournit du 120 V. Le transformateur de commande change le 120 V en 24 V. C'est lui qui alimente tout le circuit de commande.",
+        val: '120 V → 24 V, 40 VA, classe 2 (' + PLAQUE_T + ')' },
+      { titre: "L'extérieur et le montage", mode: 'on', curseur: 1, cadre: 'transfo', vue: [.6, .3, 1], hi: ['boite', 'plaque', 'etrier', 'noyau'],
+        texte: "Le transformateur est monté sur une plaque. La plaque se visse sur une boîte de jonction de 4 po sur 4 po. On voit le noyau de tôles, l'étrier d'acier et la bobine recouverte de ruban, avec son étiquette.",
+        val: 'Environ 60 × 70 × 55 mm ; aussi offert à pattes ou pour débouchure (' + PLAQUE_T + ')' },
+      { titre: 'Le primaire dans la boîte, le secondaire dehors', mode: 'on', curseur: 1, cadre: 'transfo', hi: ['filsPrimaire', 'alim', 'bornes'],
+        texte: "Le 120 V reste enfermé : les deux fils du primaire traversent la plaque et se raccordent dans la boîte, avec des marettes. Le 24 V, lui, est dehors : deux bornes à vis sur le dessus, faciles d'accès.",
+        val: 'Noir avec noir, blanc avec blanc (' + PLAQUE_T + ')' },
+      { titre: 'Dedans : deux enroulements, un noyau', mode: 'on', curseur: 1, cadre: 'bobine', hi: ['noyau', 'carcasse', 'primaire', 'secondaire'],
+        texte: "Deux enroulements de cuivre sont bobinés l'un autour de l'autre, sur la même jambe du noyau. Ils ne se touchent pas. Le primaire fait un champ magnétique dans le noyau ; ce champ fait naître le courant dans le secondaire. C'est le champ qui transporte l'énergie.",
+        val: 'Disposition des enroulements reconstituée pour le dessin' },
+      { titre: 'Cinq pour un', mode: 'on', curseur: 1, cadre: 'bobine', hi: ['primaire', 'secondaire'],
+        texte: "Le primaire a beaucoup de tours de fil fin. Le secondaire a cinq fois moins de tours, d'un fil plus gros. Cinq fois moins de tours, cinq fois moins de volts : 120 V devient 24 V. En échange, le secondaire peut donner cinq fois plus de courant.",
+        val: 'Rapport 5 pour 1 : 120 V ÷ 5 = 24 V' },
+      { titre: 'Ce que veut dire 40 VA', mode: 'on', curseur: 3, cadre: 'tout', hi: ['secondaire', 'charge'],
+        texte: "40 VA, c'est la charge maximale : environ 1,67 A à 24 V. On additionne les VA de tout ce qui est branché. Bouge le curseur « Charge branchée » : trois valves de 7 VA font 21 VA, c'est permis.", val: etatTransfo },
+      { titre: 'Surcharge et court-circuit', mode: 'on', curseur: 7, cadre: 'transfo', hi: ['secondaire', 'bornes'],
+        texte: "Sept valves font 49 VA : c'est trop. Le transformateur chauffe, et à la longue il brûle. Un court-circuit entre les deux bornes 24 V le brûle encore plus vite. Certains modèles ont un fusible ou un disjoncteur intégré. Si la charge dépasse 40 VA, on prend un transformateur plus gros ou on en ajoute un.", val: etatTransfo },
+      { titre: 'La vérification au multimètre', mode: 'on', curseur: 1, cadre: 'transfo', hi: ['filsPrimaire', 'bornes'],
+        texte: "On mesure d'abord le primaire : 120 V entre le noir et le blanc. Puis le secondaire, aux deux bornes à vis : environ 24 à 28 V quand rien n'est branché. 120 V au primaire et rien au secondaire : le transformateur est brûlé. Rien au primaire : on cherche du côté du disjoncteur.",
+        val: 'Tension à vide du secondaire : à valider au multimètre' }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo'];
 })(Ventilation3D);

@@ -32,7 +32,9 @@
     { id: 'pc-valvezone', f: 'CH', et: 'Chauffage', titre: 'Valve de zone V8043E', href: 'pieces/index.html#valvezone', resume: 'Elle ouvre une zone quand son thermostat appelle.',
       mots: 'chauffage eau chaude pièce valve de zone motorisée v8043 v8043e zonage moteur 24 v fin de course boule siège levier manuel thermostat circulateur électrique' },
     { id: 'pc-chaudiere', f: 'CH', et: 'Chauffage', titre: 'Chaudière électrique BTH Ultra', href: 'pieces/index.html#chaudiere', resume: 'Quatre éléments chauffent l\'eau, un stage à la fois.',
-      mots: 'chauffage eau chaude pièce chaudière électrique chaudiere electrique bth ultra éléments chauffants stages contacteur relais contrôleur sonde extérieure haute limite 240 v' }
+      mots: 'chauffage eau chaude pièce chaudière électrique chaudiere electrique bth ultra éléments chauffants stages contacteur relais contrôleur sonde extérieure haute limite 240 v' },
+    { id: 'pc-transfo', f: 'CH', et: 'Chauffage', titre: 'Transformateur 24 V AT72D', href: 'pieces/index.html#transfo', resume: 'Il change le 120 V en 24 V pour les commandes.',
+      mots: 'chauffage pièce transformateur transfo at72d 24v 24 v 120 v 40 va classe 2 primaire secondaire noyau enroulement bobine marettes thermostat électrique' }
   ];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, attrs, kids) {
