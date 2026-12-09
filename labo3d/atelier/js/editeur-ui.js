@@ -260,8 +260,44 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var r = M.relier(idA, nomA, idB, nomB);
     if (r.ok) { sel = { type: 'piece', id: r.ids[r.ids.length - 1] || idB }; toast('Relié : ' + r.solution + '.' + (r.autres && r.autres.length ? ' Pas la bonne façon ? Ctrl+Z.' : ''), 'ok'); relierChoix = null; rafraichir(); return; }
     if (r.choix) { relierChoix = { A: [idA, nomA], B: [idB, nomB], choix: r.choix }; ouvrirOnglet('piece'); majPanneau(); toast('Plusieurs façons de relier : choisis dans le panneau.'); return; }
+    /* 8 déc. (Jeremy : « à la place d'un avertissement, le logiciel devrait prendre la décision ») :
+       grosseurs différentes = la réduction se pose toute seule (une ou deux au besoin), puis on relie */
+    var pA = M.port(idA, nomA), pB = M.port(idB, nomB);
+    if (pA && pB && O.normDn(pA.dn) !== O.normDn(pB.dn) && O.famMat(pA.materiau) === O.famMat(pB.materiau)) {
+      var essais = [[idB, nomB, pA.dn, idA, nomA], [idA, nomA, pB.dn, idB, nomB]];
+      for (var q = 0; q < essais.length; q++) {
+        var x = essais[q], n0 = 0, red = reduire(x[0], x[1], x[2], 2);
+        if (red) {
+          var r2 = M.relier(x[3], x[4], red.id, red.nom);
+          if (r2.ok) { sel = { type: 'piece', id: r2.ids[r2.ids.length - 1] || red.id }; relierChoix = null; toast('Relié avec ' + red.noms.join(' + ').toLowerCase() + ' : ' + r2.solution + '. Ctrl+Z pour défaire.', 'ok', 6000); rafraichir(); return; }
+          for (n0 = 0; n0 < red.pas; n0++) M.annuler();   // pas de chemin : on retire les réductions posées
+        }
+      }
+    }
     relierChoix = { A: [idA, nomA], B: [idB, nomB], erreur: r.raison };
     toast('Impossible de relier : ' + r.raison + '.', 'mal', 7000); majPanneau();
+  }
+  /* pose sur la sortie (id, nom) la ou les réductions qui mènent à la grosseur voulue ; rend la sortie libre obtenue, ou null */
+  function reduire(id, nom, dnCible, reste) {
+    var p = M.port(id, nom); if (!p || reste < 1) return null;
+    var cible = O.dnNum(dnCible), dn = O.dnNum(p.dn), fam = O.famMat(p.materiau);
+    var cands = cat.tout.filter(function (e) { return e.famille === 'reduction' && O.famMat(e.materiau) === fam && e.ports.length === 2 && e.ports.some(function (q) { return O.dnNum(q.dn) === dn; }); });
+    var autre = function (e) { var o = e.ports.filter(function (q) { return O.dnNum(q.dn) !== dn; })[0]; return o ? O.dnNum(o.dn) : null; };
+    var directs = cands.filter(function (e) { return autre(e) === cible; }), i, r, lib;
+    for (i = 0; i < directs.length; i++) {
+      r = M.emboiter(id, nom, directs[i].id);
+      if (r.ok) { lib = M.libres().filter(function (q) { return q.piece === r.id; })[0]; if (lib && O.dnNum(lib.dn) === cible) return { id: r.id, nom: lib.nom, pas: 1, noms: [directs[i].nom.replace(/ — «.*$/, '')] }; M.annuler(); }
+    }
+    if (reste < 2) return null;
+    var inter = cands.filter(function (e) { var a = autre(e); return a !== null && a !== cible && (a - dn) * (cible - dn) > 0 && Math.abs(cible - a) < Math.abs(cible - dn); });
+    for (i = 0; i < inter.length; i++) {
+      r = M.emboiter(id, nom, inter[i].id); if (!r.ok) continue;
+      lib = M.libres().filter(function (q) { return q.piece === r.id; })[0];
+      var suite = lib ? reduire(r.id, lib.nom, dnCible, reste - 1) : null;
+      if (suite) { suite.pas += 1; suite.noms.unshift(inter[i].nom.replace(/ — «.*$/, '')); return suite; }
+      M.annuler();
+    }
+    return null;
   }
 
   /* ---------- glisser une pièce de la banque vers la vue ---------- */

@@ -255,3 +255,34 @@ body.iso-ouvert .coupe-pt{display:none!important}
 .carte .vig.photo{background-color:#d9dfe6;background-image:url(../img/banque.webp);background-repeat:no-repeat}
 .carte{grid-template-columns:64px 1fr auto;gap:10px;min-height:72px}
 .carte .vig.photo{background-image:url(../img/banque.webp?v=2)}
+
+/* ---- confort (editeur-confort.js) : volets repliables, « enregistré », visite guidée ---- */
+@media (min-width:1101px){
+  .poste{transition:grid-template-columns .28s cubic-bezier(.2,.8,.2,1)}
+  body.sans-banque .poste{grid-template-columns:0 minmax(0,1fr) 300px}
+  body.sans-panneau .poste{grid-template-columns:280px minmax(0,1fr) 0}
+  body.sans-banque.sans-panneau .poste{grid-template-columns:0 minmax(0,1fr) 0}
+  body.sans-banque .banque,body.sans-panneau .panneau{visibility:hidden;overflow:hidden;padding-left:0;padding-right:0;border-width:0;min-width:0}
+  body.sans-banque .poste,body.sans-panneau .poste{gap:0}
+  body.sans-banque:not(.sans-panneau) .vue{margin-right:var(--marge)} body.sans-panneau:not(.sans-banque) .vue{margin-left:var(--marge)}
+}
+.languette{all:unset;position:absolute;top:50%;z-index:6;display:none;writing-mode:vertical-rl;padding:16px 8px;font:700 13px var(--mc-police);color:#141b2b;background:rgba(255,255,255,.92);box-shadow:0 2px 12px rgba(0,0,0,.22);cursor:pointer}
+.languette.g{left:0;transform:translateY(-50%) rotate(180deg);border-radius:12px 0 0 12px}
+.languette.d{right:0;transform:translateY(-50%);border-radius:12px 0 0 12px}
+.languette:hover{background:#fff}
+@media (min-width:1101px){body.sans-banque .languette.g,body.sans-panneau .languette.d{display:block}}
+@media (max-width:1100px){#bGrand{display:none}}
+.outils3d #bGrand{font-size:20px;min-width:44px;padding:0}
+.titres h1 .sauve{font-weight:500;letter-spacing:0;text-transform:none;opacity:0;transition:opacity .4s}
+.titres h1 .sauve.vu{opacity:.75}
+.visite{position:fixed;inset:0;z-index:200}
+.visite .trou{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(6,9,17,.72),0 0 0 3px #EB6A22;transition:all .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.visite .vcarte{position:fixed;box-sizing:border-box;padding:18px 20px 16px;border-radius:18px;background:#fff;color:#141b2b;box-shadow:0 24px 70px rgba(0,0,0,.5);transition:left .3s,top .3s;font-family:var(--mc-police)}
+.visite .vcarte .pas{font-size:12px;font-weight:700;letter-spacing:.08em;color:#EB6A22}
+.visite .vcarte h2{margin:4px 0 6px;font-size:21px;font-weight:700;letter-spacing:-.01em}
+.visite .vcarte p{margin:0 0 16px;font-size:15.5px;line-height:1.45;color:#3a4356}
+.visite .vbtns{display:flex;justify-content:space-between;gap:10px}
+.visite .vbtns button{all:unset;cursor:pointer;min-height:46px;padding:0 20px;border-radius:999px;font-weight:700;font-size:15px;color:#3a4356}
+.visite .vbtns button.acc{background:#EB6A22;color:#fff}
+.languette.g{transform:translateY(-50%);border-radius:0 12px 12px 0}
+.languette.g,.languette.d{transform:none!important;top:calc(50% - 38px)}
