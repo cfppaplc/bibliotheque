@@ -145,10 +145,13 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       /* Visseuse à chocs 3D : matières de l'outil (coques vues des deux côtés : la coupe montre l'intérieur) */
       rougeMW: function () { return dedans(new THREE.MeshPhysicalMaterial({ color: C(0x980b15), roughness: .5, metalness: 0, clearcoat: .14, clearcoatRoughness: .55, envMapIntensity: .7, bumpMap: BR, bumpScale: .006, side: THREE.DoubleSide })); },
       rougeMet:function () { return dedans(new THREE.MeshPhysicalMaterial({ color: C(0x990b15), roughness: .4, metalness: .25, clearcoat: .3, clearcoatRoughness: .35, envMapIntensity: .8, side: THREE.DoubleSide })); },
-      caout:  function () { return dedans(new THREE.MeshStandardMaterial({ color: C(0x1d1e21), roughness: .86, bumpMap: BRF, bumpScale: .012, side: THREE.DoubleSide })); },
+      caout:  function () { return dedans(new THREE.MeshStandardMaterial({ color: C(0x1d1e21), roughness: .88, bumpMap: BRF, bumpScale: .028, side: THREE.DoubleSide })); },
       noirD:  function () { return dedans(new THREE.MeshPhysicalMaterial({ color: C(0x141518), roughness: .6, clearcoat: .12, clearcoatRoughness: .6, envMapIntensity: .45, side: THREE.DoubleSide })); },
       rimR:   function () { return new THREE.MeshStandardMaterial({ color: C(0xd24a54), roughness: .8, side: THREE.DoubleSide }); },
       rimN:   function () { return new THREE.MeshStandardMaterial({ color: C(0x6c7178), roughness: .85, side: THREE.DoubleSide }); },
+      nezN:   function () { return dedans(new THREE.MeshPhysicalMaterial({ color: C(0x2b2d32), roughness: .5, metalness: .4, clearcoat: .15, clearcoatRoughness: .5, envMapIntensity: .7, side: THREE.DoubleSide })); },
+      grisMet:function () { return dedans(new THREE.MeshStandardMaterial({ color: C(0x8b9097), roughness: .34, metalness: .85, side: THREE.DoubleSide })); },
+      rim:    function () { return new THREE.MeshBasicMaterial({ color: C(0xe9ebee), side: THREE.DoubleSide }); },
       carbone:function () { return new THREE.MeshStandardMaterial({ color: C(0x34353a), roughness: .62, metalness: .35 }); },
       aimant: function () { return new THREE.MeshStandardMaterial({ color: C(0x4d5159), roughness: .42, metalness: .65 }); },
       aimN:   function () { return new THREE.MeshStandardMaterial({ color: C(0x9c3a35), roughness: .4, metalness: .55 }); },
@@ -161,7 +164,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       isolant:function () { return new THREE.MeshStandardMaterial({ color: C(0x2e3238), roughness: .9, bumpMap: BRF, bumpScale: .02 }); }
     };
     /* Couleur de hachure de la face de coupe selon le matériau */
-    var HACH = { pcb: ['#6fbf8c', '#1d6a3c'], lamine: ['#d5dade', '#727a82'], aimant: ['#a9aeb6', '#484c54'], acierF: ['#c9ced3', '#6a7178'], peint: ['#f28a22', '#a9530b'], fonte: ['#c3c9ce', '#737b82'], laiton: ['#f2cf6b', '#a47a17'], cuivre: ['#f0a576', '#a1502a'],
+    var HACH = { rougeMW: ['#cf5a62', '#7c0e16'], noirD: ['#8b9197', '#3b4046'], pcb: ['#6fbf8c', '#1d6a3c'], lamine: ['#d5dade', '#727a82'], aimant: ['#a9aeb6', '#484c54'], acierF: ['#c9ced3', '#6a7178'], peint: ['#f28a22', '#a9530b'], fonte: ['#c3c9ce', '#737b82'], laiton: ['#f2cf6b', '#a47a17'], cuivre: ['#f0a576', '#a1502a'],
       ceram: ['#fbf6ea', '#b9ab8c'], plast: ['#ffffff', '#b9c0c8'], tole: ['#ffffff', '#b9c0c8'], noir: ['#8b9197', '#3b4046'], galva: ['#dfe3e7', '#8a939b'], isolant: ['#e8dcb0', '#8f8250'], moteur: ['#f28a22', '#a9530b'] };
     var cache = {}, matsCoupe = [], caps = [];
     E.mat = function (type, plan) {

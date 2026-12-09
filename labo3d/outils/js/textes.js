@@ -15,7 +15,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     coque: { nom: 'Coque', en: 'housing', court: 'Coque',
       role: "Deux demi-coques de plastique vissées ensemble. Elles tiennent le moteur, le réducteur et l'électronique à leur place. Le caoutchouc noir protège l'outil des chocs et améliore la prise en main. Les fentes à l'arrière laissent passer l'air qui refroidit le moteur : ne les bouche pas." },
     pile: { nom: 'Pile M18 (18 volts)', en: 'battery pack', court: 'Pile 18 V',
-      role: "Elle se glisse sous la poignée et se verrouille. À l'intérieur : cinq petites piles rondes au lithium-ion branchées une à la suite de l'autre. La même pile va sur les deux outils.",
+      role: "Elle se glisse sous la poignée et se verrouille. À l'intérieur : dix petites piles rondes au lithium-ion, en deux rangées de cinq. La même pile va sur les deux outils.",
       val: "Enlève la pile avant de changer d'embout ou de ranger l'outil." },
     gachette: { nom: 'Gâchette à vitesse variable', en: 'variable speed trigger', court: 'Gâchette',
       role: "Plus tu appuies, plus l'outil tourne vite. Sur le modèle à balais, l'interrupteur dose lui-même le courant envoyé au moteur. Sur le modèle sans balais, il envoie seulement un signal à la carte électronique." },
