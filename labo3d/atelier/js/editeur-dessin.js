@@ -3,7 +3,8 @@
    en partant des appareils déjà posés ; l'Atelier en fait des tuyaux ABS (évacuation et ventilation)
    et choisit lui-même les raccords : coudes 90° (grand rayon au pied de colonne), té sanitaire,
    combinaison Y + 45°, té de ventilation, bagues de réduction, pente de 1/50.
-   Les traits qu'aucun raccord ne peut réaliser sont refusés pendant le tracé.
+   8 déc. : on part de n'importe où (même sans appareil), le tracé se corrige tout seul (direction permise la plus proche,
+   coude ou bout droit ajouté) et « Terminé » ferme toujours : ce qui n'est pas encore faisable reste en traits pointillés.
    ===================================================================== */
 var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
 (function (A) {
@@ -63,9 +64,37 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var ends = G.n.filter(function (n) { return traitsDe(G, n.id).length === 1; });
     var sources = G.n.filter(function (n) { return n.ancre && n.ancre.source; });
     var libres = ends.filter(function (n) { return !n.ancre || !n.ancre.source; });
-    if (!sources.length) return { err: ['Pars de la sortie (point orange) d\'un appareil.'] };
-    if (!libres.length) return { err: ['Il manque la sortie du réseau : laisse un bout de trait libre vers le collecteur.'] };
-    var sortie = libres.reduce(function (m, n) { return yOf(n) < yOf(m) - 1 ? n : m; }, libres[0]);
+    /* 8 déc. : tracé sans appareil = on décide tout seul. Bouts de tuyau qui regardent en haut seulement : c'est un évent.
+       Sinon : évacuation, l'eau va du bout le plus haut vers le bout le plus bas. */
+    var libre = false, ventSeul = false, dnS = {}, deS = {}, ancs = G.n.filter(function (n) { return n.ancre; });
+    sources.forEach(function (s) { dnS[s.id] = s.ancre.dn; deS[s.id] = s.ancre.de; });
+    var dnLibre = Math.max.apply(null, [1.5].concat(ancs.map(function (n) { return n.ancre.dn || 0; })));
+    if (!sources.length) {
+      if (ancs.length && ancs.every(function (n) { return n.ancre.dir[1] > .5; })) ventSeul = true;
+      else {
+        libre = true;
+        sources = ancs.filter(function (n) { return n.ancre.dir[1] <= .5; });
+        sources.forEach(function (s) { dnS[s.id] = s.ancre.dn; deS[s.id] = s.ancre.de; });
+        libres = ends.filter(function (n) { return sources.indexOf(n) < 0; });
+      }
+    }
+    if (ventSeul) libres = ancs;
+    if (!libres.length || (libre && !sources.length && libres.length < 2)) return { err: ['Il manque la sortie : ajoute un trait qui descend vers l\'égout et laisse son bout libre.'] };
+    var sortie = libres.reduce(function (m, n) { return (libre ? yOf(n) < yOf(m) + 1 : yOf(n) < yOf(m) - 1) ? n : m; }, libres[0]);
+    function descendVers(s) {   // l'eau peut-elle aller de s à la sortie sans monter ?
+      var vu = {}, file = [s.id]; vu[s.id] = 1;
+      while (file.length) { var c = file.shift(); if (c === sortie.id) return true; traitsDe(G, c).forEach(function (e) { var m = autre(e, c); if (sortante(e, c)[1] > .1 || vu[m]) return; vu[m] = 1; file.push(m); }); }
+      return false;
+    }
+    if (libre && !sources.length) {
+      var cand = libres.filter(function (n) { return n !== sortie && sortante(traitsDe(G, n.id)[0], n.id)[1] > -.99 && descendVers(n); });
+      if (!cand.length) {   // que des bouts verticaux : le plus haut est le départ de l'eau
+        var hautN = libres.filter(function (n) { return n !== sortie; }).reduce(function (m, n) { return !m || yOf(n) > yOf(m) + 1 ? n : m; }, null);
+        if (hautN && descendVers(hautN)) cand = [hautN];
+      }
+      if (!cand.length) return { err: ['Ce tracé remonte : l\'eau ne peut pas s\'en aller. Fais-le descendre ou rester à plat.'] };
+      sources = cand; sources.forEach(function (s) { dnS[s.id] = dnLibre; deS[s.id] = 'de ce bout'; });
+    }
     // chemin de l'eau : de chaque appareil jusqu'à la sortie sans jamais monter
     var mouille = {}, suiv = {};
     sources.forEach(function (s) {
@@ -74,11 +103,11 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         var c = file.shift(); if (c === sortie.id) break;
         traitsDe(G, c).forEach(function (e) {
           var d = sortante(e, c), m = autre(e, c); if (d[1] > .1 || vu[m]) return;
-          var nm = noeud(G, m); if (nm.ancre && nm.ancre.source && m !== sortie.id) return;
+          var nm = noeud(G, m); if (((nm.ancre && nm.ancre.source) || (libre && sources.indexOf(nm) >= 0)) && m !== sortie.id) return;
           vu[m] = 1; prev[m] = { de: c, e: e }; file.push(m);
         });
       }
-      if (!vu[sortie.id]) { err.push('L\'eau ' + s.ancre.de + ' devrait remonter pour se rendre à la sortie : son trait doit descendre ou rester à l\'horizontale.'); return; }
+      if (!vu[sortie.id]) { err.push('L\'eau ' + deS[s.id] + ' n\'a pas encore de sortie : ajoute un trait qui descend ou qui reste à plat.'); return; }
       for (var x = sortie.id; x !== s.id; x = prev[x].de) {
         var p = prev[x], w = mouille[p.e.id];
         if (w && w.de !== p.de) err.push('L\'eau passerait dans les deux sens dans un même tuyau.');
@@ -89,7 +118,8 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     });
     // diamètres : évacuation = plus gros appareil en amont ; ventilation = prolongement ou demi-diamètre (min. 1-1/4)
     var dn = {};
-    G.e.forEach(function (e) { var w = mouille[e.id]; if (w) dn[e.id] = Math.max.apply(null, w.src.map(function (s) { return s.ancre.dn; })); });
+    G.e.forEach(function (e) { var w = mouille[e.id]; if (w) dn[e.id] = Math.max.apply(null, w.src.map(function (s) { return dnS[s.id]; })); });
+    G.e.forEach(function (e) { if (mouille[e.id]) return; [e.a, e.b].forEach(function (nid) { var nn = noeud(G, nid); if (nn.ancre && nn.ancre.dn && !(dn[e.id] >= nn.ancre.dn)) dn[e.id] = nn.ancre.dn; }); });   // 8 déc. : un évent garde le diamètre du bout d'où il part
     for (var it = 0; it < 6; it++) G.e.forEach(function (e) {
       if (mouille[e.id]) return;
       [e.a, e.b].forEach(function (nid) {
@@ -120,7 +150,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         else if (d[1] < .1 && wet.every(function (f) { return estH(f.d); })) err.push('Un évent doit partir vers le haut d\'un drain horizontal, pas à plat.');
       });
     });
-    return { err: err, sortie: sortie, mouille: mouille, dn: dn };
+    return { err: err, sortie: sortie, mouille: mouille, dn: dn, libre: libre, ventSeul: ventSeul, dnLibre: dnLibre };
   }
 
   /* ---------- géométrie : positions réelles (x, z exacts ; y avec la pente) ---------- */
@@ -176,7 +206,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     ordre.forEach(function (nid) {
       var n = noeud(G, nid);
       if (n.ancre) { Y[nid] = n.ancre.pos[1]; return; }
-      if (!entrants[nid].length) return;
+      if (!entrants[nid].length) { if (sortants[nid]) Y[nid] = n.p[1]; return; }   // 8 déc. : départ sans appareil = hauteur dessinée
       var hz = [], vt = [];
       entrants[nid].forEach(function (eid) {
         var e = eDe[eid], u = M[eid].de, L = Math.hypot(X[nid] - X[u], Z[nid] - Z[u]);
@@ -187,6 +217,11 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       var y = hz.length ? Math.min.apply(null, hz) : Math.min.apply(null, vt.map(function (c) { return c[0]; }));
       vt.forEach(function (c) { y = Math.min(y, c[1]); });
       Y[nid] = Math.round(y * 10) / 10;
+    });
+    G.n.forEach(function (n) {   // 8 déc. : départ sans appareil : son premier tuyau prend juste la pente de 1/50
+      var so = sortants[n.id]; if (n.ancre || entrants[n.id].length || !so || so.length !== 1) return;
+      var e = eDe[so[0]], m = M[so[0]].a, L = Math.hypot(X[m] - X[n.id], Z[m] - Z[n.id]);
+      if (estH(e.d)) Y[n.id] = Math.round((Y[m] + L * PENTE) * 10) / 10; else if (!estV(e.d)) Y[n.id] = Y[m] + L;
     });
     // évents : à plat entre eux (même hauteur), les verticaux prennent la longueur dessinée
     var par = {}; G.n.forEach(function (n) { par[n.id] = n.id; });
@@ -320,24 +355,61 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
   }
 
   /* ---------- conversion complète ---------- */
-  function convertir(G, ctx) {
+  /* 8 déc. : le dessin est coupé en lots indépendants (traits qui se touchent, ou qui partent de pièces déjà assemblées ensemble) :
+     une erreur dans un lot n'empêche plus les autres de devenir des tuyaux. */
+  function lots(G) {
+    var par = {}, parComp = {}, out = {}, liste = [];
+    G.n.forEach(function (n) { par[n.id] = n.id; });
+    function f(x) { while (par[x] !== x) x = par[x] = par[par[x]]; return x; }
+    G.e.forEach(function (e) { par[f(e.a)] = f(e.b); });
+    G.n.forEach(function (n) { if (!n.ancre || !traitsDe(G, n.id).length) return; var c = n.ancre.comp; if (parComp[c] === undefined) parComp[c] = n.id; else par[f(n.id)] = f(parComp[c]); });
+    G.n.forEach(function (n) { if (!traitsDe(G, n.id).length) return; var g = f(n.id); if (!out[g]) { out[g] = { n: [], e: [], seq: 1 }; liste.push(out[g]); } out[g].n.push(n); });
+    G.e.forEach(function (e) { out[f(e.a)].e.push(e); });
+    return liste;
+  }
+  function analyserTout(G, ctx) {   // pour l'affichage : eau / évent / diamètre de chaque trait, lot par lot
+    var R = { mouille: {}, dn: {}, err: [], libre: false };
+    lots(G).forEach(function (S) {
+      var an = null; try { an = analyser(S, ctx || {}); } catch (er) { an = null; }
+      if (!an || !an.mouille) { if (an && an.err) R.err = R.err.concat(an.err); return; }
+      Object.keys(an.mouille).forEach(function (k) { R.mouille[k] = an.mouille[k]; }); Object.keys(an.dn).forEach(function (k) { R.dn[k] = an.dn[k]; });
+      R.err = R.err.concat(an.err); if (an.libre) R.libre = true;
+    });
+    return R;
+  }
+  function convertirLot(G, ctx) {
     var an0 = analyser(G, ctx); if (an0.err.length) return { ok: false, err: an0.err };
     var geo = resoudre(G, ctx, an0); if (geo.err.length) return { ok: false, err: geo.err };
     var Y = {}; Object.keys(geo.P).forEach(function (k) { Y[k] = geo.P[k][1]; });
     var an = analyser(G, ctx, Y); if (an.err.length) return { ok: false, err: an.err };
     if (an.sortie.id !== an0.sortie.id) { geo = resoudre(G, ctx, an); if (geo.err.length) return { ok: false, err: geo.err }; }
     var rc = raccords(G, ctx, an, geo); if (rc.err.length) return { ok: false, err: rc.err };
-    var M = ctx.M, j = M.json(), seq = 1;
+    return { ok: true, an: an, geo: geo, rc: rc };
+  }
+  function convertir(G, ctx) {
+    var err = [], bons = [], restants = {}, anT = { mouille: {}, dn: {} }, libre = null;
+    lots(G).forEach(function (S) {
+      var r; try { r = convertirLot(S, ctx); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message] }; }
+      if (!r.ok) { err = err.concat(r.err); S.e.forEach(function (e) { restants[e.id] = 1; }); return; }
+      r.S = S; bons.push(r); if (r.an.libre) libre = { dn: r.an.dnLibre };
+      Object.keys(r.an.mouille).forEach(function (k) { anT.mouille[k] = r.an.mouille[k]; }); Object.keys(r.an.dn).forEach(function (k) { anT.dn[k] = r.an.dn[k]; });
+    });
+    if (!G.e.length) err.push('Aucun trait.');
+    var M = ctx.M, j = M.json(), seq = 1, depl = {}, nb = { raccords: 0, tuyaux: 0 };
     j.pieces = j.pieces.filter(function (p) { return !/^iso/.test(p.id); });
-    var depl = {}; G.n.forEach(function (n) { if (n.ancre) depl[n.ancre.comp] = geo.depl[n.ancre.comp]; });
+    bons.forEach(function (r) {
+      r.S.n.forEach(function (n) { if (n.ancre) depl[n.ancre.comp] = r.geo.depl[n.ancre.comp]; });
+      r.rc.pieces.forEach(function (p) { j.pieces.push({ id: 'iso' + (seq++), ref: p.ref, pos: v.rond(p.pos, 2), quat: q.rond(q.norm(p.quat)) }); });
+      r.rc.tuyaux.forEach(function (t) { j.pieces.push({ id: 'iso' + (seq++), type: 'tuyau', materiau: 'ABS', dn: O.normDn(t.dn), usage: t.usage, a: v.rond(t.a, 2), b: v.rond(t.b, 2) }); });
+      nb.raccords += r.rc.pieces.length; nb.tuyaux += r.rc.tuyaux.length;
+    });
     Object.keys(depl).forEach(function (c) {
       var d = depl[c]; if (!d || (!d[0] && !d[2])) return;
       var ids = {}; ctx.composantes[c].forEach(function (id) { ids[id] = 1; });
       j.pieces.forEach(function (p) { if (!ids[p.id]) return; if (p.type === 'tuyau') { p.a = v.add(p.a, d); p.b = v.add(p.b, d); } else p.pos = v.add(p.pos, d); });
     });
-    rc.pieces.forEach(function (p) { j.pieces.push({ id: 'iso' + (seq++), ref: p.ref, pos: v.rond(p.pos, 2), quat: q.rond(q.norm(p.quat)) }); });
-    rc.tuyaux.forEach(function (t) { j.pieces.push({ id: 'iso' + (seq++), type: 'tuyau', materiau: 'ABS', dn: O.normDn(t.dn), usage: t.usage, a: v.rond(t.a, 2), b: v.rond(t.b, 2) }); });
-    return { ok: true, json: j, nb: { raccords: rc.pieces.length, tuyaux: rc.tuyaux.length }, depl: depl, an: an };
+    /* ok = tout le dessin est converti ; partiel = au moins un lot l'est (json contient alors ses tuyaux) */
+    return { ok: !err.length, err: err, partiel: bons.length > 0, json: j, nb: nb, depl: depl, an: anT, restants: restants, libre: libre };
   }
 
   /* =====================================================================  Interface (grille iso)  */
@@ -346,7 +418,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var sur3D = true, G = creerDessin(), hist = [], courant = null, curseur = null, gomme = false, mode45 = false, aPoser = null, vue = { s: .18, ox: 0, oy: 0 }, ouvert = false, dernierClic = { t: 0, x: 0, y: 0 };
     var el = document.createElement('div'); el.className = 'iso'; el.hidden = true;
     el.innerHTML = '<svg class="iso-svg" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="isoGr" patternUnits="userSpaceOnUse" width="1" height="1"></pattern></defs><g class="iso-grille"></g><g class="iso-monde"></g></svg>' +
-      '<p class="iso-aide">' + (window.matchMedia && matchMedia('(pointer:coarse)').matches ? 'Trace tes tuyaux en unifilaire sur la grille : touche le point orange d\'un appareil, glisse le doigt, lève-le pour poser. Deux doigts : déplacer et zoomer.' : 'Trace tes tuyaux en unifilaire sur la grille : pars du point orange d\'un appareil ; chaque clic fait un coude ; clique sur un tuyau pour t\'y raccorder ; double-clic ou Entrée : fin du trait.') + '</p>' +
+      '<p class="iso-aide">' + (window.matchMedia && matchMedia('(pointer:coarse)').matches ? 'Trace tes tuyaux sur la grille : touche n\'importe où (ou le point orange d\'un appareil), glisse le doigt, lève-le pour poser. Deux doigts : déplacer et zoomer.' : 'Trace tes tuyaux sur la grille : clique n\'importe où pour commencer (ou sur le point orange d\'un appareil) ; chaque clic fait un coude ; clique sur un tuyau pour t\'y raccorder ; double-clic ou Entrée : fin du trait.') + '</p>' +
       '<p class="iso-msg" role="status" aria-live="polite"></p><div class="iso-apps" hidden></div>' +
       '<div class="outils3d iso-outils" role="toolbar" aria-label="Dessin en iso">' +
       '<button data-a="annuler" title="Annuler (Ctrl+Z)" aria-label="Annuler">↶</button><span class="sep" aria-hidden="true"></span>' +
@@ -409,7 +481,8 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     }
     var cible = null, apercu = null;
     function rendre() {
-      camSync(); dessinerGrille(); monde.textContent = ''; el.querySelector('.iso-aide').hidden = G.e.length > 0;
+      G.n = G.n.filter(function (n) { return n === courant || traitsDe(G, n.id).length; });   // 8 déc. : pas de point seul oublié
+      camSync(); dessinerGrille(); monde.textContent = ''; el.querySelector('.iso-aide').hidden = G.e.length > 0 || !!courant;
       // pièces du montage (boîtes iso légères) ; tuyaux existants en gris
       M.pieces.forEach(function (p) {
         if (sur3D) return;
@@ -426,11 +499,12 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         tx.textContent = e.nom.replace(/ — «.*$/, '').replace(/\s*\(.*$/, '').replace(/ (à|avec|sur|en) .*$/, '');
       });
       // traits
-      var an = null; try { an = analyser(G, {}); } catch (er) { an = null; }
+      var an = null; try { an = analyserTout(G, {}); } catch (er) { an = null; }
       G.e.forEach(function (e) {
         var a = ecr(noeud(G, e.a).p), b = ecr(noeud(G, e.b).p), w = an && an.mouille && an.mouille[e.id];
-        var cl = 'iso-trait ' + (an && an.mouille ? (w ? 'evac' : 'event') : 'neutre') + (gomme ? ' gommable' : '');
+        var cl = 'iso-trait ' + (an && an.dn[e.id] ? (w ? 'evac' : 'event') : 'neutre') + (restants[e.id] ? ' attente' : '') + (gomme ? ' gommable' : '');
         var l = mk('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], class: cl }, monde); l.dataset.e = e.id;
+        if (restants[e.id]) { l.style.stroke = '#b45309'; l.style.strokeDasharray = '2 8'; l.style.opacity = '.9'; }   // 8 déc. : trait gardé, pas encore un tuyau
         if (an && an.dn && an.dn[e.id] && v.dist(a, b) > 60) { var tx = mk('text', { x: (a[0] + b[0]) / 2 + 6, y: (a[1] + b[1]) / 2 - 6, class: 'iso-dn' }, monde); tx.textContent = O.dnTxt(an.dn[e.id]); }
       });
       G.n.forEach(function (n) { var p = ecr(n.p); mk('circle', { cx: p[0], cy: p[1], r: (n.ancre ? 6 : 4) * (TACT ? 1.6 : 1), class: 'iso-noeud' + (n.ancre ? ' ancre' : '') }, monde); });
@@ -444,9 +518,9 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         if (pp.length < 2) pp.push(apercu.fin);
         mk('polyline', { points: pp.map(function (p3) { return ecr(p3).join(','); }).join(' '), class: 'iso-apercu' + (apercu.raison ? ' mal' : ''), fill: 'none' }, monde);
         var lb = mk('text', { x: e2[0] + 10, y: e2[1] - 10, class: 'iso-lab' + (apercu.raison ? ' mal' : '') }, monde);
-        var txt = (apercu.segs || [{ d: apercu.d, L: apercu.L }]).map(function (g) { return O.piPo(g.L) + ' ' + nomDir(g.d); }).join(', puis ');
+        var txt = (apercu.segs || (apercu.d ? [{ d: apercu.d, L: apercu.L }] : [])).map(function (g) { return O.piPo(g.L) + ' ' + nomDir(g.d); }).join(', puis ');
         lb.textContent = apercu.raison ? 'Impossible' : txt;
-        dire(apercu.raison ? apercu.raison : 'Trait de ' + txt + (apercu.segs && apercu.segs.length > 1 ? ' (coude ajouté)' : '') + (apercu.cible ? ' : raccordé ici.' : '.'), !!apercu.raison);
+        dire(apercu.raison ? apercu.raison : 'Trait de ' + txt + (apercu.note ? ' (' + apercu.note + ')' : apercu.segs && apercu.segs.length > 1 ? ' (coude ajouté)' : '') + (apercu.cible ? ' : raccordé ici.' : '.'), !!apercu.raison);
       }
       if (cible) { var pc = ecr(cible.p); mk('circle', { cx: pc[0], cy: pc[1], r: 11, class: 'iso-cible' }, monde); }
       el.querySelector('[data-a=fin]').hidden = !courant;
@@ -473,33 +547,53 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       });
       return best;
     }
+    function poserSiphon(a) {   // siphon en P sous un appareil qui n'en a pas ; rend la sortie libre du siphon
+      var ref = cat.trouver({ famille: 'siphon', fonction: 'siphonP', dn: O.normDn(a.dn) });
+      var r = ref && M.emboiter(a.piece, a.nom, ref.id);
+      if (!r || r.ok === false) { dire('Le siphon ne se pose pas sous ' + a.nomPiece.toLowerCase() + '. Pose-le à la main dans la vue 3D.', true); return null; }
+      var lib = M.ports(r.id).filter(function (p) { return !M.voisin(r.id, p.nom); })[0];
+      var a2 = lib && ancres().filter(function (x) { return x.piece === r.id && x.nom === lib.nom; })[0];
+      if (!a2) return null;
+      app.ui.rafraichir(); return a2;
+    }
     function dirsAu(nid) { return traitsDe(G, nid).map(function (e) { return sortante(e, nid); }); }
     /* point de départ : sortie d'appareil (siphon ajouté sous un lavabo), nœud, ou milieu d'un trait */
     function demarrer(h) {
       if (h.type === 'port') {
         var a = h.a;
-        if (a.sansSiphon) {
-          var ref = cat.trouver({ famille: 'siphon', fonction: 'siphonP', dn: O.normDn(a.dn) });
-          var r = ref && M.emboiter(a.piece, a.nom, ref.id);
-          if (!r || r.ok === false) { dire('Impossible d\'ajouter le siphon sous ' + a.nomPiece.toLowerCase() + '.', true); return null; }
-          var lib = M.ports(r.id).filter(function (p) { return !M.voisin(r.id, p.nom); })[0];
-          a = ancres().filter(function (x) { return x.piece === r.id && x.nom === lib.nom; })[0];
-          if (!a) return null;
-          app.ui.rafraichir(); dire('Siphon ' + O.dnTxt(a.dn) + ' ajouté sous ' + a.nomPiece.toLowerCase() + '. Trace son bras.');
-        }
+        if (a.sansSiphon) { a = poserSiphon(a); if (!a) return null; dire('Siphon ' + O.dnTxt(a.dn) + ' ajouté sous ' + a.nomPiece.toLowerCase() + '. Trace son bras.'); }
         var dA = a.dir.map(function (x) { return Math.round(x * 1000) / 1000; });
-        if (Math.max(Math.abs(dA[0]), Math.abs(dA[1]), Math.abs(dA[2])) < .99) { dire('Cette sortie n\'est pas alignée sur la grille : tourne la pièce de 45° d\'abord.', true); return null; }
+        if (Math.max(Math.abs(dA[0]), Math.abs(dA[1]), Math.abs(dA[2])) < .99) { dire('Cette sortie est de travers par rapport à la grille. Tourne la pièce de 45° dans la vue 3D, puis reviens.', true); return null; }
         sauver();
         var n = { id: 'n' + (G.seq++), p: a.pos.slice(), ancre: { piece: a.piece, nom: a.nom, pos: a.pos.slice(), dir: dA.map(Math.round), dn: a.dn, comp: a.comp, source: a.source, nomPiece: a.nomPiece, de: a.de } };
         G.n.push(n); return n;
       }
+      if (h.type === 'vide') { var nv = { id: 'n' + (G.seq++), p: h.p.slice(), ancre: null }; G.n.push(nv); return nv; }   // 8 déc. : on part de n'importe où
       if (h.type === 'noeud') {
-        if (h.n.ancre && traitsDe(G, h.n.id).length) { dire('Cette sortie est déjà raccordée.', true); return null; }
-        if (traitsDe(G, h.n.id).length >= 3) { dire('Ce point a déjà trois branches : aucun raccord n\'en prend une quatrième.', true); return null; }
+        if (plein(h.n)) {   // 8 déc. : sortie déjà prise ou point à trois branches : on part du tuyau juste à côté
+          var h2 = aCote(h.n);
+          if (!h2) { dire(h.n.ancre ? 'Cette sortie est déjà prise et son tuyau est trop court pour s\'y raccorder. Allonge-le d\'abord.' : 'Ce point a déjà trois tuyaux et ils sont trop courts pour en ajouter un. Allonge-les d\'abord.', true); return null; }
+          if (h2.type === 'noeud') return h2.n;
+          sauver(); dire(h.n.ancre ? 'Cette sortie est déjà prise : je pars du tuyau juste à côté.' : 'Ce point a déjà trois tuyaux : je pars du tuyau juste à côté.'); return couper(h2.e, h2.s);
+        }
         return h.n;
       }
       if (h.type === 'trait') { sauver(); return couper(h.e, h.s); }
       return null;
+    }
+    /* 8 déc. : un point « plein » (sortie d'appareil déjà raccordée, ou trois branches) ne prend plus de trait ;
+       aCote donne le point le plus proche où un raccord se pose : sur son plus long tuyau, sinon à l'autre bout de ce tuyau */
+    function plein(n) { var k = traitsDe(G, n.id).length; return (n.ancre && k >= 1) || k >= 3; }
+    function aCote(n) {
+      var es = traitsDe(G, n.id).map(function (e) { return { e: e, L: v.dist(noeud(G, e.a).p, noeud(G, e.b).p) }; }).sort(function (x, y) { return y.L - x.L; });
+      if (!es.length) return null;
+      var e = es[0].e, L = es[0].L;
+      if (L >= 2 * MIN_TRAIT - 1) {
+        var dist = Math.min(L - MIN_TRAIT, Math.max(MIN_TRAIT, Math.min(4 * PAS, Math.round(L / 2 / PAS) * PAS))), st = e.a === n.id ? dist : L - dist;
+        return { type: 'trait', e: e, s: st, p: v.add(noeud(G, e.a).p, v.mul(e.d, st)) };
+      }
+      var o = noeud(G, autre(e, n.id)); if (plein(o)) return null;
+      return { type: 'noeud', n: o, p: o.p };
     }
     function couper(e, s) {
       var A3 = noeud(G, e.a).p, n = { id: 'n' + (G.seq++), p: v.add(A3, v.mul(e.d, s)), ancre: null };
@@ -510,28 +604,45 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var STUB = 150;
     function typeDepart(depart) {   // « evac » : l'eau passe par ce départ ; « event » : sinon
       if (depart.ancre) return depart.ancre.source ? 'evac' : 'event';
-      var an = null; try { an = analyser(G, {}); } catch (er) { an = null; }
-      return an && an.mouille && traitsDe(G, depart.id).some(function (e) { return an.mouille[e.id]; }) ? 'evac' : 'event';
+      var an = null, es = traitsDe(G, depart.id); try { an = analyserTout(G, {}); } catch (er) { an = null; }
+      if (!an || !es.length || es.some(function (e) { return !an.dn[e.id]; })) return 'evac';
+      return es.some(function (e) { return an.mouille[e.id]; }) ? 'evac' : 'event';
     }
     function fusionSegs(l) {
       var out = [];
       l.forEach(function (g) { if (g.L < 1) return; var p = out[out.length - 1]; if (p && egal(p.d, g.d)) p.L += g.L; else out.push({ d: g.d.slice(), L: g.L }); });
       return out;
     }
-    function chemin(depart, h, dx, dy) {
-      var res = { d: null, L: 0, fin: null, cible: h, raison: null, segs: null, allonger: null };
-      var type = depart.ancre ? typeDepart(depart) : (h.p[1] > depart.p[1] + 40 ? 'event' : typeDepart(depart)), frais = depart.ancre && !traitsDe(G, depart.id).length, force = frais ? depart.ancre.dir : null;
+    function permutations(l) {
+      if (l.length < 2) return [l.slice()];
+      var out = [];
+      l.forEach(function (x, i) { permutations(l.slice(0, i).concat(l.slice(i + 1))).forEach(function (p) { out.push([x].concat(p)); }); });
+      return out;
+    }
+    /* 8 déc. : le chercheur essaie plusieurs ordres (à plat d'abord, vertical d'abord…) et garde le premier qui se fait avec de vrais raccords ;
+       il déplace aussi tout seul le point d'arrivée sur le tuyau visé, au plus près. */
+    function chemin(depart, h, dx, dy, sansRetour) {
+      var res = { d: null, L: 0, fin: null, cible: h, raison: null, segs: null, allonger: null, note: null };
+      var frais = depart.ancre && !traitsDe(G, depart.id).length, force = frais ? depart.ancre.dir : null;
+      var type = depart.ancre ? typeDepart(depart) : (h.p[1] > depart.p[1] + 40 ? 'event' : typeDepart(depart));
       var auSol = force && force[1] < -.5, pt = h.p, post = [];
       function alignCurseur(d) { var u = proj(d); return u[0] * dx + u[1] * dy; }
+      function versBout(bout) {   // le tuyau visé ne peut pas recevoir le trait de côté : on vise son bout
+        if (sansRetour || bout === depart || plein(bout)) return null;
+        var r2 = chemin(depart, { type: 'noeud', n: bout, p: bout.p }, dx, dy, true);
+        if (!r2.raison) r2.note = 'raccordé au bout du tuyau';
+        return r2;
+      }
       if (h.type === 'trait' && estAxe(h.e.d)) {
-        var e = h.e, A3 = noeud(G, e.a).p, Lt = v.dist(A3, noeud(G, e.b).p), k = axeDe(e.d), st;
+        var e = h.e, nA = noeud(G, e.a), nB = noeud(G, e.b), A3 = nA.p, Lt = v.dist(A3, nB.p), k = axeDe(e.d), st;
         if (k === 1 && type === 'event') st = (Math.max(h.p[1], depart.p[1] + STUB) - A3[1]) * e.d[1];        // évent : à la hauteur visée, plus haut que le départ
         else if (k === 1 && auSol) st = (Math.min(h.p[1], depart.p[1] - STUB - MIN_TRAIT) - A3[1]) * e.d[1];  // sortie au plancher : plus bas que le départ
         else st = (depart.p[k] - A3[k]) * e.d[k];                                                             // bras de siphon : à sa hauteur (ou dans l'axe)
         if (st < MIN_TRAIT || st > Lt - MIN_TRAIT) {
-          var bout = st > Lt - MIN_TRAIT ? noeud(G, e.b) : noeud(G, e.a), libre = !bout.ancre && traitsDe(G, bout.id).length === 1;
-          if (!libre) { res.raison = 'Ce tuyau ne se rend pas ' + (k === 1 ? 'à cette hauteur' : 'jusque-là') + ' et son bout est déjà raccordé : vise un autre endroit.'; res.fin = h.p; return res; }
-          res.allonger = { e: e.id, s: st };
+          var bout = st > Lt - MIN_TRAIT ? nB : nA, libre = !bout.ancre && traitsDe(G, bout.id).length === 1;
+          if (libre && bout !== depart) res.allonger = { e: e.id, s: st };
+          else if (Lt >= 2 * MIN_TRAIT - 1) { st = Math.max(MIN_TRAIT, Math.min(Lt - MIN_TRAIT, st)); res.note = 'arrivée au plus près sur le tuyau'; }   // 8 déc. : au lieu de refuser
+          else { var rb = versBout(bout) || versBout(bout === nA ? nB : nA); if (rb) return rb; res.raison = 'Ce tuyau est trop court pour s\'y raccorder. Allonge-le d\'abord, ou vise un autre tuyau.'; res.fin = h.p; return res; }
         }
         pt = v.add(A3, v.mul(e.d, st)); h = { type: 'trait', e: e, s: st, p: pt }; res.cible = h;
       } else if (h.type === 'port') {
@@ -540,82 +651,135 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       var start = depart.p, pre = [];
       if (force) { pre = [{ d: force, L: STUB }]; start = v.add(start, v.mul(force, STUB)); }
       var d3 = v.sub(pt, start);
-      if (type === 'evac' && d3[1] > 40) { res.raison = 'L\'eau ne monte pas : ce point est plus haut que le départ. Vise plus bas (le tuyau peut descendre, jamais monter).'; res.fin = h.p; return res; }
-      if (type === 'event' && d3[1] < -40) { res.raison = 'Un évent monte vers la colonne de ventilation, il ne redescend pas : vise plus haut.'; res.fin = h.p; return res; }
+      /* seul vrai refus de hauteur : l'eau qui sort d'un appareil ne remonte pas */
+      if (type === 'evac' && d3[1] > 40) { res.raison = 'L\'eau ne monte pas. Ce point est plus haut que le départ : vise plus bas ou à la même hauteur.'; res.fin = h.p; return res; }
+      if (type === 'event' && d3[1] < -40) type = 'evac';   // 8 déc. : un évent qui rejoint un point plus bas se trace comme un drain (à plat, puis en descendant)
       var comps = [0, 1, 2].filter(function (i) { return Math.abs(d3[i]) >= 60; }).map(function (i) { var d = [0, 0, 0]; d[i] = d3[i] > 0 ? 1 : -1; return { d: d, L: Math.abs(d3[i]) }; });
       var vert = comps.filter(function (c) { return estV(c.d); }), hor = comps.filter(function (c) { return !estV(c.d); });
       hor.sort(function (a, b) { return (force && egal(b.d, force) ? 1e9 : alignCurseur(b.d)) - (force && egal(a.d, force) ? 1e9 : alignCurseur(a.d)); });
-      var ordre = (type === 'event' || auSol) ? vert.concat(hor) : hor.concat(vert);   // évent : monter d'abord ; plancher : descendre d'abord ; bras : horizontal d'abord
-      var segs = fusionSegs(pre.concat(ordre, post));
-      if (!segs.length) { res.raison = 'Tu es déjà à cet endroit.'; res.fin = h.p; return res; }
-      for (var i = 1; i < segs.length; i++) if (egal(segs[i].d, neg(segs[i - 1].d))) {
-        res.raison = force && i === 1 ? 'La sortie ' + depart.ancre.de + ' part ' + nomDir(force) + ' : ce point est de l\'autre côté. Tourne l\'appareil ou vise ailleurs.' : 'Pas de chemin simple vers ce point : fais d\'abord un trait pour t\'en rapprocher.';
-        res.fin = h.p; return res;
+      var versPortBas = h.type === 'port' && post[0].d[1] > .5;   // 8 déc. : on arrive sous un appareil : à plat d'abord, puis on monte dans sa sortie
+      var ordre = ((type === 'event' && !versPortBas) || auSol) ? vert.concat(hor) : hor.concat(vert);   // évent : monter d'abord ; plancher : descendre d'abord ; bras : horizontal d'abord
+      if (!fusionSegs(pre.concat(ordre, post)).length) { res.raison = 'Tu es déjà à cet endroit.'; res.fin = h.p; return res; }
+      function essai(ord) {
+        var segs = fusionSegs(pre.concat(ord, post)), r = { segs: segs, raison: null, axe: false };
+        for (var i = 1; i < segs.length; i++) if (egal(segs[i].d, neg(segs[i - 1].d))) {
+          r.raison = force && i === 1 ? 'La sortie ' + depart.ancre.de + ' part ' + nomDir(force) + ' et ce point est de l\'autre côté. Vise un point de ce côté-là, ou tourne l\'appareil.' : 'Ce point est juste derrière. Fais d\'abord un trait pour t\'en approcher de côté.';
+          return r;
+        }
+        segs.forEach(function (g) { g.L = Math.max(g.L, MIN_TRAIT); });
+        if (h.type === 'trait' && Math.abs(v.dot(segs[segs.length - 1].d, h.e.d)) > .99) { r.raison = 'Le trait arrive bout à bout sur ce tuyau. Vise-le de côté, ou vise son bout libre.'; r.axe = true; return r; }
+        var t = { d: segs[0].d, L: segs[0].L, segs: segs, cible: res.cible }; r.raison = valider(depart, t); r.siphon = t.siphon;
+        return r;
       }
-      segs.forEach(function (g) { g.L = Math.max(g.L, MIN_TRAIT); });
-      if (h.type === 'trait' && Math.abs(v.dot(segs[segs.length - 1].d, h.e.d)) > .99) { res.raison = 'Le chemin arriverait dans l\'axe de ce tuyau : vise-le d\'un autre côté.'; res.fin = h.p; return res; }
-      res.segs = segs; res.d = segs[0].d; res.L = segs[0].L; res.fin = h.type === 'port' ? h.p : pt;
-      res.raison = valider(depart, res);
+      var ords = [ordre].concat(permutations(comps).filter(function (p) { return p.some(function (c, i) { return c !== ordre[i]; }); })), bon = null, premier = null;
+      for (var oi = 0; oi < ords.length && !bon; oi++) { var t = essai(ords[oi]); if (!premier) premier = t; if (!t.raison) bon = t; }
+      if (!bon && premier.axe && h.type === 'trait') {   // arrivée bout à bout : on vise le bout libre le plus proche
+        var b1 = noeud(G, h.e.a), b2 = noeud(G, h.e.b), pr = v.dist(b1.p, depart.p) < v.dist(b2.p, depart.p) ? b1 : b2;
+        var rb2 = (traitsDe(G, pr.id).length === 1 && !pr.ancre) ? versBout(pr) : null; if (rb2 && !rb2.raison) return rb2;
+      }
+      var ch = bon || premier;
+      if (bon && bon !== premier && !res.note) res.note = 'chemin changé pour que les raccords se fassent';
+      res.segs = ch.segs; res.d = ch.segs[0].d; res.L = ch.segs[0].L; res.fin = h.type === 'port' ? h.p : pt; res.raison = ch.raison; res.siphon = ch.siphon;
       return res;
     }
+    /* 8 déc. : la direction la plus proche du geste PARMI celles qu'un raccord permet au point de départ */
+    function meilleure(liste, dx, dy, filtre) {
+      var lv = Math.hypot(dx, dy) || 1, c = liste.map(function (d) { var u = proj(d), lu = Math.hypot(u[0], u[1]); return { d: d, sc: (u[0] * dx + u[1] * dy) / (lv * lu) }; }).sort(function (a, b) { return b.sc - a.sc; });
+      var dirs = dirsAu(courant.id);
+      for (var i = 0; i < c.length; i++) if (c[i].sc > .05 && (!filtre || filtre(c[i].d)) && !directionsOk(dirs.concat([c[i].d]))) return { d: c[i].d, corrige: i > 0 };
+      return { d: c[0].d, corrige: false };
+    }
+    function detourner(h) {   // viser un point plein = viser le tuyau juste à côté
+      if (h && h.type === 'noeud' && plein(h.n)) { var h2 = aCote(h.n); if (h2 && !(h2.type === 'noeud' && h2.n === courant)) return h2; }
+      return h;
+    }
     function calculerApercu(x, y) {
-      var s = ecr(courant.p), dx = (x - s[0]) / vue.s, dy = (y - s[1]) / vue.s, h = sous(x, y), best = null, bs = -1e9;
+      var s = ecr(courant.p), dx = (x - s[0]) / vue.s, dy = (y - s[1]) / vue.s, h = sous(x, y);
       if (h && (h.type === 'noeud' && h.n === courant)) h = null;
+      if (h && h.type === 'trait' && (h.e.a === courant.id || h.e.b === courant.id)) h = null;   // 8 déc. : repasser sur son propre tuyau n'est pas « s'y raccorder »
+      h = detourner(h);
       if (mode45) return apercu45(dx, dy, h);
       if (h) return chemin(courant, h, dx, dy);
-      AXES.forEach(function (d) { var u = proj(d), sc = (u[0] * dx + u[1] * dy) / (Math.hypot(dx, dy) || 1); if (sc > bs) { bs = sc; best = d; } });
-      var u = proj(best), L = Math.max(0, u[0] * dx + u[1] * dy), res = { d: best, L: 0, fin: null, cible: null, raison: null, segs: null };
-      res.L = Math.max(MIN_TRAIT, Math.round(L / PAS) * PAS);
       var frais = courant.ancre && !traitsDe(G, courant.id).length, force = frais ? courant.ancre.dir : null;
+      var m = meilleure(AXES, dx, dy, null), best = m.d;
+      var u = proj(best), L = Math.max(0, u[0] * dx + u[1] * dy), res = { d: best, L: 0, fin: null, cible: null, raison: null, segs: null, note: m.corrige ? 'direction permise la plus proche' : null };
+      res.L = Math.max(MIN_TRAIT, Math.round(L / PAS) * PAS);
+      if (force && egal(best, neg(force))) {   // 8 déc. : geste à l'envers de la sortie : le trait part quand même du bon côté
+        if (force[1] < -.5) { res.raison = 'L\'eau ne monte pas. La sortie ' + courant.ancre.de + ' part vers le bas : trace vers le bas ou de côté.'; res.fin = v.add(courant.p, v.mul(best, res.L)); res.segs = [{ d: best, L: res.L }]; return res; }
+        best = force; res.d = force; res.note = 'la sortie part de ce côté';
+      }
       if (force && !egal(best, force)) {   // départ d'un appareil dans une autre direction : petit bout dans le sens de la sortie, puis le coude
-        if (egal(best, neg(force))) { res.raison = 'La sortie ' + courant.ancre.de + ' part ' + nomDir(force) + ' : on ne peut pas repartir dans l\'autre sens.'; res.fin = v.add(courant.p, v.mul(best, res.L)); return res; }
         res.segs = [{ d: force, L: STUB }, { d: best, L: res.L }];
         res.fin = v.add(v.add(courant.p, v.mul(force, STUB)), v.mul(best, res.L)); res.d = force; res.L = STUB;
       } else { res.fin = v.add(courant.p, v.mul(best, res.L)); res.segs = [{ d: best, L: res.L }]; }
       res.raison = valider(courant, res);
       return res;
     }
-    /* mode 45° : seulement les 12 diagonales (elles tombent à 30° l'une de l'autre à l'écran) */
+    /* mode 45° : les 12 diagonales (elles tombent à 30° l'une de l'autre à l'écran).
+       8 déc. : si la diagonale seule ne se rend pas au point visé, on ajoute le bout droit (trait droit + 45°), sinon on prend le chemin droit ordinaire. */
     function apercu45(dx, dy, h) {
-      var best = null, bs = -1e9, lv = Math.hypot(dx, dy) || 1;
-      DIAG.forEach(function (d) { var u = proj(d), lu = Math.hypot(u[0], u[1]), sc = (u[0] * dx + u[1] * dy) / (lv * lu); if (sc > bs) { bs = sc; best = d; } });
-      var u = proj(best), lu = Math.hypot(u[0], u[1]), res = { d: best, L: 0, fin: null, cible: null, raison: null, segs: null };
+      var frais = courant.ancre && !traitsDe(G, courant.id).length, force = frais ? courant.ancre.dir : null;
+      var pre = force ? [{ d: force, L: STUB }] : [], dep = force ? v.add(courant.p, v.mul(force, STUB)) : courant.p;
+      var res = { d: null, L: 0, fin: null, cible: null, raison: null, segs: null, note: null };
+      function fini(segs, cible, fin, note) { var r = { d: segs[0].d, L: segs[0].L, segs: segs, cible: cible, fin: fin, raison: null, note: note || null }; r.raison = valider(courant, r); return r; }
       if (h) {
-        if (h.type === 'trait') {   // croisement de la diagonale avec le trait visé
-          var e = h.e, A3 = noeud(G, e.a).p, Lt = v.dist(A3, noeud(G, e.b).p), P1 = croisement(courant.p, best, A3, e.d), P2 = croisement(A3, e.d, courant.p, best);
-          var st = v.dot(v.sub(P2, A3), e.d), t = v.dot(v.sub(P1, courant.p), best);
-          if (v.dist(P1, P2) < 25 && st >= MIN_TRAIT && st <= Lt - MIN_TRAIT && t > 0) { h = { type: 'trait', e: e, s: st, p: v.add(A3, v.mul(e.d, st)) }; res.cible = h; res.L = t; res.fin = h.p; }
-          else { res.raison = 'Une diagonale à 45° dans cette direction ne croise pas ce tuyau : change de direction ou fais d\'abord un trait droit.'; res.fin = h.p; return res; }
+        var essais = [];
+        if (h.type === 'trait') {   // croisement d'une diagonale avec le trait visé
+          var e = h.e, A3 = noeud(G, e.a).p, Lt = v.dist(A3, noeud(G, e.b).p), bd = 1e9, bon = null;
+          DIAG.forEach(function (d) {
+            if (force && v.dot(d, force) < -.1) return;
+            var P1 = croisement(dep, d, A3, e.d), P2 = croisement(A3, e.d, dep, d), st = v.dot(v.sub(P2, A3), e.d), t = v.dot(v.sub(P1, dep), d);
+            if (!(v.dist(P1, P2) < 25 && st >= MIN_TRAIT && st <= Lt - MIN_TRAIT && t >= MIN_TRAIT)) return;
+            var pc = v.add(A3, v.mul(e.d, st)), dd = v.dist(pc, h.p); if (dd < bd) { bd = dd; bon = { d: d, t: t, st: st, p: pc }; }
+          });
+          if (bon) essais.push(fini(pre.concat([{ d: bon.d, L: bon.t }]), { type: 'trait', e: e, s: bon.st, p: bon.p }, bon.p));
         } else {
-          var d3 = v.sub(h.p, courant.p), L3 = v.len(d3), dd = v.mul(d3, 1 / (L3 || 1));
-          if (DIAG.some(function (d) { return v.dot(d, dd) > .998; })) { best = DIAG.filter(function (d) { return v.dot(d, dd) > .998; })[0]; res.d = best; res.cible = h; res.L = L3; res.fin = h.p; }
-          else { res.raison = 'Ce point n\'est pas à 45° d\'ici : fais d\'abord un trait droit pour t\'aligner.'; res.fin = h.p; return res; }
+          var post = [], pt = h.p;
+          if (h.type === 'port') { var pd = h.a.dir.map(Math.round); post = [{ d: neg(pd), L: STUB }]; pt = v.add(h.p, v.mul(pd, STUB)); }
+          var d3 = v.sub(pt, dep), nz = [0, 1, 2].filter(function (i) { return Math.abs(d3[i]) >= 30; });
+          if (nz.length === 2) {
+            var ia = Math.abs(d3[nz[0]]) >= Math.abs(d3[nz[1]]) ? nz[0] : nz[1], ib = ia === nz[0] ? nz[1] : nz[0], la = Math.abs(d3[ia]), lb = Math.abs(d3[ib]);
+            var dg = [0, 0, 0]; dg[ia] = Math.sign(d3[ia]) * Math.SQRT1_2; dg[ib] = Math.sign(d3[ib]) * Math.SQRT1_2;
+            var dr = [0, 0, 0]; dr[ia] = Math.sign(d3[ia]);
+            var sDiag = { d: dg, L: lb * Math.SQRT2 }, sDroit = { d: dr, L: la - lb };
+            if (sDiag.L >= MIN_TRAIT - 1) {
+              if (sDroit.L < 30) essais.push(fini(fusionSegs(pre.concat([sDiag], post)), h, h.p));
+              else if (sDroit.L >= MIN_TRAIT - 1) {
+                essais.push(fini(fusionSegs(pre.concat([sDroit, sDiag], post)), h, h.p, 'bout droit ajouté avant le 45°'));
+                essais.push(fini(fusionSegs(pre.concat([sDiag, sDroit], post)), h, h.p, 'bout droit ajouté après le 45°'));
+              }
+            }
+          }
         }
-      } else {
-        var L = Math.max(0, (u[0] * dx + u[1] * dy) / lu) / lu;   // longueur réelle le long de la diagonale (raccourcie à l'écran)
-        res.L = Math.max(PAS, Math.round(L / PAS) * PAS); res.fin = v.add(courant.p, v.mul(best, res.L));
+        for (var i = 0; i < essais.length; i++) if (!essais[i].raison) return essais[i];
+        var rc = chemin(courant, h, dx, dy);   // pas de 45° possible vers ce point : chemin droit ordinaire
+        if (!rc.raison) { rc.note = rc.note || 'pas de 45° possible ici : traits droits'; return rc; }
+        return essais[0] || rc;
       }
-      res.segs = [{ d: res.d, L: res.L }];
-      res.raison = valider(courant, res);
+      var m = meilleure(DIAG, dx, dy, force ? function (d) { return v.dot(d, force) > -.1; } : null), best = m.d;
+      var u = proj(best), lu = Math.hypot(u[0], u[1]), L = Math.max(0, (u[0] * dx + u[1] * dy) / lu) / lu;   // longueur réelle le long de la diagonale (raccourcie à l'écran)
+      L = Math.max(2 * PAS, Math.round(L / PAS) * PAS);
+      var segs = pre.concat([{ d: best, L: L }]), fin = v.add(dep, v.mul(best, L));
+      res = fini(segs, null, fin, m.corrige ? 'direction permise la plus proche' : null);
       return res;
     }
     function valider(depart, r) {
       var d = r.d, segs = r.segs || [{ d: r.d, L: r.L }];
-      for (var si = 0; si < segs.length; si++) if (segs[si].L < MIN_TRAIT - 1) return 'Trait trop court (' + O.piPo(segs[si].L) + ') : il faut au moins ' + O.piPo(MIN_TRAIT) + ' pour loger le tuyau entre deux raccords.';
+      for (var si = 0; si < segs.length; si++) if (segs[si].L < MIN_TRAIT - 1) return 'Trait trop court (' + O.piPo(segs[si].L) + '). Il faut au moins ' + O.piPo(MIN_TRAIT) + ' entre deux raccords : vise un peu plus loin.';
       var dFin = segs[segs.length - 1].d;
-      if (depart.ancre && !traitsDe(G, depart.id).length && !egal(d, depart.ancre.dir)) return 'La sortie ' + depart.ancre.de + ' part ' + nomDir(depart.ancre.dir) + ' : commence le trait dans cette direction.';
-      if (r.L < MIN_TRAIT - 1) return 'Trait trop court : il faut au moins ' + O.piPo(MIN_TRAIT) + ' pour loger le tuyau entre deux raccords.';
+      if (depart.ancre && !traitsDe(G, depart.id).length && !egal(d, depart.ancre.dir)) return 'La sortie ' + depart.ancre.de + ' part ' + nomDir(depart.ancre.dir) + '. Commence le trait de ce côté.';
+      if (r.L < MIN_TRAIT - 1) return 'Trait trop court. Il faut au moins ' + O.piPo(MIN_TRAIT) + ' entre deux raccords : vise un peu plus loin.';
       var x = directionsOk(dirsAu(depart.id).concat([d])); if (x) return 'Au point de départ : ' + x + '.';
       if (r.cible) {
         var c = r.cible, dIn = neg(dFin); d = dFin;
-        if (c.type === 'port') { if (!egal(dIn, c.a.dir.map(Math.round))) return 'Cette sortie part ' + nomDir(c.a.dir.map(Math.round)) + ' : le trait doit y arriver dans l\'autre sens.'; if (c.a.sansSiphon) return 'Pars de ce lavabo plutôt que d\'y arriver : le siphon sera ajouté.'; }
+        if (c.type === 'port') { if (!egal(dIn, c.a.dir.map(Math.round))) return 'Cette sortie part ' + nomDir(c.a.dir.map(Math.round)) + '. Arrive par ce côté-là.'; if (c.a.sansSiphon) r.siphon = true; }
         else if (c.type === 'noeud') {
-          if (c.n.ancre && traitsDe(G, c.n.id).length) return 'Cette sortie est déjà raccordée.';
+          if (c.n.ancre && traitsDe(G, c.n.id).length) return 'Cette sortie est déjà prise. Vise son tuyau, un peu plus loin.';
           x = directionsOk(dirsAu(c.n.id).concat([dIn])); if (x) return 'À l\'arrivée : ' + x + '.';
         } else if (c.type === 'trait') {
           var ct = Math.abs(v.dot(c.e.d, d));
-          if (ct > .02 && Math.abs(ct - .7071) > .02 && ct < .99) return 'Le trait arrive en biais sur ce tuyau : il doit arriver d\'équerre (té) ou à 45° (Y).';
-          if (ct > .99) return 'Le trait arrive dans l\'axe du tuyau existant : il faut qu\'il arrive de côté (té ou combinaison).';
+          if (ct > .02 && Math.abs(ct - .7071) > .02 && ct < .99) return 'Le trait arrive de travers sur ce tuyau. Il doit arriver à 90° ou à 45°.';
+          if (ct > .99) return 'Le trait arrive bout à bout sur ce tuyau. Vise-le de côté, ou vise son bout libre.';
         }
       }
       return null;
@@ -661,17 +825,26 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         });
       }
     }
-    var etatLive = '';
+    var etatLive = '', restants = {}, infoLibre = null, libreDit = false;
     function retirerIso() { var j = M.json(); var n0 = j.pieces.length; j.pieces = j.pieces.filter(function (p) { return !/^iso/.test(p.id); }); if (j.pieces.length !== n0) { M.charger(j, true); app.ui.rafraichir(); } }
+    /* 8 déc. : chaque lot valide devient des tuyaux tout de suite ; un lot pas encore faisable reste en traits (restants) sans bloquer les autres */
     function live() {
-      if (!G.e.length) { retirerIso(); etatLive = ''; return; }
+      restants = {}; infoLibre = null;
+      if (!G.e.length) { retirerIso(); etatLive = ''; libreDit = false; return; }
       ancres();
-      var r; try { r = convertir(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message] }; }
-      if (!r.ok) { retirerIso(); etatLive = r.err[0]; return; }
+      var r; try { r = convertir(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message], partiel: false }; }
+      etatLive = r.ok ? '' : r.err[0];
+      if (r.restants) restants = r.restants; else G.e.forEach(function (e) { restants[e.id] = 1; });
+      if (!r.partiel) { retirerIso(); libreDit = false; return; }
+      infoLibre = r.libre; if (!infoLibre) libreDit = false;
       M.charger(r.json, true);
       G.n.forEach(function (n) { if (n.ancre) { var d = r.depl[n.ancre.comp]; if (d) n.ancre.pos = v.add(n.ancre.pos, d); } });
-      Object.keys(r.depl).forEach(function (k) { var d = r.depl[k]; if (d && (Math.abs(d[0]) > 1 || Math.abs(d[2]) > 1)) { G.n.forEach(function (n) { if (n.ancre && n.ancre.comp === k) { /* déjà déplacé */ } }); } });
-      app.ui.rafraichir(); etatLive = '';
+      app.ui.rafraichir();
+    }
+    function msgApres(base) {   // message d'état après un trait : ce qui reste à faire, ou la décision prise toute seule
+      if (etatLive) return 'Trait gardé en pointillé. À compléter : ' + etatLive;
+      if (infoLibre && !libreDit) { libreDit = true; return 'Pas d\'appareil sur ce tracé : j\'en fais une évacuation en ABS de ' + O.dnTxt(infoLibre.dn) + '. L\'eau va du bout le plus haut au bout le plus bas.'; }
+      return base;
     }
     function finirTrait() { courant = null; apercu = null; fusionner(); dire(G.e.length ? 'Trait fini. Continue depuis un point ou un tuyau, ou touche Terminé.' : ''); rendre(); }
 
@@ -707,16 +880,24 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       if (aPoser) { poserAppareil(x, y); return; }
       if (gomme) { var t = cibleEl && cibleEl.closest && cibleEl.closest('.iso-trait'); if (t) { effacerTrait(t.dataset.e); rendre(); } return; }
       if (!courant) {
-        var h = sous(x, y) || sous(x, y, true); if (!h) { dire('Commence sur un point orange (sortie d\'un appareil), un point ou un trait déjà dessiné.', true); return; }
-        courant = demarrer(h); apercu = null; rendre(); return;
+        var h = sous(x, y) || sous(x, y, true);
+        if (!h) { h = { type: 'vide', p: surPlancher(x, y) }; dire('Départ ici, au plancher. Trace ton tuyau.'); }   // 8 déc. : on part de n'importe où
+        courant = demarrer(h); apercu = null;
+        if (courant) { var za = el.querySelector('.iso-apps'); if (!za.hidden) { za.hidden = true; majApps(); } }   // 8 déc. : la liste d'appareils ne cache plus la grille pendant qu'on trace
+        rendre(); return;
       }
       if (dbl) { finirTrait(); return; }
       apercu = calculerApercu(x, y);
+      if (!apercu.raison && apercu.siphon && apercu.cible && apercu.cible.type === 'port') {   // 8 déc. : on arrive sous un lavabo : son siphon est posé, on se raccorde au siphon
+        var a2 = poserSiphon(apercu.cible.a); if (!a2) { apercu = null; rendre(); return; }
+        var sc = ecr(courant.p); apercu = chemin(courant, { type: 'port', a: a2, p: a2.pos }, (x - sc[0]) / vue.s, (y - sc[1]) / vue.s);
+        if (apercu.raison) { apercu.raison = 'Siphon ajouté sous ' + a2.nomPiece.toLowerCase() + '. ' + apercu.raison; rendre(); return; }
+      }
       if (apercu.raison) { rendre(); return; }
       var res = ajouterTrait(apercu); courant = res.ferme ? null : res.fin; apercu = null;
       if (res.ferme) fusionner();
       live();
-      dire(etatLive ? 'À compléter : ' + etatLive : (res.ferme ? 'Raccordé.' : 'Tuyau posé. Continue, ou touche Finir.'), false);
+      dire(msgApres(res.ferme ? 'Raccordé.' : 'Tuyau posé. Continue, ou touche Finir.'), false);
       rendre();
     }
     function pos(ev) { var r = svg.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
@@ -728,6 +909,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
         if (ids.length === 2) {
           var a = doigts[ids[0]], b = doigts[ids[1]];
           pince = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s: vue.s, ox: vue.ox, oy: vue.oy };
+          if (enAttente && enAttente.parti) { courant = null; fusionner(); }   // 8 déc. : c'était un zoom à deux doigts, pas un trait
           enAttente = null; apercu = null; rendre(); return;
         }
         enAttente = { x: x, y: y, x0: x, y0: y, el: ev.target };
@@ -748,7 +930,12 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
           var s2 = Math.max(.03, Math.min(1.5, pince.s * d / pince.d));
           vue.s = s2; vue.ox = c[0] - (pince.c[0] - pince.ox) * s2 / pince.s; vue.oy = c[1] - (pince.c[1] - pince.oy) * s2 / pince.s; rendre(); return;
         }
-        if (enAttente) { enAttente.x = x; enAttente.y = y; if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); } }
+        if (enAttente) {
+          enAttente.x = x; enAttente.y = y;
+          /* 8 déc. : sans trait en cours, glisser le doigt part du point touché et trace tout de suite */
+          if (!courant && !gomme && !aPoser && !enAttente.parti && Math.hypot(x - enAttente.x0, y - enAttente.y0) > 24) { enAttente.parti = true; agir(enAttente.x0, enAttente.y0, false, enAttente.el); }
+          if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); }
+        }
         return;
       }
       if (panne) { vue.ox = panne[2] + ev.clientX - panne[0]; vue.oy = panne[3] + ev.clientY - panne[1]; rendre(); return; }
@@ -761,7 +948,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       delete doigts[ev.pointerId];
       if (pince) { if (!Object.keys(doigts).length) pince = null; return; }
       var t = enAttente; enAttente = null;
-      if (t && !annule) { if (!courant && !gomme && !aPoser) agir(t.x0, t.y0, false, t.el); else agir(t.x, t.y, false, t.el); }   /* départ : là où le doigt s'est posé */
+      if (t && !annule) { if (!courant && !gomme && !aPoser) { if (!t.parti) agir(t.x0, t.y0, false, t.el); } else agir(t.x, t.y, false, t.el); }   /* départ : là où le doigt s'est posé */
     }
     svg.addEventListener('pointerup', function (ev) { leve(ev, false); });
     svg.addEventListener('pointercancel', function (ev) { leve(ev, true); });
@@ -772,7 +959,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     }, { passive: false });
     function clavier(ev) {
       if (!ouvert) return;
-      if (ev.key === 'Escape') { if (courant) { courant = null; apercu = null; dire('Trait annulé.'); rendre(); } ev.stopPropagation(); }
+      if (ev.key === 'Escape') { if (courant) { courant = null; apercu = null; fusionner(); dire('Trait annulé.'); rendre(); } ev.stopPropagation(); }   /* 8 déc. : fusionner retire le point laissé sur un tuyau par un départ annulé */
       else if (ev.key === 'Enter') { if (courant) finirTrait(); }
       else if (ev.key === '4' && !ev.ctrlKey && !ev.metaKey) { el.querySelector('[data-a=m45]').click(); }
       else if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { annuler(); ev.preventDefault(); ev.stopPropagation(); }
@@ -796,31 +983,24 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       else if (a === 'fin') finirTrait();
       else if (a === 'app') { var z = el.querySelector('.iso-apps'); if (!z.childNodes.length) construireApps(); z.hidden = !z.hidden; if (z.hidden) aPoser = null; majApps(); dire(z.hidden ? '' : 'Choisis un appareil, puis touche la grille pour le poser.'); rendre(); }
       else if (a === 'm45') { mode45 = !mode45; b.setAttribute('aria-pressed', String(mode45)); gomme = false; el.querySelector('[data-a=gomme]').setAttribute('aria-pressed', 'false'); dire(mode45 ? 'Mode 45° : le trait suit les diagonales (coude 45°, Y, déport). Retouche 45° pour revenir aux traits droits.' : 'Traits droits.'); rendre(); }
-      else if (a === 'gomme') { gomme = !gomme; courant = null; b.setAttribute('aria-pressed', String(gomme)); dire(gomme ? 'Touche un trait pour l\'effacer.' : ''); rendre(); }
+      else if (a === 'gomme') { gomme = !gomme; courant = null; fusionner(); b.setAttribute('aria-pressed', String(gomme)); dire(gomme ? 'Touche un trait pour l\'effacer.' : ''); rendre(); }
       else if (a === 'vider') { if (!G.e.length) return; sauver(); G = creerDessin(); courant = null; live(); dire('Dessin effacé (Annuler le ramène).'); rendre(); }
       else if (a === 'cadrer') cadrer();
       else if (a === 'fermer') fermer();
       else if (a === 'convertir') faire();
     });
+    /* 8 déc. : « Terminé » ferme TOUJOURS. Ce qui est faisable est déjà en tuyaux ; le reste est gardé en traits pour la prochaine fois. */
+    function avis(t) {
+      if (app.ui.toast) { app.ui.toast(t, '', 8000); return; }
+      var z = document.getElementById('toast'); if (!z) return;
+      z.textContent = t; z.className = 'toast'; z.hidden = false; clearTimeout(avis.t); avis.t = setTimeout(function () { z.hidden = true; }, 8000);
+    }
     function faire() {
       if (courant) finirTrait();
-      if (G.e.length && etatLive) { dire('Pas encore fini : ' + etatLive, true); return; }
-      fermer(); app.ui.ouvrirOnglet('verifier'); var bv = document.getElementById('bLancerVerif'); if (bv) setTimeout(function () { bv.click(); }, 200);
-      return;
-      if (!G.e.length) { dire('Trace d\'abord le réseau en partant des appareils.', true); return; }
-      ancres();
-      var r;
-      try { r = convertir(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message] }; }
-      if (!r.ok) { var u = r.err.filter(function (x, i) { return r.err.indexOf(x) === i; }); dire(u.slice(0, 2).join(' '), true); return; }
-      var c = M.charger(r.json);
-      if (!c || c.ok === false) { dire('Le montage n\'a pas pu être créé : ' + ((c && c.raison) || 'erreur'), true); return; }
-      // le dessin suit les appareils déplacés
-      G.n.forEach(function (n) { if (n.ancre) { var d = r.depl[n.ancre.comp]; if (d) { n.ancre.pos = v.add(n.ancre.pos, d); } } });
-      var bouge = Object.keys(r.depl).filter(function (k) { var d = r.depl[k]; return d && (Math.abs(d[0]) > 1 || Math.abs(d[2]) > 1); }).length;
+      var reste = G.e.length ? etatLive : '', nbR = Object.keys(restants).length, nbT = G.e.length;
       fermer();
-      app.ui.rafraichir(); D.cadrer(M);
-      if (app.ui.toast) app.ui.toast('Réseau créé : ' + r.nb.tuyaux + ' tuyaux et ' + r.nb.raccords + ' raccords.' + (bouge ? ' ' + bouge + ' appareil(s) déplacé(s) pour s\'aligner.' : '') + ' Annuler (Ctrl+Z) défait tout.', 'ok');
-      setTimeout(function () { app.ui.ouvrirOnglet('verifier'); var bv = document.getElementById('bLancerVerif'); if (bv) bv.click(); }, 300);
+      if (reste) { avis('Dessin gardé. ' + (nbR < nbT ? 'Le reste est déjà en tuyaux. ' : '') + 'À compléter plus tard : ' + reste + ' Touche Dessiner pour continuer.'); return; }
+      app.ui.ouvrirOnglet('verifier'); var bv = document.getElementById('bLancerVerif'); if (bv) setTimeout(function () { bv.click(); }, 200);
     }
     var avant = null;
     function ouvrir() {
@@ -839,7 +1019,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       setTimeout(function () { if (ouvert) cadrer(); }, 120);
       requestAnimationFrame(function () { cadrer(); var aApp = M.pieces.some(function (p) { var e = M.entree(p); return e && e.famille === 'appareil'; });
         if (!aApp) { var z = el.querySelector('.iso-apps'); if (!z.childNodes.length) construireApps(); z.hidden = false; majApps(); }
-        dire(aApp ? 'Pars du point orange d\'un appareil.' : 'Choisis un appareil, puis touche la grille pour le poser.', false); });
+        dire(G.e.length && etatLive ? 'Tes traits sont encore là. À compléter : ' + etatLive : aApp ? 'Pars du point orange d\'un appareil, ou touche n\'importe où pour commencer un trait.' : 'Touche la grille pour commencer un trait, ou choisis un appareil à poser.', false); });
     }
     function fermer() {
       if (!ouvert) return;
@@ -851,8 +1031,8 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       if (app.D && G.e.length) app.D.cadrer(M);
     }
     window.addEventListener('resize', function () { if (ouvert) rendre(); });
-    return { _sous: function (x, y) { var h = sous(x, y); return h && h.type; }, _vue: function () { return vue; }, _etat: function () { return { courant: courant && courant.id, apercu: apercu, gomme: gomme, mode45: mode45 }; }, _ecr: ecr, ouvrir: ouvrir, fermer: fermer, estOuvert: function () { return ouvert; }, dessin: function () { return G; }, _convertir: function () { ancres(); return convertir(G, { M: M, cat: cat, composantes: composantes }); }, _faire: faire };
+    return { _sous: function (x, y) { var h = sous(x, y); return h && h.type; }, _vue: function () { return vue; }, _etat: function () { return { courant: courant && courant.id, apercu: apercu, gomme: gomme, mode45: mode45 }; }, _ecr: ecr, _restants: function () { return Object.keys(restants); }, _etatLive: function () { return etatLive; }, ouvrir: ouvrir, fermer: fermer, estOuvert: function () { return ouvert; }, dessin: function () { return G; }, _convertir: function () { ancres(); return convertir(G, { M: M, cat: cat, composantes: composantes }); }, _faire: faire };
   }
 
-  A.dessin = { creerUI: creerUI, convertir: convertir, analyser: analyser, directionsOk: directionsOk, proj: proj };
+  A.dessin = { creerUI: creerUI, convertir: convertir, analyser: analyser, analyserTout: analyserTout, lots: lots, directionsOk: directionsOk, proj: proj };
 })(Atelier);
