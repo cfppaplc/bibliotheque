@@ -30,7 +30,9 @@
     { id: 'pc-relais', f: 'CH', et: 'Chauffage', titre: 'Relais de commutation RA832A', href: 'pieces/index.html#relais', resume: 'Le thermostat 24 V commande un circulateur 120 V.',
       mots: 'chauffage eau chaude pièce relais commutation ra832a r832 transformateur 24 v 120 v bobine armature contacts bornes t t thermostat circulateur brûleur électrique' },
     { id: 'pc-valvezone', f: 'CH', et: 'Chauffage', titre: 'Valve de zone V8043E', href: 'pieces/index.html#valvezone', resume: 'Elle ouvre une zone quand son thermostat appelle.',
-      mots: 'chauffage eau chaude pièce valve de zone motorisée v8043 v8043e zonage moteur 24 v fin de course boule siège levier manuel thermostat circulateur électrique' }
+      mots: 'chauffage eau chaude pièce valve de zone motorisée v8043 v8043e zonage moteur 24 v fin de course boule siège levier manuel thermostat circulateur électrique' },
+    { id: 'pc-chaudiere', f: 'CH', et: 'Chauffage', titre: 'Chaudière électrique BTH Ultra', href: 'pieces/index.html#chaudiere', resume: 'Quatre éléments chauffent l\'eau, un stage à la fois.',
+      mots: 'chauffage eau chaude pièce chaudière électrique chaudiere electrique bth ultra éléments chauffants stages contacteur relais contrôleur sonde extérieure haute limite 240 v' }
   ];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, attrs, kids) {

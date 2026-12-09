@@ -517,6 +517,107 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 10. CHAUDIÈRE ÉLECTRIQUE BTH Ultra ============================== */
+  var GUIDE = "à valider dans le guide d'installation";
+  function etatChaud(s) {
+    return 'Dehors : ' + s.dehors + ' °C · thermostat : ' + (s.appel ? 'appel' : 'satisfait') + ' · pompe ' + (s.pompe ? 'en marche' : 'arrêtée') + ' · stages : ' + s.stages + ' sur 4 · sortie : ' + fc(s.sortie) + ' (exemple, à valider)';
+  }
+  CAT.chaudiere = {
+    nom: 'Chaudière électrique', sous: 'BTH Ultra (18 kW)', menu: "Quatre éléments chauffent l'eau, un stage à la fois",
+    vue: [-.55, .24, 1], vueCoupe: [.08, .06, 1],
+    modes: [{ id: 'appel', nom: 'Thermostat : appel', titre: 'Le thermostat demande du chauffage (bornes R et W)' },
+      { id: 'satisfait', nom: 'Thermostat : satisfait', titre: 'La maison est assez chaude' }],
+    modeDefaut: 'satisfait', titreMarche: "Voir l'eau chauffer et le courant passer",
+    curseur: { nom: 'Température dehors', min: -30, max: 15, pas: 1, val: -5, unite: ' °C' },
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » enlève la porte et coupe le réservoir. « En marche » montre l'eau et le courant. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude (alimentation)'], [BLEU, 'Eau de retour'], [JAUNE, 'Le courant passe : 240 V ou 120 V'], [VERT, 'Le courant passe : 24 V']],
+    fiches: {
+      boitier: { nom: "Boîtier d'acier peint", en: 'cabinet', court: 'Boîtier',
+        role: "Une chaudière murale compacte. Le boîtier se fixe au mur. Dedans : le réservoir à gauche, le compartiment électrique à droite.",
+        val: 'Environ 21-1/2 po de haut × 14-3/4 po de large × 9-3/4 po de profond ; dégagements : 3 po sur les côtés, dessous et devant, 14 po au-dessus, 0 derrière (' + GUIDE + ')' },
+      porte: { nom: 'Porte avant', en: 'front door', court: 'Porte',
+        role: "Elle s'enlève pour l'entretien. Avant de l'ouvrir, on coupe le courant au disjoncteur : il y a du 240 V derrière. L'afficheur du contrôleur se lit par la fenêtre.",
+        val: "Modèle de l'exemple : 18 kW, 240 V monophasé (à valider sur la plaque signalétique)" },
+      reservoir: { nom: "Réservoir d'acier isolé", en: 'insulated steel tank', court: 'Réservoir',
+        role: "L'eau du réseau passe dedans. Elle entre froide par le retour, en bas, se réchauffe au contact des éléments et ressort chaude par l'alimentation, en haut. L'isolant garde la chaleur.",
+        val: 'Pression : environ 12 lb/po² à froid, 30 lb/po² au maximum ; retour en bas et alimentation en haut (' + GUIDE + ')' },
+      elements: { nom: 'Éléments chauffants à immersion (4)', en: 'immersion heating elements', court: 'Éléments (4)',
+        role: "Quatre résistances qui trempent dans l'eau. Chacune est un stage. Elles sont vissées par le dessus : on les sort par le haut, d'où le dégagement au-dessus de la chaudière. Un élément ne doit jamais chauffer à sec : on remplit et on purge avant de mettre le courant.",
+        val: 'Exemple : 18 kW = 4 × 4,5 kW (12 kW = 4 × 3 ; 24 kW = 4 × 6) (' + GUIDE + ')' },
+      sonde: { nom: "Sonde de température d'eau", en: 'water temperature sensor', court: 'Sonde de température',
+        role: "Elle mesure la température de l'eau près de la sortie. Le contrôleur s'en sert pour décider combien de stages il faut." },
+      hautelimite: { nom: 'Haute limite à immersion', en: 'high limit', court: 'Haute limite',
+        role: "Une sécurité : si l'eau devient trop chaude, elle coupe les éléments, peu importe ce que demande le contrôleur. Elle se réarme toute seule quand l'eau a refroidi. Certains modèles ont aussi une haute limite de surface à réarmement manuel.",
+        val: 'Réarmement automatique : 210 °F (99 °C) ; de surface, réarmement manuel : 227 °F (108 °C) (' + GUIDE + ')' },
+      tuyaux: { nom: 'Raccords et tuyaux', en: 'supply and return', court: 'Alimentation et retour',
+        role: "Sur le côté : le retour en bas, l'alimentation en haut. L'eau revient du réseau par le retour et repart chaude par l'alimentation.",
+        val: 'Raccords 1 po NPT femelle ; positions du retour et de l\'alimentation : ' + GUIDE },
+      soupape: { nom: 'Soupape de sûreté', en: 'relief valve', court: 'Soupape de sûreté',
+        role: "La dernière protection contre la pression. Elle s'ouvre toute seule si la pression monte trop. Son tuyau de décharge descend vers le plancher. On ne la bouche jamais.",
+        val: '30 lb/po² ; raccord 1 po réduit à 3/4 po (' + GUIDE + ')' },
+      indicateur: { nom: 'Indicateur de température et de pression', en: 'temperature and pressure gauge', court: 'Indicateur',
+        role: "Deux aiguilles : la température de l'eau et la pression du réseau. On le regarde à chaque visite.", val: 'Sur le devant ou le côté selon le modèle (' + GUIDE + ')' },
+      vidange: { nom: 'Robinet de vidange', en: 'drain valve', court: 'Robinet de vidange',
+        role: "Au point le plus bas. Il sert à vider la chaudière pour l'entretien ou pour changer un élément.", val: 'Raccord 1 po réduit à 3/4 po (' + GUIDE + ')' },
+      circulateur: { nom: 'Circulateur (pompe)', en: 'circulator', court: 'Circulateur',
+        role: "Il pousse l'eau dans la chaudière et dans le réseau. Le contrôleur le démarre dès que le thermostat appelle, avant les éléments. Le bouchon fendu au bout du moteur tourne quand il est alimenté.",
+        val: 'Emplacement du circulateur : selon l\'installation (' + GUIDE + ')' },
+      controleur: { nom: 'Contrôleur électronique', en: 'electronic controller', court: 'Contrôleur électronique',
+        role: "Le cerveau de la chaudière. Il lit la sonde d'eau, le thermostat et la sonde extérieure. Il démarre la pompe, puis enclenche les stages un à un. Son afficheur rétroéclairé montre la température de sortie et le nombre de stages.",
+        val: 'Plage de consigne : 50 à 190 °F ; maximum par défaut : 100 °F pour un plancher dans le béton, 175 °F pour des plinthes à ailettes (' + GUIDE + ')' },
+      transfo: { nom: 'Transformateur 240 V → 24 V et fusible', en: 'transformer and fuse', court: 'Transformateur et fusible',
+        role: "Il fournit le 24 V du contrôleur, du thermostat et des bobines. Le fusible le protège.", val: '40 VA (' + GUIDE + ')' },
+      contacteur: { nom: 'Contacteur 4 pôles', en: '4-pole contactor', court: 'Contacteur 4 pôles',
+        role: "Un gros relais à quatre contacts. Sa bobine fonctionne en 24 V. Quand elle tire, les quatre contacts ferment ensemble et le 240 V peut aller vers les éléments. Sans demande de chaleur, il est ouvert.",
+        val: 'Bobine 24 V ; rôle exact dans le circuit : ' + GUIDE },
+      relais: { nom: 'Relais de puissance', en: 'power relays', court: 'Relais de puissance',
+        role: "Ils alimentent les éléments, un stage à la fois, sur l'ordre du contrôleur. Le voyant vert du dessin montre le stage en marche. Le contrôleur fait la rotation des stages pour les user également.",
+        val: 'Nombre de relais et rotation des stages : ' + GUIDE },
+      barrette: { nom: 'Barrette basse tension', en: 'low-voltage terminal strip', court: 'Barrette basse tension',
+        role: "C, R, W : le thermostat (la demande de chaleur se fait entre R et W). S1 S1 : la sonde extérieure. PP : la pompe. E1, E2 et AUX : la biénergie.",
+        val: 'PP : pompe 120 V, 5 A au maximum ; rôle de chaque borne : ' + GUIDE },
+      bornier: { nom: 'Bornier de puissance', en: 'power terminal block', court: 'Bornier de puissance',
+        role: "L'alimentation 240 V arrive ici : L1, L2 et la mise à la terre (MALT). On serre bien les fils : une connexion lâche chauffe.",
+        val: 'Calibre des fils et du disjoncteur selon la puissance : ' + GUIDE },
+      cablage: { nom: 'Câblage interne', en: 'internal wiring', court: 'Câblage interne',
+        role: "Noir : L1, du bornier au contacteur, puis des relais à chaque élément. Rouge : L2, le fil commun des quatre éléments. Bleu : le 24 V. Gris : la commande du contacteur et des relais. Jaune allumé : le 240 V passe.",
+        val: 'Câblage simplifié pour le dessin : à valider avec le schéma électrique collé dans la chaudière' },
+      alim: { nom: 'Alimentation 240 V', en: 'power supply', court: 'Alimentation 240 V',
+        role: "Le câble qui arrive du panneau électrique, par le dessous. Il est sous tension tout le temps. On coupe le disjoncteur et on vérifie avec un appareil de mesure avant de toucher.",
+        val: '240 V monophasé (' + GUIDE + ')' },
+      thermostat: { nom: 'Thermostat mural', en: 'thermostat', court: 'Thermostat',
+        role: "Il ferme le circuit entre R et W quand la maison a froid : c'est la demande de chaleur. Il fonctionne en 24 V." },
+      cablePompe: { nom: 'Câble de la pompe', en: 'pump cable', court: 'Câble de la pompe',
+        role: "Il part des bornes PP et va au circulateur. Jaune : la pompe est alimentée.", val: '120 V, 5 A au maximum (' + GUIDE + ')' }
+    },
+    etapes: [
+      { titre: 'À quoi sert la chaudière électrique', mode: 'satisfait', curseur: -5, cadre: 'tout', hi: ['boitier', 'thermostat', 'circulateur', 'tuyaux'],
+        texte: "La chaudière électrique chauffe l'eau du réseau de chauffage avec des éléments électriques. Pas de flamme, pas de cheminée. L'eau revient froide par le retour, traverse le réservoir et repart chaude vers les planchers ou les plinthes.",
+        val: "Modèle de l'exemple : 18 kW, 240 V monophasé (à valider sur la plaque signalétique)" },
+      { titre: 'Le réservoir et les quatre éléments', mode: 'satisfait', cadre: 'reservoir', hi: ['reservoir', 'elements', 'tuyaux'],
+        texte: "Le réservoir d'acier est entouré d'isolant. Quatre éléments chauffants trempent dans l'eau. Ils sont vissés par le dessus. Le retour arrive en bas, l'alimentation repart en haut.",
+        val: '18 kW = 4 × 4,5 kW ; éléments en rangée pour le dessin (' + GUIDE + ')' },
+      { titre: 'Le compartiment électrique', mode: 'satisfait', cadre: 'elec', hi: ['controleur', 'transfo', 'contacteur', 'relais', 'barrette', 'bornier'],
+        texte: "À droite du réservoir : le contrôleur électronique, le transformateur 24 V et son fusible, le contacteur 4 pôles, les relais de puissance, la barrette basse tension et le bornier de puissance L1, L2 et mise à la terre.",
+        val: 'Disposition reconstituée pour le dessin (' + GUIDE + ')' },
+      { titre: 'Les sécurités', mode: 'satisfait', cadre: 'chaud', hi: ['sonde', 'hautelimite', 'soupape', 'indicateur'],
+        texte: "La sonde mesure la température de l'eau. La haute limite coupe les éléments si l'eau devient trop chaude. La soupape de sûreté s'ouvre si la pression monte trop. L'indicateur montre la température et la pression.",
+        val: 'Haute limite : 210 °F (99 °C) ; soupape : 30 lb/po² (' + GUIDE + ')' },
+      { titre: 'Le thermostat appelle : la pompe part', mode: 'appel', phase: 1, cadre: 'tout', hi: ['thermostat', 'barrette', 'circulateur'],
+        texte: "La maison a froid : le thermostat ferme le circuit entre R et W. Le contrôleur reçoit la demande de chaleur. Il démarre d'abord la pompe, par les bornes PP : l'eau circule. Les éléments ne sont pas encore alimentés.", val: etatChaud },
+      { titre: "Les stages s'enclenchent un à un", mode: 'appel', curseur: -5, cadre: 'chaud', hi: ['contacteur', 'relais', 'elements'],
+        texte: "Le contacteur ferme. Puis le contrôleur enclenche les stages l'un après l'autre, pas tous ensemble. Chaque élément alimenté rougit et son fil s'allume. Le contrôleur ajoute ou enlève des stages pour tenir la consigne.", val: etatChaud },
+      { titre: 'Plus il fait froid, plus de stages', mode: 'appel', curseur: -25, cadre: 'chaud', hi: ['controleur', 'elements'],
+        texte: "Avec la sonde extérieure, la consigne monte quand il fait plus froid dehors. Il faut alors plus de stages. Bouge le curseur « Température dehors » pour voir. Pour l'exemple, le nombre de stages suit seulement la température dehors : la vraie chaudière décide aussi avec la température de l'eau.", val: etatChaud },
+      { titre: 'Demande satisfaite : la pompe continue un peu', mode: 'satisfait', cadre: 'tout', hi: ['thermostat', 'circulateur'],
+        texte: "La maison est assez chaude : le thermostat ouvre. Les stages retombent et le contacteur ouvre. La pompe continue un moment pour sortir la chaleur qui reste dans le réservoir, puis elle arrête.",
+        val: 'Temps de pompe après la demande : 30 secondes par défaut (animé plus vite) (' + GUIDE + ')' },
+      { titre: "L'entretien", mode: 'satisfait', cadre: 'haut', hi: ['elements', 'porte', 'bornier'],
+        texte: "Avant d'enlever la porte, on coupe le courant au disjoncteur et on vérifie avec un appareil de mesure. Les éléments sortent par le dessus : il faut garder le dégagement au-dessus de la chaudière. On vide le réservoir par le robinet de vidange avant de dévisser un élément.",
+        val: 'Dégagement au-dessus : 14 po (' + GUIDE + ')' }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere'];
 })(Ventilation3D);

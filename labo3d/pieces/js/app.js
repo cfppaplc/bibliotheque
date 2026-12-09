@@ -1,7 +1,7 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.
@@ -128,7 +128,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
           boxModes.appendChild(b); btOpts.push(b);
         });
       });
-      boxModes.classList.toggle('deux', btOpts.length > 0);
+      boxModes.classList.toggle('deux', btOpts.length > 0 || (P.modes.length > 0 && !!P.curseur));
       curP = null;
       if (P.curseur) {   // curseur propre à la pièce, dans la même pastille que les modes
         var cq = P.curseur, lb = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');

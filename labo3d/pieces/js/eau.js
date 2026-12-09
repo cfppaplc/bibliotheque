@@ -404,6 +404,55 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ---------- 10. Chaudière électrique BTH Ultra : demande de chaleur → la pompe démarre → le contacteur ferme → les stages s'enclenchent
+     l'un après l'autre → demande satisfaite : les stages retombent, la pompe continue un moment puis arrête.
+     Curseur « Température dehors » : plus il fait froid, plus il faut de stages (règle simplifiée POUR L'EXEMPLE, à valider).
+     phase 1 (étape guidée) : la pompe tourne, les stages attendent « Suivant ». Températures en °F comme l'afficheur. ---------- */
+  SIMS.chaudiere = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, K = mod.K, W = mod.fils, TX = -75 * k;
+    var dehors = -5, appel = false, phase = 0, st = 0, tps = 0, purge = 0, pompe = false, vp = 0, sortie = 100, lev = 0, pont = 0, aff = '', g = [0, 0, 0, 0], chal = 0;
+    var c = new T.Color(), tmp = new T.Color(), ROUGI = new T.Color('#ff3a12');
+    var tr = [], j; for (j = 0; j < 4; j++) tr.push(F.volume(K.cyl(95.6 * k, 94.2 * k, 'y', 28, true), BLEU, .55, [TX, (-134 + j * 94.2) * k, 0]));
+    var eau = F.courant([[-400 * k, -130 * k, 0, 1.2, 1.2, 1.2], [-185 * k, -130 * k, 0, 1.2, 1.2, 1.2], [-120 * k, -120 * k, 0, 3, 2, 3], [-75 * k, -40 * k, 0, 9, 3, 6], [-75 * k, 80 * k, 0, 9, 3, 6],
+      [-120 * k, 132 * k, 0, 3, 2, 3], [-185 * k, 140 * k, 0, 1.2, 1.2, 1.2], [-400 * k, 140 * k, 0, 1.2, 1.2, 1.2]], { n: 110, rayon: 0, c: BLEU, c1: ROUGE, taille: 1.3 });
+    function voulus() { return dehors <= -20 ? 4 : dehors <= -8 ? 3 : dehors <= 4 ? 2 : 1; }
+    function tous(l, v, coul) { for (var i = 0; i < l.length; i++) l[i].allumer(v, coul); }
+    return {
+      etape: function (e) { phase = e && e.phase ? e.phase : 0; },
+      valeur: function (v) { dehors = serre(Math.round(Number(v) || 0), -30, 15); },
+      frame: function (dt, on, mode) {
+        var avant = appel; appel = on && mode === 'appel';
+        if (avant && !appel && on) purge = 3;                                   // la pompe continue un moment (30 s par défaut dans la vraie vie, à valider)
+        if (!on) purge = 0;
+        purge = Math.max(0, purge - dt); pompe = appel || purge > 0;
+        var n = appel && phase !== 1 ? voulus() : 0;
+        tps += dt;
+        if (st < n && tps > 1.1) { st++; tps = 0; } else if (st > n && tps > (appel ? .7 : .3)) { st--; tps = 0; } else if (st === n) tps = Math.min(tps, 1.1);
+        var ferme = appel && phase !== 1;
+        pont += ((ferme ? 1 : 0) - pont) * Math.min(1, dt * 12); mod.pont.position.y = -8 * pont;
+        mod.lueur.material.opacity = ferme ? .3 : 0; mod.lueur.visible = ferme;
+        var cons = 120 + (15 - dehors) * 55 / 45;
+        sortie += st > 0 ? (cons - sortie) * Math.min(1, dt * (.25 + .12 * st)) : (100 - sortie) * Math.min(1, dt * .2);
+        chal += (st / 4 - chal) * Math.min(1, dt * 1.2);
+        for (var i = 0; i < 4; i++) {
+          g[i] += ((i < st ? 1 : 0) - g[i]) * Math.min(1, dt * 2.5);
+          mod.elems[i].emissive.copy(ROUGI).multiplyScalar(.85 * g[i]);
+          tous(W.st[i], i < st ? 1 : 0, JAUNE); mod.voyants[i].allumer(i < st ? 1 : 0, VERT);
+          teinteEau(T, c, .08 + chal * (.25 + .25 * i), tmp); tr[i].teinte(c);
+        }
+        teinteEau(T, c, .08 + chal, tmp); eau.c0.set(BLEU); eau.c1.copy(c);
+        vp += ((pompe ? 1 : 0) - vp) * Math.min(1, dt * 2.5); mod.rotor.rotation.z -= vp * dt * 7;
+        eau.vit = 15 * vp; eau.op = Math.min(1, vp * 3); eau.opPts = .75 * Math.min(1, vp * 3);
+        lev += ((appel ? 1 : 0) - lev) * Math.min(1, dt * 6); mod.levTh.position.x = 24 * lev;
+        tous(W.on, on ? 1 : 0, JAUNE); tous(W.bt, on ? 1 : 0, VERT); tous(W.th, appel ? 1 : 0, VERT); W.cmd.allumer(ferme ? 1 : 0, VERT);
+        tous(W.cont, st > 0 ? 1 : 0, JAUNE); tous(W.commun, st > 0 ? 1 : 0, JAUNE); tous(W.pompe, pompe ? 1 : 0, JAUNE);
+        var a = on ? Math.round(sortie) + ' °F|STAGES ' + st : '--|';
+        if (a !== aff) { aff = a; mod.afficher(a.split('|')[0], a.split('|')[1], on); }
+      },
+      etat: function () { return { valeur: dehors, dehors: dehors, appel: appel, stages: st, voulus: voulus(), pompe: pompe, sortie: sortie }; }
+    };
+  };
+
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};
     M.actif = function () { return on; };
