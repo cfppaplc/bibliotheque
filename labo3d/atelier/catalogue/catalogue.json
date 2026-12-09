@@ -340,6 +340,87 @@
   "codeNotes": "Seulement pour raccorder un tuyau horizontal à un tuyau vertical ; interdit couché à l'horizontale (CNP 2.2.4.2)."
  },
  {
+  "id": "abs-y-1.25",
+  "nom": "« Y » ABS 1-1/4\" CF — « Y 45° »",
+  "materiau": "ABS",
+  "famille": "y",
+  "usage": "evacuation",
+  "dn": 1.25,
+  "ports": [
+   {
+    "nom": "haut",
+    "pos": [
+     0,
+     75.79,
+     0
+    ],
+    "dir": [
+     0,
+     1,
+     0
+    ],
+    "dn": 1.25,
+    "raccord": "CF",
+    "emboiture": 17.27
+   },
+   {
+    "nom": "bas",
+    "pos": [
+     0,
+     -52.16,
+     0
+    ],
+    "dir": [
+     0,
+     -1,
+     0
+    ],
+    "dn": 1.25,
+    "raccord": "CF",
+    "emboiture": 17.27
+   },
+   {
+    "nom": "branche",
+    "pos": [
+     59.11,
+     59.11,
+     0
+    ],
+    "dir": [
+     0.707107,
+     0.707107,
+     0
+    ],
+    "dn": 1.25,
+    "raccord": "CF",
+    "emboiture": 17.27
+   }
+  ],
+  "construire": {
+   "fonction": "fittings.y",
+   "params": {
+    "centre": [
+     0,
+     0,
+     0
+    ],
+    "axe": [
+     0,
+     1,
+     0
+    ],
+    "cote": [
+     1,
+     0,
+     0
+    ],
+    "dn": "1-1/4",
+    "dnb": "1-1/4"
+   }
+  },
+  "codeNotes": "Raccordement horizontal → horizontal ou vertical → horizontal (avec un coude 45° ou la combinaison)."
+ },
+ {
   "id": "abs-te-1.25",
   "nom": "Té ABS 1-1/4\" CF — « té ordinaire, té de ventilation »",
   "materiau": "ABS",

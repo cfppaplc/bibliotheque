@@ -254,3 +254,4 @@ body.iso-ouvert .coupe-pt{display:none!important}
 .carte .vig{width:64px;height:64px;border-radius:14px}
 .carte .vig.photo{background-color:#d9dfe6;background-image:url(../img/banque.webp);background-repeat:no-repeat}
 .carte{grid-template-columns:64px 1fr auto;gap:10px;min-height:72px}
+.carte .vig.photo{background-image:url(../img/banque.webp?v=2)}
