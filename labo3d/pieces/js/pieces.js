@@ -1046,7 +1046,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     [[-37, -23], [37, -23], [-37, 23], [37, 23]].forEach(function (p) {
       K.e(K.cyl(2.9, 1.6, 'y', 6), 'acier', gEq, { pos: [p[0], 26.8, p[1]] });
     });
-    M(K.cyl(2.3, 58, 'y', 14), mInox, tI, [0, 24, 0], false);
+    M(K.cyl(2.3, 45, 'y', 14), mInox, tI, [0, 17.5, 0], false);
     M(K.boite(4.4, 3, 15), mInox, tI, [0, 0, 7]);
     M(new T.SphereGeometry(8.5, 30, 22), mCaout, tI, [0, 0, 14], false);
     K.mobile(gEq, [[.1, .95, 0, 30, 0]]);
@@ -1061,26 +1061,26 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     K.mobile(gLv, [[.1, .95, 0, 36, 22]]);
 
     /* ---------- pignons et secteur denté ---------- */
-    var gEn = P('engrenages'), aI = new T.Group(), bI = new T.Group(), mI = new T.Group(), BX = -25.2, BZ = -6.5, MX = -27, MZ = 12.4;
+    var gEn = P('engrenages'), aI = new T.Group(), bI = new T.Group(), mI = new T.Group(), BX = -18.6, BZ = 4, MX = 0, MZ = 0;   // moteur au centre du boîtier ; roue intermédiaire à gauche, à 19 mm du moteur et 22 mm de la tige
     aI.position.set(SX, 0, SZ); bI.position.set(BX, 0, BZ); mI.position.set(MX, 0, MZ); gEn.add(aI); gEn.add(bI); gEn.add(mI);
-    K.e(denture(16, 40, 3.24 - .85, 3.24 + .85, 2.4, 31), 'laiton', aI); K.e(K.cyl(4.6, 4, 'y', 16), 'laiton', aI, { pos: [0, 32.4, 0] });
+    K.e(denture(16, 40, 2.636 - .85, 2.636 + .85, 2.4, 31), 'laiton', aI); K.e(K.cyl(4.6, 4, 'y', 16), 'laiton', aI, { pos: [0, 32.4, 0] });
     var dg = new T.Group(); dg.rotation.y = .2; aI.add(dg); K.e(K.boite(3.2, 2, 25), 'laiton', dg, { pos: [0, 32.2, 12.5] });        // doigt qui actionne la fin de course
     K.e(denture(6, 14, 0, 2 * PI, 3, 30.6), 'laiton', bI); K.e(denture(16, 40, 0, 2 * PI, 2, 34), 'laiton', bI); K.e(K.cyl(1.4, 12, 'y', 10), 'tige', bI, { pos: [0, 33, 0], aretes: false });
-    K.e(denture(3, 8, 0, 2 * PI, 4, 33), 'acier', mI); K.e(K.cyl(1.1, 8, 'y', 8), 'tige', mI, { pos: [0, 39, 0], aretes: false });
+    K.e(denture(3, 8, 0, 2 * PI, 3.4, 34), 'acier', mI); K.e(K.cyl(1.1, 6, 'y', 8), 'tige', mI, { pos: [0, 39, 0], aretes: false });
     K.mobile(gEn, [[.1, .95, 0, 52, 0]]);
 
     /* ---------- ressort de rappel ---------- */
     var gRe = P('ressort');
-    K.e(K.ressort(6.6, 9, 5, .8), 'ressort', gRe, { pos: [SX, 36.6, SZ], aretes: false });
-    K.e(K.boite(1.6, 1.6, 15), 'ressort', gRe, { pos: [SX + 6.6, 46, SZ - 7], aretes: false });
+    K.e(K.ressort(4, 5.2, 4, .7), 'ressort', gRe, { pos: [SX, 34.6, SZ], aretes: false });
+    K.e(K.boite(1.4, 1.4, 10), 'ressort', gRe, { pos: [SX + 4, 39.6, SZ - 5], aretes: false });
     K.mobile(gRe, [[.1, .95, 0, 70, 0]]);
 
     /* ---------- petit moteur synchrone 24 V ---------- */
     var gMo = P('moteur');
     M(K.tour([[0, 41], [15, 41], [15, 61], [13.6, 62.6], [0, 62.6]], 'y', 40), mMoteur, gMo, [MX, 0, MZ]);
     M(K.cyl(15.3, 9, 'y', 40), mBob, gMo, [MX, 51, MZ], false);
-    K.e(K.boite(36, 1.4, 12), 'galva', gMo, { pos: [MX, 40.4, MZ] });
-    [-15.5, 15.5].forEach(function (d) { K.e(K.cyl(1.6, 14.4, 'y', 8), 'acier', gMo, { pos: [MX + d, 33.2, MZ], aretes: false }); });
+    K.e(K.cyl(17, 1.2, 'y', 36), 'galva', gMo, { pos: [MX, 40.5, MZ] });
+    [[15.5, 4], [4, -15.3]].forEach(function (d) { K.e(K.cyl(1.6, 13.9, 'y', 8), 'acier', gMo, { pos: [MX + d[0], 32.95, MZ + d[1]], aretes: false }); });   // colonnettes : hors du chemin du levier, du doigt et de la roue
     K.mobile(gMo, [[.1, .95, 0, 88, 0]]);
 
     /* ---------- interrupteur de fin de course ---------- */
@@ -1094,8 +1094,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var W = { mot: [], fin: [] }, JAU = '#d2aa1e', RGE = '#b3261e', BEIGE = '#b9aa8b';
     function marette(par, x, y, z) { var m = M(K.tour([[0, 0], [2.7, 0], [2.9, 2], [1.7, 8], [0, 8]], 'x', 14), mOrange, par, [x, y, z], false); m.scale.x = x < 0 ? -1 : 1; }
     var gFM = P('filsMoteur');
-    W.mot.push(H.fil(gFM, [[-34, 57, 2], [-40, 56, -1], [-44.5, 50, -2], [-60, 50, -2], [-79, 48, -2]], 1.2, JAU, 3));
-    W.mot.push(H.fil(gFM, [[-36, 54, 6], [-41, 52, 3], [-44.5, 47, 2], [-60, 45.5, 3], [-79, 42, 3]], 1.2, JAU, 3));
+    W.mot.push(H.fil(gFM, [[-12, 58, 1], [-30, 56, -1], [-44.5, 50, -2], [-60, 50, -2], [-79, 48, -2]], 1.2, JAU, 3));
+    W.mot.push(H.fil(gFM, [[-13, 54, 6], [-30, 51, 3], [-44.5, 47, 2], [-60, 45.5, 3], [-79, 42, 3]], 1.2, JAU, 3));
     marette(gFM, -79, 48, -2); marette(gFM, -79, 42, 3);
     K.e(K.tore(3.4, 1.2, 'x', 20), 'noirMat', gFM, { pos: [-44.6, 48.5, 0], aretes: false });
     var gFF = P('filsFin');
