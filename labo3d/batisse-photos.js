@@ -31,7 +31,7 @@
   function Suite(dossier, n, debut, fin) {
     var cv = document.createElement('canvas'), cx = cv.getContext('2d'), vues = [], aff = null, lance = false, moi = this; cv.className = 'bat-tour';
     function voulue() { return Math.round(Math.max(0, Math.min(1, ((prog > 0 ? prog : 0) - debut) / (fin - debut))) * (n - 1)); }
-    function charger(k, suite) { var im = new Image(); im.decoding = 'async'; im.onload = function () { vues[k] = im; if (suite) suite(); if (k === 0 || Math.abs(k - voulue()) < 2) { aff = null; moi.dessiner(); } }; im.onerror = suite || null; im.src = 'photos/' + dossier + (petit ? '-m/' : '/') + ('00' + (k + 1)).slice(-3) + '.webp?v=1'; }
+    function charger(k, suite) { var im = new Image(); im.decoding = 'async'; im.onload = function () { vues[k] = im; if (suite) suite(); if (k === 0 || Math.abs(k - voulue()) < 2) { aff = null; moi.dessiner(); } }; im.onerror = suite || null; im.src = 'photos/' + dossier + (petit ? '-m/' : '/') + ('00' + (k + 1)).slice(-3) + '.webp?v=2'; }
     this.el = cv;
     this.lancer = function () { if (lance) return; lance = true; charger(0, function () { var k = 1, enCours = 0; (function suivant() { while (enCours < 4 && k < n) { enCours++; charger(k++, function () { enCours--; suivant(); }); } })(); }); };
     this.dessiner = function () {
