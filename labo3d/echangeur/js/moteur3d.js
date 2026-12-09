@@ -162,7 +162,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var c1 = new THREE.Color(h[0]), c2 = new THREE.Color(h[1]), pas = (7 * DPR).toFixed(1);
       m.onBeforeCompile = function (s) {
         s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>',
-          '#include <dithering_fragment>\n float hh = step(0.78, fract((gl_FragCoord.x + gl_FragCoord.y) / ' + pas + '));\n' +
+          '#include <dithering_fragment>\n float hh = 0.3;\n' +
           ' gl_FragColor.rgb = mix(vec3(' + c1.r.toFixed(3) + ',' + c1.g.toFixed(3) + ',' + c1.b.toFixed(3) + '), vec3(' + c2.r.toFixed(3) + ',' + c2.g.toFixed(3) + ',' + c2.b.toFixed(3) + '), hh);');
       };
       m.customProgramCacheKey = function () { return 'cap' + k; };
