@@ -1,13 +1,13 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.
    Paramètres d'URL (captures, liens directs) :
    ?t=0.5  ?coupe=1  ?sel=roue  ?marche=1  ?etape=3  ?mode=bloque
-   ?tm=8 (avance la simulation de 8 s)  ?noms=1  ?theme=clair  ?pause=1
+   ?val=86 (curseur de la pièce)  ?tm=8 (avance la simulation de 8 s)  ?noms=1  ?theme=clair  ?pause=1
    ===================================================================== */
 var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 (function (C3) {
@@ -43,7 +43,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     /* ---------- État (remis à neuf à chaque changement de pièce) ---------- */
     var id = null, P = null, mod = null, sim = null, FICHES = {}, ETAPES = [], mobiles = [];
     var t = 0, cible = 0, coupe = false, coupeAvant = false, attenteMarche = false, mode = '', etape = 0, nomsOn = q.get('noms') === '1';
-    var P0, P5, P1, legCle = '';
+    var P0, P5, P1, legCle = '', curP = null;   // curP : curseur propre à la pièce (aquastat : température de l'eau)
     var btE = $('eclater'), cur = $('curseur'), btC = $('coupe'), btM = $('marche'), leg = $('legende'), et = $('etape'), boxModes = $('modes'), btModes = [];
 
     function offset(ch, tt, upto) {
@@ -118,6 +118,20 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-mode', m.id); b.title = m.titre; b.textContent = m.nom;
         b.addEventListener('click', function () { choisirMode(m.id); }); boxModes.appendChild(b); btModes.push(b);
       });
+      curP = null;
+      if (P.curseur) {   // curseur propre à la pièce, dans la même pastille que les modes
+        var cq = P.curseur, lb = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
+        lb.className = 'curseur temp'; nm.textContent = cq.nom; inp.type = 'range'; inp.min = cq.min; inp.max = cq.max; inp.step = cq.pas; inp.value = cq.val; inp.setAttribute('aria-label', cq.nom);
+        lb.appendChild(nm); lb.appendChild(inp); lb.appendChild(out); boxModes.appendChild(lb);
+        curP = { inp: inp, out: out, c: cq, v: null };
+        inp.addEventListener('input', function () {
+          sim.setValeur(Number(inp.value), true);
+          if (!sim.actif() && !attenteMarche) demarrer(false);
+          majCurP(); majUI(); majLegende(true);
+        });
+        sim.setValeur(cq.val, true);
+      }
+      boxModes.hidden = !P.modes.length && !P.curseur;
       var cles = $('cles'); cles.innerHTML = '';
       P.cles.forEach(function (c) { var sp = document.createElement('span'), i = document.createElement('i'); i.style.background = c[0]; if (c[0] === '#ffffff') i.className = 'air'; sp.appendChild(i); sp.appendChild(document.createTextNode(c[1])); cles.appendChild(sp); });
       Array.prototype.forEach.call(document.querySelectorAll('#menu button'), function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-piece') === id)); });
@@ -131,12 +145,19 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         if ((q.get('marche') === '1' || etq || mq) && t === 0) {
           allerEtape(etq ? Number(etq) - 1 : 0, true);
           if (mq && P.modes.some(function (m) { return m.id === mq; })) { mode = mq; sim.setMode(mode); }
+          if (q.get('val')) sim.setValeur(Number(q.get('val')), true);
           sim.stabiliser();
           var tm = Number(q.get('tm')) || 0; for (var k = 0; k < tm * 20; k++) sim.frame(.05);
         }
         if (q.get('sel')) { var sg = E.pieces.filter(function (g) { return g.userData.piece === q.get('sel'); })[0]; if (sg) E.choisir(sg); }
       } else cadrerAuto(true);
-      majUI(); majLegende(true);
+      majCurP(); majUI(); majLegende(true);
+    }
+    function majCurP() {
+      if (!curP) return;
+      var v = Math.round(sim.etat().valeur); if (v === curP.v) return; curP.v = v;
+      curP.inp.value = String(v); curP.out.textContent = v + curP.c.unite;
+      curP.inp.style.setProperty('--p', Math.round((v - curP.c.min) / (curP.c.max - curP.c.min) * 100) + '%');
     }
 
     function majUI() {
@@ -172,7 +193,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         leg.textContent = e.texte;
         if (val) { var sp = document.createElement('span'); sp.className = 'val'; sp.textContent = val; leg.appendChild(sp); }
       } else {
-        et.textContent = P.nom; leg.textContent = DEFAUT;
+        et.textContent = P.nom; leg.textContent = P.aide || DEFAUT;
         var mq = E.textesMasques();
         if (mq.length) { var sn = document.createElement('span'); sn.className = 'noms'; sn.textContent = mq.join(' · '); leg.appendChild(sn); }
       }
@@ -195,6 +216,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       etape = (i + ETAPES.length) % ETAPES.length;
       E.choisir(null);
       if (ETAPES[etape].mode) { mode = ETAPES[etape].mode; sim.setMode(mode); }
+      sim.setEtape(ETAPES[etape]);
+      if (ETAPES[etape].curseur !== undefined) sim.setValeur(ETAPES[etape].curseur, false);
       if (!sim.actif()) demarrer(instant); else cadrerEtape(instant);
       majUI(); majLegende(true);
     }
@@ -209,7 +232,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       E.utilisateurABouge = false; cadrerAuto(false);
     }
     function choisirMode(m) {
-      mode = m; sim.setMode(m);
+      mode = m; sim.setMode(m); sim.setEtape(null);
       if (!sim.actif() && !attenteMarche) demarrer(false);
       majUI(); majLegende(true);
     }
@@ -269,7 +292,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         appliquer(t); cadrerAuto(false); majUI();
         if (t === 0 && attenteMarche) { attenteMarche = false; demarrer(false); majUI(); }
       }
-      sim.frame(pause ? 0 : dt);
+      sim.frame(pause ? 0 : dt); majCurP();
       legT += dt; if (legT > .5) { legT = 0; if (sim.actif() || E.selection()) majLegende(false); }
       $('cles').hidden = !sim.actif();
       E.frame();

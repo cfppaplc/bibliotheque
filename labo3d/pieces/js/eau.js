@@ -312,11 +312,65 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ---------- Pièces électriques : le courant se voit sans flèches (fil coloré + lueur) ---------- */
+  var JAUNE = '#ffb400', VERT = '#19c56b';
+  C3.COULEURS.c120 = JAUNE; C3.COULEURS.c24 = VERT;
+
+  /* ---------- 7. Aquastat : l'eau chauffe → le soufflet allonge → le levier monte → la lame bascule (contact ouvert) ----------
+     Consigne et différentiel de l'exemple : à valider (voir SOURCES.md). */
+  SIMS.aquastat = function (E, mod, F) {
+    var T = E.THREE, CONS = 82, DIFF = 8, MIN = 40, MAX = 95;
+    var temp = 60, cible = 60, ferme = true, lame = 0, c = new T.Color(), tmp = new T.Color();
+    var eau = F.volume(new T.BoxGeometry(26, 30, 22), ROUGE, .5, [-21, 0, 0]);
+    return {
+      valeur: function (v, instant) { cible = serre(Number(v) || 0, MIN, MAX); if (instant) temp = cible; },
+      frame: function (dt, on) {
+        var d = cible - temp, pas = 9 * dt; temp += Math.abs(d) <= pas ? d : (d > 0 ? pas : -pas);
+        if (ferme && temp >= CONS) ferme = false; else if (!ferme && temp <= CONS - DIFF) ferme = true;
+        var a = (temp - MIN) / (MAX - MIN) * .2;
+        mod.levierIn.rotation.z = a;
+        mod.souffletIn.scale.y = (mod.HS + 4.5 * a) / mod.HS;
+        mod.ressortIn.scale.y = (mod.HR - 5.5 * a) / mod.HR;
+        lame += ((ferme ? 0 : 1) - lame) * Math.min(1, dt * 30);   // rupture brusque
+        mod.lameIn.rotation.z = -.25 * lame;
+        teinteEau(T, c, (temp - MIN) / 50, tmp); eau.teinte(c);
+        var k = on && ferme ? 1 : 0;
+        mod.fil1.allumer(k, JAUNE); mod.fil2.allumer(k, JAUNE); mod.voyant.allumer(k, ORANGE);
+      },
+      etat: function () { return { valeur: temp, temp: temp, ferme: ferme, consigne: CONS, diff: DIFF }; }
+    };
+  };
+
+  /* ---------- 8. Relais : le thermostat ferme → bobine alimentée (24 V) → l'armature tire → le contact ferme (120 V) → le circulateur tourne ----------
+     phase 1 (étape guidée) : la bobine est alimentée, l'armature attend le « Suivant ». */
+  SIMS.relais = function (E, mod, F) {
+    var arm = 0, vit = 0, phase = 0, appel = false, ferme = false, W = mod.fils;
+    function tous(l, k, coul) { for (var i = 0; i < l.length; i++) l[i].allumer(k, coul); }
+    return {
+      etape: function (e) { phase = e && e.phase ? e.phase : 0; },
+      frame: function (dt, on, mode) {
+        appel = on && mode === 'appel';
+        arm += ((appel && phase !== 1 ? 1 : 0) - arm) * Math.min(1, dt * 8);
+        ferme = arm > .93;
+        mod.armIn.rotation.z = .15 * (1 - arm);
+        vit += ((ferme ? 1 : 0) - vit) * Math.min(1, dt * 2.5);
+        mod.rotor.rotation.z -= vit * dt * 7;
+        tous(W.alim, on ? 1 : 0, JAUNE); tous(W.prim, on ? 1 : 0, JAUNE);
+        tous(W.bt, appel ? 1 : 0, VERT); tous(W.charge, ferme ? 1 : 0, JAUNE);
+        mod.vTh.allumer(appel ? 1 : 0, VERT);
+        mod.lueur.material.opacity = appel ? .3 : 0; mod.lueur.visible = appel;
+      },
+      etat: function () { return { appel: appel, ferme: ferme, tourne: vit > .5 }; }
+    };
+  };
+
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};
     M.actif = function () { return on; };
     M.set = function (v) { on = !!v; };
     M.setMode = function (m) { mode = m; };
+    M.setValeur = function (v, instant) { if (S.valeur) S.valeur(v, instant); };   // curseur de la pièce (aquastat : température de l'eau)
+    M.setEtape = function (e) { if (S.etape) S.etape(e); };                       // réglage propre à une étape guidée (relais : phase)
     M.etat = function () { return S.etat(); };
     M.frame = function (dt) {
       F.op += ((on ? 1 : 0) - F.op) * Math.min(1, dt * 2.5);

@@ -284,6 +284,142 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 7. AQUASTAT À IMMERSION ============================== */
+  var JAUNE = '#ffb400', VERT = '#19c56b', GRISFIL = '#59606a';
+  var CONSIGNE = "Réglage de l'exemple : le contact ouvre à 82 °C (180 °F) et referme 8 °C plus bas (à valider selon la chaudière et le fabricant)";
+  function etatAqua(s) {
+    return 'Eau : ' + Math.round(s.temp) + ' °C · contact ' + (s.ferme ? 'fermé · brûleur en marche' : 'ouvert · brûleur arrêté') + ' · consigne de l\'exemple : ' + s.consigne + ' °C, différentiel : ' + s.diff + ' °C (à valider)';
+  }
+  CAT.aquastat = {
+    nom: 'Aquastat', sous: 'à immersion (haute limite)', menu: "L'interrupteur qui surveille l'eau de la chaudière",
+    vue: [.42, .26, 1], vueCoupe: [.1, .1, 1],
+    modes: [], modeDefaut: 'auto',
+    aide: "Touche un composant pour afficher sa fiche. Bouge le curseur « Température de l'eau » pour faire basculer le contact. « Suivant » lance les étapes.",
+    curseur: { nom: "Température de l'eau", min: 40, max: 95, pas: 1, val: 60, unite: ' °C' },
+    cles: [[ROUGE, 'Eau chaude'], [BLEU, 'Eau refroidie'], [JAUNE, 'Le courant passe'], [GRISFIL, 'Pas de courant']],
+    fiches: {
+      chaudiere: { nom: 'Chaudière (un bout, en coupe)', en: 'boiler (section)', court: 'Chaudière',
+        role: "Un morceau de la chaudière, coupé pour voir l'eau. L'aquastat surveille la température de cette eau." },
+      puits: { nom: 'Puits (doigt de gant)', en: 'immersion well', court: 'Puits (doigt de gant)',
+        role: "Un tube fermé au bout, vissé dans la chaudière. Il trempe dans l'eau. Le bulbe se glisse dedans, au sec. Comme le puits reste vissé, on peut enlever l'aquastat sans vider la chaudière.",
+        val: 'Longueur et filetage du puits : à valider selon la chaudière et le fabricant' },
+      bulbe: { nom: 'Bulbe sensible', en: 'sensing bulb', court: 'Bulbe sensible',
+        role: "Un petit réservoir de cuivre rempli d'un liquide. On le pousse jusqu'au fond du puits. Quand l'eau chauffe, le liquide prend de l'expansion. Le bulbe doit bien toucher le puits, sinon l'aquastat réagit en retard.",
+        val: 'Pâte conductrice de chaleur dans le puits : à valider selon le fabricant' },
+      capillaire: { nom: 'Capillaire', en: 'capillary tube', court: 'Capillaire',
+        role: "Un tube très fin qui relie le bulbe au soufflet. Le liquide pousse dedans. On ne le plie jamais serré et on ne l'écrase pas : s'il fuit, l'aquastat ne fonctionne plus." },
+      soufflet: { nom: 'Soufflet', en: 'bellows', court: 'Soufflet',
+        role: "Un petit accordéon de métal. Le liquide qui arrive du bulbe le fait allonger. En allongeant, il pousse sur le levier." },
+      levier: { nom: 'Levier et ressort de consigne', en: 'lever and setpoint spring', court: 'Levier et ressort',
+        role: "Le soufflet pousse le levier vers le haut. Le ressort le retient. Plus le cadran est réglé haut, plus le ressort est serré : il faut de l'eau plus chaude pour faire basculer le contact." },
+      cadran: { nom: 'Cadran de réglage (consigne)', en: 'setpoint dial', court: 'Cadran de réglage',
+        role: "On le tourne pour choisir la température où le brûleur doit arrêter. C'est la consigne. Le trait rouge montre le réglage.",
+        val: "Plage du cadran : à valider sur l'appareil. Réglage de l'exemple : 82 °C (180 °F), à valider selon la chaudière et le fabricant" },
+      differentiel: { nom: 'Différentiel', en: 'differential', court: 'Différentiel',
+        role: "L'écart entre la température où le contact ouvre et celle où il referme. Sans cet écart, le brûleur partirait et arrêterait sans arrêt.",
+        val: "Fixe ou réglable selon le modèle (à valider). Exemple ici : 8 °C (environ 15 °F), à valider" },
+      contact: { nom: 'Contact (interrupteur à rupture brusque)', en: 'snap-action switch', court: 'Contact à rupture brusque',
+        role: "Une lame qui bascule d'un coup sec. Contact fermé : le courant passe vers le brûleur. Contact ouvert : le courant est coupé. La bascule rapide évite les étincelles qui usent les contacts.",
+        val: "Tension et courant que le contact peut couper : à valider sur la plaque de l'aquastat" },
+      bornes: { nom: 'Bornes', en: 'terminals', court: 'Bornes',
+        role: "Les deux vis où on branche les fils. L'aquastat se branche en série, comme un interrupteur : un fil arrive, un fil repart.",
+        val: 'Repères des bornes : à valider sur le schéma du fabricant' },
+      fils: { nom: 'Fils', en: 'wiring', court: 'Fils',
+        role: "Un fil arrive de l'alimentation, l'autre va au brûleur. Jaune : le courant passe. Gris : le courant ne passe pas. Attention : un fil gris peut quand même être sous tension. On coupe le courant et on vérifie avec un appareil de mesure avant de toucher.",
+        val: "Tension du circuit (120 V ou basse tension) : à valider selon l'installation" },
+      boitier: { nom: 'Boîtier', en: 'case', court: 'Boîtier',
+        role: "Il porte le mécanisme et se fixe sur le bout du puits. Les fils entrent par le raccord du bas." },
+      couvercle: { nom: 'Couvercle', en: 'cover', court: 'Couvercle',
+        role: "Il protège le mécanisme et les bornes. On coupe le courant avant de l'enlever : les bornes sont juste derrière." },
+      bruleur: { nom: 'Brûleur (schéma)', en: 'burner (schematic)', court: 'Brûleur (schéma)',
+        role: "Un dessin simple du brûleur. Le voyant orange montre qu'il est en marche." }
+    },
+    etapes: [
+      { titre: "À quoi sert l'aquastat", mode: 'auto', curseur: 60, hi: ['chaudiere', 'boitier', 'bruleur'],
+        texte: "L'aquastat à immersion surveille la température de l'eau de la chaudière. Ici, il sert de haute limite : si l'eau devient trop chaude, il coupe le brûleur. C'est un interrupteur commandé par la température. Tu peux bouger le curseur « Température de l'eau » à tout moment.", val: etatAqua },
+      { titre: 'Le bulbe dans le puits', mode: 'auto', curseur: 60, cadre: 'puits', hi: ['puits', 'bulbe', 'capillaire'],
+        texte: "Le puits est vissé dans la chaudière et trempe dans l'eau. Le bulbe est glissé jusqu'au fond du puits. Il prend la température de l'eau à travers le métal. Le capillaire relie le bulbe au mécanisme du boîtier.",
+        val: 'Longueur du puits et pâte conductrice : à valider selon le fabricant' },
+      { titre: "L'eau chauffe", mode: 'auto', curseur: 78, hi: ['bulbe', 'soufflet', 'levier'],
+        texte: "Le brûleur chauffe l'eau. Le liquide du bulbe prend de l'expansion et pousse dans le capillaire. Le soufflet allonge et soulève le levier. Le contact est encore fermé : le courant passe, le brûleur fonctionne.", val: etatAqua },
+      { titre: 'À la consigne : le contact ouvre', mode: 'auto', curseur: 86, cadre: 'meca', hi: ['contact', 'cadran'],
+        texte: "L'eau atteint la consigne réglée sur le cadran. Le levier fait basculer la lame d'un coup sec : le contact OUVRE. Le courant ne passe plus, le brûleur arrête. L'eau ne peut pas devenir plus chaude.", val: etatAqua },
+      { titre: "L'eau refroidit : le contact referme", mode: 'auto', curseur: 72, hi: ['differentiel', 'contact'],
+        texte: "L'eau refroidit. Le soufflet raccourcit, le levier redescend. Quand l'eau a baissé du différentiel, la lame rebascule : le contact REFERME. Le courant passe de nouveau, le brûleur peut repartir.", val: etatAqua }
+    ]
+  };
+
+  /* ============================== 8. RELAIS DE COMMUTATION ============================== */
+  function etatRelais(s) {
+    return 'Thermostat : ' + (s.appel ? 'appel · bobine alimentée' : 'satisfait · bobine au repos') + ' · contact ' + (s.ferme ? 'fermé' : 'ouvert') + ' · circulateur ' + (s.ferme ? 'en marche' : 'arrêté');
+  }
+  CAT.relais = {
+    nom: 'Relais de commutation', sous: 'de type R832', menu: 'Le 24 V du thermostat commande le 120 V',
+    vue: [.4, .26, 1], vueCoupe: [.08, .08, 1],
+    modes: [{ id: 'appel', nom: 'Thermostat : appel', titre: 'Le thermostat demande du chauffage : il ferme son contact' },
+      { id: 'satisfait', nom: 'Thermostat : satisfait', titre: 'La pièce est assez chaude : le thermostat ouvre son contact' }],
+    modeDefaut: 'satisfait',
+    aide: "Touche un composant pour afficher sa fiche. « En marche » allume les fils où le courant passe. « Suivant » lance les étapes.",
+    cles: [[JAUNE, 'Le courant passe : 120 V'], [VERT, 'Le courant passe : 24 V'], [GRISFIL, 'Pas de courant']],
+    fiches: {
+      boitier: { nom: 'Boîtier', en: 'case', court: 'Boîtier',
+        role: "Il regroupe le transformateur, la bobine, les contacts et les bornes. Il se fixe près de l'appareil commandé, souvent sur une boîte électrique." },
+      couvercle: { nom: 'Couvercle', en: 'cover', court: 'Couvercle',
+        role: "Il protège les pièces sous tension. On coupe le courant avant de l'enlever : le 120 V est juste derrière." },
+      transfo: { nom: 'Transformateur 120 V → 24 V', en: 'transformer', court: 'Transformateur',
+        role: "Il a deux enroulements de fil de cuivre sur un noyau de fer. Le premier reçoit le 120 V. Le deuxième donne le 24 V pour le circuit du thermostat. Il est alimenté tout le temps.",
+        val: 'Tensions et puissance (VA) : à valider sur la plaque du relais' },
+      bobine: { nom: 'Bobine', en: 'relay coil', court: 'Bobine',
+        role: "Du fil de cuivre enroulé autour d'un noyau de fer. Quand le 24 V passe dedans, elle devient un aimant. Dès que le courant arrête, elle n'attire plus.",
+        val: 'Tension de la bobine : 24 V (à valider sur la plaque)' },
+      armature: { nom: 'Armature', en: 'armature', court: 'Armature',
+        role: "Une plaquette de fer sur une charnière. L'aimant de la bobine l'attire vers le bas. Elle porte le contact mobile. Quand la bobine lâche, un petit ressort la relève." },
+      contacts: { nom: 'Contacts', en: 'contacts', court: 'Contacts',
+        role: "Un contact mobile, sous l'armature, et un contact fixe. Quand ils se touchent, le 120 V passe vers la charge. Quand ils se séparent, la charge arrête.",
+        val: 'Nombre de contacts, tension et courant maximal : à valider sur la plaque du relais' },
+      bornesT: { nom: 'Bornes T T (thermostat)', en: 'thermostat terminals', court: 'Bornes T T',
+        role: "On y branche les deux fils du thermostat. C'est de la basse tension : 24 V. On n'y branche jamais du 120 V.",
+        val: 'Repères des bornes : à valider sur le schéma du fabricant' },
+      bornesLigne: { nom: 'Bornes de ligne (120 V)', en: 'line terminals', court: 'Bornes de ligne',
+        role: "L'alimentation 120 V du panneau arrive ici. Elle alimente le transformateur et le contact du relais.",
+        val: 'Numéros des bornes : à valider sur le schéma du fabricant' },
+      bornesCharge: { nom: 'Bornes de charge', en: 'load terminals', court: 'Bornes de charge',
+        role: "On y branche l'appareil commandé : le circulateur ou le brûleur. Elles reçoivent le 120 V seulement quand le contact est fermé.",
+        val: 'Numéros des bornes : à valider sur le schéma du fabricant' },
+      cablage: { nom: 'Câblage interne', en: 'internal wiring', court: 'Câblage interne',
+        role: "Les petits fils faits à l'usine. Ils relient le transformateur, la bobine, le contact et les bornes. Le dessin est simplifié.",
+        val: 'Schéma réel : à valider avec le schéma collé dans le couvercle du relais' },
+      thermostat: { nom: 'Thermostat (schéma)', en: 'thermostat (schematic)', court: 'Thermostat (schéma)',
+        role: "Un interrupteur commandé par la température de la pièce. Appel : il ferme, le 24 V passe. Satisfait : il ouvre. Le voyant vert du dessin montre qu'il est en appel." },
+      filsT: { nom: 'Fils du thermostat (24 V)', en: 'thermostat wires', court: 'Fils du thermostat',
+        role: "Deux fils fins de basse tension, des bornes T T jusqu'au thermostat. Vert : le courant 24 V passe. Gris : il ne passe pas.",
+        val: 'Calibre du fil : à valider selon le code en vigueur' },
+      alim: { nom: 'Alimentation 120 V', en: 'line supply', court: 'Alimentation 120 V',
+        role: "Les deux fils qui arrivent du panneau électrique. Ils sont alimentés tout le temps. On coupe le disjoncteur et on vérifie avec un appareil de mesure avant de toucher." },
+      filsCharge: { nom: 'Fils de la charge (120 V)', en: 'load wires', court: 'Fils de la charge',
+        role: "Ils vont des bornes de charge au circulateur. Jaune : le courant passe, le circulateur tourne. Attention : un fil gris peut quand même être sous tension. On vérifie toujours avant de toucher." },
+      circulateur: { nom: 'Circulateur (schéma)', en: 'circulator (schematic)', court: 'Circulateur (schéma)',
+        role: "La charge de l'exemple. Le disque rayé tourne quand le circulateur est alimenté. Ce pourrait aussi être un brûleur." }
+    },
+    etapes: [
+      { titre: 'À quoi sert le relais', mode: 'satisfait', hi: ['thermostat', 'boitier', 'circulateur'],
+        texte: "Un thermostat fonctionne en basse tension : 24 V. Un circulateur ou un brûleur fonctionne en 120 V. Le thermostat ne peut pas les alimenter lui-même. Le relais de commutation fait le lien : le petit courant du thermostat commande un contact qui laisse passer le 120 V.",
+        val: 'Tensions de l\'exemple : 24 V et 120 V (à valider sur la plaque du relais)' },
+      { titre: 'Le transformateur', mode: 'satisfait', cadre: 'relais', hi: ['transfo', 'bornesLigne', 'bornesT'],
+        texte: "Le transformateur est dans le boîtier. Il reçoit le 120 V des bornes de ligne et le change en 24 V. Il est alimenté tout le temps : les fils jaunes de l'alimentation restent allumés. Le 24 V est prêt, aux bornes T T.",
+        val: 'Puissance du transformateur (VA) et numéros des bornes : à valider sur la plaque et le schéma du fabricant' },
+      { titre: 'Le thermostat ferme : la bobine est alimentée', mode: 'appel', phase: 1, hi: ['thermostat', 'filsT', 'bobine'],
+        texte: "La pièce est froide : le thermostat ferme son contact. Le courant 24 V fait le tour : transformateur, thermostat, bobine. Les fils verts s'allument. La bobine devient un aimant. Regarde l'armature : elle n'a pas encore bougé.", val: etatRelais },
+      { titre: "L'armature tire, le contact ferme", mode: 'appel', cadre: 'relais', hi: ['armature', 'contacts'],
+        texte: "L'aimant de la bobine attire l'armature. Elle descend et appuie le contact mobile sur le contact fixe. Le circuit 120 V est fermé.",
+        val: 'Courant maximal des contacts : à valider sur la plaque du relais' },
+      { titre: 'Le circulateur part', mode: 'appel', hi: ['bornesCharge', 'filsCharge', 'circulateur'],
+        texte: "Le 120 V passe par le contact et sort par les bornes de charge. Les fils jaunes de la charge s'allument : le circulateur tourne. Le thermostat n'a jamais touché au 120 V.", val: etatRelais },
+      { titre: 'Le thermostat ouvre : tout retombe', mode: 'satisfait', hi: ['thermostat', 'bobine', 'armature'],
+        texte: "La pièce est assez chaude : le thermostat ouvre. Le 24 V ne passe plus, la bobine n'est plus un aimant. Le ressort relève l'armature, le contact ouvre et le circulateur arrête. Le transformateur, lui, reste alimenté.", val: etatRelais }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais'];
 })(Ventilation3D);

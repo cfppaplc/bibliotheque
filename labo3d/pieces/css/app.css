@@ -223,3 +223,19 @@ body.presentation .fig .modes button{color:#26303f}
 }
 /* pastille « air » de la légende : blanche avec un contour */
 .cles i.air{box-shadow:inset 0 0 0 1.5px #51606f}
+
+/* Curseur propre à une pièce (aquastat : température de l'eau), dans la pastille des modes */
+.fig .modes[hidden]{display:none}
+.fig .modes .temp{min-height:48px;padding:0 16px;gap:12px;color:#26303f;font-size:15px;font-weight:500;white-space:nowrap}
+.fig .modes .temp input{width:230px;height:44px}
+.fig .modes .temp input::-webkit-slider-runnable-track{background:linear-gradient(90deg,#e5402a var(--p),#c3cad6 var(--p))}
+.fig .modes .temp input::-moz-range-track{background:#c3cad6}
+.fig .modes .temp input::-moz-range-progress{background:#e5402a}
+.fig .modes .temp input::-webkit-slider-thumb{width:28px;height:28px;margin-top:-11px;border-color:#e5402a}
+.fig .modes .temp input::-moz-range-thumb{width:24px;height:24px;border-color:#e5402a}
+.fig .modes .temp output{display:inline;color:#26303f;font-weight:700;font-size:16px;min-width:3.6em}
+@media (max-width:560px){
+ .fig .modes .temp{flex:1 1 auto;padding:0 10px;gap:8px;font-size:12.5px;white-space:normal;line-height:1.1;min-height:44px}
+ .fig .modes .temp input{width:auto;flex:1 1 auto;min-width:90px}
+ .fig .modes .temp output{font-size:14px;min-width:3.2em}
+}
