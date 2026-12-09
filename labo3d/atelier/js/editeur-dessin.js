@@ -832,6 +832,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       restants = {}; infoLibre = null;
       if (!G.e.length) { retirerIso(); etatLive = ''; libreDit = false; return; }
       ancres();
+      coinsCoupes();
       var r; try { r = convertir(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { r = { ok: false, err: ['Erreur : ' + er.message], partiel: false }; }
       etatLive = r.ok ? '' : r.err[0];
       if (r.restants) restants = r.restants; else G.e.forEach(function (e) { restants[e.id] = 1; });
@@ -840,6 +841,46 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       M.charger(r.json, true);
       G.n.forEach(function (n) { if (n.ancre) { var d = r.depl[n.ancre.comp]; if (d) n.ancre.pos = v.add(n.ancre.pos, d); } });
       app.ui.rafraichir();
+    }
+    /* 9 déc. : en évacuation, un virage de 90° à plat se fait avec deux coudes de 45° (coin coupé). Le dessin est corrigé tout seul. */
+    function coinsCoupes() {
+      var an; try { an = analyserTout(G, { M: M, cat: cat, composantes: composantes }); } catch (er) { return 0; }
+      if (!an || !an.mouille) return 0;
+      var C = Math.ceil(MIN_TRAIT * Math.SQRT1_2 / PAS) * PAS, nb = 0;
+      G.n.slice().forEach(function (n) {
+        if (n.ancre) return;
+        var es = traitsDe(G, n.id); if (es.length !== 2) return;
+        var d1 = sortante(es[0], n.id), d2 = sortante(es[1], n.id);
+        if (!estH(d1) || !estH(d2) || !estAxe(d1) || !estAxe(d2) || Math.abs(v.dot(d1, d2)) > .01) return;
+        if (!an.mouille[es[0].id] && !an.mouille[es[1].id]) return;
+        var o1 = noeud(G, autre(es[0], n.id)), o2 = noeud(G, autre(es[1], n.id));
+        if (v.dist(o1.p, n.p) < C + MIN_TRAIT - 1 || v.dist(o2.p, n.p) < C + MIN_TRAIT - 1) return;
+        var p = n.p, n2 = { id: 'n' + (G.seq++), p: v.add(p, v.mul(d2, C)), ancre: null };
+        n.p = v.add(p, v.mul(d1, C)); G.n.push(n2);
+        if (es[1].a === n.id) es[1].a = n2.id; else es[1].b = n2.id;
+        G.e.push({ id: 'e' + (G.seq++), a: n.id, b: n2.id, d: v.norm(v.sub(d2, d1)) }); nb++;
+      });
+      return nb;
+    }
+    /* 9 déc. : tracé continu au doigt. Quand le doigt tourne, le trait en cours est posé jusqu'au coin et le suivant part du coin (le coude se met tout seul). */
+    var verrou = null;
+    function virage(x, y) {
+      if (!courant || gomme || aPoser) return;
+      if (sous(x, y)) return;   // on vise un point ou un tuyau : le chemin s'en occupe
+      var s = ecr(courant.p), dx = x - s[0], dy = y - s[1];
+      if (!verrou || verrou.n !== courant.id) {
+        var a0 = calculerApercu(x, y);
+        verrou = (a0 && !a0.raison && !a0.cible && a0.segs && a0.segs.length === 1 && Math.hypot(dx, dy) >= 56) ? { n: courant.id, d: a0.d, pic: 0 } : null;
+        if (!verrou) return;
+      }
+      var u = proj(verrou.d), lu = Math.hypot(u[0], u[1]); u = [u[0] / lu, u[1] / lu];
+      var al = u[0] * dx + u[1] * dy, rx = dx - u[0] * verrou.pic, ry = dy - u[1] * verrou.pic, lr = Math.hypot(rx, ry);
+      if (lr < 1 || Math.abs(u[0] * rx + u[1] * ry) / lr > .8) { verrou.pic = Math.max(0, al); return; }   // on suit encore l'axe
+      if (lr < 40) return;
+      var a = calculerApercu(s[0] + u[0] * verrou.pic, s[1] + u[1] * verrou.pic);
+      if (!a || a.raison || a.cible || !a.segs || a.segs.length !== 1 || !egal(a.d, verrou.d)) { verrou = null; return; }
+      var res = ajouterTrait(a); courant = res.fin; verrou = null; apercu = null;
+      live(); dire(msgApres('Virage : le coude se met tout seul. Continue, puis lève le doigt.'), false);
     }
     function msgApres(base) {   // message d'état après un trait : ce qui reste à faire, ou la décision prise toute seule
       if (etatLive) return 'Trait gardé en pointillé. À compléter : ' + etatLive;
@@ -912,7 +953,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
           if (enAttente && enAttente.parti) { courant = null; fusionner(); }   // 8 déc. : c'était un zoom à deux doigts, pas un trait
           enAttente = null; apercu = null; rendre(); return;
         }
-        enAttente = { x: x, y: y, x0: x, y0: y, el: ev.target };
+        enAttente = { x: x, y: y, x0: x, y0: y, el: ev.target, suite: !!courant }; verrou = null;
         if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); }
         return;
       }
@@ -934,7 +975,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
           enAttente.x = x; enAttente.y = y;
           /* 8 déc. : sans trait en cours, glisser le doigt part du point touché et trace tout de suite */
           if (!courant && !gomme && !aPoser && !enAttente.parti && Math.hypot(x - enAttente.x0, y - enAttente.y0) > 24) { enAttente.parti = true; agir(enAttente.x0, enAttente.y0, false, enAttente.el); }
-          if (courant && !gomme) { apercu = calculerApercu(x, y); rendre(); }
+          if (courant && !gomme) { if (enAttente.parti || enAttente.suite) virage(x, y); if (courant) apercu = calculerApercu(x, y); rendre(); }
         }
         return;
       }
