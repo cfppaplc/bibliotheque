@@ -54,7 +54,8 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     insertionT = null; propositions = null; relierChoix = null;
     var lib = M.libres().filter(function (p) { return p.piece === r.id; })[0];
     sel = lib ? { type: 'port', id: r.id, nom: lib.nom } : { type: 'piece', id: r.id };
-    toast(pris.nom.replace(/ — «.*$/, '') + ' posé : tire un tuyau depuis le point orange, ou choisis une pièce.', 'ok'); rafraichir(); ouvrirOnglet('piece');
+    var secours = evac && !vertical && pris.famille === 'te';   // aucun Y de cette grosseur dans la banque : té ordinaire, bon pour un évent seulement
+    toast(pris.nom.replace(/ — «.*$/, '') + ' posé' + (secours ? ' (pas de Y en ' + O.dnTxt(t.dn) + ') : bon pour un évent, pas pour une évacuation.' : ' : tire un tuyau depuis le point orange, ou choisis une pièce.'), secours ? undefined : 'ok'); rafraichir(); ouvrirOnglet('piece');
   }
   function rafraichir(raison) {
     D.sync(M);
