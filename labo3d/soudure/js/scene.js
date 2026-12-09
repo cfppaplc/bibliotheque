@@ -34,11 +34,11 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var C_TERNI = col(0xa8643f), C_BRILLANT = col(0xe39064), C_NEUF = col(0xd0805a), C_OXY = col(0x6f4634), C_SALE = col(0x7a5236);
     var mBas = mp('cuivre', { roughness: .4 }), mBout = mp('cuivre', { roughness: .4 }), mChute = mp('cuivre', { roughness: .4 }), mRac = mp('cuivre', { roughness: .27 });
     mBas.color.copy(C_TERNI); mChute.color.copy(C_TERNI); mRac.emissive = col(0xff2a08); mRac.emissiveIntensity = 0; mBout.emissive = col(0xff2a08); mBout.emissiveIntensity = 0;
-    var mSoud = mp('soudure'), mSoudFil = mp('soudure', { roughness: .4, color: 0xcfd3d7 });
+    var mSoud = mp('soudure'), mSoudFil = mp('soudure', { roughness: .17, color: 0xeef1f4, envMapIntensity: 1.4 });
     var C_PATE = col(0xcdb060), C_LIQ = col(0xc89a2c), C_BRULE = col(0x3a2a18);
     var mFlux = mp('mat', { roughness: .85, transparent: true, opacity: .96 }), mFlux2 = mp('mat', { roughness: .85, transparent: true, opacity: .96 });
     var mVide = mp('noirMat', { color: 0x15171a });
-    var mRouge = mp('rouge', { color: 0xb80f18, envMapIntensity: .55, roughness: .45 }), mPare = mp('beton', { color: 0x565a5e });
+    var mRouge = mp('rouge', { color: 0x9e0b12, envMapIntensity: .3, roughness: .55, clearcoat: .1 }), mPare = mp('beton', { color: 0x565a5e });
     var mBleu = mp('rouge', { color: 0x1d58a8, roughness: .32 });
     var mEmeri = mp('mat', { color: 0x5d4a40, roughness: 1, bumpMap: BR, bumpScale: .04, side: T.DoubleSide });
     var mTissu = mp('mat', { color: 0xdfe3e8, roughness: 1, bumpMap: BR, bumpScale: .05 });
@@ -81,6 +81,14 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     }
     function extr(shape, d, bv) { var g = new T.ExtrudeGeometry(shape, { depth: d, bevelEnabled: !!bv, bevelSize: bv || 0, bevelThickness: bv || 0, bevelSegments: 2, curveSegments: 8 }); g.translate(0, 0, -d / 2); return g; }
     function aPlat(g) { g.rotateX(PI / 2); return g; }   // forme dessinée en (x, z), épaisseur selon y
+    function rbox(x, y, z, r, bv) { bv = bv === undefined ? 1.5 : bv; return extr(rrect(-x / 2 + bv, -y / 2 + bv, x / 2 - bv, y / 2 - bv, Math.max(.2, r - bv)), z - 2 * bv, bv); }
+    /* Cannelures sur une forme tournée (axe y) : n creux de profondeur relative prof, entre ya et yb. */
+    function canneler(g, n, prof, ya, yb) {
+      var p = g.attributes.position, i;
+      for (i = 0; i < p.count; i++) { var y = p.getY(i); if (y < ya || y > yb) continue; var x = p.getX(i), z = p.getZ(i), u = (y - ya) / (yb - ya), w = Math.min(1, 5 * u, 5 * (1 - u));
+        var k = 1 - prof * w * Math.pow(Math.max(0, Math.cos(n * Math.atan2(z, x))), 2); p.setX(i, x * k); p.setZ(i, z * k); }
+      g.computeVertexNormals(); return g;
+    }
     function toile(w, h, dessin) {
       var c = document.createElement('canvas'); c.width = w; c.height = h; dessin(c.getContext('2d'), w, h);
       var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; return t;
@@ -121,18 +129,18 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var pPlaque = E.piece('plaque', G);
     E.fond(M(box(660, 8, 420), mPare, pPlaque, { pos: [30, -4, 10] }));
     var pEtau = E.piece('etau', G);
-    M(box(130, 14, 96), 'peint', pEtau, { pos: [10, 7, 0] });
-    M(box(64, 28, 56), 'peint', pEtau, { pos: [-8, 28, 0] });
-    M(box(190, 24, 34), 'peint', pEtau, { pos: [35, 54, 0] });                    // coulisse
-    M(box(36, 62, 72), 'peint', pEtau, { pos: [-33.1, 95, 0] });                   // mors fixe
-    M(box(4, 22, 72), 'acier', pEtau, { pos: [-13.1, 112, 0] });
-    M(box(36, 62, 72), 'peint', pEtau, { pos: [33.1, 95, 0] });                    // mors mobile
-    M(box(4, 22, 72), 'acier', pEtau, { pos: [13.1, 112, 0] });
-    M(box(46, 10, 60), 'peint', pEtau, { pos: [-56, 121, 0] });                    // petite enclume
-    var vis = M(cyl(6, 96, 16), 'tige', pEtau, { pos: [98, 54, 0], aretes: false }); vis.rotation.z = PI / 2;
-    var moy = M(cyl(11, 20, 16), 'acier', pEtau, { pos: [140, 54, 0] }); moy.rotation.z = PI / 2;
-    var man = M(cyl(3.6, 120, 12), 'tige', pEtau, { pos: [140, 54, 0], aretes: false }); man.rotation.x = PI / 2;
-    M(new T.SphereGeometry(6, 12, 8), 'tige', pEtau, { pos: [140, 54, 60], aretes: false }); M(new T.SphereGeometry(6, 12, 8), 'tige', pEtau, { pos: [140, 54, -60], aretes: false });
+    M(rbox(136, 14, 100, 12, 3), 'peint', pEtau, { pos: [10, 7, 0], aretes: false });                              // semelle
+    M(rev([[0, 13], [36, 13], [33, 20], [27, 30], [25, 42], [0, 42]], 28, { lisse: 60 }), 'peint', pEtau, { pos: [-8, 0, 0], aretes: false });   // pied tourné
+    M(rbox(196, 26, 36, 7, 3), 'peint', pEtau, { pos: [36, 54, 0], aretes: false });                               // coulisse
+    M(rbox(38, 62, 72, 10, 3.5), 'peint', pEtau, { pos: [-34.1, 95, 0], aretes: false });                          // mors fixe
+    M(rbox(4, 22, 70, .9, .6), 'acier', pEtau, { pos: [-13.1, 113, 0], aretes: false });
+    M(rbox(38, 62, 72, 10, 3.5), 'peint', pEtau, { pos: [34.1, 95, 0], aretes: false });                           // mors mobile
+    M(rbox(4, 22, 70, .9, .6), 'acier', pEtau, { pos: [13.1, 113, 0], aretes: false });
+    M(rbox(44, 10, 58, 4, 2), 'peint', pEtau, { pos: [-60, 121, 0], aretes: false });                              // petite enclume
+    var vis = M(cyl(6, 80, 16), 'tige', pEtau, { pos: [104, 54, 0], aretes: false }); vis.rotation.z = PI / 2;
+    var moy = M(rev([[0, -11], [9, -11], [12, -7], [12, 7], [9, 11], [0, 11]], 20, { lisse: 50 }), 'acier', pEtau, { pos: [146, 54, 0], aretes: false }); moy.rotation.z = PI / 2;
+    var man = M(cyl(3.6, 120, 12), 'tige', pEtau, { pos: [146, 54, 0], aretes: false }); man.rotation.x = PI / 2;
+    M(new T.SphereGeometry(6, 12, 8), 'tige', pEtau, { pos: [146, 54, 60], aretes: false }); M(new T.SphereGeometry(6, 12, 8), 'tige', pEtau, { pos: [146, 54, -60], aretes: false });
 
     /* ================= Tuyau (bas, bout nettoyé, chute, marque, bavure, flux) ================= */
     var pTuyau = E.piece('tuyau', G);
@@ -152,7 +160,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var pRac = E.piece('raccord', G);
     poser(pRac, { repos: { p: [0, YL, 0] }, etabli: { p: [-70, 0, 62] }, presente: { p: [-62, YC - 30, 34] }, dessus: { p: [0, YC + 16, 0] } }, [[.1, .75, 0, 80, 0]]);
     var H2 = 2 * PROF + 2;
-    var racGeo = rev([[FI, 0], [FO, 0], [FO, PROF - .6], [FO - .55, PROF + .2], [FO - .55, PROF + 1.8], [FO, PROF + 2.6], [FO, H2], [FI, H2], [FI, PROF + 2], [RI + .35, PROF + 1.5], [RI + .35, PROF + .5], [FI, PROF]], 48, { ferme: true });
+    var RAC_P = [[FI, 0], [FO, 0], [FO, PROF - .6], [FO - .55, PROF + .2], [FO - .55, PROF + 1.8], [FO, PROF + 2.6], [FO, H2], [FI, H2], [FI, PROF + 2], [RI + .35, PROF + 1.5], [RI + .35, PROF + .5], [FI, PROF]];
+    var racGeo = rev(RAC_P, 48, { ferme: true });
     var rac = M(racGeo, mRac, pRac, { plan: 'z', capType: 'cuivre', aretes: false });
     var fluxR = M(tube(FI - .35, FI, 0, PROF, 40), mFlux2, pRac, { aretes: false });
 
@@ -177,6 +186,11 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var soud = M(aS.geo, mSoud, pAnn, { plan: 'z', capType: 'soudure', aretes: false });
     var goutte = M(new T.SphereGeometry(3.1, 14, 10), mSoud, pAnn, { pos: [-(FO + 1.2), -2.6, 0], aretes: false }); goutte.scale.set(1, 1.25, 1);
     var coulure = M(new T.SphereGeometry(1.7, 12, 8), mSoud, pAnn, { pos: [-(RO + 1), -13, 0], aretes: false }); coulure.scale.set(1, 5, 1);
+    var perle = M(new T.SphereGeometry(2.3, 14, 10), mSoud, G, { pos: [-(RO + 1.9), YL - 1.6, 0], aretes: false }); perle.raycast = function () {}; perle.visible = false;   // goutte fondue au bout du fil
+    /* Fin liseré sur les faces de coupe du tuyau et du raccord */
+    var mLis = new T.LineBasicMaterial({ color: 0x4a2412, transparent: true, opacity: .7 });
+    function lisere(pts, par) { var o = []; [-1, 1].forEach(function (sg) { var l = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts.map(function (p) { return V(sg * p[0], p[1], .04); })), mLis); l.raycast = function () {}; l.visible = false; par.add(l); o.push(l); }); return o; }
+    var lisT = lisere([[RI, YB], [RO, YB], [RO, YC], [RI, YC]], pTuyau), lisR = lisere(RAC_P, pRac);
     var gJeu = new T.Group(); gJeu.position.set(0, YL, 0); G.add(gJeu);
     var fluxJ = M(aF.geo, mFlux, gJeu, { plan: 'z', capType: 'flux', aretes: false }); fluxJ.raycast = function () {};
     var videJ = M(aF.geo, mVide, gJeu, { plan: 'z', capType: 'vide', aretes: false }); videJ.raycast = function () {};
@@ -251,9 +265,9 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     /* ================= Soudure : bobine de 1 lb et bout déroulé ================= */
     var pBob = E.piece('bobine', G); pBob.position.set(-232, 0, 40);
     M(rev([[9, 0], [33, 0], [33, 3], [13, 3], [13, 31], [33, 31], [33, 34], [9, 34]], 36, { ferme: true }), 'noir', pBob, { aretes: false });
-    var texFil = toile(8, 64, function (g) { for (var y = 0; y < 64; y++) { var v = 170 + 60 * Math.abs(Math.sin(y * PI / 4)); g.fillStyle = 'rgb(' + (v | 0) + ',' + (v | 0) + ',' + ((v + 4) | 0) + ')'; g.fillRect(0, y, 8, 1); } });
+    var texFil = toile(8, 64, function (g) { for (var y = 0; y < 64; y++) { var v = 205 + 50 * Math.abs(Math.sin(y * PI / 4)); g.fillStyle = 'rgb(' + (v | 0) + ',' + (v | 0) + ',' + ((v + 4) | 0) + ')'; g.fillRect(0, y, 8, 1); } });
     texFil.wrapT = T.RepeatWrapping; texFil.repeat.set(1, 2);
-    var cylFil = new T.Mesh(new T.CylinderGeometry(28, 28, 28, 36, 1, true), new T.MeshStandardMaterial({ map: texFil, roughness: .35, metalness: .9 })); cylFil.position.y = 17; cylFil.castShadow = true; pBob.add(cylFil);
+    var cylFil = new T.Mesh(new T.CylinderGeometry(28, 28, 28, 36, 1, true), new T.MeshStandardMaterial({ map: texFil, roughness: .2, metalness: 1, envMapIntensity: 1.4 })); cylFil.position.y = 17; cylFil.castShadow = true; pBob.add(cylFil);
     var texBob = toile(384, 384, function (g, w) {
       g.fillStyle = '#f2f3f4'; g.beginPath(); g.arc(w / 2, w / 2, w / 2, 0, 7); g.fill(); g.fillStyle = '#1b2d45'; g.textAlign = 'center';
       g.font = '700 40px ' + POLICE; g.fillText('SOUDURE', w / 2, 92); g.fillText('SANS PLOMB', w / 2, 134);
@@ -286,10 +300,28 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var pPin = E.piece('pinceau', G);
     poser(pPin, { repos: { p: [-118, 3, 96], r: [0, .25, 0] }, tuyau: { p: [0, YC - 9, 0] }, raccord: { p: [-62, YC - 23, 34] } });
     var gPinA = new T.Group(), gPinB = new T.Group(); pPin.add(gPinA); gPinA.add(gPinB);
-    var manche = M(cyl(2.6, 128, 10), 'acier', gPinB, { pos: [84, 0, 0], aretes: false }); manche.rotation.z = PI / 2;
-    M(box(14, 2.6, 8.5), 'acier', gPinB, { pos: [15, 0, 0] });
-    M(box(11, 2.2, 9), 'noirMat', gPinB, { pos: [5.5, 0, 0], aretes: false });
-    var goutF = M(new T.SphereGeometry(2.6, 10, 8), mPate, gPinB, { pos: [1.5, 0, 0], aretes: false }); goutF.scale.set(1, .7, 1.7);
+    /* Pinceau à flux (« acid brush ») : tube de fer-blanc mince, bout écrasé qui pince une touffe de poils noirs fins en éventail. */
+    var mFerBlanc = mp('inox', { roughness: .16, color: 0xe9ecef });
+    var manche = M(cyl(2.4, 118, 12), mFerBlanc, gPinB, { pos: [91, 0, 0], aretes: false }); manche.rotation.z = PI / 2;
+    var gVir = new T.CylinderGeometry(2.4, 2.4, 22, 14, 8, true); gVir.rotateZ(-PI / 2); gVir.translate(21, 0, 0);   // x de 10 (écrasé) à 32 (rond)
+    (function () { var q = gVir.attributes.position; for (var i = 0; i < q.count; i++) { var u = cl((q.getX(i) - 10) / 22), e = u * u * (3 - 2 * u); q.setY(i, q.getY(i) * (.36 + .64 * e)); q.setZ(i, q.getZ(i) * (1.95 - .95 * e)); } gVir.computeVertexNormals(); })();
+    var vir = M(gVir, mFerBlanc, gPinB, { aretes: false }); vir.material.side = T.DoubleSide;
+    M(box(.5, 1.9, 9.2), mFerBlanc, gPinB, { pos: [15, 0, 0], aretes: false });                                     // pli de sertissage
+    var gPoil = (function () {   // 90 brins fins légèrement divergents, fusionnés dans une seule géométrie
+      var pos = [], idxp = [], n = 0, rnd = function (k) { var v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+      for (var k = 0; k < 130; k++) {
+        var a = rnd(k) * 2 - 1, b2 = rnd(k + 200) * 2 - 1, lg = 11.5 + 2.4 * rnd(k + 400), ev = 1.3 + .2 * rnd(k + 600);
+        var z0 = a * 4.1, y0 = b2 * .65, z1 = a * 4.1 * ev + (rnd(k + 800) - .5) * 1.2, y1 = b2 * 1.9 + (rnd(k + 900) - .5) * .8, x0 = 12.5, x1 = 12.5 - lg, r0 = .24, r1 = .1;
+        for (var j = 0; j < 3; j++) { var t = j * 2.094; pos.push(x0, y0 + r0 * Math.cos(t), z0 + r0 * Math.sin(t), x1, y1 + r1 * Math.cos(t), z1 + r1 * Math.sin(t)); }
+        for (j = 0; j < 3; j++) { var q0 = n + j * 2, q1 = n + ((j + 1) % 3) * 2; idxp.push(q0, q0 + 1, q1, q0 + 1, q1 + 1, q1); }
+        n += 6;
+      }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idxp); g.computeVertexNormals(); return g;
+    })();
+    var mPoilN = mp('noirMat', { color: 0x1b1c1f, roughness: .55, side: T.DoubleSide });
+    M(gPoil, mPoilN, gPinB, { aretes: false });
+    var coeur = M(new T.SphereGeometry(1, 10, 8), mPoilN, gPinB, { pos: [8, 0, 0], aretes: false }); coeur.scale.set(5.5, .75, 4.3);   // cœur de la touffe (pas de jour à travers)
+    var goutF = M(new T.SphereGeometry(1, 12, 8), mPate, gPinB, { pos: [2.2, 0, 0], aretes: false }); goutF.scale.set(2.6, 1.5, 5.2);
 
     /* ================= Toile d'émeri (rouleau + bande au travail) ================= */
     var pEm = E.piece('emeri', G); pEm.position.set(-128, 0, -138);
@@ -304,43 +336,69 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var pBro = E.piece('brosse', G);
     poser(pBro, { repos: { p: [-104, 23.5, -66], r: [0, .3, PI / 2] }, travail: { p: [-62, YC - 30 + 17 - 44, 34] } });
     var gBro = new T.Group(); pBro.add(gBro);
-    M(extr(rrect(-23, -22, 23, 22, 5), 42, 2), 'noir', gBro, { aretes: false });
-    for (var kr = -2; kr <= 2; kr++) M(box(47.5, 2, 47), 'noirMat', gBro, { pos: [0, kr * 7, 0], aretes: false });
-    M(cyl(2.6, 6, 8), 'acier', gBro, { pos: [0, 24, 0], aretes: false }); M(cyl(10.7, 20, 20), mPoil, gBro, { pos: [0, 34, 0], aretes: false });   // 3/4 po, intérieur de raccord
-    M(cyl(2.2, 6, 8), 'acier', gBro, { pos: [0, -24, 0], aretes: false }); M(cyl(7.4, 18, 16), mPoil, gBro, { pos: [0, -33, 0], aretes: false });  // 1/2 po
+    M(rbox(46, 44, 44, 11, 4.5), 'noir', gBro, { aretes: false });
+    [-10, 0, 10].forEach(function (y) { M(rbox(47.2, 3.4, 45.2, 1.6, 1.3), 'noirMat', gBro, { pos: [0, y, 0], aretes: false }); });   // bandes de prise
+    function brosseFil(r, y0, y1) { return canneler(rev([[0, y0], [r * .86, y0], [r, y0 + 2.5], [r, y1 - 2.5], [r * .86, y1], [0, y1]], 36, { lisse: 50 }), 18, .1, y0, y1); }
+    M(cyl(2.6, 6, 8), 'acier', gBro, { pos: [0, 24, 0], aretes: false }); M(brosseFil(10.7, 24, 44), mPoil, gBro, { aretes: false });   // 3/4 po, intérieur de raccord
+    M(cyl(2.2, 6, 8), 'acier', gBro, { pos: [0, -24, 0], aretes: false }); M(brosseFil(7.4, -42, -24), mPoil, gBro, { aretes: false }); // 1/2 po
     [[1, 12.2], [-1, 8.6]].forEach(function (d) {   // trous à brosse pour le bout des tuyaux 3/4 et 1/2 po
-      var t1 = M(cyl(d[1], 1, 24), 'noirMat', gBro, { pos: [d[0] * 23.3, 0, 0], aretes: false }); t1.rotation.z = PI / 2;
-      var t2 = M(new T.TorusGeometry(d[1], 1.1, 6, 24), mPoil, gBro, { pos: [d[0] * 23.6, 0, 0], aretes: false }); t2.rotation.y = PI / 2;
+      var t1 = M(cyl(d[1], 1, 24), 'noirMat', gBro, { pos: [d[0] * 22.8, 0, 0], aretes: false }); t1.rotation.z = PI / 2;
+      var t2 = M(new T.TorusGeometry(d[1], 1.1, 6, 24), mPoil, gBro, { pos: [d[0] * 23.1, 0, 0], aretes: false }); t2.rotation.y = PI / 2;
     });
 
-    /* ================= Coupe-tube à molette (rouge et noir, logo autorisé) + coupe-tube compact ================= */
+
+    /* ================= Coupe-tube à molette (d'après la photo du vrai outil : corps rouge en crochet, galets chromés,
+       molette noire sur coulisseau, panneau au logo blanc, grosse poignée noire cannelée) + coupe-tube compact =================
+       Repère : le tuyau passe à l'origine (axe y) ; la poignée est vers +x ; le crochet enveloppe le tuyau du côté -x. */
     var pCt = E.piece('coupetube', G);
-    poser(pCt, { repos: { p: [118, 8, -108], r: [0, .5, 0] }, travail: { p: [0, YC, 0] }, recul: { p: [84, YC - 78, 36], r: [.35, .3, 0] } });
+    poser(pCt, { repos: { p: [70, 10.6, -150], r: [0, .2, 0] }, travail: { p: [0, YC, 0] }, recul: { p: [98, YC - 84, 30], r: [1.05, .15, 0] } });
     var gCt = new T.Group(); pCt.add(gCt);
-    var sC = new T.Shape(); [[-31, -17], [-19, -17], [-19, 15], [47, 15], [47, -17], [60, -17], [60, 26], [-25, 26], [-31, 20]].forEach(function (p, i) { if (i) sC.lineTo(p[0], p[1]); else sC.moveTo(p[0], p[1]); });
-    M(aPlat(extr(sC, 13, 1.5)), mRouge, gCt, { aretes: false });
-    [-1, 1].forEach(function (sg) { M(cyl(4, 11, 14), 'acier', gCt, { pos: [-(RO + 4) * Math.cos(.49), 0, sg * (RO + 4) * Math.sin(.49)], aretes: false }); });
-    M(cyl(9, 1.3, 28), 'inox', gCt, { pos: [RO + 8.5, 0, 0], aretes: false });                    // molette de coupe
-    M(box(26, 12, 13), 'noir', gCt, { pos: [34, 0, 0] });                                        // chariot
-    var visC = M(cyl(4, 44, 12), 'tige', gCt, { pos: [68, 0, 0], aretes: false }); visC.rotation.z = PI / 2;
-    var bout = M(cyl(15, 26, 10), 'noir', gCt, { pos: [102, 0, 0] }); bout.rotation.z = PI / 2;   // gros bouton d'avance
-    M(box(34, 2.4, 9), 'acier', gCt, { pos: [16, 0, 28], aretes: false });                        // alésoir repliable au dos
-    decal(texLogo, 22, 9.8, gCt, [14, 8.15, 20.5], [-PI / 2, 0, 0]);
-    var pMini = E.piece('minicoupe', G); pMini.position.set(196, 0, -158); pMini.rotation.y = -.6;
-    var sM = new T.Shape(), a0 = Math.asin(11.6 / 23);
-    sM.moveTo(23 * Math.cos(a0), 23 * Math.sin(a0)); sM.absarc(0, 0, 23, a0, 2 * PI - a0, false); sM.lineTo(0, -11.6); sM.absarc(0, 0, 11.6, -PI / 2, PI / 2, true); sM.lineTo(23 * Math.cos(a0), 23 * Math.sin(a0));
-    var gMini = aPlat(extr(sM, 15, 1)); gMini.translate(0, 9, 0);
-    M(gMini, 'usine', pMini, { aretes: false });
-    var bm = M(cyl(9.5, 11, 10), 'noir', pMini, { pos: [-28, 9, 0] }); bm.rotation.z = PI / 2;
-    M(cyl(6, 1.2, 20), 'inox', pMini, { pos: [-12.5, 9, 0], aretes: false });
+    var sC = new T.Shape(), RJ = 14.5, d2r = PI / 180;
+    sC.moveTo(-8, -21);
+    sC.splineThru([[-15, -24.5], [-34, -17], [-40, -4], [-40, 10], [-33, 26], [-18, 40], [0, 46], [14, 42], [26, 28], [38, 19.5]].map(function (p) { return new T.Vector2(p[0], p[1]); }));
+    sC.lineTo(78, 16); sC.lineTo(78, -15); sC.lineTo(42, -15); sC.lineTo(33, -10); sC.lineTo(27, -5); sC.lineTo(27, 10); sC.lineTo(20, 17);
+    sC.lineTo(RJ * Math.cos(60 * d2r), RJ * Math.sin(60 * d2r)); sC.absarc(0, 0, RJ, 60 * d2r, 245 * d2r, false); sC.lineTo(-8, -21);
+    var gCorps = new T.ExtrudeGeometry(sC, { depth: 15, bevelEnabled: true, bevelSize: 2.4, bevelThickness: 2.5, bevelSegments: 3, curveSegments: 10 }); gCorps.translate(0, 0, -7.5); aPlat(gCorps);
+    var mRougeC = mp('rouge', { color: 0x8e0a10, envMapIntensity: .3, roughness: .6, clearcoat: 0, bumpMap: BR, bumpScale: .012 });
+    M(gCorps, mRougeC, gCt, { aretes: false });
+    [125, 160, 200, 235].forEach(function (a) {   // galets chromés et leurs axes noirs
+      var x = (RO + 5.5) * Math.cos(a * d2r), z = (RO + 5.5) * Math.sin(a * d2r);
+      M(rev([[0, -4.6], [4.9, -4.6], [5.5, -3.6], [5.5, 3.6], [4.9, 4.6], [0, 4.6]], 20, { lisse: 30 }), 'chrome', gCt, { pos: [x, 0, z], aretes: false });
+      M(cyl(2.5, 20.5, 12), 'noirMat', gCt, { pos: [x, 0, z], aretes: false });
+    });
+    M(rev([[0, -.9], [7.4, -.9], [8.3, 0], [7.4, .9], [0, .9]], 32, { lisse: 20 }), mp('noir', { color: 0x1d1f22, roughness: .3 }), gCt, { pos: [RO + 8.3, 0, 0], aretes: false });   // molette de coupe
+    M(rbox(15, 9, 12, 2.5, 1.2), 'noir', gCt, { pos: [RO + 14, 0, 0], aretes: false });                              // coulisseau
+    M(cyl(1.9, 9.6, 10), 'acier', gCt, { pos: [RO + 8.3, 0, 0], aretes: false });
+    var gBtn = canneler(rev([[0, 0], [16.5, 0], [19.4, 4.5], [20.8, 14], [20.8, 31], [18.6, 41.5], [14.5, 46], [0, 46]], 48, { lisse: 60 }), 8, .085, 5, 42); gBtn.rotateZ(-PI / 2);
+    M(gBtn, mp('noir', { color: 0x1c1d20, roughness: .55, clearcoat: .15 }), gCt, { pos: [78, 0, .5], aretes: false });   // poignée de vissage en tonneau, cannelée
+    var texPan = toile(512, 384, function () {}), imgL = new Image();
+    imgL.onload = function () {
+      var c = texPan.image, g = c.getContext('2d'); g.clearRect(0, 0, 512, 384);
+      g.fillStyle = 'rgba(40,0,2,.3)'; g.beginPath(); g.moveTo(96, 60); g.lineTo(500, 60); g.lineTo(500, 250); g.lineTo(404, 330); g.lineTo(12, 330); g.lineTo(12, 142); g.closePath(); g.fill();
+      g.save(); g.translate(256, 196); g.rotate(-.1); g.drawImage(imgL, -170, -76, 340, 152); g.restore(); texPan.needsUpdate = true;
+    };
+    imgL.src = 'img/milwaukee-blanc.png';
+    var dPan = decal(texPan, 42, 31.5, gCt, [55, 10.08, .5], [-PI / 2, 0, 0]); dPan.material = new T.MeshBasicMaterial({ map: texPan, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    /* Coupe-tube compact pour endroits serrés (sans marque) : corps rond moleté, fente pour le tuyau, petit bouton. */
+    var pMini = E.piece('minicoupe', G); pMini.position.set(236, 0, -22); pMini.rotation.y = -.9;
+    var sM = new T.Shape(), a0 = Math.asin(11.8 / 23), km;
+    for (km = 0; km <= 96; km++) { var am = a0 + (2 * PI - 2 * a0) * km / 96, rm = 23 + .55 * Math.cos(34 * am); if (km) sM.lineTo(rm * Math.cos(am), rm * Math.sin(am)); else sM.moveTo(rm * Math.cos(am), rm * Math.sin(am)); }
+    sM.lineTo(0, -11.8); sM.absarc(0, 0, 11.8, -PI / 2, PI / 2, true); sM.lineTo(23 * Math.cos(a0), 23 * Math.sin(a0));
+    var gMini = new T.ExtrudeGeometry(sM, { depth: 12, bevelEnabled: true, bevelSize: 1.4, bevelThickness: 1.6, bevelSegments: 2, curveSegments: 10 }); gMini.translate(0, 0, -6); aPlat(gMini);
+    M(gMini, mp('usine', { roughness: .22 }), pMini, { pos: [0, 7.8, 0], aretes: false });
+    var gBm = canneler(rev([[0, 0], [8, 0], [9.6, 2], [9.6, 10], [8, 12], [0, 12]], 24, { lisse: 50 }), 10, .1, 1, 11); gBm.rotateZ(PI / 2);
+    M(gBm, 'noir', pMini, { pos: [-22.5, 7.8, 0], aretes: false });
+    M(rev([[0, -.7], [5.4, -.7], [6, 0], [5.4, .7], [0, .7]], 24, { lisse: 20 }), 'inox', pMini, { pos: [-12.6, 7.8, 0], aretes: false });
+    [-1, 1].forEach(function (sg) { M(cyl(3, 8, 12), 'chrome', pMini, { pos: [6, 7.8, sg * 12.6], aretes: false }); });
+
 
     /* ================= Alésoir conique (intérieur-extérieur) ================= */
     var pAl = E.piece('alesoir', G);
     poser(pAl, { repos: { p: [202, 41, 62], r: [PI, 0, 0] }, travail: { p: [0, YC, 0] } });
     var gAl = new T.Group(); pAl.add(gAl);
     M(cyl(3, 30, 12, 19), mp('acier', { flatShading: true, roughness: .28 }), gAl, { pos: [0, 1.93, 0], angle: 10 });
-    M(cyl(21, 24, 28), 'noir', gAl, { pos: [0, 29, 0] });
-    for (var ka = 0; ka < 12; ka++) M(box(1.6, 20, 2.4), 'noirMat', gAl, { pos: [21.3 * Math.cos(ka * PI / 6), 29, 21.3 * Math.sin(ka * PI / 6)], aretes: false }).rotation.y = -ka * PI / 6;
+    M(canneler(rev([[0, 16.5], [18.5, 16.5], [21.5, 19.5], [21.5, 37.5], [19, 41], [0, 41]], 42, { lisse: 50 }), 14, .07, 19, 38), 'noir', gAl, { aretes: false });
+    M(rev([[0, 41], [14, 41], [4, 33]], 20), mp('acier', { roughness: .3, side: T.DoubleSide }), gAl, { aretes: false });   // cône creux pour ébavurer l'extérieur
 
     /* ================= Ruban à mesurer 8 m / 26 pi (rouge et noir, logo autorisé) et crayon ================= */
     var LMAX = 426.67, L_MES = 398;
@@ -520,6 +578,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         if (c.m.userData.cap) c.m.userData.cap.visible = on;
       });
       var onT = coupe && tOK, onR = onT && rOK;
+      lisT[0].visible = lisT[1].visible = onT; lisR[0].visible = lisR[1].visible = onR;
       [[mBas, onT], [mBout, onT], [mRac, onR], [mSoud, onR], [mFlux, onT], [mVide, onR]].forEach(function (c) {
         var pls = c[1] ? PL : AUCUN; if (c[0].clippingPlanes !== pls) { c[0].clippingPlanes = pls; c[0].needsUpdate = true; }
       });
@@ -545,7 +604,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       majSoudure();
       soud.visible = place && fill > .001; goutte.visible = coulure.visible = soud.visible && sale;
       if (sale) { goutte.scale.set(fill, 1.25 * fill, fill); coulure.scale.set(1, .5 + 4.5 * fill, 1); }
-      mSoud.roughness = remplit ? .08 : .24;
+      mSoud.roughness = remplit ? .07 : .15; perle.visible = !!(touche && touche.fondu && remplit); if (perle.visible) perle.scale.setScalar(.8 + .25 * Math.sin(temps * 9));
       /* pièces et outils */
       marque.visible = kMarque > .02 && !coupeFait; marque.scale.set(1, 1, 1);
       bavure.visible = kBav > .02; bavure.scale.set(1, 1, 1);
