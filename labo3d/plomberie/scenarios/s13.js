@@ -67,7 +67,7 @@
       var g = { xY: xY, yY: yY, cx: C.x, cy: C.y, dDesc: [-dirB.x, -dirB.y], xe: xe, xFin: Math.max(30, xY + 9) };
       var r = F.reseau(donnees(g, P3.rh)).parId, el = r.el, Y = r.Y, sip = r.av.siphon, c8 = r.c8;
       var yEnd = Y.bas.y - SLOPE * (g.xFin + 4 - Y.bas.x);
-      S.geo = g;
+      S.geo = g; S.xRessaut = 1.2 * U_PAR_M;   // bout de la zone pleine du ressaut [E] (même valeur que S.f)
       var sable = R.cm(new ctx.THREE.MeshStandardMaterial({ color: R.C(0xd8c49a), roughness: .95, transparent: true, opacity: .28, depthWrite: false }));
       F.boxPart(-8, g.xFin + 5, -11, -3.2, 4, sable, null, R.part('Remblai de sable compacté sous la dalle'));
 
@@ -90,7 +90,10 @@
       // eau poussée dans le branchement (du Y vers le siphon) quand la surpression est forte
       var bPts = [Y.branche, c8.p2].concat(c8.pts.slice().reverse().slice(1, -1), [c8.p1, sip.sortie]);
       S.nB = W.nappe(bPts, PB.ri, { vitesse: 2.5, pas: .15 });
-      S.fB = function (s) { return S.nB.dans(s) ? .3 + .35 * Math.min(1, S.intens || 0) : 0; };
+      /* 9 déc. : S.ext = jusqu'où l'eau est montée dans le branchement (0..1). Elle MONTE pendant la poussée, puis REDESCEND vers
+         le collecteur. Avant : une fenêtre d'eau dont la queue continuait de monter jusqu'au siphon et y disparaissait. */
+      S.ext = 0;
+      S.fB = function (s) { return s <= S.ext - 1e-4 ? .3 + .35 * Math.min(1, S.intens || 0) : 0; };
       S.seal = W.eauSiphon(sip);
       S.fl = W.flux();
       S.pBul = W.chemin([[sip.sortie.x - .3, sip.sortie.y]].concat(sip.pts.slice().reverse(), [[xe, -.1]]));
@@ -125,11 +128,13 @@
     step: function (dt, ctx) {
       var S = ctx.state, m = S.model;
       if (S.t >= 0) S.t += dt;
-      var coule = S.t >= 0 && S.t < 8.5;
+      var coule = S.t >= 0 && S.t < 10.5;   // 9 déc. : 8,5 → 10,5 s (l'eau coule encore pendant toute la poussée au siphon)
       // l'eau atteint le pied : le ressaut se forme ; la surpression atteint le branchement quand le front du ressaut passe le Y
       if (S.t >= 0 && !S.arrive) S.arrive = S.nC ? S.nC.fenetre().b >= .995 : S.t > 2.2;
       S.kR = S.kR || 0; S.kR += ((S.arrive && coule ? 1 : 0) - S.kR) * Math.min(1, dt / .5);
-      if (S.arrive && !S.lance && (S.n ? S.n.fenetre().b >= S.sY : S.t > 4)) { S.lance = true; m.start('back'); }
+      /* 9 déc. : le front du ressaut a passé le Y (S.lance) ; la poussée sur le siphon part au DÉBUT de l'étape « siphon ».
+         Avant, elle partait ici, pendant la vue « pied » : quand la vue du siphon arrivait, l'eau était déjà poussée ou revenue. */
+      if (S.arrive && !S.lance && (S.n ? S.n.fenetre().b >= S.sY : S.t > 4)) S.lance = true;
       m.advance(dt);
       var pb = Math.max(0, -m.pApplied);
       S.intens = pb / Math.max(1, S.pBr);
@@ -140,7 +145,11 @@
       S.avance(dt);
       S.nC.couler(coule, dt); S.nC.maj(S.fC, dt);
       S.n.couler(S.nC.fenetre().b >= .995, dt); S.n.maj(S.f, dt);
-      S.nB.couler(S.intens > .45, dt); S.nB.maj(S.fB, dt);
+      /* 9 déc. : l'eau n'entre dans le branchement que si le Y est dans la zone pleine du ressaut (≈ 1,2 m du pied).
+         Avant, elle remontait aussi à 1,8 m (intensité relative à la poussée locale), alors que le texte dit le contraire. */
+      var vExt = 2.5 * dt / S.nB.longueur;
+      S.ext = S.intens > .45 && S.geo.xY <= S.xRessaut ? Math.min(1, S.ext + vExt) : Math.max(0, S.ext - vExt);
+      S.nB.maj(S.fB, dt);
       S.seal.maj(m.hIn, m.hOut);
       var E = ctx.water.emettre;
       if (coule) E(S.fl.air, 'a', 14, dt, S.pAir, 7, .5);
@@ -162,7 +171,7 @@
           legende: "Plusieurs étages se vident en même temps (environ " + Q + " L/s au pied, estimation). L'eau descend collée à la paroi du tuyau." },
         { camera: 'pied', duree: 9, ralenti: .35, etiquettes: ['pression', 'zone'], proteger: [-1.5, -10, 14, -4], attendre: function () { return S.lance; },
           legende: "Au pied, l'eau remplit le collecteur sur environ un mètre (estimation) : c'est le ressaut (un bouchon d'eau). L'air poussé devant est comprimé." },
-        { camera: 'siphon', duree: 12, ralenti: .35, etiquettes: ['branchement', 'garde'],
+        { camera: 'siphon', duree: 12, ralenti: .35, etiquettes: ['branchement', 'garde'], debut: function () { m.start('back'); },
           legende: nc ? "La poussée arrive au siphon de l'avaloir par l'arrière. L'eau recule et monte vers la grille…"
             : function () { return "À " + d + " m, la poussée a presque disparu (environ " + Math.round(S.pBr) + " mm d'eau, estimation) : la garde bouge à peine."; },
           step: function (dt, c) { if (nc && m.stats.bubbles) c.ui.legende("Gloup! L'air et les odeurs d'égout traversent le siphon en bulles et sortent par la grille."); } },

@@ -57,18 +57,13 @@
     var pAir = W.chemin([[COL_X, 31], [COL_X, VENT_Y], tc.mouth].concat(elV.pts.slice().reverse(), [teV.mouth, [xv, armY(xv)], [xv - 1.2, armY(xv - 1.2)]]));
     var trapP = sip.pts.map(function (p) { return [p.x, p.y]; });
     var pBub = W.chemin([[0, sip.entreeHaut.y + 2.5], [0, sip.entreeHaut.y]].concat(trapP, [[ARM0 + 1.6, armY(ARM0 + 1.6)]]));
+    var Lb = x1 - ARM0, vid = MG.vidange(ctx, { about: nAbout, bras: nBras, rBras: P15.ri, zone: [.35 / Lb, (xv - .35 - ARM0) / Lb], suites: [{ n: nChute, chute: true }] });
     var etat = { air: false };
     R.etiquette("Entrée d'air par l'évent", [xv + 2.2, 15.6], { classe: 'val', tag: 'air', visible: function () { return etat.air; } });
     function animer(m, dt) {
       var E = W.emettre, coule = m.qIn > .004;
       cuve.maj(m.basinL / CUVE_L);
-      nAbout.couler(coule, dt); nAbout.maj(function (s) { return nAbout.dans(s) ? Math.min(1, .25 + m.qIn) : 0; }, dt);
-      var fr = coule ? enPente({ dn: '1-1/2', pente: 1 / 50, debitLs: m.qIn }).remplissage : 0, Lb = x1 - ARM0;
-      var s0 = .35 / Lb, s1 = (xv - .35 - ARM0) / Lb, len = (s1 - s0) * m.phi, a0 = m.releasing ? s1 - len : s0, a1 = a0 + len;
-      nBras.couler(coule || m.phi > .02, dt);
-      nBras.maj(function (s) { if (m.phi > .02 && s >= a0 && s <= a1) return 1; return nBras.dans(s) ? Math.max(.06, fr) : 0; }, dt);
-      nChute.couler(coule && nBras.fenetre().b > .98, dt);
-      nChute.maj(function (s) { return nChute.dans(s) ? .3 + .4 * Math.min(1, m.qIn) : 0; }, dt);
+      vid.maj(m, dt);   // 9 déc. : rendu commun (vitesses réelles) : l'eau arrive à la colonne quand le modèle le dit
       etat.air = m.phi > .05;
       if (etat.air) E(fl.airV, 'v', L < 2 ? 22 : 12, dt, pAir, 7, .3);
       if (m.airFlow > 0) E(fl.bulle, 'b', Math.min(45, 8 + m.airFlow * .6), dt, pBub, 3, .12);

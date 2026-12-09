@@ -89,7 +89,9 @@
         return Math.max(v, n.dans(s) ? .3 : 0);
       };
       S.optCalme = { calme: function (s) { return S.b.bloque && yDe(s) + ri < S.yw; } };
-      S.nAval = W.nappe([[XB + .6, yAt(XB + .6)], [XFIN - .2, yAt(XFIN - .2)]], PB.ri, { vitesse: 9 });
+      /* 9 déc. : chainer:false — sinon la nappe d'aval se raccordait toute seule à celle d'amont (bouts à 1,15 u) et l'eau
+         « traversait » le bouchon pendant que le collecteur se remplissait. Elle ne coule que quand le bouchon cède. */
+      S.nAval = W.nappe([[XB + .6, yAt(XB + .6)], [XFIN - .2, yAt(XFIN - .2)]], PB.ri, { vitesse: 9, chainer: false });
       S.fAval = function (s) { return S.nAval.dans(s) ? .3 + .5 * Math.min(1, S.sortie / 2.5) : 0; };
 
       /* ---------- Regard : bouchon fileté animé ; furet (tambour + câble) ---------- */

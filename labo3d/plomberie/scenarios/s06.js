@@ -130,14 +130,10 @@
     var pBub = W.chemin([[0, G.ab.y + .4]].concat(sip.pts.map(function (p) { return [p.x, Math.max(p.y, seal.niveauFlaque !== undefined ? (seal.niveauFlaque + sip.dipY) / 2 : sip.dipY)]; }), [[sip.sortie.x + 1.2, G.armY(sip.sortie.x + 1.2)]]));
     var pAir = conf ? W.chemin([[COL, 19.5], [COL, VENT_Y], ref.tc.mouth].concat(ref.elV.pts.slice().reverse(), [ref.teV.mouth, [X_TE, G.armY(X_TE)], [X_TE - 1.1, G.armY(X_TE - 1.1)]])) : null;
     var etat = { air: false };
+    var vid = MG.vidange(ctx, { about: nDrain, bras: nBras, rBras: P15.ri, zone: [0, sAir], suites: [{ n: nChute, chute: true }] });
     function animer(m, dt) {
-      var E = W.emettre, coule = m.qIn > .004, fr = coule ? PH.ecoulementPente({ dn: '1-1/2', pente: 1 / 50, debitLs: m.qIn }).remplissage : 0;
-      nDrain.couler(coule, dt); nDrain.maj(function (s) { return nDrain.dans(s) ? Math.min(1, .3 + m.qIn) : 0; }, dt);
-      var len = m.phi * sAir, a0 = m.releasing ? sAir - len : 0, a1 = a0 + len;
-      nBras.couler(coule || m.phi > .02, dt);
-      nBras.maj(function (s) { if (m.phi > .02 && s >= a0 && s <= a1) return 1; return nBras.dans(s) ? Math.max(.1, fr) : 0; }, dt);
-      nChute.couler(coule && nBras.fenetre().b > .98, dt);
-      nChute.maj(function (s) { return nChute.dans(s) ? .3 + .4 * Math.min(1, m.qIn) : 0; }, dt);
+      var E = W.emettre, coule = m.qIn > .004;
+      vid.maj(m, dt);   // 9 déc. : rendu commun (vitesses réelles) : l'eau sort du bras et tombe dans la colonne pendant la vidange
       etat.air = conf && (m.phi > .05 || coule && m.qIn > .2);
       if (etat.air) E(fl.airV, 'v', 18, dt, pAir, 7, .2);
       if (m.airFlow > 0) E(fl.bulle, 'b', Math.min(45, 8 + m.airFlow * .6), dt, pBub, 3, .12);

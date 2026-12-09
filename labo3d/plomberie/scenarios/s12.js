@@ -18,7 +18,7 @@
   function cumul(pts) { var c = [0]; for (var i = 1; i < pts.length; i++) { var a = xy(pts[i - 1]), b = xy(pts[i]); c.push(c[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); } return c; }
 
   /* Décharge : enveloppe du débit (0..1) en secondes de physique [E] */
-  var RISE = .4, HOLD = 5.5, FALL = 1.5;
+  var RISE = .4, HOLD = 7.5, FALL = 1.5;   // 9 déc. : HOLD 5,5 → 7,5 s : la chasse finissait pendant l'étape 3 ; l'étape 4 (« La chasse se termine ») montrait un tuyau déjà vide
   function enveloppe(t) {
     if (t < 0) return 0; if (t < RISE) return t / RISE; if (t < RISE + HOLD) return 1;
     var u = t - RISE - HOLD; return u < FALL ? 1 - u / FALL : 0;
@@ -160,7 +160,7 @@
       var demarrer = function () { S.t = 0; S.pMax = 0; S.arrive = false; };
       var decharge = { camera: 'colonne', duree: 9, ralenti: .5, debut: demarrer, etiquettes: ['vitesse'],
         legende: "Chasse d'une toilette à l'étage (environ " + nf(Q, 1) + " L/s, estimation). L'eau descend collée à la paroi. Le centre du tuyau reste plein d'air." };
-      var fin = { camera: 'pied', duree: 7, attendre: function () { return S.t > RISE + HOLD + FALL + 1.5; }, etiquettes: ['pression'],
+      var fin = { camera: 'pied', duree: 7, ralenti: .35, attendre: function () { return S.t > RISE + HOLD + FALL + 1.5; }, etiquettes: ['pression'],
         legende: "La chasse se termine. Il passe moins d'eau et la poussée au pied revient à zéro." };
       if (court) return [
         { camera: 'intro', duree: 10, etiquettes: ['article', 'croix'],

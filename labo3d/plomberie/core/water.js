@@ -110,11 +110,11 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
     /* ---------- Matériaux de l'eau ---------- */
     var UD = { value: DENSITE_EAU };
     var GL = !!(R.renderer && R.renderer.capabilities && typeof R.renderer.capabilities.isWebGL2 === 'boolean' && typeof THREE.ShaderMaterial === 'function');   // vrai WebGL seulement (pas les tests)
-    var UT = { value: 0 }, enScene = false, noeuds = [];
+    var UT = { value: 0 }, enScene = false, noeuds = [], registre = [];   // registre : volumes d'eau vivants (lu par les tests, _etat())
     /* scene() : horloge des reflets (suit le ralenti) et registre des raccords, remis à zéro par R.clear() */
     function scene() {
-      if (enScene) return; enScene = true; noeuds = [];
-      R.crochet({ frame: function (dt) { UT.value += dt || 0; if (UT.value > 600) UT.value -= 600; }, dispose: function () { enScene = false; noeuds = []; } });
+      if (enScene) return; enScene = true; noeuds = []; registre = [];
+      R.crochet({ frame: function (dt) { UT.value += dt || 0; if (UT.value > 600) UT.value -= 600; }, dispose: function () { enScene = false; noeuds = []; registre = []; } });
     }
     /* matEau({alpha, depthWrite, couleur, section}) : matériau propre (soumis à la coupe) ; même programme pour toutes les eaux.
        .color et .opacity restent écrivables (dépôts bruns de s07/s08 : mesh.material.color = …). */
@@ -348,6 +348,17 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       var mmToY = function (h) { return s.dipY + h * (s.weirY - s.dipY) / s.gardeMm; };
       var creux = o.creux === undefined ? .8 * rw : o.creux, yFlaque = s.dipY - creux;
       var niv = function (h) { return h > .3 ? Math.min(mmToY(h), s.weirY) : yFlaque + (s.dipY - yFlaque) * Math.max(0, h) / .3; };
+      /* 9 déc. : niveau de la branche d'ENTRÉE. Contre-pression (s13, s17) ou oscillation du U : l'eau poussée par l'aval MONTE
+         dans la branche d'entrée au-dessus du déversoir (hIn > garde pendant que hOut < garde). Avant, ce niveau était plafonné
+         au déversoir : « l'eau recule et monte vers la grille » ne se voyait pas (la sortie baissait, l'entrée ne montait pas).
+         Pendant une vidange (hOut = garde, le U déborde, ou une nappe d'amont est alimentée), rien ne change : c'est la nappe
+         d'entrée qui montre l'eau. */
+      var nivIn = function (hIn, hOut) {
+        var y = niv(hIn); if (!(hIn > s.gardeMm) || !(hOut < s.gardeMm)) return y;
+        if (nd.amont.some(function (a) { return a.eff || a.livre(); })) return y;   // une vidange arrive par l'amont : c'est sa nappe qui montre l'eau
+        var k = Math.min(1, (s.gardeMm - hOut) / 3), plafond = o.aboutHaut || A[0].y;
+        return y + k * Math.max(0, Math.min(mmToY(hIn), plafond) - s.weirY);
+      };
       // 3D : anneaux coupés au niveau
       var pos = new Float32Array(n * per * 3), aE = new Float32Array(n * per * 4), aV = new Float32Array(n * per), idx = [];
       for (var k = 0; k < n - 1; k++) for (var q = 0; q < NS; q++) { var a0 = k * per + q, b0 = a0 + per; idx.push(a0, b0, a0 + 1, b0, b0 + 1, a0 + 1); }
@@ -365,6 +376,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       var vmesh = new THREE.Mesh(vgeo, vmat); vmesh.renderOrder = 3; vmesh.frustumCulled = false; vmesh.visible = false;
       var g = R.groupe(); g.add(mesh, smesh, vmesh); smesh.visible = R.cut;
       var about = null, aboutKey = '', key = '', vide = false, lastH = null, hS = null, yAval = null, yAvalS = null, vAlpha = 0, vCible = 0;
+      var dessin = { type: 'siphon', x: A[0].x, dipY: s.dipY, weirY: s.weirY, yIn: null, yOut: null };   // niveaux réellement dessinés (tests)
       var yAvalCible = function () { var y = typeof o.niveauAval === 'function' ? o.niveauAval() : yAval; return typeof y === 'number' && isFinite(y) ? y : null; };
 
       /* ---------- Écoulement à travers le siphon (raccords) ---------- */
@@ -391,11 +403,14 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
         hS[0] += (lastH[0] - hS[0]) * kk; hS[1] += (lastH[1] - hS[1]) * kk;
         var ya = yAvalCible(); if (ya === null) yAvalS = null; else yAvalS = yAvalS === null ? ya : yAvalS + (ya - yAvalS) * kk;
         vAlpha += (vCible - vAlpha) * (1 - Math.exp(-dt / .35)); vmat.opacity = .3 * vAlpha; vmesh.visible = vAlpha > .02 && R.cut;
-        yI = niv(hS[0]); var va = valAmont(nd); if (va > 0) vIn = Math.max(.15, Math.min(1, va));
+        yI = nivIn(hS[0], hS[1]); var va = valAmont(nd); if (va > 0) vIn = Math.max(.15, Math.min(1, va));
         if (inN) { inN.couler(false, dt); inN.maj(fIn, dt); }
         var fedIn = inN ? inN._nd.eff : alimente(nd), livreIn = inN ? inN.dans(sSurf()) : fedIn;
         var plein = hS[1] >= s.gardeMm - 1.5 || (yAvalS !== null && yAvalS > s.weirY);            // U plein jusqu'au déversoir : il déborde aussitôt (eau incompressible)
-        var actif = (plein && (fedIn || avalAppel(nd))) || livreIn, vAv = valAval(nd);
+        /* 9 déc. : le siphon ne laisse passer l'eau que s'il est PLEIN (il déborde au déversoir). Avant, « || livreIn » : dès qu'un
+           filet arrivait dans un siphon à moitié vide (fin de vidange après une perte de garde), l'eau ressortait déjà côté bras
+           et le niveau de sortie était dessiné plus haut que celui du modèle, alors que ce filet ne fait que remplir le U. */
+        var actif = plein && (fedIn || avalAppel(nd) || livreIn), vAv = valAval(nd);
         var cible = actif ? 2 * rw * Math.max(.08, Math.min(.85, vAv || .25)) : 0;
         hFlow += (cible - hFlow) * (1 - Math.exp(-dt / .3)); if (cible === 0 && hFlow < .006) hFlow = 0;
         entree += ((fedIn || livreIn ? 1 : 0) - entree) * (1 - Math.exp(-dt / .25)); if (entree < .02) entree = 0;
@@ -420,8 +435,9 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       function construire() {
         var hIn = hS[0], hOut = hS[1], yN = yAvalS !== null && yAvalS > s.weirY ? yAvalS : null;
         var k2 = Math.round(hIn * 8) + '/' + Math.round(hOut * 8) + '/' + R.cut + '/' + Math.round(hFlow * 80) + '/' + Math.round(entree * 8) + '/' + (yN === null ? '' : Math.round(yN * 40)); if (k2 === key) return; key = k2;
-        var yIn = niv(hIn), yO = niv(hOut) + hFlow;
+        var yIn = nivIn(hIn, hOut), yO = niv(hOut) + hFlow;
         if (yN !== null) { yIn = Math.max(yIn, yN); yO = Math.max(yO, yN); }   // siphon noyé : vases communicants
+        dessin.yIn = yIn; dessin.yOut = yO;
         var lev = function (i) { return i <= LOW ? yIn : yO; };
         var vit = entree > .05 || hFlow > 0 ? 1.6 : 0, ecO = Math.min(1, hFlow / (.3 * rw)) * .4;
         vide = hIn <= .3 || hOut <= .3;
@@ -468,6 +484,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
         }
       }
       R.crochet({ cut: function () { key = ''; aboutKey = '-'; } });
+      registre.push(dessin);
       return { maj: maj, mmToY: mmToY, niveauFlaque: yFlaque, creux: creux, vide: function () { return vide; } };
     }
 
@@ -780,11 +797,15 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
           sgeo.attributes.position.needsUpdate = true; sgeo.attributes.aEau.needsUpdate = true; geo.computeBoundingSphere && geo.computeBoundingSphere();
         }
       }
+      /* tests : valeur réellement dessinée (après fenêtres, queue et front) à la position s de l'appelant */
+      registre.push({ type: 'nappe', debut: nd.debut, fin: nd.fin, longueur: Lorig, fenetre: function () { return fen; }, amont: nd.amont,
+        val: function (s) { var k = k0; while (k < k1 && SC[k] < s) k++; return VAL[k]; } });
       return { maj: maj, couler: couler, fenetre: function () { return fen; }, dans: dans, livre: nd.livre, longueur: Lorig, mesh: mesh, _nd: nd };
     }
 
     return Object.freeze({ remplir: remplir, nappe: nappe, chemin: chemin, particules: particules, flux: flux, emettre: emettre, eauSiphon: eauSiphon,
-      bouchonBras: bouchonBras, vasque: vasque, filet: filet, obstruction: obstruction, niveauCylindre: niveauCylindre });
+      bouchonBras: bouchonBras, vasque: vasque, filet: filet, obstruction: obstruction, niveauCylindre: niveauCylindre,
+      _etat: function () { return registre.slice(); } });   // _… : tests seulement
   }
 
   P.water = Object.freeze({ creer: creer });

@@ -140,8 +140,10 @@
     mB.position.set(xt, bt.fondY + .5, 0); gB.add(mB); S.bain = { m: mB, y0: bt.fondY };
     var xo = XB + 2.25 + 1.0;
     S.nAbout = W.nappe([[XB, .3], [XB, -2.0], [xo, -2.0], [xo, ab.y]], P15.ri, { vitesse: 5 });
-    S.nTrap = W.nappe(sip.pts.slice(), P15.ri, { vitesse: 4, pas: .12 });
     S.nBras = W.nappe([[sip.sortie.x, sip.yo], [15.8, sip.yo - SLOPE * (15.8 - sip.sortie.x)]], P15.ri, { vitesse: 3 });
+    /* 9 déc. : la nappe « nTrap » (pleine section sur tout le siphon, par-dessus l'eau du siphon) est retirée : elle restait
+       pleine jusqu'à la couronne pendant le filet de fin de vidange. eauSiphon dessine déjà l'eau qui traverse le U. */
+    S.vid = ctx.montages.vidange(ctx, { about: S.nAbout, bras: S.nBras, rBras: P15.ri, zone: null });
     // résidus au fond du U : petite masse brune qui sera balayée le long du siphon
     var low = 0; sip.pts.forEach(function (p, i) { if (p.y < sip.pts[low].y) low = i; });
     var path = sip.pts.slice(low).concat([V(15.4, sip.yo - SLOPE * (15.4 - sip.sortie.x))]);
@@ -187,12 +189,10 @@
       if (S.model) {   // ---- siphon en P ----
         var m = S.model; m.advance(dt);
         if (!ctx.R) return;
-        var coule = m.qIn > .004, plein = m.qIn > .15, fb = m.basinL / ctx.physics.K.BASIN_L;
+        var plein = m.qIn > .15, fb = m.basinL / ctx.physics.K.BASIN_L;
         S.bain.m.visible = fb > .01; S.bain.m.scale.y = Math.max(.01, 1.6 * fb); S.bain.m.position.y = S.bain.y0 + .8 * fb;
+        S.vid.maj(m, dt);   // 9 déc. : rendu commun (vitesses réelles)
         S.seal.maj(m.hIn, m.hOut);
-        S.nAbout.couler(coule, dt); S.nAbout.maj(function (s) { return S.nAbout.dans(s) ? Math.min(1, .25 + m.qIn) : 0; }, dt);
-        S.nTrap.couler(plein, dt); S.nTrap.maj(function (s) { return S.nTrap.dans(s) ? 1 : 0; }, dt);
-        S.nBras.couler(coule, dt); S.nBras.maj(function (s) { return S.nBras.dans(s) ? Math.max(.12, Math.min(.6, m.qIn * .7)) : 0; }, dt);
         var d = S.dep; d.g.visible = S.montrerDep && d.t < 1;
         if (S.montrerDep && plein && d.t < 1) d.t = Math.min(1, d.t + dt / 2.2);
         if (d.g.visible) { S.cheminDep.at(Math.min(1, d.t), S.tmp); d.m.position.copy(S.tmp); d.m.scale.set(1.5 * (1 - .7 * d.t), .55 * (1 - .6 * d.t), 1 - .6 * d.t); }
@@ -207,9 +207,11 @@
       if (!ctx.R) return;
       S.depC.maj(S.hC); S.depT.maj(S.hT);
       S.nInC.couler(S.flowC, dt); S.nInC.maj(function (s) { return S.nInC.dans(s) ? .35 : 0; }, dt);
-      S.nOutC.couler(S.flowC, dt); S.nOutC.maj(function (s) { return S.nOutC.dans(s) ? .3 : 0; }, dt);
+      S.nOutC.couler(S.nInC.livre(), dt);   /* 9 déc. : la cuve déborde quand l'eau y arrive (avant : la sortie coulait en même temps que l'entrée) */
+      S.nOutC.maj(function (s) { return S.nOutC.dans(s) ? .3 : 0; }, dt);
       S.nInT.couler(S.flowT, dt); S.nInT.maj(function (s) { return S.nInT.dans(s) ? .45 : 0; }, dt);
-      S.nOutT.couler(S.flowT, dt); S.nOutT.maj(function (s) { return S.nOutT.dans(s) ? .4 : 0; }, dt);
+      S.nOutT.couler(S.nInT.livre(), dt);   /* 9 déc. : idem pour le tambour */
+      S.nOutT.maj(function (s) { return S.nOutT.dans(s) ? .4 : 0; }, dt);
       if (S.cloche) {   // cloche : soulevée droit, déplacée de côté, puis déposée À PLAT sur le plancher (rien ne flotte)
         var l = S.lift, up = 2.9, poseY = -S.clocheY0 + .02;     // poseY : bas de la jupe sur le plancher (y = 0)
         var a = lisse(l / .35), b = lisse((l - .35) / .35), c = lisse((l - .7) / .3);

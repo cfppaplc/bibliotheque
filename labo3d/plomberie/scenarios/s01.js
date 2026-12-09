@@ -48,13 +48,15 @@
       R.secMesh(R.shapeGeo([[X_AM - .42, 10.85], [X_AM + .42, 10.85], [X_AM + .42, 12.35], [X_AM - .42, 12.35]]), R.sec.G, null, gA);
       R.etiquette('Amorceur de siphon', [X_AM + 1, 14], { classe: 'val', tag: 'amorceur' });
       R.etiquette('Eau froide', [5, 13.2]);
-      nFil = W.nappe([[X_AM, 11.1], [X_AM, -2.75], [X_AM - .12, -3.25], [X_AM - .6, -3.38], [2, -3.38], [1.3, -3.38], [.86, -3.38]], CU.ri, { vitesse: 5, pas: .15 });
+      nFil = W.nappe([[X_AM, 11.1], [X_AM, -2.75], [X_AM - .12, -3.25], [X_AM - .6, -3.38], [2, -3.38], [1.3, -3.38], [.86, -3.38]], CU.ri, { vitesse: 12, pas: .15 });   // ≈ 0,6 m/s dans le petit tube
       nCorps = W.nappe([[.82, -3.38], [.4, -3.6], [.15, -4.0], [.15, -4.9]], .25, { vitesse: 2.5, pas: .08 });
     }
-    function animer(m, dt) {
-      var remplit = m.fillT >= 0;
-      if (nFil) { nFil.couler(remplit, dt); nFil.maj(function (s) { return nFil.dans(s) ? 1 : 0; }, dt, { calme: true }); }
-      if (nCorps) { nCorps.couler(remplit && nFil.fenetre().b > .98, dt); nCorps.maj(function (s) { return nCorps.dans(s) ? .5 : 0; }, dt); }
+    /* 9 déc. : la soupape de l'amorceur s'ouvre (soupape = vrai) et l'eau DESCEND d'abord le tube ; le siphon ne commence à
+       se remplir que lorsqu'elle y arrive (arrive() devient vrai). Avant, le niveau montait dès l'ouverture, 5 à 10 s avant
+       l'eau, et le filet coulait encore pendant l'évaporation de l'étape suivante. */
+    function animer(m, dt, soupape) {
+      if (nFil) { nFil.couler(!!soupape, dt); nFil.maj(function (s) { return nFil.dans(s) ? 1 : 0; }, dt, { calme: true }); }
+      if (nCorps) { nCorps.couler(false, dt); nCorps.maj(function (s) { return nCorps.dans(s) ? .5 : 0; }, dt); }   // alimentée par le tube (raccord automatique)
       var ouvert = m.gasOpen(); etat.gaz = ouvert;
       if (ouvert) { if (!etat.gazRempli) { W.remplir(gazP, pGas, 140, 2, .2); etat.gazRempli = true; } W.emettre(gazP, 'g', 14, dt, pGas, 2, .2); }
       else if (etat.gazRempli) { gazP.vider(); etat.gazRempli = false; }
@@ -72,7 +74,8 @@
     R.ombres(3, 0, 22);
     var y38 = sip.dipY + CODE.GARDE_MIN_MM / U;
     R.surligner([[-1.1, y38], [3.2 + 1.1, y38]], 'acc', { epaisseur: .05, tag: 'min38', texte: 'Minimum du code : 38 mm', posTexte: [7.6, y38 - .2] });
-    return { animer: animer, siphon: sip, ARM0: sip.sortie.x, armY: sewY };
+    return { animer: animer, siphon: sip, ARM0: sip.sortie.x, armY: sewY,
+      arrive: function () { return !!nCorps && nCorps.livre(); }, enRoute: function () { return !!nFil && (nFil.fenetre().b > 0 || nCorps.fenetre().b > 0); } };
   }
 
   Plomb3D.register({
@@ -100,7 +103,10 @@
       var st = ctx.state, m = st.model, e0 = m.evapLeft;
       m.advance(dt);
       st.sem += Math.max(0, e0 - m.evapLeft) / PH.K.EVAP_S_PER_WEEK;
-      st.M.animer(m, dt); st.val.maj(m);
+      // amorceur (9 déc.) : soupape ouverte pendant FILL_S ; le modèle se remplit quand l'eau arrive au siphon
+      if (st.soupape > 0) st.soupape = Math.max(0, st.soupape - dt);
+      if (st.fill && !st.arrive && (st.M.stub || !st.M.arrive || st.M.arrive())) { st.arrive = true; m.start('fill'); }
+      st.M.animer(m, dt, st.soupape > 0); st.val.maj(m);
     },
     etapes: function (ctx) {
       var st = ctx.state, m = st.model, g = function () { return Math.round(m.restSeal()); };
@@ -129,11 +135,11 @@
       ];
       var cycle = function () {
         return { camera: 'corps', duree: 12, ralenti: .5, etiquettes: ['garde', 'min38'], proteger: ZS,
-          debut: function () { st.fill = false; m.start('evap', 3); },
-          attendre: function () { return st.fill && !m.busy(); },
+          debut: function () { st.fill = false; st.arrive = false; st.soupape = 0; m.start('evap', 3); },
+          attendre: function () { return st.fill && st.arrive && !m.busy() && !(st.M.enRoute && st.M.enRoute()); },
           legende: function () { return 'Semaine ' + sem() + " : l'eau s'évapore, environ 3 mm par semaine (estimation)…"; },
           step: function (dt, c) {
-            if (!st.fill && m.evapLeft <= 0) { st.fill = true; st.avant = g(); m.start('fill'); }
+            if (!st.fill && m.evapLeft <= 0) { st.fill = true; st.avant = g(); st.soupape = PH.K.FILL_S; }
             if (!st.fill) c.ui.legende('Semaine ' + sem() + " : l'eau s'évapore, environ 3 mm par semaine (estimation). Il reste " + g() + ' mm.');
             if (st.fill) c.ui.legende('Semaine ' + sem() + ' : la garde était à ' + st.avant + " mm. L'amorceur envoie un peu d'eau : le siphon se remplit (" + g() + ' mm).');
           } };

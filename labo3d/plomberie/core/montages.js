@@ -171,7 +171,8 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       var rb = m.remplissageBras !== undefined ? m.remplissageBras : (coule ? enPente({ dn: '1-1/2', pente: 1 / 50, debitLs: m.qIn }).remplissage : 0), xa = airX();
       var L1 = ARM1 - ARM0, s0 = (ARM0 + .35 - ARM0) / L1, s1 = (xa - .35 - ARM0) / L1, len = (s1 - s0) * m.phi;
       var a0 = m.releasing ? s1 - len : s0, a1 = a0 + len, vB = m.vitesseBrasMs > 0 ? m.vitesseBrasMs : .6;
-      nBras.couler(coule || m.phi > .02, dt, VV(m.phi > .02 ? (K.FRONT_SPEED_MS || 1) : vB));
+      var passe = coule && !(m.hOut < m.W - 1.5);   // 9 déc. : siphon pas plein → le filet de fin de vidange remplit le U, rien ne passe dans le bras
+      nBras.couler(passe || m.phi > .02, dt, VV(m.phi > .02 ? (K.FRONT_SPEED_MS || 1) : Math.max(.35, vB)));   // 9 déc. : ≥ 0,35 m/s (le dernier filet ne traîne pas 10 s dans le bras)
       // Bouchon (piston) qui file vers la colonne (m.releasing) : arrière en ménisque INCLINÉ (≈ 1,5 D), et mince film
       // résiduel au fond du bras derrière lui (l'eau mouille la paroi) ; l'arrière avance à mesure que le bouchon se vide.
       var Lmen = 3 * P15.ri / L1, film = Math.max(.05, rb);
@@ -198,7 +199,7 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
         if (s <= sJet) return VV(rs.vitesseEntreeMs);
         return VV(rs.vitesseNormaleMs);
       };
-      nChute.couler(coule && nBras.fenetre().b > .98, dt, VV(fc.vitesseTerminaleMs));
+      nChute.couler((passe || m.phi > .02) && nBras.fenetre().b > .98, dt, VV(fc.vitesseTerminaleMs));
       nChute.maj(function (s) { return nChute.dans(s) ? fCol(s) : 0; }, dt, { vit: vCol, film: fc.epaisseurSurRayon * 1.5 });
       // air et gaz : particules (vitesses réelles)
       if (stack && opts.ventColonne) E(fl.air, 'r', 12, dt, pRoof, VV(.9), .8);
@@ -265,6 +266,48 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
       traceColonne: function () { return [[colX, topY], [colX, elF.p1.y]]; } };
   }
 
+  /* ---------- Vidange d'un appareil : about → bras de siphon → suite (9 déc.) ----------
+     vidange(ctx, o) → {maj(m, dt)} : lit un modèle physics.createModel et pilote les nappes avec les VITESSES RÉELLES
+     (même rendu que lavaboColonne.animer). Avant le 9 déc., s03 à s06 et s15 avaient chacune une copie de l'ancien rendu
+     (front du bras à 2,5 u/s) : l'eau quittait l'appareil mais n'arrivait à la colonne que 10 à 20 s plus tard.
+       o.about  : nappe du tuyau d'about (pleine section tant que m.aboutPlein ; film ensuite) ;
+       o.bras   : nappe du bras de siphon ; o.rBras : son rayon intérieur (u) ;
+       o.zone   : [s0, s1] ou fonction(m) → [s0, s1] | null : partie du bras (s de la nappe) entre le siphon et l'arrivée
+                  d'air, qui se remplit à pleine section (bouchon d'eau, m.phi) ; null = jamais de bouchon ;
+       o.suites : [{n: nappe, chute: vrai (surtout vertical : film de colonne) | faux (en pente : ruban)}], dans l'ordre.
+     Renvoie à chaque maj {piston, a0, a1} (position du bouchon dans le bras), pour une étiquette. */
+  function vidange(ctx, o) {
+    var PH = ctx.physics, K = PH.K, VV = PH.vitesseVisuelle, suites = o.suites || [], n = o.bras, ret = { piston: false, a0: 0, a1: 0 };
+    return { maj: function (m, dt) {
+      var coule = m.qIn > .004, plein = !!m.aboutPlein, rb = m.remplissageBras || 0, vB = m.vitesseBrasMs > 0 ? m.vitesseBrasMs : .6;
+      if (o.about) {
+        o.about.couler(coule, dt, VV(plein ? (m.vitesseAboutMs || 1.2) : PH.vitesseChute(.3)));
+        o.about.maj(function (s) { return o.about.dans(s) ? (plein ? 1 : .5) : 0; }, dt, { film: .05 + .10 * Math.min(1, m.qIn / .5) });
+      }
+      var z = typeof o.zone === 'function' ? o.zone(m) : o.zone, piston = !!z && m.phi > .02 && z[1] - z[0] > .01;
+      var len = piston ? (z[1] - z[0]) * m.phi : 0, a0 = piston ? (m.releasing ? z[1] - len : z[0]) : 0, a1 = a0 + len;
+      var Lmen = 3 * (o.rBras || .4) / n.longueur, film = Math.max(.05, rb);
+      // le bras ne reçoit de l'eau que si le siphon déborde (plein) ou si le bouchon d'eau y est encore ; sinon le filet remplit le U
+      var passe = coule && !(m.hOut < m.W - 1.5);
+      n.couler(passe || piston, dt, VV(piston ? (K.FRONT_SPEED_MS || 1) : Math.max(.35, vB)));   // ≥ 0,35 m/s : le dernier filet ne traîne pas 10 s dans le bras
+      n.maj(function (s) {
+        if (!n.dans(s)) return 0;
+        if (piston && s >= a0 && s <= a1) return 1;
+        // bouchon qui s'éloigne : arrière en ménisque incliné, mince film derrière lui
+        if (piston && m.releasing && s < a0 && s > a0 - Lmen) return film + (.97 - film) * Math.pow((s - (a0 - Lmen)) / Lmen, 1.5);
+        return film;
+      }, dt, { vit: VV(vB) });
+      var amont = n, fc = PH.filmColonne({ dn: '3', debitLs: Math.max(.1, m.qIn) });
+      suites.forEach(function (su) {
+        var x = su.n;
+        x.couler((passe || piston) && amont.fenetre().b > .98, dt, VV(su.chute ? fc.vitesseTerminaleMs : Math.max(.6, vB)));
+        x.maj(function (s) { return x.dans(s) ? (su.chute ? .5 : Math.max(.08, rb)) : 0; }, dt, su.chute ? { film: fc.epaisseurSurRayon * 1.5 } : { vit: VV(Math.max(.6, vB)) });
+        amont = x;
+      });
+      ret.piston = piston; ret.a0 = a0; ret.a1 = a1; return ret;
+    } };
+  }
+
   /* ---------- Pied de colonne et collecteur, d'après physics.ressaut (PHYSIQUE_VISUELLE §2.7) ----------
      profilPied(PH, {debitLs, coude, sPied, longueur (u du parcours), ri (u)}) → {f(s), vit(s)} pour s ≥ sPied :
      jet couché rapide sur distanceM, montée brusque (≈ 1 D) jusqu'à la hauteur conjuguée (pleine si rs.plein),
@@ -324,5 +367,5 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   function phraseGarde(g) { return 'Garde restante ' + Math.round(g) + ' mm : ' + verdictGarde(Math.round(g)); }
 
   P.montages = Object.freeze({ lavaboColonne: lavaboColonne, donneesLavaboColonne: donneesLavaboColonne, donneesEvent: donneesEvent, geometrie: geometrie, etiquettesSiphon: etiquettesSiphon,
-    verdictGarde: verdictGarde, phraseGarde: phraseGarde, profilPied: profilPied, cumulS: cumulS, VX_PRES: VX_PRES, VX_LOIN: VX_LOIN });
+    verdictGarde: verdictGarde, phraseGarde: phraseGarde, profilPied: profilPied, vidange: vidange, cumulS: cumulS, VX_PRES: VX_PRES, VX_LOIN: VX_LOIN });
 })(Plomb3D);

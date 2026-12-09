@@ -109,7 +109,7 @@
       var main = r.cF.pts.slice().concat([[XJ, yM(XJ)], [X_MOUTH, yM(X_MOUTH)]], r.san.cl.slice(1));
       st.nM = W.nappe(main, P3.ri, { pas: .16, vitesse: 12 });
       var cum = cumul(main), iJ = r.cF.pts.length, Ltot = cum[cum.length - 1];
-      st.sP2 = cum[iJ - 1] / Ltot; st.sJ = cum[iJ] / Ltot; st.sEnd = cum[iJ + 1] / Ltot;
+      st.sP2 = cum[iJ - 1] / Ltot; st.sJ = cum[iJ] / Ltot; st.sEnd = cum[iJ + 1] / Ltot; st.LM = Ltot;
       var lc = r.san.cl[r.san.cl.length - 1];
       st.nC = W.nappe([lc, [X_COL, -13.2]], P3.ri, { vitesse: 9 });
       st.xDe = function (s) { return P2[0] + (s - st.sP2) / (st.sEnd - st.sP2) * (X_MOUTH - P2[0]); };
@@ -135,8 +135,12 @@
       var e = st.e;
       st.fM = function (s) {
         var on = st.nM.dans(s), v = 0;
+        /* 9 déc. : en amont du raccord, il n'y a QUE l'eau de la toilette : elle s'en va (queue e.uA) quand la chasse est finie.
+           Avant, le coude sous la toilette restait à 35 % tant que la douche coulait (plus bas), avec un trou sec entre les deux,
+           et l'eau du collecteur disparaissait d'un coup à la fin des débits. */
+        if (s < st.sP2) return on && s >= e.uA - 1e-6 ? .35 : 0;
         if (s >= st.sP2 && s <= st.sEnd) {
-          var fr = s < st.sJ ? e.frU : e.frD;
+          var fr = s < st.sJ ? (s >= e.uA - 1e-6 ? e.frUm : 0) : e.frDm;
           if (on && fr > 0) v = fr;
           if (e.surge > 0) {     // remous autour du raccord
             var x = st.xDe(s), dx = x - XJ, fond = yM(x) - RI3, lvl = st.yJ() - (dx > 0 ? dx * .35 : 0), w = dx < 0 ? Math.exp(dx / 2.2) : 1;
@@ -162,7 +166,7 @@
         e.qm = e.t < 4.4 ? Q_WC * Math.min(1, e.t / .4) : 0;                               // chasse : 6 L
         var tb = e.t - 1.0; e.qb = tb > 0 && tb < 5.5 ? Q_DOUCHE * Math.min(1, tb / .6) : 0;   // douche, 1 s plus tard
         // remous seulement quand les DEUX eaux sont au raccord (fronts des nappes ; sans 3D : horaire)
-        var ici = st.nM ? st.nM.dans(st.sJ) && st.nB.fenetre().b > .97 && e.qb > .1 : e.qm > .1 && e.qb > .1;
+        var ici = st.nM ? st.nM.dans(st.sJ) && (e.uA || 0) < st.sJ - 1e-3 && st.nB.fenetre().b > .97 && e.qb > .1 : e.qm > .1 && e.qb > .1;   // 9 déc. : … et tant que l'eau de la toilette passe encore au raccord
         var cible = ici ? ph.hjMm / D_MM : 0;
         if (st.nc && cible > 0) cible *= 1 + .08 * Math.sin(e.t * 4);                       // remous qui ballotte (lent)
         e.surge += (cible - e.surge) * Math.min(1, dt / .35);
@@ -173,6 +177,10 @@
       if (!st.nM) return;
       e.frU = e.qm > .02 ? PH.ecoulementPente({ dn: '3', pente: SL, debitLs: e.qm }).remplissage : 0;
       e.frD = e.qm + e.qb > .02 ? PH.ecoulementPente({ dn: '3', pente: SL, debitLs: e.qm + e.qb }).remplissage : 0;
+      // mémoire des remplissages : à la fin d'un débit, la nappe s'amincit (queue) au lieu de disparaître d'un coup (9 déc.)
+      e.frUm = e.qm > .02 ? e.frU : Math.max(.1, (e.frUm || 0) * Math.exp(-dt / .6));
+      e.frDm = e.qm + e.qb > .02 ? e.frD : Math.max(.1, (e.frDm || 0) * Math.exp(-dt / .6));
+      if (e.t < 0 && !st.nM.fenetre().b || e.qm > .02 || st.nD.livre()) e.uA = 0; else e.uA = Math.min(st.sJ, (e.uA || 0) + 12 * dt / st.LM);
       var plein = function (n) { return n.fenetre().b >= .995; };
       st.nD.couler(e.qm > .02, dt); st.nB.couler(e.qb > .02, dt);
       st.nM.couler(plein(st.nD) || plein(st.nB), dt); st.nC.couler(plein(st.nM), dt);

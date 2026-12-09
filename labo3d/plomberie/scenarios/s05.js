@@ -75,21 +75,17 @@
     var pGas = nc ? W.chemin([[COL_X, -13], [COL_X, sanC.bas.y - .3]].concat(sanC.cl.slice().reverse(), horiz.slice().reverse(), [sip.sortie], crown.slice().reverse(), trapPassage.slice().reverse(), room)) : null;
     var pBub = W.chemin([[0, YE + 2], [0, YE]].concat(trapPassage, nc ? crown.concat([[sip.sortie.x, sip.sortie.y - 2]]) : [[ARM0 + 1.6, armY(ARM0 + 1.6)]]));
     var pAir = nc ? null : W.chemin([[XT, Y_EV], [XT, teS.mouth.y + .4], [teS.mouth.x - .2, teS.mouth.y], [teS.mouth.x - 1.2, armY(teS.mouth.x - 1.2)]]);
+    /* 9 déc. : en S, tout le tuyau qui plonge se remplit (bouchon sur tout le parcours) ; en P, seulement du siphon au té de l'évent */
+    var vid = MG.vidange(ctx, { about: nAbout, bras: nBras, rBras: P15.ri, zone: [0, 1],
+      suites: (nDesc ? [{ n: nDesc, chute: false }] : []).concat([{ n: nCol, chute: true }]) });
     var etat = { air: false, gaz: false };
     R.etiquette("Passage ouvert : les odeurs d'égout entrent dans la pièce", [-2.6, sip.dipY - .6], { classe: 'val r mal', tag: 'passage', visible: function () { return etat.gaz; } });
     R.etiquette("Le siphon se vide : l'air de la pièce passe à travers", [-2.4, sip.dipY], { classe: 'val r mal', tag: 'rupture', visible: function () { return etat.rupt; } });
     if (!nc) R.etiquette("Entrée d'air par l'évent", [XT + 2.4, 17], { classe: 'val', tag: 'air', visible: function () { return etat.air; } });
     function animer(m, dt) {
-      var E = W.emettre, coule = m.qIn > .004;
+      var E = W.emettre;
       cuve.maj(m.basinL / CUVE_L);
-      nAbout.couler(coule, dt); nAbout.maj(function (s) { return nAbout.dans(s) ? Math.min(1, .25 + m.qIn) : 0; }, dt);
-      var fr = coule ? enPente({ dn: '1-1/2', pente: 1 / 50, debitLs: m.qIn }).remplissage : 0, len = m.phi;
-      var a0 = m.releasing ? 1 - len : 0, a1 = a0 + len;
-      nBras.couler(coule || m.phi > .02, dt);
-      nBras.maj(function (s) { if (nc && m.phi > .02 && s >= a0 && s <= a1) return 1; if (!nc && m.phi > .02 && s <= m.phi) return 1; return nBras.dans(s) ? Math.max(.06, fr) : 0; }, dt);
-      var amont = nBras.fenetre().b > .98;
-      if (nDesc) { nDesc.couler(coule && amont, dt); nDesc.maj(function (s) { return nDesc.dans(s) ? Math.max(.08, fr) : 0; }, dt); amont = nDesc.fenetre().b > .98; }
-      nCol.couler(coule && amont, dt); nCol.maj(function (s) { return nCol.dans(s) ? .3 + .4 * Math.min(1, m.qIn) : 0; }, dt);
+      vid.maj(m, dt);   // 9 déc. : rendu commun (vitesses réelles) : l'eau atteint la colonne pendant la vidange, pas après
       etat.air = !nc && m.phi > .02; if (etat.air) E(fl.airV, 'v', 20, dt, pAir, 6, .25);
       etat.rupt = m.airFlow > 0 || (m.stats.rupture && m.busy() && m.seal() < 5);
       if (m.airFlow > 0) E(fl.bulle, 'b', Math.min(45, 8 + m.airFlow * .15), dt, pBub, 3, .12);

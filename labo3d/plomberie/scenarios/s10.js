@@ -103,8 +103,16 @@
     var yPassage = seal.niveauFlaque !== undefined ? (seal.niveauFlaque + sip.dipY) / 2 + .02 : sip.dipY;
     var trapPassage = sip.pts.map(function (p) { return [p.x, Math.max(p.y, yPassage)]; });
     var basCol = [[COL, G.yt - 1.5], elF.p1].concat(elF.pts, [[30, sewY(30)]]);
-    var nEtage = W.nappe([[XW, ETAGE + .2], ref.cW.p1].concat(ref.cW.pts.slice(1), [wcT.mouth], wcT.cl.slice(1), [[COL, G.yW - 1.4]], basCol),
-      [P3.ri, P3.ri].concat(ref.cW.pts.slice(1).map(function () { return P3.ri; }), [P3.ri], wcT.cl.slice(1).map(function () { return P3.ri; }), [P3.ri, P3.ri, P3.ri], elF.pts.map(function () { return P3.ri; }), [PB.ri]), { vitesse: 12, pas: .3 });
+    var etPts = [[XW, ETAGE + .2], ref.cW.p1].concat(ref.cW.pts.slice(1), [wcT.mouth], wcT.cl.slice(1), [[COL, G.yW - 1.4]], basCol);
+    var etRad = [P3.ri, P3.ri].concat(ref.cW.pts.slice(1).map(function () { return P3.ri; }), [P3.ri], wcT.cl.slice(1).map(function () { return P3.ri; }), [P3.ri, P3.ri, P3.ri], elF.pts.map(function () { return P3.ri; }), [PB.ri]);
+    var nEtage = W.nappe(etPts, etRad, { vitesse: 47, pas: .3 });
+    /* 9 déc. : même chasse que s09 (vitesses et épaisseurs réelles, 2,2 L/s). Avant : front à 12 u/s (0,6 m/s) et tuyau rempli
+       à 75 % : l'eau n'avait pas encore passé le branchement de l'évier quand son siphon se vidait. */
+    var QWC = 2.2, fcW = PH.filmColonne({ dn: '3', debitLs: QWC }), cS = MG.cumulS(etPts), sPied = cS.s[etPts.length - 2];
+    var pied = MG.profilPied(PH, { debitLs: QWC, coude: 'grand', sPied: sPied, longueur: cS.L, ri: P3.ri });
+    var rBr = PH.ecoulementPente({ dn: '3', pente: SL, debitLs: QWC });
+    var fEt = function (s) { return s > sPied ? pied.f(s) : rBr.remplissage; };          // vertical : l'épaisseur vient de film
+    var vEt = function (s) { return s > sPied ? pied.vit(s) : PH.vitesseVisuelle(Math.max(rBr.vitesseMs, fcW.vitesseTerminaleMs * .8)); };
     var pRoof = W.chemin([[COL, yTop + .4], [COL, G.yW + 1]]);
     var pAir = W.chemin([[COL, VENT_Y + 3], [COL, VENT_Y], ref.tc.mouth].concat(ref.elV.pts.slice().reverse(), [ref.teV.mouth, [VX, G.armY(VX)], [VX - 1.2, G.armY(VX - 1.2)]]));
     var pBub = W.chemin([[0, yE + 3.4], [0, yE + .4]].concat(trapPassage, [[4.4, G.armY(4.4)]]));
@@ -116,7 +124,8 @@
     function animer(m, dt) {
       etat.chasse = Math.max(0, etat.chasse - dt);   // la chasse coule déjà quand la dépression arrive au siphon
       var E = W.emettre, stack = etat.chasse > 0 || m.ind.some(function (t) { return t < K.IND_RISE_S + K.IND_HOLD_S; });
-      nEtage.couler(stack, dt); nEtage.maj(function (s) { return nEtage.dans(s) ? .75 : 0; }, dt);
+      nEtage.couler(stack, dt, PH.vitesseVisuelle(fcW.vitesseTerminaleMs));
+      nEtage.maj(function (s) { return nEtage.dans(s) ? fEt(s) : 0; }, dt, { vit: vEt, film: fcW.epaisseurSurRayon * 1.5 });
       etat.air = stack && o.ventile;
       if (etat.air) { E(fl.air, 'r', 12, dt, pRoof, 10, .8); E(fl.airV, 'v', 18, dt, pAir, 7, .3); }
       if (m.airFlow > 0) E(fl.bulle, 'b', Math.min(45, 8 + m.airFlow * .6), dt, pBub, 3, .12);
@@ -221,8 +230,10 @@
       var ZS = [-1.4, 6.6, 3.6, 13.2];
       var neige = { camera: 'toit', duree: 10, step: function (dt) { st.neige = Math.min(1, st.neige + dt / 5); } };
       var decharge = { camera: 'colonne', duree: 7, ralenti: .4, etiquettes: nc ? ['debord'] : ['air', 'debord'], debut: function () { if (st.M) st.M.etat.chasse = 7; } };
-      var cuisine = { camera: 'cuisine', duree: 6, ralenti: .4, etiquettes: [], debut: function () { m.start('up'); } };
-      var auSiphon = { camera: 'coupe', duree: 10, ralenti: .3, etiquettes: ['garde', 'pression'], proteger: ZS,
+      /* 9 déc. : la dépression agit sur le siphon à l'étape « coupe » (comme s09). Avant, elle partait à l'étape « cuisine » :
+         le siphon était déjà vide quand la vue en coupe arrivait, et on ne voyait jamais l'eau partir. */
+      var cuisine = { camera: 'cuisine', duree: 6, ralenti: .4, etiquettes: [] };
+      var auSiphon = { camera: 'coupe', duree: 10, ralenti: .3, etiquettes: ['garde', 'pression'], proteger: ZS, debut: function () { m.start('up'); },
         step: function (dt, c) { if (nc && m.stats.rupture) c.ui.legende("Gloup! Ça aspire plus fort que la garde ne peut tenir : l'air de la cuisine traverse le siphon et emporte l'eau."); } };
       var fini = false, attente = { camera: 'coupe', duree: 5, etiquettes: ['garde'], proteger: ZS, attendre: function () { return !m.busy(); }, legende: "L'eau de la chasse passe. L'eau du siphon bouge, puis se calme.",
         step: function (dt, c) { if (!fini && !m.busy()) { fini = true; c.ui.legende(g() > 0 ? 'La chasse est passée : il reste ' + g() + " mm d'eau dans le siphon." : 'La chasse est passée : le siphon est vide.'); } } };

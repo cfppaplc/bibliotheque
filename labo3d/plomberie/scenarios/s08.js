@@ -45,8 +45,10 @@
     var vMax = tab[tab.length - 1][0];
     var m = { vp: 0, y: y0, q: 0, qTrop: 0, vEvent: 0, vPlancher: 0, pompe: false, dep: 0 };
     m.niveau = function (v) { var k = 0; while (k < tab.length - 2 && tab[k + 1][0] < v) k++; var f = (v - tab[k][0]) / ((tab[k + 1][0] - tab[k][0]) || 1); return tab[k][1] + (tab[k + 1][1] - tab[k][1]) * Math.max(0, Math.min(1, f)); };
-    m.step = function (dt) {
-      m.q = m.pompe ? Q_POMPE : 0; m.qTrop = 0; if (!m.pompe) return;
+    /* arrive (9 déc.) : faux tant que l'eau de la laveuse n'a pas atteint le bouchon (elle descend la colonne de vidange, passe le
+       siphon, suit le bras) : le niveau ne monte pas avant. Sans 3D : vrai. */
+    m.step = function (dt, arrive) {
+      m.q = m.pompe ? Q_POMPE : 0; m.qTrop = 0; if (!m.pompe || arrive === false) return;
       m.vp += m.q * dt;
       if (m.vp > vMax) { var ex = m.vp - vMax; m.vp = vMax; m.qTrop = ex / dt; if (g.nc) m.vEvent += ex; else m.vPlancher += ex; }
       m.y = m.niveau(m.vp);
@@ -139,7 +141,8 @@
       for (var j = 1; j < sPts.length; j++) sCum.push(sCum[j - 1] + Math.hypot(sPts[j][0] - sPts[j - 1][0], sPts[j][1] - sPts[j - 1][1]));
       st.yS = function (s2) { var d = s2 * sCum[sCum.length - 1], k = 1; while (k < sCum.length - 1 && sCum[k] < d) k++; var f = (d - sCum[k - 1]) / ((sCum[k] - sCum[k - 1]) || 1); return sPts[k - 1][1] + (sPts[k][1] - sPts[k - 1][1]) * f; };
       st.nSip = W.nappe(sPts, P2.ri, { pas: .08, calme: true });
-      st.nStand = W.nappe([[0, g.TOP - .1], [0, g.ENTREE]], P2.ri, { vitesse: 5 });
+      st.nStand = W.nappe([[0, g.TOP - .1], [0, g.ENTREE]], P2.ri, { vitesse: 20 });   // 9 déc. : ≈ 1 m/s (avant 5 u/s = 0,25 m/s)
+      st.frBras = 0;                                                                     // front du filet dans le bras (0..1)
       st.nBras = W.nappe([[g.ARM0, g.yo], [X_BOUCHON - .55, g.armY(X_BOUCHON - .55)]], P2.ri, { pas: .15 });
       st.nRis = W.nappe([[VX, g.armY(VX)], r.teV.mouth, r.elV.p1], P15.ri, { pas: .12 });
       var ptsV = r.elV.pts.concat([r.tc.mouth], r.tc.cl.slice(1), [[COL, g.vy - 1], [COL, -7.8]]);
@@ -173,11 +176,12 @@
       R.ombres(6, 10, 30);
       /* fonctions de remplissage */
       var m = st.m;
-      st.fStand = function (s) { var y = g.TOP - .1 - s * (g.TOP - .1 - g.ENTREE); return y <= m.y ? 1 : (m.pompe && st.nStand.dans(s) ? .3 : 0); };
+      // 9 déc. : le filet de la pompe suit sa fenêtre (front, puis queue quand la pompe s'arrête) ; avant, il disparaissait d'un coup
+      st.fStand = function (s) { var y = g.TOP - .1 - s * (g.TOP - .1 - g.ENTREE); return y <= m.y ? 1 : (st.nStand.dans(s) ? .3 : 0); };
       st.cStand = function (s) { var y = g.TOP - .1 - s * (g.TOP - .1 - g.ENTREE); return y <= m.y; };
       st.fBras = function (s) {
         var x = g.ARM0 + s * (X_BOUCHON - .55 - g.ARM0), fond = g.armY(x) - RI2, v = Math.max(0, Math.min(1, (m.y - fond) / (2 * RI2)));
-        return m.pompe && v < .15 ? Math.max(v, .15) : v;
+        return m.pompe && s <= st.frBras && v < .15 ? Math.max(v, .15) : v;   // 9 déc. : le filet avance dans le bras (avant : tout le bras mouillé d'un coup)
       };
       st.fRis = function (s) { var y = g.armY(VX) + s * (r.elV.p1.y - g.armY(VX)); return y <= m.y ? 1 : 0; };
       st.fVent = function (s) { var ev = st.ev; if (!ev || ev.b <= 0 || s < ev.a || s > ev.b) return 0; return s < st.sH[0] ? .55 : s <= st.sH[1] ? .45 : .3; };
@@ -185,7 +189,11 @@
     },
 
     step: function (dt, ctx) {
-      var st = ctx.state, m = st.m, g = st.g; m.step(dt);
+      var st = ctx.state, m = st.m, g = st.g;
+      if (st.nStand) {   // l'eau descend la colonne de vidange, puis le filet suit le bras jusqu'au bouchon (9 déc.)
+        if (m.pompe && st.nStand.livre()) st.frBras = Math.min(1, st.frBras + 10 * dt / st.nBras.longueur);
+        m.step(dt, st.frBras >= 1);
+      } else m.step(dt);
       if (!st.nStand) return;
       var ev = st.ev, vv = 5 * dt / st.nVent.longueur;   // eau qui passe par l'évent (front et queue)
       if (m.qTrop > .005 && g.nc) ev.b = Math.min(1, ev.b + vv);

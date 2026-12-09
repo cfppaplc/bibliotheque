@@ -94,20 +94,20 @@
       depM = dep.g.children[0]; depM.scale.set(.01, .01, .01); dep.g.visible = false;
       R.etiquette('Évent bouché par les dépôts', [5.4, 12.2], { classe: 'val mal', tag: 'depot', visible: function () { return dep.g.visible; } });
     }
-    var etat = { bouche: 0, air: false };
+    var etat = { bouche: 0, air: false, surge: 0 };
+    var Lb = mouth.x - x0, vid = MG.vidange(ctx, { about: nAbout, bras: nBras, rBras: P15.ri, suites: [{ n: nChute, chute: true }],
+      zone: nc ? function () { return etat.bouche > .5 ? [0, 1] : null; } : [0, (X_EV - .35 - x0) / Lb] });
     R.etiquette("Entrée d'air par l'évent", [X_EV + 2.6, 15.2], { classe: 'val', tag: 'air', visible: function () { return etat.air; } });
     function animer(m, dt) {
-      var E = W.emettre, coule = m.qIn > .004, fr = coule ? enPente({ dn: '1-1/2', pente: 1 / 50, debitLs: m.qIn }).remplissage : 0;
+      var E = W.emettre;
       cuve.maj(m.basinL / CUVE_L);
-      nAbout.couler(coule, dt); nAbout.maj(function (s) { return nAbout.dans(s) ? Math.min(1, .25 + m.qIn) : 0; }, dt);
-      var Lb = mouth.x - x0, sA = nc ? (etat.bouche > .5 ? 1 : 0) : (X_EV - .35 - x0) / Lb, len = sA * m.phi, a0 = m.releasing ? sA - len : 0, a1 = a0 + len;
-      nBras.couler(coule || m.phi > .02, dt);
-      nBras.maj(function (s) { if (m.phi > .02 && len > .01 && s >= a0 && s <= a1) return 1; return nBras.dans(s) ? Math.max(.06, fr) : 0; }, dt);
-      nChute.couler(coule && nBras.fenetre().b > .98, dt);
-      nChute.maj(function (s) { return nChute.dans(s) ? .3 + .4 * Math.min(1, m.qIn) : 0; }, dt);
+      vid.maj(m, dt);   // 9 déc. : rendu commun (vitesses réelles)
       if (nSurge) {   // l'eau qui sort du U continue tout droit DANS l'évent (jusqu'aux dépôts s'il est bouché)
-        var jaillit = m.qIn > .3, hMax = etat.bouche > .5 ? .35 : 1;
-        nSurge.couler(jaillit, dt); nSurge.maj(function (s) { return nSurge.dans(s) && s <= hMax ? .75 + .2 * Math.min(1, m.qIn) : 0; }, dt);
+        /* 9 déc. : niveau qui MONTE pendant la vidange puis REDESCEND (avant : une fenêtre d'eau dont la queue continuait de
+           monter dans l'évent et disparaissait par le haut). */
+        var jaillit = m.qIn > .3, hMax = etat.bouche > .5 ? .35 : 1, vS = 2.4 * dt / nSurge.longueur;
+        etat.surge = jaillit ? Math.min(hMax, etat.surge + vS) : Math.max(0, etat.surge - vS);
+        nSurge.maj(function (s) { return s <= etat.surge - 1e-4 ? .75 + .2 * Math.min(1, m.qIn) : 0; }, dt);
         etat.air = etat.bouche < .5 && (m.phi > .05 || jaillit);
       } else etat.air = m.phi > .02;
       if (etat.air) E(fl.airV, 'v', 18, dt, pAir, 7, .25);

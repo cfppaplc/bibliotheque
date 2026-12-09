@@ -313,9 +313,10 @@
         o.nAbout.maj(function (s) { return o.nAbout.dans(s) ? (plein ? 1 : .5) : 0; }, dt, { film: .05 + .10 * Math.min(1, m.qIn / .5) });
         var fr = m.remplissageBras !== undefined ? m.remplissageBras : (coule ? PH.ecoulementPente({ dn: '1-1/2', pente: SL, debitLs: m.qIn }).remplissage : 0);
         var s0 = .35 / o.Lb, len = (o.sV - s0) * m.phi, a0 = m.releasing ? o.sV - len : s0, a1 = a0 + len, vB = m.vitesseBrasMs > 0 ? m.vitesseBrasMs : .6;
-        o.nBras.couler(coule || m.phi > .02, dt, PH.vitesseVisuelle(m.phi > .02 ? PH.K.FRONT_SPEED_MS : vB));
+        var passe = coule && !(m.hOut < m.W - 1.5);   // 9 déc. : siphon pas plein → le filet remplit le U, rien ne passe dans le bras
+        o.nBras.couler(passe || m.phi > .02, dt, PH.vitesseVisuelle(m.phi > .02 ? PH.K.FRONT_SPEED_MS : vB));
         o.nBras.maj(function (s) { if (m.phi > .02 && s >= a0 && s <= a1) return 1; return o.nBras.dans(s) ? Math.max(.03, fr) : 0; }, dt, { vit: PH.vitesseVisuelle(vB) });
-        var livre = coule && o.nBras.fenetre().b > .98, fcB = PH.filmColonne({ dn: '3', debitLs: Math.max(.1, m.qIn) });
+        var livre = (passe || m.phi > .02) && o.nBras.fenetre().b > .98, fcB = PH.filmColonne({ dn: '3', debitLs: Math.max(.1, m.qIn) });
         o.nChute.couler(livre, dt, PH.vitesseVisuelle(fcB.vitesseTerminaleMs));
         o.nChute.maj(function (s) { return o.nChute.dans(s) ? Math.max(.05, fr) : 0; }, dt, { film: fcB.epaisseurSurRayon * 1.5 });
         if (livre && o.nChute.fenetre().b > .98) { Qcol += m.qIn; enChute = true; }
@@ -341,11 +342,14 @@
       if (nc) {
         if (mouille(.9)) etat.stag = Math.min(1, etat.stag + dt / 3.5);
         nStag.couler(etat.stag > 0, dt); nStag.maj(function (s) { return nStag.dans(s) ? nStag.prof(s) * etat.stag : 0; }, dt, { calme: true });
-        var auJ = mouille(sAuJ() + .02) && etat.qMem > .25;
-        etat.back = auJ ? Math.min(1, etat.back + dt / 1.5) : Math.max(0, etat.back - dt / 3);
+        /* 9 déc. : le refoulement suit le débit qui passe au té (0 sous 0,25 L/s, plein à 0,6 L/s). Avant : tout ou rien avec
+           une mémoire de 6 s : l'eau restait à 62 % dans la branche alors qu'il ne passait plus qu'un filet. */
+        var auJ = mouille(sAuJ() + .02) && etat.qMem > .25, cibleB = auJ ? Math.min(1, (Math.max(Qcol, etat.qMem) - .2) / .4) : 0;
+        etat.back = etat.back < cibleB ? Math.min(cibleB, etat.back + dt / 1.5) : Math.max(cibleB, etat.back - dt / 1.5);
         if (etat.back > .5 && !etat.backPart) { etat.backPart = true; st.m.av.start('back'); }
         if (etat.back < .05) etat.backPart = false;
-        nBack.couler(etat.back > .04, dt); nBack.maj(function (s) { return nBack.dans(s) ? .62 * etat.back : 0; }, dt);
+        // l'eau monte dans la branche en proportion du refoulement, puis REDESCEND (avant : la queue de la nappe continuait de monter vers l'avaloir)
+        nBack.maj(function (s) { return etat.back > .04 && s <= etat.back ? .3 + .32 * etat.back : 0; }, dt);
       }
       sealAv.maj(st.m.av.hIn, st.m.av.hOut);
       var ga = Math.round(st.m.av.seal()); L.gAv.setTexte('Garde ' + ga + ' mm');
@@ -377,6 +381,9 @@
     build: function (ctx) {
       var st = ctx.state, nc = ctx.montage === 'nonConforme';
       st.m = modeles(nc); st.wcT = -1;
+      /* 9 déc. : les appareils qu'on va vider sont pleins (bonde fermée) dès le départ. Avant, la cuve passait de vide à pleine
+         d'un coup au début de l'étape où on la vide. */
+      (nc ? ['bain', 'ev'] : ['lav', 'bain', 'ev', 'bac']).forEach(function (k) { st.m[k].vasquePleine(); });
       if (!ctx.R) return;
       st.M = maison(ctx, st, nc);
     },

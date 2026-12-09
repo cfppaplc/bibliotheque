@@ -295,6 +295,14 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
   }
   function uneImage(dt, rendre) {
     if (ctx) {
+      /* 9 déc. : PAUSE en attendant « Suivant ». L'étape a joué son animation (lecteur.pret) : l'eau, l'air et le modèle
+         s'arrêtent comme une vidéo en pause, puis repartent au bouton. Avant, la simulation continuait pendant que le prof
+         parlait : le lavabo finissait de se vider, le siphon de se faire aspirer… et l'étape suivante (« vue en coupe : ça
+         aspire ») n'avait plus rien à montrer. L'état est maintenant le même qu'on laisse jouer ou qu'on saute avec Suivant. */
+      if (!AUTO && !ffAuto && lecteur.pret && !lecteur.fini) {
+        if (R) { if (rendre) R.frame(0); else R.avancer(0); }
+        return;
+      }
       ctx.temps += dt;
       var e = etapeCourante(), v = e && e.ralenti ? e.ralenti : 1, dts = dt * v;   // ralenti : physique et rendu, pas la narration
       ctx.vitesse = v; majRalenti(v);

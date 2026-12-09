@@ -240,8 +240,11 @@
     var etat = { chasse: false, air: false, ouvert: [false, false] };
     function animer(st, dt) {
       var E = W.emettre;
-      n3.couler(etat.chasse, dt); n3.maj(function (s) { return n3.dans(s) ? .42 : 0; }, dt);
-      n2.couler(etat.chasse, dt); n2.maj(function (s) { return n2.dans(s) ? .42 : 0; }, dt);
+      /* 9 déc. : vitesse réelle du film (celle de l'étiquette « Eau sur la paroi », ≈ 3 m/s) et film mince, comme s09 et s12.
+         Avant : 12 u/s (0,6 m/s) : l'eau du 3e mettait 40 s à atteindre le pied, bien après les effets qu'elle cause. */
+      var vF = PH.vitesseVisuelle(st.ph.vt), filmF = PH.filmColonne({ dn: '3', debitLs: 2 * Q }).epaisseurSurRayon * 1.5;
+      n3.couler(etat.chasse, dt, vF); n3.maj(function (s) { return n3.dans(s) ? .42 : 0; }, dt, { film: filmF });
+      n2.couler(etat.chasse, dt, vF); n2.maj(function (s) { return n2.dans(s) ? .42 : 0; }, dt, { film: filmF });
       var coule = etat.chasse || n3.dans(.98);
       etat.air = coule && ventile;
       if (coule) E(fl.air, 'roof', 12, dt, pRoof, 10, .7);
@@ -374,7 +377,7 @@
       var fini = false, attente = { camera: 'lavR', duree: 6, etiquettes: nc ? ['passageR'] : ['gardeR'], proteger: ZSR, attendre: function () { return !m[0].busy() && !m[1].busy(); },
         legende: "L'eau des chasses passe. L'eau des siphons bouge, puis se calme.",
         step: function (dt, c) { if (!fini && !m[0].busy() && !m[1].busy()) { fini = true; c.ui.legende(g(0) > 0 ? 'Au rez-de-chaussée, il reste ' + g(0) + " mm d'eau dans le siphon." : "Au rez-de-chaussée, il ne reste qu'une petite flaque au fond du siphon : les odeurs d'égout passent."); } } };
-      var pied = { camera: nc ? 'pied' : 'sousSol', duree: 10, etiquettes: nc ? ['pied'] : ['pied', 'air'], debut: function () { chasse(false); },
+      var pied = { camera: nc ? 'pied' : 'sousSol', duree: 10, etiquettes: nc ? ['pied'] : ['pied', 'air'], step: function (dt, c, t) { if (t > 5) chasse(false); },   // 9 déc. : l'eau coule encore 5 s au pied (avant : coupée au début de l'étape ; à vitesse réelle le tuyau était déjà vide)
         legende: nc ? "Au pied, l'air entraîné est comprimé (environ " + pP + " mm d'eau, estimation). Sans colonne de ventilation branchée au pied, il ressort par les siphons du bas."
           : "Au pied (environ " + pP + " mm d'eau, estimation), l'air remonte par la colonne de ventilation, branchée juste sous le branchement le plus bas (2.5.4.2 3))." };
       if (nc) return [
