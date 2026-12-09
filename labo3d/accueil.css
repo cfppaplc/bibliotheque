@@ -178,3 +178,6 @@ html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(90deg
   html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(180deg,rgba(5,8,15,.25) 0,transparent 10%,transparent 40%,#0a0e17 56%,#0a0e17 100%)}
   html.bat-page .hero.bat-photo .bat-chap{justify-content:flex-start;padding-top:calc(56vh - 38px);padding-top:calc((100svh - 68px) * .56 + 14px);padding-bottom:0}
   html.bat-page .hero.bat-photo .bat-zone span{display:none}}
+.bat-pile canvas.bat-tour{position:absolute;inset:0;width:100%;height:100%;display:block}
+.bat-pile img:first-child{animation:none;opacity:0}
+@media (max-width:900px){.bat-pile canvas.bat-tour{height:56%}}

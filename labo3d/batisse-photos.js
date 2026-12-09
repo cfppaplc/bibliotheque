@@ -9,7 +9,8 @@
   var calme = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
   /* image, point d'intérêt horizontal (0 à 1, pour le cadrage au cellulaire), surtitre, titre, texte, lien, libellé */
   var CHAP = [
-    ['b00', .56],
+    ['b00', .5],
+    ['b00', .5, 'Dehors', 'Fais le tour.', 'Une tour de cinq étages, un atelier vitré, une centrale sur le toit, une thermopompe au mur. Tout ce que tu apprends est dans cette bâtisse.'],
     ['b01', .55, 'Dedans', 'Chaque étage cache ses réseaux.', 'En noir, l\'évacuation. En bleu et rouge, l\'eau. En orange, le chauffage. En gris, la ventilation.'],
     ['b02', .68, 'Plomberie', 'La salle de bain.', '17 situations du Code : siphons, évents, colonnes. Vois l\'eau couler et comprends pourquoi.', '#sec-plomberie', 'Voir les situations'],
     ['b03', .62, 'Chauffage', 'La chaufferie.', 'Le brûleur au mazout, pièce par pièce : éclate-le, coupe-le, mets-le en marche.', 'chauffage/index.html', 'Ouvrir le brûleur'],
@@ -19,14 +20,29 @@
     ['b07', .58, 'Labo 3D', 'Tout est là.', 'Cherche une situation, un article du Code ou une pièce.', '#liste', 'Voir toute la liste']
   ];
   /* points cliquables sur la première image : position dans l'image (0 à 1), nom, sous-titre, chapitre visé */
-  var ZONES = [[.575, .21, 'Toit', 'Centrale de ventilation', 4], [.485, .37, 'Salle de bain', '17 situations du Code', 2], [.455, .7, 'Chaufferie', 'Brûleur au mazout', 3], [.7, .78, 'Atelier', 'Construis ton montage', 5], [.852, .85, 'Mur extérieur', 'Thermopompe murale', 6]];
+  var ZONES = [[.56, .2, 'Toit', 'Centrale de ventilation', 5], [.47, .29, 'Salle de bain', '17 situations du Code', 3], [.42, .7, 'Chaufferie', 'Brûleur au mazout', 4], [.66, .78, 'Atelier', 'Construis ton montage', 6], [.822, .84, 'Mur extérieur', 'Thermopompe murale', 7]];
   var RATIO = 16 / 9, N = CHAP.length;
 
   hote.textContent = ''; hote.removeAttribute('aria-hidden'); hero.classList.add('bat', 'bat-photo'); document.documentElement.classList.add('bat-page');
+  hero.style.height = 'calc(' + CHAP.length + ' * (100vh - 68px))'; if (window.CSS && CSS.supports && CSS.supports('height', '100svh')) hero.style.height = 'calc(' + CHAP.length + ' * (100svh - 68px))';
   var pile = document.createElement('div'); pile.className = 'bat-pile'; hote.appendChild(pile);
+  /* le tour de la bâtisse : une suite d'images tirées d'une vidéo de drone ; le défilement choisit l'image (chapitres 0 et 1) */
+  var petit = Math.min(window.innerWidth, window.innerHeight) < 700, TOUR = petit ? { d: 'photos/tour-m/', n: 80 } : { d: 'photos/tour/', n: 120 }, FIN_TOUR = 1.75;
+  var cv = document.createElement('canvas'); cv.className = 'bat-tour'; pile.appendChild(cv); var cx = cv.getContext('2d'), vues = [], vueAff = -1;
+  function chargerVue(k, suite) { var im = new Image(); im.decoding = 'async'; im.onload = function () { vues[k] = im; if (suite) suite(); if (k === 0 || Math.abs(k - vueVoulue()) < 2) { vueAff = -1; dessiner(); } }; im.onerror = suite || null; im.src = TOUR.d + ('00' + (k + 1)).slice(-3) + '.webp?v=1'; }
+  function vueVoulue() { return Math.round(Math.max(0, Math.min(1, (prog > 0 ? prog : 0) / FIN_TOUR)) * (TOUR.n - 1)); }
+  function dessiner() {
+    var k = vueVoulue(), im = null, d; for (d = 0; d < TOUR.n && !im; d++) im = vues[k - d] || vues[k + d];   // l'image la plus proche déjà chargée
+    if (!im || im === vueAff) return; vueAff = im;
+    var w = cv.width, h = cv.height, e = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * e, dh = im.naturalHeight * e;
+    cx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+  chargerVue(0, function () { var k = 1, enCours = 0; (function suivant() { while (enCours < 4 && k < TOUR.n) { enCours++; chargerVue(k++, function () { enCours--; suivant(); }); } })(); });
+  /* les photos des chapitres suivants (le chapitre c utilise la couche c - 1 ; la couche 0 est le tour) */
   var imgs = CHAP.map(function (c, i) {
+    if (i < 2) return null;
     var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.draggable = false; im.dataset.src = 'photos/' + c[0] + '.webp?v=1';
-    if (i < 2) im.src = im.dataset.src; pile.appendChild(im); return im;
+    if (i < 3) im.src = im.dataset.src; pile.appendChild(im); return im;
   });
   var calque = document.createElement('div'); calque.className = 'bat-zones'; hote.appendChild(calque);
   var chaps = document.createElement('div'); chaps.className = 'bat-chaps'; hero.appendChild(chaps);
@@ -54,7 +70,8 @@
   var W = 1, H = 1, portrait = false, prog = -1, force = null, attente = false;
   function taille() {
     W = hote.clientWidth || 1; H = hote.clientHeight || 1; portrait = W / H < 1;
-    imgs.forEach(function (im, i) { im.style.objectPosition = (portrait ? CHAP[i][1] * 100 : 50) + '% 50%'; });
+    imgs.forEach(function (im, i) { if (im) im.style.objectPosition = (portrait ? CHAP[i][1] * 100 : 50) + '% 50%'; });
+    var r = Math.min(window.devicePixelRatio || 1, 1.5); cv.width = Math.round(cv.clientWidth * r) || 2; cv.height = Math.round(cv.clientHeight * r) || 2; vueAff = -1;
     prog = -1; maj();
   }
   function maj() {
@@ -62,16 +79,18 @@
     var r = hero.getBoundingClientRect(), p = force !== null ? force : Math.max(0, Math.min(N - 1, -(r.top - 68) / H));
     if (Math.abs(p - prog) < .0008) return; prog = p;
     var k = Math.floor(p), f = p - k, fondu = Math.max(0, Math.min(1, (f - .25) / .5)); fondu = fondu * fondu * (3 - 2 * fondu);   // le fondu se fait au milieu du trajet
+    dessiner();
     imgs.forEach(function (im, i) {
+      if (!im) return;
       if (!im.src && i <= k + 2) im.src = im.dataset.src;
       var o = i <= k ? 1 : i === k + 1 ? fondu : 0;
       im.style.opacity = o; im.style.visibility = o > 0 && i >= k - 1 ? '' : 'hidden';
       if (o > 0 && !calme) { var d = p - i, s = 1.07 + d * .05; im.style.transform = 'scale(' + s.toFixed(4) + ') translate3d(0,' + (-d * 1.6).toFixed(2) + '%,0)'; }
     });
     /* points orange : seulement sur la première image, placés selon le cadrage réel (object-fit: cover) */
-    var HI = portrait ? H * .56 : H, dw = W / HI > RATIO ? W : HI * RATIO, dh = dw / RATIO, px = portrait ? CHAP[0][1] : .5, py = .5, s0 = calme ? 1 : 1.07 + p * .05, vis = p < .35;   // au cellulaire, l'image occupe le haut de l'écran (56 %)
+    var HI = portrait ? H * .56 : H, dw = W / HI > RATIO ? W : HI * RATIO, dh = dw / RATIO, px = portrait ? CHAP[0][1] : .5, py = .5, s0 = 1, vis = p < .12;   // au cellulaire, l'image occupe le haut de l'écran (56 %)
     zones.forEach(function (a, i) {
-      var x = (W - dw) * px + ZONES[i][0] * dw, y = (HI - dh) * py + ZONES[i][1] * dh - (calme ? 0 : p * .016 * dh);
+      var x = (W - dw) * px + ZONES[i][0] * dw, y = (HI - dh) * py + ZONES[i][1] * dh;
       x = W / 2 + (x - W / 2) * s0; y = HI / 2 + (y - HI / 2) * s0;
       var cache = !vis || x < 14 || x > W - 14 || y < 14 || y > HI - 14;
       a.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; a.style.opacity = cache ? '0' : ''; a.style.pointerEvents = cache ? 'none' : '';
