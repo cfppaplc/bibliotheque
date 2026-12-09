@@ -167,3 +167,14 @@ html.bat-page .hero.bat .bat-zone small{display:block}
   html.bat-page .hero.bat .bat-zone small{display:none}
 }
 @media (prefers-reduced-motion:reduce){html.bat-page .bat-chap > *{transition:none}html.bat-page .bat-ouvrir span{animation:none}}
+
+/* ---- la bâtisse en photos (batisse-photos.js) ---- */
+.bat-pile{position:absolute;inset:0;overflow:hidden;background:#0a0e17}
+.bat-pile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:opacity,transform;-webkit-user-select:none;user-select:none;pointer-events:none}
+.bat-pile img:first-child{opacity:1;animation:batEntree 1.1s ease-out both}
+html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(90deg,rgba(5,8,15,.86) 0,rgba(5,8,15,.62) 26%,rgba(5,8,15,.12) 50%,transparent 62%),linear-gradient(180deg,rgba(5,8,15,.5) 0,transparent 15%,transparent 78%,var(--fond,#0a0e17) 100%)}
+@media (max-width:900px){html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(180deg,rgba(5,8,15,.3) 0,transparent 12%,transparent 40%,rgba(5,8,15,.9) 64%,rgba(5,8,15,.97) 100%)}}
+@media (max-width:900px){.bat-pile img{height:56%}
+  html.bat-page .hero.bat-photo .hero-img::before{background:linear-gradient(180deg,rgba(5,8,15,.25) 0,transparent 10%,transparent 40%,#0a0e17 56%,#0a0e17 100%)}
+  html.bat-page .hero.bat-photo .bat-chap{justify-content:flex-start;padding-top:calc(56vh - 38px);padding-top:calc((100svh - 68px) * .56 + 14px);padding-bottom:0}
+  html.bat-page .hero.bat-photo .bat-zone span{display:none}}

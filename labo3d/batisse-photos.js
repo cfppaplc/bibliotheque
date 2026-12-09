@@ -1,0 +1,84 @@
+/* Labo 3D — la bâtisse en photos : LA page d'accueil. Huit images photo-réalistes (photos/b00…b07.webp)
+   restent à l'écran pendant que la page défile par chapitres ; fondu d'une image à l'autre et léger
+   mouvement de profondeur. Les points orange de la première image mènent aux chapitres.
+   Aucune 3D ici (léger, fluide même au TNI). L'ancienne bâtisse 3D reste dans les sources (batisse.js). */
+(function () {
+  'use strict';
+  var hote = document.getElementById('heroImg'), hero = document.getElementById('hero');
+  if (!hote || !hero) return;
+  var calme = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /* image, point d'intérêt horizontal (0 à 1, pour le cadrage au cellulaire), surtitre, titre, texte, lien, libellé */
+  var CHAP = [
+    ['b00', .56],
+    ['b01', .55, 'Dedans', 'Chaque étage cache ses réseaux.', 'En noir, l\'évacuation. En bleu et rouge, l\'eau. En orange, le chauffage. En gris, la ventilation.'],
+    ['b02', .68, 'Plomberie', 'La salle de bain.', '17 situations du Code : siphons, évents, colonnes. Vois l\'eau couler et comprends pourquoi.', '#sec-plomberie', 'Voir les situations'],
+    ['b03', .62, 'Chauffage', 'La chaufferie.', 'Le brûleur au mazout, pièce par pièce : éclate-le, coupe-le, mets-le en marche.', 'chauffage/index.html', 'Ouvrir le brûleur'],
+    ['b04', .66, 'Ventilation', 'Sur le toit.', 'La centrale de traitement d\'air : filtres, serpentins, ventilateur. Entre dans la chambre à filtres.', 'ventilation/index.html', 'Ouvrir la centrale'],
+    ['b05', .68, 'Atelier 3D', 'À toi de construire.', 'Dessine tes tuyaux : les raccords se posent tout seuls. Vérifie le code, puis fais couler l\'eau.', 'atelier/index.html', 'Ouvrir l\'Atelier 3D'],
+    ['b06', .62, 'Climatisation', 'Sur le mur.', 'La thermopompe murale : suis le réfrigérant en climatisation, en chauffage et en dégivrage.', 'thermopompe/index.html', 'Ouvrir la thermopompe'],
+    ['b07', .58, 'Labo 3D', 'Tout est là.', 'Cherche une situation, un article du Code ou une pièce.', '#liste', 'Voir toute la liste']
+  ];
+  /* points cliquables sur la première image : position dans l'image (0 à 1), nom, sous-titre, chapitre visé */
+  var ZONES = [[.575, .21, 'Toit', 'Centrale de ventilation', 4], [.485, .37, 'Salle de bain', '17 situations du Code', 2], [.455, .7, 'Chaufferie', 'Brûleur au mazout', 3], [.7, .78, 'Atelier', 'Construis ton montage', 5], [.852, .85, 'Mur extérieur', 'Thermopompe murale', 6]];
+  var RATIO = 16 / 9, N = CHAP.length;
+
+  hote.textContent = ''; hote.removeAttribute('aria-hidden'); hero.classList.add('bat', 'bat-photo'); document.documentElement.classList.add('bat-page');
+  var pile = document.createElement('div'); pile.className = 'bat-pile'; hote.appendChild(pile);
+  var imgs = CHAP.map(function (c, i) {
+    var im = document.createElement('img'); im.alt = ''; im.decoding = 'async'; im.draggable = false; im.dataset.src = 'photos/' + c[0] + '.webp?v=1';
+    if (i < 2) im.src = im.dataset.src; pile.appendChild(im); return im;
+  });
+  var calque = document.createElement('div'); calque.className = 'bat-zones'; hote.appendChild(calque);
+  var chaps = document.createElement('div'); chaps.className = 'bat-chaps'; hero.appendChild(chaps);
+  var txt0 = hero.querySelector('.hero-txt');
+  CHAP.forEach(function (c, i) {
+    var s = document.createElement('section'); s.className = 'bat-chap'; chaps.appendChild(s);
+    if (!i) { if (txt0) s.appendChild(txt0); return; }
+    var d = document.createElement('div'); d.className = 'bat-bloc';
+    d.innerHTML = '<p class="surtitre"></p><h2></h2><p class="intro"></p>'; d.children[0].textContent = c[2]; d.children[1].textContent = c[3]; d.children[2].textContent = c[4];
+    if (c[5]) { var a = document.createElement('a'); a.className = 'btn-p'; a.href = c[5]; a.textContent = c[6] + ' '; a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'); d.appendChild(a); }
+    s.appendChild(d);
+  });
+  function aller(i) { var r = chaps.children[i].getBoundingClientRect(); window.scrollTo({ top: window.pageYOffset + r.top - 68, behavior: calme ? 'auto' : 'smooth' }); }
+  var liste = document.querySelector('.filtres'); if (liste && !liste.id) liste.id = 'liste';
+  var bo = document.createElement('button'); bo.type = 'button'; bo.className = 'bat-ouvrir'; bo.innerHTML = 'Ouvrir la bâtisse <span aria-hidden="true">↓</span>'; chaps.firstChild.appendChild(bo);
+  bo.addEventListener('click', function () { aller(1); });
+  var zones = ZONES.map(function (z) {
+    var a = document.createElement('a'); a.className = 'bat-zone'; a.href = '#'; a.innerHTML = '<i></i><span><b></b><small></small></span>';
+    a.querySelector('b').textContent = z[2]; a.querySelector('small').textContent = z[3];
+    a.addEventListener('click', function (e) { e.preventDefault(); aller(z[4]); }); calque.appendChild(a); return a;
+  });
+  if (window.IntersectionObserver) { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('vu', e.isIntersecting); }); }, { threshold: .35 }); Array.prototype.forEach.call(chaps.children, function (s) { io.observe(s); }); }
+  else Array.prototype.forEach.call(chaps.children, function (s) { s.classList.add('vu'); });
+
+  var W = 1, H = 1, portrait = false, prog = -1, force = null, attente = false;
+  function taille() {
+    W = hote.clientWidth || 1; H = hote.clientHeight || 1; portrait = W / H < 1;
+    imgs.forEach(function (im, i) { im.style.objectPosition = (portrait ? CHAP[i][1] * 100 : 50) + '% 50%'; });
+    prog = -1; maj();
+  }
+  function maj() {
+    attente = false;
+    var r = hero.getBoundingClientRect(), p = force !== null ? force : Math.max(0, Math.min(N - 1, -(r.top - 68) / H));
+    if (Math.abs(p - prog) < .0008) return; prog = p;
+    var k = Math.floor(p), f = p - k, fondu = Math.max(0, Math.min(1, (f - .25) / .5)); fondu = fondu * fondu * (3 - 2 * fondu);   // le fondu se fait au milieu du trajet
+    imgs.forEach(function (im, i) {
+      if (!im.src && i <= k + 2) im.src = im.dataset.src;
+      var o = i <= k ? 1 : i === k + 1 ? fondu : 0;
+      im.style.opacity = o; im.style.visibility = o > 0 && i >= k - 1 ? '' : 'hidden';
+      if (o > 0 && !calme) { var d = p - i, s = 1.07 + d * .05; im.style.transform = 'scale(' + s.toFixed(4) + ') translate3d(0,' + (-d * 1.6).toFixed(2) + '%,0)'; }
+    });
+    /* points orange : seulement sur la première image, placés selon le cadrage réel (object-fit: cover) */
+    var HI = portrait ? H * .56 : H, dw = W / HI > RATIO ? W : HI * RATIO, dh = dw / RATIO, px = portrait ? CHAP[0][1] : .5, py = .5, s0 = calme ? 1 : 1.07 + p * .05, vis = p < .35;   // au cellulaire, l'image occupe le haut de l'écran (56 %)
+    zones.forEach(function (a, i) {
+      var x = (W - dw) * px + ZONES[i][0] * dw, y = (HI - dh) * py + ZONES[i][1] * dh - (calme ? 0 : p * .016 * dh);
+      x = W / 2 + (x - W / 2) * s0; y = HI / 2 + (y - HI / 2) * s0;
+      var cache = !vis || x < 14 || x > W - 14 || y < 14 || y > HI - 14;
+      a.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; a.style.opacity = cache ? '0' : ''; a.style.pointerEvents = cache ? 'none' : '';
+    });
+  }
+  function demande() { if (!attente) { attente = true; requestAnimationFrame(maj); } }
+  window.addEventListener('scroll', demande, { passive: true }); window.addEventListener('resize', taille);
+  taille();
+  window.Batisse = { chapitre: function (p) { force = p; prog = -1; maj(); }, libre: function () { force = null; prog = -1; maj(); } };
+})();
