@@ -216,3 +216,25 @@ body.iso-ouvert .fig > .outils3d:not(.iso-outils),body.iso-ouvert .fig .hint,bod
 .banque-plus{display:block;width:calc(100% - 8px);margin:8px 4px 12px;min-height:44px}
 .banque-plus[hidden]{display:none}
 #liste .carte[hidden]{display:none}
+
+/* ---- 8 déc. : facilité d'utilisation (moins de texte, gros boutons, un seul endroit par action) ---- */
+.filtres{grid-template-columns:1fr 1fr}
+.fam{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.fam button{min-height:38px;padding:0 13px;border-radius:999px;font:600 13.5px var(--mc-police);color:var(--mc-txt);background:var(--mc-carte-fort);border:1px solid var(--mc-bord-fort)}
+.fam button[aria-pressed=true]{background:var(--mc-acc);border-color:var(--mc-acc);color:var(--mc-acc-txt)}
+.fam button.plus{display:none}.fam.tout button.plus{display:inline-flex;align-items:center}
+.fam button.voir-plus{background:none;border-style:dashed;color:var(--mc-txt2,inherit);opacity:.85}
+.aide-banque:not(.port){display:none}
+/* le panneau de droite n'a plus d'onglets en double : la barre du haut les ouvre, « Retour » les ferme */
+.onglets{background:none;padding:0;margin-bottom:6px}
+.onglets [role=tab]:not([data-onglet=piece]),.onglets [role=tab][aria-selected=true]{display:none}
+.onglets [role=tab][data-onglet=piece]{flex:0 0 auto;padding:0 14px;border:1px solid var(--mc-bord-fort);border-radius:999px;font-weight:600}
+body[data-onglet=piece] .onglets{display:none}
+.depart{display:grid;gap:8px;margin:10px 0 12px}
+.contenu .depart button.gros{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-height:64px;padding:10px 14px;height:auto;white-space:normal;border-radius:14px}
+.depart button b{font-size:16px;font-weight:700}
+.depart button span{font-size:13px;font-weight:500;opacity:.8;line-height:1.3}
+.truc{font-size:13.5px;line-height:1.45;opacity:.85}
+/* outils de pièce : visibles seulement quand une pièce est choisie */
+.outils3d #bTourner:disabled,.outils3d #bDupliquer:disabled,.outils3d #bSupprimer:disabled{display:none}
+.outils3d:has(#bTourner:disabled) .sep-p{display:none}

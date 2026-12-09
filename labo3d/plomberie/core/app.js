@@ -204,12 +204,13 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
     var sv = $('suivant'), pr = $('precedent'); if (!sv) return;
     var n = lecteur.etapes.length, fin = lecteur.fini || lecteur.i >= n;
     sv.hidden = !n || fin; pr.hidden = !n || lecteur.i <= 0 && !fin;
-    sv.classList.toggle('pret', !!lecteur.pret); sv.setAttribute('aria-disabled', String(!lecteur.pret));
+    sv.classList.toggle('pret', !!lecteur.pret); sv.setAttribute('aria-disabled', 'false');
     sv.textContent = lecteur.i >= n - 1 ? 'Terminer ›' : 'Suivant ›';
   }
   function suivant() {
     if (!ctx || lecteur.fini) return;
-    if (!lecteur.pret) { var sv = $('suivant'); if (sv) { sv.classList.remove('attends'); void sv.offsetWidth; sv.classList.add('attends'); } return; }   // l'animation joue encore
+    /* 8 déc. (facilité) : Suivant pendant l'animation = on saute à la fin de l'étape (le prof n'attend jamais) ; un 2e appui passe à la suivante */
+    if (!lecteur.pret) { for (var k = 0; k < 6000 && !lecteur.pret && !lecteur.fini; k++) uneImage(1 / 30, false); majNav(); return; }
     allerEtape(lecteur.i + 1);
   }
   function precedent() {

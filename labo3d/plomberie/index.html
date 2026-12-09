@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/700.css">
 <!-- Mise en page Métier+ (thème sombre par défaut ; ?theme=clair pour la variante claire) -->
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body>
 <style>@view-transition{navigation:auto}</style><div id="mpCharge" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0b101a;transition:opacity .45s"><div style="display:grid;gap:18px;justify-items:center"><img src="../img/logo-metier-sombre.png" alt="Métier+" style="width:min(240px,52vw);height:auto"><div style="width:min(220px,48vw);height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden"><i style="display:block;width:40%;height:100%;border-radius:4px;background:#EB6A22;animation:mpCh 1.1s ease-in-out infinite"></i></div></div><style>@keyframes mpCh{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}</style></div><script>(function(){var c=document.getElementById("mpCharge"),f=0;function fin(){if(f)return;f=1;c.style.opacity="0";setTimeout(function(){c.remove()},500)}window.addEventListener("load",function(){setTimeout(fin,450)});setTimeout(fin,9000)})();</script>
@@ -83,7 +83,7 @@
 <script src="core/fittings.js"></script>
 <script src="core/water.js?v=2"></script>
 <script src="core/montages.js"></script>
-<script src="core/app.js"></script>
+<script src="core/app.js?v=3"></script>
 <!-- Situations : un fichier par situation -->
 <script src="scenarios/s01.js"></script>
 <script src="scenarios/s02.js"></script>

@@ -51,12 +51,27 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
   function choisir(s) { sel = s; dernier = s && s.garderDernier ? dernier : null; rafraichir('selection'); }
 
   /* ---------- banque ---------- */
+  function majPuces() {
+    var v = $('fFam').value, fc = $('famChips'); if (!fc) return;
+    fc.querySelectorAll('[data-fam]').forEach(function (b) { var on = b.getAttribute('data-fam') === v; b.setAttribute('aria-pressed', String(on)); if (on && b.className === 'plus') fc.classList.add('tout'); });
+  }
   function remplirFiltres() {
     var add = function (id, liste) { var s = $(id); liste.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; s.appendChild(o); }); };
     var mats = A.catalogue.MATERIAUX.filter(function (m) { return cat.tout.some(function (e) { return e.materiau === m; }); });
     add('fMat', mats.map(function (m) { return [m, m === 'PVC-BNQ' ? 'PVC BNQ' : m === 'cuivre' ? 'Cuivre' : m]; }));
     add('fUsage', Object.keys(A.catalogue.USAGES).filter(function (u) { return cat.tout.some(function (e) { return e.usage === u; }); }).map(function (u) { return [u, A.catalogue.USAGES[u]]; }));
     add('fFam', Object.keys(A.catalogue.FAMILLES).filter(function (f) { return cat.tout.some(function (e) { return e.famille === f; }); }).map(function (f) { return [f, A.catalogue.FAMILLES[f]]; }));
+    /* familles en gros boutons (plus simple qu'une liste déroulante) : les plus utiles d'abord, le reste sous « Plus » */
+    var ordre = ['appareil', 'tuyau', 'coude', 'te', 'y', 'siphon', 'reduction', 'adaptateur', 'regard', 'bouchon', 'robinet', 'support'], fc = $('famChips');
+    if (fc) {
+      var puce = function (v, t, plus) { var b = h('button', { type: 'button', 'data-fam': v, 'aria-pressed': String(!v) }, t); if (plus) b.className = 'plus'; b.addEventListener('click', function () { $('fFam').value = v; majPuces(); construireBanque(); }); fc.appendChild(b); };
+      puce('', 'Tout');
+      ordre.filter(function (f) { return A.catalogue.FAMILLES[f] && cat.tout.some(function (e) { return e.famille === f; }); }).forEach(function (f, i) { puce(f, A.catalogue.FAMILLES[f], i >= 6); });
+      var bp = h('button', { type: 'button', class: 'voir-plus', 'aria-expanded': 'false' }, 'Plus…');
+      bp.addEventListener('click', function () { var o = fc.classList.toggle('tout'); bp.textContent = o ? 'Moins' : 'Plus…'; bp.setAttribute('aria-expanded', String(o)); });
+      fc.appendChild(bp);
+      $('fFam').addEventListener('change', majPuces);
+    }
     ['cherche', 'fMat', 'fUsage', 'fFam'].forEach(function (id) { $(id).addEventListener(id === 'cherche' ? 'input' : 'change', function () { construireBanque(); }); });
   }
   var cartes = [];
@@ -308,8 +323,16 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       return;
     }
     if (!sel) {
-      c.appendChild(h('h2', null, 'Pour commencer'));
-      ['1. Pose un appareil (filtre Famille : Appareils) ou un raccord.', '2. Touche un point orange : c\'est une sortie libre.', '3. Touche une pièce verte de la banque : elle s\'emboîte au bon endroit. Ou glisse depuis le point pour tirer un tuyau.', '4. Touche deux points orange de suite pour les relier.', '5. Vérifier : le code ; Tester : l\'eau coule.'].forEach(function (t) { c.appendChild(h('p', null, t)); });
+      /* départ en 3 gros boutons au lieu d'une liste de consignes (8 déc., facilité d'utilisation) */
+      c.appendChild(h('h2', null, M.pieces.length ? 'Que veux-tu faire ?' : 'Pour commencer'));
+      var dep = h('div', { class: 'depart' });
+      [['Dessiner mes tuyaux', 'Trace des lignes : les raccords se placent tout seuls.', 'acc', function () { $('bDessiner').click(); }],
+       ['Montage vide', 'Repars de zéro et pose tes pièces une à une.', '', function () { actionFichier('nouveau'); }],
+       ['Exemple : salle de bain', 'Toilette, baignoire et lavabo déjà raccordés.', '', function () { actionFichier('ex-sdb'); }]].forEach(function (x) {
+        var bt = h('button', { type: 'button', class: 'gros' + (x[2] ? ' ' + x[2] : '') }); bt.appendChild(h('b', null, x[0])); bt.appendChild(h('span', null, x[1])); bt.addEventListener('click', x[3]); dep.appendChild(bt);
+      });
+      c.appendChild(dep);
+      c.appendChild(h('p', { class: 'truc' }, 'Un point orange est une sortie libre : touche-le, puis choisis une pièce. Glisse depuis le point pour tirer un tuyau.'));
       c.appendChild(h('p', { class: 'note' }, M.pieces.length + ' pièce(s) · ' + M.libres().length + ' sortie(s) libre(s).'));
       return;
     }
@@ -405,7 +428,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
 
   /* ---------- onglets ---------- */
   function ouvrirOnglet(n) {
-    onglet = n;
+    onglet = n; document.body.setAttribute('data-onglet', n);
     document.querySelectorAll('.onglets [role=tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.onglet === n)); });
     document.querySelectorAll('[data-panneau]').forEach(function (p) { p.hidden = p.dataset.panneau !== n; });
     document.querySelectorAll('.onglet-btn').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.onglet === n)); });
@@ -615,6 +638,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     document.addEventListener('click', function (e) { if (!e.target.closest('.menu-fichier')) { $('menuFichier').hidden = true; $('bFichier').setAttribute('aria-expanded', 'false'); } });
     document.querySelectorAll('#menuFichier [data-action]').forEach(function (b) { b.addEventListener('click', function () { actionFichier(b.dataset.action); }); });
     document.querySelectorAll('.onglet-btn, .onglets [role=tab]').forEach(function (b) { b.addEventListener('click', function () { ouvrirOnglet(b.dataset.onglet); }); });
+    document.body.setAttribute('data-onglet', onglet);
     $('bLancerVerif').addEventListener('click', lancerVerif);
     $('bCouler').addEventListener('click', lancerTest);
     $('bArreter').addEventListener('click', arreterTest);
