@@ -308,6 +308,18 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     function planCoudes(pA, pB, pts) {
       // pts : sommets [A, X1, (X2), B] ; renvoie la liste des coudes et des tuyaux, ou null si impossible
       var mat = pA.materiau, dn = pA.dn, coudes = [], segs = [];
+      /* 8 déc. (Jeremy : « le choix automatique doit respecter le code : deux 45 ») : en évacuation, un virage de 90° à l'horizontale
+         se fait avec deux coudes de 45° (coin coupé) quand il y a la place ; le pied de colonne garde son coude à grand rayon */
+      if (pA.usage === 'evacuation' || pA.usage === 'egout') {
+        var np = [pts[0]], horiz = function (d) { return Math.abs(d[1]) < .3; };
+        for (var j = 1; j < pts.length - 1; j++) {
+          var di = v.sub(pts[j], pts[j - 1]), dout = v.sub(pts[j + 1], pts[j]), li = v.len(di), lo = v.len(dout), ui = v.mul(di, 1 / (li || 1)), uo = v.mul(dout, 1 / (lo || 1));
+          var a90 = Math.abs(v.dot(ui, uo)) < .05, cc = Math.min(110 + O.dnNum(dn) * 45, li * .42, lo * .42);
+          if (a90 && horiz(ui) && horiz(uo) && cc >= 90 && coudesPour(mat, dn, 45).length) { np.push(v.sub(pts[j], v.mul(ui, cc)), v.add(pts[j], v.mul(uo, cc))); }
+          else np.push(pts[j]);
+        }
+        np.push(pts[pts.length - 1]); pts = np;
+      }
       for (var i = 1; i < pts.length - 1; i++) {
         var dIn = v.norm(v.sub(pts[i], pts[i - 1])), dOut = v.norm(v.sub(pts[i + 1], pts[i]));
         var ang = Math.acos(Math.max(-1, Math.min(1, v.dot(dIn, dOut)))) * 180 / Math.PI;

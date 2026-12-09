@@ -256,26 +256,52 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     fig.addEventListener('pointercancel', fin, true);
   }
   var relierChoix = null;
+  /* un appareil sans siphon : le siphon en P de la bonne grosseur se pose tout seul, tourné vers l'endroit où on va (CNP 2.4.5.1 : chaque appareil a son siphon) */
+  function siphonAuto(id, nom, vers) {
+    var p = M.port(id, nom), pc = M.piece(id), e = pc && M.entree(pc);
+    if (!p || !e || e.famille !== 'appareil' || e.siphonIntegre || (p.usage !== 'evacuation' && p.usage !== 'egout')) return null;
+    var dn = O.dnNum(p.dn), cands = cat.tout.filter(function (x) { return x.famille === 'siphon' && x.ports.some(function (q) { return O.dnNum(q.dn) === dn; }); })
+      .sort(function (a, b) { var n = function (x) { return (x.materiau === 'ABS' ? 2 : 0) + (/siphonP/i.test((x.construire || {}).fonction || '') ? 1 : 0); }; return n(b) - n(a); });
+    for (var i = 0; i < cands.length; i++) {
+      var r = M.emboiter(id, nom, cands[i].id); if (!r.ok) continue;
+      var libre = function () { return M.libres().filter(function (q) { return q.piece === r.id; })[0]; }, l = libre(); if (!l) return null;
+      if (vers) {   // la sortie du siphon regarde vers la cible
+        var note = function () { var q = libre(), d = v.sub(vers, q.pos); d[1] = 0; return v.dot(q.dir, v.norm(d)); }, best = 0, bn = note(), k;
+        for (k = 1; k < 4; k++) { M.tourner(r.id, 90); var n2 = note(); if (n2 > bn + 1e-3) { bn = n2; best = k; } }
+        M.tourner(r.id, 90); for (k = 0; k < best; k++) M.tourner(r.id, 90);
+        l = libre();
+      }
+      return { id: r.id, nom: l.nom, texte: cands[i].nom.replace(/ — «.*$/, '') };
+    }
+    return null;
+  }
   function relier(idA, nomA, idB, nomB) {
+    var p0A = M.port(idA, nomA), p0B = M.port(idB, nomB), ajouts = [];
+    if (p0A && p0B) {
+      var sA = siphonAuto(idA, nomA, p0B.pos); if (sA) { idA = sA.id; nomA = sA.nom; ajouts.push(sA.texte); }
+      var sB = siphonAuto(idB, nomB, (M.port(idA, nomA) || p0A).pos); if (sB) { idB = sB.id; nomB = sB.nom; ajouts.push(sB.texte); }
+    }
+    var avec = ajouts.length ? ' ' + ajouts.join(' et ') + ' ajouté.' : '';
     var r = M.relier(idA, nomA, idB, nomB);
-    if (r.ok) { sel = { type: 'piece', id: r.ids[r.ids.length - 1] || idB }; toast('Relié : ' + r.solution + '.' + (r.autres && r.autres.length ? ' Pas la bonne façon ? Ctrl+Z.' : ''), 'ok'); relierChoix = null; rafraichir(); return; }
+    if (r.ok) { sel = { type: 'piece', id: r.ids[r.ids.length - 1] || idB }; toast('Relié : ' + r.solution + '.' + avec + (r.autres && r.autres.length ? ' Pas la bonne façon ? Ctrl+Z.' : ''), 'ok'); relierChoix = null; rafraichir(); return; }
     if (r.choix) { relierChoix = { A: [idA, nomA], B: [idB, nomB], choix: r.choix }; ouvrirOnglet('piece'); majPanneau(); toast('Plusieurs façons de relier : choisis dans le panneau.'); return; }
     /* 8 déc. (Jeremy : « à la place d'un avertissement, le logiciel devrait prendre la décision ») :
        grosseurs différentes = la réduction se pose toute seule (une ou deux au besoin), puis on relie */
     var pA = M.port(idA, nomA), pB = M.port(idB, nomB);
     if (pA && pB && O.normDn(pA.dn) !== O.normDn(pB.dn) && O.famMat(pA.materiau) === O.famMat(pB.materiau)) {
-      var essais = [[idB, nomB, pA.dn, idA, nomA], [idA, nomA, pB.dn, idB, nomB]];
+      /* la réduction va du côté du plus gros tuyau : le bras garde la grosseur de l'appareil jusqu'au raccordement */
+      var essais = [[idB, nomB, pA.dn, idA, nomA], [idA, nomA, pB.dn, idB, nomB]]; if (O.dnNum(pA.dn) > O.dnNum(pB.dn)) essais.reverse();
       for (var q = 0; q < essais.length; q++) {
         var x = essais[q], n0 = 0, red = reduire(x[0], x[1], x[2], 2);
         if (red) {
           var r2 = M.relier(x[3], x[4], red.id, red.nom);
-          if (r2.ok) { sel = { type: 'piece', id: r2.ids[r2.ids.length - 1] || red.id }; relierChoix = null; toast('Relié avec ' + red.noms.join(' + ').toLowerCase() + ' : ' + r2.solution + '. Ctrl+Z pour défaire.', 'ok', 6000); rafraichir(); return; }
+          if (r2.ok) { sel = { type: 'piece', id: r2.ids[r2.ids.length - 1] || red.id }; relierChoix = null; toast('Relié avec ' + red.noms.join(' + ').toLowerCase() + ' : ' + r2.solution + '.' + avec + ' Ctrl+Z pour défaire.', 'ok', 6000); rafraichir(); return; }
           for (n0 = 0; n0 < red.pas; n0++) M.annuler();   // pas de chemin : on retire les réductions posées
         }
       }
     }
     relierChoix = { A: [idA, nomA], B: [idB, nomB], erreur: r.raison };
-    toast('Impossible de relier : ' + r.raison + '.', 'mal', 7000); majPanneau();
+    toast('Impossible de relier : ' + r.raison + '.' + avec, 'mal', 7000); if (ajouts.length) rafraichir(); else majPanneau();
   }
   /* pose sur la sortie (id, nom) la ou les réductions qui mènent à la grosseur voulue ; rend la sortie libre obtenue, ou null */
   function reduire(id, nom, dnCible, reste) {
