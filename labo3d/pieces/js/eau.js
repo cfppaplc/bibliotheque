@@ -341,10 +341,10 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
-  /* ---------- 8. Relais : le thermostat ferme → bobine alimentée (24 V) → l'armature tire → le contact ferme (120 V) → le circulateur tourne ----------
-     phase 1 (étape guidée) : la bobine est alimentée, l'armature attend le « Suivant ». */
+  /* ---------- 8. Relais RA832A : le thermostat ferme → bobine alimentée (24 V) → l'armature tire le peigne → les TROIS contacts ferment
+     (1→3, 1→4, X–X) → le circulateur branché sur 3 tourne. phase 1 (étape guidée) : la bobine est alimentée, l'armature attend le « Suivant ». ---------- */
   SIMS.relais = function (E, mod, F) {
-    var arm = 0, vit = 0, phase = 0, appel = false, ferme = false, W = mod.fils;
+    var arm = 0, vit = 0, lev = 0, phase = 0, appel = false, ferme = false, W = mod.fils;
     function tous(l, k, coul) { for (var i = 0; i < l.length; i++) l[i].allumer(k, coul); }
     return {
       etape: function (e) { phase = e && e.phase ? e.phase : 0; },
@@ -352,13 +352,15 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         appel = on && mode === 'appel';
         arm += ((appel && phase !== 1 ? 1 : 0) - arm) * Math.min(1, dt * 8);
         ferme = arm > .93;
-        mod.armIn.rotation.z = .15 * (1 - arm);
+        mod.armIn.rotation.z = -.17 * (1 - arm);
+        mod.peigne.position.x = -2.6 * arm;
+        mod.ressortIn.scale.y = (mod.HR + 4.7 * arm) / mod.HR;
+        for (var i = 0; i < mod.lames.length; i++) mod.lames[i].g.rotation.z = mod.lames[i].a * arm;
+        lev += ((on && mode === 'appel' ? 1 : 0) - lev) * Math.min(1, dt * 6); mod.levTh.position.x = 24 * lev;
         vit += ((ferme ? 1 : 0) - vit) * Math.min(1, dt * 2.5);
         mod.rotor.rotation.z -= vit * dt * 7;
-        tous(W.alim, on ? 1 : 0, JAUNE); tous(W.prim, on ? 1 : 0, JAUNE);
-        tous(W.bt, appel ? 1 : 0, VERT); tous(W.charge, ferme ? 1 : 0, JAUNE);
-        mod.vTh.allumer(appel ? 1 : 0, VERT);
-        mod.lueur.material.opacity = appel ? .3 : 0; mod.lueur.visible = appel;
+        tous(W.on, on ? 1 : 0, JAUNE); tous(W.bt, appel ? 1 : 0, VERT); tous(W.c3, ferme ? 1 : 0, JAUNE);
+        mod.lueur.material.opacity = appel ? .28 : 0; mod.lueur.visible = appel;
       },
       etat: function () { return { appel: appel, ferme: ferme, tourne: vit > .5 }; }
     };

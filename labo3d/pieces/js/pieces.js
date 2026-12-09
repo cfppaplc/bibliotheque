@@ -476,16 +476,21 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   function elec(K) {
     var T = K.T;
     K.boite = function (w, h, d) { return new T.BoxGeometry(w, h, d); };
-    K.fil = function (par, pts, r) {
-      var mat = K.matiere(new T.MeshBasicMaterial({ color: new T.Color(GRIS_FIL).convertSRGBToLinear(), toneMapped: false }), false);
+    K.fil = function (par, pts, r, coul0, o) {   // coul0 : couleur de l'isolant au repos ; o : { courbe, seg, std } (trajet tout fait, matière ombrée)
+      o = o || {};
+      var c0 = new T.Color(coul0 || GRIS_FIL), c = new T.Color(), k0 = -1;
+      var mat = K.matiere(o.std ? new T.MeshStandardMaterial({ color: c0.clone().convertSRGBToLinear(), roughness: .55, emissive: 0x000000 })
+        : new T.MeshBasicMaterial({ color: c0.clone().convertSRGBToLinear(), toneMapped: false }), false);
       var lueur = K.matiere(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), false);
-      var n = Math.max(24, pts.length * 12), m = new T.Mesh(K.tube(pts, r, n, 8), mat); m.castShadow = true; par.add(m);
-      var h = new T.Mesh(K.tube(pts, r * 2.7, n, 10), lueur); h.renderOrder = 6; h.visible = false; h.raycast = function () {}; par.add(h);
-      var c0 = new T.Color(GRIS_FIL), c = new T.Color(), k0 = -1;
+      var n = o.seg || Math.max(24, pts.length * 12);
+      function geo(rr, rad) { return o.courbe ? new T.TubeGeometry(o.courbe, n, rr, rad, false) : K.tube(pts, rr, n, rad); }
+      var m = new T.Mesh(geo(r, 8), mat); m.castShadow = true; m.receiveShadow = !!o.std; par.add(m);
+      var h = new T.Mesh(geo(r * (o.std ? 1.9 : 2.7), 10), lueur); h.renderOrder = 6; h.visible = false; h.raycast = function () {}; par.add(h);
       return { allumer: function (k, coul) {
         if (k === k0) return; k0 = k;
         mat.color.copy(c0).lerp(c.set(coul), k).convertSRGBToLinear();
-        lueur.color.set(coul).convertSRGBToLinear(); lueur.opacity = .3 * k; h.visible = k > .02;
+        if (o.std) mat.emissive.set(coul).convertSRGBToLinear().multiplyScalar(.75 * k);
+        lueur.color.set(coul).convertSRGBToLinear(); lueur.opacity = (o.std ? .22 : .3) * k; h.visible = k > .02;
       } };
     };
     K.voyant = function (par, r, pos, eteint) {
@@ -627,88 +632,252 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   }
 
   /* ====================================================================
-     8. RELAIS DE COMMUTATION (de type R832) — transformateur 120 V → 24 V, bobine,
-        armature et contact dans un boîtier ; thermostat et circulateur en schéma.
+     8. RELAIS DE COMMUTATION RA832A (aucune marque) — construit en MILLIMÈTRES dans un
+        groupe à l'échelle 0,3. Boîtier d'acier 114 × 133 × 75 mm, ouvert vers l'avant
+        (dos à z = -75, bord avant à z = 0) : rien n'est coupé, « Coupe » enlève le couvercle.
+        De haut en bas : barrette T T / X X, transformateur, relais à cadre ouvert, bornier 1 2 3 4.
+        Fils rangés au fond, en couloirs qui ne se croisent pas (seul le fil blanc du
+        primaire passe par-dessus la barre commune de laiton). Circuit : à valider sur la notice.
      ==================================================================== */
   function relais(E) {
-    var K = elec(outils(E, 34)), T = K.T;
-    var gBo = K.piece('boitier');
-    K.bac(gBo, -15, 15, -13, 13, 'peint');
-    K.mobile(gBo, []);
-    /* transformateur : noyau de tôles + deux enroulements (primaire à gauche, secondaire à droite) */
-    var gTr = K.piece('transfo');
-    K.e(K.boite(9.4, 8, 3.6), 'gris', gTr, { pos: [-8.9, 5.5, -1.2] });
-    K.e(K.boite(2.7, 5, 6), 'cuivre', gTr, { pos: [-10.6, 5.5, -1.2] });
-    K.e(K.boite(2.7, 5, 6), 'cuivre', gTr, { pos: [-7.2, 5.5, -1.2] });
-    K.e(K.boite(.5, 5.4, 6.3), 'joint', gTr, { pos: [-8.9, 5.5, -1.2] });
-    K.mobile(gTr, [[.1, .9, -7, 3, 12]]);
-    /* bobine sur sa culasse */
-    var gBb = K.piece('bobine');
-    K.e(K.cyl(2.6, 6, 'y', 28), 'cuivre', gBb, { pos: [3, 1.5, 0] });
-    K.e(K.cyl(3, .4, 'y', 28), 'noir', gBb, { pos: [3, -1.7, 0] }); K.e(K.cyl(3, .4, 'y', 28), 'noir', gBb, { pos: [3, 4.7, 0] });
-    K.e(K.cyl(1, 8, 'y', 16), 'acier', gBb, { pos: [3, 1.9, 0] });
-    K.e(K.boite(.6, 8.6, 4), 'galva', gBb, { pos: [-1, 1.9, 0] }); K.e(K.boite(7.4, .6, 4), 'galva', gBb, { pos: [2.4, -2.3, 0] });
-    var mLu = K.matiere(new T.MeshBasicMaterial({ color: new T.Color('#19c56b').convertSRGBToLinear(), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), false);
-    var lueur = new T.Mesh(K.cyl(3.5, 6.6, 'y', 28), mLu); lueur.position.set(3, 1.5, 0); lueur.renderOrder = 6; lueur.visible = false; lueur.raycast = function () {}; gBb.add(lueur);
-    K.mobile(gBb, [[.1, .9, 0, -1, 12]]);
-    /* armature (charnière à gauche, sur la culasse) + contact mobile + ressort de rappel */
-    var gAr = K.piece('armature'), aI = new T.Group(); aI.position.set(-1, 6.5, 0); gAr.add(aI);
-    K.e(K.boite(13.2, .5, 3.4), 'acier', aI, { pos: [5, 0, 0] });
-    K.e(K.cyl(.6, .4, 'y', 14), 'inox', aI, { pos: [11, -.45, 0], aretes: false });
-    K.e(K.cyl(.35, 4.2, 'z', 10), 'tige', gAr, { pos: [-1, 6.5, 0] });
-    K.e(K.ressort(.55, 3.2, 5, .13), 'ressort', gAr, { pos: [-2.4, 3.2, 0], aretes: false });
-    K.mobile(gAr, [[.1, .9, 0, 6, 18]]);
-    /* contact fixe sur son support */
-    var gCt = K.piece('contacts');
-    K.e(K.cyl(.6, .4, 'y', 14), 'inox', gCt, { pos: [10, 5.65, 0], aretes: false });
-    K.e(K.boite(1.5, 5.3, 2), 'cuivre', gCt, { pos: [10, 2.8, 0] });
-    K.e(K.boite(3.4, 1, 4), 'noir', gCt, { pos: [10, -.3, 0] });
-    K.mobile(gCt, [[.1, .9, 8, 0, 12]]);
-    /* bornier : bornes T T (thermostat), bornes de ligne, bornes de charge */
-    function bornes(id, xc, xs) {
-      var g = K.piece(id); K.e(K.boite(8, 4.4, 3), 'noir', g, { pos: [xc, -9.5, -2.6] });
-      xs.forEach(function (x) { K.vis(g, x, -9.5, -.8); }); return g;
+    var K = elec(outils(E, 42)), T = K.T, PI = K.PI, k = .3, S = new T.Group(), i;
+    S.scale.setScalar(k); K.G.add(S);
+    function P(id) { return K.piece(id, S); }
+    function C(h) { return new T.Color(h).convertSRGBToLinear(); }
+    function mat(o) { return K.matiere(new T.MeshStandardMaterial(o), false); }
+    var mLigne = K.matiere(new T.LineBasicMaterial({ color: 0x1e2429, transparent: true, opacity: .28 }), false);
+    function M(geo, m, par, pos, ar) {
+      var me = new T.Mesh(geo, m); me.castShadow = me.receiveShadow = true; if (pos) me.position.set(pos[0], pos[1], pos[2]); par.add(me);
+      if (ar !== false) { var l = new T.LineSegments(new T.EdgesGeometry(geo, ar || 35), mLigne); l.raycast = function () {}; me.add(l); }
+      return me;
     }
-    var gBT = bornes('bornesT', -10.25, [-12, -8.5]), gBL = bornes('bornesLigne', .25, [-1.5, 2]), gBC = bornes('bornesCharge', 9.25, [7.5, 11]);
-    /* câblage interne */
-    var gCa = K.piece('cablage'), F = {};
-    F.prim = [K.fil(gCa, [[-1.5, -8.5, -1], [-1.5, -5.5, -3.6], [-10, -4.4, -3.6], [-11.4, 0, -2.6], [-11.2, 3, -1.2]], .24),
-      K.fil(gCa, [[2, -8.5, -1], [1.6, -6.4, -3.9], [-8.5, -5.6, -3.9], [-10.2, 0, -3], [-10, 3, -1.6]], .24)];
-    F.bt = [K.fil(gCa, [[-7.4, 3, .6], [-7.6, -1, .6], [-11.6, -4.5, 0], [-12, -8.5, -.6]], .24),
-      K.fil(gCa, [[-8.5, -8.5, -.6], [-8, -6, .4], [-3, -4.2, .8], [1, -3.6, 1], [2.2, -1.9, 1.6]], .24),
-      K.fil(gCa, [[1.6, 4.9, -2.2], [-2.6, 9, -3.4], [-6.4, 10.4, -2.4], [-6.8, 8, -1.6]], .24)];
-    F.charge = [K.fil(gCa, [[2.4, -8.5, -1], [6.4, -6.2, -3.7], [7.2, 2, -3.9], [4.5, 8, -3.2], [.6, 6.9, -1.8]], .24),
-      K.fil(gCa, [[10.7, 0, .4], [11.2, -4, .6], [11, -8.5, -.6]], .24),
-      K.fil(gCa, [[-1.1, -8.6, -.4], [1.5, -6.7, .9], [5.5, -6.5, .9], [7.5, -8.5, -.6]], .24)];
-    /* thermostat en schéma + ses deux fils (24 V) */
-    var gTh = K.piece('thermostat');
-    K.e(K.boite(10, 7, 2.6), 'blanc', gTh, { pos: [-27, 10, 0] });
-    K.e(K.cyl(1.7, .8, 'z', 20), 'gris', gTh, { pos: [-29, 10, 1.6] });
-    var vTh = K.voyant(gTh, .9, [-24.3, 10, 1.36], '#39404a');
-    var gFT = K.piece('filsT');
-    F.bt.push(K.fil(gFT, [[-28, 6.6, 0], [-28, -2, 0], [-28, -13, 0], [-25.5, -17, 0], [-18, -17, 0], [-10.5, -17, 0], [-8.5, -15, .2], [-8.5, -10.6, -.4]], .34),
-      K.fil(gFT, [[-26, 6.6, 0], [-26, -2, 0], [-26, -12, 0], [-24, -15.2, 0], [-18, -15.2, 0], [-13.6, -15.2, 0], [-12, -13.8, .2], [-12, -10.6, -.4]], .34));
-    /* alimentation 120 V (deux fils qui arrivent du panneau) */
-    var gAl = K.piece('alim');
-    F.alim = [K.fil(gAl, [[-1.5, -26, 0], [-1.5, -20, 0], [-1.5, -14, 0], [-1.5, -10.6, -.4]], .42), K.fil(gAl, [[2, -26, 0], [2, -20, 0], [2, -14, 0], [2, -10.6, -.4]], .42)];
-    /* circulateur en schéma (vu de face : le disque rayé tourne quand il est alimenté) + ses deux fils */
-    var gCi = K.piece('circulateur'), rot = new T.Group(); rot.position.set(27, -20, 6.2); gCi.add(rot);
-    K.e(K.cyl(1.5, 15, 'y', 16), 'cuivre', gCi, { pos: [27, -20, -1.6] });
-    K.e(K.cyl(5.2, 3, 'z', 32), 'fonte', gCi, { pos: [27, -20, -1.6] });
-    K.e(K.cyl(3.7, 6, 'z', 28), 'noir', gCi, { pos: [27, -20, 3] });
-    K.e(K.boite(4.4, 2.6, 4), 'gris', gCi, { pos: [27, -15.3, 2.6] });
-    K.e(K.cyl(2.6, .3, 'z', 28), 'blanc', rot, { aretes: false }); K.e(K.boite(4.6, .8, .12), 'rouge', rot, { pos: [0, 0, .2], aretes: false });
-    var gFC = K.piece('filsCharge');
-    F.charge.push(K.fil(gFC, [[11, -10.6, -.4], [11, -12.8, 0], [12.6, -14.4, 0], [19, -14.5, 1.5], [24.8, -14.6, 2.6]], .42),
-      K.fil(gFC, [[7.5, -10.6, -.4], [7.5, -14.2, 0], [9.3, -15.9, 0], [19, -15.9, 1.5], [24.8, -15.9, 2.6]], .42));
-    /* couvercle */
-    var gCo = K.piece('couvercle');
-    K.capot(gCo, -15, 15, -13, 13, 'gris');
-    K.amovibles.push(gCo); K.mobile(gCo, [[.05, .95, 0, 30, 6]]);
-    K.ancre(gBo, 14.7, 10, 0); K.ancre(gCa, -5, -5.5, -3.8); K.ancre(gFT, -28, -6, 0); K.ancre(gAl, -1.5, -22, 0); K.ancre(gFC, 19, -14.5, 1.5); K.ancre(gCo, 12, 11, 5);
-    K.ancre(gBT, -10.25, -11.7, -1); K.ancre(gBL, .25, -11.7, -1); K.ancre(gBC, 9.25, -11.7, -1);
-    K.cadres.tout = [-33, -28, -6, 33, 14.5, 8]; K.cadres.relais = [-17, -15, -5, 17, 15, 5];
-    return K.fin({ armIn: aI, lueur: lueur, fils: F, vTh: vTh, rotor: rot });
+    function rr(x0, y0, x1, y1, r, trou) {
+      var s = trou ? new T.Path() : new T.Shape();
+      s.moveTo(x0 + r, y0); s.lineTo(x1 - r, y0); s.quadraticCurveTo(x1, y0, x1, y0 + r); s.lineTo(x1, y1 - r); s.quadraticCurveTo(x1, y1, x1 - r, y1);
+      s.lineTo(x0 + r, y1); s.quadraticCurveTo(x0, y1, x0, y1 - r); s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0); return s;
+    }
+    function rond(x, y, r) { var p = new T.Path(); p.absarc(x, y, r, 0, 2 * PI, true); return p; }
+    function ext(s, d, z, bis) {
+      var g = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: !!bis, bevelThickness: bis || 0, bevelSize: bis || 0, bevelSegments: 3, curveSegments: 8 });
+      g.translate(0, 0, z); return g;
+    }
+    function toile(w, h, dessin) {
+      var c = document.createElement('canvas'); c.width = w; c.height = h; dessin(c.getContext('2d'), w, h);
+      var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; K.libres.push(t); return t;
+    }
+    var POLICE = '"DM Sans", Arial, Helvetica, sans-serif';
+    /* marquage estampé près d'une vis (lettre ou chiffre clair sur la bakélite) */
+    function marque(par, txt, x, y, z, h) {
+      var t = toile(96, 96, function (c) { c.font = 'bold 78px ' + POLICE; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#efe9d8'; c.fillText(txt, 48, 52); });
+      var m = new T.Mesh(new T.PlaneGeometry(h, h), K.matiere(new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: .35, toneMapped: false }), false));
+      m.position.set(x, y, z); m.raycast = function () {}; par.add(m);
+    }
+    /* trajet de fil : segments droits, angles arrondis */
+    function trajet(pts, r) {
+      var A = pts.map(function (p) { return new T.Vector3(p[0], p[1], p[2] || 0); }), o = [A[0]], j, s;
+      function aj(p) { if (o[o.length - 1].distanceTo(p) > .12) o.push(p); }
+      r = r || 2.2;
+      for (j = 1; j < A.length - 1; j++) {
+        var a = A[j - 1], b = A[j], c = A[j + 1], d1 = b.distanceTo(a), d2 = b.distanceTo(c), q = Math.min(r, d1 * .45, d2 * .45);
+        var p1 = b.clone().lerp(a, q / d1), p2 = b.clone().lerp(c, q / d2);
+        aj(o[o.length - 1].clone().lerp(p1, .5)); aj(p1);
+        for (s = 1; s < 4; s++) { var u = s / 4; aj(p1.clone().multiplyScalar((1 - u) * (1 - u)).add(b.clone().multiplyScalar(2 * u * (1 - u))).add(p2.clone().multiplyScalar(u * u))); }
+        aj(p2);
+      }
+      aj(o[o.length - 1].clone().lerp(A[A.length - 1], .5)); aj(A[A.length - 1]);
+      return { courbe: new T.CatmullRomCurve3(o, false, 'centripetal'), seg: o.length * 3, std: true };
+    }
+    function fil(par, pts, r, coul, ray) { return K.fil(par, null, r, coul, trajet(pts, ray)); }
+    /* vis à tête fendue sur sa rondelle (carrée pour le bornier, ronde pour la barrette) */
+    function vis(par, x, y, z, r, carree) {
+      if (carree) K.e(K.boite(r * 2.5, r * 2.5, .9), 'laiton', par, { pos: [x, y, z + .45] });
+      else K.e(K.cyl(r * 1.45, .6, 'z', 20), 'acier', par, { pos: [x, y, z + .3], aretes: false });
+      var zt = z + (carree ? .9 : .6);
+      K.e(K.tour([[0, 0], [r, 0], [r, r * .32], [r * .7, r * .52], [0, r * .52]], 'z', 20), 'inox', par, { pos: [x, y, zt], aretes: false });
+      var f = K.e(K.boite(r * 1.7, r * .24, .3), 'noirMat', par, { pos: [x, y, zt + r * .52], aretes: false }); f.rotation.z = .5 + x * .37;
+    }
+    var F = 'z', FOND = -72.7;
+
+    /* ---------- matières ---------- */
+    var mTole = mat({ color: C(0x8b9299), roughness: .58, metalness: .32 });                    // tôle peinte grise, satinée
+    var mBake = mat({ color: C(0x1b1b1d), roughness: .82 });                                    // bakélite noire mate
+    var mBrun = mat({ color: C(0x3b2a1f), roughness: .7 });                                     // joues de la bobine
+    var mRuban = mat({ color: C(0xd8b85c), roughness: .78 });                                   // ruban jaune du transformateur
+    var mPheno = mat({ color: C(0xa5723a), roughness: .62 });                                   // peigne isolant (phénolique)
+    var mPompe = mat({ color: C(0x2f4a5c), roughness: .5, metalness: .3 });
+    var mMoteur = mat({ color: C(0x24272b), roughness: .45, metalness: .35 });
+    var tLam = toile(64, 8, function (c, w, h) { for (var x = 0; x < w; x += 4) { c.fillStyle = x % 8 ? '#8d949b' : '#5f666d'; c.fillRect(x, 0, 4, h); } });
+    tLam.wrapS = tLam.wrapT = T.RepeatWrapping;
+    var tLam2 = tLam.clone(); tLam2.needsUpdate = true; tLam2.center.set(.5, .5); tLam2.rotation = PI / 2; K.libres.push(tLam2);
+    var mLamX = mat({ map: tLam, roughness: .5, metalness: .6 }), mLamY = mat({ map: tLam2, roughness: .5, metalness: .6 }), mFer = mat({ color: C(0x7d848b), roughness: .48, metalness: .7 });
+    var tBob = toile(8, 128, function (c, w, h) { for (var y = 0; y < h; y += 2) { c.fillStyle = y % 4 ? '#b9692f' : '#8c4a1f'; c.fillRect(0, y, w, 2); } });
+    var mBob = mat({ map: tBob, roughness: .42, metalness: .35 });
+
+    /* ---------- boîtier : tôle pliée (épaisseur visible), coins arrondis, dos percé, débouchures ---------- */
+    var gBo = P('boitier');
+    var ceinture = rr(-57, -66.5, 57, 66.5, 4); ceinture.holes.push(rr(-55.8, -65.3, 55.8, 65.3, 3, true));
+    M(ext(ceinture, 75, -75), mTole, gBo);
+    var dos = rr(-57, -66.5, 57, 66.5, 4); dos.holes.push(rond(0, 62.3, 2.4), rond(0, -63.4, 2.4));
+    M(ext(dos, 1.2, -75), mTole, gBo);
+    [[-57.05, -18], [57.05, -18]].forEach(function (d) {   // débouchures des côtés (fermées)
+      K.e(K.tore(10.8, .45, 'x', 40), 'noirMat', gBo, { pos: [d[0], d[1], -37], aretes: false, ombre: false });
+      K.e(K.cyl(10.6, .25, 'x', 32), 'galva', gBo, { pos: [d[0] * 1.002, d[1], -37], aretes: false, ombre: false });
+    });
+    K.e(K.tore(3.1, 1.2, 'x', 24), 'noirMat', gBo, { pos: [-57, 52.5, -50], aretes: false });   // passe-fil du câble du thermostat
+    K.mobile(gBo, []);
+
+    /* ---------- barrette basse tension : T T à gauche, X X à droite ---------- */
+    var gBT = P('bornesT'), gBX = P('bornesX');
+    M(K.boite(52, 13, 21.8), mBake, gBT, [-26, 52.5, -62.9]); M(K.boite(52, 13, 21.8), mBake, gBX, [26, 52.5, -62.9]);
+    [[gBT, -44, 'T', 7.5], [gBT, -26, 'T', 7.5], [gBX, 26, 'X', -7.5], [gBX, 44, 'X', -7.5]].forEach(function (b) {
+      vis(b[0], b[1], 52.5, -52, 2.5); marque(b[0], b[2], b[1] + b[3], 52.5, -51.9, 6.4);
+    });
+    K.mobile(gBT, [[.45, 1, 0, 26, 34]]); K.mobile(gBX, [[.45, 1, 0, 26, 34]]);
+
+    /* ---------- transformateur : noyau de tôles feuilletées + bobinage sous ruban jaune ---------- */
+    var gTr = P('transfo');
+    M(K.boite(52, 28, 18), [mLamX, mLamX, mLamY, mLamY, mFer, mFer], gTr, [-18, 28, -59]);
+    M(ext(rr(-30, 19, -6, 37, 4), 29, -72.5, 1.4), mRuban, gTr, null, 50);
+    [[-40.5, 17.5], [-40.5, 38.5], [4.5, 17.5], [4.5, 38.5]].forEach(function (p) { K.e(K.cyl(1.7, 1.2, 'z', 12), 'acier', gTr, { pos: [p[0], p[1], -49.6], aretes: false }); });
+    K.e(K.boite(5, 28, 5.6), 'galva', gTr, { pos: [-40.5, 28, -70.9] }); K.e(K.boite(5, 28, 5.6), 'galva', gTr, { pos: [4.5, 28, -70.9] });
+    K.mobile(gTr, [[.45, 1, -14, 6, 96]]);
+
+    /* ---------- relais à cadre ouvert : bobine (axe horizontal) sur sa culasse ---------- */
+    var gBb = P('bobine');
+    var gb = K.cyl(11, 32, 'x', 40); M(gb, mBob, gBb, [-29, -13, -59], false);
+    M(K.cyl(12.6, 1.6, 'x', 40), mBrun, gBb, [-45.2, -13, -59]); M(K.cyl(12.6, 1.6, 'x', 40), mBrun, gBb, [-12.8, -13, -59]);
+    K.e(K.cyl(4, 37, 'x', 20), 'acier', gBb, { pos: [-28, -13, -59] });                         // noyau : face polaire à x = -9,5
+    K.e(K.boite(42, 2.5, 22), 'galva', gBb, { pos: [-27.5, -26.8, -59] }); K.e(K.boite(2.5, 27, 22), 'galva', gBb, { pos: [-47.3, -14.5, -59] });
+    K.e(K.boite(30, 4, 9), 'galva', gBb, { pos: [-27.5, -27.5, -69.3] });
+    var mLu = K.matiere(new T.MeshBasicMaterial({ color: C('#19c56b'), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }), false);
+    var lueur = new T.Mesh(K.cyl(13.4, 31, 'x', 32), mLu); lueur.position.set(-29, -13, -59); lueur.renderOrder = 6; lueur.visible = false; lueur.raycast = function () {}; gBb.add(lueur);
+    K.mobile(gBb, [[.45, 1, -10, 0, 58]]);
+
+    /* ---------- armature (charnière en bas), peigne isolant, ressort de rappel ---------- */
+    var gAr = P('armature'), aI = new T.Group(); aI.position.set(-7.5, -25.5, -59); gAr.add(aI);
+    K.e(K.boite(2, 28, 18), 'acier', aI, { pos: [0, 14, 0] });
+    K.e(K.cyl(.9, 21, 'z', 10), 'tige', gAr, { pos: [-7.5, -25.5, -59] });
+    var pg = new T.Group(); gAr.add(pg);                                                         // peigne : tire les trois lames mobiles
+    M(K.boite(56.5, 3, 1.6), mPheno, pg, [21.8, -10, -52.2]);
+    [18, 32, 46].forEach(function (x) { M(K.boite(1.6, 3, 9), mPheno, pg, [x + 1.3, -10, -57.4]); });
+    var rs = new T.Group(); rs.position.set(8.6, 1.6, -59); rs.rotation.z = PI / 2; gAr.add(rs);
+    K.e(K.ressort(1.5, 10.2, 8, .28), 'ressort', rs, { aretes: false });
+    K.mobile(gAr, [[.45, 1, 4, 0, 82]]);
+
+    /* ---------- contacts : lames de laiton, pastilles argentées. A (1→3), B (1→4), X–X (auxiliaire) ---------- */
+    var gCt = P('contacts'), lames = [];
+    M(K.boite(43, 5, 23.8), mBake, gCt, [29.5, -31.5, -61.9]); M(K.boite(43, 4, 23.8), mBake, gCt, [29.5, 8, -61.9]);
+    K.e(K.boite(1.4, 5, 6), 'galva', gCt, { pos: [8.6, 3.4, -59] });                             // attache du ressort
+    function pastille(par, x, y) { K.e(K.cyl(2.1, 1, 'x', 16), 'inox', par, { pos: [x, y, 0], aretes: false }); }
+    function fixe(x, bas, yp) {      // lame fixe, pendue à la barre du haut
+      K.e(K.boite(1.2, 6 - bas, 10), 'laiton', gCt, { pos: [x, (6 + bas) / 2, -59] }); K.e(K.boite(1.2, 2.6, 5), 'laiton', gCt, { pos: [x, 11.3, -59] });
+      var g = new T.Group(); g.position.set(0, 0, -59); gCt.add(g); pastille(g, x + 1.1, yp);
+    }
+    function mobile(x, haut, yp, ang) {   // lame mobile : debout sur le socle (haut = false) ou pendue (haut = true)
+      var g = new T.Group(); g.position.set(x, haut ? 6 : -29, -59); gCt.add(g);
+      K.e(K.boite(.8, 29, 10), 'laiton', g, { pos: [0, haut ? -14.5 : 14.5, 0] }); pastille(g, -.9, yp - g.position.y);
+      K.e(K.boite(1.2, 2.6, 5), 'laiton', gCt, { pos: [x, haut ? 11.3 : -35.3, -59] });
+      lames.push({ g: g, a: ang });
+    }
+    fixe(39.6, -7, -3); mobile(46, false, -3, .137);      // A : bornes 1 → 3
+    fixe(25.6, -7, -3); mobile(32, false, -3, .137);      // B : bornes 1 → 4
+    fixe(11, -23.5, -20); mobile(18, true, -20, -.1625);  // X–X : contact auxiliaire isolé
+    K.mobile(gCt, [[.45, 1, 22, 0, 58]]);
+
+    /* ---------- capot de plastique transparent (enlevé en vue intérieure) ---------- */
+    var gCp = P('capot');
+    K.e(K.boite(101.5, 46, 29), 'pvc', gCp, { pos: [.75, -12, -58.5] });
+    K.amovibles.push(gCp); K.mobile(gCp, [[.3, .75, -70, -8, 125]]);
+
+    /* ---------- bornier 1 2 3 4 : grosses vis, cloisons ---------- */
+    var gBn = P('bornier');
+    M(K.boite(104, 15, 25.8), mBake, gBn, [0, -53.5, -60.9]);
+    [-51.2, -25, 0, 25, 51.2].forEach(function (x) { M(K.boite(1.6, 11.5, 8), mBake, gBn, [x, -51.75, -44]); });
+    [-37.5, -12.5, 12.5, 37.5].forEach(function (x, n) { vis(gBn, x, -53.5, -48, 3.5, true); marque(gBn, String(n + 1), x - 8.6, -49.4, -47.9, 6.6); });
+    K.mobile(gBn, [[.45, 1, 0, -30, 40]]);
+
+    /* ---------- câblage interne, plaqué au fond ---------- */
+    var gCa = P('cablage'), W = { on: [], bt: [], c3: [] }, BLEU = '#2c4a86', NOIR = '#1c1e21', BLANC = '#e4e1d6', ROUGE = '#93291f', BRUN = '#6a4424', GRISX = '#878c93', LAITON = '#b88d33';
+    W.bt.push(fil(gCa, [[-14, 36, -42], [-14, 44, -49.4], [-26, 44, -50.6], [-26, 50, -51.3]], .9, BLEU));                                                   // secondaire → T
+    W.bt.push(fil(gCa, [[-44, 50, -51.3], [-44, 44.4, -52], [-53.5, 44.4, -60], [-53.5, 36, FOND], [-53.5, -20, FOND], [-49.5, -20, FOND], [-46.6, -20, -62]], .9, BLEU));   // T → bobine
+    W.bt.push(fil(gCa, [[-22, 20, -42], [-22, 12.4, -49], [-22, 11.5, FOND], [-51, 11.5, FOND], [-51, -6, FOND], [-49.5, -6, FOND], [-46.6, -6, -62]], .9, BLEU));           // bobine → secondaire
+    W.on.push(fil(gCa, [[-10, 20, -42], [-10, 12, -49], [-10, 8.5, FOND], [1.5, 8.5, FOND], [1.5, -36.5, FOND]], .9, NOIR));                                 // primaire → barre commune (borne 1)
+    W.on.push(fil(gCa, [[-7, 20, -42], [-7, 13, -49], [-7, 11.5, FOND], [5, 11.5, FOND], [5, -41, -72.4], [-12.5, -41, -72.4], [-12.5, -45.3, -53], [-12.5, -50, -47]], .9, BLANC));   // primaire → borne 2
+    W.on.push(fil(gCa, [[-37.5, -50, -47], [-37.5, -45.3, -53], [-37.5, -36.5, -73], [1.5, -36.5, -73]], .85, LAITON));                                      // barre commune : borne 1 →
+    W.c3.push(fil(gCa, [[1.5, -36.5, -73], [32, -36.5, -73], [46, -36.5, -73]], .85, LAITON));                                                              // … → lames mobiles A et B
+    W.c3.push(fil(gCa, [[39.6, 12, -60], [39.6, 13, FOND], [52, 13, FOND], [52, -40, FOND], [12.5, -40, FOND], [12.5, -45.3, -53], [12.5, -50, -47]], .9, ROUGE));        // contact A → borne 3
+    fil(gCa, [[25.6, 12, -60], [25.6, 15.6, FOND], [54.4, 15.6, FOND], [54.4, -43, FOND], [37.5, -43, FOND], [37.5, -45.6, -53], [37.5, -50, -47]], .9, BRUN);            // contact B → borne 4
+    fil(gCa, [[11, 12, -60], [11, 14, FOND], [11, 44, FOND], [26, 44, FOND], [26, 45.6, -55], [26, 50, -51.3]], .9, GRISX);                                 // X
+    fil(gCa, [[18, 12, -60], [18, 14, FOND], [18, 41, FOND], [44, 41, FOND], [44, 45.6, -55], [44, 50, -51.3]], .9, GRISX);                                 // X
+
+    /* ---------- thermostat mural + câble basse tension à deux fils ---------- */
+    var gTh = P('thermostat');
+    K.e(ext(rr(-187, -12, -113, 92, 7), 2.4, -75), 'blanc', gTh);
+    K.e(ext(rr(-185, -10, -115, 90, 9), 15, -72.6, 2.2), 'plast', gTh, { angle: 50 });
+    var tTh = toile(400, 176, function (c, w, h) {
+      c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, w, h); c.fillStyle = '#23272d'; c.textAlign = 'center';
+      for (var n = 0; n <= 20; n++) { var x = 40 + n * 16, g = n % 5 === 0; c.fillRect(x - (g ? 2 : 1), 96, g ? 4 : 2, g ? 44 : 26); if (g) { c.font = 'bold 34px ' + POLICE; c.fillText(String(10 + n), x, 76); } }
+      c.fillStyle = '#c8362a'; c.fillRect(40 + 11 * 16 - 3, 92, 6, 62);                                   // réglage
+    });
+    var cad = new T.Mesh(new T.PlaneGeometry(50, 22), mat({ map: tTh, roughness: .35 })); cad.position.set(-150, 62, -55.25); gTh.add(cad);
+    for (i = 0; i < 6; i++) K.e(K.boite(40, 1.5, .8), 'gris', gTh, { pos: [-150, 10 + i * 5, -55.2], aretes: false });
+    var lev = new T.Group(); gTh.add(lev);
+    K.e(K.boite(7, 6, 5), 'gris', lev, { pos: [-162, 91.5, -63] }); K.e(K.boite(1, 3.4, 5.1), 'rouge', lev, { pos: [-162, 92, -63], aretes: false });
+    var gFT = P('cableT'), BEIGE = '#b9aa8b';
+    W.bt.push(fil(gFT, [[-150, -9, -68], [-150, -34, -68], [-98, -34, -64], [-98, 52.5, -54], [-58.6, 52.5, -50]], 2.1, BEIGE, 13));
+    W.bt.push(fil(gFT, [[-57.4, 52.3, -50], [-52, 52.5, -50.6], [-46.6, 52.5, -51.3]], .75, '#a3372c', 1.5));
+    W.bt.push(fil(gFT, [[-57.4, 52.9, -50], [-55, 62.4, -55], [-26, 62.4, -55], [-26, 55, -51.3]], .75, BLANC, 2.5));
+
+    /* ---------- alimentation 120 V et câble de la charge : par la débouchure du dessous ---------- */
+    var gAl = P('alim'), GAINE = '#d9d6cb';
+    K.e(K.cyl(12, 1.6, 'y', 6), 'acier', gAl, { pos: [0, -64.5, -37] });                                   // contre-écrou
+    K.e(K.cyl(11.4, 8, 'y', 24), 'acier', gAl, { pos: [0, -70.5, -37] });                                  // raccord
+    K.e(K.cyl(10.4, 18, 'y', 24, true), 'galva', gAl, { pos: [0, -83.5, -37] });                           // bout de conduit
+    W.on.push(fil(gAl, [[-3.2, -84, -37], [-3.2, -112, -37]], 3.3, GAINE, 4));
+    W.on.push(fil(gAl, [[-4, -84, -37], [-4, -63.8, -40], [-37.5, -63.8, -45], [-37.5, -57.6, -46.8]], 1.1, NOIR, 2.4));       // L1 → borne 1
+    W.on.push(fil(gAl, [[-1.4, -84, -37], [-1.4, -61.2, -42], [-14.2, -61.2, -45.6], [-14.2, -57.2, -46.8]], 1.1, BLANC, 2));   // L2 → borne 2
+    var gFC = P('cableCharge');
+    W.c3.push(fil(gFC, [[3.2, -84, -37], [3.2, -106, -37], [98, -106, -37], [98, 2.8, -24.8], [129, 2.8, -24.8]], 3.3, GAINE, 12));
+    W.c3.push(fil(gFC, [[4, -84, -37], [4, -63.8, -40], [12.5, -63.8, -45], [12.5, -57.6, -46.8]], 1.1, NOIR, 2.4));           // borne 3 → charge
+    W.c3.push(fil(gFC, [[1.4, -84, -37], [1.4, -58.8, -44], [-10.6, -58.8, -46.2], [-10.6, -56.6, -46.8]], 1.1, BLANC, 1.8));  // charge → borne 2
+
+    /* ---------- circulateur (vu de face : le bouchon fendu de l'arbre tourne quand il est alimenté) ---------- */
+    var gCi = P('circulateur'), cx = 150, cy = -30;
+    gCi.scale.setScalar(.8); gCi.position.set(cx * .2, cy * .2, -52 * .2);   // un peu plus petit que nature : c'est le relais qui est à l'étude
+    K.e(K.cyl(14, 124, 'y', 28), 'cuivre', gCi, { pos: [cx, cy, -52] });
+    [-1, 1].forEach(function (s) {
+      M(K.cyl(23, 7, 'y', 8), mPompe, gCi, [cx, cy + s * 44, -52]); M(K.cyl(23, 4, 'y', 8), mFer, gCi, [cx, cy + s * 49.6, -52]);
+      [-1, 1].forEach(function (t) { K.e(K.cyl(2.6, 16, 'y', 6), 'acier', gCi, { pos: [cx + t * 18.5, cy + s * 46.5, -52], aretes: false }); });
+    });
+    M(K.tour([[0, -14], [31, -14], [38, -8], [38, 6], [31, 14], [0, 14]], F, 48), mPompe, gCi, [cx, cy, -52]);
+    M(K.cyl(29, 44, F, 48), mMoteur, gCi, [cx, cy, -16]);
+    [-31, -23, -15, -7, 1].forEach(function (z) { M(K.tore(29.4, 1.1, F, 48), mMoteur, gCi, [cx, cy, z], false); });
+    M(K.tour([[0, 0], [29, 0], [29, 3], [21, 8.5], [0, 8.5]], F, 48), mMoteur, gCi, [cx, cy, 6]);
+    var rot = new T.Group(); rot.position.set(cx, cy, 14.5); gCi.add(rot);
+    K.e(K.cyl(5.6, 1.8, F, 24), 'laiton', rot, { pos: [0, 0, .9], aretes: false }); K.e(K.boite(9, 1.5, .5), 'noirMat', rot, { pos: [0, 0, 1.9], aretes: false });
+    K.e(K.boite(34, 20, 30), 'gris', gCi, { pos: [cx, 9, -18] }); K.e(K.boite(35.5, 1.6, 31.5), 'gris', gCi, { pos: [cx, 19.6, -18] });
+    K.e(K.cyl(5.2, 7, 'x', 16), 'acier', gCi, { pos: [cx - 20, 11, -18] });
+    K.e(K.boite(20, 9, .5), 'inox', gCi, { pos: [cx, 8, -2.8], aretes: false });
+
+    /* ---------- couvercle de tôle : se glisse par-dessus, tenu par une vis ; plaque signalétique sans logo ---------- */
+    var gCo = P('couvercle');
+    var jupe = rr(-58.5, -68, 58.5, 68, 5); jupe.holes.push(rr(-57.3, -66.8, 57.3, 66.8, 4.2, true));
+    M(ext(jupe, 22, -22), mTole, gCo); M(ext(rr(-58.5, -68, 58.5, 68, 5), 1.2, 0), mTole, gCo);
+    var tPl = toile(640, 300, function (c, w, h) {
+      c.fillStyle = '#d9d7cd'; c.fillRect(0, 0, w, h); c.strokeStyle = '#2a2d31'; c.lineWidth = 5; c.strokeRect(12, 12, w - 24, h - 24);
+      c.fillStyle = '#1d2024'; c.textAlign = 'center'; c.font = 'bold 92px ' + POLICE; c.fillText('RA832A', w / 2, 112);
+      c.font = '500 44px ' + POLICE; c.fillText('Relais de commutation', w / 2, 176);
+      c.font = '30px ' + POLICE; c.fillText('120 V  ·  24 V  ·  à valider', w / 2, 240);
+    });
+    var pl = new T.Mesh(new T.PlaneGeometry(74, 34.7), mat({ map: tPl, roughness: .4, metalness: .25 })); pl.position.set(0, 22, 1.28); gCo.add(pl);
+    vis(gCo, 0, -57, 1.2, 3.2);
+    K.amovibles.push(gCo); K.mobile(gCo, [[0, .28, 0, 0, 45], [.28, .6, 0, 190, -45]]);
+
+    function anc(g, x, y, z) { K.ancre(g, x * k, y * k, z * k); }
+    anc(gBo, 57, 30, -37); anc(gCo, 40, 60, 1); anc(gCa, 52, -15, FOND); anc(gFT, -98, 10, -60); anc(gAl, -3, -100, -37); anc(gFC, 50, -106, -37);
+    anc(gBT, -35, 59, -52); anc(gBX, 35, 59, -52); anc(gBn, 0, -61, -48); anc(gCt, 46, -14, -54); anc(gAr, -7.5, 2, -50); anc(gBb, -29, -24, -50); anc(gTr, -18, 42, -50);
+    K.cadres.tout = [-188 * k, -114 * k, -75 * k, 184 * k, 94 * k, 6 * k]; K.cadres.meca = [-58 * k, -48 * k, -75 * k, 58 * k, 20 * k, -40 * k]; K.cadres.relais = [-62 * k, -72 * k, -75 * k, 62 * k, 70 * k, 0];
+    return K.fin({ armIn: aI, peigne: pg, ressortIn: rs, HR: 10.2, lames: lames, lueur: lueur, fils: W, levTh: lev, rotor: rot });
   }
 
   var FABRIQUES = { circulateur: circulateur, vase: vase, soupape: soupape, purgeur: purgeur, vanne3: vanne3, clapet: clapet, aquastat: aquastat, relais: relais };

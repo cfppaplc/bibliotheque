@@ -114,6 +114,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       /* interface propre à la pièce : titre, modes, légende des couleurs */
       $('nomPiece').textContent = P.nom; $('sousPiece').textContent = P.sous;
       boxModes.innerHTML = ''; btModes = [];
+      btM.title = P.titreMarche || "Voir l'eau en mouvement";
       P.modes.forEach(function (m) {
         var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-mode', m.id); b.title = m.titre; b.textContent = m.nom;
         b.addEventListener('click', function () { choisirMode(m.id); }); boxModes.appendChild(b); btModes.push(b);
