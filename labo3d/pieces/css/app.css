@@ -241,3 +241,6 @@ body.presentation .fig .modes button{color:#26303f}
 }
 .fig .modes .temp output{white-space:nowrap}
 @media (max-width:560px){ .fig .modes .temp{gap:6px;padding:0 8px} .fig .modes .temp input{min-width:70px} .fig .modes .temp output{font-size:13px} }
+/* 2e commande d'une pièce dans la pastille des modes (valve de zone : levier AUTO / manuel) */
+.fig .modes .sep-opt{width:1px;align-self:stretch;margin:8px 7px;background:rgba(30,42,68,.28)}
+@media (max-width:560px){ .fig .modes.deux{flex-wrap:wrap;border-radius:22px} .fig .modes.deux .sep-opt{flex:1 1 100%;width:auto;height:0;margin:0} .fig .modes.deux button{flex:1 1 40%} }

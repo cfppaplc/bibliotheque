@@ -993,6 +993,152 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     return K.fin({ armIn: aI, peigne: pg, ressortIn: rs, HR: 10.2, lames: lames, lueur: lueur, fils: W, levTh: lev, rotor: rot });
   }
 
-  var FABRIQUES = { circulateur: circulateur, vase: vase, soupape: soupape, purgeur: purgeur, vanne3: vanne3, clapet: clapet, aquastat: aquastat, relais: relais };
+  /* ====================================================================
+     9. VALVE DE ZONE MOTORISÉE V8043E (aucune marque) — construite en MILLIMÈTRES, groupe à
+        l'échelle 0,3. Tuyau de cuivre 3/4 po le long de X ; le plan de coupe (Z = 0) passe par
+        l'axe du tuyau : on voit le siège et la boule. Valve à 2 voies normalement fermée :
+        une boule de caoutchouc au bout d'un bras pivote sur une tige verticale (derrière l'axe,
+        à z = −14) et s'écarte du siège vers l'aval. Tête motorisée au-dessus : moteur 24 V,
+        pignons et secteur denté, ressort de rappel, interrupteur de fin de course, levier manuel.
+        Intérieur de la tête reconstitué (voir SOURCES.md).
+     ==================================================================== */
+  function valvezone(E) {
+    var K = elec(outils(E, 34)), T = K.T, PI = K.PI, k = .3, H = outilsMM(K), S = new T.Group(), i;
+    S.scale.setScalar(k); K.G.add(S);
+    function P(id) { return K.piece(id, S); }
+    var M = H.M, rr = H.rr, C = H.C, LAI = 0xb8923f, CUI = 0x9c5a3c, SX = -5.9, SZ = -14;   // SX, SZ : axe de la tige
+    var mBake = H.mat({ color: C(0x1b1b1d), roughness: .8 }), mCaout = H.mat({ color: C(0x2a2422), roughness: .92 });
+    var mInox = H.mat({ color: C(0xd9dcdf), roughness: .22, metalness: .95 }), mMoteur = H.mat({ color: C(0x9aa0a6), roughness: .35, metalness: .8 });
+    var mBob = H.mat({ color: C(0xb5622e), roughness: .45, metalness: .3 }), mOrange = H.mat({ color: C(0xd9772a), roughness: .6 });
+    function debout(geo, y) { geo.rotateX(PI / 2); geo.translate(0, y, 0); return geo; }   // forme dessinée dans le plan (x, z), épaisseur vers le bas à partir de y
+    function denture(R, n, a0, a1, h, y) {
+      var s = new T.Shape(), plein = a1 - a0 > 6.2, N = Math.max(3, Math.round(n * (a1 - a0) / (2 * PI))) * 2, j;
+      if (!plein) s.moveTo(0, 0);
+      for (j = 0; j <= N - (plein ? 1 : 0); j++) { var a = a0 + (a1 - a0) * j / N, r = R + (j % 2 ? 1 : -1), x = r * Math.cos(a), z = r * Math.sin(a); if (j === 0 && plein) s.moveTo(x, z); else s.lineTo(x, z); }
+      s.closePath();
+      return debout(new T.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }), y + h);
+    }
+
+    /* ---------- bouts de tuyau de cuivre 3/4 po (soudés dans le corps) ---------- */
+    var gTu = P('tuyaux');
+    [-1, 1].forEach(function (s) {
+      K.m(K.tour(K.clos([[9.95, 24], [11.1, 24], [11.1, 104], [9.95, 104]]), 'x', 32), 'cuivre', gTu).scale.x = s;
+    });
+    K.mobile(gTu, []);
+
+    /* ---------- corps de laiton : deux bouts à souder, chambre ronde, bride du dessus ---------- */
+    var gC = P('corps');
+    K.m(K.tour([[0, -41], [13.4, -41], [13.9, -40], [13.9, -28], [16.5, -25], [16.5, -16], [0, -16]], 'x', 40), 'laiton', gC);
+    K.m(K.tour([[0, 16], [16.5, 16], [16.5, 25], [13.9, 28], [13.9, 40], [13.4, 41], [0, 41]], 'x', 40), 'laiton', gC);
+    K.m(K.tour([[0, -21], [18.5, -21], [21, -18.5], [21, 17], [25, 19.5], [25, 23], [0, 23]], 'y', 44), 'laiton', gC);
+    K.doublure(K.cyl(11.15, 17, 'x', 28, true), LAI, gC, [-32.5, 0, 0]); K.doublure(K.cyl(11.15, 17, 'x', 28, true), LAI, gC, [32.5, 0, 0]);
+    K.doublure(K.cyl(9.95, 8, 'x', 28, true), LAI, gC, [-20.4, 0, 0]); K.doublure(K.cyl(9.95, 8, 'x', 28, true), LAI, gC, [20.4, 0, 0]);
+    K.doublure(K.tour([[0, -17], [17, -17], [17, 23]], 'y', 40), LAI, gC);
+    K.doublure(K.cyl(9.95, 80, 'x', 28, true), CUI, gTu, [-64, 0, 0]); K.doublure(K.cyl(9.95, 80, 'x', 28, true), CUI, gTu, [64, 0, 0]);
+    K.mobile(gC, []);
+    /* siège de laiton (côté arrivée) */
+    var gSi = P('siege');
+    K.m(K.tour(K.clos([[6.6, -18.5], [10.4, -18.5], [10.4, -11.6], [8.4, -10.6], [6.6, -12.2]]), 'x', 32), 'laiton', gSi);
+
+    /* ---------- plaque, tige d'inox, bras et boule de caoutchouc ---------- */
+    var gEq = P('equipage'), tI = new T.Group(); tI.position.set(SX, 0, SZ); gEq.add(tI);
+    K.m(K.boite(86, 3, 57), 'laiton', gEq, { pos: [0, 24.5, 0] });
+    [[-37, -23], [37, -23], [-37, 23], [37, 23]].forEach(function (p) {
+      K.e(K.cyl(2.9, 1.6, 'y', 6), 'acier', gEq, { pos: [p[0], 26.8, p[1]] });
+    });
+    M(K.cyl(2.3, 58, 'y', 14), mInox, tI, [0, 24, 0], false);
+    M(K.boite(4.4, 3, 15), mInox, tI, [0, 0, 7]);
+    M(new T.SphereGeometry(8.5, 30, 22), mCaout, tI, [0, 0, 14], false);
+    K.mobile(gEq, [[.1, .95, 0, 30, 0]]);
+    var gJo = P('joint');
+    M(K.tore(3.6, 1.3, 'y', 28), mCaout, gJo, [SX, 21.3, SZ], false);
+    K.mobile(gJo, [[.1, .95, 0, 15, 0]]);
+
+    /* ---------- levier d'ouverture manuelle (même axe que la tige, sort par la fente du devant) ---------- */
+    var gLv = P('levier'), lvI = new T.Group(); lvI.position.set(SX, 28.4, SZ); gLv.add(lvI);
+    K.e(K.boite(4, 1.4, 52), 'acier', lvI, { pos: [0, 0, 26] });
+    M(K.boite(6.5, 5, 7), mBake, lvI, [0, 0, 53]);
+    K.mobile(gLv, [[.1, .95, 0, 36, 22]]);
+
+    /* ---------- pignons et secteur denté ---------- */
+    var gEn = P('engrenages'), aI = new T.Group(), bI = new T.Group(), mI = new T.Group(), BX = -25.2, BZ = -6.5, MX = -27, MZ = 12.4;
+    aI.position.set(SX, 0, SZ); bI.position.set(BX, 0, BZ); mI.position.set(MX, 0, MZ); gEn.add(aI); gEn.add(bI); gEn.add(mI);
+    K.e(denture(16, 40, 3.24 - .85, 3.24 + .85, 2.4, 31), 'laiton', aI); K.e(K.cyl(4.6, 4, 'y', 16), 'laiton', aI, { pos: [0, 32.4, 0] });
+    var dg = new T.Group(); dg.rotation.y = .2; aI.add(dg); K.e(K.boite(3.2, 2, 25), 'laiton', dg, { pos: [0, 32.2, 12.5] });        // doigt qui actionne la fin de course
+    K.e(denture(6, 14, 0, 2 * PI, 3, 30.6), 'laiton', bI); K.e(denture(16, 40, 0, 2 * PI, 2, 34), 'laiton', bI); K.e(K.cyl(1.4, 12, 'y', 10), 'tige', bI, { pos: [0, 33, 0], aretes: false });
+    K.e(denture(3, 8, 0, 2 * PI, 4, 33), 'acier', mI); K.e(K.cyl(1.1, 8, 'y', 8), 'tige', mI, { pos: [0, 39, 0], aretes: false });
+    K.mobile(gEn, [[.1, .95, 0, 52, 0]]);
+
+    /* ---------- ressort de rappel ---------- */
+    var gRe = P('ressort');
+    K.e(K.ressort(6.6, 9, 5, .8), 'ressort', gRe, { pos: [SX, 36.6, SZ], aretes: false });
+    K.e(K.boite(1.6, 1.6, 15), 'ressort', gRe, { pos: [SX + 6.6, 46, SZ - 7], aretes: false });
+    K.mobile(gRe, [[.1, .95, 0, 70, 0]]);
+
+    /* ---------- petit moteur synchrone 24 V ---------- */
+    var gMo = P('moteur');
+    M(K.tour([[0, 41], [15, 41], [15, 61], [13.6, 62.6], [0, 62.6]], 'y', 40), mMoteur, gMo, [MX, 0, MZ]);
+    M(K.cyl(15.3, 9, 'y', 40), mBob, gMo, [MX, 51, MZ], false);
+    K.e(K.boite(36, 1.4, 12), 'galva', gMo, { pos: [MX, 40.4, MZ] });
+    [-15.5, 15.5].forEach(function (d) { K.e(K.cyl(1.6, 14.4, 'y', 8), 'acier', gMo, { pos: [MX + d, 33.2, MZ], aretes: false }); });
+    K.mobile(gMo, [[.1, .95, 0, 88, 0]]);
+
+    /* ---------- interrupteur de fin de course ---------- */
+    var gFi = P('fincourse'), pI = new T.Group(); gFi.add(pI);
+    M(K.boite(20, 15, 12), mBake, gFi, [30.4, 35.5, -4]);
+    K.e(K.cyl(1.5, 3.4, 'x', 12), 'rouge', pI, { pos: [18.8, 32.4, -3.2], aretes: false });
+    [[26, -4], [35, -4]].forEach(function (p) { K.e(K.cyl(1.2, 12.6, 'z', 8), 'laiton', gFi, { pos: [p[0], 38, p[1]], aretes: false }); });
+    K.mobile(gFi, [[.1, .95, 18, 52, 0]]);
+
+    /* ---------- fils : 2 jaunes (moteur), 2 rouges (fin de course), marettes, câbles ---------- */
+    var W = { mot: [], fin: [] }, JAU = '#d2aa1e', RGE = '#b3261e', BEIGE = '#b9aa8b';
+    function marette(par, x, y, z) { var m = M(K.tour([[0, 0], [2.7, 0], [2.9, 2], [1.7, 8], [0, 8]], 'x', 14), mOrange, par, [x, y, z], false); m.scale.x = x < 0 ? -1 : 1; }
+    var gFM = P('filsMoteur');
+    W.mot.push(H.fil(gFM, [[-34, 57, 2], [-40, 56, -1], [-44.5, 50, -2], [-60, 50, -2], [-79, 48, -2]], 1.2, JAU, 3));
+    W.mot.push(H.fil(gFM, [[-36, 54, 6], [-41, 52, 3], [-44.5, 47, 2], [-60, 45.5, 3], [-79, 42, 3]], 1.2, JAU, 3));
+    marette(gFM, -79, 48, -2); marette(gFM, -79, 42, 3);
+    K.e(K.tore(3.4, 1.2, 'x', 20), 'noirMat', gFM, { pos: [-44.6, 48.5, 0], aretes: false });
+    var gFF = P('filsFin');
+    W.fin.push(H.fil(gFF, [[38, 41, -4], [42, 43, -3], [44.5, 47, -2], [60, 48, -2], [79, 46, -2]], 1.2, RGE, 3));
+    W.fin.push(H.fil(gFF, [[38, 37, 0], [42, 40, 1], [44.5, 44, 2], [60, 43.5, 3], [79, 40, 3]], 1.2, RGE, 3));
+    marette(gFF, 79, 46, -2); marette(gFF, 79, 40, 3);
+    K.e(K.tore(3.4, 1.2, 'x', 20), 'noirMat', gFF, { pos: [44.6, 45.5, 0], aretes: false });
+    W.fin.push(H.fil(gFF, [[86, 43, 0], [112, 43, 0], [124, 30, 0], [124, -62, 0]], 2.1, BEIGE, 12));       // vers le circulateur
+
+    /* ---------- thermostat mural + câble à deux fils ---------- */
+    var gTh = P('thermostat'), TX = -176, TZ = -40;
+    K.e(H.ext(rr(TX - 37, 20, TX + 37, 124, 7), 2.4, TZ), 'blanc', gTh);
+    var ge = new T.ExtrudeGeometry(rr(TX - 35, 22, TX + 35, 122, 9), { depth: 15, bevelEnabled: true, bevelThickness: 2.2, bevelSize: 2.2, bevelSegments: 3, curveSegments: 8 }); ge.translate(0, 0, TZ + 2.4);
+    K.e(ge, 'plast', gTh, { angle: 50 });
+    var tTh = H.toile(400, 176, function (c, w, h) {
+      c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, w, h); c.fillStyle = '#23272d'; c.textAlign = 'center';
+      for (var n = 0; n <= 20; n++) { var x = 40 + n * 16, g = n % 5 === 0; c.fillRect(x - (g ? 2 : 1), 96, g ? 4 : 2, g ? 44 : 26); if (g) { c.font = 'bold 34px ' + H.POLICE; c.fillText(String(10 + n), x, 76); } }
+      c.fillStyle = '#c8362a'; c.fillRect(40 + 11 * 16 - 3, 92, 6, 62);
+    });
+    var cad = new T.Mesh(new T.PlaneGeometry(50, 22), H.mat({ map: tTh, roughness: .35 })); cad.position.set(TX, 94, TZ + 19.75); gTh.add(cad);
+    for (i = 0; i < 6; i++) K.e(K.boite(40, 1.5, .8), 'gris', gTh, { pos: [TX, 42 + i * 5, TZ + 19.8], aretes: false });
+    var lev = new T.Group(); gTh.add(lev);
+    K.e(K.boite(7, 6, 5), 'gris', lev, { pos: [TX - 12, 123.5, TZ + 12] }); K.e(K.boite(1, 3.4, 5.1), 'rouge', lev, { pos: [TX - 12, 124, TZ + 12], aretes: false });
+    W.mot.push(H.fil(gTh, [[TX, 22, TZ + 6], [TX, 6, TZ + 6], [-128, 6, -24], [-104, 32, -8], [-86, 45, 0]], 2.1, BEIGE, 14));
+
+    /* ---------- couvercle d'acier inoxydable, bords arrondis ; fente AUTO / MAN. OPEN ; marquage sans logo ---------- */
+    var gCo = P('couvercle');
+    var jupe = rr(-44.5, -30, 44.5, 30, 7); jupe.holes.push(rr(-43.5, -29, 43.5, 29, 6.2, true));
+    M(debout(new T.ExtrudeGeometry(jupe, { depth: 54, bevelEnabled: false, curveSegments: 10 }), 81), mInox, gCo, null, 50);
+    M(debout(new T.ExtrudeGeometry(rr(-42.5, -28, 42.5, 28, 5), { depth: 1, bevelEnabled: true, bevelThickness: 2, bevelSize: 2, bevelSegments: 3, curveSegments: 10 }), 83), mInox, gCo, null, 50);
+    K.e(K.boite(40, 3.4, .6), 'noirMat', gCo, { pos: [6, 28.6, 30.05], aretes: false, ombre: false });                                       // fente du levier
+    H.marque(gCo, 'AUTO', -9, 35.4, 30.12, 15, 4.6, '#23262a'); H.marque(gCo, 'MAN. OPEN', 18, 35.4, 30.12, 26, 4.6, '#23262a');
+    H.marque(gCo, 'V8043E', 0, 68, 30.12, 44, 9, '#23262a'); H.marque(gCo, 'Valve de zone · 24 V · à valider', 0, 58.5, 30.12, 64, 4.4, '#23262a');
+    K.amovibles.push(gCo); K.mobile(gCo, [[.1, .95, 0, 118, 0]]);
+
+    function anc(g, x, y, z) { K.ancre(g, x * k, y * k, (z || 0) * k); }
+    anc(gTu, -80, 11, 0); anc(gC, 22, -20, 0); anc(gSi, -14.5, -10.4, 0); anc(gEq, 4, 0, 0); anc(gJo, SX, 21.3, SZ); anc(gCo, 40, 78, 0);
+    anc(gFM, -62, 50, 0); anc(gFF, 62, 48, 0); anc(gMo, MX, 62, MZ); anc(gRe, SX, 46, SZ); anc(gFi, 34, 43, -4); anc(gLv, SX, 28.4, 46); anc(gEn, BX - 10, 32, BZ);
+    K.cadres.tout = [-216 * k, -66 * k, -42 * k, 130 * k, 128 * k, 34 * k]; K.cadres.valve = [-96 * k, -24 * k, -30 * k, 96 * k, 66 * k, 30 * k];
+    K.cadres.corps = [-50 * k, -27 * k, -26 * k, 50 * k, 30 * k, 26 * k]; K.cadres.tete = [-56 * k, 16 * k, -32 * k, 56 * k, 70 * k, 50 * k];
+    return K.fin({ k: k, tigeIn: tI, secteurIn: aI, roueIn: bI, pignonIn: mI, levierIn: lvI, poussoir: pI, fils: W, levTh: lev });
+  }
+
+  var FABRIQUES = { circulateur: circulateur, vase: vase, soupape: soupape, purgeur: purgeur, vanne3: vanne3, clapet: clapet, aquastat: aquastat, relais: relais, valvezone: valvezone };
   C3.pieces = Object.freeze({ construire: function (E, id) { return FABRIQUES[id](E); }, IDS: Object.keys(FABRIQUES) });
 })(Ventilation3D);

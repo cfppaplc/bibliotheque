@@ -437,6 +437,86 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 9. VALVE DE ZONE MOTORISÉE V8043E ============================== */
+  var NOTICE_V = 'à valider sur la notice de la valve';
+  function etatValve(s) {
+    return 'Thermostat : ' + (s.appel ? 'appel · moteur alimenté' : 'satisfait · moteur sans courant') + ' · levier : ' + (s.levier === 'man' ? 'ouverture manuelle' : 'AUTO') + ' · valve ouverte à ' + pc(s.ouv) +
+      ' · fin de course ' + (s.fin ? 'fermée · circulateur en marche' : 'ouverte · circulateur arrêté');
+  }
+  CAT.valvezone = {
+    nom: 'Valve de zone', sous: 'motorisée V8043E', menu: 'Elle ouvre une zone quand son thermostat appelle',
+    vue: [.5, .36, 1], vueCoupe: [.1, .34, 1],
+    modes: [{ id: 'appel', nom: 'Thermostat : appel', titre: 'Le thermostat de la zone demande du chauffage' },
+      { id: 'satisfait', nom: 'Thermostat : satisfait', titre: 'La zone est assez chaude' }],
+    modeDefaut: 'satisfait', titreMarche: "Voir l'eau et le courant passer",
+    options: [{ id: 'levier', etats: [{ id: 'auto', nom: 'Levier : AUTO', titre: 'Le moteur commande la valve' }, { id: 'man', nom: 'Levier : manuel', titre: 'Ouverture manuelle (MAN. OPEN) : la boule est écartée sans courant' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » coupe le corps et enlève le couvercle. « En marche » montre l'eau et le courant. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude'], [BLEU, 'Eau froide de la zone'], [VERT, 'Le courant passe : 24 V']],
+    fiches: {
+      tuyaux: { nom: 'Tuyau de cuivre', en: 'copper tube', court: 'Tuyau de cuivre',
+        role: "Le tuyau de la zone. La valve se soude dessus. Avant de souder, on met le levier à l'ouverture manuelle pour écarter la boule du siège, et on ne surchauffe pas le corps.",
+        val: 'Raccords à souder 3/4 po (' + NOTICE_V + ')' },
+      corps: { nom: 'Corps de laiton', en: 'valve body', court: 'Corps',
+        role: "Une valve à 2 voies, passage droit. L'eau entre d'un côté et sort de l'autre. Au milieu, une chambre ronde où la boule ouvre ou ferme le passage.",
+        val: 'Environ 102 mm de haut × 89 mm de large × 60 mm de profond avec la tête (' + NOTICE_V + ')' },
+      siege: { nom: 'Siège de laiton', en: 'seat', court: 'Siège',
+        role: "Le bord rond où la boule vient s'appuyer. Boule sur le siège : l'eau ne passe pas." },
+      equipage: { nom: 'Plaque, tige et boule', en: 'plate, stem and ball plug', court: 'Tige et boule',
+        role: "La plaque ferme le dessus du corps. La tige d'acier inoxydable la traverse. En bas, un bras porte une boule de caoutchouc. Quand la tige tourne, la boule s'écarte du siège. Elle ferme contre le sens de l'eau. Elle tourne un peu sur elle-même et ne se pose jamais au même endroit : elle s'use moins.",
+        val: 'Boule de caoutchouc (Buna-N), tige d\'inox : ' + NOTICE_V },
+      joint: { nom: 'Joint torique', en: 'O-ring', court: 'Joint torique',
+        role: "Un petit anneau de caoutchouc autour de la tige. Il empêche l'eau de monter dans la tête motorisée.", val: 'EPDM (' + NOTICE_V + ')' },
+      couvercle: { nom: "Couvercle d'acier inoxydable", en: 'cover', court: 'Couvercle',
+        role: "Il protège le moteur et les fils. La fente du devant laisse sortir le levier, avec les repères AUTO et MAN. OPEN. La tête motorisée se démonte sans vider le réseau.",
+        val: 'Démontage de la tête : ' + NOTICE_V },
+      moteur: { nom: 'Moteur synchrone 24 V', en: 'synchronous motor', court: 'Moteur 24 V',
+        role: "Un petit moteur lent. Tant qu'il est alimenté, il tient la valve ouverte. Dès que le courant coupe, il ne retient plus rien : le ressort referme.",
+        val: 'Environ 7 VA à 24 V (' + NOTICE_V + ')' },
+      engrenages: { nom: 'Pignons et secteur denté', en: 'gear train', court: 'Pignons et secteur',
+        role: "Le petit pignon du moteur fait tourner une roue, qui fait tourner le secteur denté fixé à la tige. Le moteur tourne vite et sans force ; la tige tourne lentement, avec force. Le doigt du secteur actionne la fin de course.",
+        val: 'Disposition reconstituée pour le dessin : ' + NOTICE_V },
+      ressort: { nom: 'Ressort de rappel', en: 'return spring', court: 'Ressort de rappel',
+        role: "Le moteur le bande en ouvrant. Quand le courant coupe, il ramène la boule sur le siège. C'est pour ça que la valve est normalement fermée." },
+      fincourse: { nom: 'Interrupteur de fin de course', en: 'end switch', court: 'Fin de course',
+        role: "Un petit interrupteur actionné seulement quand la valve est complètement ouverte. Il donne alors l'ordre au circulateur, au relais ou à la chaudière. Ainsi, le circulateur ne pousse jamais contre une valve fermée.",
+        val: 'Charge pilote 24 V, 50 VA (' + NOTICE_V + ')' },
+      levier: { nom: "Levier d'ouverture manuelle", en: 'manual opener', court: 'Levier manuel',
+        role: "En le poussant à MAN. OPEN, on écarte la boule du siège sans courant : pour souder, pour purger ou pendant une panne. La fin de course ne ferme pas en manuel. Quand le moteur est alimenté, le levier revient tout seul à AUTO.",
+        val: 'Comportement de la fin de course en manuel : ' + NOTICE_V },
+      filsMoteur: { nom: 'Fils jaunes (moteur)', en: 'motor leads', court: 'Fils jaunes : moteur',
+        role: "Les deux fils jaunes alimentent le moteur en 24 V. Ils sont branchés en série avec le thermostat de la zone et un transformateur 24 V (le transformateur n'est pas dessiné). Vert : le courant passe.",
+        val: 'Sur le modèle à bornier : bornes TH et TR (' + NOTICE_V + ')' },
+      filsFin: { nom: 'Fils rouges (fin de course)', en: 'end switch leads', court: 'Fils rouges : fin de course',
+        role: "Les deux fils rouges viennent de la fin de course. Ils vont au circulateur par un relais, ou à la commande de la chaudière. Vert : la fin de course est fermée, l'ordre de marche est donné.",
+        val: 'Branchement selon l\'installation : ' + NOTICE_V },
+      thermostat: { nom: 'Thermostat de la zone', en: 'zone thermostat', court: 'Thermostat de la zone',
+        role: "Chaque zone a son thermostat et sa valve. Appel : il ferme, le moteur de la valve est alimenté. Satisfait : il ouvre, le ressort referme la valve." }
+    },
+    etapes: [
+      { titre: 'À quoi sert la valve de zone', mode: 'satisfait', cadre: 'tout', hi: ['thermostat', 'couvercle', 'tuyaux'],
+        texte: "Une maison peut être divisée en zones : un étage, une rallonge, un garage. Chaque zone a son thermostat et sa valve. La valve de zone laisse passer l'eau chaude seulement quand son thermostat appelle. Celle-ci est normalement fermée : sans courant, elle reste fermée.",
+        val: 'Valve à 2 voies, tout ou rien, 24 V (' + NOTICE_V + ')' },
+      { titre: 'Le corps et la boule', mode: 'satisfait', cadre: 'corps', vue: [.1, .16, 1], hi: ['corps', 'siege', 'equipage', 'joint'],
+        texte: "Dans le corps de laiton, une boule de caoutchouc est appuyée sur le siège : le passage est fermé. La boule est au bout d'un bras fixé à la tige. D'un côté, l'eau chaude attend. De l'autre, l'eau de la zone est froide et ne bouge pas.",
+        val: 'Corps et siège de laiton, tige d\'inox, joint torique EPDM, boule de Buna-N (' + NOTICE_V + ')' },
+      { titre: 'La tête motorisée', mode: 'satisfait', cadre: 'tete', vue: [.25, .46, 1], hi: ['moteur', 'engrenages', 'ressort', 'fincourse', 'levier'],
+        texte: "Au-dessus du corps, sous le couvercle : un petit moteur 24 V, des pignons et un secteur denté qui font tourner la tige, un ressort de rappel et un interrupteur de fin de course. Deux fils jaunes vont au moteur, deux fils rouges à la fin de course.",
+        val: 'Intérieur de la tête reconstitué pour le dessin (' + NOTICE_V + ')' },
+      { titre: 'Le thermostat appelle : le moteur ouvre', mode: 'appel', phase: 1, cadre: 'valve', hi: ['filsMoteur', 'moteur', 'equipage'],
+        texte: "La zone est froide : son thermostat ferme. Le 24 V arrive au moteur par les fils jaunes. Le moteur fait tourner la tige : la boule s'écarte du siège et le ressort se bande. Dans la vraie vie, l'ouverture prend une dizaine de secondes. La fin de course n'est pas encore actionnée.",
+        val: etatValve },
+      { titre: 'La fin de course démarre le circulateur', mode: 'appel', cadre: 'valve', hi: ['fincourse', 'filsFin'],
+        texte: "La valve est complètement ouverte. Le doigt du secteur appuie sur la fin de course : elle ferme. L'ordre part par les fils rouges vers le circulateur. Le circulateur démarre et l'eau chaude passe dans la zone.",
+        val: etatValve },
+      { titre: 'Le thermostat est satisfait : le ressort ferme', mode: 'satisfait', cadre: 'valve', hi: ['ressort', 'equipage', 'fincourse'],
+        texte: "La zone est assez chaude : le thermostat ouvre. Le moteur n'est plus alimenté. Le ressort ramène la boule sur le siège. La fin de course ouvre et le circulateur arrête. L'eau de la zone ne bouge plus et refroidit lentement.",
+        val: etatValve },
+      { titre: 'Le levier manuel', mode: 'satisfait', levier: 'man', cadre: 'valve', hi: ['levier', 'equipage'],
+        texte: "Sans courant, on peut pousser le levier à MAN. OPEN : la boule s'écarte du siège. On s'en sert pour souder la valve sans abîmer la boule, pour purger, ou pendant une panne. La fin de course ne ferme pas en manuel : le circulateur ne reçoit pas d'ordre. Quand le moteur est alimenté de nouveau, le levier revient à AUTO.",
+        val: etatValve }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone'];
 })(Ventilation3D);

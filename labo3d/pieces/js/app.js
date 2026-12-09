@@ -1,7 +1,7 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet, #aquastat, #relais), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.
@@ -44,7 +44,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var id = null, P = null, mod = null, sim = null, FICHES = {}, ETAPES = [], mobiles = [];
     var t = 0, cible = 0, coupe = false, coupeAvant = false, attenteMarche = false, mode = '', etape = 0, nomsOn = q.get('noms') === '1';
     var P0, P5, P1, legCle = '', curP = null;   // curP : curseur propre à la pièce (aquastat : température de l'eau)
-    var btE = $('eclater'), cur = $('curseur'), btC = $('coupe'), btM = $('marche'), leg = $('legende'), et = $('etape'), boxModes = $('modes'), btModes = [];
+    var btE = $('eclater'), cur = $('curseur'), btC = $('coupe'), btM = $('marche'), leg = $('legende'), et = $('etape'), boxModes = $('modes'), btModes = [], btOpts = [];
 
     function offset(ch, tt, upto) {
       var o = V(0, 0, 0);
@@ -119,6 +119,16 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-mode', m.id); b.title = m.titre; b.textContent = m.nom;
         b.addEventListener('click', function () { choisirMode(m.id); }); boxModes.appendChild(b); btModes.push(b);
       });
+      btOpts = [];   // 2e commande de la pièce (valve de zone : levier AUTO / manuel), dans la même pastille
+      (P.options || []).forEach(function (o) {
+        var sp = document.createElement('span'); sp.className = 'sep-opt'; sp.setAttribute('aria-hidden', 'true'); boxModes.appendChild(sp);
+        o.etats.forEach(function (s) {
+          var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-opt', o.id); b.setAttribute('data-val', s.id); b.title = s.titre || ''; b.textContent = s.nom;
+          b.addEventListener('click', function () { sim.setOption(o.id, s.id); if (!sim.actif() && !attenteMarche) demarrer(false); majUI(); majLegende(true); });
+          boxModes.appendChild(b); btOpts.push(b);
+        });
+      });
+      boxModes.classList.toggle('deux', btOpts.length > 0);
       curP = null;
       if (P.curseur) {   // curseur propre à la pièce, dans la même pastille que les modes
         var cq = P.curseur, lb = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
@@ -170,9 +180,11 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var marche = sim.actif() || attenteMarche;
       btM.setAttribute('aria-pressed', String(marche)); btM.textContent = marche ? 'Arrêter' : 'En marche';
       btModes.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode)); });
+      majOpts();
       fig.classList.toggle('cycle', sim.actif());
       $('numEtape').textContent = (etape + 1) + ' / ' + ETAPES.length;
     }
+    function majOpts() { if (!btOpts.length) return; var se = sim.etat(); btOpts.forEach(function (b) { b.setAttribute('aria-pressed', String(se[b.getAttribute('data-opt')] === b.getAttribute('data-val'))); }); }
     function nomMode() { for (var i = 0; i < P.modes.length; i++) if (P.modes[i].id === mode) return P.modes[i].nom; return ''; }
     function majLegende(force) {
       var s = E.selection();
@@ -295,7 +307,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         if (t === 0 && attenteMarche) { attenteMarche = false; demarrer(false); majUI(); }
       }
       sim.frame(pause ? 0 : dt); majCurP();
-      legT += dt; if (legT > .5) { legT = 0; if (sim.actif() || E.selection()) majLegende(false); }
+      legT += dt; if (legT > .5) { legT = 0; majOpts(); if (sim.actif() || E.selection()) majLegende(false); }
       $('cles').hidden = !sim.actif();
       E.frame();
     }

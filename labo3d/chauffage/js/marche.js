@@ -3,7 +3,9 @@
    qui tournent, jet pulvérisé du gicleur (cône creux), étincelle entre les
    électrodes (allumage continu), flamme animée par shader.
    Séquence : 0 s moteur → 0,6 s électrovanne ouverte + étincelle → 1,2 s flamme
-   → 3,5 s la cellule voit la flamme : l'étincelle cesse.
+   → 3,5 s la cellule voit la flamme : le contrôle primaire (R8184G) reste en marche ;
+   l'étincelle continue tant que le moteur tourne. Bouton rouge et voyant du contrôle :
+   position normale (mod.relais.bouton / voyant / course servent à une future panne de flamme).
    ===================================================================== */
 var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
 (function (C3) {

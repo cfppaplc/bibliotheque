@@ -1,6 +1,7 @@
 /* =====================================================================
    Chauffage3D.pieces — brûleur au mazout résidentiel à haute pression
-   (type pistolet), modèle GÉNÉRIQUE (aucune marque, aucun modèle commercial).
+   (type pistolet), modèle GÉNÉRIQUE (aucune marque). Seul le contrôle primaire reprend
+   un type précis : R8184G (protecto-relais), sans nom de fabricant ni logo.
    Unités : pouces. Repère : X = axe du tube de souffle (vers le foyer),
    Y = vertical, Z = axe moteur–ventilateur–pompe (pompe du côté +Z).
    Chaque pièce : groupe E.piece(id) ; trajet d'éclatement userData.chemin =
@@ -52,11 +53,11 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
       role: "Il change le 120 V en haute tension pour faire l'étincelle. Ses ressorts touchent les tiges des électrodes. Il est monté sur charnière : on le bascule pour atteindre la ligne de gicleur.",
       val: 'environ 14 000 à 20 000 V (ancien transformateur : environ 10 000 V)' },
     cellule: { nom: 'Cellule photoélectrique au CdS', en: 'cad cell (flame sensor)', court: 'Cellule au CdS',
-      role: "L'œil du brûleur : elle voit la flamme. À la lumière, sa résistance baisse beaucoup. Le contrôle primaire s'en sert pour savoir s'il y a une flamme.",
+      role: "L'œil du brûleur : elle voit la flamme. À la lumière, sa résistance baisse beaucoup. Ses 2 fils vont aux bornes F-F du contrôle primaire, qui s'en sert pour savoir s'il y a une flamme.",
       val: 'flamme : environ 300 à 800 Ω (moins de 1600 Ω) · noir : plus de 20 000 Ω' },
-    primaire: { nom: 'Contrôle primaire (relais de brûleur)', en: 'primary control / oil primary', court: 'Contrôle primaire',
-      role: "Le cerveau du brûleur. Quand le thermostat demande de la chaleur, il démarre le moteur, l'allumage et l'électrovanne, puis surveille la cellule. S'il ne voit pas de flamme, il se bloque (bouton rouge pour le réarmer).",
-      val: 'verrouillage après 15, 30 ou 45 s sans flamme' },
+    primaire: { nom: 'Contrôle primaire R8184G (protecto-relais)', en: 'cad cell primary control (oil primary)', court: 'Protecto-relais',
+      role: "Le cerveau du brûleur. Le thermostat ferme les bornes T-T : le relais démarre le moteur, l'allumage et l'électrovanne (fil orange). Si la cellule (bornes F-F) ne voit pas de flamme avant la fin du délai de sécurité, tout s'arrête : le bouton rouge sort et le voyant s'allume. On pousse le bouton pour réarmer. Ne réarme pas plusieurs fois de suite : le mazout s'accumule dans la chambre.",
+      val: "délai de sécurité : 45 s (il existe 15 et 30 s) · noir = L1, blanc = L2 (neutre), orange = moteur, allumage et électrovanne · à valider sur l'étiquette" },
     couvercle: { nom: "Couvercle d'inspection (regard)", en: 'rear inspection cover / sight glass', court: "Couvercle d'inspection",
       role: "Couvercle arrière avec une petite vitre pour voir la flamme dans l'axe du tube. On l'enlève pour l'inspection." }
   };
@@ -400,17 +401,106 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
     [.05, -.05].forEach(function (z) { E.mesh(tube([[-2.34, 4.42, z], [-2.6, 4.42, z], [-2.95, 4.3, z + .2], [-3.25, 4.03, .55 + z * .8], [-3.4, 3.95, .55 + z * .6]], .032, 8), 'jaune', gC, { aretes: false }); });
     E.mesh(lathe([[0, -3.52], [.08, -3.52], [.08, -3.38], [0, -3.38]], 'x', 16, 0, 3.95, .55), 'noirMat', gC, { aretes: false });   // connecteur
 
-    /* ================= 12. CONTRÔLE PRIMAIRE ================= */
-    var gPr = mobile(piece('primaire'), [[.04, .15, -5.2, 0, 0]]);
-    var jb = orienter(ext(rrect(new T.Shape(), -2.3, -1.45, 2.3, 1.55, .2), .1, .015), 'zy'); jb.translate(-4.06, 0, 0); E.mesh(jb, 'galva', gPr);
-    var pb = orienter(ext(rrect(new T.Shape(), -2.05, -1.2, 2.05, 1.3, .35), 1.28, .14, 24), 'zy'); pb.translate(-5.45, 0, 0); E.mesh(pb, 'noir', gPr);
-    var lb = orienter(ext(rrect(new T.Shape(), -1.5, -.6, 1.5, .8, .15), .03, .01), 'zy'); lb.translate(-5.62, 0, 0); E.mesh(lb, 'gris', gPr);
-    E.mesh(lathe([[0, 1.44], [.24, 1.44], [.24, 1.62], {r: .2, a: 1.7}, [0, 1.72]], 'y', 32, -4.85, 0, -1.15), 'rouge', gPr);
-    E.mesh(lathe([[0, 1.44], [.08, 1.44], {r: .07, a: 1.5}, [0, 1.52]], 'y', 16, -4.85, 0, -.35), 'led', gPr, { aretes: false });
-    [-1.2, 1.2].forEach(function (z) { E.mesh(lathe([[0, -1.5], [.3, -1.5], [.3, -1.3], [0, -1.3]], 'y', 24, -4.8, 0, z), 'galva', gPr); });
-    [-1.75, .9, 1.65].forEach(function (z) { E.mesh(lathe([[0, 1.4], [.14, 1.4], [.14, 1.58], {r: .12, a: 1.62}, [0, 1.62]], 'y', 20, -4.75, 0, z), 'noirMat', gPr); });   // passe-fils (allumeur, cellule, électrovanne)
-    E.mesh(lathe([[0, -2.0], [.24, -2.0], [.24, -2.36], [0, -2.36]], 'z', 24, -4.8, 0, 0), 'galva', gPr);   // raccord de conduit (moteur)
-    E.mesh(hex(.3, .12, 'z', -4.8, 0, -2.42), 'galva', gPr);
+    /* ================= 12. CONTRÔLE PRIMAIRE R8184G (protecto-relais) =================
+       Contrôle primaire à cellule au CdS, sur une boîte de jonction de 4 × 4 po fixée à l'arrière du boîtier.
+       Repère local : u = z, v = hauteur par rapport à YR, w = distance au-dessus de la plaque de base (vers l'arrière, −x).
+       Aucune marque. Dimensions d'après la notice (à valider) : base ≈ 100 × 100 mm, hauteur ≈ 65 mm. */
+    var XR = -5.18, YR = -.65;
+    function rbx(u0, u1, v0, v1, w0, w1) { var g = new T.BoxGeometry(w1 - w0, v1 - v0, u1 - u0); g.translate(XR - (w0 + w1) / 2, YR + (v0 + v1) / 2, (u0 + u1) / 2); return g; }
+    function rcy(u, v, w0, w1, r, seg) { return lathe([[0, XR - w1], [r, XR - w1], [r, XR - w0], [0, XR - w0]], 'x', seg || 24, 0, YR + v, u); }
+    function rrr(p, u0, v0, u1, v1, r) { return rrect(p, -u1, v0, -u0, v1, r); }
+    function rpl(shape, wHaut, ep, bev) { var g = orienter(ext(shape, ep, bev || 0, 24), 'zy'); g.translate(XR - wHaut, YR, 0); return g; }   // de w = wHaut (dessus) à wHaut − ep
+    function rmesh(geo, mat, par) { var m = new T.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; par.add(m); return m; }
+    function coul(h, o) { o = o || {}; o.color = new T.Color(h).convertSRGBToLinear(); if (o.roughness === undefined) o.roughness = .45; return new T.MeshStandardMaterial(o); }
+    function plaque(L, H, dessin, u, v, w, lu, lv, par) {   // plaquette imprimée (texture canvas), face vers l'arrière
+      var c = document.createElement('canvas'); c.width = L; c.height = H; dessin(c.getContext('2d'), L, H);
+      var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8;
+      var g = new T.PlaneGeometry(lu, lv); g.rotateY(-PI / 2); g.translate(XR - w, YR + v, u);
+      var m = new T.Mesh(g, new T.MeshStandardMaterial({ map: t, roughness: .6, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.receiveShadow = true; par.add(m); return m;
+    }
+    var POLICE = 'Arial, Helvetica, sans-serif';
+    var mOrange = coul(0xf07a12), mVoyant = coul(0x5a1714, { roughness: .25 });
+
+    var gPr = mobile(piece('primaire'), [[.04, .14, -3.0, 0, 0]]);
+    /* -- boîte de jonction 4 × 4 po (raccords du 120 V) -- */
+    var bj = rrr(new T.Shape(), -2, -2, 2, 2, .14); bj.holes.push(rrr(new T.Path(), -1.94, -1.94, 1.94, 1.94, .1));
+    E.mesh(rpl(bj, 0, 1.07), 'galva', gPr);
+    E.mesh(rpl(rrr(new T.Shape(), -2, -2, 2, 2, .14), -1.07, .06), 'galva', gPr);
+    E.mesh(lathe([[0, -2.36], [.24, -2.36], [.24, -2.0], [0, -2.0]], 'z', 24, -4.63, YR, 0), 'galva', gPr);   // raccord du conduit du moteur
+    E.mesh(hex(.3, .12, 'z', -4.63, YR, -2.48), 'galva', gPr);
+    E.mesh(lathe([[0, YR - 2.3], [.24, YR - 2.3], [.24, YR - 2.0], [0, YR - 2.0]], 'y', 24, -4.63, 0, 1.0), 'galva', gPr);   // raccord du conduit d'alimentation
+    E.mesh(hex(.3, .12, 'y', -4.63, YR - 2.42, 1.0), 'galva', gPr);
+    [-1.3, 1.4].forEach(function (z) { E.mesh(lathe([[0, YR + 1.98], [.15, YR + 1.98], [.15, YR + 2.14], {r: .12, a: YR + 2.18}, [0, YR + 2.18]], 'y', 20, -4.63, 0, z), 'noirMat', gPr); });   // passe-fils (allumeur, électrovanne)
+
+    /* -- contrôle : plaque de base, mécanisme, barrette basse tension -- */
+    var gRl = mobile(new T.Group(), [[.14, .24, -2.6, 0, 0]]); gPr.add(gRl);
+    E.mesh(rpl(rrr(new T.Shape(), -2, -2, 2, 2, .16), .06, .06), 'acier', gRl);
+    [[-1.9, -1.9], [1.9, -1.9]].forEach(function (p) { E.mesh(rcy(p[0], p[1], .06, .1, .075, 16), 'chrome', gRl, { aretes: false }); });
+    // 3 fils 120 V qui descendent dans la boîte de jonction : noir = L1, blanc = L2, orange = moteur + allumage + électrovanne
+    [[-.5, 'noirMat'], [0, 'blanc'], [.5, null]].forEach(function (f) {
+      var gf = tube([[XR - .05, YR - 1.2, f[0]], [XR + .35, YR - 1.2, f[0]], [XR + .68, YR - .95, f[0]], [XR + .7, YR - .45, f[0]]], .045, 10);
+      if (f[1]) E.mesh(gf, f[1], gRl, { aretes: false }); else rmesh(gf, mOrange, gRl);
+      E.mesh(lathe([[0, YR - .5], [.11, YR - .5], [.095, YR - .38], {r: .06, a: YR - .2}, [0, YR - .17]], 'y', 16, XR + .7, 0, f[0]), 'jaune', gRl, { aretes: false });   // marette
+    });
+    // transformateur 24 V
+    E.mesh(rbx(-1.5, -.3, .0, .95, .06, 1.0), 'gris', gRl);
+    E.mesh(rbx(-1.26, -.54, -.18, 1.13, .2, .86), 'cuivre', gRl);
+    // relais (bobine, armature, lames de contact 1K1 et 1K2)
+    E.mesh(rbx(.38, 1.46, .04, .14, .06, 1.12), 'acier', gRl);
+    E.mesh(rcy(.92, .56, .1, .86, .3, 28), 'cuivre', gRl);
+    [.06, .86].forEach(function (w) { E.mesh(rcy(.92, .56, w, w + .05, .35, 28), 'noir', gRl); });
+    E.mesh(rbx(.5, 1.34, .14, .95, .95, 1.0), 'acier', gRl);
+    [.62, 1.22].forEach(function (u) {
+      E.mesh(rbx(u - .08, u + .08, .2, 1.05, 1.1, 1.125), 'laiton', gRl);
+      E.mesh(rcy(u, .95, 1.0, 1.1, .055, 14), 'chrome', gRl, { aretes: false });
+    });
+    // interrupteur de sécurité : bilame + élément chauffant, bouton rouge de réarmement, levier d'essai
+    E.mesh(rbx(-1.55, -.6, -1.6, -.55, .06, .9), 'noir', gRl);
+    E.mesh(rbx(-1.4, -.72, -.45, -.41, .2, .86), 'laiton', gRl);
+    E.mesh(rcy(-1.06, -.3, .2, .8, .07, 16), 'ceram', gRl, { aretes: false });
+    var gBt = new T.Group(); gRl.add(gBt);   // bouton : sort de COURSE quand le contrôle se met en sécurité
+    E.mesh(lathe([[0, XR - 2.54], {r: .15, a: XR - 2.535}, {r: .2, a: XR - 2.5}, [.21, XR - 2.46], [.21, XR - .9], [0, XR - .9]], 'x', 32, 0, YR - 1.05, -1.06), 'rouge', gBt);
+    E.mesh(rbx(-.5, -.4, -1.12, -.98, .9, 2.5), 'noir', gRl);
+    E.mesh(rbx(-.53, -.37, -1.16, -.94, 2.5, 2.6), 'noir', gRl);
+    // petite carte (triac, résistances, condensateur)
+    E.mesh(rbx(.2, 1.55, -1.62, -.36, .3, .35), 'cds', gRl);
+    [[.3, -1.5], [1.45, -1.5], [.3, -.48], [1.45, -.48]].forEach(function (p) { E.mesh(rcy(p[0], p[1], .06, .3, .05, 12), 'chrome', gRl, { aretes: false }); });
+    E.mesh(rbx(.42, .78, -.78, -.66, .35, .82), 'noir', gRl);
+    E.mesh(rbx(.42, .78, -.66, -.63, .35, 1.0), 'usine', gRl);
+    [-1.0, -1.22].forEach(function (v) { E.mesh(lathe([[0, .38], [.055, .38], [.055, .8], [0, .8]], 'z', 14, XR - .42, YR + v, 0), 'joint', gRl, { aretes: false }); });
+    E.mesh(rbx(1.0, 1.42, -1.5, -1.3, .35, .7), 'jaune', gRl);
+    // barrette basse tension apparente : T T (thermostat), F F (cellule au CdS)
+    E.mesh(rbx(-1.5, 1.5, 1.25, 1.95, .06, .5), 'noir', gRl);
+    [-1.42, -.7, 0, .7, 1.42].forEach(function (u) { E.mesh(rbx(u - .04, u + .04, 1.5, 1.95, .5, .64), 'noir', gRl); });
+    [-1.05, -.35, .35, 1.05].forEach(function (u) {
+      E.mesh(rbx(u - .2, u + .2, 1.54, 1.9, .5, .53), 'laiton', gRl);
+      E.mesh(rcy(u, 1.72, .53, .6, .13, 20), 'chrome', gRl);
+      E.mesh(rbx(u - .11, u + .11, 1.705, 1.735, .6, .606), 'noirMat', gRl, { aretes: false });
+    });
+    plaque(580, 44, function (g, L, H) {
+      g.fillStyle = '#17191c'; g.fillRect(0, 0, L, H); g.fillStyle = '#f2f2ee'; g.font = 'bold 36px ' + POLICE; g.textAlign = 'center'; g.textBaseline = 'middle';
+      [['T', -1.05], ['T', -.35], ['F', .35], ['F', 1.05]].forEach(function (m) { g.fillText(m[0], (m[1] + 1.45) / 2.9 * L, H / 2 + 2); });
+    }, 0, 1.38, .502, 2.9, .22, gRl);
+
+    /* -- couvercle gris (s'enlève) : fentes de ventilation, plaque, voyant -- */
+    var gCv = mobile(new T.Group(), [[.24, .34, -2.7, 0, 0]]); gRl.add(gCv);
+    var cvR = rrr(new T.Shape(), -1.85, -1.85, 1.85, 1.2, .3); cvR.holes.push(rrr(new T.Path(), -1.79, -1.79, 1.79, 1.14, .25));
+    E.mesh(rpl(cvR, 2.26, 2.2), 'gris', gCv);
+    var cvT = orienter(ext(rrr(new T.Shape(), -1.78, -1.78, 1.78, 1.13, .23), .02, .07, 24), 'zy'); cvT.translate(XR - 2.4 + .07, YR, 0); E.mesh(cvT, 'gris', gCv);
+    [.3, .5, .7, .9].forEach(function (v) { E.mesh(rbx(-1.35, 1.35, v - .035, v + .035, 2.39, 2.404), 'noirMat', gCv, { aretes: false }); });   // fentes du dessus
+    [-1, 1].forEach(function (sg) { [-1.1, -.8, -.5, -.2, .1].forEach(function (v) { E.mesh(rbx(sg * 1.85 - .006, sg * 1.85 + .006, v - .05, v + .05, 1.0, 2.0), 'noirMat', gCv, { aretes: false }); }); });   // fentes des côtés
+    E.mesh(lathe([[.2, XR - 2.44], [.31, XR - 2.44], [.31, XR - 2.39], [.2, XR - 2.39], [.2, XR - 2.44]], 'x', 32, 0, YR - 1.05, -1.06), 'noirMat', gCv);   // collerette du bouton
+    E.mesh(rbx(-.52, -.38, -1.4, -.9, 2.39, 2.404), 'noirMat', gCv, { aretes: false });   // fente du levier
+    var voyant = rmesh(lathe([[0, XR - 2.47], {r: .05, a: XR - 2.46}, {r: .075, a: XR - 2.42}, [.075, XR - 2.39], [0, XR - 2.39]], 'x', 20, 0, YR - .3, -1.06), mVoyant, gCv);
+    E.mesh(lathe([[.075, XR - 2.415], [.11, XR - 2.415], [.11, XR - 2.39], [.075, XR - 2.39], [.075, XR - 2.415]], 'x', 20, 0, YR - .3, -1.06), 'chrome', gCv, { aretes: false });
+    plaque(540, 348, function (g, L, H) {
+      g.fillStyle = '#e8e5da'; g.fillRect(0, 0, L, H); g.strokeStyle = '#2a2e33'; g.lineWidth = 6; g.strokeRect(12, 12, L - 24, H - 24);
+      g.fillStyle = '#1c1e21'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 104px ' + POLICE; g.fillText('R8184G', L / 2, 108);
+      g.fillRect(60, 176, L - 120, 5);
+      g.font = 'bold 44px ' + POLICE; g.fillText('CONTRÔLE PRIMAIRE', L / 2, 228);
+      g.font = '38px ' + POLICE; g.fillText('Protecto-relais', L / 2, 290);
+    }, .72, -.98, 2.402, 1.8, 1.16, gCv);
 
     /* ================= 13. COUVERCLE D'INSPECTION (regard) ================= */
     var gCo = mobile(piece('couvercle'), [[.08, .18, -3.2, 0, 0]]);
@@ -424,22 +514,28 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
 
     /* ================= Câblage (décor, masqué dès que l'on éclate) ================= */
     var cab = new T.Group(); E.root.add(cab);
-    // allumeur ← contrôle primaire : 2 fils, du passe-fil du contrôle au passe-fil de l'allumeur
-    [[-.04, 'noirMat'], [.04, 'blanc']].forEach(function (w) {
-      E.mesh(tube([[-4.75, 1.6, -1.75 + w[0]], [-4.75, 2.3, -1.75 + w[0]], [-4.5, 4.4, -1.62 + w[0]], [-3.6, 5.8, -1.4 + w[0]], [-3.0, 6.0, -1.3 + w[0]], [-2.62, 6.0, -1.3 + w[0]]], .04, 10), w[1], cab, { aretes: false });
+    // allumeur ← boîte de jonction : fil orange (du contrôle) + blanc (neutre), jusqu'au passe-fil de l'allumeur
+    [[-.045, null], [.045, 'blanc']].forEach(function (w) {
+      var gw = tube([[-4.63, YR + 2.1, -1.3 + w[0]], [-4.63, 2.3, -1.35 + w[0]], [-4.5, 4.4, -1.55 + w[0]], [-3.6, 5.8, -1.4 + w[0]], [-3.0, 6.0, -1.3 + w[0]], [-2.62, 6.0, -1.3 + w[0]]], .04, 10);
+      if (w[1]) E.mesh(gw, w[1], cab, { aretes: false }); else rmesh(gw, mOrange, cab);
     });
-    // moteur ← contrôle primaire : conduit flexible, du raccord du contrôle au passe-fil de la boîte du moteur
-    E.mesh(tube([[-4.8, 0, -2.4], [-4.8, 0, -3.2], [-4.3, .6, -4.3], [-3.2, 1.6, -4.6], [-2.1, 2.2, -4.6], [-1.18, 2.2, -4.6]], .16, 14), 'galva', cab, { aretes: false });
-    // alimentation : conduit sortant de la débouchure du dessous
-    E.mesh(tube([[-4.8, -1.5, 1.2], [-4.8, -2.6, 1.2], [-5.1, -4.5, 1.35], [-5.6, -6.2, 1.5]], .16, 14), 'galva', cab, { aretes: false });
-    // cellule → contrôle : du connecteur, par le passe-fil de la paroi arrière, au passe-fil du contrôle
+    // moteur ← boîte de jonction : conduit flexible, du raccord de la boîte au passe-fil de la boîte du moteur
+    E.mesh(tube([[-4.63, YR, -2.45], [-4.63, YR, -3.2], [-4.3, .3, -4.3], [-3.2, 1.6, -4.6], [-2.1, 2.2, -4.6], [-1.18, 2.2, -4.6]], .16, 14), 'galva', cab, { aretes: false });
+    // alimentation 120 V (par le limiteur) : conduit sortant du dessous de la boîte de jonction
+    E.mesh(tube([[-4.63, YR - 2.3, 1.0], [-4.63, -3.9, 1.0], [-5.0, -5.2, 1.25], [-5.6, -6.4, 1.5]], .16, 14), 'galva', cab, { aretes: false });
+    // cellule → bornes F-F : du connecteur, par le passe-fil de la paroi arrière, aux 2 vis de droite de la barrette
     E.mesh(lathe([[.06, -3.8], [.15, -3.8], [.15, -3.58], [.06, -3.58], [.06, -3.8]], 'x', 20, 0, 3.95, .55), 'noirMat', cab, { aretes: false });   // passe-fil de paroi
-    [[-.035], [.035]].forEach(function (w) {
-      E.mesh(tube([[-3.53, 3.95, .55 + w[0]], [-3.9, 3.95, .55 + w[0]], [-4.35, 3.7, .7 + w[0]], [-4.7, 2.6, .88 + w[0]], [-4.75, 1.9, .9 + w[0]], [-4.75, 1.6, .9 + w[0]]], .03, 8), 'jaune', cab, { aretes: false });
+    [[-.035, .35], [.035, 1.05]].forEach(function (w) {
+      E.mesh(tube([[-3.53, 3.95, .55 + w[0]], [-3.9, 3.95, .55 + w[0]], [-4.5, 3.6, .6 + w[0]], [-5.3, 2.7, w[1]], [-5.68, 1.9, w[1]], [-5.73, YR + 1.74, w[1]]], .03, 8), 'jaune', cab, { aretes: false });
     });
-    // électrovanne → contrôle : câble gainé à 2 conducteurs, du bout des cosses au passe-fil du contrôle
+    // thermostat → bornes T-T : 2 conducteurs (rouge, blanc) puis câble basse tension qui descend le long de la boîte
+    [[-1.05, 'rouge'], [-.35, 'blanc']].forEach(function (w) {
+      E.mesh(tube([[-5.73, YR + 1.74, w[0]], [-5.7, 1.5, w[0]], [-5.62, 1.85, w[0] * .5 - .75], [-5.6, 2.05, -1.3]], .03, 8), w[1], cab, { aretes: false });
+    });
+    rmesh(tube([[-5.6, 2.02, -1.25], [-5.6, 2.2, -1.75], [-5.6, 1.9, -2.3], [-5.6, .6, -2.5], [-5.6, -3.6, -2.5], [-5.9, -6.4, -2.7]], .055, 12), coul(0xb49a70, { roughness: .6 }), cab);
+    // électrovanne → boîte de jonction : câble gainé à 2 conducteurs, du bout des cosses au passe-fil de la boîte
     E.mesh(lathe([[0, 1.86], [.09, 1.86], [.09, 2.06], [0, 2.06]], 'x', 16, 0, 1.53, 3.52), 'noirMat', cab, { aretes: false });   // manchon sur les cosses
-    E.mesh(tube([[1.9, 1.54, 3.52], [1.4, 1.9, 3.2], [-.2, 3.9, 2.95], [-2.4, 4.45, 2.85], [-3.9, 4.2, 2.6], [-4.6, 2.6, 1.9], [-4.75, 1.9, 1.65], [-4.75, 1.6, 1.65]], .065, 12), 'gris', cab, { aretes: false });
+    E.mesh(tube([[1.9, 1.54, 3.52], [1.4, 1.9, 3.2], [-.2, 3.9, 2.95], [-2.4, 4.45, 2.85], [-3.9, 4.2, 2.6], [-4.5, 2.9, 1.9], [-4.63, 2.1, 1.45], [-4.63, YR + 2.1, 1.4]], .065, 12), 'gris', cab, { aretes: false });
 
     /* ---------- Bilan ---------- */
     E.root.updateMatrixWorld(true);
@@ -449,7 +545,7 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
       g.userData.centre0 = g.parent.worldToLocal(c.clone());     // repère du parent (suit l'ensemble)
     });
     E.pieces.forEach(function (g) { b.setFromObject(g); g.userData.c0 = b.getCenter(V(0, 0, 0)); g.userData.p0 = g.getWorldPosition(V(0, 0, 0)); });
-    return { mobiles: mobiles, cablage: cab, roue: gR, accouplement: gA, ensemble: ens,
+    return { mobiles: mobiles, cablage: cab, relais: { bouton: gBt, voyant: voyant, course: .14 }, roue: gR, accouplement: gA, ensemble: ens,
       repere: { AY: AY, CY: CY, gicleurX: 11.15, tipX: TIPX, tipY: TIPY, gap: GAP, teteX: 11.25, tubeFinX: 11.8 } };
   }
 

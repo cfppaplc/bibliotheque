@@ -366,13 +366,52 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ---------- 9. Valve de zone V8043E : le thermostat ferme → le moteur 24 V fait tourner la tige et écarte la boule du siège (en bandant
+     le ressort) → complètement ouverte, la fin de course ferme et commande le circulateur → l'eau passe. Sans courant, le ressort referme.
+     Levier manuel : écarte la boule sans courant ; la fin de course ne ferme pas ; il revient à AUTO dès que le moteur est alimenté.
+     phase 1 (étape guidée) : le moteur ouvre mais s'arrête juste avant la fin de course, en attendant « Suivant ». ---------- */
+  SIMS.valvezone = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, K = mod.K, W = mod.fils, TH = .9, MAN = .45;
+    var th = 0, deb = 0, chaud = 0, lv = 0, lev = 0, phase = 0, levier = 'auto', appel = false, fin = false, c = new T.Color(), tmp = new T.Color();
+    F.volume(K.cyl(9.9 * k, 86 * k, 'x', 24), ROUGE, .6, [-61 * k, 0, 0]);
+    var vCh = F.volume(K.cyl(16.9 * k, 39 * k, 'y', 32), BLEU, .7, [0, 2.5 * k, 0]), vAv = F.volume(K.cyl(9.9 * k, 86 * k, 'x', 24), BLEU, .9, [61 * k, 0, 0]);
+    var amont = F.courant(F.ch([[-104 * k, 0], [-60 * k, 0], [-19 * k, 0]], 2), { n: 26, rayon: 7.5 * k });
+    var aval = F.courant(F.ch([[-19 * k, 0], [-9 * k, -1 * k], [-2 * k, -10 * k], [9 * k, -10 * k], [17 * k, -3 * k], [26 * k, 0], [60 * k, 0], [104 * k, 0]], 1.6), { n: 44, rayon: 6 * k });
+    function tous(l, v) { for (var i = 0; i < l.length; i++) l[i].allumer(v, VERT); }
+    return {
+      etape: function (e) { phase = e && e.phase ? e.phase : 0; if (e) levier = e.levier || 'auto'; },
+      option: function (id, v) { if (id === 'levier') levier = v === 'man' ? 'man' : 'auto'; },
+      frame: function (dt, on, mode) {
+        appel = on && mode === 'appel';
+        if (appel && levier === 'man' && th > MAN + .04) levier = 'auto';                 // le moteur libère le levier, qui revient à AUTO
+        var cible = appel ? (phase === 1 ? .8 : TH) : (levier === 'man' ? MAN : 0), v = (cible > th ? (appel ? .5 : 2.2) : 2.4) * dt;
+        th = Math.abs(cible - th) <= v ? cible : th + (cible > th ? v : -v);
+        fin = appel && th > TH - .03;
+        lv += (((levier === 'man') ? MAN : 0) - lv) * Math.min(1, dt * 10);
+        mod.tigeIn.rotation.y = mod.secteurIn.rotation.y = th;
+        mod.roueIn.rotation.y = -th * 16 / 6; mod.pignonIn.rotation.y = th * 16 / 6 * 16 / 3;
+        mod.levierIn.rotation.y = lv;
+        mod.poussoir.position.x = fin ? 1.6 : 0;
+        lev += ((appel ? 1 : 0) - lev) * Math.min(1, dt * 6); mod.levTh.position.x = 24 * lev;
+        deb += ((fin ? 1 : 0) - deb) * Math.min(1, dt * 1.6);
+        chaud = serre(chaud + dt * (deb > .3 ? .45 : th > .2 ? .03 : -.1), 0, 1);
+        teinteEau(T, c, chaud, tmp); vCh.teinte(c); vAv.teinte(c);
+        amont.c0.set(ROUGE); amont.c1.set(ROUGE); aval.c0.set(ROUGE); aval.c1.copy(c);
+        amont.vit = aval.vit = 16 * deb; amont.op = 1; aval.op = Math.min(1, deb * 3); amont.opPts = aval.opPts = .6 * Math.min(1, deb * 3);
+        tous(W.mot, appel ? 1 : 0); tous(W.fin, fin ? 1 : 0);
+      },
+      etat: function () { return { appel: appel, ouv: th / TH, fin: fin, levier: levier, debit: deb }; }
+    };
+  };
+
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};
     M.actif = function () { return on; };
     M.set = function (v) { on = !!v; };
     M.setMode = function (m) { mode = m; };
     M.setValeur = function (v, instant) { if (S.valeur) S.valeur(v, instant); };   // curseur de la pièce (aquastat : température de l'eau)
-    M.setEtape = function (e) { if (S.etape) S.etape(e); };                       // réglage propre à une étape guidée (relais : phase)
+    M.setEtape = function (e) { if (S.etape) S.etape(e); };
+    M.setOption = function (id, v) { if (S.option) S.option(id, v); };          // 2e commande de la pièce (valve de zone : levier manuel)                       // réglage propre à une étape guidée (relais : phase)
     M.etat = function () { return S.etat(); };
     M.frame = function (dt) {
       F.op += ((on ? 1 : 0) - F.op) * Math.min(1, dt * 2.5);
