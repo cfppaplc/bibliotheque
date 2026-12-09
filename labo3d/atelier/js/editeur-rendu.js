@@ -175,6 +175,19 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       listePoints = Object.keys(points).map(function (k) { return points[k]; });
     };
     D.pointEl = function (k) { return points[k] || null; };
+    /* marque « + » : l'endroit touché sur un tuyau, où l'embranchement sera posé (null = l'enlever) */
+    var coupeEl = null;
+    D.marqueCoupe = function (p, action) {
+      if (!p) { if (coupeEl) coupeEl.hidden = true; return; }
+      if (!coupeEl) {
+        coupeEl = document.createElement('button'); coupeEl.type = 'button'; coupeEl.className = 'coupe-pt'; coupeEl.textContent = '+';
+        coupeEl.title = 'Ajouter un embranchement ici'; coupeEl.setAttribute('aria-label', coupeEl.title);
+        coupeEl.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+        coupeEl.addEventListener('click', function (e) { e.stopPropagation(); if (coupeEl._action) coupeEl._action(); });
+        calque.appendChild(coupeEl);
+      }
+      coupeEl._p = v.mul(p, 1 / U); coupeEl._action = action; coupeEl.hidden = false; D.placerPoints();
+    };
     var vp = new THREE.Vector3();
     D.ecran = function (p) {   // p en mm → [x, y] px dans la vue
       vp.set(p[0] / U, p[1] / U, p[2] / U).project(R.cam);
@@ -182,6 +195,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     };
     D.placerPoints = function () {
       var W = fig.clientWidth, H = fig.clientHeight;
+      if (coupeEl && !coupeEl.hidden) { vp.set(coupeEl._p[0], coupeEl._p[1], coupeEl._p[2]).project(R.cam); coupeEl.style.transform = 'translate(' + ((vp.x + 1) / 2 * W).toFixed(1) + 'px,' + ((1 - vp.y) / 2 * H).toFixed(1) + 'px)'; }
       listePoints.forEach(function (el) {
         vp.set(el._p[0], el._p[1], el._p[2]).project(R.cam);
         var x = (vp.x + 1) / 2 * W, y = (1 - vp.y) / 2 * H, cache = x < -20 || y < -20 || x > W + 20 || y > H + 20 || (R.cut && el._p[2] > .05);

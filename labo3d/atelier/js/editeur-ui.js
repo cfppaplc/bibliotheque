@@ -28,6 +28,34 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
   function analyse() { if (!analyseCache || analyseCache.v !== M.version) analyseCache = { v: M.version, r: A.analyse.analyser(M) }; return analyseCache.r; }
 
   /* ---------- rafraîchir après chaque changement ---------- */
+  /* ---------- embranchement n'importe où sur un tuyau (8 déc., Jeremy : « on dépend trop des points orange ») ---------- */
+  function tuyauChoisi() { var t = sel && sel.type === 'piece' ? M.piece(sel.id) : null; return t && M.estTuyau(t) && t.a && t.b ? t : null; }
+  function majCoupe() {
+    var t = tuyauChoisi(), be = $('bEmbrancher'); if (be) be.hidden = !t;
+    if (!t) { D.marqueCoupe(null); return; }
+    var L = M.longueur(t), d = insertionT !== null ? Math.max(0, Math.min(L, insertionT)) : L / 2;
+    D.marqueCoupe(v.add(t.a, v.mul(v.norm(v.sub(t.b, t.a)), d)), embrancher);
+  }
+  function embrancher() {
+    var t = tuyauChoisi(); if (!t) { toast('Touche d\'abord un tuyau, à l\'endroit où tu veux l\'embranchement.', 'mal'); return; }
+    var u = v.norm(v.sub(t.b, t.a)), vertical = Math.abs(u[1]) > .7, evac = t.usage === 'evacuation' || t.usage === 'egout', dn = O.normDn(t.dn);
+    /* ce qu'un plombier poserait : té sanitaire sur une colonne, Y sur un tuyau horizontal d'évacuation, té ordinaire pour l'évent et l'eau */
+    var note = function (e) {
+      var sanit = /sanitaire/i.test(e.nom), combo = /combinaison/i.test(e.nom);
+      if (!evac) return e.famille === 'te' && !sanit ? 3 : e.famille === 'te' ? 1 : 0;
+      if (vertical) return sanit ? 3 : e.famille === 'y' && !combo ? 2 : 1;
+      return e.famille === 'y' && !combo ? 3 : combo ? 2 : sanit ? 0 : 1;
+    };
+    var cands = cat.tout.filter(function (e) { return (e.famille === 'te' || e.famille === 'y') && e.materiau === t.materiau && e.ports.every(function (p) { return O.normDn(p.dn) === dn; }) && note(e) > 0; })
+      .sort(function (a, b) { return note(b) - note(a); });
+    var r = null, pris = null;
+    for (var i = 0; i < cands.length && !(r && r.ok); i++) { r = M.insererSurTuyau(t.id, cands[i].id, insertionT !== null ? insertionT : undefined); pris = cands[i]; }
+    if (!r || !r.ok) { toast(r ? r.raison : 'Aucun té ou Y de cette grosseur dans la banque.', 'mal'); return; }
+    insertionT = null; propositions = null; relierChoix = null;
+    var lib = M.libres().filter(function (p) { return p.piece === r.id; })[0];
+    sel = lib ? { type: 'port', id: r.id, nom: lib.nom } : { type: 'piece', id: r.id };
+    toast(pris.nom.replace(/ — «.*$/, '') + ' posé : tire un tuyau depuis le point orange, ou choisis une pièce.', 'ok'); rafraichir(); ouvrirOnglet('piece');
+  }
   function rafraichir(raison) {
     D.sync(M);
     if (sel && !M.piece(sel.id)) sel = null;
@@ -35,6 +63,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var an = analyse(); M.sensFlux = A.analyse.sensFlux(an);
     defautsAff = onglet === 'verifier' && $('resVerif').dataset.lance ? an.defauts : [];
     D.marques(M, { sel: sel && sel.type === 'piece' ? sel.id : null, defauts: defautsAff });
+    majCoupe();
     D.points(M, etatPoints());
     if ($('nomMontage') !== document.activeElement) $('nomMontage').value = M.nom;
     $('bAnnuler').disabled = !M.peutAnnuler(); $('bRetablir').disabled = !M.peutRetablir();
@@ -81,7 +110,9 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     l.slice(0, 300).forEach(function (e) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'carte'; b.setAttribute('role', 'listitem'); b.dataset.ref = e.id;
       var nomCourt = e.nom.replace(/ — «.*$/, '').replace(/\s*\[[^\]]*\]\s*/g, ' ');
-      b.innerHTML = '<span class="vig">' + A.catalogue.vignette(e) + '</span><span class="n"></span><span class="etat"></span>';
+      /* vraie image 3D de la pièce (img/banque.webp, fabriquée par tests-atelier/vignettes.py) ; à défaut, le petit dessin */
+      var VG = window.AtelierVignettes, kv = VG && VG.idx[e.id];
+      b.innerHTML = (kv !== undefined && kv !== null ? '<span class="vig photo" style="background-position:' + ((kv % VG.cols) / (VG.cols - 1) * 100).toFixed(3) + '% ' + (Math.floor(kv / VG.cols) / Math.max(1, VG.rows - 1) * 100).toFixed(3) + '%;background-size:' + VG.cols * 100 + '% ' + VG.rows * 100 + '%"></span>' : '<span class="vig">' + A.catalogue.vignette(e) + '</span>') + '<span class="n"></span><span class="etat"></span>';
       b.querySelector('.n').textContent = nomCourt; var m = document.createElement('span'); m.className = 'm';
       m.textContent = (e.famille === 'appareil' ? 'Sortie ' : '') + O.dnTxt(e.dn) + ' · ' + (e.materiau === 'PVC-BNQ' ? 'PVC BNQ' : e.materiau) + ' · ' + (A.catalogue.USAGES[e.usage] || e.usage);
       b.querySelector('.n').appendChild(m); b.title = e.nom + (e.codeNotes ? '\n' + e.codeNotes : '');
@@ -98,7 +129,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var port = sel && sel.type === 'port' ? M.port(sel.id, sel.nom) : null, tuyau = sel && sel.type === 'piece' && M.estTuyau(M.piece(sel.id));
     var aide = $('aideBanque');
     if (port) { aide.textContent = 'Sortie ' + O.dnTxt(port.dn) + ' ' + port.materiau + ' choisie : touche une pièce verte pour l\'emboîter, ou glisse depuis le point pour tirer un tuyau.'; aide.className = 'aide-banque port'; }
-    else if (tuyau) { aide.textContent = 'Tuyau choisi : touche un té, un Y ou un regard pour couper le tuyau et l\'insérer ; un support pour le poser.'; aide.className = 'aide-banque port'; }
+    else if (tuyau) { aide.textContent = 'Tuyau choisi : touche le + pour un embranchement à cet endroit, ou choisis ici un té, un Y ou un regard.'; aide.className = 'aide-banque port'; }
     else { aide.textContent = 'Touche une pièce pour la poser. Touche d\'abord un point orange pour l\'emboîter à cet endroit.'; aide.className = 'aide-banque'; }
     /* 8 déc. (Jeremy : « la liste devrait suggérer les raccords de la bonne grosseur ») : point choisi = seulement ce qui s'y emboîte,
        le même diamètre en premier ; tuyau choisi = les pièces de son diamètre en premier ; « Tout voir » montre le reste */
@@ -282,6 +313,11 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) { down = null; return; } down = null;
       var r = fig.getBoundingClientRect(), id = D.piocher(e.clientX - r.left, e.clientY - r.top);
       propositions = null; relierChoix = null; insertionT = null;
+      var tq = id && M.piece(id);
+      if (tq && M.estTuyau(tq) && tq.a && tq.b) {   // tuyau touché : on retient l'endroit (crans de 1/2 po), la marque « + » s'y pose
+        var Lq = M.longueur(tq), dq = D.longueurSurAxe(tq.a, v.norm(v.sub(tq.b, tq.a)), e.clientX - r.left, e.clientY - r.top);
+        insertionT = Math.max(Math.min(60, Lq / 2), Math.min(Lq - Math.min(60, Lq / 2), Math.round(dq / 12.7) * 12.7));
+      }
       choisir(id ? { type: 'piece', id: id } : null);
       if (id) ouvrirOnglet('piece');
     });
@@ -379,7 +415,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
       var ri = h('input', { type: 'range', min: '0', max: String(Math.round(L)), step: '1', value: String(insertionT !== null ? insertionT : Math.round(L / 2)), 'aria-label': 'Endroit de la coupe' });
       var lri = h('label', { class: 'champ' }, 'Endroit de la coupe (depuis le bout ' + (M.amontTuyau(piece.id) === 'a' ? 'amont' : 'aval') + ')'); lri.appendChild(ri); c.appendChild(lri);
       var lriN = h('p', { class: 'note' }, O.piPo(insertionT !== null ? insertionT : L / 2) + ' — puis touche un té, un Y ou un regard dans la banque.'); c.appendChild(lriN);
-      ri.addEventListener('input', function () { insertionT = +ri.value; lriN.textContent = O.piPo(insertionT) + ' — puis touche un té, un Y ou un regard dans la banque.'; });
+      ri.addEventListener('input', function () { insertionT = +ri.value; majCoupe(); lriN.textContent = O.piPo(insertionT) + ' — puis touche un té, un Y ou un regard dans la banque.'; });
       c.appendChild(fiche([['Usage', A.catalogue.USAGES[piece.usage] || piece.usage], ['Bouts', (M.voisin(piece.id, 'a') ? 'a raccordé' : 'a libre') + ' · ' + (M.voisin(piece.id, 'b') ? 'b raccordé' : 'b libre')]]));
       return;
     }
@@ -647,6 +683,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     $('bCopierMat').addEventListener('click', function () { copier(texteMateriel()); });
     $('bAnnuler').addEventListener('click', function () { arreterTest(); if (M.annuler()) rafraichir(); });
     $('bRetablir').addEventListener('click', function () { arreterTest(); if (M.retablir()) rafraichir(); });
+    $('bEmbrancher').addEventListener('click', embrancher);
     $('bTourner').addEventListener('click', function (e) { tourner(e.shiftKey ? 45 : 90); });
     $('bDupliquer').addEventListener('click', dupliquer);
     $('bSupprimer').addEventListener('click', supprimer);

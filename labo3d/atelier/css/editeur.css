@@ -238,3 +238,19 @@ body[data-onglet=piece] .onglets{display:none}
 /* outils de pièce : visibles seulement quand une pièce est choisie */
 .outils3d #bTourner:disabled,.outils3d #bDupliquer:disabled,.outils3d #bSupprimer:disabled{display:none}
 .outils3d:has(#bTourner:disabled) .sep-p{display:none}
+
+/* embranchement n'importe où : marque « + » sur le tuyau touché + bouton dans la barre */
+.coupe-pt{all:unset;position:absolute;left:-19px;top:-19px;width:38px;height:38px;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:manipulation;display:grid;place-items:center;background:#EB6A22;color:#fff;font:700 24px/1 var(--mc-police);box-shadow:0 0 0 3px #fff,0 4px 14px rgba(0,0,0,.35);animation:coupePop .22s var(--mc-ressort,ease-out)}
+.coupe-pt[hidden]{display:none}
+.coupe-pt:hover{background:#f07a36}
+@keyframes coupePop{from{scale:.3;opacity:0}to{scale:1;opacity:1}}
+.outils3d button.emb{background:#EB6A22;color:#fff;font-weight:700;border-radius:999px;padding:0 16px}
+.outils3d button.emb:hover:not(:disabled){background:#f07a36}
+.outils3d button.emb[hidden]{display:none}
+body.iso-ouvert .coupe-pt{display:none!important}
+.points .coupe-pt,.fig .coupe-pt{background:#EB6A22!important;color:#fff!important}
+
+/* vraies images 3D des pièces dans la banque */
+.carte .vig{width:64px;height:64px;border-radius:14px}
+.carte .vig.photo{background-color:#d9dfe6;background-image:url(../img/banque.webp);background-repeat:no-repeat}
+.carte{grid-template-columns:64px 1fr auto;gap:10px;min-height:72px}
