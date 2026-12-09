@@ -409,12 +409,12 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
      Curseur « Température dehors » : plus il fait froid, plus il faut de stages (règle simplifiée POUR L'EXEMPLE, à valider).
      phase 1 (étape guidée) : la pompe tourne, les stages attendent « Suivant ». Températures en °F comme l'afficheur. ---------- */
   SIMS.chaudiere = function (E, mod, F) {
-    var T = E.THREE, k = mod.k, K = mod.K, W = mod.fils, TX = -75 * k;
+    var T = E.THREE, k = mod.k, K = mod.K, W = mod.fils;
     var dehors = -5, appel = false, phase = 0, st = 0, tps = 0, purge = 0, pompe = false, vp = 0, sortie = 100, lev = 0, pont = 0, aff = '', g = [0, 0, 0, 0], chal = 0;
     var c = new T.Color(), tmp = new T.Color(), ROUGI = new T.Color('#ff3a12');
-    var tr = [], j; for (j = 0; j < 4; j++) tr.push(F.volume(K.cyl(95.6 * k, 94.2 * k, 'y', 28, true), BLEU, .55, [TX, (-134 + j * 94.2) * k, 0]));
-    var eau = F.courant([[-400 * k, -130 * k, 0, 1.2, 1.2, 1.2], [-185 * k, -130 * k, 0, 1.2, 1.2, 1.2], [-120 * k, -120 * k, 0, 3, 2, 3], [-75 * k, -40 * k, 0, 9, 3, 6], [-75 * k, 80 * k, 0, 9, 3, 6],
-      [-120 * k, 132 * k, 0, 3, 2, 3], [-185 * k, 140 * k, 0, 1.2, 1.2, 1.2], [-400 * k, 140 * k, 0, 1.2, 1.2, 1.2]], { n: 110, rayon: 0, c: BLEU, c1: ROUGE, taille: 1.3 });
+    var bain = F.volume(K.cyl(80.6 * k, 322 * k, 'x', 28), BLEU, .6, [-50 * k, 0, 0]);
+    var eau = F.courant([[20 * k, -330 * k, 0, 1.2, 1.2, 1.2], [20 * k, -95 * k, 0, 1.2, 1.2, 1.2], [14 * k, -50 * k, 0, 6, 2, 5], [4 * k, 20 * k, 0, 6, 2, 5],
+      [-5 * k, 95 * k, 0, 1.2, 1.2, 1.2], [-5 * k, 270 * k, 0, 1.2, 1.2, 1.2]], { n: 90, rayon: 0, c: BLEU, c1: ROUGE, taille: 1.3 });
     function voulus() { return dehors <= -20 ? 4 : dehors <= -8 ? 3 : dehors <= 4 ? 2 : 1; }
     function tous(l, v, coul) { for (var i = 0; i < l.length; i++) l[i].allumer(v, coul); }
     return {
@@ -438,9 +438,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
           g[i] += ((i < st ? 1 : 0) - g[i]) * Math.min(1, dt * 2.5);
           mod.elems[i].emissive.copy(ROUGI).multiplyScalar(.85 * g[i]);
           tous(W.st[i], i < st ? 1 : 0, JAUNE); mod.voyants[i].allumer(i < st ? 1 : 0, VERT);
-          teinteEau(T, c, .08 + chal * (.25 + .25 * i), tmp); tr[i].teinte(c);
         }
-        teinteEau(T, c, .08 + chal, tmp); eau.c0.set(BLEU); eau.c1.copy(c);
+        teinteEau(T, c, .08 + chal, tmp); bain.teinte(c); eau.c0.set(BLEU); eau.c1.copy(c);
         vp += ((pompe ? 1 : 0) - vp) * Math.min(1, dt * 2.5); mod.rotor.rotation.z -= vp * dt * 7;
         eau.vit = 15 * vp; eau.op = Math.min(1, vp * 3); eau.opPts = .75 * Math.min(1, vp * 3);
         lev += ((appel ? 1 : 0) - lev) * Math.min(1, dt * 6); mod.levTh.position.x = 24 * lev;

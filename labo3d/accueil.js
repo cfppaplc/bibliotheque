@@ -34,7 +34,11 @@
     { id: 'pc-chaudiere', f: 'CH', et: 'Chauffage', titre: 'Chaudière électrique BTH Ultra', href: 'pieces/index.html#chaudiere', resume: 'Quatre éléments chauffent l\'eau, un stage à la fois.',
       mots: 'chauffage eau chaude pièce chaudière électrique chaudiere electrique bth ultra éléments chauffants stages contacteur relais contrôleur sonde extérieure haute limite 240 v' },
     { id: 'pc-transfo', f: 'CH', et: 'Chauffage', titre: 'Transformateur 24 V AT72D', href: 'pieces/index.html#transfo', resume: 'Il change le 120 V en 24 V pour les commandes.',
-      mots: 'chauffage pièce transformateur transfo at72d 24v 24 v 120 v 40 va classe 2 primaire secondaire noyau enroulement bobine marettes thermostat électrique' }
+      mots: 'chauffage pièce transformateur transfo at72d 24v 24 v 120 v 40 va classe 2 primaire secondaire noyau enroulement bobine marettes thermostat électrique' },
+    { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',
+      mots: 'plomberie soudure souder capillarité capillaire cuivre tuyau raccord chalumeau turbo torche propane flux décapant toile émeri sabler coupe-tube étain brasage' },
+    { id: 'outil-impact', f: 'OU', et: 'Outils', titre: 'Visseuse à chocs : FUEL contre à balais', href: 'outils/index.html', resume: 'Moteur sans balais ou à balais, et le marteau qui frappe.',
+      mots: 'outils outil visseuse à chocs impact milwaukee m18 fuel brushless sans balais balais carbone collecteur induit moteur marteau enclume pile batterie' }
   ];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, attrs, kids) {
@@ -61,9 +65,11 @@
   /* ---- Atelier et appareils, rangés par rayon (9 déc. : le Labo a grossi, on s'y retrouve par métier) ---- */
   var RAYONS = [
     { f: 'AT', el: $('sec-appareils'), liste: $('listeAppareils') },
+    { f: 'PL', titre: 'Gestes de plomberie', sous: "les techniques montrées pas à pas" },
     { f: 'CH', titre: 'Chauffage', sous: "le brûleur et les pièces vues de près" },
     { f: 'VE', titre: 'Ventilation', sous: "la centrale de l'école et l'échangeur d'air de maison" },
-    { f: 'CL', titre: 'Climatisation', sous: "la thermopompe murale" }
+    { f: 'CL', titre: 'Climatisation', sous: "la thermopompe murale" },
+    { f: 'OU', titre: 'Outils', sous: "les outils vus de l'intérieur" }
   ];
   RAYONS.forEach(function (r) {
     if (!r.el) {   // section créée ici, placée après les situations de plomberie

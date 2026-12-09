@@ -1,0 +1,356 @@
+/* =====================================================================
+   Ventilation3D.outils — Visseuse à chocs 3D : deux visseuses à chocs 18 V
+   côte à côte, à l'échelle réelle. Tout est dessiné en MILLIMÈTRES dans un
+   groupe G réduit (1 unité de scène = 4 mm).
+     f : M18 FUEL, moteur sans balais (tête courte)
+     b : M18, moteur à balais (tête plus longue)
+   Repère d'un outil : X = axe du mandrin (l'embout pointe vers +X),
+   Y = hauteur (0 = dessous de la pile), Z = 0 = plan de joint des deux
+   demi-coques, qui est aussi le plan de coupe (on garde Z ≤ 0).
+   Coques : surfaces « loft » construites en deux moitiés réelles (A : Z ≤ 0,
+   B : Z ≥ 0) ; en coupe, la moitié B est simplement cachée.
+   Chaque pièce : groupe E.piece(id) ; userData.outil = 'f' ou 'b' ;
+   trajet d'éclatement userData.chemin = [[début, fin, dx, dy, dz], …] en mm.
+   (Espace de noms « Ventilation3D » conservé : moteur 3D repris tel quel.)
+   Longueurs et proportions : À VALIDER sur la fiche du modèle (SOURCES.md).
+   ===================================================================== */
+var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
+(function (C3) {
+  'use strict';
+  var S = .25, AX = 180, RAP = 19 / 7;   // échelle, hauteur de l'axe, rapport couronne / satellite
+
+  function construire(E, opt) {
+    opt = opt || {};
+    var T = E.THREE, V = E.V, PI = Math.PI;
+    var G = new T.Group(); G.scale.set(S, S, S); E.root.add(G);
+    var K = { mobiles: [], amovibles: [], libres: [], cadres: {}, fx: {} };
+
+    /* ---------- outils de modelage ---------- */
+    function pw(c, e) { return (c < 0 ? -1 : 1) * Math.pow(Math.abs(c), 2 / e); }
+    /* loft : stations {x, y, a, b, e} le long d'un trajet dans le plan XY ; section = super-ellipse
+       (a dans le plan, b en Z) parcourue de th0 à th1. Moitié A : th de PI à 2 PI ; moitié B : 0 à PI. */
+    function normales(st) {
+      for (var i = 0; i < st.length; i++) { var s = st[i]; if (s.nx !== undefined) continue;
+        var a = st[Math.max(0, i - 1)], b = st[Math.min(st.length - 1, i + 1)], tx = b.x - a.x, ty = b.y - a.y, l = Math.sqrt(tx * tx + ty * ty) || 1;
+        s.nx = ty / l; s.ny = -tx / l; }
+      return st;
+    }
+    function loft(st, th0, th1, n, o) {
+      o = o || {}; normales(st);
+      var m = st.length, plein = Math.abs(th1 - th0 - 2 * PI) < 1e-6, cols = plein ? n : n + 1, pos = [], uv = [], idx = [], i, j, c;
+      for (i = 0; i < m; i++) for (j = 0; j < cols; j++) {
+        var s = st[i], th = th0 + (th1 - th0) * j / n, e = s.e || 2, cu = pw(Math.cos(th), e), su = pw(Math.sin(th), e);
+        pos.push(s.x + s.nx * s.a * cu, s.y + s.ny * s.a * cu, s.b * su); uv.push(i / (m - 1), j / n);
+      }
+      for (i = 0; i < m - 1; i++) for (j = 0; j < n; j++) { var p = i * cols + j, q = i * cols + (j + 1) % cols, r = p + cols, t = q + cols; idx.push(p, r, q, q, r, t); }
+      if (o.cap0) { c = pos.length / 3; pos.push(st[0].x, st[0].y, 0); uv.push(0, .5); for (j = 0; j < n; j++) idx.push(c, j, (j + 1) % cols); }
+      if (o.cap1) { c = pos.length / 3; var b0 = (m - 1) * cols; pos.push(st[m - 1].x, st[m - 1].y, 0); uv.push(1, .5); for (j = 0; j < n; j++) idx.push(c, b0 + (j + 1) % cols, b0 + j); }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    /* chant de la demi-coque (épaisseur de la paroi au plan de joint) : bandes à th = 0 et th = PI */
+    function chant(st, w, cotes) {
+      normales(st); var pos = [], idx = [], k = 0;
+      (cotes || [1, -1]).forEach(function (sg) {
+        var b0 = k;
+        st.forEach(function (s) { var a1 = s.a * sg, a2 = (s.a - Math.min(w, s.a)) * sg; pos.push(s.x + s.nx * a1, s.y + s.ny * a1, -.05, s.x + s.nx * a2, s.y + s.ny * a2, -.05); k += 2; });
+        for (var i = 0; i < st.length - 1; i++) { var p = b0 + 2 * i; idx.push(p, p + 1, p + 2, p + 1, p + 3, p + 2); }
+      });
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    function cyl(r, h, axe, seg, r2) { var g = new T.CylinderGeometry(r2 === undefined ? r : r2, r, h, seg || 28); if (axe === 'x') g.rotateZ(-PI / 2); else if (axe === 'z') g.rotateX(PI / 2); return g; }
+    function tour(pts, seg) { var g = new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(Math.max(0, p[0]), p[1]); }), seg || 36); g.rotateZ(-PI / 2); return g; }   // profil [rayon, x] autour de X
+    function boite(x, y, z) { return new T.BoxGeometry(x, y, z); }
+    function tube(pts, r, seg) { return new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(function (p) { return V(p[0], p[1], p[2] || 0); }), false, 'catmullrom', .35), seg || 40, r, 8, false); }
+    function helice(r, l, tours, rf) {   // ressort le long de X, de 0 à l
+      var p = [], n = tours * 16, i; for (i = 0; i <= n; i++) { var a = i / 16 * 2 * PI; p.push(V(l * i / n, r * Math.cos(a), r * Math.sin(a))); }
+      return new T.TubeGeometry(new T.CatmullRomCurve3(p), n * 2, rf, 7, false);
+    }
+    function pol(r, a) { return [r * Math.cos(a), r * Math.sin(a)]; }
+    function forme(pts) { var s = new T.Shape(); pts.forEach(function (p, i) { if (i) s.lineTo(p[0], p[1]); else s.moveTo(p[0], p[1]); }); s.closePath(); return s; }
+    function extr(sh, d, biseau) {   // extrusion le long de X (angle de forme = rotation autour de X, de -Z vers +Y)
+      var g = new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: !!biseau, bevelThickness: biseau || 0, bevelSize: biseau || 0, bevelSegments: 2, curveSegments: 20 });
+      g.rotateY(PI / 2); return g;
+    }
+    function dents(N, r, add, ded, dec) {   // roue dentée : une dent centrée sur l'angle (i + dec) · pas
+      var o = [], p = 2 * PI / N, i; for (i = 0; i < N; i++) { var a = (i + (dec || 0)) * p; o.push(pol(r - ded, a - .3 * p), pol(r + add, a - .14 * p), pol(r + add, a + .14 * p), pol(r - ded, a + .3 * p)); } return o;
+    }
+    function secteur(r0, r1, a0, a1) { var o = [], n = 12, i; for (i = 0; i <= n; i++) o.push(pol(r1, a0 + (a1 - a0) * i / n)); for (i = n; i >= 0; i--) o.push(pol(r0, a0 + (a1 - a0) * i / n)); return o; }
+    function me(geo, type, par, o) { return E.mesh(geo, type, par, o || {}); }               // pièce entière
+    function mc(geo, type, par, o) { o = o || {}; o.plan = 'z'; return E.mesh(geo, type, par, o); }   // pièce coupée par le plan
+    function lisse(geo, type, par, o) { o = o || {}; o.aretes = false; return E.mesh(geo, type, par, o); }
+    function mat(p) { var m = new T.MeshStandardMaterial(p); K.libres.push(m); return m; }
+    function coul(h) { return new T.Color(h).convertSRGBToLinear(); }
+    function maille(geo, m, par, pos) { var o = new T.Mesh(geo, m); o.castShadow = true; o.receiveShadow = true; if (pos) o.position.set(pos[0], pos[1], pos[2]); par.add(o); return o; }
+    function grp(par, x, y, z) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); par.add(g); return g; }
+
+    /* ---------- textures (canvas) et décalques ---------- */
+    function toile(w, h, f) { var c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; K.libres.push(t); return t; }
+    function decal(tex) { var m = new T.MeshStandardMaterial({ map: tex, transparent: true, roughness: .5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); K.libres.push(m); return m; }
+    var tLogo = new T.TextureLoader().load('img/milwaukee-blanc.png'); tLogo.encoding = T.sRGBEncoding; tLogo.anisotropy = 8; K.libres.push(tLogo);
+    var mLogo = decal(tLogo);
+    function mention(fuel) {   // « M18 » ou « M18 FUEL » (texte dessiné, aucun fichier)
+      return decal(toile(fuel ? 640 : 300, 128, function (g, w, h) {
+        g.font = 'italic 900 104px "Arial Black", Arial, Helvetica, sans-serif'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('M18', 8, h / 2 + 6);
+        if (!fuel) return;
+        g.fillStyle = '#fff'; g.beginPath(); g.moveTo(322, 10); g.lineTo(632, 10); g.lineTo(612, 118); g.lineTo(302, 118); g.closePath(); g.fill();
+        g.fillStyle = '#8e0c16'; g.font = 'italic 900 96px "Arial Black", Arial, Helvetica, sans-serif'; g.fillText('FUEL', 336, h / 2 + 6);
+      }));
+    }
+    var mM18 = mention(false), mFuel = mention(true);
+    var mEvents = decal(toile(128, 64, function (g) { g.fillStyle = '#0c0c0e'; for (var i = 0; i < 5; i++) { g.beginPath(); g.moveTo(10 + i * 23 + 7, 5); g.arc(10 + i * 23 + 7, 12, 7, -PI / 2, PI / 2, true); g.lineTo(10 + i * 23, 52); g.arc(10 + i * 23 + 7, 52, 7, PI, 0, true); g.closePath(); g.fill(); } }));
+    /* décalque posé sur un cylindre d'axe X (rayon r), centré sur l'angle phi (0 = dessus, PI/2 = côté +Z) */
+    function plaque(par, m, x0, x1, r, phi, h, apl) {   // apl : aplatissement de la tête en Z
+      var pos = [], uv = [], idx = [], n = 8, i, dphi = h / r, dev = Math.sin(phi) > 0; apl = apl || 1;
+      for (i = 0; i <= n; i++) { var p = phi + dphi * (i / n - .5), y = AX + r * Math.cos(p), z = r * apl * Math.sin(p), v = dev ? 1 - i / n : i / n;
+        pos.push(x0, y, z, x1, y, z); uv.push(dev ? 0 : 1, v, dev ? 1 : 0, v); }
+      for (i = 0; i < n; i++) { var a = 2 * i; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+      if ((g.attributes.normal.getZ(n) > 0) !== dev) { g.setIndex(idx.reverse()); g.computeVertexNormals(); }   // face visible vers l'extérieur
+      var o = new T.Mesh(g, m); o.raycast = function () {}; par.add(o); return o;
+    }
+    function plat(par, m, w, h, pos, ry) { var o = new T.Mesh(new T.PlaneGeometry(w, h), m); o.position.set(pos[0], pos[1], pos[2]); o.rotation.y = ry || 0; o.raycast = function () {}; par.add(o); return o; }
+
+    /* ---------- matières animées ---------- */
+    function fil(c) { return mat({ color: coul(c), roughness: .55, emissive: coul(0xff7a14), emissiveIntensity: 0 }); }
+    var mCuivreBob = function () { return mat({ color: coul(0xc8794c), roughness: .42, metalness: .75, emissive: coul(0xff6a10), emissiveIntensity: 0, bumpMap: E.mat('fonte').bumpMap, bumpScale: .012 }); };
+    var tLames = toile(256, 8, function (g) { g.fillStyle = '#c97f55'; g.fillRect(0, 0, 256, 8); g.fillStyle = '#3a2a22'; for (var i = 0; i < 12; i++) g.fillRect(i * 256 / 12, 0, 3, 8); });
+    tLames.wrapS = T.RepeatWrapping;
+
+    /* =================================================================
+       Un outil complet. P : { id, fuel, x0, xm (fin du moteur), L (longueur de la tête), xh (poignée), dx, dy }
+       ================================================================= */
+    function outil(P) {
+      var id = P.id, fuel = P.fuel, xm = P.xm, L = P.L, xh = P.xh, xg = xm + 50, xn = xm + 62, xf = xh - 8, xb = xf + 6;
+      var gT = grp(G, P.x0, 0, 0); gT.userData.chemin = [[0, .3, P.dx, P.dy, 0]]; gT.userData.base = gT.position.clone(); gT.userData.sansRappel = true; K.mobiles.push(gT);
+      var F = { id: id, fuel: fuel, rotM: [], rotC: [], rotA: [], planetes: [], fils: [], bobines: [], phases: [], chauds: [], choc: [] }; K.fx[id] = F;
+      function piece(pid, chemin, par) { var g = E.piece(pid, par || gT); g.userData.outil = id; g.userData.chemin = chemin || []; g.userData.base = g.position.clone(); K.mobiles.push(g); return g; }
+      function axe(par, x) { return grp(par, x, AX, 0); }
+
+      /* ---------- Coques (deux moitiés) ---------- */
+      var A = piece('coque', [[.05, .4, 0, 0, -50]]), B = piece('coque', [[.05, .4, 0, 0, 78], [.3, .6, -104, 0, 0]]);
+      B.userData.sansNom = true; K.amovibles.push(B);
+      function st(x, y, a, b, e) { return { x: x, y: y, a: a, b: b === undefined ? a : b, e: e }; }
+      function moities(stations, type, o) {   // o : { cap0, cap1, th (demi-ouverture autour de th = 0), chant: 'rimR' | 'rimN' | null }
+        o = o || {}; var th = o.th || PI;
+        lisse(loft(stations, th === PI ? PI : -th, th === PI ? 2 * PI : 0, 14, o), type, A);
+        lisse(loft(stations, 0, th, 14, o), type, B);
+        if (o.chant) lisse(chant(stations, 2.6, th === PI ? [1, -1] : [1]), o.chant, A, { ombre: false });
+      }
+      // tête : capuchon arrière en caoutchouc, carter du moteur, carter du réducteur et des chocs, nez
+      var APL = .94;   // tête légèrement aplatie sur les côtés (deux demi-coques)
+      function ht(x, r, k) { return st(x, AX, r, r * (k || APL)); }
+      moities([ht(0, 15), ht(.8, 21.5), ht(2.6, 26.3), ht(5.5, 28.8), ht(9.5, 29.5)], 'caout', { cap0: true, chant: 'rimN' });
+      moities([ht(9, 29.1), ht(xm - 3, 29.1), ht(xm, 28.7), ht(xm + 2.2, 27.6)], 'rougeMW', { chant: 'rimR' });
+      moities([ht(xm + 1.6, 28.2), ht(xm + 4.2, 28.2)], 'noirD', {});
+      moities([ht(xm + 3.6, 27.5), ht(xm + 26, 27.3), ht(xm + 40, 25.6, .95), ht(xm + 50, 22.6, .97), ht(xn - 3, 18.2, .99), ht(xn, 16.4, 1)], 'rougeMet', { chant: 'rimR' });
+      moities([st(xn - 1.2, AX, 17.4), st(xn + 2.6, AX, 17.2), st(xn + 3.8, AX, 15.6), st(xn + 4, AX, 11.2)], 'caout', { chant: 'rimN' });
+      // bande de caoutchouc sur le dessus du carter du moteur
+      moities([[5, 28.6], [9.5, 30.3], [xm - 9, 30.3], [xm - 5, 29.3]].map(function (q2) { return { x: q2[0], y: AX, a: q2[1], b: q2[1] * APL, nx: 0, ny: 1 }; }), 'caout', { th: .6 });
+      // poignée (rouge) et son surmoulage de caoutchouc (dos et côtés)
+      var poi = [st(xh + 3, 170, 27, 20.5), st(xh + 2, 157, 23.2, 18.6), st(xh, 145, 20.4, 17.2), st(xh - 1.5, 136, 19.2, 16.6), st(xh - 4, 120, 18.6, 16.4), st(xh - 8, 100, 18.6, 16.4), st(xh - 12, 82, 19.6, 17), st(xh - 14, 69, 23, 20), st(xh - 15, 60, 28, 24)];
+      moities(poi, 'rougeMW', { chant: 'rimR' });
+      moities(poi.slice(2, 8).map(function (s) { return st(s.x, s.y, s.a + 1.1, s.b + 1.1); }), 'caout', { th: 2.02 });
+      // pied (interface de la pile) : bas noir, dessus rouge
+      moities([st(xf, 49, 44, 31, 4), st(xf, 51, 46, 32.5, 4), st(xf, 58.4, 46, 32.5, 4)], 'noirD', { chant: 'rimN' });
+      moities([st(xf, 58, 45.6, 32.1, 4), st(xf, 66, 44, 31, 4), st(xf, 71, 37, 26, 3.4), st(xf, 73.4, 29, 21, 3)], 'rougeMW', { cap1: true, chant: 'rimR' });
+      // décalques : mention sur le carter du moteur, logo sur le carter avant, évents à l'arrière
+      [[A, -1], [B, 1]].forEach(function (q) {
+        var ph = q[1] * PI / 2, lw = fuel ? 26 : 22, x0 = fuel ? 10.5 : 20;
+        plaque(q[0], fuel ? mFuel : mM18, x0, x0 + lw, 29.45, ph, lw * 128 / (fuel ? 640 : 300), APL);
+        plaque(q[0], mLogo, xm + 6, xm + 38, 27.75, ph, 32 * 268 / 600, APL);
+        plaque(q[0], mEvents, fuel ? 11 : 38, fuel ? 27 : 58, 29.45, ph - q[1] * .78, 8, APL);
+        plaque(q[0], mEvents, fuel ? 11 : 38, fuel ? 27 : 58, 29.45, ph + q[1] * .78, 8, APL);
+      });
+      // vis d'assemblage (têtes noires noyées dans la coque)
+      [[xh - 1, 132, 17.4], [xh - 9.5, 92, 17.2], [xf - 32, 64, 31.6], [xf + 32, 64, 31.6], [16, AX, 27.2], [xm - 9, AX, 27.2]].forEach(function (v3) {
+        [[A, -1], [B, 1]].forEach(function (q) { me(cyl(2.5, 1.6, 'z', 14), 'noirMat', q[0], { pos: [v3[0], v3[1], q[1] * v3[2]], aretes: false }); me(cyl(1.3, 1.9, 'z', 6), 'acierN', q[0], { pos: [v3[0], v3[1], q[1] * v3[2]], aretes: false }); });
+      });
+      // faisceau de fils (dans la demi-coque arrière)
+      function cable(pts, c, r) { var m = fil(c); maille(tube(pts, r || 1.15, 36), m, A).raycast = function () {}; return m; }
+
+      /* ---------- Pile M18 ---------- */
+      var gP = piece('pile', [[.05, .35, 0, -58, 0]]), gPB = grp(gP); K.amovibles.push(gPB);
+      function pmoit(stations, type, o) { o = o || {}; lisse(loft(stations, PI, 2 * PI, 16, o), type, gP); lisse(loft(stations, 0, PI, 16, o), type, gPB); if (o.chant) lisse(chant(stations, 2.6), o.chant, gP, { ombre: false }); }
+      pmoit([st(xb, 0, 53, 32.5, 5), st(xb, 1.6, 56.6, 35.8, 5), st(xb, 10.5, 58, 37, 5)], 'noirD', { cap0: true, chant: 'rimN' });
+      pmoit([st(xb, 10, 57.8, 36.8, 5), st(xb, 40, 57.8, 36.8, 5), st(xb, 44.4, 56.4, 35.4, 5)], 'rougeMW', { chant: 'rimR' });
+      pmoit([st(xb, 44, 56, 35, 5), st(xb, 48.6, 54.4, 33.6, 5), st(xb, 50.4, 50, 30, 5)], 'noirD', { cap1: true, chant: 'rimN' });
+      plat(gPB, mLogo, 60, 26.8, [xb - 6, 26, 37.1], 0); plat(gP, mLogo, 60, 26.8, [xb - 6, 26, -37.1], PI);
+      plat(gPB, mM18, 20, 8.5, [xb + 40, 27, 37.1], 0); plat(gP, mM18, 20, 8.5, [xb + 40, 27, -37.1], PI);
+      lisse(boite(20, 8, 3), 'noirD', gPB, { pos: [xb + 36, 41, 36] }); lisse(boite(20, 8, 3), 'noirD', gP, { pos: [xb + 36, 41, -36] });   // boutons du loquet
+      for (var ci = 0; ci < 5; ci++) {   // cinq piles rondes couchées en travers
+        me(cyl(9, 58, 'z', 24), 'cellule', gP, { pos: [xb + (ci - 2) * 20.5, 25, 0] });
+        me(cyl(5, 60, 'z', 16), 'inox', gP, { pos: [xb + (ci - 2) * 20.5, 25, 0], aretes: false });
+      }
+      me(boite(34, 7, 26), 'noirMat', gP, { pos: [xf - 2, 51.5, 0] });   // bornier
+      [-8, 0, 8].forEach(function (z) { me(boite(16, 5, 1.2), 'laiton', gP, { pos: [xf - 2, 56, z], aretes: false }); });
+
+      /* ---------- Gâchette, inverseur, DEL, crochet ---------- */
+      var gG = piece('gachette', [[.4, .75, 36, 0, 0]]), gGm = grp(gG, xh + 18, 140, 0); F.gachette = gGm;
+      var fg = forme([[-6, -12], [5.6, -12], [7.4, -9.4], [6.2, -3], [6.3, 3], [7.8, 9.4], [9, 12.5], [-6, 12.5]]);
+      var geoG = new T.ExtrudeGeometry(fg, { depth: 9, bevelEnabled: true, bevelThickness: 1.8, bevelSize: 1.4, bevelSegments: 3 }); geoG.translate(0, 0, -4.5);
+      me(geoG, 'noir', gGm, { aretes: false });
+      me(boite(22, 24, 15), 'noirMat', gG, { pos: [xh - 1, 138, -1] });   // boîtier de l'interrupteur à vitesse variable
+      me(cyl(2.2, 12, 'x', 12), 'tige', gG, { pos: [xh + 12, 140, 0], aretes: false });
+      [[-6, 151], [4, 151]].forEach(function (q) { me(boite(3.4, 3, 6), 'laiton', gG, { pos: [xh + q[0], q[1], -1], aretes: false }); });
+      var gI = piece('inverseur', [[.4, .75, 0, 0, 0]]);
+      mc(cyl(3.3, 47, 'z', 16), 'noir', gI, { pos: [xh + 9, 157.5, 0] });
+      var gD = piece('del', [[.4, .75, 26, -16, 0]]);
+      me(cyl(3.6, 6, 'x', 18), 'noirMat', gD, { pos: [xm + 36, AX - 25.6, 0], aretes: false });
+      F.del = mat({ color: coul(0xf4f6f8), roughness: .2, emissive: coul(0xffffff), emissiveIntensity: 0 });
+      maille(new T.SphereGeometry(2.6, 16, 10), F.del, gD, [xm + 38.4, AX - 25.6, 0]);
+      var gH = piece('crochet', [[.05, .4, 0, 0, 78], [.3, .6, -104, 0, 0], [.6, .85, 0, 0, 34]]); K.amovibles.push(gH);
+      me(tube([[xf - 30, 60, 30], [xf - 30, 60, 37], [xf - 22, 62, 40], [xf + 20, 66, 40.5], [xf + 34, 68, 38], [xf + 38, 69, 34]], 1.6, 40), 'inox', gH, { aretes: false });
+      me(tube([[xf - 30, 68, 30], [xf - 30, 68, 37], [xf - 22, 70, 40], [xf + 20, 74, 40.5], [xf + 34, 76, 38], [xf + 38, 77, 34], [xf + 39, 73, 33.4], [xf + 38, 69, 34]], 1.6, 48), 'inox', gH, { aretes: false });
+      me(cyl(3.2, 2.2, 'z', 14), 'acierN', gH, { pos: [xf - 30, 64, 33.5], aretes: false });
+
+      /* ---------- Moteur ---------- */
+      var TR = [.35, 1], g, r, i;
+      function tr(dx) { return [[.25, .55, 0, 96, 0], [.5, 1, dx, 0, 0]]; }
+      if (!fuel) {
+        /* --- à balais : carcasse + aimants fixes, induit bobiné, collecteur, balais de carbone --- */
+        g = piece('aimants', tr(0));
+        mc(tour([[22.2, 20], [24.2, 20], [24.2, 51], [22.2, 51], [22.2, 20]], 40), 'acierF', axe(g, 0));
+        [PI / 2, 3 * PI / 2].forEach(function (a) { mc(extr(forme(secteur(17.7, 22.2, a - 1.12, a + 1.12)), 27), 'aimant', axe(g, 22)); });
+        g = piece('induit', tr(-34)); r = axe(g, 0); F.rotM.push(r);
+        me(cyl(3, 62, 'x', 14), 'tige', r, { pos: [33, 0, 0], aretes: false });
+        var dn = [], p12 = PI / 6;
+        for (i = 0; i < 12; i++) { var a0 = i * p12; dn.push(pol(9.5, a0 - .2 * p12), pol(15, a0 - .2 * p12), pol(15, a0 - .4 * p12), pol(16.6, a0 - .4 * p12), pol(16.6, a0 + .4 * p12), pol(15, a0 + .4 * p12), pol(15, a0 + .2 * p12), pol(9.5, a0 + .2 * p12)); }
+        me(extr(forme(dn), 25), 'lamine', r, { pos: [22.5, 0, 0], angle: 40 });
+        me(cyl(14.4, 25.4, 'x', 30), 'cuivre', r, { pos: [35, 0, 0], aretes: false });
+        me(tour([[5, 18.5], [11, 18.4], [14.2, 20.4], [14.4, 22.6], [5, 22.6]], 30), 'cuivre', r, { aretes: false });
+        me(tour([[5, 47.4], [14.4, 47.4], [14.2, 49.8], [11, 51.8], [5, 51.6]], 30), 'cuivre', r, { aretes: false });
+        g = piece('collecteur', tr(-62)); r = axe(g, 0); F.rotM.push(r);
+        F.mCol = mat({ map: tLames, color: 0xffffff, roughness: .3, metalness: .85, emissive: coul(0xff4a12), emissiveIntensity: 0 });
+        var gc = cyl(8, 11, 'x', 36); maille(gc, F.mCol, r, [11.5, 0, 0]);
+        me(cyl(9.2, 1.6, 'x', 30), 'noirMat', r, { pos: [17.6, 0, 0], aretes: false }); me(cyl(5.4, 1.4, 'x', 20), 'noirMat', r, { pos: [5.4, 0, 0], aretes: false });
+        g = piece('balais', tr(-88)); r = axe(g, 0);
+        me(tour([[12.5, 3.2], [24.6, 3.2], [24.6, 5.4], [12.5, 5.4], [12.5, 3.2]], 36), 'noirMat', r, { aretes: false });
+        F.mBalai = mat({ color: coul(0x34353a), roughness: .62, metalness: .35, emissive: coul(0xff4a12), emissiveIntensity: 0 });
+        [1, -1].forEach(function (sg) {
+          maille(boite(7, 7.4, 6), F.mBalai, r, [11.5, sg * 11.7, 0]);                                       // balai de carbone
+          me(boite(9, 9.5, 8), 'laiton', r, { pos: [11.5, sg * 17.2, 0] });                                // porte-balai
+          var re = helice(2.2, 6.4, 4, .45); re.rotateZ(PI / 2); me(re, 'ressort', r, { pos: [11.5, sg > 0 ? 15.6 : -22, 4.9], aretes: false });   // ressort (visible à côté du porte-balai)
+          me(cyl(1.5, 9, 'y', 10), 'ressort', r, { pos: [11.5, sg * 19, -4.6], aretes: false });
+          me(boite(9.6, 1.6, 8.6), 'noirMat', r, { pos: [11.5, sg * 22.6, 0], aretes: false });
+        });
+        var ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(new Float32Array(14 * 3), 3));
+        F.etinc = new T.Points(ge, new T.PointsMaterial({ color: 0xffd77a, size: .55, transparent: true, opacity: .95, blending: T.AdditiveBlending, depthWrite: false })); F.etinc.frustumCulled = false; F.etinc.visible = false; F.etinc.raycast = function () {}; r.add(F.etinc);
+        K.libres.push(F.etinc.material);
+        F.chauds = [F.mCol, F.mBalai];
+        // fils : pile → interrupteur → balais (ils s'allument quand le courant passe)
+        F.fils.push(cable([[xf - 8, 56, -6], [xh - 12, 84, -6], [xh - 6, 118, -6], [xh - 6, 150, -5]], 0xb3261e, 1.3));
+        F.fils.push(cable([[xf + 2, 56, -9], [xh - 9, 84, -10], [xh - 2, 118, -10], [xh + 3, 150, -6]], 0x1f2124, 1.3));
+        F.fils.push(cable([[xh - 6, 152, -5], [xh - 14, 160, -9], [22, AX - 26, -8], [13, AX - 25, -3]], 0xb3261e));
+        F.fils.push(cable([[xh + 3, 152, -6], [xh - 10, 158, -20], [24, AX - 8, -27.5], [17, AX + 18, -18], [13, AX + 25, -4]], 0x1f2124));
+      } else {
+        /* --- sans balais : rotor à aimants, stator à six bobines fixes, carte de capteurs --- */
+        g = piece('stator', tr(0)); r = axe(g, 8);
+        var sh = new T.Shape(); sh.absarc(0, 0, 24.2, 0, 2 * PI, false);
+        var tp = [], d2 = PI / 180;
+        for (i = 0; i < 6; i++) { var c0 = i * PI / 3; [[20, -30], [20, -20], [20, -10], [14.2, -14.5], [14.2, -23], [12.6, -23], [12.6, 23], [14.2, 23], [14.2, 14.5], [20, 10], [20, 20]].forEach(function (q) { tp.push(pol(q[0], c0 + q[1] * d2)); }); }
+        sh.holes.push(new T.Path(tp.map(function (q) { return new T.Vector2(q[0], q[1]); })));
+        mc(extr(sh, 21), 'lamine', r, { angle: 40 });
+        var fb = new T.Shape(), bw = 13.5, bh = 5.6, br = 5.4;   // bobine : anneau arrondi enroulé sur sa dent
+        fb.moveTo(-bw + br, -bh); fb.lineTo(bw - br, -bh); fb.absarc(bw - br, 0, br, -PI / 2, PI / 2, false); fb.lineTo(-bw + br, bh); fb.absarc(-bw + br, 0, br, PI / 2, 3 * PI / 2, false);
+        var gb = new T.ExtrudeGeometry(fb, { depth: 4.6, bevelEnabled: true, bevelThickness: .7, bevelSize: .7, bevelSegments: 2, curveSegments: 8 }); gb.rotateX(PI); gb.translate(10.5, 0, -14.8);
+        var av = grp(r); K.amovibles.push(av);
+        for (i = 0; i < 6; i++) { var mb = mCuivreBob(), devant = (i >= 2 && i <= 4), gg = grp(devant ? av : r); gg.rotation.x = i * PI / 3; maille(gb, mb, gg); F.bobines.push(mb); }
+        g = piece('rotor', tr(-30)); r = axe(g, 0); F.rotM.push(r);
+        me(cyl(3, 40, 'x', 14), 'tige', r, { pos: [22, 0, 0], aretes: false });
+        me(cyl(8, 20.6, 'x', 28), 'lamine', r, { pos: [18.5, 0, 0], aretes: false });
+        for (i = 0; i < 4; i++) me(extr(forme(secteur(8, 11.5, i * PI / 2 + .04, (i + 1) * PI / 2 - .04)), 20), i % 2 ? 'aimS' : 'aimN', r, { pos: [8.5, 0, 0] });
+        g = piece('capteurs', tr(-52)); r = axe(g, 0);
+        mc(tour([[7, 4], [21.5, 4], [21.5, 5.6], [7, 5.6], [7, 4]], 36), 'pcb', r, { aretes: false });
+        [0, 2 * PI / 3, 4 * PI / 3].forEach(function (a) { me(boite(2, 4.2, 3.4), 'noirMat', r, { pos: [6.6, 13 * Math.sin(a), -13 * Math.cos(a)], aretes: false }); });
+        /* carte électronique dans le pied + sélecteur de modes */
+        g = piece('carte', [[.4, .75, 0, -22, 0], [.6, .9, 0, 0, 0]]);
+        me(boite(58, 1.8, 40), 'pcb', g, { pos: [xf, 60, 0] });
+        for (i = 0; i < 6; i++) me(boite(7, 3.6, 9), 'noirMat', g, { pos: [xf - 20 + (i % 3) * 10, 62.6, i < 3 ? -11 : 11] });   // six transistors de puissance
+        me(boite(12, 2.4, 12), 'noirMat', g, { pos: [xf + 14, 62, 0] }); me(cyl(4.6, 11, 'z', 16), 'noir', g, { pos: [xf + 4, 65, -11], aretes: false });
+        F.voyant = mat({ color: coul(0x2a3a2e), roughness: .4, emissive: coul(0x4dff88), emissiveIntensity: 0 });
+        maille(boite(2.4, 1.4, 2.4), F.voyant, g, [xf + 24, 61.5, 9]);
+        g = piece('selecteur', [[.4, .75, 34, 10, 0]]);
+        me(boite(13, 2.6, 22), 'noirMat', g, { pos: [xf + 36, 69.2, 0], aretes: false });
+        me(cyl(3.6, 1.4, 'y', 18), 'gris', g, { pos: [xf + 36, 70.8, -5], aretes: false });
+        [2, 6, 10].forEach(function (z, k) { var mv = mat({ color: coul(0xd9dde2), roughness: .3, emissive: coul(0xffffff), emissiveIntensity: k === 2 ? .9 : 0 }); maille(boite(1.6, .8, 2), mv, g, [xf + 36, 70.6, z]); });
+        // fils : pile → carte (2), carte → stator (3 phases qui s'allument chacune leur tour)
+        F.fils.push(cable([[xf - 10, 56, -6], [xf - 16, 58.5, -8], [xf - 22, 61, -8]], 0xb3261e, 1.3));
+        F.fils.push(cable([[xf - 2, 56, -10], [xf - 6, 58.5, -13], [xf - 12, 61, -13]], 0x1f2124, 1.3));
+        [0xd8b13a, 0x2f6fb5, 0xe9ecef].forEach(function (c, k) {
+          F.phases.push(cable([[xf - 22 + k * 5, 61.5, -4 - k * 2.5], [xh - 13 + k, 84, -4 - k * 3], [xh - 5 + k, 120, -4 - k * 3], [xh - 8 + k, 150, -5 - k * 3], [20 + k * 3, AX - 26, -6 - k * 3], [18, AX - 21 + k, -5 - k * 3.5]], c));
+        });
+        F.signal = cable([[xh - 6, 126, -8], [xh - 12, 100, -11], [xf - 4, 66, -12], [xf + 10, 61.5, -12]], 0x8d9399, .8);
+      }
+
+      /* ---------- Ventilateur ---------- */
+      var xv = fuel ? 31.2 : 53;
+      g = piece('ventilateur', tr(14)); r = axe(g, xv); F.rotM.push(r);
+      me(cyl(19.5, 1.4, 'x', 30), 'gris', r, { pos: [.7, 0, 0], aretes: false }); me(cyl(6, 4.6, 'x', 18), 'gris', r, { pos: [2.3, 0, 0], aretes: false });
+      for (i = 0; i < 11; i++) { var pa = grp(r); pa.rotation.x = i * 2 * PI / 11; me(boite(3.4, 10.5, 1.3), 'gris', pa, { pos: [3, 13.6, 0], aretes: false }).rotation.y = .5; }
+
+      /* ---------- Réducteur planétaire : couronne fixe, 3 satellites, planétaire au bout du moteur ---------- */
+      g = piece('reducteur', tr(36)); r = axe(g, xm);
+      var co = new T.Shape(); co.absarc(0, 0, 23.4, 0, 2 * PI, false);
+      var cd = [], p38 = 2 * PI / 38; for (i = 0; i < 38; i++) { var ac = i * p38; cd.push(pol(18.1, ac - .32 * p38), pol(20.2, ac - .15 * p38), pol(20.2, ac + .15 * p38), pol(18.1, ac + .32 * p38)); }
+      co.holes.push(new T.Path(cd.map(function (q) { return new T.Vector2(q[0], q[1]); })));
+      mc(extr(co, 8.6), 'acierF', r, { pos: [.4, 0, 0], angle: 40 });
+      var sol = grp(r); F.soleil = sol; me(extr(forme(dents(10, 5, .95, 1.1, .5)), 8), 'laiton', sol, { pos: [.7, 0, 0], angle: 40 });
+      me(cyl(3, 4, 'x', 14), 'tige', sol, { pos: [-1.6, 0, 0], aretes: false });
+      var gs = extr((function () { var s2 = forme(dents(14, 7, .95, 1.1, 0)); var h = new T.Path(); h.absarc(0, 0, 2.3, 0, 2 * PI, true); s2.holes.push(h); return s2; })(), 7.4);
+      for (i = 0; i < 3; i++) { var pl = grp(r); me(gs, 'usine', pl, { pos: [1.2, 0, 0], angle: 40 }); F.planetes.push({ g: pl, a: i * 2 * PI / 3 }); }
+
+      /* ---------- Arbre à cames (porte-satellites + rainures en V) ---------- */
+      g = piece('arbre', tr(58)); r = axe(g, xm); F.rotC.push(r);
+      me(tour([[0, 10], [17, 10], [17.6, 10.6], [17.6, 12.6], [17, 13.2], [8, 13.2], [6.2, 15], [6.2, 44], [0, 44]], 36), 'usine', r);
+      for (i = 0; i < 3; i++) { var aa = i * 2 * PI / 3; me(cyl(2.1, 10, 'x', 12), 'tige', r, { pos: [5.4, 12 * Math.sin(aa), -12 * Math.cos(aa)], aretes: false }); }
+      [0, PI].forEach(function (a0) {
+        var pv = [], n = 12, k; for (k = 0; k <= n; k++) { var u = k / n * 2 - 1, an = a0 + u * .82, xx = 31 - Math.abs(u) * 8.5; pv.push([xx, 6.15 * Math.sin(an), -6.15 * Math.cos(an)]); }
+        me(tube(pv, 1.25, 30), 'acierN', r, { aretes: false });
+      });
+
+      /* ---------- Ressort, marteau (2 griffes, 2 billes), enclume (2 oreilles), mandrin, embout ---------- */
+      g = piece('ressort', tr(100)); r = axe(g, xm + 13.6);
+      F.ressort = me(helice(12.6, 15.2, 4.5, 1.45), 'ressort', r, { aretes: false }); F.lRessort = 15.2;
+      g = piece('marteau', tr(122)); r = axe(g, xm + 29); F.marteau = r; F.xMarteau = xm + 29;
+      F.mChocM = mat({ color: coul(0x70757c), roughness: .36, metalness: .9, emissive: coul(0xffb25a), emissiveIntensity: 0 });
+      F.mChocE = mat({ color: coul(0x9aa0a6), roughness: .3, metalness: .92, emissive: coul(0xffb25a), emissiveIntensity: 0 });
+      var gm = tour([[7.3, 0], [18.6, 0], [20.2, 1.4], [20.2, 12.6], [18.8, 14], [7.3, 14], [7.3, 0]], 40);
+      var mm = maille(gm, F.mChocM, r); var lm = new T.LineSegments(new T.EdgesGeometry(gm, 30), new T.LineBasicMaterial({ color: 0x1e2429, transparent: true, opacity: .42 })); lm.raycast = function () {}; mm.add(lm); K.libres.push(lm.material);
+      [1, -1].forEach(function (sg) { maille(boite(5, 8.6, 8.2), F.mChocM, r, [16.4, sg * 15.8, 0]); me(new T.SphereGeometry(2.5, 14, 10), 'chrome', r, { pos: [-1.2, sg * 7.9, 0], aretes: false }); });
+      g = piece('enclume', tr(150)); r = axe(g, xm + 43.4); F.rotA.push(r);
+      [1, -1].forEach(function (sg) { maille(boite(4.6, 12.6, 7), F.mChocE, r, [2.3, sg * 12.8, 0]); });
+      maille(tour([[0, 0], [8.6, 0], [8.6, 4.6], [10.4, 5], [10.4, 7.6], [7.2, 8.2], [7.2, 21], [6.2, 22.4], [0, 22.4]], 30), F.mChocE, r);
+      me(cyl(5.9, 7, 'x', 6), 'usine', r, { pos: [25, 0, 0] });
+      g = piece('mandrin', tr(176)); r = axe(g, xm + 62); F.rotA.push(r);
+      me(tour([[5.6, 4.4], [9.4, 4.4], [10.6, 5.4], [10.6, 7.2], [9.7, 7.8], [10.6, 8.4], [10.6, 10], [9.7, 10.6], [10.6, 11.2], [10.6, 12.8], [9.4, 14], [5.6, 14], [5.6, 4.4]], 36), 'acierN', r);
+      g = piece('embout', tr(205)); r = axe(g, L - 5); F.rotA.push(r);
+      me(cyl(3.7, 26, 'x', 6), 'acierN', r, { pos: [13, 0, 0] });
+      me(cyl(2.6, 6, 'x', 12), 'acierN', r, { pos: [16, 0, 0], aretes: false });
+      me(cyl(3.7, 4, 'x', 6, 2.2), 'acierN', r, { pos: [28, 0, 0] });
+      me(boite(4, 3.1, 3.1), 'usine', r, { pos: [31.6, 0, 0] });   // pointe carrée
+
+      /* ---------- cadres des étapes (boîtes en unités de scène) ---------- */
+      function cadre(nom, x0, y0, x1, y1, z) { z = z || 30; K.cadres[id + '_' + nom] = new T.Box3(V((P.x0 + x0) * S, y0 * S, -z * S), V((P.x0 + x1) * S, y1 * S, z * S)); }
+      cadre('moteur', -12, AX - 36, xm + 8, AX + 36);
+      cadre('balais', -6, AX - 29, 26, AX + 29, 16);
+      cadre('reducteur', xm - 16, AX - 31, xm + 34, AX + 31);
+      cadre('chocs', xm + 2, AX - 31, L + 8, AX + 31);
+      cadre('tete', -8, AX - 62, L + 34, AX + 34);
+      cadre('bas', xb - 62, -4, xb + 62, 172, 40);
+      cadre('tout', Math.min(-4, xb - 60), 0, Math.max(L + 30, xb + 60), AX + 31, 40);
+      return F;
+    }
+
+    var rangs = !!opt.rangs;   // écran étroit : à l'éclatement, un outil au-dessus de l'autre
+    outil({ id: 'f', fuel: true, x0: -195, xm: 38, L: 114, xh: 44, dx: rangs ? 60 : -118, dy: rangs ? 470 : 70 });
+    outil({ id: 'b', fuel: false, x0: 40, xm: 64, L: 140, xh: 56, dx: rangs ? -175 : 118, dy: 70 });
+    var cf = K.cadres.f_bas, cb = K.cadres.b_bas; K.cadres.bas = new T.Box3(V(cf.min.x, cf.min.y, cf.min.z), V(cb.max.x, cb.max.y, cb.max.z));
+
+    var b = new T.Box3(); E.root.updateMatrixWorld(true);
+    K.mobiles.forEach(function (g) { b.setFromObject(g); g.userData.centre0 = g.parent.worldToLocal(b.getCenter(V(0, 0, 0))); });
+    E.pieces.forEach(function (g) { b.setFromObject(g); g.userData.c0 = b.getCenter(V(0, 0, 0)); g.userData.p0 = g.getWorldPosition(V(0, 0, 0)); });
+    return { G: G, S: S, AX: AX, RAP: RAP, mobiles: K.mobiles, amovibles: K.amovibles, libres: K.libres, cadres: K.cadres, fx: K.fx, Y0: 0 };
+  }
+
+  C3.outils = Object.freeze({ construire: construire });
+})(Ventilation3D);
