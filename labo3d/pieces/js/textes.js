@@ -284,68 +284,75 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
-  /* ============================== 7. AQUASTAT À IMMERSION ============================== */
+  /* ============================== 7. AQUASTAT À IMMERSION L4006A ============================== */
   var JAUNE = '#ffb400', VERT = '#19c56b', GRISFIL = '#59606a';
-  var CONSIGNE = "Réglage de l'exemple : le contact ouvre à 82 °C (180 °F) et referme 8 °C plus bas (à valider selon la chaudière et le fabricant)";
+  function fc(f) { return Math.round(f) + ' °F (' + Math.round((f - 32) * 5 / 9) + ' °C)'; }
+  function dfc(f) { return f + ' °F (' + Math.round(f * 5 / 9) + ' °C)'; }
+  var NOTICE_A = "à valider sur la notice de l'aquastat";
   function etatAqua(s) {
-    return 'Eau : ' + Math.round(s.temp) + ' °C · contact ' + (s.ferme ? 'fermé · brûleur en marche' : 'ouvert · brûleur arrêté') + ' · consigne de l\'exemple : ' + s.consigne + ' °C, différentiel : ' + s.diff + ' °C (à valider)';
+    return 'Eau : ' + fc(s.temp) + ' · contact ' + (s.ferme ? 'fermé · brûleur en marche' : 'ouvert · brûleur arrêté') + ' · exemple : consigne ' + fc(s.consigne) + ', différentiel ' + dfc(s.diff) + ' (à valider)';
   }
   CAT.aquastat = {
-    nom: 'Aquastat', sous: 'à immersion (haute limite)', menu: "L'interrupteur qui surveille l'eau de la chaudière",
-    vue: [.42, .26, 1], vueCoupe: [.1, .1, 1],
-    modes: [], modeDefaut: 'auto',
-    aide: "Touche un composant pour afficher sa fiche. Bouge le curseur « Température de l'eau » pour faire basculer le contact. « Suivant » lance les étapes.",
-    curseur: { nom: "Température de l'eau", min: 40, max: 95, pas: 1, val: 60, unite: ' °C' },
-    cles: [[ROUGE, 'Eau chaude'], [BLEU, 'Eau refroidie'], [JAUNE, 'Le courant passe'], [GRISFIL, 'Pas de courant']],
+    nom: 'Aquastat', sous: 'à immersion L4006A (haute limite)', menu: "L'interrupteur qui surveille l'eau de la chaudière",
+    vue: [.8, .26, .62], vueCoupe: [.5, .16, 1],
+    modes: [], modeDefaut: 'auto', titreMarche: "Voir l'eau chauffer et le courant passer",
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » enlève le couvercle. Bouge le curseur « Température de l'eau » pour faire basculer le contact. « Suivant » lance les étapes.",
+    curseur: { nom: "Température de l'eau", min: 100, max: 240, pas: 1, val: 140, unite: ' °F', format: fc },
+    cles: [[ROUGE, 'Eau chaude'], [BLEU, 'Eau refroidie'], [JAUNE, 'Le courant passe']],
     fiches: {
       chaudiere: { nom: 'Chaudière (un bout, en coupe)', en: 'boiler (section)', court: 'Chaudière',
-        role: "Un morceau de la chaudière, coupé pour voir l'eau. L'aquastat surveille la température de cette eau." },
-      puits: { nom: 'Puits (doigt de gant)', en: 'immersion well', court: 'Puits (doigt de gant)',
-        role: "Un tube fermé au bout, vissé dans la chaudière. Il trempe dans l'eau. Le bulbe se glisse dedans, au sec. Comme le puits reste vissé, on peut enlever l'aquastat sans vider la chaudière.",
-        val: 'Longueur et filetage du puits : à valider selon la chaudière et le fabricant' },
-      bulbe: { nom: 'Bulbe sensible', en: 'sensing bulb', court: 'Bulbe sensible',
-        role: "Un petit réservoir de cuivre rempli d'un liquide. On le pousse jusqu'au fond du puits. Quand l'eau chauffe, le liquide prend de l'expansion. Le bulbe doit bien toucher le puits, sinon l'aquastat réagit en retard.",
-        val: 'Pâte conductrice de chaleur dans le puits : à valider selon le fabricant' },
-      capillaire: { nom: 'Capillaire', en: 'capillary tube', court: 'Capillaire',
-        role: "Un tube très fin qui relie le bulbe au soufflet. Le liquide pousse dedans. On ne le plie jamais serré et on ne l'écrase pas : s'il fuit, l'aquastat ne fonctionne plus." },
-      soufflet: { nom: 'Soufflet', en: 'bellows', court: 'Soufflet',
-        role: "Un petit accordéon de métal. Le liquide qui arrive du bulbe le fait allonger. En allongeant, il pousse sur le levier." },
-      levier: { nom: 'Levier et ressort de consigne', en: 'lever and setpoint spring', court: 'Levier et ressort',
-        role: "Le soufflet pousse le levier vers le haut. Le ressort le retient. Plus le cadran est réglé haut, plus le ressort est serré : il faut de l'eau plus chaude pour faire basculer le contact." },
-      cadran: { nom: 'Cadran de réglage (consigne)', en: 'setpoint dial', court: 'Cadran de réglage',
-        role: "On le tourne pour choisir la température où le brûleur doit arrêter. C'est la consigne. Le trait rouge montre le réglage.",
-        val: "Plage du cadran : à valider sur l'appareil. Réglage de l'exemple : 82 °C (180 °F), à valider selon la chaudière et le fabricant" },
-      differentiel: { nom: 'Différentiel', en: 'differential', court: 'Différentiel',
-        role: "L'écart entre la température où le contact ouvre et celle où il referme. Sans cet écart, le brûleur partirait et arrêterait sans arrêt.",
-        val: "Fixe ou réglable selon le modèle (à valider). Exemple ici : 8 °C (environ 15 °F), à valider" },
-      contact: { nom: 'Contact (interrupteur à rupture brusque)', en: 'snap-action switch', court: 'Contact à rupture brusque',
-        role: "Une lame qui bascule d'un coup sec. Contact fermé : le courant passe vers le brûleur. Contact ouvert : le courant est coupé. La bascule rapide évite les étincelles qui usent les contacts.",
-        val: "Tension et courant que le contact peut couper : à valider sur la plaque de l'aquastat" },
-      bornes: { nom: 'Bornes', en: 'terminals', court: 'Bornes',
-        role: "Les deux vis où on branche les fils. L'aquastat se branche en série, comme un interrupteur : un fil arrive, un fil repart.",
-        val: 'Repères des bornes : à valider sur le schéma du fabricant' },
-      fils: { nom: 'Fils', en: 'wiring', court: 'Fils',
-        role: "Un fil arrive de l'alimentation, l'autre va au brûleur. Jaune : le courant passe. Gris : le courant ne passe pas. Attention : un fil gris peut quand même être sous tension. On coupe le courant et on vérifie avec un appareil de mesure avant de toucher.",
-        val: "Tension du circuit (120 V ou basse tension) : à valider selon l'installation" },
-      boitier: { nom: 'Boîtier', en: 'case', court: 'Boîtier',
-        role: "Il porte le mécanisme et se fixe sur le bout du puits. Les fils entrent par le raccord du bas." },
+        role: "Un morceau de la chaudière, coupé pour voir l'eau : la paroi d'acier, l'isolant et la jaquette de tôle. L'aquastat surveille la température de cette eau." },
+      puits: { nom: "Puits d'immersion (doigt de gant)", en: 'immersion well', court: 'Puits (doigt de gant)',
+        role: "Un tube de laiton fermé au bout, vissé dans la chaudière. Il trempe dans l'eau. Le bulbe se glisse dedans, au sec. Comme le puits reste vissé, on peut enlever l'aquastat sans vider la chaudière. Son long col traverse l'isolant.",
+        val: 'Filetage 1/2 ou 3/4 po NPT ; col pour jusqu\'à 3 po d\'isolant (' + NOTICE_A + ')' },
+      bulbe: { nom: 'Bulbe et capillaire (élément sensible)', en: 'sensing bulb and capillary', court: 'Bulbe et capillaire',
+        role: "Le bulbe est un petit tube de cuivre rempli d'un liquide. On le pousse jusqu'au fond du puits, avec de la pâte conductrice de chaleur. Quand l'eau chauffe, le liquide prend de l'expansion et pousse dans le capillaire, le tube très fin qui va au boîtier. On ne plie jamais le capillaire serré. En montage horizontal, l'élément sort du dos du boîtier ; en montage vertical, il se fixe sous le boîtier.",
+        val: 'Bulbe : environ 3/8 po × 2-7/8 po (10 × 73 mm) ; pâte conductrice : ' + NOTICE_A },
+      bride: { nom: 'Bride de fixation', en: 'adapter clamp', court: 'Bride (2 vis)',
+        role: "Elle serre le boîtier sur le bout du puits avec deux vis. On desserre les deux vis pour retirer l'aquastat ; le puits reste dans la chaudière." },
+      boitier: { nom: 'Boîtier de tôle', en: 'case', court: 'Boîtier',
+        role: "Une boîte étroite et haute. Elle porte le mécanisme et se fixe sur le puits. Les fils entrent par une débouchure pour conduit.",
+        val: 'Environ 2 × 5-5/8 × 2-1/8 po (51 × 143 × 54 mm) (' + NOTICE_A + ')' },
       couvercle: { nom: 'Couvercle', en: 'cover', court: 'Couvercle',
-        role: "Il protège le mécanisme et les bornes. On coupe le courant avant de l'enlever : les bornes sont juste derrière." },
-      bruleur: { nom: 'Brûleur (schéma)', en: 'burner (schematic)', court: 'Brûleur (schéma)',
-        role: "Un dessin simple du brûleur. Le voyant orange montre qu'il est en marche." }
+        role: "Il tient avec une vis et protège le mécanisme et les bornes. On coupe le courant avant de l'enlever : les bornes sont juste derrière." },
+      soufflet: { nom: 'Soufflet', en: 'bellows', court: 'Soufflet',
+        role: "Une petite capsule de métal souple, au dos du boîtier, au bout du capillaire. Le liquide qui arrive du bulbe la gonfle. En gonflant, elle pousse le levier vers l'avant." },
+      levier: { nom: 'Levier et ressort de consigne', en: 'lever and setpoint spring', court: 'Levier et ressort',
+        role: "Le soufflet pousse le levier. Le ressort le retient. Plus le cadran est réglé haut, plus le ressort est serré : il faut de l'eau plus chaude pour que la vis du levier enfonce le poussoir de l'interrupteur.",
+        val: 'Mécanisme reconstitué pour le dessin : ' + NOTICE_A },
+      cadran: { nom: 'Cadran de réglage (consigne)', en: 'setpoint dial', court: 'Cadran de réglage',
+        role: "Une roue graduée en degrés Fahrenheit. On la tourne pour amener la température voulue vis-à-vis du repère rouge : c'est la consigne, la température où le brûleur doit arrêter.",
+        val: "Plage : 100 à 240 °F (38 à 116 °C) ; butée d'usine possible à 240 °F ; réglage de l'exemple : 180 °F (82 °C) (à valider selon la chaudière et la notice)" },
+      differentiel: { nom: 'Roulette du différentiel', en: 'differential adjustment', court: 'Différentiel',
+        role: "Elle règle l'écart entre la température où le contact ouvre et celle où il referme. Sans cet écart, le brûleur partirait et arrêterait sans arrêt.",
+        val: 'Réglable de 5 à 30 °F (3 à 17 °C) ; exemple ici : 15 °F (8 °C) (' + NOTICE_A + ')' },
+      interrupteur: { nom: 'Interrupteur à rupture brusque', en: 'snap-action switch', court: 'Interrupteur',
+        role: "Un petit bloc noir entièrement fermé. Dedans, un contact bascule d'un coup sec quand on enfonce le poussoir rouge. Poussoir relâché : contact fermé, le courant passe. Poussoir enfoncé : contact ouvert. C'est un interrupteur simple : un seul circuit, ouvert ou fermé. Dans la vue en coupe, le bloc est coupé pour montrer la lame.",
+        val: 'Capacité de l\'exemple : 8 A à 120 V (à valider sur la plaque de l\'aquastat)' },
+      bornes: { nom: 'Bornes', en: 'terminals', court: 'Bornes',
+        role: "Les deux vis où on branche les fils. L'aquastat se branche en série avec le brûleur, comme un interrupteur : un fil arrive, un fil repart.",
+        val: 'Repères des bornes : ' + NOTICE_A },
+      alim: { nom: 'Arrivée du courant (ligne)', en: 'line', court: 'Arrivée du courant',
+        role: "Le fil noir qui arrive de l'alimentation, par le conduit. Il reste alimenté jusqu'à la borne même quand le contact est ouvert. On coupe le courant et on vérifie avec un appareil de mesure avant de toucher.",
+        val: "Tension du circuit (120 V ou basse tension) : à valider selon l'installation" },
+      cableBruleur: { nom: 'Fil vers le brûleur', en: 'to burner', court: 'Vers le brûleur',
+        role: "Le fil rouge qui repart vers le brûleur. Jaune : le contact est fermé, le courant passe, le brûleur peut fonctionner. Éteint : le contact est ouvert, le brûleur est arrêté. La couleur des fils est un choix du dessin." }
     },
     etapes: [
-      { titre: "À quoi sert l'aquastat", mode: 'auto', curseur: 60, hi: ['chaudiere', 'boitier', 'bruleur'],
+      { titre: "À quoi sert l'aquastat", mode: 'auto', curseur: 140, cadre: 'tout', hi: ['chaudiere', 'boitier', 'cableBruleur'],
         texte: "L'aquastat à immersion surveille la température de l'eau de la chaudière. Ici, il sert de haute limite : si l'eau devient trop chaude, il coupe le brûleur. C'est un interrupteur commandé par la température. Tu peux bouger le curseur « Température de l'eau » à tout moment.", val: etatAqua },
-      { titre: 'Le bulbe dans le puits', mode: 'auto', curseur: 60, cadre: 'puits', hi: ['puits', 'bulbe', 'capillaire'],
-        texte: "Le puits est vissé dans la chaudière et trempe dans l'eau. Le bulbe est glissé jusqu'au fond du puits. Il prend la température de l'eau à travers le métal. Le capillaire relie le bulbe au mécanisme du boîtier.",
-        val: 'Longueur du puits et pâte conductrice : à valider selon le fabricant' },
-      { titre: "L'eau chauffe", mode: 'auto', curseur: 78, hi: ['bulbe', 'soufflet', 'levier'],
-        texte: "Le brûleur chauffe l'eau. Le liquide du bulbe prend de l'expansion et pousse dans le capillaire. Le soufflet allonge et soulève le levier. Le contact est encore fermé : le courant passe, le brûleur fonctionne.", val: etatAqua },
-      { titre: 'À la consigne : le contact ouvre', mode: 'auto', curseur: 86, cadre: 'meca', hi: ['contact', 'cadran'],
-        texte: "L'eau atteint la consigne réglée sur le cadran. Le levier fait basculer la lame d'un coup sec : le contact OUVRE. Le courant ne passe plus, le brûleur arrête. L'eau ne peut pas devenir plus chaude.", val: etatAqua },
-      { titre: "L'eau refroidit : le contact referme", mode: 'auto', curseur: 72, hi: ['differentiel', 'contact'],
-        texte: "L'eau refroidit. Le soufflet raccourcit, le levier redescend. Quand l'eau a baissé du différentiel, la lame rebascule : le contact REFERME. Le courant passe de nouveau, le brûleur peut repartir.", val: etatAqua }
+      { titre: 'Le bulbe dans le puits', mode: 'auto', curseur: 140, cadre: 'puits', vue: [.14, .1, 1], hi: ['puits', 'bulbe', 'bride'],
+        texte: "Le puits est vissé dans la chaudière et trempe dans l'eau. Le bulbe est glissé jusqu'au fond, avec de la pâte conductrice. Il prend la température de l'eau à travers le métal. Le capillaire va du bulbe au dos du boîtier. La bride serre le boîtier sur le puits.",
+        val: 'Filetage du puits et pâte conductrice : ' + NOTICE_A },
+      { titre: 'Dans le boîtier : les réglages', mode: 'auto', curseur: 140, cadre: 'boitier', vue: [1, .1, .34], hi: ['cadran', 'differentiel', 'interrupteur', 'bornes'],
+        texte: "Couvercle enlevé, on voit de face le cadran de consigne, gradué en degrés Fahrenheit. Dessous, la roulette du différentiel. Plus bas, l'interrupteur à rupture brusque et les deux bornes.",
+        val: 'Cadran : 100 à 240 °F ; différentiel : 5 à 30 °F ; exemple : consigne 180 °F (82 °C), différentiel 15 °F (8 °C) (à valider)' },
+      { titre: "L'eau chauffe", mode: 'auto', curseur: 170, cadre: 'meca', vue: [.14, .08, 1], hi: ['soufflet', 'levier', 'interrupteur'],
+        texte: "Le brûleur chauffe l'eau. Le liquide du bulbe prend de l'expansion et pousse dans le capillaire. Le soufflet gonfle et pousse le levier vers l'interrupteur. Le poussoir n'est pas encore enfoncé : le contact est fermé, le brûleur fonctionne.", val: etatAqua },
+      { titre: 'À la consigne : le contact ouvre', mode: 'auto', curseur: 186, cadre: 'meca', vue: [.14, .08, 1], hi: ['levier', 'interrupteur'],
+        texte: "L'eau atteint la consigne. La vis du levier enfonce le poussoir : le contact OUVRE d'un coup sec. Le fil d'arrivée reste alimenté jusqu'à la borne, mais plus rien ne passe vers le brûleur : il arrête. L'eau ne peut pas devenir plus chaude.", val: etatAqua },
+      { titre: "L'eau refroidit : le contact referme", mode: 'auto', curseur: 160, cadre: 'tout', hi: ['differentiel', 'cableBruleur'],
+        texte: "L'eau refroidit. Le soufflet dégonfle, le ressort ramène le levier. Quand l'eau a baissé du différentiel, le poussoir se relâche : le contact REFERME. Le courant passe de nouveau vers le brûleur.", val: etatAqua }
     ]
   };
 

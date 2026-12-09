@@ -157,7 +157,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function majCurP() {
       if (!curP) return;
       var v = Math.round(sim.etat().valeur); if (v === curP.v) return; curP.v = v;
-      curP.inp.value = String(v); curP.out.textContent = v + curP.c.unite;
+      curP.inp.value = String(v); curP.out.textContent = curP.c.format ? curP.c.format(v) : v + curP.c.unite;
       curP.inp.style.setProperty('--p', Math.round((v - curP.c.min) / (curP.c.max - curP.c.min) * 100) + '%');
     }
 
@@ -211,7 +211,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var c = mod.cadres[ETAPES[etape].cadre];
       if (!c) { E.utilisateurABouge = false; cadrerAuto(instant); return; }
       E.utilisateurABouge = true;
-      E.cadrer(new T.Box3(V(c[0], c[1] + mod.Y0, c[2]), V(c[3], c[4] + mod.Y0, c[5])), instant, vue('vueCoupe'), .1);
+      var dv = ETAPES[etape].vue;   // vue propre à l'étape (aquastat : de profil ou de face)
+      E.cadrer(new T.Box3(V(c[0], c[1] + mod.Y0, c[2]), V(c[3], c[4] + mod.Y0, c[5])), instant, dv ? V(dv[0], dv[1], dv[2]).normalize() : vue('vueCoupe'), .1);
     }
     function allerEtape(i, instant) {
       etape = (i + ETAPES.length) % ETAPES.length;

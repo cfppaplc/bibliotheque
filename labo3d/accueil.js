@@ -25,8 +25,8 @@
       mots: 'chauffage eau chaude pièce vanne mélangeuse 3 voies trois boisseau moteur actionneur mélange' },
     { id: 'pc-clapet', f: 'CH', et: 'Chauffage', titre: 'Clapet antiretour', href: 'pieces/index.html#clapet', resume: 'Le battant qui empêche l\'eau de revenir.',
       mots: 'chauffage eau chaude pièce clapet antiretour retenue battant gravité circulateur' },
-    { id: 'pc-aquastat', f: 'CH', et: 'Chauffage', titre: 'Aquastat à immersion', href: 'pieces/index.html#aquastat', resume: 'Le contact qui coupe le brûleur quand l\'eau est assez chaude.',
-      mots: 'chauffage eau chaude pièce aquastat immersion haute limite bulbe puits doigt de gant capillaire soufflet contact consigne différentiel cadran brûleur électrique' },
+    { id: 'pc-aquastat', f: 'CH', et: 'Chauffage', titre: 'Aquastat à immersion L4006A', href: 'pieces/index.html#aquastat', resume: 'Le contact qui coupe le brûleur quand l\'eau est assez chaude.',
+      mots: 'chauffage eau chaude pièce aquastat l4006a immersion haute limite bulbe puits doigt de gant capillaire soufflet contact consigne différentiel cadran brûleur électrique' },
     { id: 'pc-relais', f: 'CH', et: 'Chauffage', titre: 'Relais de commutation RA832A', href: 'pieces/index.html#relais', resume: 'Le thermostat 24 V commande un circulateur 120 V.',
       mots: 'chauffage eau chaude pièce relais commutation ra832a r832 transformateur 24 v 120 v bobine armature contacts bornes t t thermostat circulateur brûleur électrique' }
   ];

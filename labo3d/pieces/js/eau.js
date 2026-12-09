@@ -316,26 +316,26 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   var JAUNE = '#ffb400', VERT = '#19c56b';
   C3.COULEURS.c120 = JAUNE; C3.COULEURS.c24 = VERT;
 
-  /* ---------- 7. Aquastat : l'eau chauffe → le soufflet allonge → le levier monte → la lame bascule (contact ouvert) ----------
-     Consigne et différentiel de l'exemple : à valider (voir SOURCES.md). */
+  /* ---------- 7. Aquastat L4006A : l'eau chauffe → le soufflet gonfle → le levier avance → sa vis enfonce le poussoir de
+     l'interrupteur (contact ouvert). Températures en °F comme le cadran. Consigne et différentiel de l'exemple : à valider. ---------- */
   SIMS.aquastat = function (E, mod, F) {
-    var T = E.THREE, CONS = 82, DIFF = 8, MIN = 40, MAX = 95;
-    var temp = 60, cible = 60, ferme = true, lame = 0, c = new T.Color(), tmp = new T.Color();
-    var eau = F.volume(new T.BoxGeometry(26, 30, 22), ROUGE, .5, [-21, 0, 0]);
+    var T = E.THREE, CONS = 180, DIFF = 15, MIN = 100, MAX = 240, k = mod.k, W = mod.fils;
+    var temp = 140, cible = 140, ferme = true, lame = 0, c = new T.Color(), tmp = new T.Color();
+    var eau = F.volume(new T.BoxGeometry(125 * k, 150 * k, 96 * k), ROUGE, .5, [-173.5 * k, 0, 0]);
+    function tous(l, v) { for (var i = 0; i < l.length; i++) l[i].allumer(v, JAUNE); }
     return {
       valeur: function (v, instant) { cible = serre(Number(v) || 0, MIN, MAX); if (instant) temp = cible; },
       frame: function (dt, on) {
-        var d = cible - temp, pas = 9 * dt; temp += Math.abs(d) <= pas ? d : (d > 0 ? pas : -pas);
+        var d = cible - temp, pas = 20 * dt; temp += Math.abs(d) <= pas ? d : (d > 0 ? pas : -pas);
         if (ferme && temp >= CONS) ferme = false; else if (!ferme && temp <= CONS - DIFF) ferme = true;
-        var a = (temp - MIN) / (MAX - MIN) * .2;
-        mod.levierIn.rotation.z = a;
-        mod.souffletIn.scale.y = (mod.HS + 4.5 * a) / mod.HS;
-        mod.ressortIn.scale.y = (mod.HR - 5.5 * a) / mod.HR;
-        lame += ((ferme ? 0 : 1) - lame) * Math.min(1, dt * 30);   // rupture brusque
-        mod.lameIn.rotation.z = -.25 * lame;
-        teinteEau(T, c, (temp - MIN) / 50, tmp); eau.teinte(c);
-        var k = on && ferme ? 1 : 0;
-        mod.fil1.allumer(k, JAUNE); mod.fil2.allumer(k, JAUNE); mod.voyant.allumer(k, ORANGE);
+        var a = (temp - MIN) / (MAX - MIN) * .055;
+        mod.levierIn.rotation.x = -a;
+        mod.souffletIn.scale.z = (9.5 + 62 * a) / 9.5;
+        mod.ressortIn.scale.y = (19.6 - 32 * a) / 19.6;
+        mod.poussoir.position.z = Math.max(0, 102 * a - 3.2);
+        lame += ((ferme ? 0 : 1) - lame) * Math.min(1, dt * 30); mod.lameIn.rotation.x = .2 * lame;   // rupture brusque
+        teinteEau(T, c, (temp - MIN) / 120, tmp); eau.teinte(c);
+        tous(W.on, on ? 1 : 0); tous(W.ch, on && ferme ? 1 : 0);   // la ligne reste alimentée jusqu'au contact ; seul le fil du brûleur s'éteint
       },
       etat: function () { return { valeur: temp, temp: temp, ferme: ferme, consigne: CONS, diff: DIFF }; }
     };
