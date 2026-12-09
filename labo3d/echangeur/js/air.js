@@ -47,6 +47,20 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ' gl_FragColor = vec4(c, uOp);',
     '}'
   ].join('\n');
+  /* 8 déc. (Jeremy : « les petits points, c'est mêlant ») : l'air se voit maintenant comme un ruban de couleur plein,
+     qui suit le conduit et change de teinte dans le noyau ; des bandes plus claires avancent pour montrer le sens (pas de flèches). */
+  var FS_RUBAN = [
+    'uniform vec3 uC0; uniform vec3 uC1; uniform float uA; uniform float uB; uniform float uL; uniform float uPh; uniform float uOp;',
+    'varying vec2 vUv; varying vec3 vN; varying vec3 vV;',
+    'void main(){',
+    ' vec3 c = mix(uC0, uC1, smoothstep(uA, uB, vUv.x));',
+    ' float b = 0.5 + 0.5 * sin(vUv.x * uL * 0.42 - uPh);',
+    ' c *= 0.82 + 0.34 * b * b;',
+    ' float fr = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);',
+    ' float a = uOp * (0.5 + 0.4 * (1.0 - fr)) * smoothstep(0.0, 0.05, vUv.x) * smoothstep(1.0, 0.93, vUv.x);',
+    ' gl_FragColor = vec4(c, a);',
+    '}'
+  ].join('\n');
   var VS_PTS = [
     'attribute float aA; attribute float aS; attribute vec3 aC; uniform float uPx; varying float vA; varying vec3 vC;',
     'void main(){ vA = aA; vC = aC; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aS * uPx / max(0.5, -mv.z); gl_Position = projectionMatrix * mv; }'
@@ -87,9 +101,15 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       /* depthTest coupé : on suit l'air à travers les conduits isolés et dans le noyau */
       var pt = new T.Points(g, new T.ShaderMaterial({ uniforms: u, vertexShader: VS_PTS, fragmentShader: FS_PTS, transparent: true, depthWrite: false, depthTest: !!fondu && fondu < 5 }));
       pt.frustumCulled = false; pt.renderOrder = 8; pt.visible = false; E.root.add(pt);   // repère du modèle (mis à l'échelle)
-      var L = cum[cum.length - 1], parts = [];
-      for (var j = 0; j < n; j++) parts.push({ s: Math.random() * L, o: [0, 0, 0], actif: true, t: taille * (.75 + .5 * Math.random()), dv: .85 + .3 * Math.random() });
-      return { nom: nom, P: P, cum: cum, L: L, g: g, pos: pos, a: a, s: s, c: c, u: u, pt: pt, parts: parts, f: 0,
+      var L = cum[cum.length - 1], parts = [], ruban = null, ur = null;
+      if (nom !== 'gouttes') {
+        ur = { uC0: { value: new T.Color() }, uC1: { value: new T.Color() }, uA: { value: 0 }, uB: { value: 1 }, uL: { value: L }, uPh: { value: 0 }, uOp: { value: 0 } };
+        ruban = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P.map(function (p) { return p.c; }), false, 'catmullrom', .15), Math.max(40, Math.round(L / 3)), 3.3, 10, false),
+          new T.ShaderMaterial({ uniforms: ur, vertexShader: VS_TUBE, fragmentShader: FS_RUBAN, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide }));
+        ruban.frustumCulled = false; ruban.renderOrder = 7; ruban.visible = false; E.root.add(ruban);
+      }
+      for (var j = 0; j < n; j++) parts.push({ s: Math.random() * L, o: [0, 0, 0], k: nom === 'gouttes' ? 1 : .3, actif: true, t: taille * (.75 + .5 * Math.random()), dv: .85 + .3 * Math.random() });
+      return { nom: nom, P: P, cum: cum, L: L, g: g, pos: pos, a: a, s: s, c: c, u: u, pt: pt, parts: parts, f: 0, ruban: ruban, ur: ur,
         dA: iA === undefined ? 0 : cum[iA], dB: iB === undefined ? 1 : cum[iB], fondu: fondu || 12, c0: new T.Color(), c1: new T.Color() };
     }
     function point(cr, d, o, out) {
@@ -100,7 +120,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       out[2] = A.c.z + (B.c.z - A.c.z) * u + o[2] * (A.h.z + (B.h.z - A.h.z) * u);
       return out;
     }
-    function tirer(q) { q.o[0] = Math.random() * 2 - 1; q.o[1] = Math.random() * 2 - 1; q.o[2] = Math.random() * 2 - 1; }
+    function tirer(q) { var k = q.k || 1; q.o[0] = (Math.random() * 2 - 1) * k; q.o[1] = (Math.random() * 2 - 1) * k; q.o[2] = (Math.random() * 2 - 1) * k; }
 
     var Pt = rp.PORT, F = rp.FLEX, MUR = rp.MUR, HB = rp.HB, ZB = rp.ZB, NX = rp.NX, NY = rp.NY, H2 = rp.HD / 2, VX = rp.VX, VY = rp.VY, XCH = rp.XCH, XSB = rp.XSB;
     /* tronçons communs */
@@ -118,9 +138,9 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       [F.ev[2][0], F.ev[2][1], F.ev[2][2], 4, 4, 4], [F.ev[3][0], F.ev[3][1], F.ev[3][2], 4, 5, 4], [F.ev[4][0], F.ev[4][1], F.ev[4][2], 4, 5, 4], [F.ev[5][0], F.ev[5][1], F.ev[5][2], 3, 5, 3],
       [MUR, HB, -ZB, 1, 5, 5], [MUR - 10, HB, -ZB, 1, 5, 5], [MUR - 20, HB - 5, -ZB, 2, 6, 7], [MUR - 28, HB - 20, -ZB, 6, 6, 9]];
     var RECIRC = [[NX + 8, 99, 0, 4, 4, 7], [NX, 98.5, 0, 1, 4.5, 7], [NX - 8, 96, 0, 4, 3, 8]];   // par le passage ouvert par le volet
-    var cFrais = courant('frais', DEHORS_ENTRE.concat(NOYAU_FRAIS, VERS_MAISON), 340, 7, DEHORS_ENTRE.length, DEHORS_ENTRE.length + 1);
-    var cVicie = courant('vicie', DE_LA_MAISON.concat([[NX + 11, 96, 0, 6, 2, 10]], NOYAU_VICIE, VERS_DEHORS), 340, 7, DE_LA_MAISON.length + 1, DE_LA_MAISON.length + 2);
-    var cRecirc = courant('recirc', DE_LA_MAISON.concat(RECIRC, NOYAU_FRAIS, VERS_MAISON), 280, 7, DE_LA_MAISON.length + 3, DE_LA_MAISON.length + 4);
+    var cFrais = courant('frais', DEHORS_ENTRE.concat(NOYAU_FRAIS, VERS_MAISON), 46, 4, DEHORS_ENTRE.length, DEHORS_ENTRE.length + 1);
+    var cVicie = courant('vicie', DE_LA_MAISON.concat([[NX + 11, 96, 0, 6, 2, 10]], NOYAU_VICIE, VERS_DEHORS), 46, 4, DE_LA_MAISON.length + 1, DE_LA_MAISON.length + 2);
+    var cRecirc = courant('recirc', DE_LA_MAISON.concat(RECIRC, NOYAU_FRAIS, VERS_MAISON), 40, 4, DE_LA_MAISON.length + 3, DE_LA_MAISON.length + 4);
     var COURANTS = [cFrais, cVicie, cRecirc];
     /* gouttes de condensat : sous la face du noyau où sort l'air vicié, jusqu'au bac */
     var gouttes = courant('gouttes', [[NX - H2 - 1, NY - H2 + 2, 0, 7, 5, 11], [NX - H2 - 1, rp.YB + 3.2, 0, 7, 0, 11]], 70, 1.9, undefined, undefined, 1.6);
@@ -128,6 +148,10 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function animer(cr, dt, vit, taux, opMax) {
       cr.u.uOp.value = opMax * op * cr.f * (cr.nom === 'gouttes' ? 1 : Math.min(1, debit * 2.5));   // ventilateur arrêté : l'air s'efface
       cr.pt.visible = cr.u.uOp.value > .005;
+      if (cr.ruban) {
+        cr.ruban.visible = cr.pt.visible; cr.ur.uOp.value = Math.min(1, cr.u.uOp.value) * .8; cr.ur.uPh.value += vit * dt * .42;
+        cr.ur.uC0.value.copy(cr.c0); cr.ur.uC1.value.copy(cr.c1); cr.ur.uA.value = cr.dA / cr.L; cr.ur.uB.value = cr.dB / cr.L;
+      }
       if (!cr.pt.visible) return;
       for (var i = 0; i < cr.parts.length; i++) {
         var q = cr.parts[i];
