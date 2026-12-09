@@ -29,7 +29,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ' float filets = 0.4 + 0.42 * f1 + 0.18 * f1 * f2;',
     ' float fr = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);',
     ' c = mix(c, vec3(1.0), 0.14 * f2);',
-    ' float a = uOp * uK * pow(fr, 1.4) * filets * smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);',
+    ' float a = uOp * uK * 0.5 * pow(fr, 1.2) * filets * smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);',
     ' gl_FragColor = vec4(c, a);',
     '}'
   ].join('\n');
@@ -121,6 +121,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var at = b.g.attributes; at.position.needsUpdate = at.aA.needsUpdate = at.aS.needsUpdate = at.aC.needsUpdate = true;
     }
     /* volume d'eau immobile (ou d'air) : couleur unie translucide, toujours coupée par le plan de coupe */
+    var TRANSP = .3;   // 9 déc. (Jeremy : « utilise de l'eau transparente ») : eau en verre teinté, les pièces se voient au travers
     F.volume = function (geo, coul, opMax, pos) {
       var mat = garder(new T.MeshBasicMaterial({ color: new T.Color(coul).convertSRGBToLinear(), transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide, toneMapped: false, clippingPlanes: [E.PLANS.z] }));
       var m = new T.Mesh(garder(geo), mat); m.renderOrder = 5; m.visible = false; m.raycast = function () {}; if (pos) m.position.set(pos[0], pos[1], pos[2]); G.add(m);
@@ -139,7 +140,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     F.dessiner = function (dt) {
       F.pxU.value = E.renderer.domElement.height / (2 * Math.tan(E.cam.fov * PI / 360));
       F.courants.forEach(function (cr) { animer(cr, dt); });
-      F.volumes.forEach(function (v) { v.mat.opacity = F.op * v.op * v.opMax; v.m.visible = v.mat.opacity > .01; });
+      F.volumes.forEach(function (v) { v.mat.opacity = F.op * v.op * v.opMax * TRANSP; v.m.visible = v.mat.opacity > .01; });
     };
     F.liberer = function () { F.libres.forEach(function (o) { o.dispose(); }); };
     return F;
