@@ -10,7 +10,9 @@
     { id: 'thermopompe', f: 'AP', et: 'Climatisation', titre: 'Thermopompe murale', href: 'thermopompe/index.html', resume: 'Le cycle du réfrigérant : climatisation, chauffage et dégivrage.',
       mots: 'thermopompe climatiseur air climatisé mini-split mural réfrigérant compresseur vanne 4 voies inversion détendeur évaporateur condenseur serpentin dégivrage r-410a' },
     { id: 'ventilation', f: 'AP', et: 'Ventilation', titre: 'Centrale de ventilation', href: 'ventilation/index.html', resume: 'Filtres, serpentins, condensat et ventilateur.',
-      mots: 'ventilation centrale traitement air cta filtres chambre serpentin chauffage refroidissement condensat siphon volets ventilateur courroie manomètre antigel économiseur gaines' }
+      mots: 'ventilation centrale traitement air cta filtres chambre serpentin chauffage refroidissement condensat siphon volets ventilateur courroie manomètre antigel économiseur gaines' },
+    { id: 'echangeur', f: 'AP', et: 'Ventilation', titre: 'Échangeur d\'air', href: 'echangeur/index.html', resume: 'Le VRC de maison : noyau, filtres, dégivrage et drain.',
+      mots: 'ventilation échangeur air vrc vre récupérateur chaleur noyau courants croisés filtres dégivrage condensat drain bouches conduits maison sous-sol équilibrage' }
   ];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, attrs, kids) {
