@@ -219,46 +219,99 @@
     });
 
     /* ================= 4. voitures, mobilier ================= */
-    var EXC = { depth: 1.62, bevelEnabled: true, bevelThickness: .08, bevelSize: .05, bevelSegments: 2, curveSegments: 8, steps: 1 };
-    function extruder(forme, larg, ep, bis) {
-      var g = new T.ExtrudeGeometry(forme, { depth: larg, bevelEnabled: true, bevelThickness: ep, bevelSize: bis, bevelSegments: 2, curveSegments: 8, steps: 1 });
-      g.translate(0, 0, -larg / 2); return g;
-    }
-    function barre(x1, y1, x2, y2, ep, z) {       // montant incliné dans le plan de profil
-      var g = new T.BoxGeometry(Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)), ep, ep);
-      g.rotateZ(Math.atan2(y2 - y1, x2 - x1)); g.translate((x1 + x2) / 2, (y1 + y2) / 2, z); return g;
-    }
-    function voiture(x, z, rot, hex, ech) {
-      var c = lin(hex), M4 = new T.Matrix4().compose(new T.Vector3(x, .06, z), new T.Quaternion().setFromAxisAngle(HAUT, rot), new T.Vector3(ech, ech, ech)), s, g, i, sx, sz;
+    /* Véhicules électriques génériques (aucune marque) : la caisse est une surface tendue entre des
+       coupes transversales (« loft ») — silhouette lisse, flancs galbés, cabine plus étroite que la
+       caisse, vrais passages de roue. Tout est fusionné par matière (6 pièces pour les 4 véhicules). */
+    function vehicule(x, z, rot, hex, p) {
+      var c = lin(hex), M4 = new T.Matrix4().compose(new T.Vector3(x, .06, z), new T.Quaternion().setFromAxisAngle(HAUT, rot), new T.Vector3(1, 1, 1));
+      var D = p.L / 2, ra = p.r + .075, i, k, s, g;
       function met(g, liste, coul) { g.applyMatrix4(M4); if (coul) { if (g.index) { var q = g.toNonIndexed(); g.dispose(); g = q; } teinter(g, coul); } liste.push(g); }
-      /* caisse : profil de côté (avec passages de roue) extrudé sur la largeur, arêtes adoucies */
-      s = new T.Shape(); s.moveTo(-2.2, .26); s.lineTo(-1.74, .22); s.absarc(-1.34, .3, .4, PI, 0, true); s.lineTo(-.94, .22); s.lineTo(.98, .22);
-      s.absarc(1.38, .3, .4, PI, 0, true); s.lineTo(1.78, .22); s.lineTo(2.12, .24); s.quadraticCurveTo(2.26, .26, 2.26, .45); s.lineTo(2.24, .62);
-      s.quadraticCurveTo(2.2, .77, 1.9, .81); s.lineTo(1.0, .9); s.lineTo(-1.5, .94); s.lineTo(-2.05, .92); s.quadraticCurveTo(-2.24, .9, -2.25, .7);
-      s.lineTo(-2.26, .4); s.quadraticCurveTo(-2.26, .26, -2.2, .26);
-      met(extruder(s, EXC.depth, .08, .05), L.caisse, c);
-      /* habitacle vitré */
-      s = new T.Shape(); s.moveTo(1.02, .88); s.lineTo(.3, 1.36); s.lineTo(-1.0, 1.38); s.lineTo(-1.72, .9); s.lineTo(1.02, .88);
-      met(extruder(s, 1.36, .07, .04), L.glace);
-      /* toit, montants */
-      s = new T.Shape(); s.moveTo(.36, 1.385); s.lineTo(.27, 1.44); s.lineTo(-.98, 1.455); s.lineTo(-1.08, 1.4); s.lineTo(.36, 1.385);
-      met(extruder(s, 1.3, .07, .03), L.caisse, c);
-      for (i = -1; i <= 1; i += 2) {
-        met(barre(1.06, .88, .31, 1.38, .075, i * .715), L.caisse, c); met(barre(-1.0, 1.4, -1.76, .9, .075, i * .715), L.caisse, c);
-        met(new T.BoxGeometry(.09, .5, .06).translate(-.3, 1.15, i * .73), L.caisse, c);
-        met(new T.BoxGeometry(.1, .07, .16).translate(.86, .98, i * .95), L.caisse, c);                         // rétroviseurs
-        met(new T.BoxGeometry(.07, .1, .38).translate(2.275, .63, i * .58), L.phare);
-        met(new T.BoxGeometry(.07, .1, .42).translate(-2.285, .74, i * .56), L.feu);
-        for (sx = 0; sx < 2; sx++) {
-          g = new T.CylinderGeometry(.33, .33, .22, 20); g.rotateX(PI / 2); g.translate(sx ? 1.38 : -1.34, .27, i * .76); met(g, L.pneu);
-          g = new T.CylinderGeometry(.2, .2, .235, 14); g.rotateX(PI / 2); g.translate(sx ? 1.38 : -1.34, .27, i * .76); met(g, L.jante);
+      /* ligne de toit : courbe lisse passant par les points du profil, lue ensuite comme y(x) */
+      var pts = []; for (i = 0; i < p.toit.length; i++) pts.push(new T.Vector2(p.toit[i][0], p.toit[i][1]));
+      var ech = new T.SplineCurve(pts).getPoints(220);
+      function yToit(x) {
+        if (x <= ech[0].x) return ech[0].y;
+        for (var n = 1; n < ech.length; n++) if (ech[n].x >= x) { var a = ech[n - 1], b = ech[n], d = b.x - a.x; return d < 1e-6 ? b.y : a.y + (b.y - a.y) * (x - a.x) / d; }
+        return ech[ech.length - 1].y;
+      }
+      function ceinture(x) { return p.ceint[0] + p.ceint[1] * x; }
+      function arche(x) {                           // hauteur du bas de caisse : seuil, ou arc du passage de roue
+        var y = p.seuil, n, dx;
+        for (n = 0; n < 2; n++) { dx = Math.abs(x - p.roues[n]); if (dx < ra) y = Math.max(y, p.r + Math.sqrt(ra * ra - dx * dx)); }
+        return y;
+      }
+      function pres(x) { var n, m = 0, dx; for (n = 0; n < 2; n++) { dx = Math.abs(x - p.roues[n]); if (dx < ra + .22) m = Math.max(m, 1 - Math.max(0, dx - ra) / .22); } return m; }   // 1 au passage de roue (aile élargie)
+      /* stations le long du véhicule : serrées aux extrémités et autour des roues */
+      var X = [], av = p.arrAv || .26, ar = p.arrAr || .26, ee = [0, .06, .2, .45, .75, 1];
+      for (s = -D; s <= D + 1e-6; s += .2) X.push(s);
+      for (i = 0; i < ee.length; i++) { X.push(D - ee[i] * av); X.push(-D + ee[i] * ar); }
+      for (k = 0; k < 2; k++) { for (i = 0; i <= 10; i++) X.push(p.roues[k] + ra * Math.cos(i * PI / 10)); X.push(p.roues[k] - ra - .012, p.roues[k] + ra + .012); }
+      for (s = -D; s < D; s += .01) if ((yToit(s) - ceinture(s) - .1) * (yToit(s + .01) - ceinture(s + .01) - .1) < 0) X.push(s + .005);   // base du pare-brise et de la lunette
+      if (p.cab > -D) X.push(p.cab);
+      X.sort(function (a, b) { return a - b; });
+      var XS = [X[0]]; for (i = 1; i < X.length; i++) if (X[i] - XS[XS.length - 1] > .014 && X[i] <= D + 1e-6) XS.push(X[i]);
+      /* une coupe : du centre du plancher, on remonte le flanc, on passe le toit et on redescend de l'autre côté */
+      var TH = [0, .31, .7, 1.08, 1.26, PI / 2], NB = 19, P = [], idx = [], mat = [];
+      function coupe(x) {
+        var e, q = 1, fh = 1;
+        e = (D - x) / av; if (e < 1) { q = Math.sqrt(1 - (1 - e) * (1 - e)); fh = p.fAv || .68; }
+        e = (x + D) / ar; if (e < 1) { q = Math.sqrt(1 - (1 - e) * (1 - e)); fh = p.fAr || .68; }
+        var W = p.W * (1 - .06 * Math.pow(Math.abs(x) / D, 2.5)) * (.76 + .24 * q);
+        var yb = arche(x), yt = yToit(x), ym = (p.seuil + yt) / 2, fl = pres(x) * .035, d = [], j, t, zv, yv;
+        yt = ym + (yt - ym) * (fh + (1 - fh) * q); yb = Math.min(ym - .05, ym + (yb - ym) * (fh + (1 - fh) * q));
+        var ys = Math.min(ceinture(x), yt - .05), h = yt - ys, zs = W * .955, tum = p.galbe * Math.min(1, h / .45);
+        d.push([0, yb], [W * .94 + fl, yb], [W + fl, yb + (ys - yb) * .36], [W * .995 + fl * .4, yb + (ys - yb) * .74]);
+        for (j = 0; j < TH.length; j++) { t = TH[j]; zv = Math.sqrt(Math.cos(t)); yv = Math.sqrt(Math.sin(t)); d.push([j === TH.length - 1 ? 0 : zs * zv * (1 - tum * yv), ys + h * yv]); }
+        for (j = 0; j < d.length; j++) P.push(x, d[j][1], d[j][0]);
+        for (j = d.length - 2; j >= 0; j--) P.push(x, d[j][1], -d[j][0]);
+        return h;
+      }
+      for (i = 0; i < XS.length; i++) coupe(XS[i]);
+      for (i = 0; i < XS.length - 1; i++) {
+        var xm = (XS[i] + XS[i + 1]) / 2, hm = yToit(xm) - ceinture(xm), toitZ = yToit(xm) > p.H - .09, vit;
+        for (k = 0; k < NB - 1; k++) {
+          var qd = k < 9 ? k : 17 - k;                 // rang du carreau, symétrique : 0-3 flanc, 4-6 vitres, 7 montant de toit, 8 toit
+          vit = hm > .1 && xm > p.cab && qd >= 4 && (qd < 7 || (qd === 7 ? !toitZ : (!toitZ || p.toitVitre)));
+          var a0 = i * NB + k, b0 = (i + 1) * NB + k;
+          idx.push(a0, b0, b0 + 1, a0, b0 + 1, a0 + 1); mat.push(vit ? 1 : 0, vit ? 1 : 0);
         }
       }
+      /* bouts fermés (bouclier avant et arrière) */
+      var nP = P.length / 3, dern = (XS.length - 1) * NB;
+      P.push(-D - .004, (P[1] + P[9 * 3 + 1]) / 2, 0, D + .004, (P[dern * 3 + 1] + P[(dern + 9) * 3 + 1]) / 2, 0);
+      for (k = 0; k < NB - 1; k++) { idx.push(nP, k, k + 1); idx.push(nP + 1, dern + k + 1, dern + k); mat.push(0, 0); }
+      g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setIndex(idx); g.computeVertexNormals();
+      var nr = g.attributes.normal.array, sorties = [[], []], no = [[], []], v;
+      for (i = 0; i < mat.length; i++) for (k = 0; k < 3; k++) { v = idx[i * 3 + k]; sorties[mat[i]].push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]); no[mat[i]].push(nr[v * 3], nr[v * 3 + 1], nr[v * 3 + 2]); }
+      g.dispose();
+      for (k = 0; k < 2; k++) {
+        if (!sorties[k].length) continue;
+        g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(sorties[k]), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(no[k]), 3));
+        met(g, k ? L.glace : L.caisse, k ? null : c);
+      }
+      /* dessous noir (ferme les passages de roue), roues à grandes jantes sombres */
+      met(new T.BoxGeometry(p.L - .7, ra + p.r - p.seuil - .02, (p.W - .3) * 2).translate(0, p.seuil + (ra + p.r - p.seuil) / 2, 0), L.pneu);
+      for (k = 0; k < 2; k++) for (s = -1; s <= 1; s += 2) {
+        g = new T.CylinderGeometry(p.r, p.r, .25, 22); g.rotateX(PI / 2); g.translate(p.roues[k], p.r, s * (p.W - .135)); met(g, L.pneu);
+        g = new T.CylinderGeometry(p.r * .76, p.r * .7, .262, 18); g.rotateX(s * PI / 2); g.translate(p.roues[k], p.r, s * (p.W - .135)); met(g, L.jante);
+        g = new T.CylinderGeometry(p.r * .2, p.r * .2, .28, 10); g.rotateX(PI / 2); g.translate(p.roues[k], p.r, s * (p.W - .135)); met(g, L.pneu);
+      }
+      for (s = -1; s <= 1; s += 2) met(new T.BoxGeometry(.13, .07, .2).translate(p.retro, ceinture(p.retro) + .05, s * (p.W * .93 + .06)), L.caisse, c);   // rétroviseurs
+      /* signature lumineuse : bandeaux DEL pleine largeur */
+      var yA = yToit(D), yR = yToit(-D), mA = (p.seuil + yA) / 2, mR = (p.seuil + yR) / 2, lg = p.W * .76 * .94 * 2 * .9;
+      met(new T.BoxGeometry(.03, .032, lg * .98).translate(D - .003, mA + (yA - mA) * (p.fAv || .68) * (p.delAv || .62), 0), L.phare);
+      met(new T.BoxGeometry(.03, .036, lg * .98).translate(-D + .003, mR + (yR - mR) * (p.fAr || .68) * (p.delAr || .62), 0), L.feu);
     }
-    voiture(15.2, 21.62, 0, 0x2a2e35, 1);          // anthracite
-    voiture(21.3, 21.58, 0, 0xd9dcdf, .97);        // blanc nacré
-    voiture(-14.6, 21.6, 0, 0x1c2c47, 1);          // bleu nuit
-    voiture(3.4, 28.4, PI, 0x8d9299, .98);         // argent
+    var VUS = { L: 4.4, W: .93, H: 1.62, r: .375, seuil: .25, roues: [-1.33, 1.37], ceint: [1.05, -.03], galbe: .17, cab: -9, toitVitre: true, retro: 1.02,
+      toit: [[-2.2, .9], [-2.13, 1.14], [-1.9, 1.43], [-1.5, 1.585], [-.7, 1.62], [.1, 1.6], [.55, 1.47], [1.08, 1.12], [1.3, 1.03], [1.75, .97], [2.05, .9], [2.2, .8]] };
+    var FASTBACK = { L: 4.7, W: .94, H: 1.43, r: .355, seuil: .17, roues: [-1.42, 1.46], ceint: [.94, -.02], galbe: .2, cab: -9, toitVitre: true, retro: 1.0,
+      toit: [[-2.35, .86], [-2.2, .94], [-1.85, 1.03], [-1.2, 1.27], [-.55, 1.41], [0, 1.43], [.45, 1.33], [1.05, .98], [1.3, .9], [1.8, .83], [2.15, .76], [2.35, .68]] };
+    var FOURGON = { L: 4.9, W: .98, H: 1.95, r: .36, seuil: .23, roues: [-1.38, 1.6], ceint: [1.13, 0], galbe: .07, cab: .52, toitVitre: false, retro: 1.5, arrAr: .12, fAr: .9, delAr: .95,
+      toit: [[-2.45, 1.93], [-2.2, 1.95], [-1, 1.95], [.6, 1.95], [1.12, 1.9], [1.45, 1.72], [1.9, 1.22], [2.08, 1.09], [2.3, 1.0], [2.45, .86]] };
+    vehicule(15, 21.62, 0, 0x8a8d8c, VUS);              // VUS gris ciment
+    vehicule(21.1, 21.6, 0, 0x16382b, FASTBACK);        // berline fastback vert forêt
+    vehicule(3, 28.4, PI, 0x41607f, VUS);               // VUS bleu acier
+    vehicule(-21, 21.66, 0, 0xe9eaec, FOURGON);         // fourgonnette blanche du plombier (sans lettrage)
 
     /* bancs : dalles de béton et lattes de bois */
     function banc(x, z, rot) {
@@ -327,11 +380,12 @@
     var troncM = mats.tronc.clone(); troncM.color.multiplyScalar(.55);            // écorce plus sombre
     var betonSol = mats.beton.clone(); betonSol.color.multiplyScalar(.26);       // trottoirs et bordures : béton moins éclatant que la bâtisse
     var pelouse = mats.gazon.clone(); pelouse.color.multiplyScalar(.55);          // grandes pelouses : plus sombres que les plates-bandes
-    var caisseM = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .3, metalness: .45, vertexColors: true });
+    var caisseM = new T.MeshPhysicalMaterial({ color: 0xffffff, roughness: .34, metalness: .6, clearcoat: 1, clearcoatRoughness: .08, vertexColors: true });   // peinture vernie : le ciel s'y reflète
+    var janteM = new T.MeshStandardMaterial({ color: lin(0x2b2e33), roughness: .35, metalness: .8 });
     var glaceM = new T.MeshStandardMaterial({ color: lin(0x0b0f16), roughness: .08, metalness: .6, envMapIntensity: 1.6 });
     var pneuM = new T.MeshStandardMaterial({ color: lin(0x111214), roughness: .85 });
-    var phareM = new T.MeshStandardMaterial({ color: lin(0xdfe6ee), roughness: .15, metalness: .5, emissive: lin(0xfff1d6), emissiveIntensity: .12 });
-    var feuM = new T.MeshStandardMaterial({ color: lin(0x5a0a0c), roughness: .25, emissive: lin(0xb01216), emissiveIntensity: .16 });
+    var phareM = new T.MeshBasicMaterial({ color: lin(0xe8f1ff) });               // bandeau DEL avant, blanc froid
+    var feuM = new T.MeshBasicMaterial({ color: lin(0xe0141c) });                 // bandeau DEL arrière
     var boisM = new T.MeshStandardMaterial({ color: lin(0x6e4a2c), roughness: .7 });
     var vitreM = new T.MeshStandardMaterial({ color: lin(0x8fb4c8), roughness: .06, metalness: .1, transparent: true, opacity: .28, depthWrite: false });
     var baliseM = new T.MeshBasicMaterial({ color: lin(0xff3b30) });
@@ -342,7 +396,7 @@
     poser(L.tronc, troncM, 2); poser(L.feuil, feuilM, 2);
     poser(L.tronc2, troncM, 0); poser(L.feuil2, feuilM, 1);
     poser(L.anthr, mats.anthr, 2); poser(L.inox, mats.inox, 2); poser(L.bois, boisM, 2); poser(L.fen, mats.fen, 0); poser(L.vitre, vitreM, 0);
-    poser(L.caisse, caisseM, 2); poser(L.glace, glaceM, 2); poser(L.pneu, pneuM, 2); poser(L.jante, mats.inox, 0); poser(L.phare, phareM, 0); poser(L.feu, feuM, 0);
+    poser(L.caisse, caisseM, 2); poser(L.glace, glaceM, 2); poser(L.pneu, pneuM, 2); poser(L.jante, janteM, 0); poser(L.phare, phareM, 0); poser(L.feu, feuM, 0);
     poser(L.ville, mats.ville, 0); poser(L.balise, baliseM, 0);
 
     return { lumieres: lumieres };

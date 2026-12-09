@@ -10,7 +10,7 @@
   try { var c0 = document.createElement('canvas'); if (!(c0.getContext('webgl') || c0.getContext('experimental-webgl'))) return; } catch (e) { return; }
   function charger(src, suite, facultatif) { var s = document.createElement('script'); s.src = src; s.onload = suite; if (facultatif) s.onerror = suite; document.head.appendChild(s); }
   /* batisse-matieres.js (textures réalistes) et batisse-decor.js (arbres, rue, ville) sont facultatifs : sans eux, matières unies et décor simple */
-  charger('vendor/three.min.js', function () { charger('vendor/OrbitControls.js', function () { charger('batisse-matieres.js?v=1', function () { charger('batisse-decor.js?v=1', function () { try { demarrer(); } catch (e) { if (window.console) console.warn('Bâtisse 3D : ' + e.message); } }, true); }, true); }); });
+  charger('vendor/three.min.js', function () { charger('vendor/OrbitControls.js', function () { charger('batisse-matieres.js?v=1', function () { charger('batisse-decor.js?v=2', function () { try { demarrer(); } catch (e) { if (window.console) console.warn('Bâtisse 3D : ' + e.message); } }, true); }, true); }); });
 
   function demarrer() {
     var T = THREE, W = 1, H = 1, coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches, calme = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -74,10 +74,25 @@
       inox = MM.inox || inox; noir = MM.noir || noir; bleuApp = MM.bleuApp || bleuApp; gazon = MM.gazon || gazon; solaire = MM.solaire || solaire; sol = MM.sol || sol;
       pave = MM.pave || pave; route = MM.route || route; ville = MM.ville || ville; vertF = MM.vertF || vertF; tronc = MM.tronc || tronc;
     } catch (e) { if (window.console) console.warn('Matières : ' + e.message); }
+    var carreau = M({ color: 0x6f9bb3, roughness: .25, metalness: .05 });
     var verre = lin(new T.MeshPhysicalMaterial({ color: 0x9ec7e0, roughness: .03, metalness: 0, transparent: true, opacity: .2, envMapIntensity: 2.8, depthWrite: false, side: T.DoubleSide }));
     var coquille = [];   // matières qui s'effacent à l'ouverture : [matière, opacité fermée]
     function fond(m) { m = m.clone(); m.transparent = true; coquille.push([m, m.opacity]); return m; }
     var fAnthr = fond(anthr), fBois = fond(bois), fVerre = fond(verre), fBlanc = fond(dalle);
+    /* pièces éclairées derrière les vitres (la bâtisse « vit » au crépuscule) ; elles s'effacent avec la façade */
+    function vitreTex(c1, c2, store) {   // une pièce vue de dehors : lumière qui tombe du plafond, store ou rideau, meubles en ombre
+      var c = document.createElement('canvas'); c.width = 256; c.height = 256; var x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, c1); g.addColorStop(.55, c2); g.addColorStop(1, '#120e0a'); x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+      var r = x.createRadialGradient(128, 30, 4, 128, 30, 150); r.addColorStop(0, 'rgba(255,244,220,' + (store < 0 ? .06 : .55) + ')'); r.addColorStop(1, 'rgba(255,244,220,0)'); x.fillStyle = r; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = 'rgba(20,14,10,.55)'; x.fillRect(24, 176, 70, 80); x.fillRect(150, 196, 84, 60); x.fillRect(110, 150, 8, 106);
+      if (store) { x.fillStyle = 'rgba(255,236,205,.28)'; for (var y = 0; y < store; y += 9) x.fillRect(0, y, 256, 5); }
+      var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return fond(new T.MeshBasicMaterial({ map: t }));
+    }
+    var fLum = [vitreTex('#ffcf8c', '#b9742e', 0), vitreTex('#ffe6bd', '#c98f4a', 110), vitreTex('#2a231c', '#15110d', -1), vitreTex('#f2c079', '#8a5524', 60)];
+    var graine = 11, hasard = function () { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
+    /* halo doux (lampadaires, enseigne) : simple image ronde en addition, presque gratuite */
+    var haloTex = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,214,150,.95)'); g.addColorStop(.25, 'rgba(255,190,110,.35)'); g.addColorStop(1, 'rgba(255,170,80,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t; })();
+    function halo(x, y, z, taille, par, op) { var sp = new T.Sprite(new T.SpriteMaterial({ map: haloTex, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: op || .8, fog: false })); sp.position.set(x, y, z); sp.scale.set(taille, taille, 1); (par || scene).add(sp); return sp; }
 
     /* --- outils de construction --- */
     /* UV à l'échelle : la texture garde sa vraie taille (userData.tile = mètres par répétition) quelle que soit la boîte */
@@ -96,7 +111,7 @@
 
     /* --- terrain : place, rue, arbres, lampadaires, ville au loin --- */
     var decorFait = false;
-    if (window.BatDecor) try { window.BatDecor(T, scene, { sol: sol, pave: pave, route: route, gazon: gazon, vertF: vertF, tronc: tronc, anthr: anthr, inox: inox, blanc: blanc, beton: beton, ville: ville, fen: fen, marque: marque }, { bx: bx, tuyau: tuyau }); decorFait = true; } catch (e) { if (window.console) console.warn('Décor : ' + e.message); }
+    if (window.BatDecor) try { var dec = window.BatDecor(T, scene, { sol: sol, pave: pave, route: route, gazon: gazon, vertF: vertF, tronc: tronc, anthr: anthr, inox: inox, blanc: blanc, beton: beton, ville: ville, fen: fen, marque: marque }, { bx: bx, tuyau: tuyau }); decorFait = true; ((dec && dec.lumieres) || []).forEach(function (l) { halo(l.position.x, l.position.y + .2, l.position.z, 5.5); }); } catch (e) { if (window.console) console.warn('Décor : ' + e.message); }
     if (!decorFait) {
     var terre = new T.Mesh(new T.CircleGeometry(230, 72), sol); terre.rotation.x = -Math.PI / 2; terre.receiveShadow = true; scene.add(terre);
     bx(44, .1, 30, pave, 3, .05, 3, scene).castShadow = false;
@@ -141,11 +156,14 @@
       } else if (style === 'bois') {      // bardage à lames + grandes fenêtres
         bx(w, hh, .2, fBois, X, ym, zf, c); n = Math.floor(w / .34); for (i = 0; i < n; i++) bx(.11, hh, .09, fBois, x0 + .2 + i * .34, ym, zf + .14, c, true);
         bx(w * .26, 1.9, .34, fVerre, X - w * .24, .3 + 1.45, zf + .02, c, true); bx(w * .32, 2.2, .34, fVerre, X + w * .22, .3 + 1.3, zf + .02, c, true);
+        bx(w * .26 - .1, 1.8, .03, fLum[Math.floor(hasard() * 2)], X - w * .24, .3 + 1.45, zf + .2, c, true); bx(w * .32 - .1, 2.1, .03, fLum[Math.floor(hasard() * 4)], X + w * .22, .3 + 1.3, zf + .2, c, true);
       } else {                            // panneaux anthracite + bandeau vitré
         bx(w, hh, .22, fAnthr, X, ym, zf, c); bx(w - 1.6, 1.5, .3, fVerre, X, .3 + 1.5, zf + .02, c, true);
         n = Math.round(w / 2.6); for (i = 1; i < n; i++) bx(.07, 1.5, .34, fAnthr, x0 + .8 + i * (w - 1.6) / n, .3 + 1.5, zf + .02, c, true);
+        for (i = 0; i < n; i++) bx((w - 1.6) / n - .12, 1.42, .03, fLum[Math.floor(hasard() * 4)], x0 + .8 + (i + .5) * (w - 1.6) / n, .3 + 1.5, zf + .12, c, true);
       }
       bx(.22, hh, d, style === 'bois' ? fBlanc : fAnthr, x1 - .1, ym, Z, c); bx(.3, 1.6, d * .45, fVerre, x1 - .08, .3 + 1.5, Z - d * .1, c, true);
+      bx(.03, 1.5, d * .45 - .1, fLum[Math.floor(hasard() * 4)], x1 + .08, .3 + 1.5, Z - d * .1, c, true);
       if (o.balcon) { bx(w * .5, .14, 1.5, fBlanc, X - w * .2, .22, z1 + .75, c); bx(w * .5, 1, .05, fVerre, X - w * .2, .8, z1 + 1.47, c, true); }
       g.userData.res = new T.Group(); g.userData.rv = new T.Group(); g.add(g.userData.res, g.userData.rv);
       g.userData.res.visible = g.userData.rv.visible = false;
@@ -165,6 +183,20 @@
     aile.push(niveau(scene, AX, AZ, AW, AD, 'verre', { sansGauche: true })); aile.push(niveau(scene, AX, AZ, AW, AD, 'anthr', { sansGauche: true }));
     var toitA = new T.Group(); scene.add(toitA); acrotere(toitA, AX, AZ, AW, AD);
     bx(4.4, .12, 2.6, fBlanc, TX + 2, HE - .1, TZ + TD / 2 + 1.3, tour[0].userData.coq);            // marquise de l'entrée
+    /* enseigne lumineuse Métier+ sur le toit de la tour, face à la rue */
+    (function () {
+      var c = document.createElement('canvas'); c.width = 1024; c.height = 256; var x = c.getContext('2d'), t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
+      function dessiner() {
+        x.clearRect(0, 0, 1024, 256); x.font = '700 170px "DM Sans", Arial, sans-serif'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('Métier', 40, 134);
+        var l = 40 + x.measureText('Métier').width + 26; x.fillStyle = '#EB6A22'; if (x.roundRect) { x.beginPath(); x.roundRect(l, 44, 168, 168, 34); x.fill(); } else x.fillRect(l, 44, 168, 168);
+        x.fillStyle = '#fff'; x.fillRect(l + 72, 76, 24, 104); x.fillRect(l + 32, 116, 104, 24); t.needsUpdate = true;
+      }
+      dessiner(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dessiner(); sale = true; });
+      var m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }), zs = TZ + 1.4 + (TD + .8) / 2 - .4, xs = TX + 1.2 + 2.2;
+      bx(7.4, 2, .16, anthr, xs, 1.75, zs, toitT); tuyau([xs - 3, .3, zs - .5], [xs - 3, 1.6, zs - .1], .05, anthr, toitT); tuyau([xs + 3, .3, zs - .5], [xs + 3, 1.6, zs - .1], .05, anthr, toitT);
+      var e = new T.Mesh(new T.PlaneGeometry(6.6, 1.65), m); e.position.set(xs, 1.75, zs + .09); toitT.add(e);
+      halo(xs + 2.3, 1.75, zs + .4, 4.5, toitT, .35);
+    })();
     /* toit de la tour : centrale de ventilation, conduits, sortie d'évent */
     bx(5.2, 1.9, 2.4, inox, TX, 1.4, TZ, toitT); bx(5.3, .12, 2.5, anthr, TX, 2.4, TZ, toitT); bx(1.1, 1.2, 1.8, anthr, TX - 3.2, 1.15, TZ, toitT);
     for (i = 0; i < 3; i++) bx(.06, 1.4, 1.9, anthr, TX - 1.7 + i * 1.7, 1.4, TZ + 1.22, toitT, true);
@@ -190,6 +222,7 @@
     for (i = 1; i < 5; i++) {
       var g = tour[i];
       bx(.12, HE - .3, 4.2, blanc, xg + 5.2, .3 + (HE - .3) / 2, zb + 2.2, g);
+      bx(4.8, .03, 4.1, carreau, xg + 2.75, .35, zb + 2.25, g, true); bx(4.8, 1.3, .04, carreau, xg + 2.75, .95, zb + .27, g, true);   // céramique de la salle de bain
       bx(1.7, .55, .8, blanc, xg + 1.3, .6, zb + .8, g); bx(.45, .42, .65, blanc, xg + 3, .53, zb + .7, g); bx(.5, .7, .2, blanc, xg + 3, .85, zb + .4, g);
       bx(.9, .85, .55, bois, xg + 4.3, .75, zb + .6, g); bx(.6, .1, .45, blanc, xg + 4.3, 1.2, zb + .6, g);
       bx(4.2, .9, .65, anthr, TX + 2.8, .77, zb + .7, g); bx(4.2, .06, .7, blanc, TX + 2.8, 1.25, zb + .7, g); bx(1.8, .75, 1, bois, TX + 2.4, .7, TZ + 1.6, g);
@@ -241,25 +274,55 @@
       calque.appendChild(z.el);
     });
 
-    /* --- montage dans la page --- */
+    /* --- montage dans la page : la bâtisse reste à l'écran, la page défile par chapitres (comme une page de produit) --- */
     hote.textContent = ''; hote.removeAttribute('aria-hidden'); hero.classList.add('bat'); document.documentElement.classList.add('bat-page');
-    var cv = renderer.domElement; cv.className = 'bat-cv'; cv.setAttribute('aria-label', 'Bâtisse en 3D : ouvre-la pour voir les réseaux'); hote.appendChild(cv); hote.appendChild(calque);
-    var bo = document.createElement('button'); bo.type = 'button'; bo.className = 'bat-ouvrir'; bo.setAttribute('aria-pressed', 'false'); bo.textContent = 'Ouvrir la bâtisse'; hote.appendChild(bo);
+    var cv = renderer.domElement; cv.className = 'bat-cv'; cv.setAttribute('aria-label', 'Bâtisse en 3D : fais défiler pour l\'ouvrir et la visiter'); hote.appendChild(cv); hote.appendChild(calque);
+    /* chapitres : [surtitre, titre, texte, lien, libellé du lien, zone mise en avant] ; le premier est le texte d'accueil déjà dans la page */
+    var CHAP = [
+      null,
+      ['Dedans', 'Chaque étage cache ses réseaux.', 'Les étages s\'écartent. En noir, l\'évacuation. En bleu et rouge, l\'eau. En orange, le chauffage. En gris, la ventilation.', '', '', -1],
+      ['Plomberie', 'La salle de bain.', '17 situations du Code : siphons, évents, colonnes. Vois l\'eau couler et comprends pourquoi.', '#sec-plomberie', 'Voir les situations', 0],
+      ['Chauffage', 'La chaufferie.', 'Le brûleur au mazout, pièce par pièce : éclate-le, coupe-le, mets-le en marche.', 'chauffage/index.html', 'Ouvrir le brûleur', 1],
+      ['Ventilation', 'Sur le toit.', 'La centrale de traitement d\'air : filtres, serpentins, ventilateur. Entre dans la chambre à filtres.', 'ventilation/index.html', 'Ouvrir la centrale', 2],
+      ['Atelier 3D', 'À toi de construire.', 'Dessine tes tuyaux : les raccords se posent tout seuls. Vérifie le code, puis fais couler l\'eau.', 'atelier/index.html', 'Ouvrir l\'Atelier 3D', 4],
+      ['Climatisation', 'Sur le mur.', 'La thermopompe murale : suis le réfrigérant en climatisation, en chauffage et en dégivrage.', 'thermopompe/index.html', 'Ouvrir la thermopompe', 3],
+      ['Labo 3D', 'Tout est là.', 'Cherche une situation, un article du Code ou une pièce.', '#liste', 'Voir toute la liste', -1]
+    ];
+    /* vues de la caméra par chapitre : angle, cible, distance, hauteur, ouverture */
+    var yB = 3 * HE + 3 * ECART, yT = 5 * HE + 5 * ECART + 1.5;
+    var VUES = [
+      { a: .62, c: [3, 7, 1], d: 64, e: .26, o: 0 },
+      { a: .42, c: [3, 11.5, 1], d: 86, e: .24, o: 1 },
+      { a: .06, c: [xg + 3.2, yB + 1.2, zb + 1.4], d: 25, e: .2, o: 1 },
+      { a: .3, c: [xg + 3, 1.6, zc], d: 27, e: .3, o: 1 },
+      { a: .95, c: [TX + .6, yT + 1.4, TZ], d: 31, e: .46, o: 1 },
+      { a: .5, c: [AX - 1, 1.8, AZ + 1.5], d: 36, e: .3, o: 1 },
+      { a: 1.22, c: [AX + AW / 2 - 2, 2.2, AZ + 1.5], d: 27, e: .2, o: 0 },
+      { a: 1.75, c: [3, 7, 1], d: 70, e: .22, o: 0 }
+    ];
+    var chaps = document.createElement('div'); chaps.className = 'bat-chaps'; hero.appendChild(chaps);
+    var txt0 = hero.querySelector('.hero-txt');
+    CHAP.forEach(function (c, i) {
+      var s = document.createElement('section'); s.className = 'bat-chap'; chaps.appendChild(s);
+      if (!c) { if (txt0) s.appendChild(txt0); return; }
+      var d = document.createElement('div'); d.className = 'bat-bloc';
+      d.innerHTML = '<p class="surtitre"></p><h2></h2><p class="intro"></p>'; d.children[0].textContent = c[0]; d.children[1].textContent = c[1]; d.children[2].textContent = c[2];
+      if (c[3]) { var a = document.createElement('a'); a.className = 'btn-p'; a.href = c[3]; a.textContent = c[4] + ' '; a.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'); d.appendChild(a); }
+      s.appendChild(d);
+    });
+    var liste = document.querySelector('.filtres'); if (liste && !liste.id) liste.id = 'liste';
+    var bo = document.createElement('button'); bo.type = 'button'; bo.className = 'bat-ouvrir'; bo.innerHTML = 'Ouvrir la bâtisse <span aria-hidden="true">↓</span>'; chaps.firstChild.appendChild(bo);
+    bo.addEventListener('click', function () { var r = chaps.children[1].getBoundingClientRect(); window.scrollTo({ top: window.pageYOffset + r.top - 68, behavior: calme ? 'auto' : 'smooth' }); });
+    if (window.IntersectionObserver) { var ioC = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('vu', e.isIntersecting); }); }, { threshold: .35 }); Array.prototype.forEach.call(chaps.children, function (s) { ioC.observe(s); }); }
+    else Array.prototype.forEach.call(chaps.children, function (s) { s.classList.add('vu'); });
 
-    var ctl = null, cible = new T.Vector3(3, 7, 1);
-    var angle = .62, tourne = !calme && !coarse, ouvert = 0, but = 0, sale = true, visible = true, dist = 64, portrait = false;
-    if (T.OrbitControls && !coarse) {
-      ctl = new T.OrbitControls(cam, cv); ctl.target.copy(cible); ctl.enablePan = false; ctl.enableZoom = false; ctl.enableDamping = true; ctl.dampingFactor = .08;
-      ctl.minPolarAngle = .9; ctl.maxPolarAngle = 1.46; ctl.rotateSpeed = .5;
-      ctl.addEventListener('start', function () { tourne = false; }); ctl.addEventListener('change', function () { sale = true; });
-    }
-    function placerCam() { var d = dist * (portrait ? 1.02 : 1); cam.position.set(cible.x + Math.sin(angle) * d, cible.y + d * .26, cible.z + Math.cos(angle) * d); cam.lookAt(cible); }
-    placerCam();
+    var cible = new T.Vector3(3, 7, 1), angle = .62, dist = 64, elev = .26, ouvert = -1, sale = true, visible = true, portrait = false, prog = -1, force = null, t0 = 0;
+    function placerCam() { var d = dist * (portrait ? 1.12 : 1); cam.position.set(cible.x + Math.sin(angle) * d, cible.y + d * elev, cible.z + Math.cos(angle) * d); cam.lookAt(cible); }
     function taille() {
       var w = hote.clientWidth, h = hote.clientHeight; if (!w || !h) return; W = w; H = h; portrait = w / h < 1;
       renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = portrait ? 46 : 30;
-      if (!portrait && w > 900) cam.setViewOffset(w, h, -w * .13, h * .03, w, h); else if (portrait) cam.setViewOffset(w, h, 0, h * .2, w, h); else cam.clearViewOffset();   // la bâtisse à droite, le texte à gauche
-      cam.updateProjectionMatrix(); if (!ctl) placerCam(); sale = true;
+      if (!portrait && w > 900) cam.setViewOffset(w, h, -w * .14, h * .02, w, h); else if (portrait) cam.setViewOffset(w, h, 0, h * .17, w, h); else cam.clearViewOffset();   // la bâtisse à droite (ou en haut), le texte à gauche (ou en bas)
+      cam.updateProjectionMatrix(); sale = true;
     }
     function appliquer(t) {   // t : 0 fermé → 1 ouvert
       var s = t * t * (3 - 2 * t), tous = tour.concat(aile);
@@ -271,38 +334,39 @@
         c.traverse(function (o) { if (o.isMesh) o.castShadow = s < .5 && o.material !== fVerre; });
         g.userData.res.visible = g.userData.rv.visible = s > .12; g.userData.rv.scale.y = 1 + s * ECART / HE;
       });
-      cible.y = 7 + s * 4.5; dist = 64 + s * 20; if (ctl) ctl.target.copy(cible);
-      renderer.shadowMap.needsUpdate = true; sale = true;
+      hero.classList.toggle('bat-ouverte', s > .5); renderer.shadowMap.needsUpdate = true;
     }
-    var v3 = new T.Vector3();
+    var v3 = new T.Vector3(), zoneActive = -1;
     function placerZones() {
-      ZONES.forEach(function (z) {
+      ZONES.forEach(function (z, i) {
         z.o.getWorldPosition(v3); v3.project(cam);
-        var x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H;
+        var x = (v3.x + 1) / 2 * W, y = (1 - v3.y) / 2 * H, cache = v3.z > 1 || x < 10 || x > W - 10 || y < 20 || y > H * (portrait ? .5 : 1) - 10 || (zoneActive >= 0 && zoneActive !== i);
         z.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-        z.el.style.opacity = v3.z > 1 || x < 10 || x > W - 10 || y < 70 || y > H * (portrait ? .47 : 1) - 10 ? '0' : ''; z.el.style.pointerEvents = z.el.style.opacity === '0' ? 'none' : '';
+        z.el.style.opacity = cache ? '0' : ''; z.el.style.pointerEvents = cache ? 'none' : '';
       });
     }
-    var avant = 0;
+    function mix(a, b, t) { return a + (b - a) * t; }
+    /* où on en est dans la page → vue de la caméra et ouverture (interpolées entre deux chapitres) */
+    function suivre(ms) {
+      var r = hero.getBoundingClientRect(), hv = hote.clientHeight || 1, n = VUES.length - 1, p = force !== null ? force : Math.max(0, Math.min(n, -(r.top - 68) / hv));
+      var balance = p < .02 && !calme && !coarse ? Math.sin((ms - t0) / 5200) * .09 : 0;   // au repos, en haut : léger balancement
+      if (Math.abs(p - prog) < .0005 && !balance) return; prog = p;
+      var i = Math.min(n - 1, Math.floor(p)), f = p - i, t = f * f * (3 - 2 * f), A = VUES[i], B = VUES[i + 1];
+      angle = mix(A.a, B.a, t) + balance; dist = mix(A.d, B.d, t); elev = mix(A.e, B.e, t);
+      cible.set(mix(A.c[0], B.c[0], t), mix(A.c[1], B.c[1], t), mix(A.c[2], B.c[2], t));
+      var o = mix(A.o, B.o, t); if (Math.abs(o - ouvert) > .001) { ouvert = o; appliquer(o); }
+      var za = CHAP[Math.round(p)] ? CHAP[Math.round(p)][5] : -1; zoneActive = Math.abs(p - Math.round(p)) < .3 ? za : (p < 1.3 ? -1 : -2);
+      placerCam(); sale = true;
+    }
     function boucle(ms) {
-      requestAnimationFrame(boucle); if (!visible) return;
-      var dt = Math.min(.05, (ms - avant) / 1000 || 0); avant = ms;
-      if (ouvert !== but) { ouvert += Math.sign(but - ouvert) * Math.min(Math.abs(but - ouvert), dt / 1.3); appliquer(ouvert); if (!ctl) placerCam(); }
-      if (ctl) {
-        ctl.autoRotate = tourne; ctl.autoRotateSpeed = .5;
-        if (ouvert !== but || tourne) { var d = cam.position.clone().sub(ctl.target); d.setLength(dist * (portrait ? 1.02 : 1)); cam.position.copy(ctl.target).add(d); sale = true; }
-        ctl.update();
-      }
-      if (!sale) return; sale = false;
+      requestAnimationFrame(boucle); if (!visible) return; if (!t0) t0 = ms;
+      suivre(ms); if (!sale) return; sale = false;
       renderer.render(scene, cam); placerZones();
     }
-    function etat(o) { bo.setAttribute('aria-pressed', String(!!o)); bo.textContent = o ? 'Refermer la bâtisse' : 'Ouvrir la bâtisse'; hero.classList.toggle('bat-ouverte', !!o); }
-    bo.addEventListener('click', function () { but = but ? 0 : 1; etat(but); });
     window.addEventListener('resize', taille);
-    if (window.IntersectionObserver) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; sale = true; }).observe(hote);
-    taille(); appliquer(0); requestAnimationFrame(boucle);
-    window.Batisse = { ouvrir: function (t) { ouvert = but = t; appliquer(t); if (!ctl) placerCam(); etat(t); }, tourner: function (b) { tourne = b; },
-      angle: function (a) { angle = a; placerCam(); if (ctl) ctl.update(); sale = true; } };
-    if (/[?&]ouvert=1/.test(location.search)) { window.Batisse.ouvrir(1); tourne = false; }
+    if (window.IntersectionObserver) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; sale = true; }).observe(hero);
+    taille(); requestAnimationFrame(boucle);
+    window.Batisse = { chapitre: function (p) { force = p; prog = -1; }, libre: function () { force = null; prog = -1; } };
+    var mq = /[?&]chap=([\d.]+)/.exec(location.search); if (mq) { force = +mq[1]; calme = true; }
   }
 })();

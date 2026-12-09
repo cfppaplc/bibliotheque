@@ -139,3 +139,31 @@ html.bat-page .bat-zones{z-index:3}
   html.bat-page .bat-ouvrir{bottom:auto;top:calc(52vh - 74px);min-height:52px;font-size:16px;padding:0 24px}
 }
 .bat-ouvrir{white-space:nowrap}
+
+/* ---- page « à la Apple » : la bâtisse reste à l'écran, les chapitres défilent par-dessus ---- */
+html.bat-page body{overflow-x:clip}
+html.bat-page .hero.bat{display:block;position:relative;min-height:0;height:calc(8 * (100vh - 68px));height:calc(8 * (100svh - 68px));padding:0;margin-bottom:28px}
+html.bat-page .hero.bat .hero-img{position:sticky;top:68px;left:auto;bottom:auto;transform:none;width:100vw;margin-left:calc(50% - 50vw);height:calc(100vh - 68px);height:calc(100svh - 68px)}
+html.bat-page .bat-chaps{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none}
+html.bat-page .bat-chap{height:calc(100vh - 68px);height:calc(100svh - 68px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:26px}
+html.bat-page .bat-chap > *{max-width:500px;opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+html.bat-page .bat-chap.vu > *{opacity:1;transform:none}
+html.bat-page .bat-chap .hero-txt{padding-top:0}
+html.bat-page .bat-bloc{text-shadow:0 2px 26px rgba(0,0,0,.65)}
+html.bat-page .bat-bloc h2{margin:0;font-size:clamp(34px,4.6vw,68px);line-height:1.02;letter-spacing:-.025em;font-weight:700}
+html.bat-page .bat-bloc .intro{font-size:clamp(17px,1.5vw,21px);line-height:1.45;margin:18px 0 26px}
+html.bat-page .bat-bloc a,html.bat-page .bat-chap button{pointer-events:auto;text-shadow:none}
+html.bat-page .bat-ouvrir{position:static;transform:none;min-height:56px;padding:0 28px;font-size:17px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.32);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none}
+html.bat-page .bat-ouvrir:hover{transform:translateY(-2px);background:rgba(255,255,255,.2)}
+html.bat-page .bat-ouvrir span{display:inline-block;margin-left:6px;animation:batFleche 1.6s ease-in-out infinite}
+@keyframes batFleche{50%{transform:translateY(5px)}}
+html.bat-page .hero.bat .bat-zone small{display:block}
+@media (max-width:900px){
+  html.bat-page .bat-chap{justify-content:flex-end;padding-bottom:26px;gap:16px}
+  html.bat-page .hero-txt{padding-top:0;padding-bottom:0}
+  html.bat-page .bat-bloc h2{font-size:34px}
+  html.bat-page .bat-bloc .intro{margin:10px 0 16px;font-size:16px}
+  html.bat-page .hero.bat .hero-img::before{background:linear-gradient(180deg,rgba(6,9,17,.3) 0,transparent 12%,transparent 44%,rgba(6,9,17,.88) 66%,rgba(6,9,17,.96) 100%)}
+  html.bat-page .hero.bat .bat-zone small{display:none}
+}
+@media (prefers-reduced-motion:reduce){html.bat-page .bat-chap > *{transition:none}html.bat-page .bat-ouvrir span{animation:none}}
