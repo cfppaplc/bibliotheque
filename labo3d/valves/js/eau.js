@@ -686,6 +686,194 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ====================================================================================== LOT 3 ====================================================================================== */
+  TYPES.pointeau = { kv: .9, exp: 1.1 }; TYPES.membrane = { kv: 6, exp: 1.3 };
+  /* clapet : « Sens de l'eau : normal / retour » + curseur « Débit ». Normal : le clapet s'ouvre d'autant plus que le débit est grand.
+     Retour : l'eau recule un instant, le clapet se ferme et l'eau s'arrête. d.pose(o), d.eau(o, deb, sens). */
+  function simClapet(d) {
+    var val = 60, o = 0, deb = 0, sens = 'normal';
+    return {
+      valeur: function (v) { val = serre(Number(v) || 0, 0, 100); },
+      frame: function (dt, on, mode) {
+        sens = mode === 'retour' ? 'retour' : 'normal';
+        var cible = sens === 'normal' && on && val > 1 ? (d.min || .2) + (1 - (d.min || .2)) * val / 100 : 0;
+        o = vers(o, cible, dt, sens === 'retour' ? (d.ferme || 3) : 1.2);
+        var q = sens === 'normal' ? (on && o > .02 ? val / 100 : 0) : (o > .02 ? -.5 * o : 0);
+        deb += (q - deb) * Math.min(1, dt * 5);
+        d.pose(o); d.eau(o, deb, sens);
+      },
+      etat: function () { return { valeur: val, sens: sens, ouv: o, debit: Math.round(Math.max(0, deb) * 100) }; }
+    };
+  }
+
+  // ===== VALVE : clapetressort =====
+  SIMS.clapetressort = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, W = eauTuyaux(F, U, K, T, [-105, -34.6], [34.6, 105], 8.5);
+    U.vol(K.cyl(9, 8.5, 'x', 16), BLEU, 1.8, [-30, 0]); U.vol(K.cyl(6.6, 5, 'x', 14), BLEU, 1.8, [-23.3, 0]);
+    U.vol(K.cyl(12.6, 45.6, 'x', 24), BLEU, 1.6, [3, 0]); U.vol(K.cyl(9, 8.4, 'x', 16), BLEU, 1.8, [30, 0]);
+    var p = F.courant(U.ch([[-34, 0, 6], [-24, 0, 5], [-21, 0, 5.5], [-17, 8.5, 2], [0, 11.5, 1.5], [12, 8, 2], [20, 0, 6], [34, 0, 6]], 4), { n: 30, c: BLEU, taille: .8, fondu: 1 });
+    return simClapet({ min: .2, ferme: 4,
+      pose: function (o) { var t = 6 * o; mod.clapet.position.x = t; mod.ressort.position.x = mod.X0 + t; mod.ressort.scale.y = (mod.L0 - t) / mod.L0; },
+      eau: function (o, deb) { W.maj(deb, 1); passe(p, deb, 60 * k); } });
+  };
+
+  // ===== VALVE : clapetbille =====
+  SIMS.clapetbille = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, W = eauTuyaux(F, U, K, T, [-105, -12.6], [12.6, 105], 8.5);
+    U.vol(K.tour([[0, -13], [15, -13], [15, mod.YT - 7.3], [0, mod.YT - 7.3]], 'y', 32), BLEU, 1.5);
+    var p = F.courant(U.ch([[-30, 0, 6], [-15, 0, 5], [-7, -6, 4], [2, -8, 4], [9, -5, 4], [16, 0, 6], [30, 0, 6]], 4), { n: 30, c: BLEU, taille: .8, fondu: 1 });
+    return simClapet({ min: .35, ferme: 2.5,
+      pose: function (o) { mod.bille.position.set(-2.55 + 5 * o, 14 * o, 0); mod.bille.rotation.z = -1.4 * o; },
+      eau: function (o, deb) { W.maj(deb, 1); passe(p, deb, 55 * k); } });
+  };
+
+  // ===== VALVE : clapetlevee =====
+  SIMS.clapetlevee = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, W = eauTuyaux(F, U, K, T, [-105, -13.2], [13.2, 105], 8.5);
+    U.vol(mod.dalle(0, 13, function (x) { return mod.dessous(x) - 1; }, fondS, 9, 40), BLEU, 1.8);
+    U.vol(K.cyl(5.8, 6.6, 'y', 20), BLEU, 1.8, [0, -.5]);
+    U.vol(mod.dalle(0, 13, function () { return 21.4; }, function (x) { return mod.dessus(x) + 1; }, 9, 40), BLEU, 1.8);
+    var p = F.courant(U.ch([[-17, 0, 6], [-11, -7, 5], [-4, -10, 4], [0, -4, 4], [3, 2.2, 2], [11, 4.5, 1], [13, 6, 3], [17, 1, 6]], 5), { n: 30, c: BLEU, taille: .8, fondu: 1 });
+    return simClapet({ min: .25, ferme: 2,
+      pose: function (o) { mod.clapet.position.y = 6 * o; p.P[5].c.y = (3.6 + 3 * o) * k; },
+      eau: function (o, deb) { W.maj(deb, 1); passe(p, deb, 55 * k); } });
+  };
+
+  // ===== VALVE : clapetpied =====
+  /* « Pompe : marche / arrêt » + option « Clapet qui fuit ». Marche : le clapet se soulève, l'eau monte. Arrêt : le clapet retombe et garde
+     la colonne d'eau. S'il fuit, la colonne redescend lentement dans le puits : la pompe se désamorce. */
+  SIMS.clapetpied = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, o = 0, col = 1, deb = 0, fuite = 'non', marche = false;
+    U.vol(K.cyl(119, mod.NIV + 149, 'y', 40), BLEU, 1, [0, (mod.NIV - 149) / 2]);
+    var gC = K.cyl(10.6, 330, 'y', 16); gC.translate(0, 165, 0); var vC = U.vol(gC, BLEU, 1.8, [0, 0]);
+    var up = F.courant(U.ch([[0, -130, 22], [0, -70, 12], [0, -20, 6], [0, -3, 5], [7, 3, 3], [0, 22, 6], [0, 60, 8], [0, 330, 8]], 8), { n: 50, c: BLEU, taille: .9, fondu: 3 });
+    var dn = F.courant(U.ch([[0, 300, 6], [0, 100, 6], [0, 10, 5], [9, 1, 1], [0, -10, 5], [0, -40, 8]], 6), { n: 24, c: BLEU, taille: .8, fondu: 2 });
+    return {
+      option: function (id, v) { if (id === 'fuite') fuite = v; },
+      etape: function (e) { if (e && e.fuite) fuite = e.fuite; },
+      frame: function (dt, on, mode) {
+        marche = mode === 'marche';
+        o = vers(o, marche ? 1 : (fuite === 'oui' && col > .02 ? .06 : 0), dt, 1.5);
+        if (marche) col = vers(col, 1, dt, .8); else if (fuite === 'oui') col = vers(col, 0, dt, .07);
+        deb += ((on && marche ? 1 : 0) - deb) * Math.min(1, dt * 4);
+        mod.clapet.position.y = 8 * o; mod.ressort.scale.y = (18.5 - 8 * o) / 18.5;
+        vC.m.scale.y = Math.max(.001, col); vC.op = col > .005 ? 1 : 0;
+        passe(up, deb, 160 * k); passe(dn, on && !marche && fuite === 'oui' && col > .02 ? .35 : 0, 90 * k);
+      },
+      etat: function () { return { valeur: 0, pompe: marche ? 'marche' : 'arret', fuite: fuite, colonne: col, ouv: o }; }
+    };
+  };
+
+  // ===== VALVE : pointeau =====
+  SIMS.pointeau = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, pm = 0, c = new T.Color(), cB = new T.Color(BLEU), cP = new T.Color(BLEU_P);
+    U.vol(K.cyl(4.4, 57.7, 'x', 14), BLEU, 2, [-41.15, -6]); U.vol(K.cyl(2.7, 8.4, 'y', 12), BLEU, 2, [0, -6.5]);
+    var vS = [U.vol(K.cyl(3.1, 13.4, 'y', 12), BLEU, 2, [0, 7]), U.vol(K.cyl(4.4, 68, 'x', 14), BLEU, 2, [38, 6]), U.vol(K.cyl(3.6, 6.6, 'y', 12), BLEU, 2, [45, 15.6])];
+    var p = F.courant(U.ch([[-72, -6, 3.5], [-12, -6, 3], [-3, -6, 2], [0, -4, 1.5], [0, -1, .6], [0, 1.5, 1.2], [2, 6, 2], [12, 6, 3], [72, 6, 3.5]], 2), { n: 24, c: BLEU, taille: .5, fondu: .6 });
+    return simValve('pointeau', {
+      vit: .3,
+      pose: function (o) {
+        mod.tige.position.y = -.15 + 3 * o; mod.tige.rotation.y = -o * 10 * Math.PI;
+        pm += ((o > .01 ? 60 : pm * .995) - pm) * Math.min(1, .01 + .2 * o); mod.mano.set(pm);
+      },
+      eau: function (o, deb, ch) { c.copy(cP).lerp(cB, serre(pm / 60, 0, 1)); vS.forEach(function (v) { v.teinte(c); }); passe(p, deb, 30 * k); }
+    });
+  };
+
+  // ===== VALVE : membrane =====
+  SIMS.membrane = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, YT = mod.YT, W = eauTuyaux(F, U, K, T, [-105, -14.2], [14.2, 105], 8.5);
+    var vC = U.vol(mod.dalle(0, 13, function () { return YT - .7; }, function (x) { return Math.min(YT - .9, mod.seuil(x) + .8); }, 10, 40), BLEU, 1.6);
+    var p = F.courant(U.ch([[-30, 0, 6], [-14, 0, 5], [-7, 4, 3], [0, 10.8, .6], [7, 4, 3], [14, 0, 5], [30, 0, 6]], 4), { n: 28, c: BLEU, taille: .8, fondu: 1 });
+    return simValve('membrane', {
+      vit: .45,
+      pose: function (o) { var d = -2 + 8 * o; mod.memb.userData.pose(d); mod.compresseur.position.y = d; mod.volant.rotation.y = -o * 8 * Math.PI; p.P[3].c.y = (10.3 + Math.max(.3, (d + 2) / 2)) * k; p.P[3].h.setScalar(Math.max(.3, (d + 2) / 2 - .3) * k); },
+      eau: function (o, deb, ch) { W.maj(deb, ch); passe(p, deb, 60 * k); }
+    });
+  };
+
+  // ===== VALVE : tigemontante =====
+  SIMS.tigemontante = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, W = eauTuyaux(F, U, K, T, [-250, -27], [27, 250], 25.2, { n: 40, vit: 300 });
+    var vC = U.vol(K.tour([[0, -33], [29, -33], [29, 73], [0, 73]], 'y', 32), BLEU, 1.3);
+    var p = F.courant(U.ch([[-60, 0, 20], [-15, 0, 18], [15, 0, 18], [60, 0, 20]], 18), { n: 30, c: BLEU, taille: 1, fondu: 2 });
+    return simValve('vanne', {
+      vit: .25,
+      pose: function (o) { mod.coin.position.y = mod.tige.position.y = mod.course * o; mod.volant.rotation.y = mod.ecrou.rotation.y = -o * 14 * Math.PI; },
+      eau: function (o, deb, ch) {
+        var haut = Math.min(26, -29 + mod.course * o), yc = (haut - 26) / 2, h = Math.max(.6, (haut + 26) / 2 * .8);
+        W.maj(deb, ch); W.teinte(vC, ch); passe(p, deb, 250 * k); [1, 2].forEach(function (i) { p.P[i].c.y = yc * k; p.P[i].h.setScalar(h * k); });
+      }
+    });
+  };
+
+  // ===== VALVE : tp =====
+  /* Curseur « Température » (50 à 105 °C), option « Pression : 80 / 160 lb/po² », mode « Levier : repos / essai ». La soupape s'ouvre si
+     la pression dépasse 150 lb/po² ou si l'eau dépasse 99 °C (réglages d'exemple, à valider), ou si on lève le levier d'essai. */
+  SIMS.tp = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, tc = 60, pr = 80, lev = 0, lt = 0, essai = false, deb = 0, c = new T.Color(), cO = new T.Color(ORANGE), cR = new T.Color(ROUGE);
+    var vT = U.vol(K.cyl(184, 432, 'y', 48), ORANGE, .9, [mod.XC, -283]);
+    var vB = U.vol(K.cyl(8.6, 57.4, 'y', 16), ORANGE, 1.6, [0, -33.3]);
+    var gP = new T.TubeGeometry(mod.courbe, 60, 10.2, 8, false), vO = [U.vol(K.tour([[0, 1.3], [13.4, 1.3], [13.4, 17], [0, 17]], 'y', 24), ORANGE, 1.6), U.vol(K.cyl(7.6, 7, 'x', 12), ORANGE, 1.6, [16.8, 9]), U.vol(gP, ORANGE, 1.6)];
+    var pts = []; for (var i = 0; i <= 12; i++) { var q = mod.courbe.getPoint(i / 12); pts.push([q.x, q.y]); }
+    var p = F.courant(U.ch([[0, -120, 6], [0, -60, 6], [0, -6, 5], [0, -1.5, 3], [7, 2, 3], [12, 9, 6]].concat(pts, [[90, -520, 8], [110, -596, 20]]), 6), { n: 60, c: ORANGE, taille: .9, fondu: 3 });
+    return {
+      valeur: function (v) { tc = serre(Number(v) || 60, 50, 105); },
+      option: function (id, v) { if (id === 'pression') pr = Number(v) || 80; },
+      etape: function (e) { if (e && e.pression) pr = e.pression; },
+      frame: function (dt, on, mode) {
+        essai = mode === 'essai';
+        var lP = pr >= 150 ? 3.5 : 0, lT = tc >= 99 ? Math.min(4, (tc - 98) * 1.5) : 0, cible = Math.max(lP, lT, essai ? 4 : 0);
+        lev = vers(lev, cible, dt, 8); lt = vers(lt, lT, dt, 6);
+        mod.disque.position.y = lev; mod.ressort.scale.y = (34.9 - lev) / 34.9; mod.ressort.position.y = 4.8 + lev;
+        mod.tige.position.y = lt; mod.levier.rotation.z = essai ? .45 : 0;
+        var o = lev / 4; deb += ((on && o > .05 ? o : 0) - deb) * Math.min(1, dt * 4);
+        c.copy(cO).lerp(cR, serre((tc - 50) / 55, 0, 1)); vT.teinte(c); vB.teinte(c); p.c0.copy(c); p.c1.copy(c);
+        vO.forEach(function (v) { v.teinte(c); v.op = lisse(deb * 4); });
+        passe(p, deb, 140 * k);
+      },
+      etat: function () { return { valeur: tc, pression: String(pr), levier: essai ? 'essai' : 'repos', ouv: lev / 4 }; }
+    };
+  };
+
+  // ===== VALVE : briseVide =====
+  /* Option « Modèle : atmosphérique / à pression », mode « Eau : coule / siphonnage ». Siphonnage : la pression d'entrée tombe ; au lieu
+     de laisser l'eau d'aval revenir, le brise-vide laisse entrer l'air (bulles) et l'eau d'aval s'écoule vers le bas. */
+  SIMS.briseVide = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, modele = 'atm', siph = false, oa = 1, oc = 1, oair = 0, deb = 0, pE = 1, pS = 1, c = new T.Color(), cB = new T.Color(BLEU), cP = new T.Color(BLEU_P);
+    var VA = [U.vol(K.cyl(9.7, 120.6, 'y', 16), BLEU, 1.6, [0, -91.4]), U.vol(K.cyl(7.6, 24, 'y', 14), BLEU, 1.6, [0, -18]),
+      U.vol(K.tour([[0, -3.6], [12.4, -3.6], [12.4, 21.6], [0, 21.6]], 'y', 28), BLEU, 1.5), U.vol(K.cyl(7.6, 12, 'x', 12), BLEU, 1.6, [15, 6]),
+      U.vol(new T.TubeGeometry(mod.courbeA, 40, 9.6, 8, false), BLEU, 1.6)];
+    var VP = [U.vol(K.cyl(8.5, 92, 'x', 16), BLEU, 1.6, [-59, 0]), U.vol(mod.dalle(0, 15, function (x) { return mod.dessous(x) - 1; }, fondS, 9, 40), BLEU, 1.6),
+      U.vol(K.cyl(5.8, 6.6, 'y', 20), BLEU, 1.6, [0, -.5]), U.vol(mod.dalle(0, 15, function () { return 33; }, function (x) { return mod.dessus(x) + 1; }, 9, 40), BLEU, 1.5),
+      U.vol(K.cyl(8.5, 92, 'x', 16), BLEU, 1.6, [59, 0])];
+    var pts = []; for (var i = 0; i <= 8; i++) { var q = mod.courbeA.getPoint(i / 8); pts.push([q.x, q.y]); }
+    var fA = F.courant(U.ch([[0, -150, 6], [0, -30, 5], [0, -8, 4], [10, -2, 3], [11, 6, 4]].concat(pts), 4), { n: 40, c: BLEU, taille: .8, fondu: 2 });
+    var aA = F.courant(U.ch([[18, 26, 1.5], [14.5, 30, 1], [9.5, 31, 1], [4, 24, 3], [5, 12, 4], [13, 6, 3]].concat(pts.slice(1)), 3), { n: 40, bulle: true, taille: .6, fondu: 1.5 });
+    var fP = F.courant(U.ch([[-105, 0, 6], [-17, 0, 6], [-11, -7, 5], [-4, -10, 4], [0, -4, 4], [3, 3, 2], [11, 9, 3], [15, 4, 4], [20, 0, 6], [105, 0, 6]], 4), { n: 40, c: BLEU, taille: .8, fondu: 2 });
+    var aP = F.courant(U.ch([[15, 46, 1.5], [9, 55, 1], [3.5, 50, 1], [3.5, 38, 1.5], [10, 26, 3], [14, 10, 3], [20, 0, 5], [105, 0, 6]], 3), { n: 40, bulle: true, taille: .6, fondu: 1.5 });
+    return {
+      option: function (id, v) { if (id === 'modele') modele = v === 'pres' ? 'pres' : 'atm'; },
+      etape: function (e) { if (e && e.modele) modele = e.modele; },
+      frame: function (dt, on, mode) {
+        siph = mode === 'siphon';
+        var atm = modele === 'atm';
+        mod.atm.forEach(function (g) { g.visible = atm; }); mod.pre.forEach(function (g) { g.visible = !atm; });
+        oa = vers(oa, siph ? 0 : 1, dt, siph ? 3 : 2); oc = vers(oc, siph ? 0 : 1, dt, 3); oair = vers(oair, siph ? 1 : 0, dt, 3);
+        pE = vers(pE, siph ? .15 : 1, dt, 1.5); pS = vers(pS, siph ? .25 : 1, dt, .4);
+        deb += ((on && !siph ? 1 : 0) - deb) * Math.min(1, dt * 4);
+        mod.flotteur.position.y = 23 * oa;
+        mod.clapetP.position.y = 5 * oc; mod.ressortP.scale.y = (12.55 - 5 * oc) / 12.55;
+        mod.airP.position.y = -5 * oair; mod.ressortA.position.y = 53.6 - 5 * oair; mod.ressortA.scale.y = (6 + 5 * oair) / 6;
+        VA.forEach(function (v, j) { v.op = atm ? (j < 2 ? 1 : (siph ? pS : 1)) : 0; v.teinte(c.copy(cP).lerp(cB, j < 2 ? pE : pS)); });
+        VP.forEach(function (v, j) { v.op = atm ? 0 : (j < 3 ? 1 : (siph ? pS : 1)); v.teinte(c.copy(cP).lerp(cB, j < 3 ? pE : pS)); });
+        passe(fA, atm ? deb : 0, 60 * k); passe(fP, atm ? 0 : deb, 60 * k);
+        passe(aA, on && atm && siph ? 1 : 0, 40 * k); passe(aP, on && !atm && siph ? 1 : 0, 40 * k); aA.opPts = aP.opPts = 1;
+      },
+      etat: function () { return { valeur: 0, modele: modele, eau: siph ? 'siphon' : 'coule', ouv: modele === 'atm' ? oa : oc }; }
+    };
+  };
+
 /*__SIMS__*/
 
   function creer(E, mod, id) {

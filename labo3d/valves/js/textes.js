@@ -833,10 +833,300 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   });
 
+  /* ============================== LOT 3 ============================== */
+  var CLAPETS = 'Clapets';
+  var SENS = [{ id: 'normal', nom: "Sens de l'eau : normal", titre: "L'eau arrive du bon côté" }, { id: 'retour', nom: 'Retour', titre: "L'eau veut revenir en arrière" }];
+  var DEBIT = { nom: 'Débit', min: 0, max: 100, pas: 5, val: 60, unite: ' %' };
+  function etatClapet3(s) {
+    if (s.sens === 'retour') return s.ouv < .03 ? "Clapet fermé ; l'eau ne revient pas" : 'Le clapet se ferme';
+    return s.ouv < .03 ? 'Clapet fermé ; aucun débit' : 'Clapet ouvert à ' + Math.round(s.ouv * 100) + ' % ; débit ' + s.debit + ' %';
+  }
+  var AIDE_CL = "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Change le débit, ou fais revenir l'eau avec « Retour ». « Suivant » lance les étapes.";
+  function clapet(d) { d.groupe = CLAPETS; d.coupeDefaut = false; d.modes = d.modes || SENS; d.modeDefaut = d.modeDefaut || 'normal'; d.curseur = d.curseur || DEBIT; d.etat = d.etat || etatClapet3; d.aide = d.aide || AIDE_CL; return valve(d); }
+
+  // ===== VALVE : clapetressort =====
+  CAT.clapetressort = clapet({
+    nom: 'Clapet de retenue à ressort', sous: 'clapet antiretour en ligne, 3/4 po', mots: 'clapet à ressort, check valve, clapet en ligne, clapet antiretour, spring check',
+    menu: 'Un ressort le referme : il se pose dans tous les sens',
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps de bronze en ligne, à souder. Une flèche sur le corps donne le sens de l'eau.", val: 'Bronze, 3/4 po ; à valider' },
+      siege: { nom: 'Siège', en: 'seat', court: 'Siège', role: "La bague sur laquelle le clapet s'appuie. Un débris sur le siège fait fuir le clapet." },
+      clapet: { nom: 'Clapet et tige', en: 'poppet and stem', court: 'Clapet', role: "Un disque avec une face de caoutchouc, au bout d'une tige. L'eau le pousse et le décolle du siège." },
+      guide: { nom: 'Guide (araignée)', en: 'stem guide', court: 'Guide', role: "Il garde la tige bien centrée. Le clapet retombe toujours droit sur son siège." },
+      ressort: { nom: 'Ressort', en: 'spring', court: 'Ressort', role: "Il pousse le clapet contre le siège. Il faut un peu de pression pour l'ouvrir. Dès que l'eau ralentit, il referme le clapet." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'normal', curseur: 60, cadre: 'tout', hi: ['corps'],
+        texte: "Il laisse passer l'eau dans un seul sens. Un ressort le referme dès que l'eau ralentit. On le trouve sur les pompes, les boucles d'eau chaude et les appareils." },
+      { titre: 'Les pièces', mode: 'normal', curseur: 60, cadre: 'coeur', hi: ['siege', 'clapet', 'guide', 'ressort'],
+        texte: "Un siège, un clapet à face de caoutchouc, une tige guidée et un ressort d'acier inoxydable. Tout est dans le passage, en ligne." },
+      { titre: "Plus de débit, plus d'ouverture", mode: 'normal', curseur: 100, cadre: 'coeur', hi: ['clapet', 'ressort'],
+        texte: "Glisse le curseur « Débit ». Plus l'eau coule, plus elle pousse le clapet contre le ressort. À petit débit, il s'ouvre à peine." },
+      { titre: 'Retour : il ferme', mode: 'retour', curseur: 60, cadre: 'coeur', hi: ['clapet', 'siege'],
+        texte: "Quand l'eau veut revenir, le ressort a déjà commencé à fermer. Le clapet se plaque sur le siège avant que l'eau prenne de la vitesse." },
+      { titre: 'Comparé au battant', mode: 'normal', curseur: 60, cadre: 'tout', hi: ['ressort', 'corps'], plus: 'Comparaison qualitative',
+        texte: "Grâce au ressort, il se pose dans tous les sens, même à la verticale descendante. Il ferme plus vite qu'un clapet à battant et cause moins de coups de bélier. En échange, il freine un peu plus l'eau." }
+    ]
+  });
+
+  // ===== VALVE : clapetbille =====
+  CAT.clapetbille = clapet({
+    nom: 'Clapet à bille', sous: 'clapet antiretour à bille, eaux usées et pompes', mots: 'clapet à bille, ball check valve, clapet de pompe, pompe de puisard, eaux usées',
+    menu: "Une bille de caoutchouc roule hors du passage", vueCoupe: [.06, .2, 1],
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps de fonte avec une chambre assez grande pour que la bille s'écarte. Une flèche donne le sens de l'eau.", val: 'Fonte ; à valider' },
+      siege: { nom: 'Siège', en: 'seat', court: 'Siège', role: "L'anneau de l'entrée. La bille s'y appuie au retour." },
+      bille: { nom: 'Bille', en: 'ball', court: 'Bille', role: "Une bille de caoutchouc, souvent avec un cœur lourd. L'eau la pousse vers le haut, hors du passage. Au retour, elle retombe sur le siège. Rien ne s'accroche : bon pour les eaux chargées." },
+      bouchon: { nom: 'Bouchon de visite', en: 'access cap', court: 'Bouchon', role: "On le dévisse pour sortir la bille ou un débris, sans défaire la tuyauterie." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'normal', curseur: 60, cadre: 'tout', hi: ['corps'],
+        texte: "Il empêche l'eau de redescendre dans une pompe. On le trouve sur les pompes de puisard et les pompes d'eaux usées. Il n'a ni ressort ni axe : rien ne s'accroche aux débris." },
+      { titre: 'Les pièces', mode: 'normal', curseur: 60, cadre: 'coeur', hi: ['siege', 'bille', 'bouchon'],
+        texte: "Une chambre, un siège à l'entrée, une bille de caoutchouc et un bouchon de visite sur le dessus." },
+      { titre: "L'eau coule", mode: 'normal', curseur: 100, cadre: 'coeur', hi: ['bille'],
+        texte: "L'eau pousse la bille, qui roule vers le haut de la chambre. Le passage du bas se libère et l'eau passe dessous." },
+      { titre: 'Retour : la bille retombe', mode: 'retour', curseur: 60, cadre: 'coeur', hi: ['bille', 'siege'],
+        texte: "Quand la pompe arrête, l'eau veut redescendre. La bille retombe sur le siège et bouche l'entrée." },
+      { titre: 'Pose et entretien', mode: 'normal', curseur: 60, cadre: 'tout', hi: ['bouchon', 'corps'], plus: 'Sens de pose selon la notice',
+        texte: "On respecte la flèche. On le pose là où on peut ouvrir le bouchon. Si le clapet claque ou fuit, on vérifie la bille et le siège." }
+    ]
+  });
+
+  // ===== VALVE : clapetlevee =====
+  CAT.clapetlevee = clapet({
+    nom: 'Clapet à levée', sous: '« lift check », corps à soupape', mots: 'clapet à levée, lift check, clapet vertical, clapet globe, clapet de retenue',
+    menu: "Le clapet monte tout droit dans son guide",
+    fiches: {
+      corps: { nom: 'Corps à cloison en S', en: 'globe body', court: 'Corps', role: "Le même corps qu'un robinet à soupape : l'eau arrive sous le siège et monte. Une flèche donne le sens.", val: 'Bronze, 3/4 po ; à valider' },
+      siege: { nom: 'Siège', en: 'seat', court: 'Siège', role: "Le trou rond de la cloison, à l'horizontale." },
+      clapet: { nom: 'Clapet guidé', en: 'lift disc', court: 'Clapet', role: "Un disque avec une tige qui glisse dans le guide du bouchon. L'eau le soulève ; son poids le fait retomber." },
+      bouchon: { nom: 'Bouchon et guide', en: 'cap with guide', court: 'Bouchon', role: "Le bouchon vissé contient le guide du clapet. On le dévisse pour l'entretien." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'normal', curseur: 60, cadre: 'tout', hi: ['corps'],
+        texte: "C'est un clapet de retenue dans un corps de robinet à soupape. Il est robuste et ferme bien. Il freine l'eau plus qu'un clapet à battant." },
+      { titre: 'Les pièces', mode: 'normal', curseur: 60, cadre: 'coeur', hi: ['siege', 'clapet', 'bouchon'],
+        texte: "Une cloison en S, un siège horizontal, un clapet avec une tige et un bouchon qui sert de guide." },
+      { titre: "L'eau soulève le clapet", mode: 'normal', curseur: 100, cadre: 'coeur', hi: ['clapet'],
+        texte: "L'eau arrive sous le siège et pousse le clapet vers le haut. Il monte tout droit dans son guide et l'eau passe." },
+      { titre: 'Retour : il retombe', mode: 'retour', curseur: 60, cadre: 'coeur', hi: ['clapet', 'siege'],
+        texte: "Quand l'eau veut revenir, le clapet retombe par son poids. L'eau du retour le plaque encore plus fort sur le siège." },
+      { titre: 'Sens de pose', mode: 'normal', curseur: 60, cadre: 'tout', hi: ['corps', 'bouchon'], plus: 'Pose à l’horizontale seulement',
+        texte: "Il fonctionne par son poids : on le pose à l'horizontale, bouchon vers le haut. On respecte la flèche du corps." }
+    ]
+  });
+
+  // ===== VALVE : clapetpied =====
+  function etatPied(s) {
+    if (s.pompe === 'marche') return "Pompe en marche ; le clapet est ouvert ; l'eau monte";
+    if (s.colonne < .3) return 'La colonne est redescendue : la pompe se désamorce';
+    return s.fuite === 'oui' ? "Pompe arrêtée ; le clapet fuit : la colonne redescend" : "Pompe arrêtée ; le clapet garde la colonne d'eau";
+  }
+  CAT.clapetpied = valve({
+    nom: 'Clapet de pied', sous: 'clapet de pied avec crépine, aspiration de pompe', groupe: CLAPETS,
+    mots: 'clapet de pied, foot valve, crépine, aspiration, puits de surface, pompe à jet, désamorçage',
+    menu: "Au bout du tuyau d'aspiration : il garde la pompe amorcée", vue: [.45, .35, 1], vueCoupe: [.05, .16, 1],
+    modes: [{ id: 'marche', nom: 'Pompe : marche', titre: 'La pompe aspire' }, { id: 'arret', nom: 'Arrêt', titre: 'La pompe est arrêtée' }],
+    modeDefaut: 'marche', etat: etatPied, cles: [[BLEU, 'Eau']],
+    options: [{ id: 'fuite', etats: [{ id: 'non', nom: 'Clapet étanche', titre: 'Le clapet ferme bien' }, { id: 'oui', nom: 'Qui fuit', titre: 'Le clapet fuit' }] }],
+    aide: "Touche un composant pour afficher sa fiche. Mets la pompe en marche ou à l'arrêt ; essaie un clapet qui fuit. « Suivant » lance les étapes.",
+    fiches: {
+      puits: { nom: 'Puits', en: 'well', court: 'Puits', role: "Un bout de puits en coupe. Le clapet de pied est sous l'eau, un peu au-dessus du fond." },
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Le corps vissé au bout du tuyau. L'épaulement intérieur sert de siège.", val: 'Laiton ; à valider' },
+      clapet: { nom: 'Clapet', en: 'poppet', court: 'Clapet', role: "Un disque à face de caoutchouc. La pompe aspire et le soulève ; à l'arrêt, il retombe et garde l'eau dans le tuyau." },
+      guide: { nom: 'Guide', en: 'guide', court: 'Guide', role: "Il garde la tige du clapet centrée." },
+      ressort: { nom: 'Ressort', en: 'spring', court: 'Ressort', role: "Il aide le clapet à fermer vite." },
+      crepine: { nom: 'Crépine', en: 'strainer', court: 'Crépine', role: "Un tamis autour de l'entrée. Il arrête le sable, les feuilles et les cailloux qui pourraient bloquer le clapet ou user la pompe." },
+      tuyau: { nom: "Tuyau d'aspiration", en: 'suction pipe', court: 'Aspiration', role: "Le tuyau qui monte vers la pompe. Il doit rester plein d'eau : c'est la colonne d'amorçage." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'marche', fuite: 'non', cadre: 'tout', hi: ['corps', 'tuyau', 'crepine'],
+        texte: "Une pompe de surface aspire l'eau du puits par un tuyau. Au bout du tuyau, sous l'eau, il y a un clapet de pied. Il garde le tuyau plein quand la pompe arrête." },
+      { titre: 'Les pièces', mode: 'marche', fuite: 'non', cadre: 'clapet', hi: ['clapet', 'ressort', 'guide', 'crepine'],
+        texte: "Une crépine autour de l'entrée, un siège, un clapet à face de caoutchouc, un ressort et un guide." },
+      { titre: 'La pompe aspire', mode: 'marche', fuite: 'non', cadre: 'clapet', hi: ['clapet'],
+        texte: "La pompe crée une aspiration. L'eau du puits entre par la crépine, soulève le clapet et monte dans le tuyau." },
+      { titre: 'La pompe arrête', mode: 'arret', fuite: 'non', cadre: 'tout', hi: ['clapet', 'tuyau'],
+        texte: "Le clapet retombe sur son siège. L'eau du tuyau ne peut pas redescendre : la colonne reste pleine. Au prochain départ, la pompe pompe tout de suite." },
+      { titre: 'Un clapet qui fuit', mode: 'arret', fuite: 'oui', cadre: 'tout', hi: ['clapet', 'tuyau'],
+        texte: "Un débris ou un caoutchouc usé laisse fuir le clapet. La colonne redescend lentement dans le puits. La pompe se retrouve pleine d'air : elle se désamorce et tourne sans pomper. On nettoie ou on remplace le clapet, puis on réamorce." }
+    ]
+  });
+
+  // ===== VALVE : pointeau =====
+  CAT.pointeau = valve({
+    nom: 'Robinet à pointeau', sous: 'robinet à aiguille, 1/4 po', tuyau: 'de laiton 1/4 po',
+    mots: 'robinet à pointeau, valve à pointeau, needle valve, robinet à aiguille, robinet de manomètre, réglage fin',
+    menu: 'Pour un manomètre ou un réglage très fin', vue: [.4, .3, 1], vueCoupe: [.06, .18, 1],
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un petit corps de laiton taraudé 1/4 po. Le siège est un tout petit trou entre l'entrée et la sortie.", val: 'Laiton, 1/4 po NPT ; à valider' },
+      tige: { nom: 'Pointeau et manette en T', en: 'needle stem and T-handle', court: 'Pointeau', role: "Une tige au bout conique très fin. Elle avance dans le trou du siège. Il faut plusieurs tours pour l'ouvrir : chaque tour change très peu le débit." },
+      chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "Il est vissé sur le corps et porte la garniture." },
+      garniture: F_GARNITURE, ecrou: F_ECROU,
+      mano: { nom: 'Manomètre', en: 'pressure gauge', court: 'Manomètre', role: "Le robinet à pointeau sert souvent à isoler un manomètre. On peut le fermer pour changer le manomètre, ou l'ouvrir à peine pour calmer l'aiguille.", val: 'Lecture d’exemple ; à valider' }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', cadre: 'tout', curseur: 100, hi: ['corps', 'mano'],
+        texte: "C'est un petit robinet pour régler un tout petit débit, très précisément. On le voit souvent sous un manomètre ou sur une ligne d'instrument." },
+      { titre: 'Les pièces', cadre: 'coeur', curseur: 50, hi: ['tige', 'chapeau', 'garniture', 'ecrou'],
+        texte: "Un corps avec un tout petit siège, un pointeau au bout conique, un chapeau, une garniture et un écrou. La manette en T se tourne du bout des doigts." },
+      { titre: 'Un réglage très fin', cadre: 'coeur', curseur: 20, hi: ['tige'],
+        texte: "Glisse le curseur. Le pointeau recule un peu à chaque tour. Le passage reste très petit : le débit change doucement. L'aiguille du manomètre monte lentement." },
+      { titre: "Ce qu'il faut savoir", cadre: 'tout', curseur: 0, hi: ['tige', 'mano'], plus: 'Pas un robinet d’arrêt de gros débit',
+        texte: "On ferme sans forcer : la pointe et le siège s'abîment vite. Il ne sert pas à couper un gros débit. Fermé, il permet de changer le manomètre sans vider le réseau." }
+    ]
+  });
+
+  // ===== VALVE : membrane =====
+  CAT.membrane = valve({
+    nom: 'Robinet à membrane', sous: '« diaphragm », à déversoir, 3/4 po', mots: 'robinet à membrane, valve à membrane, diaphragm valve, déversoir, weir, EPDM',
+    menu: 'La membrane sépare le fluide du mécanisme',
+    fiches: {
+      corps: { nom: 'Corps à déversoir', en: 'weir body', court: 'Corps', role: "Un corps de fonte avec un seuil, le déversoir, au milieu du passage. La membrane vient s'y appuyer.", val: 'Fonte, souvent avec revêtement intérieur ; à valider' },
+      membrane: { nom: 'Membrane', en: 'diaphragm', court: 'Membrane', role: "Une membrane de caoutchouc (EPDM) serrée entre le corps et le chapeau. Elle ferme le passage et garde le mécanisme au sec. C'est la pièce qui s'use : elle se remplace.", val: 'EPDM ; choix selon le fluide ; à valider' },
+      chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "Il serre le pourtour de la membrane et contient le compresseur. Le fluide n'y entre jamais." },
+      compresseur: { nom: 'Compresseur et tige', en: 'compressor and stem', court: 'Compresseur', role: "Il pousse la membrane contre le déversoir pour fermer, et la soulève pour ouvrir." },
+      volant: { nom: 'Volant', en: 'handwheel', court: 'Volant', role: "On ferme à la main, sans forcer : trop serrer coupe la membrane." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', cadre: 'tout', curseur: 100, hi: ['corps', 'membrane'],
+        texte: "Le robinet à membrane sert à arrêter et à régler des fluides difficiles. Le fluide ne touche que le corps et la membrane. Le mécanisme reste propre et au sec." },
+      { titre: 'Les pièces', cadre: 'coeur', curseur: 60, hi: ['membrane', 'compresseur', 'chapeau', 'volant'],
+        texte: "Un corps avec un déversoir, une membrane de caoutchouc, un compresseur, un chapeau et un volant." },
+      { titre: 'Fermé', cadre: 'coeur', curseur: 0, hi: ['membrane', 'corps'],
+        texte: "Le compresseur pousse la membrane sur le déversoir. Le passage est fermé sur toute la largeur." },
+      { titre: 'Ouvert', cadre: 'coeur', curseur: 100, hi: ['membrane'],
+        texte: "Le compresseur remonte et soulève la membrane. L'eau passe par-dessus le déversoir. Le passage est lisse : rien n'accroche les particules." },
+      { titre: 'Où on le trouve', cadre: 'tout', curseur: 100, hi: ['membrane'], plus: 'Usages et matières selon le fluide',
+        texte: "On l'utilise pour les fluides chargés, les boues, les produits chimiques, et là où l'hygiène compte. On choisit la matière de la membrane selon le fluide et la température." }
+    ]
+  });
+
+  // ===== VALVE : tigemontante =====
+  CAT.tigemontante = valve({
+    nom: 'Robinet-vanne à tige montante', sous: 'vanne à arcade (OS&Y), 2 po à brides', tuyau: "d'acier 2 po",
+    mots: 'tige montante, OS&Y, outside screw and yoke, arcade, étrier, vanne de gicleurs, protection incendie, robinet-vanne',
+    menu: 'La tige sort quand on ouvre : on le voit de loin', vue: [.55, .3, 1], vueCoupe: [.06, .16, 1],
+    fiches: {
+      corps: { nom: 'Corps à brides', en: 'flanged body', court: 'Corps', role: "Un corps de fonte peint, boulonné entre deux brides. Le passage est droit et libre quand c'est ouvert.", val: 'Fonte, 2 po ; à valider' },
+      sieges: { nom: 'Sièges', en: 'seats', court: 'Sièges', role: "Deux portées inclinées, de chaque côté de l'opercule." },
+      opercule: { nom: 'Opercule', en: 'wedge', court: 'Opercule', role: "Le coin qui descend entre les sièges pour fermer, et monte dans le chapeau pour ouvrir." },
+      chapeau: { nom: 'Chapeau boulonné', en: 'bolted bonnet', court: 'Chapeau', role: "Le dessus du corps, boulonné. L'opercule s'y range quand c'est ouvert." },
+      presse: { nom: 'Presse-étoupe', en: 'packing and gland', court: 'Presse-étoupe', role: "La garniture et son fouloir, autour de la tige. On resserre le fouloir si ça suinte." },
+      arcade: { nom: 'Arcade (étrier)', en: 'yoke', court: 'Arcade', role: "Les deux bras qui montent du chapeau. Ils tiennent l'écrou d'arcade et le volant, en dehors du fluide." },
+      ecrouArcade: { nom: "Écrou d'arcade", en: 'yoke nut', court: "Écrou d'arcade", role: "Il tourne avec le volant, sans monter. C'est lui qui fait monter ou descendre la tige filetée." },
+      volant: { nom: 'Volant', en: 'handwheel', court: 'Volant', role: "Il reste toujours à la même hauteur. Vers la gauche, on ouvre." },
+      tige: { nom: 'Tige montante', en: 'rising stem', court: 'Tige', role: "La tige filetée monte quand on ouvre et descend quand on ferme. Tige sortie : ouvert. Tige rentrée : fermé. On le voit de loin." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', cadre: 'tout', curseur: 100, hi: ['corps', 'tige', 'volant'],
+        texte: "C'est un robinet-vanne d'arrêt, comme celui du lot de base. Ici, la tige filetée est dehors et elle monte quand on ouvre. On voit de loin si le robinet est ouvert ou fermé." },
+      { titre: 'Les pièces', cadre: 'vanne', curseur: 100, hi: ['opercule', 'sieges', 'chapeau', 'presse', 'arcade'],
+        texte: "Le corps à brides, l'opercule et ses deux sièges, le chapeau boulonné et le presse-étoupe. Au-dessus, l'arcade porte l'écrou d'arcade et le volant." },
+      { titre: 'Ouvrir : la tige sort', cadre: 'tout', curseur: 100, hi: ['tige', 'ecrouArcade'],
+        texte: "On tourne le volant. L'écrou d'arcade tourne avec lui et fait monter la tige. L'opercule monte dans le chapeau. Le volant ne bouge pas en hauteur." },
+      { titre: 'Fermer : la tige rentre', cadre: 'tout', curseur: 0, hi: ['tige', 'opercule'],
+        texte: "En fermant, la tige rentre et l'opercule descend entre les sièges. On ne force pas en fin de course. Tige rentrée : c'est fermé." },
+      { titre: 'Où on le trouve', cadre: 'arcade', curseur: 100, hi: ['tige', 'arcade'], plus: 'Usage en protection incendie : à valider',
+        texte: "On le trouve sur les réseaux de gicleurs et de protection incendie, où il faut voir l'état d'un coup d'œil. Il est souvent cadenassé ouvert ou surveillé. Le robinet-vanne à tige non montante, lui, ne montre rien de l'extérieur." }
+    ]
+  });
+
+  // ===== VALVE : tp =====
+  function etatTP(s) {
+    var ouv = s.ouv > .05, pourquoi = s.levier === 'essai' ? "levier d'essai levé" : Number(s.pression) >= 150 ? 'pression trop haute' : s.valeur >= 99 ? 'eau trop chaude' : '';
+    return 'Eau ' + Math.round(s.valeur) + ' °C ; pression ' + s.pression + ' lb/po² ; ' + (ouv ? 'Soupape ouverte : ' + pourquoi : 'Soupape fermée') + ' ; à valider : réglages d’exemple';
+  }
+  CAT.tp = valve({
+    nom: 'Soupape T et P', sous: 'soupape de sûreté température et pression, chauffe-eau', tuyau: 'de décharge',
+    mots: 'soupape T et P, T&P, soupape de sûreté, soupape de décharge, relief valve, chauffe-eau, tuyau de décharge',
+    menu: "Elle protège le chauffe-eau contre l'explosion", vue: [.45, .35, 1], vueCoupe: [.04, .14, 1],
+    modes: [{ id: 'repos', nom: 'Levier : repos', titre: "Le levier d'essai est baissé" }, { id: 'essai', nom: 'Essai', titre: "On lève le levier d'essai" }],
+    modeDefaut: 'repos', etat: etatTP, cles: [['#e5402a', 'Eau chaude']],
+    options: [{ id: 'pression', etats: [{ id: '80', nom: 'Pression : 80', titre: 'Pression normale (exemple)' }, { id: '160', nom: '160 lb/po²', titre: 'Pression trop haute' }] }],
+    curseur: { nom: 'Température', min: 50, max: 105, pas: 1, val: 60, unite: ' °C' },
+    aide: "Touche un composant pour afficher sa fiche. Change la température, la pression, ou lève le levier d'essai. « Suivant » lance les étapes.",
+    fiches: {
+      cuve: { nom: 'Cuve du chauffe-eau', en: 'tank', court: 'Cuve', role: "Le réservoir d'acier sous pression. La soupape est vissée dans le manchon prévu pour elle." },
+      isolant: { nom: 'Isolant', en: 'foam insulation', court: 'Isolant', role: "La mousse isolante entre la cuve et l'enveloppe." },
+      enveloppe: { nom: 'Enveloppe', en: 'jacket', court: 'Enveloppe', role: "La tôle peinte extérieure." },
+      manchon: { nom: 'Manchon', en: 'tank fitting', court: 'Manchon', role: "Le raccord soudé à la cuve. La soupape s'y visse directement : jamais de robinet entre la cuve et la soupape." },
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps de bronze avec une entrée en bas, dans la cuve, et une sortie sur le côté.", val: 'Réglages et débit de décharge sur la plaque ; à valider' },
+      sonde: { nom: 'Sonde thermique', en: 'temperature probe', court: 'Sonde', role: "Elle plonge dans l'eau chaude du haut de la cuve. Si l'eau devient trop chaude, l'élément s'allonge et soulève le disque.", val: 'Ouverture vers 99 °C (210 °F) ; à valider' },
+      disque: { nom: 'Disque et tige', en: 'disc and stem', court: 'Disque', role: "Un disque à face de caoutchouc sur le siège. Il se soulève quand la pression, la température ou le levier l'y obligent." },
+      ressort: { nom: 'Ressort taré', en: 'calibrated spring', court: 'Ressort', role: "Il tient le disque fermé jusqu'à la pression de réglage. On ne le règle pas : il est taré en usine.", val: 'Ouverture à 150 lb/po² (1 035 kPa) ; à valider' },
+      chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "Il contient le ressort et porte le levier d'essai." },
+      levier: { nom: "Levier d'essai", en: 'test lever', court: "Levier d'essai", role: "On le lève pour vérifier que la soupape s'ouvre et laisse couler l'eau. On le relâche : elle doit se refermer." },
+      decharge: { nom: 'Tuyau de décharge', en: 'discharge pipe', court: 'Tuyau de décharge', role: "Il amène l'eau brûlante vers le bas, près du plancher, pour ne brûler personne. Jamais de bouchon ni de robinet sur ce tuyau.", val: 'Même diamètre que la sortie ; extrémité à 6 po (150 mm) du plancher ; à valider' },
+      plancher: { nom: 'Plancher', en: 'floor', court: 'Plancher', role: "Le tuyau de décharge s'arrête au-dessus du plancher ou d'un drain, à un endroit sûr." }
+    },
+    etapes: [
+      { titre: 'À quoi elle sert', mode: 'repos', pression: 80, curseur: 60, cadre: 'tout', hi: ['corps', 'cuve', 'decharge'],
+        texte: "Si le thermostat d'un chauffe-eau brise, l'eau peut surchauffer et la pression monter. La cuve pourrait éclater. La soupape T et P s'ouvre avant et laisse sortir l'eau." },
+      { titre: 'Les pièces', mode: 'repos', pression: 80, curseur: 60, cadre: 'valve', hi: ['sonde', 'disque', 'ressort', 'levier', 'chapeau'],
+        texte: "Un corps vissé dans la cuve, une sonde qui plonge dans l'eau chaude, un disque sur un siège, un ressort taré, un levier d'essai et une sortie sur le côté." },
+      { titre: 'Trop de pression', mode: 'repos', pression: 160, curseur: 60, cadre: 'valve', hi: ['ressort', 'disque'],
+        texte: "Quand la pression dépasse le réglage, elle soulève le disque contre le ressort. L'eau sort par le côté et descend dans le tuyau de décharge." },
+      { titre: 'Trop chaud', mode: 'repos', pression: 80, curseur: 102, cadre: 'valve', hi: ['sonde', 'disque'],
+        texte: "Si l'eau dépasse la température de réglage, l'élément de la sonde s'allonge et soulève le disque. L'eau chaude s'en va et de l'eau froide la remplace dans la cuve." },
+      { titre: "Le levier d'essai", mode: 'essai', pression: 80, curseur: 60, cadre: 'valve', hi: ['levier'],
+        texte: "On lève le levier quelques secondes pour vérifier que la soupape s'ouvre. L'eau doit couler franchement, puis s'arrêter quand on relâche. Si elle coule encore, on remplace la soupape." },
+      { titre: 'Les règles de la décharge', mode: 'repos', pression: 80, curseur: 60, cadre: 'decharge', hi: ['decharge', 'plancher', 'manchon'], plus: 'Règles à valider dans le code en vigueur',
+        texte: "Jamais de bouchon ni de robinet sur la décharge, ni entre la cuve et la soupape. Le tuyau garde le même diamètre que la sortie et descend sans remonter. Il s'arrête près du plancher ou d'un drain, à un endroit sûr." }
+    ]
+  });
+
+  // ===== VALVE : briseVide =====
+  function etatBV(s) {
+    var m = s.modele === 'atm' ? 'Atmosphérique' : 'À pression';
+    if (s.eau === 'siphon') return m + " ; siphonnage : l'air entre, l'eau d'aval ne remonte pas";
+    return m + " ; l'eau coule ; l'évent est fermé";
+  }
+  CAT.briseVide = valve({
+    nom: 'Brise-vide', sous: 'atmosphérique ou à pression', mots: 'brise-vide, casse-vide, vacuum breaker, AVB, PVB, siphonnage, antirefoulement, arrosage',
+    menu: "Il laisse entrer l'air pour que l'eau sale ne remonte pas", vue: [.45, .3, 1], vueCoupe: [.06, .16, 1],
+    modes: [{ id: 'coule', nom: "Eau : coule", titre: "L'eau coule normalement" }, { id: 'siphon', nom: 'Siphonnage', titre: "La pression tombe à l'entrée : l'eau voudrait revenir" }],
+    modeDefaut: 'coule', etat: etatBV, cles: [[BLEU, 'Eau'], ['#ffffff', 'Air']],
+    options: [{ id: 'modele', etats: [{ id: 'atm', nom: 'Atmosphérique', titre: 'Brise-vide atmosphérique' }, { id: 'pres', nom: 'À pression', titre: 'Brise-vide à pression' }] }],
+    aide: "Touche un composant pour afficher sa fiche. Choisis le modèle, puis fais un siphonnage. « Suivant » lance les étapes.",
+    fiches: {
+      a_corps: { nom: 'Corps (atmosphérique)', en: 'AVB body', court: 'Corps', role: "L'eau arrive par le bas et sort sur le côté. En haut, un évent ouvert sur l'air, sous un capot.", val: 'Au moins 6 po (150 mm) au-dessus du point le plus haut en aval ; à valider' },
+      a_clapet: { nom: 'Clapet-flotteur', en: 'float / poppet', court: 'Clapet-flotteur', role: "Quand l'eau coule, elle le pousse en haut et il ferme l'évent. Au siphonnage, il retombe sur l'entrée et ouvre l'évent." },
+      a_capot: { nom: 'Capot', en: 'canopy', court: 'Capot', role: "Il protège l'évent de la pluie et des saletés, tout en laissant entrer l'air." },
+      a_tuyauE: { nom: 'Arrivée', en: 'inlet', court: 'Arrivée', role: "L'eau potable qui arrive par le bas." },
+      a_tuyauS: { nom: 'Sortie vers l’aval', en: 'outlet', court: 'Sortie', role: "Vers l'arrosage ou l'appareil. Jamais de robinet en aval d'un brise-vide atmosphérique : il resterait sous pression." },
+      p_corps: { nom: 'Corps (à pression)', en: 'PVB body', court: 'Corps', role: "Un corps avec un clapet de retenue et une entrée d'air sur le dessus. Il peut rester sous pression." },
+      p_clapet: { nom: 'Clapet de retenue', en: 'check valve', court: 'Clapet', role: "Un clapet à ressort qui empêche l'eau de revenir." },
+      p_guide: { nom: 'Guide', en: 'guide', court: 'Guide', role: "Il guide la tige du clapet et retient son ressort." },
+      p_ressort: { nom: 'Ressort du clapet', en: 'check spring', court: 'Ressort', role: "Il ferme le clapet dès que l'eau ralentit." },
+      p_chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "Il ferme le dessus du corps et porte l'orifice d'entrée d'air." },
+      p_air: { nom: "Entrée d'air", en: 'air inlet poppet', court: "Entrée d'air", role: "Un petit clapet tenu fermé par la pression de l'eau. Si la pression tombe, son ressort l'ouvre et l'air entre." },
+      p_capot: { nom: 'Capot et ressort', en: 'canopy and spring', court: 'Capot', role: "Il protège l'entrée d'air et contient le ressort qui l'ouvre." },
+      p_robinets: { nom: "Robinets d'essai", en: 'test cocks', court: "Robinets d'essai", role: "Deux petits robinets pour vérifier le clapet et l'entrée d'air avec une trousse d'essai.", val: 'Essai par une personne qualifiée ; à valider' },
+      p_tuyauE: { nom: 'Arrivée', en: 'inlet', court: 'Arrivée', role: "L'eau potable qui arrive." },
+      p_tuyauS: { nom: 'Sortie vers l’aval', en: 'outlet', court: 'Sortie', role: "Vers l'arrosage ou l'appareil." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'coule', modele: 'atm', cadre: 'tout', hi: ['a_corps', 'a_tuyauS'],
+        texte: "Si la pression du réseau tombe, l'eau d'un boyau ou d'un arrosage pourrait être aspirée dans l'eau potable. C'est le siphonnage. Le brise-vide laisse entrer l'air à la place." },
+      { titre: 'Atmosphérique : quand l’eau coule', mode: 'coule', modele: 'atm', cadre: 'atm', hi: ['a_clapet', 'a_capot'],
+        texte: "L'eau arrive par le bas et pousse le clapet-flotteur vers le haut. Il ferme l'évent. L'eau sort sur le côté." },
+      { titre: 'Atmosphérique : siphonnage', mode: 'siphon', modele: 'atm', cadre: 'atm', hi: ['a_clapet', 'a_capot'],
+        texte: "La pression d'entrée tombe. Le clapet retombe sur l'entrée et ouvre l'évent. L'air entre et l'eau d'aval s'écoule vers le bas au lieu de remonter." },
+      { titre: 'Atmosphérique : règles de pose', mode: 'coule', modele: 'atm', cadre: 'tout', hi: ['a_corps', 'a_tuyauS'], plus: '6 po au-dessus du point le plus haut ; pas de robinet en aval',
+        texte: "On le pose plus haut que tout ce qu'il protège. Jamais de robinet en aval : il ne doit pas rester sous pression. On l'utilise pour un usage qui n'est pas continu." },
+      { titre: 'À pression : les pièces', mode: 'coule', modele: 'pres', cadre: 'pres', hi: ['p_clapet', 'p_ressort', 'p_air', 'p_robinets'],
+        texte: "Un clapet de retenue à ressort, une entrée d'air à ressort sur le dessus et deux robinets d'essai. Il peut rester sous pression : on peut mettre un robinet en aval." },
+      { titre: 'À pression : siphonnage', mode: 'siphon', modele: 'pres', cadre: 'pres', hi: ['p_clapet', 'p_air'],
+        texte: "Quand la pression tombe, le clapet se ferme. L'entrée d'air s'ouvre et l'air remplit le corps. L'eau d'aval ne peut pas remonter. On le fait vérifier avec les robinets d'essai." }
+    ]
+  });
+
 /*__TEXTES__*/
   CAT.bille.fiches.siegeS = CAT.bille.fiches.siegeE; CAT.papillon.fiches.brideS = CAT.papillon.fiches.brideE;
 
   /* ============================== ORDRE DU MENU (ajouter l'ancre d'une nouvelle valve ici) ============================== */
   C3.catalogue = CAT;
-  C3.ORDRE = ['bille', 'vanne', 'soupape', 'equerre', 'clapet', 'papillon', 'antigel', 'electrovanne', 'mitigeur', 'equilibrage', 'gaz', 'flotteur', 'bonhomme', 'opercule', 'prise', 'bornefontaine', 'ventouse', 'clapetegout'/*__ORDRE__*/];
+  C3.ORDRE = ['bille', 'vanne', 'soupape', 'equerre', 'clapet', 'papillon', 'antigel', 'electrovanne', 'mitigeur', 'equilibrage', 'gaz', 'flotteur', 'pointeau', 'membrane', 'tigemontante', 'tp', 'briseVide', 'clapetressort', 'clapetbille', 'clapetlevee', 'clapetpied', 'bonhomme', 'opercule', 'prise', 'bornefontaine', 'ventouse', 'clapetegout'/*__ORDRE__*/];
 })(Ventilation3D);

@@ -253,6 +253,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       boyau: [{ color: 0x2f7a3c, roughness: .55 }, 0x5aa066],
       jauneV: [{ color: 0xe0b324, roughness: .5 }, 0xeccc6a],
       plastNoir: [{ color: 0x2a2c30, roughness: .5 }, 0x5a5e64],
+      mousseJ: [{ color: 0xd9c27a, roughness: 1, bumpMap: BR, bumpScale: .04 }, 0xe6d59a],   // mousse isolante du chauffe-eau
       gypse: [{ color: 0xe9e6dc, roughness: .95 }, 0xf6f3ea],
       tresse: [{ color: 0xc8ccd1, roughness: .4, metalness: .85, bumpMap: TR, bumpScale: .07 }, 0x3b3b3d]
     };
@@ -1486,7 +1487,375 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   }
 
 /*__LOT2__*/
+  /* ======================================================================================
+     LOT 3 (10 déc.) — clapets (ressort, bille, à levée, de pied), robinet à pointeau, robinet à membrane, robinet-vanne à tige
+     montante, soupape T et P, brise-vide. Jeu de 0,3 mm entre solides coupés qui se touchent.
+     ====================================================================================== */
+  function rayons(par, n, r0, r1, x0, x1, axe, nom, ep) {   // n rayons (araignée de guidage) entre r0 et r1, épaisseur axiale x0 → x1
+    for (var i = 0; i < n; i++) {
+      var m = H_.e(H_.bois(r0, -(ep || 1), r1, ep || 1, .4, x1 - x0, .3), nom, par, { ar: false });
+      if (axe === 'x') { m.rotation.set(i * 2 * Math.PI / n, Math.PI / 2, 0, 'XYZ'); m.position.x = (x0 + x1) / 2; }
+      else { m.rotation.set(Math.PI / 2, i * 2 * Math.PI / n, 0, 'YXZ'); m.position.y = (x0 + x1) / 2; }
+    }
+  }
+  var H_ = null;
 
-  var FABRIQUES = { bille: bille, vanne: vanne, soupape: soupape, equerre: equerre, clapet: clapet, papillon: papillon, bonhomme: bonhomme, opercule: opercule, prise: prise, bornefontaine: bornefontaine, ventouse: ventouse, antigel: antigel, electrovanne: electrovanne, mitigeur: mitigeur, equilibrage: equilibrage, gaz: gaz, clapetegout: clapetegout, flotteur: flotteur/*__FAB__*/ };
+  // ===== VALVE : clapetressort =====
+  /* Clapet de retenue à ressort, en ligne, 3/4 po, bronze, à souder. Siège (bague), clapet (disque à face de caoutchouc) sur une tige
+     guidée par une araignée en aval ; ressort d'inox entre le clapet et l'araignée. Se pose dans tous les sens. */
+  function clapetressort(E) {
+    var k = .45, H = plomb(E, 40 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P; H_ = H;
+    var gC = P('corps');
+    H.corps([[13.4, -48], [13.4, -35], [16.5, -31], [16.5, 31], [13.4, 35], [13.4, 48]],
+      [[11.15, -48], [11.15, -34], [9.5, -34], [9.5, -30], [13.5, -26], [13.5, 26], [9.5, 30], [9.5, 34], [11.15, 34], [11.15, 48]], 'x', 'bronze', gC, [], { seg: 44 });
+    K.mobile(gC, []); H.anc(gC, -20, -16.5, 0);
+    var gSi = P('siege'); H.p(K.tour(K.clos([[7, -25.7], [13.2, -25.7], [13.2, -20.5], [8.5, -20.5], [7, -21.5]]), 'x', 36), 'laiton', gSi);
+    K.mobile(gSi, [[.08, .9, -70, 0, 0]]); H.anc(gSi, -23, -13, 0);
+    var gCl = P('clapet'), pI = new T.Group(); gCl.add(pI);
+    H.e(K.cyl(9.8, 1.2, 'x', 28), 'caout', pI, { pos: [-19.6, 0, 0], ar: false });
+    H.e(K.tour([[0, -19], [10.4, -19], [10.6, -18], [10.6, -16.5], [3.5, -15], [0, -15]], 'x', 28), 'inox', pI);
+    H.e(K.cyl(2.2, 36, 'x', 12), 'inox', pI, { pos: [3, 0, 0], ar: false });
+    K.mobile(gCl, [[.08, .9, 0, 50, 0]]); H.anc(gCl, -17, 10.6, 0);
+    var gG = P('guide');
+    H.p(K.tour(K.clos([[11.5, 12], [13.2, 12], [13.2, 18], [11.5, 18]]), 'x', 36), 'laiton', gG);
+    H.e(K.tour(K.clos([[2.5, 11], [4.5, 11], [4.5, 19], [2.5, 19]]), 'x', 20), 'laiton', gG);
+    rayons(gG, 3, 4.3, 11.7, 14, 16, 'x', 'laiton');
+    K.mobile(gG, [[.08, .9, 100, 0, 0]]); H.anc(gG, 15, -13, 0);
+    var gR = P('ressort'), rs = new T.Group(); rs.position.x = -14.85; rs.rotation.z = -PI / 2; gR.add(rs); H.e(K.ressort(6.5, 25.55, 5, .6), 'inox', rs, { ar: false });
+    K.mobile(gR, [[.08, .9, 0, -50, 0]]); H.anc(gR, 0, -7, 0);
+    A.tuyaux(-34.7, 34.7, 105);
+    H.cadre('tout', [-107, -20, -20, 107, 20, 20]); H.cadre('coeur', [-38, -19, -16, 38, 19, 16]);
+    return K.fin({ k: k, clapet: pI, ressort: rs, L0: 25.55, X0: -14.85 });
+  }
+
+  // ===== VALVE : clapetbille =====
+  /* Clapet à bille (eaux usées, refoulement de pompe) : chambre de fonte, siège dans l'entrée, bille de caoutchouc qui roule vers le
+     haut et hors du passage quand l'eau coule, et retombe sur le siège au retour ; bouchon de visite. */
+  function clapetbille(E) {
+    var k = .42, H = plomb(E, 48 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, YT = 36; H_ = H;
+    var gC = P('corps'), Rf = A.cuve(gC, 'fonte', 16, 20, -14, YT, 9.5), xf = A.bout(gC, 'fonte', 12, 1); A.bout(gC, 'fonte', 12, -1);
+    var gMq = new T.Group(); gC.add(gMq); K.amovibles.push(gMq); A.estampe(gMq, 20.3, 2, 8, .8, A.fleche);
+    K.mobile(gC, []); H.anc(gC, 20, -10, 0);
+    var gSi = P('siege'); H.p(K.tour(K.clos([[7, -17], [9.2, -17], [9.2, -12.3], [7, -12.3]]), 'x', 32), 'bronze', gSi);
+    K.mobile(gSi, [[.08, .9, 0, -40, 0]]); H.anc(gSi, -14.5, -9.2, 0);
+    var gB = P('bille'), bI = new T.Group(); gB.add(bI); bI.position.set(-2.55, 0, 0);
+    H.e(new T.SphereGeometry(12, 32, 20), 'caout', bI, { ar: false });
+    K.mobile(gB, [[.08, .9, 0, 0, 70]]); H.anc(gB, -2.5, 0, 0);
+    var gBo = P('bouchon');
+    H.p(K.tour([[0, YT - 6.3], [Rf + .3, YT - 6.3]].concat(K.filet(Rf + .3, YT - 5.8, YT, 1.5, .6), [[21.5, YT + .2], [21.5, YT + 3], [19.5, YT + 4.6], [0, YT + 4.6]]), 'y', 44), 'fonte', gBo);
+    H.p(H.hexa([[0, YT + 4.4], [11, YT + 4.4], [11, YT + 11], [0, YT + 11]], 'y'), 'fonte', gBo, { ar: 20 });
+    K.mobile(gBo, [[.08, .9, 0, 80, 0]]); H.anc(gBo, 11, YT + 9, 0);
+    A.tuyaux(-xf, xf, 105, { nom: 'plastGris' });
+    H.cadre('tout', [-107, -22, -24, 107, YT + 12, 24]); H.cadre('coeur', [-32, -20, -20, 32, YT + 12, 20]);
+    return K.fin({ k: k, bille: bI, YT: YT });
+  }
+
+  // ===== VALVE : clapetlevee =====
+  /* Clapet à levée (« lift check ») 3/4 po, corps à cloison en S (comme le robinet à soupape). Le clapet monte à la verticale dans un
+     guide percé dans le bouchon. Pas de tige qui sort : c'est l'eau qui le soulève, son poids le ramène. */
+  function clapetlevee(E) {
+    var k = .42, H = plomb(E, 72 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, Y0 = 22, YT = Y0 + 6; H_ = H;
+    var gC = P('corps'), Rf = A.cuve(gC, 'bronze', 14, 18, -18, YT, 9.5), xf = A.bout(gC, 'bronze', 10, 1); A.bout(gC, 'bronze', 10, -1);
+    function sm(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    function fS(x) { return (x < 0 ? 13 : -13) * sm((Math.abs(x) - 9.6) / 3.4); }
+    function dessus(x) { return fS(x - 1.3) + 1.8; }
+    function dessous(x) { return fS(x + 1.3) - 1.8; }
+    H.p(A.dalle(8, 14.6, dessus, dessous, 9, 56), 'bronze', gC, { ar: false });
+    var gMq = new T.Group(); gC.add(gMq); K.amovibles.push(gMq); A.estampe(gMq, 18.3, -1, 8, .86, A.fleche);
+    K.mobile(gC, []); H.anc(gC, -15, -20, 0);
+    var gSi = P('siege'); H.p(K.tour(K.clos([[6.8, -2.2], [8.5, -2.2], [8.5, 1.4], [9.4, 1.4], [9.4, 2.8], [6.8, 2.8]]), 'y', 36), 'laiton', gSi);
+    K.mobile(gSi, [[.08, .9, 0, -44, 0]]); H.anc(gSi, 9, 2, 0);
+    var gCl = P('clapet'), dI = new T.Group(); gCl.add(dI);
+    H.e(K.cyl(9.2, 1.2, 'y', 28), 'caout', dI, { pos: [0, 3.7, 0], ar: false });
+    H.e(K.tour([[0, 4.3], [9.6, 4.3], [9.6, 4.8], [10.4, 5.4], [10.4, 7.6], [4.4, 8.6], [4.4, 20], [0, 20]], 'y', 32), 'bronze', dI);
+    K.mobile(gCl, [[.08, .9, 0, 46, 0]]); H.anc(gCl, -10.4, 6, 0);
+    var gBo = P('bouchon');
+    H.p(K.tour(K.clos([[4.7, 15], [7, 15], [7, YT - 6.3], [Rf + .3, YT - 6.3]].concat(K.filet(Rf + .3, YT - 5.8, YT, 1.5, .6), [[20.5, YT + .2], [20.5, YT + 3], [18.5, YT + 5], [0, YT + 5], [0, YT - 1], [4.7, YT - 1]])), 'y', 44), 'bronze', gBo);
+    H.p(H.hexa([[0, YT + 4.7], [10, YT + 4.7], [10, YT + 10], [0, YT + 10]], 'y'), 'bronze', gBo, { ar: 20 });
+    K.mobile(gBo, [[.08, .9, 0, 90, 0]]); H.anc(gBo, 10, YT + 8, 0);
+    A.tuyaux(-xf, xf, 105);
+    H.cadre('tout', [-107, -24, -24, 107, YT + 12, 24]); H.cadre('coeur', [-30, -22, -20, 30, YT + 12, 20]);
+    return K.fin({ k: k, clapet: dI, dalle: A.dalle, dessus: dessus, dessous: dessous });
+  }
+
+  // ===== VALVE : clapetpied =====
+  /* Clapet de pied avec crépine, au bout du tuyau d'aspiration, dans un bout de puits. Corps vertical : l'eau entre par la crépine, monte
+     par le siège (épaulement du corps), soulève le clapet contre son ressort et monte dans le tuyau vers la pompe. */
+  function clapetpied(E) {
+    var k = .14, H = plomb(E, 175 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, NIV = 150; H_ = H;
+    var gPu = P('puits');
+    H.p(K.tour(K.clos([[120, -150], [136, -150], [136, 330], [120, 330]]), 'y', 56), 'beton', gPu);
+    H.p(K.tour([[0, -172], [136, -172], [136, -150.3], [0, -150.3]], 'y', 56), 'beton', gPu);
+    K.mobile(gPu, []); H.anc(gPu, -128, 250, 0);
+    var gC = P('corps');
+    H.corps([[16, -40], [16, 26], [17.5, 28], [17.5, 52]],
+      [[13, -40], [13, -2.5], [8, -2.5], [8, 0], [13.5, 0], [13.5, 32], [11, 32], [11, 36], [13.7, 36], [13.7, 52]], 'y', 'laiton', gC, [], { seg: 40 });
+    K.mobile(gC, []); H.anc(gC, 16, 12, 0);
+    var gCl = P('clapet'), pI = new T.Group(); gCl.add(pI);
+    H.e(K.cyl(10.8, 1.2, 'y', 28), 'caout', pI, { pos: [0, .9, 0], ar: false });
+    H.e(K.tour([[0, 1.5], [11.2, 1.5], [11.2, 3.3], [3, 3.8], [2, 4], [2, 30], [0, 30]], 'y', 28), 'inox', pI);
+    K.mobile(gCl, [[.08, .9, 0, 60, 0]]); H.anc(gCl, -11, 2.5, 0);
+    var gG = P('guide');
+    H.p(K.tour(K.clos([[11.2, 24], [13.2, 24], [13.2, 27], [11.2, 27]]), 'y', 32), 'laiton', gG);
+    H.e(K.tour(K.clos([[2.3, 23], [4.2, 23], [4.2, 28], [2.3, 28]]), 'y', 16), 'laiton', gG);
+    rayons(gG, 3, 4, 11.4, 24.5, 26.5, 'y', 'laiton');
+    K.mobile(gG, [[.08, .9, 0, 90, 0]]); H.anc(gG, 12, 26, 0);
+    var gR = P('ressort'), rs = new T.Group(); rs.position.y = 4.15; gR.add(rs); H.e(K.ressort(6, 18.5, 4, .6), 'inox', rs, { ar: false });
+    K.mobile(gR, [[.08, .9, 0, 30, 60]]); H.anc(gR, 6, 14, 0);
+    var gCr = P('crepine');
+    var tC = H.toile(32, 32, function (c) { c.fillStyle = '#fff'; c.fillRect(0, 0, 32, 32); c.fillStyle = '#000'; c.beginPath(); c.arc(16, 16, 8, 0, 7); c.fill(); });
+    tC.wrapS = tC.wrapT = T.RepeatWrapping; tC.repeat.set(16, 9); tC.encoding = T.LinearEncoding;
+    var mCr = H.mat({ color: H.C(0xc7cbd0), metalness: .8, roughness: .35, alphaMap: tC, alphaTest: .5, side: T.DoubleSide }, true);
+    H.M(K.tour([[16.6, -95], [16.6, -46.3]], 'y', 32), mCr, gCr, null, false, true);
+    var dC = new T.CircleGeometry(16.6, 32); dC.rotateX(PI / 2); H.M(dC, mCr, gCr, [0, -95, 0], false, true);
+    H.p(K.tour(K.clos([[16.3, -46], [18.6, -46], [18.6, -38], [16.3, -38]]), 'y', 32), 'laiton', gCr);
+    K.mobile(gCr, [[.08, .9, 0, -60, 0]]); H.anc(gCr, -16.6, -75, 0);
+    var gT = P('tuyau'); H.p(K.tour(K.clos([[11, 36.3], [13.4, 36.3], [13.4, 330], [11, 330]]), 'y', 32), 'pe', gT);
+    K.mobile(gT, []); H.anc(gT, 13.4, 250, 0);
+    H.cadre('tout', [-140, -175, -140, 140, 335, 140]); H.cadre('clapet', [-50, -100, -32, 50, 60, 32]);
+    return K.fin({ k: k, NIV: NIV, clapet: pI, ressort: rs });
+  }
+
+  // ===== VALVE : pointeau =====
+  /* Robinet à pointeau 1/4 po, laiton : corps rond vertical, entrée taraudée à gauche (en bas), sortie à droite (en haut), siège percé
+     d'un petit trou ; tige à bout conique fin, chapeau, garniture et écrou, petite manette en T. Manomètre sur la sortie. */
+  function pointeau(E) {
+    var k = .85, H = plomb(E, 22 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P; H_ = H;
+    var gC = P('corps');
+    H.corps([[9, -14], [9, 14], [7, 15]].concat(K.filet(7, 15.5, 20.7, 1, .4)),
+      [[0, -14], [0, -11], [3, -11], [3, -2], [1.2, -2], [1.2, 0], [3.5, 0], [3.5, 20.7]], 'y', 'laiton', gC,
+      [[-8, -4, H.sauf(270, H.al(2, 3))], [4, 8, H.sauf(90, H.al(2, 3.5))]], { seg: 36 });
+    [[-6, -1], [6, 1]].forEach(function (c) { H.p(H.hexa(K.clos([[6.9, -22], [9, -22], [9, -7], [2, -7], [2, -12], [6.9, -12]]), 'x'), 'laiton', A.dans(gC, 0, c[0]), { ar: 20 }).scale.x = c[1]; });
+    K.mobile(gC, []); H.anc(gC, -9, -10, 0);
+    var gB = P('chapeau'); H.p(K.tour(K.clos([[7.3, 16.5], [10, 16.5], [10, 27], [3.8, 27], [3.8, 23.5], [1.7, 23.5], [1.7, 21], [7.3, 21]]), 'y', 32), 'laiton', gB);
+    K.mobile(gB, [[.08, .9, 0, 30, 0]]); H.anc(gB, 10, 22, 0);
+    var gG = P('garniture'); H.p(K.tour(K.clos([[1.7, 23.8], [3.5, 23.8], [3.5, 26.7], [1.7, 26.7]]), 'y', 16), 'ptfe', gG); K.mobile(gG, [[.08, .9, 0, 42, 0]]); H.anc(gG, -3.5, 25, 0);
+    var gE = P('ecrou'); H.p(H.hexa(K.clos([[1.8, 27.3], [5.5, 27.3], [5.5, 31], [1.8, 31]]), 'y'), 'laiton', gE, { ar: 20 }); K.mobile(gE, [[.08, .9, 0, 50, 0]]); H.anc(gE, 5.5, 30, 0);
+    var gT = P('tige'), sI = new T.Group(); gT.add(sI);
+    H.e(K.tour([[0, -2], [1.6, 1], [1.5, 1.2], [1.5, 40], [0, 40]], 'y', 20), 'inox', sI, { ar: false });
+    H.e(K.tour([[0, 9]].concat(K.filet(2.6, 9.5, 15, .7, .3), [[0, 15]]), 'y', 14), 'inox', sI, { ar: false });
+    H.e(K.cyl(1.3, 26, 'x', 10), 'acier', sI, { pos: [0, 38, 0], ar: false }); H.e(K.cyl(2.4, 5, 'y', 12), 'acier', sI, { pos: [0, 38, 0], ar: false });
+    [-13, 13].forEach(function (x) { H.e(new T.SphereGeometry(2, 12, 8), 'rougeV', sI, { pos: [x, 38, 0], ar: false }); });
+    K.mobile(gT, [[.08, .9, 0, 60, 0]]); H.anc(gT, -13, 38, 0);
+    var gTe = P('tuyauE'); A.tube(A.dans(gTe, 0, -6), -72, -12.3, 6.85, 4.6, 'laiton'); K.mobile(gTe, [[.08, .9, -30, 0, 0]]); H.anc(gTe, -55, -12.9, 0);
+    var gTs = P('tuyauS'); A.tube(A.dans(gTs, 0, 6), 12.3, 72, 6.85, 4.6, 'laiton'); K.mobile(gTs, [[.08, .9, 30, 0, 0]]); H.anc(gTs, 62, -1, 0);
+    var gM = P('mano'); H.p(K.tour([[0, 12.6], [4, 12.6], [4, 18], [5, 18], [5, 20], [0, 20]], 'y', 16), 'laiton', gM, { pos: [45, 0, 0] });
+    var M = H.mano(gM, 45, 20 + 12 * 1.65, 12, 100, 20); K.mobile(gM, [[.08, .9, 30, 30, 0]]); H.anc(gM, 57, 34, 0);
+    H.cadre('tout', [-74, -20, -20, 74, 56, 20]); H.cadre('coeur', [-16, -14, -12, 16, 42, 12]);
+    return K.fin({ k: k, tige: sI, mano: M });
+  }
+
+  // ===== VALVE : membrane =====
+  /* Robinet à membrane (« diaphragm ») 3/4 po à déversoir : corps de fonte, déversoir (seuil) en travers du passage, membrane d'EPDM
+     serrée entre le corps et le chapeau ; un compresseur pousse la membrane sur le déversoir. Le fluide ne touche que le corps et la
+     membrane : le mécanisme reste au sec. */
+  function membrane(E) {
+    var k = .42, H = plomb(E, 50 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, YT = 12, i; H_ = H;
+    var gC = P('corps'), Rf = A.cuve(gC, 'fonte', 14, 18, -18, YT, 9.5), xf = A.bout(gC, 'fonte', 10, 1); A.bout(gC, 'fonte', 10, -1);
+    function sm(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    function seuil(x) { return -18.6 + 28.6 * sm((9 - Math.abs(x)) / 6.5); }
+    var fw = new T.Shape(), xw; fw.moveTo(-9.5, -19); for (xw = -9; xw <= 9.001; xw += .5) fw.lineTo(xw, seuil(xw)); fw.lineTo(9.5, -19);
+    var gwe = new T.ExtrudeGeometry(fw, { depth: 29.2, bevelEnabled: false }); gwe.translate(0, 0, -14.6);   // déversoir : profil extrudé (ses côtés restent dans la paroi)
+    H.p(gwe, 'fonte', gC, { ar: false });
+    K.mobile(gC, []); H.anc(gC, -15, -20, 0);
+    var gMe = P('membrane'), memb = H.membrane(gMe, 9, 15.9, 20.6, 2, YT + .3); K.mobile(gMe, [[.08, .9, 0, 40, 0]]); H.anc(gMe, -18, YT + 1, 0);
+    var gCh = P('chapeau');
+    H.p(K.tour(K.clos([[12.6, YT + 2.6], [21, YT + 2.6], [21, YT + 7], [15, YT + 7.5], [8, YT + 17], [8, YT + 28], [3.3, YT + 28], [3.3, YT + 17.5], [12.6, YT + 14]]), 'y', 44), 'fonte', gCh);
+    for (i = 0; i < 4; i++) { var a = (45 + 90 * i) * PI / 180; H.p(H.hexa([[0, YT + 7.3], [2.8, YT + 7.3], [2.8, YT + 9.6], [0, YT + 9.6]], 'y'), 'acier', gCh, { pos: [18.5 * Math.cos(a), 0, 18.5 * Math.sin(a)], ar: 20 }); }
+    K.mobile(gCh, [[.08, .9, 0, 80, 0]]); H.anc(gCh, 21, YT + 5, 0);
+    var gCo = P('compresseur'), cI = new T.Group(); gCo.add(cI);
+    H.e(K.tour([[0, YT + 2.3], [9, YT + 2.3], [9.5, YT + 3.3], [9.5, YT + 5], [3, YT + 6.5], [3, YT + 36], [0, YT + 36]], 'y', 28), 'acier', cI);
+    K.mobile(gCo, [[.08, .9, 0, 62, 0]]); H.anc(gCo, 9.5, YT + 4, 0);
+    var gV = P('volant'), vol = A.volant(gV, YT + 33, 22, 'volantB'); K.mobile(gV, [[.08, .9, 0, 110, 0]]); H.anc(gV, -22, YT + 35, 0);
+    A.tuyaux(-xf, xf, 105);
+    H.cadre('tout', [-107, -24, -26, 107, YT + 44, 26]); H.cadre('coeur', [-30, -22, -22, 30, YT + 22, 22]);
+    return K.fin({ k: k, YT: YT, memb: memb, compresseur: cI, volant: vol, seuil: seuil, dalle: A.dalle });
+  }
+
+  // ===== VALVE : tigemontante =====
+  /* Robinet-vanne à tige montante (OS&Y) 2 po, à brides : corps de fonte peint, opercule plein entre deux sièges inclinés, chapeau
+     boulonné, presse-étoupe, ARCADE (étrier) qui porte l'écrou d'arcade et le volant ; le volant reste à la même hauteur et la tige
+     filetée monte quand on ouvre. */
+  function tigemontante(E) {
+    var k = .2, H = plomb(E, 90 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, C = 60, i; H_ = H;
+    var gC = P('corps'), aP = H.al(26.6, 30);
+    H.corps([[0, -46], [30, -46], [36, -40], [36, 62], [48, 66], [48, 74]], [[0, -34], [27, -34], [30, -30], [30, 74]], 'y', 'rougeB', gC,
+      [[-26.6, 26.6, [[90 + aP, 270 - aP], [270 + aP, 450 - aP]]]], { seg: 48 });
+    [1, -1].forEach(function (s) { H.p(K.tour(K.clos([[26.3, 28], [34, 28], [34, 52], [38, 56], [38, 62], [76, 62], [76, 76], [26.3, 76]]), 'x', 48), 'rougeB', gC, { ar: 30 }).scale.x = s; });
+    K.mobile(gC, []); H.anc(gC, 36, -30, 0);
+    var gSi = P('sieges');
+    [1, -1].forEach(function (s) { H.p(A.incliner(K.tour(K.clos([[26.3, 6.3], [30.3, 6.3], [30.3, 14], [26.3, 14]]), 'x', 40), 12, 6.3, .12), 'bronze', gSi).scale.x = s; });
+    K.mobile(gSi, [[.5, .95, 0, 0, 160]]); H.anc(gSi, 10, -24, 0);
+    var gO = P('opercule'), cI = new T.Group(), gw = K.cyl(29, 16, 'x', 40), pw = gw.attributes.position; gO.add(cI);
+    for (i = 0; i < pw.count; i++) pw.setX(i, pw.getX(i) * (6 + .12 * pw.getY(i)) / 8);
+    gw.computeVertexNormals(); H.e(gw, 'bronze', cI); H.e(K.tour([[0, 26], [8, 26], [8, 40], [0, 40]], 'y', 20), 'bronze', cI);
+    K.mobile(gO, [[.5, .95, 0, 0, 260]]); H.anc(gO, -5, 10, 0);
+    var gB = P('chapeau');
+    H.p(K.tour(K.clos([[30.3, 74.3], [48, 74.3], [48, 86], [36, 90], [34, 100], [20, 112], [14, 114], [14, 130], [10, 130], [10, 118], [6.3, 118], [6.3, 110], [28, 104], [30.3, 96]]), 'y', 48), 'rougeB', gB);
+    for (i = 0; i < 6; i++) {
+      var a = (30 + 60 * i) * PI / 180, bx = 42 * Math.cos(a), bz = 42 * Math.sin(a);
+      H.p(K.cyl(4, 30, 'y', 8), 'acier', gB, { pos: [bx, 76, bz], ar: false });
+      H.p(H.hexa([[0, 86.3], [6.5, 86.3], [6.5, 91], [0, 91]], 'y'), 'acier', gB, { pos: [bx, 0, bz], ar: 20 }); H.p(H.hexa([[0, 61.2], [6.5, 61.2], [6.5, 65.7], [0, 65.7]], 'y'), 'acier', gB, { pos: [bx, 0, bz], ar: 20 });
+    }
+    K.mobile(gB, [[.5, .95, 0, 150, 0]]); H.anc(gB, 36, 95, 0);
+    var gG = P('presse');
+    H.p(K.tour(K.clos([[6.3, 118.3], [9.7, 118.3], [9.7, 125.7], [6.3, 125.7]]), 'y', 20), 'ptfe', gG);
+    H.p(K.tour(K.clos([[6.3, 126], [9.7, 126], [9.7, 130.3], [18, 130.3], [18, 135], [6.3, 135]]), 'y', 28), 'bronze', gG);
+    K.mobile(gG, [[.5, .95, 0, 190, 0]]); H.anc(gG, 18, 133, 0);
+    var gY = P('arcade');
+    [1, -1].forEach(function (s) { H.p(A.plat([[14, 112], [30, 134], [30, 196], [14, 212]], 8, 14, .6), 'rougeB', gY).scale.x = s; });
+    H.p(K.tour(K.clos([[10, 204], [20, 204], [20, 222], [10, 222]]), 'y', 32), 'rougeB', gY);
+    K.mobile(gY, [[.5, .95, 0, 230, 0]]); H.anc(gY, 30, 170, 0);
+    var gN = P('ecrouArcade'), nI = new T.Group(); gN.add(nI); H.e(K.tour(K.clos([[6.3, 206], [9.7, 206], [9.7, 222.3], [13, 222.6], [13, 232], [6.3, 232]]), 'y', 24), 'bronze', nI);
+    K.mobile(gN, [[.5, .95, 0, 260, 0]]); H.anc(gN, 13, 228, 0);
+    var gW = P('volant'), wI = new T.Group(); gW.add(wI);
+    H.e(K.tore(52, 4, 'y', 48), 'volantR', wI, { pos: [0, 236, 0], ar: false });
+    for (i = 0; i < 5; i++) H.e(H.bois(12, -2.5, 50, 2.5, 1.8, 6, .8), 'volantR', wI, { pos: [0, 236, 0], ar: false }).rotation.y = i * 2 * PI / 5;
+    H.e(K.tour(K.clos([[6.3, 232.3], [13.5, 232.3], [13.5, 240], [6.3, 240]]), 'y', 24), 'volantR', wI);
+    K.mobile(gW, [[.5, .95, 0, 300, 0]]); H.anc(gW, -52, 238, 0);
+    var gT = P('tige'), sI = new T.Group(); gT.add(sI);
+    H.e(K.tour([[0, 38], [5.6, 38], [5.6, 129], [6, 130]].concat(K.filet(6, 130.5, 250, 3, 1.2), [[0, 250]]), 'y', 16), 'inox', sI, { ar: false });
+    K.mobile(gT, [[.5, .95, 0, 340, 0]]); H.anc(gT, 6, 160, 0);
+    [['tuyauE', -1], ['tuyauS', 1]].forEach(function (c) {
+      var g = P(c[0]), s = c[1];
+      H.p(K.tour(K.clos([[26.25, 76.3], [76, 76.3], [76, 90], [45, 90], [39, 96], [39, 104], [30.4, 104], [30.4, 92], [26.25, 92]]), 'x', 48), 'acierN', g, { ar: 30 }).scale.x = s;
+      A.tube(g, s > 0 ? 92.3 : -250, s > 0 ? 250 : -92.3, 30.15, 26.25, 'acierN');
+      for (i = 0; i < 4; i++) {
+        var a = (45 + 90 * i) * PI / 180, y = 60 * Math.cos(a), z = 60 * Math.sin(a);
+        H.p(K.cyl(5, 42, 'x', 8), 'acier', g, { pos: [s * 76.15, y, z], ar: false });
+        H.p(H.hexa([[0, 90.3], [8, 90.3], [8, 97], [0, 97]], 'x'), 'acier', g, { pos: [0, y, z], ar: 20 }).scale.x = s;
+      }
+      K.mobile(g, [[.5, .95, s * 140, 0, 0]]); H.anc(g, s * 200, -30, 0);
+    });
+    H.cadre('tout', [-250, -80, -80, 250, 315, 80]); H.cadre('vanne', [-95, -50, -60, 95, 140, 60]); H.cadre('arcade', [-80, 100, -60, 80, 315, 60]);
+    return K.fin({ k: k, coin: cI, tige: sI, volant: wI, ecrou: nI, course: C });
+  }
+
+  // ===== VALVE : tp =====
+  /* Soupape de température et de pression (T et P), 3/4 po, sur le dessus d'un bout de cuve de chauffe-eau : manchon soudé, sonde qui
+     plonge dans l'eau, siège, disque, ressort taré, chapeau, levier d'essai ; sortie latérale et tuyau de décharge qui descend à 6 po du
+     plancher. Repère : y = 0 au siège ; la cuve est centrée en XC. */
+  function tp(E) {
+    var k = .12, H = plomb(E, 640 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, XC = -150, YS = -600; H_ = H;
+    function disque(R, trou) { var f = new T.Shape(); f.absarc(XC, 0, R, 0, 2 * PI, false); if (trou) f.holes.push(H.rond(0, 0, trou)); return f; }
+    var gCu = P('cuve'), cu = A.dans(gCu, XC, 0);
+    H.p(K.tour(K.clos([[185, -500], [189, -500], [189, -66.3], [185, -66.3]]), 'y', 64), 'acier', cu);
+    H.p(A.plaque(disque(189, 19.3), 4, -66), 'acier', gCu, { ar: 30 });
+    K.mobile(gCu, []); H.anc(gCu, XC - 189, -300, 0);
+    var gIs = P('isolant'), is = A.dans(gIs, XC, 0);
+    H.p(K.tour(K.clos([[189.3, -500], [214, -500], [214, -61.7], [189.3, -61.7]]), 'y', 64), 'mousseJ', is);
+    H.p(A.plaque(disque(214, 19.3), 49.7, -61.7), 'mousseJ', gIs, { ar: false });
+    K.mobile(gIs, [[.04, .5, 0, 0, -400]]); H.anc(gIs, XC - 200, -40, 0);
+    var gJ = P('enveloppe'), ej = A.dans(gJ, XC, 0);
+    H.p(K.tour(K.clos([[214.3, -500], [215.6, -500], [215.6, -11.7], [214.3, -11.7]]), 'y', 64), 'cuve', ej);
+    H.p(A.plaque(disque(215.6, 19.3), 1.5, -11.7), 'cuve', gJ, { ar: false });
+    K.mobile(gJ, [[.04, .5, 0, 0, -500]]); H.anc(gJ, XC + 215, -200, 0);
+    var gMa = P('manchon'); H.p(K.tour(K.clos([[13.65, -74], [19, -74], [19, -38], [13.65, -38]]), 'y', 32), 'acier', gMa); K.mobile(gMa, []); H.anc(gMa, 19, -56, 0);
+    var gC = P('corps');
+    H.corps(K.filet(13.4, -62, -40, 1.8, .8).concat([[13.4, -38], [13.4, -8], [17, -6], [17, 26], [15, 28]], K.filet(15, 28.5, 36, 1.5, .6)),
+      [[9, -62], [9, -4], [6.8, -4], [6.8, -1], [14, 1], [14, 36]], 'y', 'bronze', gC, [[1, 17, H.sauf(90, H.al(8.3, 14))]], { seg: 40 });
+    H.p(H.hexa(K.clos([[8, 13.3], [17, 13.3], [17, 36], [13.65, 36], [13.65, 20], [8, 20]]), 'x'), 'bronze', A.dans(gC, 0, 9), { ar: 20 });
+    var gMq = new T.Group(); gC.add(gMq); K.amovibles.push(gMq); A.estampe(gMq, 17.3, 18, 5, 1, A.txt('T et P'));
+    K.mobile(gC, []); H.anc(gC, -17, 10, 0);
+    var gD = P('disque'), dI = new T.Group(); gD.add(dI);
+    H.e(K.cyl(9, 1.5, 'y', 24), 'caout', dI, { pos: [0, .05, 0], ar: false });
+    H.e(K.tour([[0, .8], [10, .8], [10, 3], [4.5, 4.5], [2.2, 4.5], [2.2, 50], [0, 50]], 'y', 24), 'laiton', dI);
+    H.e(K.cyl(4, 2, 'y', 14), 'laiton', dI, { pos: [0, 50.3, 0], ar: false });
+    K.mobile(gD, [[.5, .95, 0, 90, 0]]); H.anc(gD, -10, 2, 0);
+    var gR = P('ressort'), rs = new T.Group(); rs.position.y = 4.8; gR.add(rs); H.e(K.ressort(7, 34.9, 6, .9), 'inox', rs, { ar: false });
+    K.mobile(gR, [[.5, .95, 0, 60, 60]]); H.anc(gR, 7, 25, 0);
+    var gB = P('chapeau'); H.p(K.tour(K.clos([[15.3, 27], [19, 27], [19, 42], [13, 46], [2.6, 46], [2.6, 40], [15.3, 40]]), 'y', 40), 'bronze', gB);
+    H.p(new T.BoxGeometry(5, 5, 7), 'bronze', gB, { pos: [-8, 48.3, 0] });
+    K.mobile(gB, [[.5, .95, 0, 120, 0]]); H.anc(gB, 19, 36, 0);
+    var gL = P('levier'), lI = new T.Group(); lI.position.set(-8, 48.5, 0); gL.add(lI);
+    H.e(H.bois(12, -1.5, 46, 1.5, .7, 8, .4), 'inox', lI, { ar: false });
+    [-3.6, 3.6].forEach(function (z) { H.e(H.bois(0, -1, 13, 1, .4, 2, .3), 'inox', lI, { pos: [0, 0, z], ar: false }); });
+    H.e(K.cyl(1.2, 10, 'z', 8), 'acier', lI);
+    K.mobile(gL, [[.5, .95, 0, 140, 0]]); H.anc(gL, 30, 50, 0);
+    var gS = P('sonde'), sI = new T.Group(); gS.add(sI);
+    H.e(K.tour([[0, -205], [5.5, -203], [6.5, -198], [6.5, -170], [4, -166], [4, -30], [0, -30]], 'y', 20), 'cuivre', gS);
+    H.e(K.cyl(1.6, 28.7, 'y', 8), 'laiton', sI, { pos: [0, -15.65, 0], ar: false });
+    K.mobile(gS, [[.5, .95, 0, -60, 60]]); H.anc(gS, 6.5, -185, 0);
+    var gTd = P('decharge'), td = H.tuyau(gTd, [[20.3, 9, 0], [90, 9, 0], [90, -448, 0]], 13.35, 10.6, 'galva', 30);
+    A.pointille(gTd, [[122, -448], [122, YS]], 0x1e2a44, true); A.pointille(gTd, [[110, -448], [134, -448]], 0x1e2a44, true);
+    A.texte(gTd, '6 po (à valider)', 128, -520, 22);
+    K.mobile(gTd, [[.5, .95, 120, 0, 0]]); H.anc(gTd, 103, -300, 0);
+    var gF = P('plancher'); H.p(A.plaque(H.rr(-400, -260, 220, 260, 2), 40, YS - 40), 'beton', gF, { ar: 30 }); K.mobile(gF, []); H.anc(gF, -300, YS, 0);
+    H.cadre('tout', [-370, -640, -230, 150, 70, 230]); H.cadre('valve', [-42, -80, -32, 112, 62, 32]); H.cadre('decharge', [-40, YS - 20, -60, 170, 40, 60]);
+    return K.fin({ k: k, XC: XC, YS: YS, disque: dI, ressort: rs, levier: lI, tige: sI, courbe: td.userData.courbe });
+  }
+
+  // ===== VALVE : briseVide =====
+  /* Brise-vide : deux modèles dans la même scène (un seul visible à la fois). Atmosphérique (AVB) : corps vertical, l'eau arrive par le bas,
+     un clapet-flotteur monte et ferme l'évent ; au siphonnage il retombe sur l'entrée et l'air entre par l'évent (sous le capot).
+     À pression (PVB) : clapet de retenue à ressort, entrée d'air à ressort sur le dessus, deux robinets d'essai. */
+  function briseVide(E) {
+    var k = .42, H = plomb(E, 160 * k, k), K = H.K, T = K.T, PI = K.PI, A = robinetterie(H), P = A.P, ATM = [], PRE = [], i; H_ = H;
+    function Pa(id) { var g = P(id); ATM.push(g); return g; }
+    function Pp(id) { var g = P(id); PRE.push(g); return g; }
+    /* ---------- atmosphérique ---------- */
+    var gA = Pa('a_corps');
+    H.corps([[13.4, -44], [13.4, -31], [16.5, -27], [16.5, 24], [11, 26], [11, 30]],
+      [[11.15, -44], [11.15, -30], [8, -30], [8, -6], [13, -4], [13, 22], [8, 22], [8, 30]], 'y', 'bronze', gA, [[-2.3, 14.3, H.sauf(90, H.al(8.3, 13))]], { seg: 40 });
+    var xa = A.bout(A.dans(gA, 0, 6), 'bronze', 9, 1);
+    K.mobile(gA, []); H.anc(gA, -16.5, 0, 0);
+    var gAf = Pa('a_clapet'), aI = new T.Group(); gAf.add(aI);
+    H.e(K.cyl(10.5, .8, 'y', 28), 'caout', aI, { pos: [0, -4.3, 0], ar: false }); H.e(K.cyl(10.5, 1.8, 'y', 28), 'plastBlanc', aI, { pos: [0, -3, 0], ar: false });
+    H.e(K.cyl(10.5, .8, 'y', 28), 'caout', aI, { pos: [0, -1.7, 0], ar: false });
+    K.mobile(gAf, [[.08, .9, 0, 0, 70]]); H.anc(gAf, -10.5, -3, 0);
+    var gAc = Pa('a_capot'); H.p(K.tour(K.clos([[13, 25], [16, 25], [16, 34], [13, 37], [0, 37], [0, 33.7], [13, 33.7]]), 'y', 36), 'bronze', gAc);
+    for (i = 0; i < 3; i++) { var r = H.e(H.bois(10.8, 26, 13.2, 33.8, .4, 2, .3), 'bronze', gAc, { ar: false }); r.rotation.y = PI / 2 + i * 2 * PI / 3; }
+    K.mobile(gAc, [[.08, .9, 0, 40, 0]]); H.anc(gAc, 16, 32, 0);
+    var gAe = Pa('a_tuyauE'); H.p(K.tour(K.clos([[9.95, -152], [11.1, -152], [11.1, -30.3], [9.95, -30.3]]), 'y', 32), 'cuivre', gAe); K.mobile(gAe, [[.08, .9, 0, -40, 0]]); H.anc(gAe, -11, -120, 0);
+    var gAs = Pa('a_tuyauS'), ta = H.tuyau(gAs, [[xa - .3 + .6, 6, 0], [110, 6, 0], [110, -152, 0]], 11.1, 9.95, 'cuivre', 25); K.mobile(gAs, [[.08, .9, 40, 0, 0]]); H.anc(gAs, 110, -100, 0);
+    /* ---------- à pression ---------- */
+    var gP = Pp('p_corps'), Rf = A.cuve(gP, 'bronze', 16, 20, -18, 40, 9.5), xp = A.bout(gP, 'bronze', 12, 1); A.bout(gP, 'bronze', 12, -1);
+    function sm(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+    function fS(x) { return (x < 0 ? 13 : -13) * sm((Math.abs(x) - 9.6) / 3.4); }
+    function dessus(x) { return fS(x - 1.3) + 1.8; }
+    function dessous(x) { return fS(x + 1.3) - 1.8; }
+    H.p(A.dalle(8, 16.6, dessus, dessous, 9, 56), 'bronze', gP, { ar: false });
+    H.p(K.tour(K.clos([[6.8, -2.2], [8.5, -2.2], [8.5, 1.4], [9.4, 1.4], [9.4, 2.8], [6.8, 2.8]]), 'y', 36), 'laiton', gP);
+    K.mobile(gP, []); H.anc(gP, -20, -14, 0);
+    var gPc = Pp('p_clapet'), cdI = new T.Group(); gPc.add(cdI);
+    H.e(K.cyl(9.6, 1.4, 'y', 28), 'caout', cdI, { pos: [0, 3.8, 0], ar: false });
+    H.e(K.tour([[0, 4.5], [10.4, 4.5], [10.4, 6], [2, 7], [2, 17], [0, 17]], 'y', 28), 'inox', cdI);
+    K.mobile(gPc, [[.08, .9, 0, 0, 80]]); H.anc(gPc, -10.4, 5, 0);
+    var gPg = Pp('p_guide');
+    H.p(K.tour(K.clos([[13.2, 22], [15.7, 22], [15.7, 24], [13.2, 24]]), 'y', 36), 'laiton', gPg);
+    H.e(K.tour(K.clos([[2.3, 20], [4.5, 20], [4.5, 24], [2.3, 24]]), 'y', 16), 'laiton', gPg);
+    rayons(gPg, 3, 4.3, 13.4, 22, 23.6, 'y', 'laiton');
+    K.mobile(gPg, [[.08, .9, 0, 0, 110]]); H.anc(gPg, 15.7, 23, 0);
+    var gPr = Pp('p_ressort'), rsP = new T.Group(); rsP.position.y = 7.15; gPr.add(rsP); H.e(K.ressort(5.5, 12.55, 4, .6), 'inox', rsP, { ar: false });
+    K.mobile(gPr, [[.08, .9, 0, 0, 140]]); H.anc(gPr, 6, 13, 0);
+    var gPh = Pp('p_chapeau'); H.p(K.tour(K.clos([[5, 33.7], [Rf + .3, 33.7]].concat(K.filet(Rf + .3, 34.2, 40, 1.5, .6), [[24, 40.2], [24, 44], [8, 46], [8, 52], [5, 52]])), 'y', 44), 'bronze', gPh);
+    K.mobile(gPh, [[.08, .9, 0, 70, 0]]); H.anc(gPh, 24, 42, 0);
+    var gPa = Pp('p_air'), apI = new T.Group(); gPa.add(apI);
+    H.e(K.cyl(9, 1.4, 'y', 24), 'caout', apI, { pos: [0, 32.7, 0], ar: false });
+    H.e(K.tour([[0, 29.5], [9.5, 29.5], [9.5, 32], [0, 32]], 'y', 24), 'plastBlanc', apI);
+    H.e(K.cyl(1.5, 21.6, 'y', 10), 'inox', apI, { pos: [0, 44.2, 0], ar: false }); H.e(K.cyl(3.5, 1, 'y', 14), 'inox', apI, { pos: [0, 53, 0], ar: false });
+    K.mobile(gPa, [[.08, .9, 0, 0, 150]]); H.anc(gPa, -9.5, 31, 0);
+    var gPk = Pp('p_capot'); H.p(K.tour(K.clos([[10, 47], [13, 47], [13, 62], [0, 62], [0, 59.7], [10, 59.7]]), 'y', 32), 'plastGris', gPk);
+    for (i = 0; i < 3; i++) { r = H.e(H.bois(7.8, 46.5, 10.2, 59.8, .4, 2, .3), 'plastGris', gPk, { ar: false }); r.rotation.y = PI / 2 + i * 2 * PI / 3; }
+    var rsA = new T.Group(); rsA.position.y = 53.6; gPk.add(rsA); H.e(K.ressort(3, 6, 3, .4), 'inox', rsA, { ar: false });
+    K.mobile(gPk, [[.08, .9, 0, 100, 0]]); H.anc(gPk, 13, 58, 0);
+    var gPt = Pp('p_robinets');
+    [-20.5, 20.5].forEach(function (x) {
+      H.p(K.tour(K.clos([[2.4, 9.8], [4.6, 9.8], [4.6, 21.7], [2.4, 21.7]]), 'y', 20), 'laiton', gPt, { pos: [x, 0, 0] });
+      H.p(H.hexa(K.clos([[2.4, 22], [6.6, 22], [6.6, 28], [2.4, 28]]), 'y'), 'laiton', gPt, { pos: [x, 0, 0], ar: 20 });
+      H.p(K.tour([[0, 28.3], [4.6, 28.3], [4.6, 33], [0, 33]], 'y', 16), 'laiton', gPt, { pos: [x, 0, 0] });
+      H.e(A.plat([[x, 25], [x + 12, 25]], 2, 5, .4), 'jauneV', gPt, { ar: false });
+    });
+    K.mobile(gPt, [[.08, .9, 0, 50, 0]]); H.anc(gPt, 34, 25, 0);
+    var gPe = Pp('p_tuyauE'); A.tube(gPe, -105, -xp + .4, 11.1, 9.95); K.mobile(gPe, [[.08, .9, -50, 0, 0]]); H.anc(gPe, -80, -11, 0);
+    var gPs = Pp('p_tuyauS'); A.tube(gPs, xp - .4, 105, 11.1, 9.95); K.mobile(gPs, [[.08, .9, 50, 0, 0]]); H.anc(gPs, 80, -11, 0);
+    H.cadre('tout', [-110, -152, -40, 115, 70, 40]); H.cadre('atm', [-30, -40, -24, 60, 42, 24]); H.cadre('pres', [-40, -24, -26, 40, 66, 26]);
+    return K.fin({ k: k, atm: ATM, pre: PRE, flotteur: aI, clapetP: cdI, ressortP: rsP, airP: apI, ressortA: rsA, courbeA: ta.userData.courbe, dalle: A.dalle, dessus: dessus, dessous: dessous });
+  }
+
+/*__LOT3__*/
+
+
+  var FABRIQUES = { bille: bille, vanne: vanne, soupape: soupape, equerre: equerre, clapet: clapet, papillon: papillon, bonhomme: bonhomme, opercule: opercule, prise: prise, bornefontaine: bornefontaine, ventouse: ventouse, antigel: antigel, electrovanne: electrovanne, mitigeur: mitigeur, equilibrage: equilibrage, gaz: gaz, clapetegout: clapetegout, flotteur: flotteur, clapetressort: clapetressort, clapetbille: clapetbille, clapetlevee: clapetlevee, clapetpied: clapetpied, pointeau: pointeau, membrane: membrane, tigemontante: tigemontante, tp: tp, briseVide: briseVide/*__FAB__*/ };
   C3.pieces = Object.freeze({ construire: function (E, id) { return FABRIQUES[id](E); }, IDS: Object.keys(FABRIQUES) });
 })(Ventilation3D);
