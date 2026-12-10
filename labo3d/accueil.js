@@ -39,6 +39,12 @@
       mots: 'chauffage eau chaude pièce collecteur nourrice plancher radiant plancher chauffant pex débitmètre boucles tête électrothermique zones dalle équilibrage' },
     { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',
       mots: 'plomberie soudure souder capillarité capillaire cuivre tuyau raccord chalumeau turbo torche propane flux décapant toile émeri sabler coupe-tube étain brasage' },
+    { id: 'pp-reducteur', f: 'PL', et: 'Plomberie', titre: 'Réducteur de pression', href: 'pieces-plomberie/index.html#reducteur', resume: 'Le ressort contre la membrane : une pression de sortie stable.',
+      mots: 'plomberie réducteur de pression régulateur detendeur membrane ressort clapet crépine manomètre eau potable alimentation' },
+    { id: 'pp-dar', f: 'PL', et: 'Plomberie', titre: 'Dispositif antirefoulement', href: 'pieces-plomberie/index.html#dar', resume: 'Deux clapets et une soupape de décharge protègent l\'eau potable.',
+      mots: 'plomberie dispositif antirefoulement dar pression réduite clapet de retenue soupape de décharge refoulement siphonnage contre-pression raccordement croisé brise-vide eau potable' },
+    { id: 'pp-pompejet', f: 'PL', et: 'Plomberie', titre: 'Pompe à jet', href: 'pieces-plomberie/index.html#pompejet', resume: 'La buse et le venturi aspirent l\'eau du puits.',
+      mots: 'plomberie pompe à jet puits éjecteur buse venturi roue amorçage clapet de pied pressostat réservoir sous pression vessie' },
     { id: 'outil-impact', f: 'OU', et: 'Outils', titre: 'Visseuse à chocs : FUEL contre à balais', href: 'outils/index.html', resume: 'Moteur sans balais ou à balais, et le marteau qui frappe.',
       mots: 'outils outil visseuse à chocs impact milwaukee m18 fuel brushless sans balais balais carbone collecteur induit moteur marteau enclume pile batterie' }
   ];
@@ -67,7 +73,7 @@
   /* ---- Atelier et appareils, rangés par rayon (9 déc. : le Labo a grossi, on s'y retrouve par métier) ---- */
   var RAYONS = [
     { f: 'AT', el: $('sec-appareils'), liste: $('listeAppareils') },
-    { f: 'PL', titre: 'Gestes de plomberie', sous: "les techniques montrées pas à pas" },
+    { f: 'PL', titre: 'Plomberie : gestes et pièces', sous: "les techniques pas à pas et les pièces vues de près" },
     { f: 'CH', titre: 'Chauffage', sous: "le brûleur et les pièces vues de près" },
     { f: 'VE', titre: 'Ventilation', sous: "la centrale de l'école et l'échangeur d'air de maison" },
     { f: 'CL', titre: 'Climatisation', sous: "la thermopompe murale" },
