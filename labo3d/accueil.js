@@ -45,6 +45,18 @@
       mots: 'plomberie dispositif antirefoulement dar pression réduite clapet de retenue soupape de décharge refoulement siphonnage contre-pression raccordement croisé brise-vide eau potable' },
     { id: 'pp-pompejet', f: 'PL', et: 'Plomberie', titre: 'Pompe à jet', href: 'pieces-plomberie/index.html#pompejet', resume: 'La buse et le venturi aspirent l\'eau du puits.',
       mots: 'plomberie pompe à jet puits éjecteur buse venturi roue amorçage clapet de pied pressostat réservoir sous pression vessie' },
+    { id: 'va-bille', f: 'PL', et: 'Plomberie', titre: 'Robinet à bille', href: 'valves/index.html#bille', resume: 'Quart de tour : la bille percée ouvre ou ferme.',
+      mots: 'plomberie valves vannes robinetterie robinet à bille valve à bille tournant sphérique quart de tour ball valve arrêt' },
+    { id: 'va-vanne', f: 'PL', et: 'Plomberie', titre: 'Robinet-vanne', href: 'valves/index.html#vanne', resume: 'Le coin monte entre deux sièges : passage direct.',
+      mots: 'plomberie valves vannes robinetterie robinet-vanne vanne à passage direct gate opercule coin volant arrêt' },
+    { id: 'va-soupape', f: 'PL', et: 'Plomberie', titre: 'Robinet à soupape', href: 'valves/index.html#soupape', resume: 'Le clapet descend sur son siège : fait pour régler.',
+      mots: 'plomberie valves vannes robinetterie robinet à soupape globe valve réglage clapet siège cloison' },
+    { id: 'va-equerre', f: 'PL', et: 'Plomberie', titre: 'Robinet d\'arrêt d\'équerre', href: 'valves/index.html#equerre', resume: 'Sous le lavabo ou la toilette, à compression.',
+      mots: 'plomberie valves vannes robinetterie robinet d arrêt équerre alimentation appareil compression olive flexible lavabo toilette valve' },
+    { id: 'va-clapet', f: 'PL', et: 'Plomberie', titre: 'Clapet de retenue à battant', href: 'valves/index.html#clapet', resume: 'L\'eau passe dans un sens seulement.',
+      mots: 'plomberie valves vannes robinetterie clapet de retenue battant antiretour check valve sens' },
+    { id: 'va-papillon', f: 'PL', et: 'Plomberie', titre: 'Robinet papillon', href: 'valves/index.html#papillon', resume: 'Un disque pivote dans sa manchette de caoutchouc.',
+      mots: 'plomberie valves vannes robinetterie robinet papillon vanne papillon butterfly disque manchette brides quart de tour' },
     { id: 'outil-impact', f: 'OU', et: 'Outils', titre: 'Visseuse à chocs : FUEL contre à balais', href: 'outils/index.html', resume: 'Moteur sans balais ou à balais, et le marteau qui frappe.',
       mots: 'outils outil visseuse à chocs impact milwaukee m18 fuel brushless sans balais balais carbone collecteur induit moteur marteau enclume pile batterie' }
   ];
@@ -73,7 +85,7 @@
   /* ---- Atelier et appareils, rangés par rayon (9 déc. : le Labo a grossi, on s'y retrouve par métier) ---- */
   var RAYONS = [
     { f: 'AT', el: $('sec-appareils'), liste: $('listeAppareils') },
-    { f: 'PL', titre: 'Plomberie : gestes et pièces', sous: "les techniques pas à pas et les pièces vues de près" },
+    { f: 'PL', titre: 'Plomberie : gestes, pièces et robinets', sous: "les techniques pas à pas, les pièces et les robinets vus de près" },
     { f: 'CH', titre: 'Chauffage', sous: "le brûleur et les pièces vues de près" },
     { f: 'VE', titre: 'Ventilation', sous: "la centrale de l'école et l'échangeur d'air de maison" },
     { f: 'CL', titre: 'Climatisation', sous: "la thermopompe murale" },
