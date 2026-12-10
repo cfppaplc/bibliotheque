@@ -268,7 +268,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var vAm = [U.vol(tube(mod.courbeAsp, 17.2), BLEU, 1.2), U.vol(K.cyl(16.8, 48, 'y', 16), BLEU, 1.2, [-178, YA - 46]),
       U.vol(K.cyl(23.6, 133, 'x', 24), BLEU, 1.2, [-123.5, YA]), U.vol(K.tour([[0, -56.5], [91.5, -56.5], [91.5, 41.5], [0, 41.5]], 'x', 40), BLEU, 1.2, [0, YA]),
       U.vol(K.cyl(8.3, 164, 'x', 12), BLEU, 1.2, [-139.75, YA + 50]), U.vol(K.cyl(13.8, 92, 'y', 16), BLEU, 1.2, [10, YA + 136]), U.vol(K.cyl(12.8, 46, 'x', 16), BLEU, 1.2, [35, YT])];
-    U.vol(tube(mod.courbeRef, 12.8), BLEU, 1.2); U.vol(K.cyl(12.8, 66, 'y', 16), BLEU, 1.2, [XR, 93]);
+    mod.courbesRef.forEach(function (c) { U.vol(tube(c, 12.8), BLEU, 1.2); }); U.vol(K.cyl(12.8, 40, 'x', 12), BLEU, 1.2, [640, 60]); U.vol(K.cyl(12.8, 66, 'y', 16), BLEU, 1.2, [XR, 93]);
     var geoE = K.dyn(11, 32); F.volume(geoE, BLEU, 1.3, [XR * k, 0, 0]);
     var asp = F.courant(U.ch([[-470, -690], [-470, -620], [-470, 40], [-458, 74], [-425, 84], [-215, 84], [-186, 92], [-178, 112], [-178, YA - 30], [-181, YA - 6]], 12), { n: 60, rayon: 12 * k, c: BLEU });
     var jet = F.courant(U.ch([[-204, YA, 4], [-190, YA, 3], [-176, YA, 2], [-160, YA, 5], [-141, YA, 5.5], [-100, YA, 9], [-40, YA, 16], [-10, YA, 16]], 4), { n: 40, rayon: 5 * k, c: BLEU, dense: 1.4, fondu: .6 });
