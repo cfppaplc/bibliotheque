@@ -129,7 +129,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         var f = FICHES[s.userData.piece]; if (!f) return;
         et.textContent = 'Fiche · ' + (s.userData.outil === 'f' ? 'FUEL (sans balais)' : 'à balais'); leg.innerHTML = ''; leg.classList.remove('duo');
         var h = el('span', 'titre'); h.appendChild(el('b', '', f.nom)); h.appendChild(el('i', 'en', f.en)); leg.appendChild(h);
-        leg.appendChild(el('span', 'role', f.role)); if (f.val) leg.appendChild(el('span', 'val', f.val));
+        leg.appendChild(mpPoints(el('span', 'role', ''), f.role)); if (f.val) leg.appendChild(el('span', 'val', f.val));
         legCle = ''; return;
       }
       var e = ETAPES[etape], val = !e.val ? '' : typeof e.val === 'string' ? e.val : e.val(sim.etat());
@@ -138,7 +138,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       leg.innerHTML = ''; leg.classList.toggle('duo', !!(e.tableau && comparer));
       if (comparer && !e.tableau) { et.textContent = 'Comparaison'; leg.appendChild(tableau()); return; }
       et.textContent = 'Étape ' + (etape + 1) + ' · ' + e.titre;
-      leg.appendChild(el('span', 'txt', e.texte));
+      leg.appendChild(mpPoints(el('span', 'txt', ''), e.texte));
       if (!guide && etape === 0) leg.appendChild(el('span', 'noms', TX.aide));
       if (val) leg.appendChild(el('span', 'val', val));
       if (e.tableau && comparer) leg.appendChild(tableau());

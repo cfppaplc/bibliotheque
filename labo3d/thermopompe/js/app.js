@@ -150,7 +150,7 @@ var Thermopompe3D = (typeof Thermopompe3D !== 'undefined') ? Thermopompe3D : {};
         var h = document.createElement('span'); h.className = 'titre';
         var b = document.createElement('b'); b.textContent = f.nom; h.appendChild(b);
         var en = document.createElement('i'); en.className = 'en'; en.textContent = f.en; h.appendChild(en); leg.appendChild(h);
-        var r = document.createElement('span'); r.className = 'role'; r.textContent = f.role; leg.appendChild(r);
+        var r = document.createElement('span'); r.className = 'role'; mpPoints(r, f.role); leg.appendChild(r);
         if (f.val) { var v = document.createElement('span'); v.className = 'val'; v.textContent = f.val; leg.appendChild(v); }
         legCle = ''; return;
       }
@@ -159,7 +159,7 @@ var Thermopompe3D = (typeof Thermopompe3D !== 'undefined') ? Thermopompe3D : {};
       if (cyc.actif()) {
         var e = ETAPES[etape];
         et.textContent = 'Étape ' + (etape + 1) + ' · ' + e.titre;
-        leg.textContent = e.texte + (etape === 6 && fini ? " Le givre est fondu : l'appareil revient en chauffage." : '');
+        mpPoints(leg, e.texte + (etape === 6 && fini ? " Le givre est fondu : l'appareil revient en chauffage." : ''));
         var sp = document.createElement('span'); sp.className = 'val'; sp.textContent = e.val; leg.appendChild(sp);
       } else {
         et.textContent = 'Thermopompe'; leg.textContent = DEFAUT;

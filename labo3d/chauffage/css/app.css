@@ -146,3 +146,11 @@ body.presentation .filigrane{height:30px;opacity:.34}
 }
 @media (max-height:700px) and (min-width:561px){ .barre{min-height:50px;padding-top:3px;padding-bottom:3px} }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Textes en points (9 déc.) : moins de gros blocs */
+.leg .tete{display:block;color:#fff;font-weight:600;margin-bottom:4px}
+.leg .pts{display:grid;grid-template-columns:1fr 1fr;gap:3px 30px;color:#d5dce7;font-size:.93em;line-height:1.3}
+.leg .pt{position:relative;padding-left:15px}
+.leg .pt::before{content:"";position:absolute;left:2px;top:.52em;width:6px;height:6px;border-radius:50%;background:#f39a62}
+.leg .pt:last-child:nth-child(odd){grid-column:1 / -1}
+@media (max-width:820px){ .leg .pts{grid-template-columns:1fr;gap:2px} }

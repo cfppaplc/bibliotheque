@@ -159,7 +159,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         var h = document.createElement('span'); h.className = 'titre';
         var b = document.createElement('b'); b.textContent = f.nom; h.appendChild(b);
         var en = document.createElement('i'); en.className = 'en'; en.textContent = f.en; h.appendChild(en); leg.appendChild(h);
-        var r = document.createElement('span'); r.className = 'role'; r.textContent = f.role; leg.appendChild(r);
+        var r = document.createElement('span'); r.className = 'role'; mpPoints(r, f.role); leg.appendChild(r);
         var vv = f.val;
         if (vv) { var v = document.createElement('span'); v.className = 'val'; v.textContent = vv; leg.appendChild(v); }
         legCle = ''; return;
@@ -169,7 +169,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       if (!force && cle === legCle) return; legCle = cle;
       if (air.actif()) {
         et.textContent = 'Étape ' + (etape + 1) + ' · ' + e.titre + (e.mode || etape === 0 ? '' : ' · ' + NOM_MODE[mode]);
-        leg.textContent = typeof e.texte === 'string' ? e.texte : e.texte[mode];
+        mpPoints(leg, typeof e.texte === 'string' ? e.texte : e.texte[mode]);
         var sp = document.createElement('span'); sp.className = 'val'; sp.textContent = val; leg.appendChild(sp);
       } else {
         et.textContent = "Échangeur d'air"; leg.textContent = DEFAUT;

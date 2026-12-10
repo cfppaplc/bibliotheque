@@ -129,13 +129,13 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
         var h = document.createElement('span'); h.className = 'titre';
         var b = document.createElement('b'); b.textContent = f.nom; h.appendChild(b);
         var en = document.createElement('i'); en.className = 'en'; en.textContent = f.en; h.appendChild(en); leg.appendChild(h);
-        var r = document.createElement('span'); r.className = 'role'; r.textContent = f.role; leg.appendChild(r);
+        var r = document.createElement('span'); r.className = 'role'; mpPoints(r, f.role); leg.appendChild(r);
         if (f.val) { var v = document.createElement('span'); v.className = 'val'; v.textContent = 'Valeur typique : ' + f.val; leg.appendChild(v); }
         etapeAff = -1; return;
       }
       var e = marche.etape();
       if (!force && e === etapeAff) return; etapeAff = e;
-      if (e) { et.textContent = 'En marche ' + e + '/4'; leg.textContent = ETAPES[e]; }
+      if (e) { et.textContent = 'En marche ' + e + '/4'; mpPoints(leg, ETAPES[e]); }
       else {
         et.textContent = 'Brûleur'; leg.textContent = DEFAUT;
         var mq = E.textesMasques();   // cellulaire : noms sans place autour du dessin → dans la légende
