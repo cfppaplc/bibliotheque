@@ -694,6 +694,87 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 12. COLLECTEUR DE PLANCHER RADIANT ============================== */
+  var FAB_C = 'à valider avec le fabricant du collecteur';
+  function lmin(d) { return (Math.round(d * 10) / 10).toFixed(1).replace('.', ',') + ' L/min'; }
+  function etatColl(s) {
+    var z = []; for (var j = 1; j <= 4; j++) z.push('boucle ' + j + ' : ' + (s['z' + j] === 'ouverte' ? lmin(s.debits[j - 1]) : 'fermée'));
+    return 'Circulateur ' + (s.pompe ? 'en marche' : 'arrêté') + ' ; ' + z.join(' ; ') +
+      (s.pompe && s.ouvertes === 0 ? ' ; toutes les zones sont fermées : le circulateur pousse contre des robinets fermés, il faut une dérivation, une soupape différentielle ou un arrêt par les fins de course' : '') + ' ; à valider : débits de l\'exemple';
+  }
+  function zoneC(n) { return { id: 'z' + n, bascule: true, nom: 'Zone ' + n, etats: [{ id: 'ouverte', nom: 'Zone ' + n, titre: 'Zone ' + n + ' : ouverte (touche pour fermer ou ouvrir)' }, { id: 'fermee', nom: 'Zone ' + n }] }; }
+  CAT.collecteur = {
+    nom: 'Collecteur', sous: 'de plancher radiant (4 boucles)', menu: "Il partage l'eau chaude entre les boucles du plancher",
+    vue: [.5, .5, 1], vueCoupe: [.22, .42, 1],
+    modes: [{ id: 'marche', nom: 'Circulateur : en marche', titre: "Le circulateur pousse l'eau dans les boucles" }, { id: 'arret', nom: 'Circulateur : arrêté', titre: "L'eau ne circule plus" }],
+    modeDefaut: 'marche', titreMarche: "Voir l'eau circuler",
+    options: [zoneC(1), zoneC(2), zoneC(3), zoneC(4)],
+    curseur: { nom: 'Débit de la boucle 1', min: 0, max: 30, pas: 1, val: 12, unite: '', format: function (v) { return lmin(v / 10); } },
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » tranche la barre de retour et ses robinets. « En marche » montre l'eau. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude (alimentation)'], [BLEU, 'Eau refroidie (retour)'], [VERT, 'Tête alimentée en 24 V : zone ouverte']],
+    fiches: {
+      barreAlim: { nom: "Barre d'alimentation", en: 'supply manifold', court: "Barre d'alimentation",
+        role: "La barre du haut, avec le repère rouge. L'eau chaude y arrive et se partage entre les départs. Chaque départ a son débitmètre.", val: 'Barre de laiton ou d\'inox de 1 po ; ' + FAB_C },
+      barreRetour: { nom: 'Barre de retour', en: 'return manifold', court: 'Barre de retour',
+        role: "La barre du bas, avec le repère bleu. L'eau refroidie de chaque boucle y revient. Chaque retour a son robinet à tête. Dans la coupe, on voit le passage et les sièges.", val: 'Barre de 1 po ; ' + FAB_C },
+      debitmetres: { nom: 'Débitmètres à voyant', en: 'flow meters', court: 'Débitmètres',
+        role: "Un petit tube transparent gradué sur chaque départ. Le flotteur rouge monte avec le débit. On tourne la bague du dessus pour régler le débit de la boucle : c'est l'équilibrage.",
+        val: 'Gradué en L/min ou en gal US/min ; plage du débitmètre ; ' + FAB_C },
+      tetes: { nom: 'Têtes électrothermiques', en: 'thermal actuators', court: 'Têtes électrothermiques',
+        role: "Un petit cylindre blanc vissé sur chaque robinet de retour. Quand le thermostat de la zone appelle, la tête reçoit du 24 V, chauffe et ouvre le robinet. Sans courant, le robinet ferme. Elle met quelques minutes à ouvrir.",
+        val: '24 V ; normalement fermée ; temps d\'ouverture de quelques minutes ; ' + FAB_C },
+      clapets: { nom: 'Clapets des robinets à tête', en: 'valve inserts', court: 'Clapet',
+        role: "Sous chaque tête, une tige porte un disque. Disque levé : l'eau de la boucle passe dans la barre de retour. Disque sur son siège : la boucle est arrêtée." },
+      raccords: { nom: 'Raccords à compression', en: 'compression fittings', court: 'Raccords à compression',
+        role: "Un écrou serre une bague sur le tuyau PEX. Il y a un raccord par départ et un par retour. On coupe le tuyau d'équerre et on met l'insert avant de serrer.", val: 'Pour PEX de 1/2 po ; type de raccord et couple de serrage ; ' + FAB_C },
+      pex: { nom: 'Tuyaux PEX (les boucles)', en: 'PEX loops', court: 'Boucles de PEX',
+        role: "Chaque boucle est un seul tuyau, sans joint dans la dalle. Elle part de la barre d'alimentation, serpente dans la dalle et revient à la barre de retour. Le PEX a une barrière d'oxygène pour protéger les pièces d'acier du réseau.",
+        val: 'PEX de 1/2 po à barrière d\'oxygène ; environ 300 pi au maximum par boucle ; à valider avec le fabricant du tuyau' },
+      dalle: { nom: 'Dalle de béton (ouverte pour voir)', en: 'concrete slab', court: 'Dalle de béton',
+        role: "Les tuyaux sont noyés dans le béton. La dalle se réchauffe et chauffe la pièce doucement. Dans le dessin, le béton est enlevé au-dessus des tuyaux pour voir les boucles.", val: 'Épaisseur de la dalle et enrobage des tuyaux ; à valider selon les plans' },
+      isolant: { nom: 'Isolant sous la dalle', en: 'under-slab insulation', court: 'Isolant',
+        role: "Il empêche la chaleur de partir vers le sol. Sans lui, on chauffe la terre.", val: 'Épaisseur et type d\'isolant ; à valider selon les plans et le code en vigueur' },
+      purgeurs: { nom: "Purgeurs d'air automatiques", en: 'automatic air vents', court: "Purgeurs d'air",
+        role: "Un au bout de chaque barre, au point haut. L'air qui arrive au collecteur sort par là. On laisse le petit capuchon desserré." },
+      vidanges: { nom: 'Robinets de vidange et de remplissage', en: 'fill and drain valves', court: 'Vidange et remplissage',
+        role: "Un sous chaque bout de barre, avec un bouchon. On y branche un boyau pour remplir et purger le plancher, une boucle à la fois." },
+      thermometres: { nom: 'Thermomètres', en: 'thermometers', court: 'Thermomètres',
+        role: "Un sur chaque barre. On compare la température de l'alimentation et celle du retour : l'écart dit si la dalle prend bien la chaleur.",
+        val: 'Plancher dans le béton : environ 100 °F (38 °C) à l\'alimentation ; écart aller-retour d\'environ 10 °F ; à valider selon la conception' },
+      isolement: { nom: "Robinets d'isolement", en: 'isolation valves', court: "Robinets d'isolement",
+        role: "Un robinet à tournant sphérique à l'entrée de chaque barre : poignée rouge à l'alimentation, bleue au retour. On les ferme pour isoler le collecteur du reste du réseau." },
+      supports: { nom: 'Supports muraux', en: 'mounting brackets', court: 'Supports',
+        role: "Deux supports tiennent les barres au mur. La barre du haut est plus près du mur : ses tuyaux descendent derrière la barre du bas." },
+      arrivee: { nom: 'Arrivée et départ, circulateur', en: 'supply, return and circulator', court: 'Arrivée et circulateur',
+        role: "L'eau chaude arrive de la chaudière, poussée par le circulateur, et y retourne par le tuyau du bas. Une vanne de mélange, non dessinée, baisse la température de l'eau avant le collecteur.",
+        val: 'Position du circulateur et de la vanne de mélange ; à valider selon l\'installation' }
+    },
+    etapes: [
+      { titre: 'À quoi sert le collecteur', mode: 'marche', cadre: 'tout', hi: ['barreAlim', 'barreRetour', 'pex', 'dalle'],
+        texte: "Un plancher radiant a plusieurs boucles de tuyau dans la dalle. Le collecteur partage l'eau chaude entre les boucles, puis la ramasse au retour. On y règle chaque boucle et on y ouvre ou ferme chaque zone.",
+        val: etatColl },
+      { titre: 'Alimentation en haut, retour en bas', mode: 'marche', cadre: 'barres', vue: [.12, .2, 1], hi: ['barreAlim', 'barreRetour', 'isolement', 'thermometres'],
+        texte: "L'eau chaude arrive dans la barre du haut : repère rouge. Elle revient refroidie dans la barre du bas : repère bleu. Chaque barre a son robinet d'isolement et son thermomètre.",
+        val: 'Alimentation en haut et retour en bas ; ' + FAB_C },
+      { titre: 'Une boucle, un aller-retour dans la dalle', mode: 'marche', cadre: 'dalle', vue: [.2, 1.1, 1], hi: ['pex', 'dalle', 'isolant'],
+        texte: "Chaque boucle part de la barre d'alimentation et revient à la barre de retour. Entre les deux, le tuyau serpente dans la dalle. L'eau y laisse sa chaleur : elle passe du rouge au bleu. La boucle 1 est la plus longue.",
+        val: 'Un seul tuyau par boucle, sans joint dans la dalle ; à valider avec le fabricant du tuyau' },
+      { titre: "Les débitmètres et l'équilibrage", mode: 'marche', curseur: 12, cadre: 'barres', vue: [.12, .2, 1], hi: ['debitmetres'],
+        texte: "Une boucle plus longue résiste plus : sans réglage, elle reçoit moins d'eau. On équilibre aux débitmètres. Bouge le curseur « Débit de la boucle 1 » : le flotteur rouge monte et l'eau de cette boucle va plus vite.", val: etatColl },
+      { titre: 'Les têtes électrothermiques et les zones', mode: 'marche', zones: '1011', cadre: 'retour', vue: [.1, .12, 1], hi: ['tetes', 'clapets'],
+        texte: "Chaque zone a son thermostat. Quand il appelle, la tête reçoit du 24 V et lève le clapet. Ici, la zone 2 est fermée : son clapet est sur le siège, son eau ne bouge plus et son flotteur tombe à zéro.", val: etatColl },
+      { titre: 'Purger et remplir, une boucle à la fois', mode: 'marche', cadre: 'barres', vue: [.12, .2, 1], hi: ['purgeurs', 'vidanges'],
+        texte: "Les purgeurs laissent sortir l'air qui arrive au collecteur. Pour remplir, on branche un boyau aux robinets de vidange. On ouvre une seule boucle à la fois pour chasser tout l'air, puis on passe à la suivante.",
+        val: 'Méthode de remplissage et de purge ; ' + FAB_C },
+      { titre: 'Une eau moins chaude', mode: 'marche', cadre: 'tout', hi: ['thermometres', 'arrivee'],
+        texte: "Un plancher dans le béton veut de l'eau tiède, pas de l'eau de plinthe. Une vanne de mélange, avant le collecteur, baisse la température. On surveille l'écart entre les deux thermomètres.",
+        val: 'Environ 100 °F (38 °C) à l\'alimentation ; écart aller-retour d\'environ 10 °F ; à valider selon la conception' },
+      { titre: 'Les règles de pose', mode: 'marche', cadre: 'dalle', vue: [.2, 1.1, 1], hi: ['pex', 'raccords'],
+        texte: "On fait des boucles de longueur semblable. On prend du PEX à barrière d'oxygène. On fait un essai sous pression avant de couler le béton, et on garde la pression pendant la coulée.",
+        val: 'Environ 300 pi au maximum par boucle en PEX de 1/2 po ; pression et durée de l\'essai ; à valider avec le fabricant et le code en vigueur' }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo', 'collecteur'];
 })(Ventilation3D);

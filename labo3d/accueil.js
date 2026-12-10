@@ -35,6 +35,8 @@
       mots: 'chauffage eau chaude pièce chaudière électrique chaudiere electrique bth ultra éléments chauffants stages contacteur relais contrôleur sonde extérieure haute limite 240 v' },
     { id: 'pc-transfo', f: 'CH', et: 'Chauffage', titre: 'Transformateur 24 V AT72D', href: 'pieces/index.html#transfo', resume: 'Il change le 120 V en 24 V pour les commandes.',
       mots: 'chauffage pièce transformateur transfo at72d 24v 24 v 120 v 40 va classe 2 primaire secondaire noyau enroulement bobine marettes thermostat électrique' },
+    { id: 'pc-collecteur', f: 'CH', et: 'Chauffage', titre: 'Collecteur de plancher radiant', href: 'pieces/index.html#collecteur', resume: 'Il partage l\'eau chaude entre les boucles du plancher.',
+      mots: 'chauffage eau chaude pièce collecteur nourrice plancher radiant plancher chauffant pex débitmètre boucles tête électrothermique zones dalle équilibrage' },
     { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',
       mots: 'plomberie soudure souder capillarité capillaire cuivre tuyau raccord chalumeau turbo torche propane flux décapant toile émeri sabler coupe-tube étain brasage' },
     { id: 'outil-impact', f: 'OU', et: 'Outils', titre: 'Visseuse à chocs : FUEL contre à balais', href: 'outils/index.html', resume: 'Moteur sans balais ou à balais, et le marteau qui frappe.',

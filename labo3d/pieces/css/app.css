@@ -268,3 +268,6 @@ body.presentation .fig .modes button{color:#26303f}
  .leg .pas{grid-column:2;grid-row:1 / 3;margin:0;align-self:center}
 }
 @media (max-width:820px){ .leg .n .tit{font-size:1.25em} }
+/* Pastille à trois commandes (collecteur : circulateur, zones, curseur) : le curseur passe sur une 2e rangée */
+.fig .modes.trois{flex-wrap:wrap;border-radius:24px}
+.fig .modes.trois .temp{flex:1 1 100%}

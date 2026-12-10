@@ -472,6 +472,43 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ---------- 12. Collecteur de plancher radiant : l'eau chaude entre dans la barre d'alimentation, se partage entre les boucles ouvertes,
+     cède sa chaleur à la dalle (rouge → bleu) et revient à la barre de retour. Tête électrothermique fermée = boucle arrêtée, flotteur à zéro.
+     Curseur : réglage du débitmètre de la boucle 1 (en dixièmes de L/min). Débits de l'exemple : à valider. ---------- */
+  SIMS.collecteur = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, K = mod.K, N = 4, YA = 90 * k, ZA = -45 * k, YR = -90 * k;
+    var regl = [1.2, 1.8, 2.0, 1.9], zone = [true, true, true, true], ouv = [1, 1, 1, 1], deb = [0, 0, 0, 0], pompe = false, vp = 0, chal = 0, i, CHAUD = new T.Color('#ff7a2a');
+    F.volume(K.cyl(12.8 * k, 268 * k, 'x', 20), BLEU, .6, [0, YR, 0]);
+    var alim = F.courant([[-415 * k, YA, ZA, .8, .8, .8], [-135 * k, YA, ZA, .8, .8, .8], [70 * k, YA, ZA, .8, .8, .8]], { n: 40, rayon: 0, c: ROUGE, taille: 1.2 });
+    var ret = F.courant([[90 * k, YR, 0, .8, .8, .8], [-135 * k, YR, 0, .8, .8, .8], [-415 * k, YR, 0, .8, .8, .8]], { n: 40, rayon: 0, c: BLEU, taille: 1.2 });
+    var bc = mod.boucles.map(function (p) { return F.courant(p.map(function (q) { return [q[0] * k, q[1] * k, q[2] * k, .35, .35, .35]; }), { n: 90, rayon: 0, c: ROUGE, c1: BLEU, taille: 1.1 }); });
+    return {
+      etape: function (e) { if (!e) return; var z = e.zones || '1111'; for (var j = 0; j < N; j++) zone[j] = z.charAt(j) !== '0'; },
+      option: function (id, v) { var j = Number(String(id).slice(1)) - 1; if (j >= 0 && j < N) zone[j] = v === 'ouverte'; },
+      valeur: function (v) { regl[0] = serre(Number(v) || 0, 0, 30) / 10; },
+      frame: function (dt, on, mode) {
+        pompe = on && mode === 'marche'; vp += ((pompe ? 1 : 0) - vp) * Math.min(1, dt * 2.5); mod.rotor.rotation.z -= vp * dt * 7;
+        var tot = 0;
+        for (i = 0; i < N; i++) {
+          ouv[i] += ((zone[i] ? 1 : 0) - ouv[i]) * Math.min(1, dt * 1.6);
+          deb[i] += ((pompe ? regl[i] * ouv[i] : 0) - deb[i]) * Math.min(1, dt * 2.2); tot += deb[i];
+          mod.clapets[i].position.y = YR / k + 5.5 * ouv[i];
+          mod.flotteurs[i].position.y = mod.YF + 30 * Math.min(1, deb[i] / 3);
+          bc[i].vit = 7 * deb[i]; bc[i].op = on ? 1 : 0; bc[i].opPts = .8 * Math.min(1, deb[i] * 2);
+          mod.eaux[i].material.opacity = F.op * (.5 + .4 * Math.min(1, deb[i])); mod.eaux[i].visible = F.op > .02;   // eau du rouge au bleu le long de la boucle (immobile et plus pâle si la zone est fermée)
+          mod.fils[i].allumer(on && zone[i] ? 1 : 0, VERT);
+        }
+        alim.vit = ret.vit = 4 * tot; alim.op = ret.op = Math.min(1, tot); alim.opPts = ret.opPts = .7 * Math.min(1, tot);
+        chal += ((Math.min(1, tot / 6)) - chal) * Math.min(1, dt * .5); mod.lit.emissive.copy(CHAUD).multiplyScalar(.16 * chal);
+      },
+      etat: function () {
+        var s = { valeur: Math.round(regl[0] * 10), pompe: pompe, debits: deb.slice(), ouvertes: 0 };
+        for (var j = 0; j < N; j++) { s['z' + (j + 1)] = zone[j] ? 'ouverte' : 'fermee'; if (zone[j]) s.ouvertes++; }
+        return s;
+      }
+    };
+  };
+
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};
     M.actif = function () { return on; };

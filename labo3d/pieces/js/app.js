@@ -1,7 +1,7 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.
@@ -120,15 +120,21 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         b.addEventListener('click', function () { choisirMode(m.id); }); boxModes.appendChild(b); btModes.push(b);
       });
       btOpts = [];   // 2e commande de la pièce (valve de zone : levier AUTO / manuel), dans la même pastille
+      var sepB = false;
       (P.options || []).forEach(function (o) {
-        var sp = document.createElement('span'); sp.className = 'sep-opt'; sp.setAttribute('aria-hidden', 'true'); boxModes.appendChild(sp);
-        o.etats.forEach(function (s) {
+        if (!o.bascule || !sepB) { var sp = document.createElement('span'); sp.className = 'sep-opt'; sp.setAttribute('aria-hidden', 'true'); boxModes.appendChild(sp); sepB = !!o.bascule; }
+        (o.bascule ? [o.etats[0]] : o.etats).forEach(function (s) {
           var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-opt', o.id); b.setAttribute('data-val', s.id); b.title = s.titre || ''; b.textContent = s.nom;
-          b.addEventListener('click', function () { sim.setOption(o.id, s.id); if (!sim.actif() && !attenteMarche) demarrer(false); majUI(); majLegende(true); });
+          b.addEventListener('click', function () {
+            /* bascule (collecteur : zones) : un seul bouton, enfoncé = premier état */
+            sim.setOption(o.id, o.bascule && sim.etat()[o.id] === s.id ? o.etats[1].id : s.id);
+            if (!sim.actif() && !attenteMarche) demarrer(false); majUI(); majLegende(true);
+          });
           boxModes.appendChild(b); btOpts.push(b);
         });
       });
       boxModes.classList.toggle('deux', btOpts.length > 0 || (P.modes.length > 0 && !!P.curseur));
+      boxModes.classList.toggle('trois', btOpts.length > 0 && !!P.curseur);
       curP = null;
       if (P.curseur) {   // curseur propre à la pièce, dans la même pastille que les modes
         var cq = P.curseur, lb = document.createElement('label'), nm = document.createElement('span'), inp = document.createElement('input'), out = document.createElement('output');
