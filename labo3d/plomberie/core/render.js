@@ -128,7 +128,8 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
     function hatch(bg, ln, dir, k) {
       var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
       g.fillStyle = bg; g.fillRect(0, 0, 64, 64); g.strokeStyle = ln; g.lineWidth = 3;
-      for (var i = -64; i <= 128; i += 32) { g.beginPath(); if (dir > 0) { g.moveTo(i, 64); g.lineTo(i + 64, 0); } else { g.moveTo(i, 0); g.lineTo(i + 64, 64); } g.stroke(); }
+      /* 9 déc. : plus de hachures (Jeremy), teinte unie */
+      for (var i = -64; i <= 128 && false; i += 32) { g.beginPath(); if (dir > 0) { g.moveTo(i, 64); g.lineTo(i + 64, 0); } else { g.moveTo(i, 0); g.lineTo(i + 64, 64); } g.stroke(); }
       var t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; t.userData = t.userData || {}; t.userData.shared = true;
       var m = partage(new THREE.MeshBasicMaterial({ map: t, toneMapped: false, side: THREE.DoubleSide })); m.userData.k = k || 3; return m;
     }

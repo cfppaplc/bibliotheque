@@ -2,7 +2,7 @@
    Ventilation3D.scene (Soudure par capillarité 3D) — la scène et sa simulation.
    Tout est construit en millimètres réels dans le groupe G (échelle 0,1 :
    1 unité du moteur = 1 cm). SEULE exception voulue : le jeu entre le tuyau
-   et le raccord (JEU) est grossi une dizaine de fois pour qu'on le voie.
+   et le raccord (JEU) est grossi plus de vingt fois pour qu'on le voie.
    Tuyau de cuivre 3/4 po nominal (22,2 mm ext.), manchon à souder avec
    butée, chalumeau à flamme tourbillonnante sur bonbonne de 400 g.
    Outils de chantier ; seuls le ruban à mesurer et le coupe-tube portent
@@ -16,7 +16,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var G = new T.Group(); G.scale.setScalar(S); E.root.add(G);
     /* ---------- Cotes (mm) ---------- */
     var RO = 11.11, RI = 9.97;            // tuyau 3/4 po type L : 22,2 mm ext., paroi 1,14 mm (à valider)
-    var JEU = 1.5;                        // jeu dessiné (le vrai : environ 0,05 à 0,13 mm)
+    var JEU = 2.8;                        // jeu dessiné (le vrai : environ 0,05 à 0,13 mm)
     var FI = RO + JEU, FO = FI + 1.3, PROF = 19;   // manchon : emboîture de 19 mm (à valider)
     var YB = 70, YC = 440, YT = 500, YL = YC - PROF;   // bas du tuyau, coupe, bout d'origine, lèvre du raccord
     var FUS = 230, TMAX = 320;            // fusion de la soudure (à valider), plafond de la simulation
@@ -182,19 +182,19 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     }
     var pAnn = E.piece('soudure', G);
     poser(pAnn, { repos: { p: [0, YL, 0] } }, [[.1, .75, 0, 30, 0]]);
-    var aS = anneauDyn(5), aF = anneauDyn(4);
+    var aS = anneauDyn(6), aF = anneauDyn(4);
     var soud = M(aS.geo, mSoud, pAnn, { plan: 'z', capType: 'soudure', aretes: false });
-    var goutte = M(new T.SphereGeometry(3.1, 14, 10), mSoud, pAnn, { pos: [-(FO + 1.2), -2.6, 0], aretes: false }); goutte.scale.set(1, 1.25, 1);
+    var goutte = M(new T.SphereGeometry(3.1, 14, 10), mSoud, pAnn, { pos: [-(FO + 1.2), -3, 0], aretes: false }); goutte.scale.set(1, 1.25, 1);
     var coulure = M(new T.SphereGeometry(1.7, 12, 8), mSoud, pAnn, { pos: [-(RO + 1), -13, 0], aretes: false }); coulure.scale.set(1, 5, 1);
-    var perle = M(new T.SphereGeometry(2.3, 14, 10), mSoud, G, { pos: [-(RO + 1.9), YL - 1.6, 0], aretes: false }); perle.raycast = function () {}; perle.visible = false;   // goutte fondue au bout du fil
+    var perle = M(new T.SphereGeometry(2.3, 14, 10), mSoud, G, { pos: [-(RO + JEU * .7), YL - 2, 0], aretes: false }); perle.raycast = function () {}; perle.visible = false;   // goutte fondue au bout du fil
     /* Fin liseré sur les faces de coupe du tuyau et du raccord */
-    var mLis = new T.LineBasicMaterial({ color: 0x4a2412, transparent: true, opacity: .7 });
+    var mLis = new T.LineBasicMaterial({ color: 0x35170a, transparent: true, opacity: .9 });
     function lisere(pts, par) { var o = []; [-1, 1].forEach(function (sg) { var l = new T.LineLoop(new T.BufferGeometry().setFromPoints(pts.map(function (p) { return V(sg * p[0], p[1], .04); })), mLis); l.raycast = function () {}; l.visible = false; par.add(l); o.push(l); }); return o; }
     var lisT = lisere([[RI, YB], [RO, YB], [RO, YC], [RI, YC]], pTuyau), lisR = lisere(RAC_P, pRac);
     var gJeu = new T.Group(); gJeu.position.set(0, YL, 0); G.add(gJeu);
     var fluxJ = M(aF.geo, mFlux, gJeu, { plan: 'z', capType: 'flux', aretes: false }); fluxJ.raycast = function () {};
     var videJ = M(aF.geo, mVide, gJeu, { plan: 'z', capType: 'vide', aretes: false }); videJ.raycast = function () {};
-    var bourrelet = M(new T.TorusGeometry(RO + .9, .9, 8, 40), mFlux, gJeu, { pos: [0, -.7, 0], aretes: false }); bourrelet.rotation.x = PI / 2; bourrelet.raycast = function () {};
+    var bourrelet = M(new T.TorusGeometry(RO + JEU / 2, JEU / 2 + .25, 8, 40), mFlux, gJeu, { pos: [0, -.7, 0], aretes: false }); bourrelet.rotation.x = PI / 2; bourrelet.raycast = function () {};
     function dAng(th) { var d = Math.abs(th - PI); return d / PI; }   // 0 du côté du fil (x négatif), 1 du côté de la flamme
     function hauteur(th, fill, sale) {   // → [profondeur remplie, congé]
       var d = dAng(th), p = cl(fill * 1.6 - .6 * d), e = p * p * (3 - 2 * p);
@@ -202,16 +202,17 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var w = cl((.5 - d) / .18);
       return [PROF * e * w * (.2 + .07 * Math.cos(5 * th)), cl(p * 4) * w * .8];
     }
-    var cleS = '';
+    var cleS = '', EPS = .06;   // la soudure et le flux restent un cheveu devant les parois de cuivre (pas de scintillement en coupe)
     function majSoudure() {
       var sale = qual === 'sale', cle = fill.toFixed(3) + sale; if (cle === cleS) return; cleS = cle;
       aS.maj(function (th, P) {
         var h = hauteur(th, fill, sale), a = h[1];
-        P[0][0] = RO; P[0][1] = -2.1 * a; P[1][0] = FI + 1.05 * a; P[1][1] = 0; P[2][0] = FI; P[2][1] = 0; P[3][0] = FI; P[3][1] = h[0]; P[4][0] = RO; P[4][1] = h[0];
+        var bx = FI + 1.2 * a;   // congé arrondi (creux) à l'entrée du joint : du tuyau jusque sur la lèvre du raccord
+        P[0][0] = RO; P[0][1] = -4.2 * a; P[1][0] = RO + .42 * (bx - RO); P[1][1] = -1.25 * a; P[2][0] = bx; P[2][1] = 0; P[3][0] = FI - EPS; P[3][1] = 0; P[4][0] = FI - EPS; P[4][1] = h[0]; P[5][0] = RO + EPS; P[5][1] = h[0];
       });
       aF.maj(function (th, P) {
         var h = hauteur(th, fill, sale)[0];
-        P[0][0] = RO; P[0][1] = h; P[1][0] = FI; P[1][1] = h; P[2][0] = FI; P[2][1] = PROF; P[3][0] = RO; P[3][1] = PROF;
+        P[0][0] = RO + EPS; P[0][1] = h; P[1][0] = FI - EPS; P[1][1] = h; P[2][0] = FI - EPS; P[2][1] = PROF - EPS; P[3][0] = RO + EPS; P[3][1] = PROF - EPS;
       });
       E.majContenu();
     }
@@ -671,7 +672,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       emboiter: cad([-70, YL - 75, -30, 70, YL + 70, 30]),
       chauffer: cad([-75, YL - 85, -30, 175, YL + 100, 30]),
       toucher: cad([-125, YL - 95, -30, 150, YL + 80, 30]),
-      joint: cad([-17, YL - 5, -2, 17, YL + 23, 2]),
+      joint: cad([-19, YL - 6, -2, 19, YL + 23, 2]),
       inspecter: cad([-75, YL - 70, -30, 60, YL + 55, 30]),
       coupeRepos: cad([-32, YL - 28, -14, 32, YL + 52, 14]),
       eclate: cad([-45, 0, -110, 265, 590, 40])
