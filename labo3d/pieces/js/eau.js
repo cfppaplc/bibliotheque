@@ -321,7 +321,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   SIMS.aquastat = function (E, mod, F) {
     var T = E.THREE, CONS = 180, DIFF = 15, MIN = 100, MAX = 240, k = mod.k, W = mod.fils;
     var temp = 140, cible = 140, ferme = true, lame = 0, c = new T.Color(), tmp = new T.Color();
-    var eau = F.volume(new T.BoxGeometry(125 * k, 150 * k, 96 * k), ROUGE, .5, [-173.5 * k, 0, 0]);
+    var eau = F.volume(new T.BoxGeometry(123.6 * k, 148.6 * k, 95 * k), ROUGE, .5, [-173.6 * k, 0, 0]);   // en retrait des parois : pas de faces confondues
     function tous(l, v) { for (var i = 0; i < l.length; i++) l[i].allumer(v, JAUNE); }
     return {
       valeur: function (v, instant) { cible = serre(Number(v) || 0, MIN, MAX); if (instant) temp = cible; },

@@ -315,6 +315,10 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       sim.frame(pause ? 0 : dt); majCurP();
       legT += dt; if (legT > .5) { legT = 0; majOpts(); if (sim.actif() || E.selection()) majLegende(false); }
       $('cles').hidden = !sim.actif();
+      /* Scintillement (10 déc.) : le plan proche de la caméra suit la distance de vue (au lieu de 0,5 fixe) : le tampon de
+         profondeur est beaucoup plus précis, donc moins de faces voisines qui clignotent. L'image ne change pas. */
+      var dn = E.cam.position.length(), nn = Math.max(.5, Math.min(6, dn / 50));
+      if (Math.abs(nn - E.cam.near) > .08 * E.cam.near) { E.cam.near = nn; E.cam.updateProjectionMatrix(); }
       E.frame();
     }
     requestAnimationFrame(boucle);
