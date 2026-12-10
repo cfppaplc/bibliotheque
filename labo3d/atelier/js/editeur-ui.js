@@ -22,7 +22,7 @@ var Atelier = (typeof Atelier !== 'undefined') ? Atelier : {};
     var el = $('toast'); el.textContent = t; el.className = 'toast' + (genre ? ' ' + genre : ''); el.hidden = false;
     clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, ms || (genre === 'mal' ? 6000 : 3500));
   }
-  function legende(t, n) { $('legende').textContent = t; if (n) $('legN').textContent = n; }
+  function legende(t, n) { if (window.mpPoints) window.mpPoints($('legende'), t); else $('legende').textContent = t; if (n) $('legN').textContent = n; }
 
   /* ---------- analyse (écoulement) ---------- */
   function analyse() { if (!analyseCache || analyseCache.v !== M.version) analyseCache = { v: M.version, r: A.analyse.analyser(M) }; return analyseCache.r; }

@@ -21,7 +21,10 @@ var Plomb3D = (typeof Plomb3D !== 'undefined') ? Plomb3D : {};
 
   var R = null, F = null, W = null, ctx = null, courant = null, last = 0, enBoucle = false, legBase = '', legExtra = '';
   /* légende = texte de l'étape + valeurs des étiquettes qui n'ont pas pu être placées dans la vue (cellulaire) */
-  function majLegende() { var t = legBase + (legExtra ? ' — ' + legExtra : ''); if ($('legende').textContent !== t) $('legende').textContent = t; }
+  var legAff = null;
+  function majLegende() { var t = legBase + (legExtra ? ' — ' + legExtra : ''), l = $('legende');
+    if (typeof window !== 'undefined' && window.mpPoints) { if (legAff !== t) { legAff = t; window.mpPoints(l, t); } }
+    else if (l.textContent !== t) l.textContent = t; }
   var DUREE_MAX_ATTENTE = 40;
   /* 8 déc. (Jeremy : « tu défiles les infos trop vite, ça devrait être au prof de faire Suivant ») :
      une étape joue son animation puis ATTEND le bouton Suivant. Avance automatique seulement pour les captures/tests (?auto=1, ?acc=, ?etape=). */

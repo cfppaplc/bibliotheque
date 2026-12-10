@@ -15,9 +15,9 @@
     el.textContent = '';
     if (ph.length < 3) { el.textContent = texte == null ? '' : texte; if (el.classList) el.classList.remove('en-points'); return el; }
     if (el.classList) el.classList.add('en-points');
-    var t = document.createElement('span'); t.className = 'tete'; t.textContent = ph[0]; el.appendChild(t);
+    var t = document.createElement('span'); t.className = 'tete'; t.textContent = ph[0] + ' '; el.appendChild(t);
     var l = document.createElement('span'); l.className = 'pts' + (ph.length === 2 ? ' un' : '');
-    for (var i = 1; i < ph.length; i++) { var p = document.createElement('span'); p.className = 'pt'; p.textContent = ph[i]; l.appendChild(p); }
+    for (var i = 1; i < ph.length; i++) { var p = document.createElement('span'); p.className = 'pt'; p.textContent = ph[i] + ' '; l.appendChild(p); }
     el.appendChild(l);
     return el;
   };
@@ -30,7 +30,7 @@
   function titre(n) {
     if (n.querySelector('.num, .tit')) return;
     var t = n.textContent; if (!t) return;
-    var m = /^(Étape \d+|En marche \d+\/\d+|Fiche)(?:\s·\s(.+))?$/.exec(t);
+    var m = /^(Étape \d+(?:\s\/\s\d+)?|En marche \d+\/\d+|Fiche)(?:\s·\s(.+))?$/.exec(t);
     n.textContent = '';
     if (m) { n.appendChild(sp('num', m[1])); if (m[2]) n.appendChild(sp('tit', m[2])); }
     else n.appendChild(sp('tit', t));
@@ -54,9 +54,11 @@
     var vs = leg.querySelectorAll('.val'); for (var i = 0; i < vs.length; i++) valeurs(vs[i]);
   }
   function demarrer() {
+    if (!document.querySelector) return;
     var leg = document.querySelector('.leg'); if (!leg || !window.MutationObserver) return;
     var o = new MutationObserver(function () { o.disconnect(); try { passe(leg); } catch (e) {} o.observe(leg, { childList: true, subtree: true, characterData: true }); });
     passe(leg); o.observe(leg, { childList: true, subtree: true, characterData: true });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
+  if (typeof document === 'undefined') return;
+  if (document.readyState === 'loading' && document.addEventListener) document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 })();
