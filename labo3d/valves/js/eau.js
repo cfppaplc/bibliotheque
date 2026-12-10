@@ -183,7 +183,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var k = U.k, c = new T.Color(), plein = new T.Color(BLEU), W = { vit: o.vit || 95 };
     function tuyau(x) {
       var m = (x[0] + x[1]) / 2;
-      return { v: U.vol(K.cyl(r, x[1] - x[0], 'x', 24), BLEU, 2, [m, 0]), c: F.courant(U.ch([[x[0], 0], [m, 0], [x[1], 0]], r * .7), { n: o.n || 24, rayon: r * .8 * k, c: BLEU }) };
+      return { v: U.vol(K.cyl(r, x[1] - x[0], 'x', 24), BLEU, o.op || 2, [m, 0]), c: F.courant(U.ch([[x[0], 0], [m, 0], [x[1], 0]], r * .7), { n: o.n || 24, rayon: r * .8 * k, c: BLEU }) };
     }
     W.E = tuyau(xE); W.S = tuyau(xS);
     W.teinte = function (v, charge) { c.set(BLEU_P).lerp(plein, serre(charge, 0, 1)); v.teinte(c); };
@@ -208,16 +208,41 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   }
   function passe(cr, deb, v) { var a = Math.min(1, Math.abs(deb) * 3); cr.vit = v * deb; cr.op = a; cr.opPts = .9; }
 
+  /* ---- lot municipal : eau le long d'un tuyau courbe, et bouton « Vue : terrain / gros plan » ---- */
+  function eauCourbe(F, U, T, courbe, r, o) {
+    o = o || {};
+    var k = U.k, pts = [], i, n = o.pts || 40, c = new T.Color(), plein = new T.Color(BLEU);
+    for (i = 0; i <= n; i++) { var q = courbe.getPoint(i / n); pts.push([q.x + (o.dx || 0), q.y + (o.dy || 0)]); }
+    var geo = new T.TubeGeometry(courbe, o.seg || 160, r, 8, false); if (o.dx || o.dy) geo.translate(o.dx || 0, o.dy || 0, 0);
+    var W = { v: U.vol(geo, BLEU, 2), c: F.courant(U.ch(pts, r * .7), { n: o.n || 40, rayon: r * .8 * k, c: BLEU, taille: o.taille || .3 }), vit: o.vit || 1500 };
+    W.maj = function (deb, charge) {
+      var a = Math.min(1, Math.abs(deb) * 3);
+      W.c.vit = W.vit * k * deb; W.c.op = a; W.c.opPts = .6 * a; c.set(BLEU_P).lerp(plein, serre(charge === undefined ? 1 : charge, 0, 1)); W.v.teinte(c);
+    };
+    return W;
+  }
+  function vues(E, mod, noms) {   // noms : { terrain: 'tout', gros: 'robinet' } ; l'étape choisit la vue, le bouton la change
+    var vue = 'terrain', attente = 0, T = E.THREE;
+    function cadrer() {
+      var b = mod.cadres[noms[vue]]; if (!b) return;
+      E.utilisateurABouge = true;
+      E.cadrer(new T.Box3(E.V(b[0], b[1] + mod.Y0, b[2]), E.V(b[3], b[4] + mod.Y0, b[5])), false, E.V(.06, .2, 1).normalize(), .1);
+    }
+    return { option: function (id, v) { if (id === 'vue' && noms[v]) { vue = v; attente = 2; } },
+      etape: function (e) { if (!e) return; vue = 'terrain'; Object.keys(noms).forEach(function (q) { if (noms[q] === e.cadre && q !== 'terrain') vue = q; }); },
+      frame: function () { if (attente && !--attente) cadrer(); }, vue: function () { return vue; } };
+  }
+  function lisse(u) { u = serre(u, 0, 1); return u * u * (3 - 2 * u); }
+
   // ===== VALVE : bille =====
   /* Quart de tour : la bille, la tige et la manette tournent ensemble. L'eau du trou de la bille tourne avec elle. */
   SIMS.bille = function (E, mod, F) {
-    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, W = eauTuyaux(F, U, K, T, [-105, -11.6], [11.6, 105], 8.5);
-    U.dans(mod.rot[0], K.cyl(8.5, 21, 'x', 24), BLEU, 2);
-    var p = F.courant(U.ch([[-17, 0, 7], [-8, 0, 7], [0, 0, 7], [8, 0, 7], [17, 0, 7]], 7), { n: 22, c: BLEU, taille: .8, fondu: 1 });
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, W = eauTuyaux(F, U, K, T, [-105, -14.2], [14.2, 105], 8.5);
+    /* la bille reste entière en coupe : aucune eau ni point dessiné devant elle (l'eau s'arrête aux sièges) */
     return simValve('bille', {
       vit: 1.1,
       pose: function (o) { var a = -(1 - o) * Math.PI / 2; mod.rot.forEach(function (g) { g.rotation.y = a; }); },
-      eau: function (o, deb, ch) { W.maj(deb, ch); passe(p, deb, 70 * k); for (var i = 1; i < 4; i++) p.P[i].h.setScalar(Math.max(.8, 7 * o) * k); }
+      eau: function (o, deb, ch) { W.maj(deb, ch); }
     });
   };
 
@@ -322,6 +347,124 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     });
   };
 
+
+  // ===== VALVE : bonhomme =====
+  /* « Robinet : ouvert / fermé ». Fermer : le couvercle s'enlève, la clé en T posée dans le gazon se lève, descend dans la boîte sur le bout
+     de la tige, puis tourne d'un quart de tour avec la tige, la tête en té et la bille. L'eau s'arrête au robinet. Ouvrir : l'inverse. */
+  SIMS.bonhomme = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), YR = mod.YR, D = Math.SQRT1_2, p = 0, deb = 0, ouv = 1, ferme = false, c = new T.Color(), plein = new T.Color(BLEU);
+    var V = vues(E, mod, { terrain: 'tout', gros: 'robinet' });
+    U.vol(K.cyl(75, mod.ZL[1] - mod.ZL[0] - 4, 'z', 32), BLEU, 1.6, [mod.XM, mod.YM, (mod.ZL[0] + mod.ZL[1]) / 2]);
+    var gp = K.cyl(4.6, 62, 'y', 12); gp.rotateZ(-Math.PI / 4); U.vol(gp, BLEU, 2, [mod.XM + 103 * D, mod.YM + 103 * D]);
+    var am = eauCourbe(F, U, T, mod.courbeE, 8.4, { n: 70 }), av = eauCourbe(F, U, T, mod.courbeS, 8.4, { n: 90 });
+    U.vol(K.cyl(8.5, 11.6, 'x', 16), BLEU, 2, [-20, YR]); var vS = U.vol(K.cyl(8.5, 11.6, 'x', 16), BLEU, 2, [20, YR]);
+    return {
+      option: V.option,
+      etape: V.etape,
+      frame: function (dt, on, mode) {
+        ferme = mode === 'ferme'; p = vers(p, ferme ? 1 : 0, dt, .3); V.frame();
+        var u1 = lisse(p / .22), u2 = lisse((p - .06) / .3), u3 = lisse((p - .36) / .26), u4 = lisse((p - .64) / .3), a = -u4 * Math.PI / 2;
+        mod.couv.position.set(-170 * u1, 22 * u1 + 80 * Math.sin(Math.PI * u1), -190 * u1);
+        mod.cle.position.set(520 * (1 - u2), 12 + 238 * u2 + 240 * Math.sin(Math.PI * u2) - 550 * u3, -300 * (1 - u2));
+        mod.cle.rotation.z = -Math.PI / 2 * (1 - u2); mod.cleS.rotation.y = Math.PI / 2 * (1 - u2) + a;
+        mod.bille.rotation.y = mod.tete.rotation.y = mod.tige.rotation.y = a;
+        ouv = 1 - u4; deb += ((on && ouv > .03 ? Math.min(1, ouv * 1.6) : 0) - deb) * Math.min(1, dt * 4);
+        var ch = serre(ouv * 10, 0, 1); am.maj(deb, 1); av.maj(deb, ch); c.set(BLEU_P).lerp(plein, ch); vS.teinte(c);
+      },
+      etat: function () { return { valeur: 0, robinet: ferme ? 'ferme' : 'ouvert', ouv: ouv, vue: V.vue(), cle: p }; }
+    };
+  };
+
+  // ===== VALVE : opercule =====
+  /* Curseur « Ouverture » : la clé en T, le carré de manœuvre et la tige tournent sur place (environ 20 tours, à valider) ; l'opercule monte dans le chapeau. */
+  SIMS.opercule = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, YV = mod.YV, V = vues(E, mod, { terrain: 'tout', gros: 'vanne' });
+    var W = eauTuyaux(F, U, K, T, [-1598, -24], [24, 1598], 74, { n: 60, vit: 1200, op: 1.3 });
+    [W.E, W.S].forEach(function (q) { q.v.m.position.y = YV * k; [q.c.ruban, q.c.pt].forEach(function (m) { m.position.y = YV * k; }); });
+    var vC = U.vol(K.tour([[0, -75], [98, -75], [98, 176], [90, 180], [76, 250], [40, 292], [0, 292]], 'y', 32), BLEU, 1.1, [0, YV]);
+    var S = simValve('vanne', {
+      vit: .22,
+      pose: function (o) { mod.opercule.position.y = YV + mod.course * o; mod.tige.rotation.y = mod.cle.rotation.y = o * 40 * Math.PI; },
+      eau: function (o, deb, ch) { W.maj(deb, ch); W.teinte(vC, ch); V.frame(); }
+    }), etat = S.etat;
+    S.option = V.option; S.etape = V.etape;
+    S.etat = function () { var s = etat(); s.vue = V.vue(); s.tours = Math.round(s.ouv * 20); return s; };
+    return S;
+  };
+
+  // ===== VALVE : prise =====
+  /* « Robinet : ouvert / fermé » : le boisseau tourne d'un quart de tour ; son canal se met en travers et l'eau s'arrête au boisseau. */
+  SIMS.prise = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, D = Math.SQRT1_2, o = 1, deb = 0, ferme = false;
+    function axe(geo, y) { geo.rotateZ(-Math.PI / 4); return U.vol(geo, BLEU, 2, [y * D, y * D]); }
+    U.vol(K.cyl(74.5, 456, 'z', 40), BLEU, 1.1);
+    axe(K.cyl(4.6, 46, 'y', 12), 96);
+    var canal = U.dans(mod.boisseau, K.cyl(4.6, 19, 'y', 12), BLEU, 2), vS = axe(K.cyl(4.6, 9, 'y', 12), 143);
+    var av = eauCourbe(F, U, T, mod.courbe, 8.4, { n: 40, vit: 110, taille: .8, seg: 120 });
+    var p = F.courant(U.ch([[60 * D, 60 * D, 5], [78 * D, 78 * D, 4], [128 * D, 128 * D, 4], [150 * D, 150 * D, 6]], 4), { n: 18, c: BLEU, taille: .7, fondu: .8 });
+    return {
+      frame: function (dt, on, mode) {
+        ferme = mode === 'ferme'; o = vers(o, ferme ? 0 : 1, dt, 1.1);
+        mod.boisseau.rotation.z = (1 - o) * Math.PI / 2;
+        deb += ((on && o > .05 ? Math.min(1, o * 1.4) : 0) - deb) * Math.min(1, dt * 4);
+        var ch = serre(o * 10, 0, 1); av.maj(deb, ch); av.v.teinte && W(vS, ch); passe(p, deb, 80 * k);
+      },
+      etat: function () { return { valeur: 0, robinet: ferme ? 'ferme' : 'ouvert', ouv: o }; }
+    };
+    function W(v, ch) { var c = new T.Color(BLEU_P).lerp(new T.Color(BLEU), ch); v.teinte(c); }
+  };
+
+  // ===== VALVE : bornefontaine =====
+  /* « Borne : fermée / ouverte ». Ouverte : l'écrou de manœuvre fait descendre la tige, le clapet principal s'écarte du siège vers le bas,
+     le patin bouche l'orifice de drainage et le corps se remplit. Fermée : le clapet remonte, le patin dégage l'orifice et le corps se vide
+     dans la pierre nette (le niveau descend). */
+  SIMS.bornefontaine = function (E, mod, F) {
+    var K = mod.K, U = versMM(F, mod), k = U.k, YB = mod.YB, o = 0, niv = 0, ouverte = false, HAUT = 2422, V = vues(E, mod, { terrain: 'tout', gros: 'pied' });
+    U.vol(K.cyl(74, 1622, 'x', 28), BLEU, 1.3, [-889, YB]);
+    U.vol(K.tour([[0, -2108], [95, -2108], [108, -2095], [108, -1902], [0, -1902]], 'y', 32), BLEU, 1.3);
+    var gc = K.cyl(88, 1, 'y', 32); gc.translate(0, .5, 0); var vB = U.vol(gc, BLEU, 1.3, [0, -1868]);
+    var monte = F.courant(U.ch([[-320, YB, 50], [-60, YB, 55], [72, -1975, 16], [94, -1925, 8], [74, -1870, 12], [0, -1700, 60], [0, -900, 70], [0, 300, 70]], 30), { n: 70, c: BLEU, taille: .5, fondu: 3 });
+    var vide = F.courant(U.ch([[80, -1830, 5], [97, -1830, 4], [150, -1846, 12], [240, -1905, 30], [340, -2010, 50], [420, -2150, 70]], 10), { n: 40, c: BLEU, taille: .45, fondu: 1.5 });
+    return {
+      option: V.option, etape: V.etape,
+      frame: function (dt, on, mode) {
+        ouverte = mode === 'ouverte'; o = vers(o, ouverte ? 1 : 0, dt, .45); V.frame();
+        mod.tige.position.y = mod.clapet.position.y = mod.drain.position.y = -mod.course * o; mod.ecrou.rotation.y = o * 24 * Math.PI;
+        var avant = niv; if (o > .5) niv = vers(niv, 1, dt, .55); else if (o < .25) niv = vers(niv, 0, dt, .15);
+        vB.m.scale.y = Math.max(.001, niv * HAUT); vB.op = niv > .004 ? 1 : 0;
+        passe(monte, on && niv > avant ? 1 : 0, 900 * k); passe(vide, on && niv < avant ? 1 : 0, 300 * k);
+      },
+      etat: function () { return { valeur: 0, borne: ouverte ? 'ouverte' : 'fermee', ouv: o, niveau: niv, vue: V.vue() }; }
+    };
+  };
+
+  // ===== VALVE : ventouse =====
+  /* « Air dans la conduite : non / oui ». Oui : l'air monte dans le corps, le niveau d'eau baisse, le flotteur descend, le levier dégage
+     l'orifice et l'air sort. Non : l'eau remonte, le flotteur remonte et le bouchon du levier referme l'orifice. */
+  SIMS.ventouse = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, YP = mod.YP, air = false, niv = 1, souffle = 0, V = vues(E, mod, { terrain: 'tout', gros: 'ventouse' });
+    var W = eauTuyaux(F, U, K, T, [-1498, -1], [1, 1498], 74, { n: 40, vit: 500, op: 1.3 });
+    [W.E, W.S].forEach(function (q) { q.v.m.position.y = YP * k; [q.c.ruban, q.c.pt].forEach(function (m) { m.position.y = YP * k; }); });
+    U.vol(K.cyl(11.5, 206, 'y', 12), BLEU, 2, [0, YP + 179]);
+    var ge = K.cyl(66, 1, 'y', 28); ge.translate(0, .5, 0); var vE = U.vol(ge, BLEU, 1.6, [0, YP + 284]);
+    var ga = K.cyl(66, 1, 'y', 28); ga.translate(0, .5, 0); var vA = U.vol(ga, AIR, 1.3, [0, YP + 284]);
+    var bul = F.courant(U.ch([[-640, YP + 66, 8], [-200, YP + 66, 8], [-30, YP + 68, 7], [0, YP + 100, 8], [0, YP + 270, 8], [0, YP + 330, 30], [0, YP + 440, 20], [0, YP + 452, 2], [0, YP + 520, 2], [10, YP + 600, 14], [30, YP + 720, 30]], 8),
+      { n: 46, bulle: true, taille: .45, fondu: 1.5 });
+    return {
+      option: V.option, etape: V.etape,
+      frame: function (dt, on, mode) {
+        air = mode === 'oui'; niv = vers(niv, air ? 0 : 1, dt, air ? .5 : .32); V.frame();
+        var niveau = 352 + 100 * niv, a = -20 * Math.PI / 180 * lisse((1 - niv) * 1.3);
+        vE.m.scale.y = niveau - 284; vA.m.position.y = (YP + niveau) * k; vA.m.scale.y = Math.max(.001, 455 - niveau); vA.op = niv < .985 ? 1 : 0;
+        mod.levier.rotation.z = a; mod.flotteur.position.set(-46 + 76 * Math.cos(a), YP + 440.5 + 76 * Math.sin(a) - 76, 0);
+        souffle += ((on && air ? 1 : 0) - souffle) * Math.min(1, dt * 3); passe(bul, souffle, 240 * k); bul.opPts = 1;
+        W.maj(on ? .3 : 0, 1);
+      },
+      etat: function () { return { valeur: 0, air: air ? 'oui' : 'non', niveau: niv, vue: V.vue() }; }
+    };
+  };
+
+/*__SIMS__*/
 
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};

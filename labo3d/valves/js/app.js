@@ -1,12 +1,13 @@
 /* =====================================================================
-   Ventilation3D.app (Pièces de plomberie 3D) — coquille : vue 3D, choix
-   de la pièce (ancre de l'adresse : #reducteur, #dar, #pompejet), Éclater/Assembler (animé), curseur
-   d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
-   (jamais d'avance automatique : on attend « Suivant » ou la flèche
-   droite), fiche du composant touché.
+   Ventilation3D.app (Valves et vannes 3D) — coquille : vue 3D, choix du
+   robinet (ancre de l'adresse : #bille, #vanne, #bonhomme… ; menu en deux
+   groupes), Éclater/Assembler (animé), curseur d'éclatement, Coupe,
+   En marche, commandes du robinet (modes, options, curseur « Ouverture »),
+   étapes narratives (jamais d'avance automatique : on attend « Suivant »
+   ou la flèche droite), fiche du composant touché.
    Paramètres d'URL (captures, liens directs) :
-   ?t=0.5  ?coupe=1  ?sel=roue  ?marche=1  ?etape=3  ?mode=bloque
-   ?val=86 (curseur de la pièce)  ?tm=8 (avance la simulation de 8 s)  ?noms=1  ?theme=clair  ?pause=1
+   ?t=0.5  ?coupe=1  ?sel=bille  ?marche=1  ?etape=3  ?mode=ferme
+   ?val=50 (curseur « Ouverture »)  ?tm=8 (avance la simulation de 8 s)  ?noms=1  ?theme=clair  ?pause=1
    ===================================================================== */
 var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 (function (C3) {
@@ -161,6 +162,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         }
         if (q.get('sel')) { var sg = E.pieces.filter(function (g) { return g.userData.piece === q.get('sel'); })[0]; if (sg) E.choisir(sg); }
       } else cadrerAuto(true);
+      if (P.coupeDefaut && !coupe && t === 0) { setCoupe(true); cadrerAuto(true); }   // scènes de terrain : on ouvre déjà en coupe (sinon on ne voit qu'un bloc de terre)
       majCurP(); majUI(); majLegende(true);
     }
     function majCurP() {
@@ -273,7 +275,9 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 
     /* ---------- Menu des pièces (gros boutons) ---------- */
     var menu = $('menu'), btP = $('pieces');
+    var groupeMenu = null;
     ORDRE.forEach(function (k) {
+      if (CAT[k].groupe && CAT[k].groupe !== groupeMenu) { groupeMenu = CAT[k].groupe; var tg = document.createElement('div'); tg.className = 'menu-groupe'; tg.textContent = groupeMenu; $('menuListe').appendChild(tg); }
       var b = document.createElement('button'); b.type = 'button'; b.setAttribute('data-piece', k);
       var n = document.createElement('b'); n.textContent = CAT[k].nom; var s = document.createElement('span'); s.textContent = CAT[k].menu;
       b.appendChild(n); b.appendChild(s);

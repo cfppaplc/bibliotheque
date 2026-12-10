@@ -59,6 +59,16 @@
       mots: 'plomberie valves vannes robinetterie clapet de retenue battant antiretour check valve sens' },
     { id: 'va-papillon', f: 'PL', et: 'Plomberie', titre: 'Robinet papillon', href: 'valves/index.html#papillon', resume: 'Un disque pivote dans sa manchette de caoutchouc.',
       mots: 'plomberie valves vannes robinetterie robinet papillon vanne papillon butterfly disque manchette brides quart de tour' },
+    { id: 'va-bonhomme', f: 'PL', et: 'Plomberie', titre: 'Bonhomme à eau', href: 'valves/index.html#bonhomme', resume: 'Le robinet d\'arrêt de service, sous le gazon, de la rue à la maison.',
+      mots: 'plomberie aqueduc municipal valves vannes robinetterie bonhomme à eau robinet d arrêt de service branchement curb stop boîte de service clé ligne de gel entrée d eau' },
+    { id: 'va-opercule', f: 'PL', et: 'Plomberie', titre: 'Vanne à opercule 6 po', href: 'valves/index.html#opercule', resume: 'La vanne de réseau enterrée, avec sa bouche à clé.',
+      mots: 'plomberie aqueduc municipal valves vannes robinetterie vanne à opercule caoutchouté gate municipale aqueduc réseau bouche à clé carré de manœuvre' },
+    { id: 'va-prise', f: 'PL', et: 'Plomberie', titre: 'Robinet de prise', href: 'valves/index.html#prise', resume: 'Sur la conduite principale, au départ du branchement.',
+      mots: 'plomberie aqueduc municipal valves vannes robinetterie robinet de prise corporation collier de prise sellette col de cygne aqueduc' },
+    { id: 'va-bornefontaine', f: 'PL', et: 'Plomberie', titre: 'Borne-fontaine', href: 'valves/index.html#bornefontaine', resume: 'À corps sec : elle se vide pour ne pas geler.',
+      mots: 'plomberie aqueduc municipal valves vannes robinetterie borne-fontaine borne d incendie hydrant corps sec drain bride de rupture aqueduc' },
+    { id: 'va-ventouse', f: 'PL', et: 'Plomberie', titre: 'Ventouse', href: 'valves/index.html#ventouse', resume: 'Le purgeur d\'air aux points hauts de la conduite.',
+      mots: 'plomberie aqueduc municipal valves vannes robinetterie ventouse purgeur d air conduite aqueduc flotteur' },
     { id: 'outil-impact', f: 'OU', et: 'Outils', titre: 'Visseuse à chocs : FUEL contre à balais', href: 'outils/index.html', resume: 'Moteur sans balais ou à balais, et le marteau qui frappe.',
       mots: 'outils outil visseuse à chocs impact milwaukee m18 fuel brushless sans balais balais carbone collecteur induit moteur marteau enclume pile batterie' }
   ];

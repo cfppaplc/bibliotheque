@@ -271,3 +271,7 @@ body.presentation .fig .modes button{color:#26303f}
 
 /* Pièces de plomberie 3D : les trois boutons « Réglage » du réducteur tiennent sur une ligne au cellulaire */
 @media (max-width:560px){ .fig .modes.deux button[data-opt=reglage]{flex:1 1 26%} }
+
+/* Valves et vannes 3D : le menu « Robinets » en deux groupes (Dans le bâtiment / Aqueduc municipal) */
+.menu-groupe{grid-column:1 / -1;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mc-doux);padding:8px 6px 0}
+.menu-groupe:first-child{padding-top:0}
