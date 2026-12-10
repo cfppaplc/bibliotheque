@@ -275,3 +275,11 @@ body.presentation .fig .modes button{color:#26303f}
 /* Valves et vannes 3D : le menu « Robinets » en deux groupes (Dans le bâtiment / Aqueduc municipal) */
 .menu-groupe{grid-column:1 / -1;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mc-doux);padding:8px 6px 0}
 .menu-groupe:first-child{padding-top:0}
+
+/* Valves et vannes 3D (lot 2) : au cellulaire, les boutons de la pastille restent sur UNE rangée (séparateur vertical) et le curseur
+   passe seul sur la deuxième : jamais plus de deux rangées. */
+@media (max-width:560px){
+ .fig .modes.deux .sep-opt{flex:0 0 1px;width:1px;height:auto;margin:6px 1px}
+ .fig .modes.deux button,.fig .modes.deux button[data-opt]{flex:1 1 0;min-width:0;padding:0 3px;font-size:12px}
+ .fig .modes.deux .temp{flex:1 1 100%}
+}

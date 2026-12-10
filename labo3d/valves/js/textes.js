@@ -35,7 +35,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     d.modes = d.modes || []; d.modeDefaut = d.modeDefaut || 'eau';
     d.groupe = d.groupe || 'Dans le bâtiment';
     if (d.groupe !== 'Dans le bâtiment' && d.coupeDefaut === undefined) d.coupeDefaut = d.vueCoupe[0] < .1;   // scènes de terrain : ouvertes en coupe
-    if (!d.modes.length) d.curseur = { nom: 'Ouverture', min: 0, max: 100, pas: d.pas || 5, val: 100, unite: ' %' };
+    if (!d.modes.length && !d.curseur) d.curseur = { nom: 'Ouverture', min: 0, max: 100, pas: d.pas || 5, val: 100, unite: ' %' };
     d.vue = d.vue || [.45, .3, 1]; d.vueCoupe = d.vueCoupe || [.06, .2, 1];
     d.aide = d.aide || AIDE; d.cles = d.cles || CLES; d.titreMarche = "Voir l'eau passer dans le robinet"; d.mots = d.mots || '';
     d.fiches.tuyauE = d.fiches.tuyauE || fTuyau(d.tuyau || 'de cuivre 3/4 po', 'E'); d.fiches.tuyauS = d.fiches.tuyauS || fTuyau(d.tuyau || 'de cuivre 3/4 po', 'S');
@@ -535,10 +535,308 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   });
 
+  /* ============================== LOT 2 ============================== */
+  var ROUGE_T = '#e5402a', GAZ_T = '#f0d75e', EGOUT_T = '#8c7f4e', MIX_T = '#8a5fa8';
+  function ouvTxt(o) { return o < .012 ? 'Fermé' : o > .988 ? 'Ouvert en grand' : 'Ouvert à ' + Math.round(o * 100) + ' %'; }
+
+  // ===== VALVE : antigel =====
+  function etatAntigel(s) {
+    var corps = s.glace > .5 ? "L'eau du corps a gelé : le corps fend" : s.corps > .97 ? 'Corps plein' : s.corps < .03 ? 'Corps vide : rien à geler' : 'Le corps se vide par le raccord';
+    return ouvTxt(s.ouv) + ' ; ' + corps + ' ; Débit : ' + s.debit + ' % ; à valider : indicateur qualitatif';
+  }
+  CAT.antigel = valve({
+    nom: "Robinet d'arrosage antigel", sous: "robinet extérieur à l'épreuve du gel", tuyau: 'de cuivre 1/2 po',
+    mots: "antigel, robinet extérieur, robinet de jardin, valve à boyau, sillcock, frost-free, brise-vide", menu: 'Le clapet est au chaud, dans la maison',
+    vue: [.45, .3, 1], vueCoupe: [.05, .18, 1], etat: etatAntigel,
+    options: [{ id: 'boyau', etats: [{ id: 'non', nom: 'Boyau : débranché', titre: 'Aucun boyau sur le raccord' }, { id: 'oui', nom: 'Branché', titre: 'Un boyau est vissé sur le raccord' }, { id: 'hiver', nom: "Laissé l'hiver", titre: "Le boyau est resté branché pendant l'hiver" }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur du mur. Ouvre et ferme avec le curseur, branche ou débranche le boyau. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps long', en: 'frost-free sillcock body', court: 'Corps',
+        role: "Un long tube de laiton qui traverse le mur. Le siège est au bout, dans la maison, au chaud. Dehors, il n'y a que la tête, le brise-vide et le raccord de boyau.", val: 'Longueur 8 à 12 po selon le mur ; entrée 1/2 po ; à valider' },
+      tige: { nom: 'Tige et rondelle', en: 'stem and washer', court: 'Tige',
+        role: "Une longue tige relie la poignée, dehors, à la rondelle, dedans. En tournant, elle avance et écrase la rondelle sur le siège. Une rondelle usée fait couler le robinet." },
+      ecrou: F_ECROU,
+      brisevide: { nom: 'Brise-vide', en: 'vacuum breaker', court: 'Brise-vide',
+        role: "Un petit clapet sur le dessus de la tête. S'il y a un vide dans la tuyauterie, il laisse entrer l'air. L'eau du boyau ne peut pas être aspirée dans l'eau potable.", val: 'Exigé pour un raccord de boyau ; à valider' },
+      boyau: { nom: "Boyau d'arrosage", en: 'garden hose', court: 'Boyau',
+        role: "Branché, il garde l'eau dans le corps quand on ferme. En hiver, on le débranche toujours." },
+      isolant: { nom: 'Isolant', en: 'insulation', court: 'Isolant', role: "L'isolant, du côté chaud du mur. Le siège du robinet doit être de ce côté-là." },
+      solive: { nom: 'Solive de rive et panneau', en: 'rim joist and sheathing', court: 'Solive de rive', role: "Le bois du mur, au-dessus de la fondation. Le corps le traverse par un trou percé avec une petite pente vers l'extérieur." },
+      revetement: { nom: 'Revêtement extérieur', en: 'siding', court: 'Revêtement', role: "Le parement du mur. La bride du robinet s'y visse ; on scelle le tour pour que l'eau de pluie n'entre pas." },
+      fissure: { nom: 'Fissure de gel', en: 'freeze crack', court: 'Fissure', role: "L'eau qui gèle prend plus de place. Elle fend le corps, souvent dans le mur. Au printemps, on ouvre le robinet et l'eau coule dans le mur." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', cadre: 'tout', curseur: 100, boyau: 'oui', hi: ['corps', 'boyau'],
+        texte: "C'est le robinet extérieur pour le boyau d'arrosage. Il traverse le mur de la maison. Son clapet est au chaud, à l'intérieur. Il résiste au gel s'il est bien posé et bien utilisé." },
+      { titre: 'Les pièces', cadre: 'tout', curseur: 100, boyau: 'non', hi: ['corps', 'tige', 'brisevide', 'ecrou'],
+        texte: "Un long corps de laiton traverse le mur. Une longue tige va de la poignée jusqu'à la rondelle, au bout intérieur. Sur la tête, un brise-vide. En bas, le raccord de boyau." },
+      { titre: 'Le clapet est au chaud', cadre: 'interieur', curseur: 0, boyau: 'non', hi: ['tige', 'corps', 'isolant'],
+        texte: "Fermé, la rondelle s'écrase sur le siège, au bout intérieur. L'eau s'arrête là, dans la partie chauffée de la maison. Le long tube, dans le mur, ne garde pas d'eau sous pression." },
+      { titre: 'Fermé : le corps se vide', cadre: 'tout', curseur: 0, boyau: 'non', hi: ['corps'],
+        texte: "Le corps penche un peu vers l'extérieur. Quand on ferme, l'eau qui reste dans le tube coule dehors par le raccord. Le corps est vide : il n'y a plus rien à geler." },
+      { titre: "Le piège : boyau laissé l'hiver", cadre: 'tout', curseur: 0, boyau: 'hiver', hi: ['boyau', 'fissure'],
+        texte: "Si le boyau reste branché, l'eau ne peut pas sortir. Elle reste dans le corps, jusque dans le mur. Elle gèle et fend le corps. On ne le voit qu'au printemps, quand l'eau coule dans le mur ou le sous-sol." },
+      { titre: "Ce qu'il faut savoir", cadre: 'tete', curseur: 100, boyau: 'non', hi: ['brisevide', 'revetement'], plus: 'Pente vers l’extérieur ; longueur selon le mur',
+        texte: "On choisit la longueur pour que le siège soit du côté chaud du mur. On pose le corps avec une pente vers l'extérieur. Le brise-vide est obligatoire sur un raccord de boyau. À l'automne, on débranche le boyau." }
+    ]
+  });
+
+  // ===== VALVE : electrovanne =====
+  function etatElectro(s) {
+    return (s.courant === 'alimente' ? 'Bobine alimentée' : 'Bobine sans courant') + ' ; ' +
+      (s.ouv > .97 ? 'Membrane soulevée : ouverte' : s.ouv < .03 ? 'Membrane sur le siège : fermée' : 'La membrane bouge') +
+      ' ; Pression sur la membrane : ' + (s.pression > .7 ? 'haute' : s.pression < .3 ? 'basse' : 'moyenne');
+  }
+  CAT.electrovanne = valve({
+    nom: 'Électrovanne', sous: 'valve solénoïde à pilote, 3/4 po', mots: 'électrovanne, valve solénoïde, solenoid valve, valve électrique, valve à pilote',
+    menu: "Le courant l'ouvre ; la pression de l'eau fait le travail",
+    modes: [{ id: 'coupe', nom: 'Courant : coupé', titre: 'La bobine est sans courant' }, { id: 'alimente', nom: 'Alimenté', titre: 'La bobine reçoit son courant' }],
+    modeDefaut: 'coupe', etat: etatElectro, cles: [[BLEU, 'Eau sous pression'], [BLEU_P, 'Eau à basse pression']],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Coupe ou alimente la bobine. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps de laiton', en: 'body', court: 'Corps',
+        role: "L'eau arrive au-dessus de la cloison et passe par le siège pour aller à la sortie. Une flèche sur le corps donne le sens de l'eau.", val: 'Laiton, 3/4 po ; sens de pose obligatoire ; à valider' },
+      siege: { nom: 'Siège', en: 'seat', court: 'Siège', role: "Un tube qui monte jusque sous la membrane. Membrane posée dessus : l'eau ne passe pas." },
+      membrane: { nom: 'Membrane', en: 'diaphragm', court: 'Membrane',
+        role: "Une membrane de caoutchouc, serrée sur son pourtour. L'eau d'entrée pousse dessous et dessus. Dessus, la surface est plus grande : tant que la chambre du haut est pleine, la membrane reste fermée." },
+      pilote: { nom: 'Orifice pilote et trou de purge', en: 'pilot orifice and bleed hole', court: 'Orifice pilote',
+        role: "Au centre, l'orifice pilote vide la chambre du haut vers la sortie. Sur le côté, un tout petit trou de purge la remplit lentement. Un trou de purge bouché empêche la valve de bien fermer." },
+      chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "Il ferme le dessus et forme la chambre au-dessus de la membrane. Il porte le tube du plongeur." },
+      tube: { nom: 'Tube du plongeur', en: 'plunger tube', court: 'Tube', role: "Un tube d'acier inoxydable étanche. Le plongeur glisse dedans ; la bobine est enfilée dessus, au sec." },
+      plongeur: { nom: 'Plongeur', en: 'plunger', court: 'Plongeur', role: "Une pièce d'acier qui ferme l'orifice pilote avec son bout de caoutchouc. Le champ de la bobine le tire vers le haut." },
+      ressort: { nom: 'Ressort', en: 'spring', court: 'Ressort', role: "Il pousse le plongeur vers le bas. Sans courant, il garde l'orifice pilote fermé : la valve est normalement fermée." },
+      bobine: { nom: 'Bobine et fils', en: 'coil and leads', court: 'Bobine',
+        role: "Un fil de cuivre enroulé. Avec du courant, elle devient un aimant et tire le plongeur. On vérifie la tension sur l'étiquette avant de brancher.", val: 'Exemple : 24 V c.a. ; à valider sur la plaque' }
+    },
+    etapes: [
+      { titre: 'À quoi elle sert', mode: 'coupe', cadre: 'tout', hi: ['corps', 'bobine'],
+        texte: "L'électrovanne ouvre ou ferme l'eau avec un signal électrique. On la trouve sur les arrosages automatiques, les adoucisseurs, les machines et les appareils de chauffage. Un thermostat, une minuterie ou un détecteur de fuite la commande." },
+      { titre: 'Les pièces', mode: 'coupe', cadre: 'valve', hi: ['membrane', 'siege', 'plongeur', 'bobine', 'pilote'],
+        texte: "En bas, le corps, le siège et la membrane. Au centre de la membrane, l'orifice pilote. Au-dessus, le plongeur dans son tube, avec son ressort. Autour du tube, la bobine." },
+      { titre: 'Sans courant : fermée', mode: 'coupe', cadre: 'pilote', hi: ['ressort', 'plongeur', 'membrane'],
+        texte: "Le ressort pousse le plongeur sur l'orifice pilote. La chambre au-dessus de la membrane se remplit par le trou de purge. La pression y est la même qu'à l'entrée, sur une plus grande surface. La membrane reste plaquée sur le siège." },
+      { titre: 'Avec courant : le pilote s’ouvre', mode: 'alimente', cadre: 'pilote', hi: ['bobine', 'plongeur', 'pilote'],
+        texte: "La bobine tire le plongeur vers le haut. L'orifice pilote s'ouvre. La chambre du haut se vide vers la sortie, plus vite que le trou de purge la remplit. La pression au-dessus de la membrane chute." },
+      { titre: 'La membrane se soulève', mode: 'alimente', cadre: 'coeur', hi: ['membrane', 'siege'],
+        texte: "L'eau d'entrée pousse la membrane vers le haut. Le siège se découvre et l'eau passe. C'est la pression de l'eau qui fait le travail : la bobine ne tire qu'un petit plongeur." },
+      { titre: "Ce qu'il faut savoir", mode: 'coupe', cadre: 'valve', hi: ['corps', 'pilote'], plus: 'Pression minimale d’ouverture : environ 5 lb/po² (35 kPa)',
+        texte: "Ce modèle est normalement fermé. Le sens de pose est obligatoire : la flèche suit le sens de l'eau. Une valve à pilote a besoin d'un peu de pression pour ouvrir. Le sable bouche le trou de purge : on pose une crépine avant." }
+    ]
+  });
+
+  // ===== VALVE : mitigeur =====
+  function etatMitigeur(s) {
+    if (s.froid === 'coupee') return "Eau froide coupée ; le tiroir ferme l'eau chaude ; le débit s'arrête (antibrûlure) ; à valider";
+    return 'Eau chaude ' + Math.round(s.valeur) + ' °C ; eau froide 10 °C ; sortie ' + Math.round(s.sortie) + ' °C ; réglage ' + s.reglage + ' °C ; à valider : valeurs d’exemple';
+  }
+  CAT.mitigeur = valve({
+    nom: 'Mitigeur thermostatique', sous: 'robinet mélangeur thermostatique, sortie du chauffe-eau',
+    mots: 'mitigeur, mélangeur thermostatique, valve mélangeuse, valve thermostatique, mixing valve, antibrûlure, anti-brûlure',
+    menu: "Il garde l'eau des robinets à la même température",
+    modes: [{ id: 'normale', nom: 'Eau froide : normale', titre: "L'eau froide arrive normalement" }, { id: 'coupee', nom: 'Coupée', titre: "L'eau froide est coupée" }],
+    modeDefaut: 'normale', etat: etatMitigeur,
+    options: [{ id: 'reglage', etats: [{ id: '40', nom: 'Réglage : 40', titre: 'Sortie réglée à 40 °C' }, { id: '49', nom: '49', titre: 'Sortie réglée à 49 °C' }, { id: '60', nom: '60 °C', titre: 'Sortie réglée à 60 °C' }] }],
+    curseur: { nom: 'Eau chaude', min: 50, max: 75, pas: 1, val: 65, unite: ' °C' },
+    cles: [[ROUGE_T, 'Eau chaude'], [BLEU, 'Eau froide'], [MIX_T, 'Eau mitigée']],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Change l'eau chaude qui arrive, le réglage, ou coupe l'eau froide. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps en T', en: 'body', court: 'Corps',
+        role: "Trois raccords : eau chaude, eau froide et eau mitigée. Les entrées sont marquées sur le corps : on ne les inverse pas.", val: 'Laiton, 3/4 po ; à valider' },
+      tuyauC: { nom: 'Eau chaude', en: 'hot water inlet', court: 'Eau chaude', role: "L'eau qui vient du chauffe-eau, à la température de la cuve." },
+      tuyauF: { nom: 'Eau froide', en: 'cold water inlet', court: 'Eau froide', role: "L'eau froide du réseau, prise avant le chauffe-eau." },
+      tuyauM: { nom: 'Eau mitigée', en: 'mixed water outlet', court: 'Eau mitigée', role: "L'eau qui part vers les robinets et les douches, à la température réglée." },
+      cage: { nom: 'Cage et fenêtres', en: 'cage with ports', court: 'Cage', role: "Un tube percé de deux rangées de fenêtres : eau chaude en bas, eau froide en haut. Des collets séparent l'arrivée du chaud de celle du froid." },
+      tiroir: { nom: 'Tiroir', en: 'shuttle', court: 'Tiroir',
+        role: "Un manchon qui glisse dans la cage. En descendant, il couvre les fenêtres d'eau chaude et découvre celles d'eau froide. En montant, c'est l'inverse." },
+      element: { nom: 'Élément thermostatique', en: 'wax thermostatic element', court: 'Élément à cire',
+        role: "Une capsule remplie de cire, dans l'eau mitigée. La cire gonfle quand l'eau chauffe. L'élément pousse alors le tiroir vers le bas : moins d'eau chaude, plus d'eau froide." },
+      ressort: { nom: 'Ressort de rappel', en: 'return spring', court: 'Ressort', role: "Il pousse le tiroir vers le haut quand la cire refroidit." },
+      reglage: { nom: 'Vis de réglage et piston', en: 'adjusting screw and piston', court: 'Vis de réglage', role: "Le piston de l'élément s'appuie sur cette vis. En la tournant, on change la température à laquelle le tiroir s'équilibre." },
+      chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "Il ferme le dessus du corps et tient la cartouche." },
+      bouton: { nom: 'Bouton gradué', en: 'adjusting knob', court: 'Bouton', role: "On le tourne pour choisir la température de sortie. On règle avec un thermomètre au robinet le plus proche.", val: 'Plage d’exemple 40 à 60 °C ; à valider sur la notice' },
+      capuchon: { nom: 'Capuchon de verrouillage', en: 'locking cap', court: 'Capuchon', role: "Une fois réglé, on le remet : il empêche de changer le réglage par erreur." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', cadre: 'tout', curseur: 65, reglage: 49, mode: 'normale', hi: ['corps', 'tuyauC', 'tuyauF', 'tuyauM'], plus: 'Cuve à 60 °C ; robinets à 49 °C au plus',
+        texte: "On garde l'eau de la cuve chaude, autour de 60 °C, pour empêcher les bactéries comme la légionelle. Mais à cette température, l'eau brûle la peau en quelques secondes. Le mitigeur mélange l'eau chaude et l'eau froide. Les robinets reçoivent une eau plus tiède, autour de 49 °C." },
+      { titre: 'Les pièces', cadre: 'corps', curseur: 65, reglage: 49, mode: 'normale', hi: ['cage', 'tiroir', 'element', 'ressort', 'bouton'],
+        texte: "Le corps a trois raccords. Dedans, une cage percée de fenêtres et un tiroir qui glisse. Sous le tiroir, l'élément à cire. Un ressort, une vis de réglage, le bouton et son capuchon." },
+      { titre: "L'élément thermostatique", cadre: 'coeur', curseur: 65, reglage: 49, mode: 'normale', hi: ['element', 'tiroir'],
+        texte: "L'élément baigne dans l'eau mitigée. Si elle devient trop chaude, la cire gonfle et pousse le tiroir vers le bas. Le tiroir couvre l'eau chaude et découvre l'eau froide. Le mélange revient au réglage." },
+      { titre: "L'eau chaude change", cadre: 'corps', curseur: 75, reglage: 49, mode: 'normale', hi: ['tiroir', 'tuyauM'],
+        texte: "Glisse le curseur « Eau chaude ». Le tiroir se déplace tout seul. La sortie reste au réglage. C'est la même chose quand la pression change parce que quelqu'un tire une chasse d'eau." },
+      { titre: "Coupure d'eau froide", cadre: 'coeur', curseur: 65, reglage: 49, mode: 'coupee', hi: ['tiroir', 'element'],
+        texte: "Sans eau froide, le mélange devient vite trop chaud. La cire gonfle au maximum et le tiroir ferme l'eau chaude. Le débit s'arrête au lieu d'envoyer de l'eau brûlante. Tous les modèles ne le font pas : on vérifie la notice." },
+      { titre: 'Régler et poser', cadre: 'tout', curseur: 65, reglage: 49, mode: 'normale', hi: ['bouton', 'capuchon', 'corps'], plus: 'Réglage au robinet avec un thermomètre',
+        texte: "On respecte les entrées chaud et froid marquées sur le corps. On ajoute des clapets antiretour si la notice le demande. On règle avec un thermomètre au robinet le plus proche. Puis on remet le capuchon." }
+    ]
+  });
+
+  // ===== VALVE : equilibrage =====
+  function etatEquil(s) {
+    var t = s.tours.toFixed(1).replace('.', ',');
+    return 'Préréglage : ' + t + ' tours ; Débit : ' + s.lmin.toFixed(1).replace('.', ',') + ' L/min ; Écart entre les prises : ' + s.dp.toFixed(1).replace('.', ',') + ' kPa ; à valider : valeurs d’exemple';
+  }
+  CAT.equilibrage = valve({
+    nom: "Robinet d'équilibrage", sous: 'vanne de réglage de débit, chauffage hydronique', tuyau: 'de cuivre 3/4 po',
+    mots: "robinet d'équilibrage, valve d'équilibrage, balancing valve, circuit setter, vanne de réglage, prises P/T, Pete's plug",
+    menu: 'On règle le débit de chaque boucle de chauffage', etat: etatEquil,
+    curseur: { nom: 'Préréglage', min: 0, max: 100, pas: 2.5, val: 60, unite: '', format: function (v) { return (v * .04).toFixed(1).replace('.', ',') + ' t'; } },
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps à cloison en S, comme un robinet à soupape. Une flèche donne le sens de l'eau.", val: 'Laiton, 3/4 po ; à valider' },
+      siege: { nom: 'Siège', en: 'seat', court: 'Siège', role: "L'ouverture ronde de la cloison. Le pointeau s'y enfonce plus ou moins." },
+      pointeau: { nom: 'Pointeau', en: 'needle plug', court: 'Pointeau',
+        role: "Un obturateur en forme de cône. Comme il est conique, chaque tour change le débit un peu à la fois. C'est ce qui permet un réglage fin." },
+      chapeau: { nom: 'Chapeau', en: 'bonnet', court: 'Chapeau', role: "La tige y est vissée : en tournant, elle monte ou descend." },
+      garniture: F_GARNITURE, ecrou: F_ECROU,
+      tige: { nom: 'Tige montante', en: 'rising stem', court: 'Tige', role: "Elle relie le bouton au pointeau et monte quand on ouvre." },
+      bouton: { nom: 'Bouton gradué', en: 'memory handwheel', court: 'Bouton gradué',
+        role: "Les chiffres donnent les dixièmes de tour. On note le réglage. Une vis de butée, sous le capuchon, garde la mémoire : on peut fermer puis rouvrir au même réglage.", val: '4 tours de fermé à ouvert dans le dessin ; à valider' },
+      index: { nom: 'Repère', en: 'index mark', court: 'Repère', role: "Le trait fixe en face duquel on lit le bouton gradué." },
+      prises: { nom: 'Prises de pression P/T', en: "pressure ports (Pete's plugs)", court: 'Prises P/T',
+        role: "Une prise avant, une prise après le pointeau. Chacune a un bouchon et un noyau de caoutchouc. On y enfonce les aiguilles du manomètre différentiel." },
+      vidange: { nom: 'Robinet de vidange', en: 'drain valve', court: 'Vidange', role: "Il sert à vider ou à purger la boucle." }
+    },
+    etapes: [
+      { titre: 'Pourquoi équilibrer', cadre: 'tout', curseur: 100, hi: ['corps', 'bouton'],
+        texte: "L'eau de chauffage prend toujours le chemin le plus facile. La boucle la plus courte reçoit trop d'eau ; la plus longue, pas assez. Une pièce reste froide. On pose un robinet d'équilibrage sur chaque boucle pour donner à chacune son débit." },
+      { titre: 'Lire la courbe', cadre: 'valve', curseur: 60, hi: ['bouton', 'prises'], plus: 'Courbe ou tableau du fabricant',
+        texte: "Le fabricant donne une courbe pour chaque réglage. On cherche le débit voulu pour la boucle. La courbe donne le nombre de tours à régler, selon l'écart de pression." },
+      { titre: 'Régler', cadre: 'coeur', curseur: 40, hi: ['pointeau', 'bouton', 'index'],
+        texte: "On tourne le bouton jusqu'au nombre de tours trouvé. Le pointeau monte ou descend dans le siège. Moins de tours : moins de débit et plus d'écart de pression." },
+      { titre: 'Verrouiller', cadre: 'valve', curseur: 40, hi: ['bouton', 'tige'],
+        texte: "On note le réglage sur l'étiquette. On bloque la vis de butée sous le capuchon. On peut fermer le robinet pour un entretien, puis le rouvrir au même réglage." },
+      { titre: 'Mesurer', cadre: 'prises', curseur: 40, hi: ['prises', 'vidange'],
+        texte: "On pique les aiguilles du manomètre différentiel dans les deux prises. L'écart de pression et le réglage donnent le débit réel. On ajuste si le débit ne correspond pas." }
+    ]
+  });
+
+  // ===== VALVE : gaz =====
+  function etatGaz(s) { return s.ouv > .97 ? 'Poignée le long du tuyau : ouvert' : s.ouv < .03 ? 'Poignée en travers du tuyau : fermé' : 'Le boisseau tourne : un quart de tour'; }
+  CAT.gaz = valve({
+    nom: 'Robinet de gaz', sous: 'robinet à tournant conique, quart de tour', tuyau: "d'acier noir 1/2 po",
+    mots: 'robinet de gaz, valve de gaz, robinet d’arrêt de gaz, gas cock, plug valve, tournant conique, boisseau', menu: 'Poignée le long du tuyau : le gaz passe', vue: [.5, .5, 1], vueCoupe: [.3, .55, 1],
+    modes: [{ id: 'ouvert', nom: 'Robinet : ouvert', titre: 'Poignée le long du tuyau' }, { id: 'ferme', nom: 'Fermé', titre: 'Poignée en travers du tuyau' }],
+    modeDefaut: 'ouvert', etat: etatGaz, cles: [[GAZ_T, 'Gaz']],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre le boisseau. Ouvre ou ferme le robinet. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps de laiton taraudé, vissé sur le tuyau de gaz. Il est fait pour le gaz : on ne le remplace pas par un robinet d'eau.", val: 'Homologué pour le gaz ; à valider' },
+      boisseau: { nom: 'Boisseau conique', en: 'tapered plug', court: 'Boisseau',
+        role: "Une pièce en cône, percée d'un canal. Le cône s'appuie dans le corps et fait l'étanchéité. Canal aligné : le gaz passe. Canal en travers : le gaz est arrêté." },
+      poignee: { nom: 'Poignée plate', en: 'lever handle', court: 'Poignée',
+        role: "Un quart de tour, jusqu'à la butée. Le long du tuyau : ouvert. En travers : fermé. Le trou au bout sert à cadenasser le robinet fermé pendant les travaux." }
+    },
+    etapes: [
+      { titre: 'Repérer un robinet de gaz', mode: 'ouvert', cadre: 'tout', hi: ['corps', 'poignee'],
+        texte: "On le trouve sur la conduite de gaz, au compteur et avant chaque appareil. Le tuyau est souvent en acier noir ou jaune. La poignée est plate et tourne d'un quart de tour." },
+      { titre: 'Ouvert ou fermé', mode: 'ferme', cadre: 'coeur', hi: ['poignee', 'boisseau'],
+        texte: "Poignée le long du tuyau : le canal du boisseau est aligné, le gaz passe. Poignée en travers : le canal est en travers, le gaz est arrêté. On le voit d'un coup d'œil." },
+      { titre: "Le robinet d'appareil", mode: 'ouvert', cadre: 'tout', hi: ['corps'],
+        texte: "Chaque appareil au gaz a son robinet tout près : cuisinière, chauffe-eau, générateur d'air chaud. On le ferme avant de débrancher l'appareil. Le raccord de l'appareil se fait après ce robinet." },
+      { titre: 'Ne jamais forcer', mode: 'ouvert', cadre: 'coeur', hi: ['boisseau', 'poignee'],
+        texte: "Un robinet dur ne se force pas avec une clé ou un tuyau de rallonge. Le boisseau pourrait se fissurer ou se dérégler. On ne graisse pas avec n'importe quoi : un robinet qui accroche se remplace par une personne qualifiée." },
+      { titre: "Vérifier l'étanchéité", mode: 'ouvert', cadre: 'tout', hi: ['corps', 'tuyauE', 'tuyauS'], plus: 'Travail réservé aux personnes qualifiées',
+        texte: "Après un travail, on vérifie les raccords à l'eau savonneuse : des bulles montrent une fuite. Jamais de flamme. S'il y a une odeur de gaz, on sort du bâtiment et on appelle le distributeur ou le 911." }
+    ]
+  });
+
+  // ===== VALVE : flotteur =====
+  function etatFlotteur(s) {
+    if (s.phase === 'chasse') return 'La soupape de chasse est ouverte ; le réservoir se vide';
+    return (s.ouv > .02 ? 'Robinet ouvert ; le réservoir se remplit' : 'Robinet fermé ; niveau atteint') + ' ; niveau ' + Math.round(s.niveau) + ' mm ; réglage ' + Math.round(s.valeur) + ' mm ; à valider';
+  }
+  CAT.flotteur = valve({
+    nom: 'Robinet de remplissage', sous: 'robinet à flotteur de toilette, à coupelle',
+    mots: 'robinet à flotteur, robinet de remplissage, flotteur de toilette, ballcock, fill valve, coupelle, trop-plein',
+    menu: "Il remplit le réservoir et s'arrête au bon niveau", vue: [.4, .35, 1], vueCoupe: [.05, .16, 1],
+    modes: [{ id: 'plein', nom: 'Réservoir : plein', titre: 'Le réservoir est plein' }, { id: 'vide', nom: 'Se vide', titre: 'On tire la chasse : le réservoir se vide' }],
+    modeDefaut: 'plein', etat: etatFlotteur, curseur: { nom: 'Niveau réglé', min: 100, max: 145, pas: 5, val: 130, unite: ' mm' },
+    cles: [[BLEU, 'Eau']],
+    aide: "Touche un composant pour afficher sa fiche. « Se vide » tire la chasse. Le curseur change le niveau réglé. « Suivant » lance les étapes.",
+    fiches: {
+      reservoir: { nom: 'Réservoir (coupé, transparent)', en: 'toilet tank', court: 'Réservoir', role: "Le réservoir de la toilette, dessiné transparent pour voir dedans." },
+      base: { nom: 'Base et joint', en: 'shank and cone washer', court: 'Base',
+        role: "La base traverse le fond du réservoir. Le joint conique, dedans, fait l'étanchéité. L'eau arrive par le centre de la base.",
+        val: "Autrefois : le robinet à bras et à boule (flotteur au bout d'une tige). Même principe, plus encombrant et plus bruyant" },
+      ecrouB: { nom: 'Écrou de blocage', en: 'lock nut', court: 'Écrou de blocage', role: "Sous le réservoir, il serre la base contre le fond. On le serre à la main, plus un petit tour : la porcelaine casse si on force." },
+      alimentation: { nom: "Raccord d'alimentation", en: 'supply connection', court: 'Alimentation', role: "Le flexible qui vient du robinet d'arrêt d'équerre, sous la toilette." },
+      colonne: { nom: "Colonne d'alimentation", en: 'supply riser', court: 'Colonne', role: "Le tube du centre. L'eau monte par là jusqu'au joint de tête." },
+      tour: { nom: 'Tour réglable', en: 'adjustable body', court: 'Tour',
+        role: "Le corps du robinet. On ajuste sa hauteur. L'eau redescend entre la colonne et la tour et sort par les fenêtres du bas, sans bruit.", val: 'Repère CL au moins 1 po (25 mm) au-dessus du trop-plein ; à valider' },
+      tete: { nom: 'Tête (capuchon)', en: 'cap', court: 'Tête', role: "Le capuchon du dessus. Il contient le joint et porte le levier. Il a son propre brise-vide." },
+      joint: { nom: 'Joint de tête', en: 'cap seal', court: 'Joint de tête', role: "Un disque de caoutchouc posé sur le haut de la colonne. Soulevé, l'eau passe. Usé ou sale, l'eau coule sans arrêt." },
+      levier: { nom: 'Levier', en: 'lever arm', court: 'Levier', role: "Il relie la tige de réglage au joint. Un petit mouvement de la tige suffit à ouvrir ou fermer." },
+      tige: { nom: 'Tige de réglage et agrafe', en: 'adjustment rod and clip', court: 'Tige de réglage',
+        role: "La coupelle tire sur la tige par l'agrafe. On déplace l'agrafe pour régler le niveau d'eau." },
+      coupelle: { nom: 'Coupelle-flotteur', en: 'float cup', court: 'Coupelle', role: "Une coupelle qui flotte autour de la tour. Elle descend avec l'eau et ouvre le robinet ; elle remonte et le ferme." },
+      remplissage: { nom: 'Tube de remplissage', en: 'refill tube', court: 'Tube de remplissage',
+        role: "Il envoie un peu d'eau dans le trop-plein pour remplir la cuvette. Son bout reste AU-DESSUS du trop-plein, tenu par une agrafe : c'est la garde d'air." },
+      tropplein: { nom: 'Trop-plein', en: 'overflow tube', court: 'Trop-plein', role: "Si le robinet ne ferme plus, l'eau déborde par ce tube vers la cuvette au lieu de déborder sur le plancher." },
+      chasse: { nom: 'Soupape de chasse', en: 'flush valve', court: 'Soupape de chasse', role: "L'ouverture du fond par où l'eau part vers la cuvette." },
+      clapet: { nom: 'Clapet de chasse', en: 'flapper', court: 'Clapet', role: "Un clapet de caoutchouc. La chaînette de la manette le soulève ; il retombe quand le réservoir est vide." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'plein', cadre: 'tout', curseur: 130, hi: ['tour', 'coupelle', 'tropplein'],
+        texte: "Après chaque chasse, ce robinet remplit le réservoir. Il s'arrête tout seul au bon niveau. Il envoie aussi un peu d'eau dans le trop-plein pour remplir la cuvette." },
+      { titre: 'Les pièces', mode: 'plein', cadre: 'robinet', curseur: 130, hi: ['base', 'tour', 'coupelle', 'tige', 'tete', 'joint'],
+        texte: "La base traverse le fond avec son joint et son écrou. La tour porte la coupelle-flotteur. La tige de réglage relie la coupelle au levier. Dans la tête, le joint ferme le haut de la colonne." },
+      { titre: 'Le réservoir se vide', mode: 'vide', cadre: 'tout', curseur: 130, hi: ['clapet', 'coupelle', 'joint'],
+        texte: "On tire la chasse : le clapet se soulève et l'eau part. La coupelle descend avec l'eau. Elle tire la tige ; le levier soulève le joint de tête. L'eau commence à entrer." },
+      { titre: 'Ça remplit, puis ça ferme', mode: 'vide', cadre: 'robinet', curseur: 130, hi: ['coupelle', 'remplissage', 'joint'],
+        texte: "Le clapet retombe et le réservoir se remplit. Le tube de remplissage verse dans le trop-plein pour la cuvette. La coupelle remonte avec l'eau. Au niveau réglé, le joint ferme." },
+      { titre: "Régler et garde d'air", mode: 'plein', cadre: 'tete', curseur: 130, hi: ['tige', 'remplissage', 'tour'], plus: 'Repère CL au moins 1 po au-dessus du trop-plein',
+        texte: "On déplace l'agrafe sur la tige pour changer le niveau. L'eau doit rester sous le haut du trop-plein. Le repère CL de la tour doit être plus haut que le trop-plein. Le tube de remplissage ne trempe jamais dans l'eau : on le tient au-dessus avec son agrafe." }
+    ]
+  });
+
+  // ===== VALVE : clapetegout =====
+  var EGOUT_G = 'Égout';
+  function etatClapetEgout(s) {
+    if (s.egout === 'refoulement') return s.plein > .9 ? "Clapet fermé ; l'égout ne monte plus ; la maison ne peut plus évacuer" : "L'égout remonte ; le clapet se ferme";
+    return s.battant > 20 ? "Clapet ouvert ; l'eau de la maison sort" : 'Clapet au repos';
+  }
+  CAT.clapetegout = valve({
+    nom: "Clapet antiretour d'égout", sous: 'clapet antirefoulement, drain de bâtiment 4 po', groupe: EGOUT_G,
+    mots: "clapet antiretour, clapet antirefoulement, clapet de refoulement, backwater valve, refoulement d'égout, sous-sol inondé",
+    menu: "Il empêche l'égout de la rue de remonter dans le sous-sol", vue: [.5, .34, 1], vueCoupe: [.04, .14, 1],
+    modes: [{ id: 'normal', nom: 'Égout : normal', titre: "L'eau de la maison s'en va vers la rue" }, { id: 'refoulement', nom: 'Refoulement', titre: "L'égout de la rue remonte vers la maison" }],
+    modeDefaut: 'normal', etat: etatClapetEgout, cles: [[EGOUT_T, 'Eaux usées']],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre ce qu'il y a sous la dalle. Fais refouler l'égout de la rue. « Suivant » lance les étapes.",
+    fiches: {
+      sol: F_SOL,
+      dalle: { nom: 'Dalle du sous-sol', en: 'basement slab', court: 'Dalle', role: "Le plancher de béton du sous-sol. Le clapet est dessous ; on y accède par le couvercle." },
+      fondation: { nom: 'Mur de fondation', en: 'foundation wall', court: 'Fondation', role: "Le drain le traverse pour rejoindre l'égout municipal, sous la rue." },
+      tuyauE: { nom: 'Drain de bâtiment', en: 'building drain', court: 'Drain de bâtiment', role: "Le gros tuyau sous la dalle qui ramasse les eaux usées de la maison. Il a une pente vers la rue.", val: 'ABS 4 po dans le dessin ; à valider' },
+      avaloir: { nom: 'Avaloir de sol', en: 'floor drain', court: 'Avaloir', role: "Un drain dans le plancher du sous-sol. C'est souvent par là que l'égout remonte quand il n'y a pas de clapet." },
+      corps: { nom: 'Boîtier du clapet', en: 'backwater valve body', court: 'Boîtier', role: "Un boîtier d'ABS posé dans le drain, avec une chambre pour le battant. Une flèche sur le boîtier donne le sens de l'eau." },
+      siege: { nom: 'Siège', en: 'seat', court: 'Siège', role: "L'anneau sur lequel le battant s'appuie. Un dépôt ou un débris sur le siège empêche le clapet de fermer." },
+      battant: { nom: 'Battant', en: 'flapper', court: 'Battant',
+        role: "Un disque articulé en haut, avec un joint de caoutchouc. L'eau de la maison le pousse et passe. L'eau qui revient de la rue le plaque sur son siège. Il existe aussi des modèles à flotteur." },
+      colonne: { nom: "Colonne d'accès", en: 'access riser', court: "Colonne d'accès", role: "Un tube qui monte du boîtier jusqu'à la dalle. On passe par là pour nettoyer le clapet." },
+      couvercle: { nom: 'Couvercle vissé', en: 'access cap', court: 'Couvercle', role: "Le bouchon étanche de la colonne, au niveau du plancher. On le dévisse pour l'entretien." },
+      regard: { nom: 'Plaque de finition', en: 'cover plate', court: 'Plaque', role: "La plaque autour du couvercle, sur la dalle. Elle doit rester visible et dégagée." },
+      tuyauS: { nom: "Vers l'égout municipal", en: 'to the city sewer', court: 'Vers la rue', role: "Le drain continue sous la fondation jusqu'à l'égout de la rue." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'normal', cadre: 'tout', hi: ['corps', 'tuyauE', 'tuyauS'],
+        texte: "Pendant un gros orage, l'égout municipal peut se remplir. Les eaux d'égout remontent alors par le drain du bâtiment. Sans clapet, elles sortent par l'avaloir de sol et inondent le sous-sol. Le clapet antiretour les arrête." },
+      { titre: 'Les pièces', mode: 'normal', cadre: 'valve', hi: ['corps', 'siege', 'battant', 'colonne', 'couvercle'],
+        texte: "Un boîtier d'ABS est posé dans le drain, sous la dalle. Dedans, un battant articulé et son siège. Une colonne monte jusqu'au plancher, avec un couvercle vissé." },
+      { titre: 'Égout normal', mode: 'normal', cadre: 'coeur', hi: ['battant'],
+        texte: "L'eau de la maison coule au fond du drain vers la rue. Elle pousse le battant et passe dessous. Le battant retombe quand l'eau ne coule plus." },
+      { titre: 'Refoulement de la rue', mode: 'refoulement', cadre: 'coeur', hi: ['battant', 'siege'],
+        texte: "L'égout de la rue remonte et remplit le drain jusqu'au clapet. L'eau pousse le battant contre son siège. Le battant ferme : l'eau d'égout reste du côté de la rue." },
+      { titre: 'Le risque', mode: 'refoulement', cadre: 'tout', hi: ['tuyauE', 'avaloir'],
+        texte: "Pendant un refoulement, le clapet est fermé dans les deux sens. L'eau de la maison ne peut plus sortir. Si on lave, on tire une chasse ou si une pompe se vide, l'eau monte dans la maison. On évite d'utiliser l'eau pendant un refoulement." },
+      { titre: 'Position et entretien', mode: 'normal', cadre: 'valve', hi: ['couvercle', 'regard', 'avaloir'], plus: 'Position et exigences selon la municipalité',
+        texte: "On le pose après tous les appareils du sous-sol, avec le couvercle toujours accessible. On l'ouvre une ou deux fois par année pour le nettoyer et vérifier le battant. Beaucoup de municipalités l'exigent ; les règles changent d'une ville à l'autre." }
+    ]
+  });
+
 /*__TEXTES__*/
   CAT.bille.fiches.siegeS = CAT.bille.fiches.siegeE; CAT.papillon.fiches.brideS = CAT.papillon.fiches.brideE;
 
   /* ============================== ORDRE DU MENU (ajouter l'ancre d'une nouvelle valve ici) ============================== */
   C3.catalogue = CAT;
-  C3.ORDRE = ['bille', 'vanne', 'soupape', 'equerre', 'clapet', 'papillon', 'bonhomme', 'opercule', 'prise', 'bornefontaine', 'ventouse'/*__ORDRE__*/];
+  C3.ORDRE = ['bille', 'vanne', 'soupape', 'equerre', 'clapet', 'papillon', 'antigel', 'electrovanne', 'mitigeur', 'equilibrage', 'gaz', 'flotteur', 'bonhomme', 'opercule', 'prise', 'bornefontaine', 'ventouse', 'clapetegout'/*__ORDRE__*/];
 })(Ventilation3D);
