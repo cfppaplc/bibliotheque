@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/500.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-sans@5/700.css">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 <style>/* assemblage Labo 3D */.logo{text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.logo::before{content:"";width:9px;height:9px;border-left:2.5px solid #EB6A22;border-bottom:2.5px solid #EB6A22;transform:rotate(45deg);margin:0 9px 0 4px;border-radius:1px}</style>
 </head>
 <body>
@@ -38,11 +38,18 @@
   <div class="figcarte"><div class="fig" id="fig">
     <div class="load" id="load">Chargement de la 3D…</div>
     <div class="ralenti" id="ralenti" hidden>Ralenti ×0,3</div>
+    <div class="ralenti delai" id="delai" hidden aria-live="off"></div>
     <div class="nav3d"><button id="noms" class="txt-btn" aria-pressed="false" title="Afficher le nom de toutes les pièces (TNI)">Noms</button><button id="vueInit" class="ico-btn" title="Vue initiale" aria-label="Vue initiale">⟲</button><button id="plein" class="ico-btn" title="Présentation plein écran" aria-label="Présentation plein écran" aria-pressed="false">⛶</button></div>
     <div class="hint">Tourner : 1 doigt · Déplacer : 2 doigts · Zoom : pincer · Fiche : toucher une pièce</div>
     <img class="filigrane" src="img/logo-metier-clair.png" alt="" aria-hidden="true" width="480" height="114">
   </div>
-  <div class="leg" aria-live="polite"><span class="n" id="etape"></span><p id="legende"></p></div></div>
+  <div class="leg" aria-live="polite"><span class="n" id="etape"></span><p id="legende"></p>
+    <div class="pas ctrl" id="pas" role="toolbar" aria-label="Séquence en marche" hidden>
+      <button id="mNormal" aria-pressed="true" title="Démarrage normal : la flamme s'allume">Démarrage normal</button>
+      <button id="mPanne" aria-pressed="false" title="Panne de flamme : le contrôle primaire se met en sécurité">Panne de flamme</button>
+      <button class="prim" id="suivant" hidden>Suivant</button>
+      <button class="prim" id="rearmer" hidden title="Pousser le bouton rouge du contrôle primaire">Réarmer</button>
+    </div></div></div>
   <footer class="pied">© 2026 Jérémy Raymond. Tous droits réservés.</footer>
 </main>
 
@@ -50,10 +57,10 @@
 <script src="../vendor/three.min.js"></script>
 <script src="../vendor/OrbitControls.js"></script>
 <script src="js/moteur3d.js?v=2"></script>
-<script src="js/pieces.js"></script>
-<script src="js/marche.js"></script>
+<script src="js/pieces.js?v=2"></script>
+<script src="js/marche.js?v=2"></script>
 <script src="js/points.js?v=4"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/app.js?v=3"></script>
 <!-- Mode présentation (plein écran) : interface seulement -->
 <script>
 (function () {

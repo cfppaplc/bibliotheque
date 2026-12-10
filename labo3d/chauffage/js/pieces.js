@@ -393,12 +393,13 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
       E.mesh(helice(1.0, sg * .32, 3.32, 4.74, .085, 11, .022), 'ressort', gAl, { aretes: false });
       E.mesh(lathe([[0, 3.258], [.09, 3.258], {r: .1, a: 3.29}, [.1, 3.33], [0, 3.33]], 'y', 20, 1.0, 0, sg * .32), 'ressort', gAl, { aretes: false });   // embout de contact centré sur la tige
     });
+    var mFF = coul(0xe5bf2a), mCds = coul(0xb0562a, { roughness: .3, metalness: .2 });   // matières à part : fils F-F et pastille de la cellule (s'allument en marche)
     var gC = mobile(piece('cellule', gAl), [[.12, .2, -3.6, -.4, 0]]);
     E.mesh(lathe([[0, -2.35], [.3, -2.35], [.34, -2.3], [.34, -1.8], [.3, -1.75], [0, -1.75]], 'x', 40, 0, 4.42, 0), 'noirMat', gC);
-    E.mesh(lathe([[0, -1.76], [.25, -1.76], [.25, -1.72], [0, -1.72]], 'x', 40, 0, 4.42, 0), 'cds', gC, { aretes: false });
+    rmesh(lathe([[0, -1.76], [.25, -1.76], [.25, -1.72], [0, -1.72]], 'x', 40, 0, 4.42, 0), mCds, gC);
     E.mesh(lathe([[.24, -1.78], [.31, -1.78], [.31, -1.7], [.24, -1.7], [.24, -1.78]], 'x', 40, 0, 4.42, 0), 'usine', gC);
     var bk = new T.BoxGeometry(.55, .3, .7); bk.translate(-2.05, 4.86, 0); E.mesh(bk, 'galva', gC);
-    [.05, -.05].forEach(function (z) { E.mesh(tube([[-2.34, 4.42, z], [-2.6, 4.42, z], [-2.95, 4.3, z + .2], [-3.25, 4.03, .55 + z * .8], [-3.4, 3.95, .55 + z * .6]], .032, 8), 'jaune', gC, { aretes: false }); });
+    [.05, -.05].forEach(function (z) { rmesh(tube([[-2.34, 4.42, z], [-2.6, 4.42, z], [-2.95, 4.3, z + .2], [-3.25, 4.03, .55 + z * .8], [-3.4, 3.95, .55 + z * .6]], .032, 8), mFF, gC); });
     E.mesh(lathe([[0, -3.52], [.08, -3.52], [.08, -3.38], [0, -3.38]], 'x', 16, 0, 3.95, .55), 'noirMat', gC, { aretes: false });   // connecteur
 
     /* ================= 12. CONTRÔLE PRIMAIRE R8184G (protecto-relais) =================
@@ -526,7 +527,7 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
     // cellule → bornes F-F : du connecteur, par le passe-fil de la paroi arrière, aux 2 vis de droite de la barrette
     E.mesh(lathe([[.06, -3.8], [.15, -3.8], [.15, -3.58], [.06, -3.58], [.06, -3.8]], 'x', 20, 0, 3.95, .55), 'noirMat', cab, { aretes: false });   // passe-fil de paroi
     [[-.035, .35], [.035, 1.05]].forEach(function (w) {
-      E.mesh(tube([[-3.53, 3.95, .55 + w[0]], [-3.9, 3.95, .55 + w[0]], [-4.5, 3.6, .6 + w[0]], [-5.3, 2.7, w[1]], [-5.68, 1.9, w[1]], [-5.73, YR + 1.74, w[1]]], .03, 8), 'jaune', cab, { aretes: false });
+      rmesh(tube([[-3.53, 3.95, .55 + w[0]], [-3.9, 3.95, .55 + w[0]], [-4.5, 3.6, .6 + w[0]], [-5.3, 2.7, w[1]], [-5.68, 1.9, w[1]], [-5.73, YR + 1.74, w[1]]], .03, 8), mFF, cab);
     });
     // thermostat → bornes T-T : 2 conducteurs (rouge, blanc) puis câble basse tension qui descend le long de la boîte
     [[-1.05, 'rouge'], [-.35, 'blanc']].forEach(function (w) {
@@ -545,7 +546,7 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
       g.userData.centre0 = g.parent.worldToLocal(c.clone());     // repère du parent (suit l'ensemble)
     });
     E.pieces.forEach(function (g) { b.setFromObject(g); g.userData.c0 = b.getCenter(V(0, 0, 0)); g.userData.p0 = g.getWorldPosition(V(0, 0, 0)); });
-    return { mobiles: mobiles, cablage: cab, relais: { bouton: gBt, voyant: voyant, course: .14 }, roue: gR, accouplement: gA, ensemble: ens,
+    return { mobiles: mobiles, cablage: cab, relais: { bouton: gBt, voyant: voyant, course: .14, matVoyant: mVoyant, matOrange: mOrange, matFF: mFF, matCds: mCds }, roue: gR, accouplement: gA, ensemble: ens,
       repere: { AY: AY, CY: CY, gicleurX: 11.15, tipX: TIPX, tipY: TIPY, gap: GAP, teteX: 11.25, tubeFinX: 11.8 } };
   }
 

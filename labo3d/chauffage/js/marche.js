@@ -144,21 +144,39 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
 
     var T_JET = 1.2, T_FLAMME = 1.45, T_STABLE = 2.6, T_ARC = 5.0;   // chronologie (s)
     var on = false, temps = 0, rotV = 0;
+    /* Contrôle primaire (mod.relais) : bouton rouge, voyant, fil orange, fils F-F et pastille de la cellule.
+       mode 'normal' = démarrage avec flamme ; mode 'panne' = panne de flamme en 4 étapes (M.suivant, jamais seules) :
+       1 démarrage sans flamme · 2 délai de sécurité (compte accéléré ×5) · 3 mise en sécurité · 4 verrouillé · 5 réarmé (M.rearmer). */
+    var R = mod.relais, mode = 'normal', ph = 0, tp = 0, sorti = 0, DELAI = 45, ACCEL = 5;
+    function lum(m, hex, k) { m.emissive.setHex(hex); m.emissiveIntensity = k; }
+    function temoins(orange, ff, voy) {
+      lum(R.matOrange, 0xff5a00, .85 * orange);
+      lum(R.matFF, 0xffc400, .8 * ff); lum(R.matCds, 0xff8a2a, 1.2 * ff);
+      lum(R.matVoyant, 0xff1408, 1.1 * voy); R.matVoyant.color.setRGB(.1 + .7 * voy, .008 + .02 * voy, .007 + .01 * voy);
+    }
+    function bouton(dt, cible) { sorti = cible > sorti ? Math.min(cible, sorti + dt / .3) : Math.max(cible, sorti - dt / .3); R.bouton.position.x = -R.course * sorti; }
     var M = {};
     M.actif = function () { return on; };
-    M.set = function (v) { on = v; temps = 0; grp.visible = v; if (!v) { rotV = 0; } };
+    M.set = function (v) { on = v; temps = 0; tp = 0; ph = v && mode === 'panne' ? 1 : 0; grp.visible = v; if (!v) { rotV = 0; sorti = 0; R.bouton.position.x = 0; temoins(0, 0, 0); } };
+    M.mode = function (m) { if (m) mode = m === 'panne' ? 'panne' : 'normal'; return mode; };
+    M.phase = function () { return on && mode === 'panne' ? ph : 0; };
+    M.suivant = function () { if (on && mode === 'panne' && ph >= 1 && ph < 4) { ph++; tp = 0; } return ph; };
+    M.rearmer = function () { if (on && mode === 'panne' && ph === 4) { ph = 5; tp = 0; } return ph; };
+    M.compte = function () { return ph === 2 ? Math.min(DELAI, Math.floor(tp * ACCEL)) : ph > 2 ? DELAI : 0; };
+    M.DELAI = DELAI;
     M.temps = function () { return temps; };
     M.avancer = function (s) { temps += s; };
     M.frame = function (dt) {
       if (!on) { if (rotV > 0) { rotV = Math.max(0, rotV - dt * 40); mod.roue.rotation.z -= rotV * dt; mod.accouplement.rotation.z -= rotV * dt; } return; }
-      temps += dt * M.vitesse();
+      var panne = mode === 'panne', tourne = !panne || ph <= 2;   // moteur + allumage + électrovanne alimentés (fil orange)
+      temps += dt * M.vitesse(); tp += dt;
       var cp = plans();
       [mF, mC, mJ].forEach(function (m) { if (m.clippingPlanes !== cp && (m.clippingPlanes || []).length !== cp.length) { m.clippingPlanes = cp; m.needsUpdate = true; } });
-      // ventilateur : montée en vitesse (vitesse visuelle, pas 3450 tr/min réels)
-      rotV = Math.min(14, rotV + dt * 18);
+      // ventilateur : montée en vitesse (vitesse visuelle, pas 3450 tr/min réels) ; il ralentit à la mise en sécurité
+      rotV = tourne ? Math.min(14, rotV + dt * 18) : Math.max(0, rotV - dt * 9);
       mod.roue.rotation.z -= rotV * dt; mod.accouplement.rotation.z -= rotV * dt;
       // jet : l'électrovanne s'ouvre à 1,2 s (après le préallumage)
-      var jetOn = temps > T_JET;
+      var jetOn = tourne && temps > T_JET;
       jet.visible = jetOn;
       if (jetOn) {
         for (var i = 0; i < N; i++) {
@@ -170,24 +188,28 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
         mJ.opacity = .85 * Math.min(1, (temps - T_JET) * 3);
       }
       // arc : préallumage dès le démarrage du moteur, maintenu tant que le brûleur fonctionne (allumage continu)
-      var sOn = temps > .15;
+      var sOn = tourne && temps > .15;
       arcG.visible = sOn; if (!sOn) lumArc.intensity = 0;
       if (sOn) arcElec();
-      // flamme : le brouillard s'enflamme en traversant l'arc (dès T_FLAMME, montée en 0,8 s)
-      var fa = Math.max(0, Math.min(1, (temps - T_FLAMME) / .8));
+      // flamme : le brouillard s'enflamme en traversant l'arc (dès T_FLAMME, montée en 0,8 s) ; jamais en panne de flamme
+      var fa = panne ? 0 : Math.max(0, Math.min(1, (temps - T_FLAMME) / .8));
       flamme.visible = coeur.visible = fa > 0;
       mF.uniforms.uT.value = mC.uniforms.uT.value = temps;
       mF.uniforms.uA.value = mC.uniforms.uA.value = fa;
       var s = .35 + .65 * fa; flamme.scale.x = coeur.scale.x = s;
       lueur.intensity = fa * (.9 + .25 * Math.sin(temps * 23) * Math.sin(temps * 7.3));
       flamme.position.x = coeur.position.x = X0 * (1 - s);   // l'échelle part de la tête
+      // contrôle primaire : fil orange sous tension, cellule et fils F-F éclairés par la flamme, bouton rouge et voyant en sécurité
+      var secu = panne && (ph === 3 || ph === 4);
+      bouton(dt, secu ? 1 : 0);
+      temoins(tourne ? 1 : 0, fa, secu && sorti > .5 ? 1 : 0);
     };
     M.etape = function () {
-      if (!on) return 0;
+      if (!on || mode === 'panne') return 0;
       return temps < T_JET ? 1 : temps < T_STABLE ? 2 : temps < T_ARC ? 3 : 4;
     };
-    /* Ralenti pendant l'allumage, pour bien voir l'arc enflammer le jet */
-    M.vitesse = function () { return on && temps > T_JET - .2 && temps < T_STABLE ? .3 : 1; };
+    /* Ralenti pendant l'allumage, pour bien voir l'arc enflammer le jet (démarrage normal seulement) */
+    M.vitesse = function () { return on && mode !== 'panne' && temps > T_JET - .2 && temps < T_STABLE ? .3 : 1; };
     M.ralenti = function () { return M.vitesse() < 1; };
     M.T_FIN_GROS_PLAN = T_ARC + .6;
     return M;

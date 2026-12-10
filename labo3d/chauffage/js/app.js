@@ -13,8 +13,17 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
     '',
     "Préallumage : le moteur démarre. L'allumeur fait déjà sauter l'étincelle entre les pointes des électrodes.",
     "Allumage : l'étincelle allume le fin brouillard de mazout.",
-    "La flamme est en place : la tête de combustion la retient au bout du tube. La cellule au CdS (l'œil du brûleur) voit la flamme.",
+    "La flamme est en place : la tête de combustion la retient au bout du tube. La cellule au CdS (l'œil du brûleur) voit la flamme. Le contrôle primaire met alors l'élément chauffant de sécurité hors circuit.",
     "En marche : l'étincelle continue tant que le brûleur fonctionne (allumage continu). La cellule au CdS surveille la flamme."
+  ];
+  /* Panne de flamme (contrôle primaire R8184G) : 4 étapes au bouton Suivant, puis Réarmer */
+  var PANNE = [
+    null,
+    ['Étape 1 / 4 · Pas de flamme', "Le thermostat appelle : le relais tire. Le moteur, l'allumage et l'électrovanne partent (fil orange sous tension). Le mazout est pulvérisé, mais il n'y a pas de flamme. Causes possibles : plus de mazout, gicleur bouché, électrodes sales."],
+    ['Étape 2 / 4 · Délai de sécurité', "La cellule au CdS reste dans le noir : elle ne voit pas de flamme. Ses 2 fils F-F restent éteints. L'élément chauffant de l'interrupteur de sécurité continue de chauffer. Le compte est accéléré à l'écran : 45 s en vrai, à valider sur l'étiquette."],
+    ['Étape 3 / 4 · Mise en sécurité', "Fin du délai : l'interrupteur de sécurité déclenche. Le moteur, l'allumage et l'électrovanne s'arrêtent (fil orange hors tension). Le bouton rouge sort. Le voyant s'allume."],
+    ['Étape 4 / 4 · Verrouillé', "Le brûleur reste verrouillé, même si le thermostat appelle encore. Trouve la cause avant de réarmer. Ne réarme pas plusieurs fois de suite : le mazout non brûlé s'accumule dans la chambre."],
+    ['Étape 4 / 4 · Réarmé', "Le bouton rouge est rentré et le voyant est éteint. Le brûleur est prêt à repartir."]
   ];
   var DEFAUT = "Touche une pièce pour afficher sa fiche.";
 
@@ -118,6 +127,10 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
       btC.setAttribute('aria-pressed', String(coupe));
       btM.setAttribute('aria-pressed', String(marche.actif() || attenteMarche));
       $('fig').classList.toggle('marche', marche.actif());
+      var ph = marche.phase(), pn = marche.mode() === 'panne';
+      $('pas').hidden = !marche.actif();
+      $('mNormal').setAttribute('aria-pressed', String(!pn)); $('mPanne').setAttribute('aria-pressed', String(pn));
+      $('suivant').hidden = !(ph >= 1 && ph <= 3); $('rearmer').hidden = ph !== 4;
     }
     var etapeAff = -1;
     function majLegende(force) {
@@ -133,9 +146,10 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
         if (f.val) { var v = document.createElement('span'); v.className = 'val'; v.textContent = 'Valeur typique : ' + f.val; leg.appendChild(v); }
         etapeAff = -1; return;
       }
-      var e = marche.etape();
+      var e = marche.etape() || 10 * marche.phase();
       if (!force && e === etapeAff) return; etapeAff = e;
-      if (e) { et.textContent = 'En marche ' + e + '/4'; mpPoints(leg, ETAPES[e]); }
+      if (e >= 10) { et.textContent = PANNE[e / 10][0]; mpPoints(leg, PANNE[e / 10][1]); }
+      else if (e) { et.textContent = 'En marche ' + e + '/4'; mpPoints(leg, ETAPES[e]); }
       else {
         et.textContent = 'Brûleur'; leg.textContent = DEFAUT;
         var mq = E.textesMasques();   // cellulaire : noms sans place autour du dessin → dans la légende
@@ -175,7 +189,28 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
         grosPlan = true; bougeGros = false; E.PLANS.z.constant = .14; E.renderer.toneMappingExposure = .38; E.setCoupe(true); vueAllumage(!!tm);
       } else { E.utilisateurABouge = false; cadrerAuto(true); }
     }
-    function arreter() { marche.set(false); finGrosPlan(true); E.majContenu(); }
+    function arreter() {
+      marche.set(false); marche.mode('normal'); finGrosPlan(true); E.majContenu();   // on repart toujours en démarrage normal
+      if (vuePanne) { vuePanne = false; E.utilisateurABouge = false; cadrerAuto(false); }
+    }
+    /* Panne de flamme : la caméra passe derrière le brûleur, sur le contrôle primaire (large à l'étape 2, serré ensuite) */
+    var vuePanne = false;
+    function vueControle(serre) {
+      var b = serre ? new T.Box3(V(-7.7, -2.9, -2.3), V(-5.1, 1.7, 2.3)) : new T.Box3(V(-7.7, -3.0, -3.2), V(-3.6, 4.6, 2.6));
+      vuePanne = true; E.utilisateurABouge = true; E.cadrer(b, false, V(-.78, .36, -.5).normalize(), .04);
+    }
+    function choisirMode(m) {
+      var act = marche.actif(); if (act) arreter(); marche.mode(m); if (act) demarrer(0);
+      majUI(); majLegende(true);
+    }
+    $('mNormal').addEventListener('click', function () { choisirMode('normal'); });
+    $('mPanne').addEventListener('click', function () { choisirMode('panne'); });
+    $('suivant').addEventListener('click', function () {
+      var ph = marche.suivant();
+      if (ph === 2) { finGrosPlan(false); vueControle(false); } else if (ph === 3) vueControle(true);
+      majUI(); majLegende(true);
+    });
+    $('rearmer').addEventListener('click', function () { marche.rearmer(); majUI(); majLegende(true); });
 
     btE.addEventListener('click', function () {
       if (marche.actif()) arreter(); attenteMarche = false;
@@ -187,7 +222,7 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
     });
     btC.addEventListener('click', function () { coupe = !coupe; if (grosPlan) { grosPlan = false; E.PLANS.z.constant = 0; E.renderer.toneMappingExposure = 1.05; } E.setCoupe(coupe); majUI(); });
     btM.addEventListener('click', function () {
-      if (marche.actif() || attenteMarche) { arreter(); attenteMarche = false; cadrerAuto(false); }
+      if (marche.actif() || attenteMarche) { arreter(); attenteMarche = false; cadrerAuto(false); marche.mode('normal'); }
       else if (t > .001) { attenteMarche = true; cible = 0; E.utilisateurABouge = false; cadrerAuto(false); }
       else demarrer(0);
       majUI(); majLegende(true);
@@ -224,13 +259,15 @@ var Chauffage3D = (typeof Chauffage3D !== 'undefined') ? Chauffage3D : {};
         if (t === 0 && attenteMarche) { attenteMarche = false; demarrer(0); majUI(); }
       }
       marche.frame(dt);
-      if (grosPlan && marche.temps() > marche.T_FIN_GROS_PLAN) finGrosPlan(true);
+      if (grosPlan && !marche.phase() && marche.temps() > marche.T_FIN_GROS_PLAN) finGrosPlan(true);
+      var dl = marche.phase() === 2; if ($('delai').hidden === dl) $('delai').hidden = !dl;
+      if (dl) { var tx = 'Délai de sécurité : ' + marche.compte() + ' s sur ' + marche.DELAI; if ($('delai').textContent !== tx) $('delai').textContent = tx; }
       if (marche.actif()) majLegende(false);
       var rl = marche.actif() && marche.ralenti(); if (ralAff !== rl) { ralAff = rl; $('ralenti').hidden = !rl; }
       E.frame();
     }
     requestAnimationFrame(boucle);
-    C3.E = E; C3.etat = function () { return { t: t, cible: cible, coupe: coupe, marche: marche.actif(), temps: marche.temps() }; };
+    C3.E = E; C3.etat = function () { return { t: t, cible: cible, coupe: coupe, marche: marche.actif(), temps: marche.temps(), mode: marche.mode(), phase: marche.phase() }; };
   }
 
   C3.app = Object.freeze({ start: start });
