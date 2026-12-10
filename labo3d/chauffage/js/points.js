@@ -22,3 +22,41 @@
     return el;
   };
 })();
+
+/* 9 déc. (2) : titre d'étape en deux morceaux (pastille + titre) et valeurs en étiquettes séparées. Se fait tout seul sur le bandeau .leg. */
+(function () {
+  'use strict';
+  function sp(c, t) { var e = document.createElement('span'); e.className = c; e.textContent = t; return e; }
+  function titre(n) {
+    if (n.querySelector('.num, .tit')) return;
+    var t = n.textContent; if (!t) return;
+    var m = /^(Étape \d+|En marche \d+\/\d+|Fiche)(?:\s·\s(.+))?$/.exec(t);
+    n.textContent = '';
+    if (m) { n.appendChild(sp('num', m[1])); if (m[2]) n.appendChild(sp('tit', m[2])); }
+    else n.appendChild(sp('tit', t));
+  }
+  function valeurs(v) {
+    if (v.querySelector('.ch')) return;
+    var t = v.textContent; if (!t || (t.indexOf(' ; ') < 0 && !/à valider/i.test(t))) return;
+    var note = '';
+    var parts = t.split(/\s;\s/).map(function (x) {
+      return x.replace(/\(?\s*(à valider[^;()]*)\)?\s*$/i, function (m, a) { if (!note) note = a.trim().replace(/[.\s]+$/, ''); return ''; })
+              .replace(/[\s:(—–-]+$/, '').replace(/^\s+/, '');
+    }).filter(function (x) { return x; });
+    if (!parts.length && !note) return;
+    v.textContent = '';
+    parts.forEach(function (x) { v.appendChild(sp('ch', x)); });
+    if (note) v.appendChild(sp('ch av', note.charAt(0).toUpperCase() + note.slice(1)));
+    v.classList.add('chips');
+  }
+  function passe(leg) {
+    var n = leg.querySelector('.n'); if (n) titre(n);
+    var vs = leg.querySelectorAll('.val'); for (var i = 0; i < vs.length; i++) valeurs(vs[i]);
+  }
+  function demarrer() {
+    var leg = document.querySelector('.leg'); if (!leg || !window.MutationObserver) return;
+    var o = new MutationObserver(function () { o.disconnect(); try { passe(leg); } catch (e) {} o.observe(leg, { childList: true, subtree: true, characterData: true }); });
+    passe(leg); o.observe(leg, { childList: true, subtree: true, characterData: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', demarrer); else demarrer();
+})();
