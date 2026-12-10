@@ -39,6 +39,8 @@
       mots: 'chauffage eau chaude pièce collecteur nourrice plancher radiant plancher chauffant pex débitmètre boucles tête électrothermique zones dalle équilibrage' },
     { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',
       mots: 'plomberie soudure souder capillarité capillaire cuivre tuyau raccord chalumeau turbo torche propane flux décapant toile émeri sabler coupe-tube étain brasage' },
+    { id: 'pex', f: 'PL', et: 'Plomberie', titre: 'Raccords PEX', href: 'pex/index.html', resume: 'Sertissage à bague de cuivre ou expansion : la coupe du joint.',
+      mots: 'plomberie pex raccord sertissage sertir bague cuivre expansion expanseur pex-a cannelé jauge coupe-tube milwaukee' },
     { id: 'pp-reducteur', f: 'PL', et: 'Plomberie', titre: 'Réducteur de pression', href: 'pieces-plomberie/index.html#reducteur', resume: 'Le ressort contre la membrane : une pression de sortie stable.',
       mots: 'plomberie réducteur de pression régulateur detendeur membrane ressort clapet crépine manomètre eau potable alimentation' },
     { id: 'pp-dar', f: 'PL', et: 'Plomberie', titre: 'Dispositif antirefoulement', href: 'pieces-plomberie/index.html#dar', resume: 'Deux clapets et une soupape de décharge protègent l\'eau potable.',
