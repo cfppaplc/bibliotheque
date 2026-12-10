@@ -1374,6 +1374,285 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       courbes: { chute: tCh.userData.courbe, cond: tCo.userData.courbe, mai: tMa.userData.courbe } });
   }
 
-  var FABRIQUES = { 'chauffe-eau': chauffeeau, 'toilette': toilette, 'puisard': puisard, 'chauffe-eau-gaz': chauffeeauGaz, 'instantane': instantane, 'adoucisseur': adoucisseur, 'submersible': submersible };
+  // ===== APPAREIL : siphon en P =====
+  /* Lavabo et siphon en P 1 1/4 po, coupe dans le plan du siphon (Z = 0). Bonde et tuyau de renvoi à x = 0,
+     coude en J (creux du siphon à y = 425), bras de siphon vers le mur (x = 300), té sanitaire sur la colonne
+     d'évacuation (x = 380) ; l'évent continue vers le haut. Variante « en S » : la sortie redescend au plancher. */
+  function siphonP(E) {
+    var k = .075, H = plomb(E, 60 * k, k), K = H.K, T = K.T, PI = K.PI, S = H.S, XS = 380, YB = 543, j;
+    function P(id) { return K.piece(id, S); }
+    function ty(pts, x, seg) { var g = K.tour(pts, 'y', seg || 32); g.translate(x, 0, 0); return g; }
+    function bague(x, y0, y1, ro, ri, nom, par) { return H.corps([[ro, y0], [ro, y1]], [[ri, y0], [ri, y1]], 'y', nom, par, [], { t: [x, 0, 0], seg: 28 }); }
+    var J = [[0, 600], [0, 480]]; for (j = 1; j < 12; j++) { var t = j / 12 * PI; J.push([55 - 55 * Math.cos(t), 480 - 55 * Math.sin(t)]); } J.push([110, 480], [110, 505]);
+
+    var gPc = P('plancher'); H.planche([[-260, -200], [440, -200], [440, 200], [-260, 200]], [[220, 0, 26]], -60, 0, 'plancher', gPc); K.mobile(gPc, []);
+    var gMu = P('mur'), sm = new T.Shape(); sm.moveTo(-200, 0); sm.lineTo(200, 0); sm.lineTo(200, 1400); sm.lineTo(-200, 1400); sm.lineTo(-200, 0); sm.holes.push(H.rond(0, YB, 22));
+    var gm = new T.ExtrudeGeometry(sm, { depth: 15, bevelEnabled: false, curveSegments: 20 }); gm.rotateY(PI / 2); gm.translate(300, 0, 0); H.p(gm, 'gypse', gMu, { ar: 30 }); K.mobile(gMu, []);
+
+    /* ---------- lavabo, robinet, bonde, tuyau de renvoi ---------- */
+    var gLa = P('lavabo');
+    H.corps([[22, 782], [60, 786], [150, 815], [200, 860], [215, 900]], [[22, 790], [60, 794], [146, 822], [194, 866], [205, 900]], 'y', 'porcelaine', gLa, [], { seg: 56 });
+    K.mobile(gLa, [[.1, .6, 0, 260, 0]]);
+    var gRo = P('robinet');
+    H.e(K.tube([[300, 1000], [80, 1000], [45, 985], [40, 955]], 10, 30, 12), 'chrome', gRo, { ar: false });
+    H.e(K.tour([[0, 280], [28, 282], [30, 300], [0, 300]], 'x', 24).translate(0, 1000, 0), 'chrome', gRo, { ar: false });
+    H.e(H.bois(200, 1030, 260, 1044, 4, 16, 1.5), 'chrome', gRo);
+    K.mobile(gRo, [[.1, .6, 0, 260, 0]]);
+    var gBo = P('bonde');
+    H.p(ty(K.clos([[14.6, 790.3], [30, 790.3], [30, 793], [24, 795], [14.6, 795]]), 0, 28), 'chrome', gBo, { ar: false });
+    H.p(ty(K.clos([[16.3, 770], [28, 770], [28, 781.7], [16.3, 781.7]]), 0, 6).translate(0, 0, 0), 'chrome', gBo, { ar: 20 });
+    K.mobile(gBo, [[.1, .6, 0, 260, 0]]);
+    var gRe = P('renvoi');
+    bague(0, 576, 790.3, 16, 14.6, 'chrome', gRe);
+    K.mobile(gRe, [[.1, .6, 0, 180, 0], [.5, .9, 0, 0, 260]]);
+
+    /* ---------- siphon (coude en J), écrous coulissants et rondelles, bras de siphon ---------- */
+    var gSi = P('siphon'), tJ = H.tubeEp(J, 20, 17.5, 'chrome', gSi, { ray: 8, rad: 20 });
+    K.mobile(gSi, [[.1, .8, 0, -120, 260]]);
+    var gEc = P('ecrous');
+    [[0, 588, 608, 600.3, 604, 16.3], [110, 493, 513, 505.3, 509, 17.5]].forEach(function (q) {
+      H.p(ty(K.clos([[20.3, q[1]], [25, q[1]], [25, q[2]], [20.3, q[2]]]), q[0], 6), 'chrome', gEc, { ar: 20 });
+      H.p(ty(K.clos([[q[5], q[3]], [19.6, q[3]], [19.6, q[4]], [q[5], q[4]]]), q[0], 24), 'caout', gEc, { ar: false });
+    });
+    K.mobile(gEc, [[.1, .8, 0, -60, 380]]);
+    var gBr = P('bras'), tB = H.tubeEp([[110, 490], [110, 520], [126, YB], [352, YB - 4]], 17.2, 15, 'chrome', gBr, { ray: 22, rad: 18 });
+    K.mobile(gBr, [[.1, .8, 60, 0, 200]]);
+    var gSs = P('siphonS'), tS = H.tubeEp([[110, 490], [110, 540], [130, 585], [165, 595], [200, 585], [220, 540], [220, -40]], 17.2, 15, 'chrome', gSs, { ray: 22, rad: 18 });
+    gSs.visible = false; K.mobile(gSs, [[.1, .8, 60, 0, 200]]);
+
+    /* ---------- té sanitaire, colonne, évent, bouchon (sans évent) ---------- */
+    var gTe = P('te');
+    H.corps([[24, -60], [24, 640]], [[21, -60], [21, 640]], 'y', 'abs', gTe, [[YB - 23, YB + 23, H.sauf(270, H.al(20, 21))]], { t: [XS, 0, 0], seg: 32 });
+    H.corps([[24, 330], [24, 357]], [[21, 330], [21, 357]], 'x', 'abs', gTe, [], { t: [0, YB, 0], seg: 28 });
+    K.mobile(gTe, []);
+    var gEv = P('event'); bague(XS, 640.3, 1400, 24, 21, 'abs', gEv); K.mobile(gEv, [[.1, .8, 0, 260, 0]]);
+    var gCa = P('capuchon'); H.p(ty([[0, 640.3], [27, 640.3], [27, 670], [0, 670]], XS, 32), 'abs', gCa); gCa.visible = false; K.mobile(gCa, [[.1, .8, 0, 260, 0]]);
+
+    H.anc(gLa, 200, 880, 0); H.anc(gRo, 160, 1000, 0); H.anc(gBo, 30, 792, 0); H.anc(gRe, 16, 690, 0); H.anc(gSi, 55, 425, 0); H.anc(gEc, -25, 598, 0); H.anc(gBr, 240, YB + 17, 0);
+    H.anc(gSs, 220, 300, 0); H.anc(gTe, XS + 24, 450, 0); H.anc(gEv, XS + 24, 1100, 0); H.anc(gCa, XS + 27, 660, 0); H.anc(gMu, 300, 1250, 0); H.anc(gPc, -200, -30, 0);
+    H.cadre('tout', [-260, -60, -200, 440, 1400, 200]); H.cadre('siphon', [-60, 380, -80, 420, 830, 80]); H.cadre('colonne', [-60, 250, -80, 440, 1100, 80]); H.cadre('siphonS', [-60, -60, -80, 440, 830, 80]);
+    return K.fin({ k: k, XS: XS, YB: YB, J: J, groupes: { bras: gBr, S: gSs, event: gEv, cap: gCa }, courbes: { J: tJ.userData.courbe, B: tB.userData.courbe, S: tS.userData.courbe } });
+  }
+
+  // ===== APPAREIL : avaloir de sol =====
+  /* Avaloir de sol dans une dalle (dessus à y = 0), corps en fonte à x = 0, grille, siphon en P de 3 po sous la
+     dalle, bras vers l'égout (+X). Amorceur de siphon sur le tuyau d'eau froide au mur (x = −440) et petit tuyau
+     d'amorçage jusqu'au raccord du corps de l'avaloir. */
+  function avaloir(E) {
+    var k = .07, H = plomb(E, 440 * k, k), K = H.K, T = K.T, PI = K.PI, S = H.S, XF = -440, YP = -120, j;
+    function P(id) { return K.piece(id, S); }
+    var U = [[0, -165.3], [0, -260]]; for (j = 1; j < 12; j++) { var t = j / 12 * PI; U.push([65 - 65 * Math.cos(t), -260 - 65 * Math.sin(t)]); } U.push([130, -260], [130, -215], [160, -190], [700, -200]);
+
+    var gDa = P('dalle'); H.planche([[-520, -260], [720, -260], [720, 260], [-520, 260]], [[0, 0, 112.3]], -100, 0, 'beton', gDa); K.mobile(gDa, []);
+    var gSo = P('sol'); H.planche([[-520, -260], [720, -260], [720, 260], [-520, 260]], [], -440, -100.3, 'sable', gSo); K.mobile(gSo, []);
+    var gMu = P('mur'); H.p(K.boite(15, 1100, 520), 'gypse', gMu, { pos: [-507.5, 550, 0] }); K.mobile(gMu, []);
+
+    /* ---------- corps de l'avaloir (fonte), raccord d'amorçage, grille ---------- */
+    var gCo = P('avaloir');
+    H.corps([[44.5, -165], [44.5, -140], [60, -122], [108, -104], [112, -99], [112, -6]], [[38.5, -165], [38.5, -140], [54, -125], [102, -107], [106, -102], [106, -6]], 'y', 'fonteNoire', gCo,
+      [[-128, -112, H.sauf(270, H.al(7, 62))]], { seg: 48 });
+    H.corps([[8, -135], [8, -60]], [[5.5, -135], [5.5, -60]], 'x', 'laiton', gCo, [], { t: [0, YP, 0], seg: 16 });
+    K.mobile(gCo, []);
+    var gGr = P('grille');
+    H.p(K.tour(K.clos([[96, -6], [111.7, -6], [111.7, 0], [96, 0]]), 'y', 48), 'chrome', gGr, { ar: false });
+    H.M(H.lathX([[0, -3], [96.2, -3]], 0, 360, 64), H.perfo({ color: H.C(0xd9dcdf), roughness: .3, metalness: .9 }, 32, 5, true), gGr, null, false, true);
+    K.mobile(gGr, [[.1, .8, 0, 220, 0]]);
+
+    /* ---------- siphon 3 po et bras vers l'égout ---------- */
+    var gSi = P('siphon'), tS = H.tubeEp(U, 44.5, 38.5, 'abs', gSi, { ray: 30, rad: 22 });
+    K.mobile(gSi, [[.1, .8, 0, 0, 300]]);
+
+    /* ---------- amorceur sur l'eau froide, tuyau d'amorçage ---------- */
+    var gAm = P('amorceur');
+    H.corps([[11, 80], [11, 1000]], [[9.9, 80], [9.9, 1000]], 'y', 'cuivre', gAm, [], { t: [XF, 0, 0], seg: 20 });
+    H.e(K.tour([[0, 470], [20, 470], [24, 490], [24, 540], [18, 556], [0, 556]], 'y', 24).translate(XF + 40, 0, 0), 'laiton', gAm);
+    H.e(K.cyl(8, 30, 'x', 12), 'laiton', gAm, { pos: [XF + 20, 520, 0], ar: false });
+    H.e(K.tour([[0, 556], [10, 556], [10, 575], [0, 575]], 'y', 16).translate(XF + 40, 0, 0), 'laiton', gAm, { ar: false });
+    H.marque(gAm, 'AMORCEUR', XF + 40, 515, 24.3, 44, 7, '#4a3514');
+    K.mobile(gAm, [[.1, .8, 0, 0, 260]]);
+    var gLi = P('ligne'), tL = H.tubeEp([[XF + 40, 470], [XF + 40, 0], [XF + 40, YP], [-300, YP], [-140, YP]], 7.9, 6.4, 'cuivre', gLi, { ray: 30, rad: 12 });
+    K.mobile(gLi, [[.1, .8, 0, 0, 160]]);
+
+    H.anc(gDa, 500, 0, 0); H.anc(gSo, 500, -300, 0); H.anc(gCo, 110, -60, 0); H.anc(gGr, 90, 0, 0); H.anc(gSi, 65, -325, 0); H.anc(gAm, XF + 64, 520, 0); H.anc(gLi, -300, YP, 0); H.anc(gMu, -500, 900, 0);
+    H.cadre('tout', [-520, -440, -200, 720, 1000, 200]); H.cadre('siphon', [-200, -440, -140, 400, 60, 140]); H.cadre('amorceur', [-520, -300, -140, 200, 700, 140]);
+    return K.fin({ k: k, XF: XF, YP: YP, courbes: { S: tS.userData.courbe, L: tL.userData.courbe } });
+  }
+
+  // ===== APPAREIL : séparateur de graisse =====
+  /* Séparateur de graisse sous l'évier d'un restaurant. Évier à x = −450 ; régulateur de débit avec entrée d'air
+     (évent qui monte au-dessus du bord de l'évier) ; boîtier posé au plancher (x = −150 à 450), chicane d'entrée,
+     prise d'eau de sortie près du fond, sortie vers le renvoi (x = 740). Plan de coupe Z = 0. */
+  function graisse(E) {
+    var k = .08, H = plomb(E, 60 * k, k), K = H.K, T = K.T, PI = K.PI, S = H.S, XE = -450, CX = 150, j;
+    function P(id) { return K.piece(id, S); }
+    function ty(pts, x, seg) { var g = K.tour(pts, 'y', seg || 32); g.translate(x, 0, 0); return g; }
+
+    var gPc = P('plancher'); H.planche([[-720, -260], [900, -260], [900, 260], [-720, 260]], [[740, 0, 26]], -60, 0, 'beton', gPc); K.mobile(gPc, []);
+    /* ---------- évier, renvoi, régulateur de débit et entrée d'air ---------- */
+    var gEv = P('evier'), SE = function (r, y, sx, sz) { return [r, y, XE, sx, sz, .25]; };
+    H.corpsX([SE(.11, 750, 200, 180), SE(1, 750, 200, 180), SE(1, 900, 200, 180)], [SE(.11, 754, 196, 176), SE(1, 754, 196, 176), SE(1, 900, 196, 176)], 'inox', gEv, [], { seg: 48 });
+    H.corps([[16, 500], [16, 754]], [[14.6, 500], [14.6, 754]], 'y', 'chrome', gEv, [], { t: [XE, 0, 0], seg: 24 });
+    K.mobile(gEv, [[.1, .7, 0, 240, 0]]);
+    var gRg = P('regulateur');
+    H.corps([[24, 440], [30, 446], [30, 504], [24, 510]], [[16.5, 440], [16.5, 474], [8, 476], [8, 480], [21, 482], [21, 510]], 'y', 'plastGris', gRg, [[488, 504, H.sauf(90, H.al(10, 21))]], { t: [XE, 0, 0], seg: 28 });
+    var tAir = H.tubeEp([[XE + 22, 496], [XE + 60, 496], [XE + 80, 520], [XE + 80, 960]], 12, 10, 'plastGris', gRg, { ray: 20, rad: 14 });
+    H.p(ty([[0, 958], [22, 958], [22, 975], [14, 985], [0, 987]], XE + 80, 24), 'plastGris', gRg, { ar: 30 });
+    H.marque(gRg, 'RÉGULATEUR', XE, 475, 30.3, 50, 8, '#1e2227');
+    K.mobile(gRg, [[.1, .7, 0, 0, 320]]);
+    var gEn = P('entree'), tIn = H.tubeEp([[XE, 440.3], [XE, 360], [XE + 40, 330], [-120, 330]], 24, 21, 'abs', gEn, { ray: 40, rad: 16 });
+    K.mobile(gEn, []);
+
+    /* ---------- boîtier, couvercle, chicane, sortie ---------- */
+    var gBo = P('boitier'), B = function (r, y, sx, sz) { return [r, y, CX, sx, sz, .2]; };
+    H.corpsX([B(0, .3, 300, 175), B(1, .3, 300, 175), B(1, 400, 300, 175)], [B(0, 5.3, 295, 170), B(1, 5.3, 295, 170), B(1, 400, 295, 170)], 'inox', gBo,
+      H.trous([[306, 354, 270, .5], [236, 284, 90, .5]]), { seg: 56 });
+    var gMq = new T.Group(); gBo.add(gMq); K.amovibles.push(gMq);
+    H.marque(gMq, 'SÉPARATEUR DE GRAISSE', CX, 200, 175.6, 300, 26, '#2b3440');
+    K.mobile(gBo, []);
+    var gCo = P('couvercle');
+    H.planche(H.seOut(CX, 302, 177, .2, 56), [], 400.3, 410, 'inox', gCo);
+    for (j = 0; j < 8; j++) { var a = j / 8 * 2 * PI; H.e(K.cyl(6, 6, 'y', 10), 'acier', gCo, { pos: [CX + 285 * Math.sin(a) * (Math.abs(Math.sin(a)) > .5 ? 1 : .9), 413, 160 * Math.cos(a)], ar: false }); }
+    K.mobile(gCo, [[.05, .6, 0, 320, 0]]);
+    var gCh = P('chicane');
+    H.p(K.boite(5, 280, 338), 'inox', gCh, { pos: [-40, 260, 0] });
+    H.p(K.boite(5, 150, 338), 'inox', gCh, { pos: [300, 325, 0] });
+    K.mobile(gCh, [[.1, .7, 0, 0, 380]]);
+    var gSo = P('sortie'), tOut = H.tubeEp([[380, 60], [380, 230], [400, 258], [470, 260], [700, 260], [740, 225], [740, -60]], 24, 21, 'abs', gSo, { ray: 30, rad: 16 });
+    K.mobile(gSo, [[.1, .7, 0, 0, 260]]);
+
+    H.anc(gEv, XE + 200, 880, 0); H.anc(gRg, XE - 30, 475, 0); H.anc(gEn, -250, 354, 0); H.anc(gBo, 450, 150, 0); H.anc(gCo, 300, 410, 0); H.anc(gCh, -40, 120, 0);
+    H.anc(gSo, 600, 284, 0); H.anc(gPc, 800, -30, 0);
+    H.cadre('tout', [-700, -60, -200, 900, 1000, 200]); H.cadre('boitier', [-200, -40, -180, 760, 460, 180]); H.cadre('regulateur', [-700, 300, -150, -100, 1000, 150]);
+    return K.fin({ k: k, CX: CX, lathX: H.lathX, courbes: { air: tAir.userData.courbe, inn: tIn.userData.courbe, out: tOut.userData.courbe } });
+  }
+
+  // ===== APPAREIL : fosse septique et champ d'épuration =====
+  /* Coupe de terrain (sol en volumes simples) : surface à y = 0, mur de fondation de la maison à gauche
+     (x = −1700 à −1500), drain de la maison, fosse de béton à deux compartiments (x = −900 à 1300), préfiltre à la
+     sortie, boîte de distribution (x = 1900 à 2300), tuyau perforé dans un lit de pierre (x = 2200 à 4400). */
+  function septique(E) {
+    var k = .014, H = plomb(E, 2300 * k, k), K = H.K, T = K.T, PI = K.PI, S = H.S, L = -850, j;
+    function P(id) { return K.piece(id, S); }
+    function rect(s, x0, y0, x1, y1, trou) { var p = trou ? new T.Path() : s; p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, y1); p.lineTo(x0, y1); p.lineTo(x0, y0); if (trou) s.holes.push(p); }
+    function extZ(s, z0, z1, nom, par) { var g = new T.ExtrudeGeometry(s, { depth: z1 - z0, bevelEnabled: false, curveSegments: 16 }); g.translate(0, 0, z0); return H.p(g, nom, par, { ar: 30 }); }
+    function paroiX(x0, x1, y0, y1, trous, par) {   // paroi perpendiculaire à X, percée (trous [y, r] au centre)
+      var s = new T.Shape(); rect(s, -700, y0, 700, y1); trous.forEach(function (t) { s.holes.push(H.rond(0, t[0], t[1])); });
+      var g = new T.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false, curveSegments: 16 }); g.rotateY(PI / 2); g.translate(x0, 0, 0); return H.p(g, 'beton', par, { ar: 30 });
+    }
+
+    /* ---------- sol (terre végétale + sol naturel), percé pour la fosse, la boîte et le lit de pierre ---------- */
+    var gSo = P('sol');
+    var s1 = new T.Shape(); rect(s1, -1500, -300, 4600, 0);
+    extZ(s1, -900, 900, 'terre', gSo);
+    var s2 = new T.Shape(); rect(s2, -1500, -2300, 4600, -300.3);
+    rect(s2, -900.3, -2000.3, 1300.3, -450, true); rect(s2, 1899.7, -1100.3, 2300.3, -700, true); rect(s2, 2300.6, -1150, 4400, -750, true);
+    extZ(s2, -900, 900, 'sable', gSo);
+    K.mobile(gSo, []);
+    var gMa = P('maison'), sm = new T.Shape(); rect(sm, -700, -2300, 700, 600); sm.holes.push(H.rond(0, -700, 60));
+    var gm = new T.ExtrudeGeometry(sm, { depth: 200, bevelEnabled: false, curveSegments: 16 }); gm.rotateY(PI / 2); gm.translate(-1700, 0, 0); H.p(gm, 'beton', gMa, { ar: 30 });
+    K.mobile(gMa, []);
+    var gDm = P('drainMaison'), tDm = H.tubeEp([[-1800, -700], [-1500, -706], [-700, -760], [-690, -760]], 57, 51, 'plastBlanc', gDm, { rad: 16 });
+    K.mobile(gDm, []);
+
+    /* ---------- fosse de béton, deux compartiments, couvercle et cheminées d'accès ---------- */
+    var gFo = P('fosse');
+    H.p(K.boite(2200, 100, 1400), 'beton', gFo, { pos: [200, -1950, 0] });
+    paroiX(-900, -800, -1900, -550, [[-760, 60]], gFo); paroiX(1200, 1300, -1900, -550, [[-850, 60]], gFo);
+    H.p(K.boite(2000, 1350, 100), 'beton', gFo, { pos: [200, -1225, -650] }); H.p(K.boite(2000, 1350, 100), 'beton', gFo, { pos: [200, -1225, 650] });
+    paroiX(450, 550, -1900, -1300, [], gFo); paroiX(450, 550, -1150, -550, [], gFo);
+    H.planche([[-900, -700], [1300, -700], [1300, 700], [-900, 700]], [[-500, 0, 250], [900, 0, 250]], -550, -450, 'beton', gFo);
+    K.mobile(gFo, []);
+    var gCh = P('cheminees');
+    [-500, 900].forEach(function (x) {
+      H.corps([[255, -449.7], [255, 0]], [[245, -449.7], [245, 0]], 'y', 'pe', gCh, [], { t: [x, 0, 0], seg: 40 });
+      H.p(K.tour([[0, .3], [262, .3], [262, 30], [0, 30]], 'y', 40).translate(x, 0, 0), 'pe', gCh);
+    });
+    K.mobile(gCh, [[.1, .7, 0, 500, 0]]);
+    /* té d'entrée (chicane), té de sortie avec préfiltre */
+    var gTe = P('teEntree');
+    H.corps([[57, -1150], [57, -600]], [[51, -1150], [51, -600]], 'y', 'plastBlanc', gTe, [[-790, -730, H.sauf(270, H.al(50, 51))]], { t: [-700, 0, 0], seg: 32 });
+    K.mobile(gTe, [[.1, .7, 0, 0, 700]]);
+    var gPf = P('prefiltre');
+    H.corps([[85, -1350], [85, -620]], [[80, -1350], [80, -620]], 'y', 'plastBlanc', gPf, [[-880, -820, H.sauf(90, H.al(52, 80))]], { t: [1080, 0, 0], seg: 36 });
+    H.M(K.cyl(62, 560, 'y', 32, true).translate(1080, -1080, 0), H.perfo({ color: H.C(0x3b4a5a), roughness: .6 }, 18, 30, false), gPf, null, false, true);
+    H.p(K.tour([[0, -1365], [62, -1365], [62, -1355], [0, -1355]], 'y', 32).translate(1080, 0, 0), 'plastBlanc', gPf, { ar: false });
+    H.p(K.tour(K.clos([[62.3, -800], [80, -800], [80, -790], [62.3, -790]]), 'y', 32).translate(1080, 0, 0), 'plastBlanc', gPf, { ar: false });
+    var tSo = H.tubeEp([[1160, -850], [1300, -852], [1900, -880], [1910, -880]], 57, 51, 'plastBlanc', gPf, { rad: 16 });
+    K.mobile(gPf, [[.1, .7, 0, 0, 700]]);
+
+    /* ---------- boîte de distribution, tuyau perforé, lit de pierre ---------- */
+    var gBd = P('boiteDistribution');
+    H.p(K.boite(400, 50, 400), 'beton', gBd, { pos: [2100, -1075, 0] });
+    paroiX(1900, 1950, -1050, -700, [[-880, 60]], gBd); paroiX(2250, 2300, -1050, -700, [[-910, 60]], gBd);
+    H.p(K.boite(300, 350, 50), 'beton', gBd, { pos: [2100, -875, -175] }); H.p(K.boite(300, 350, 50), 'beton', gBd, { pos: [2100, -875, 175] });
+    H.p(K.boite(400, 40, 400), 'beton', gBd, { pos: [2100, -680, 0] });
+    K.mobile(gBd, [[.1, .7, 0, 500, 0]]);
+    var gPe = P('champ'), pr = [], x;
+    for (x = 2260; x <= 4300; x += 20) pr.push([x % 40 === 0 ? 57 : 54, x]);
+    var gd = K.tour(pr, 'x', 24); gd.translate(0, -910, 0);
+    H.M(gd, H.perfo({ color: H.C(0xe9e7df), roughness: .5 }, 8, 40, true), gPe, null, false, true);
+    var gPi = P('pierre');
+    H.p(K.boite(2099.4, 400, 1000), 'gravier', gPi, { pos: [3350.3, -950, 0] });
+    K.mobile(gPe, [[.1, .7, 0, 600, 0]]); K.mobile(gPi, []);
+
+    H.anc(gSo, 3600, -1500, 0); H.anc(gMa, -1600, 300, 0); H.anc(gDm, -1200, -680, 0); H.anc(gFo, 200, -1900, 0); H.anc(gCh, -245, -200, 0); H.anc(gTe, -700, -1100, 0);
+    H.anc(gPf, 1080, -1250, 0); H.anc(gBd, 2100, -700, 0); H.anc(gPe, 3000, -860, 0); H.anc(gPi, 3800, -1150, 0);
+    H.cadre('tout', [-1800, -2300, -500, 4600, 600, 500]); H.cadre('fosse', [-1000, -2050, -400, 1400, 50, 400]); H.cadre('champ', [1700, -1700, -400, 4500, 50, 400]);
+    H.cadre('sortie', [500, -1450, -300, 2400, -500, 300]);
+    return K.fin({ k: k, L: L, courbes: { dm: tDm.userData.courbe, so: tSo.userData.courbe } });
+  }
+
+  // ===== APPAREIL : regard de nettoyage =====
+  /* Drain de bâtiment 4 po sous la dalle du sous-sol (dessus à y = 0), en pente de 2 % (environ 1/4 po par pied)
+     vers le mur de fondation (x = 1000 à 1250) et la rue (+X). Té de nettoyage à x = 0 avec cheminée et bouchon
+     au niveau du plancher. Bouchon enlevé : le câble du furet entre et va jusqu'au bouchon de racines (x = 1500). */
+  function regard(E) {
+    var k = .045, H = plomb(E, 900 * k, k), K = H.K, T = K.T, PI = K.PI, S = H.S, j;
+    function P(id) { return K.piece(id, S); }
+    function yD(x) { return -350 - .0208 * (x + 900); }
+    var Y0d = yD(0);
+
+    var gDa = P('dalle'); H.planche([[-900, -300], [1000, -300], [1000, 300], [-900, 300]], [[0, 0, 63]], -100, 0, 'beton', gDa); K.mobile(gDa, []);
+    var gSo = P('sol');
+    H.planche([[-900, -300], [1000, -300], [1000, 300], [-900, 300]], [], -900, -100.3, 'sable', gSo);
+    H.planche([[1250.3, -300], [2700, -300], [2700, 300], [1250.3, 300]], [], -900, 1200, 'terre', gSo);
+    K.mobile(gSo, []);
+    var gMu = P('mur'), sm = new T.Shape(); sm.moveTo(-300, -900); sm.lineTo(300, -900); sm.lineTo(300, 1300); sm.lineTo(-300, 1300); sm.lineTo(-300, -900); sm.holes.push(H.rond(0, yD(1125), 62));
+    var gm = new T.ExtrudeGeometry(sm, { depth: 250, bevelEnabled: false, curveSegments: 20 }); gm.rotateY(PI / 2); gm.translate(1000, 0, 0); H.p(gm, 'beton', gMu, { ar: 30 }); K.mobile(gMu, []);
+
+    /* ---------- drain 4 po en pente, té de nettoyage, cheminée, bouchon ---------- */
+    var gDr = P('drain');
+    var tG = H.tubeEp([[-900, yD(-900)], [-80.3, yD(-80)]], 57, 51, 'abs', gDr, { rad: 18, seg: 20 });
+    var tD = H.tubeEp([[80.3, yD(80)], [2700, yD(2700)]], 57, 51, 'abs', gDr, { rad: 18, seg: 60 });
+    K.mobile(gDr, []);
+    var gTe = P('te');
+    H.corps([[62, -80], [62, 80]], [[51, -80], [51, 80]], 'x', 'abs', gTe, [[-55, 55, H.sauf(270, H.al(50, 51))]], { t: [0, Y0d, 0], seg: 36 });
+    H.corps([[57, Y0d + 50], [57, -45]], [[51, Y0d + 50], [51, -45]], 'y', 'abs', gTe, [], { seg: 36 });
+    H.corps([[63, -60], [63, -.3]], [[57.3, -60], [57.3, -.3]], 'y', 'abs', gTe, [], { seg: 36 });
+    K.mobile(gTe, []);
+    var gBo = P('bouchon'), bI = new T.Group(); gBo.add(bI);
+    H.e(K.tour([[0, -30], [56.7, -30], [56.7, -4], [60, -4], [60, 4], [0, 4]], 'y', 32), 'abs', bI);
+    H.e(K.boite(30, 22, 30), 'abs', bI, { pos: [0, 15, 0] });
+    K.mobile(gBo, [[.1, .8, 0, 300, 0]]);
+    /* ---------- bouchon de racines dans le drain, furet ---------- */
+    var gBl = P('blocage'), blI = new T.Group(); blI.position.set(1500, yD(1500), 0); gBl.add(blI);
+    for (j = 0; j < 14; j++) { var m = H.e(new T.IcosahedronGeometry(16 + (j % 4) * 4, 0), 'terre', blI, { pos: [((j * 37) % 120) - 60, ((j * 13) % 50) - 25, -((j * 23) % 40)], ar: false }); m.rotation.set(j, 2 * j, 0); }
+    K.mobile(gBl, []);
+    var gFu = P('furet');
+    H.e(K.tour([[0, -120], [160, -115], [175, -95], [175, 95], [160, 115], [0, 120]], 'z', 40).translate(-600, 195, 0), 'rougeV', gFu);
+    H.e(K.boite(300, 20, 40), 'acier', gFu, { pos: [-600, 10, 100] }); H.e(K.boite(300, 20, 40), 'acier', gFu, { pos: [-600, 10, -100] });
+    H.e(K.cyl(10, 260, 'x', 12), 'acier', gFu, { pos: [-430, 150, -100], ar: false });
+    var cc = new T.CatmullRomCurve3([[-440, 260], [-300, 300], [-120, 260], [-15, 120], [0, 20], [0, -150], [0, Y0d + 30], [40, Y0d - 4], [200, yD(200)], [800, yD(800)], [1460, yD(1460)]].map(function (p) { return new T.Vector3(p[0], p[1], 0); }), false, 'centripetal');
+    var gC = new T.TubeGeometry(cc, 220, 6, 8, false), cable = H.e(gC, 'acier', gFu, { ar: false });
+    K.mobile(gFu, [[.1, .8, 0, 0, 300]]);
+
+    H.anc(gDa, -700, 0, 0); H.anc(gSo, 2200, 600, 0); H.anc(gMu, 1125, 900, 0); H.anc(gDr, 600, yD(600) + 57, 0); H.anc(gTe, 63, -200, 0); H.anc(gBo, 60, 20, 0);
+    H.anc(gBl, 1500, yD(1500) + 40, 0); H.anc(gFu, -600, 360, 0);
+    H.cadre('tout', [-900, -900, -300, 2700, 1200, 300]); H.cadre('regard', [-500, -600, -200, 500, 300, 200]); H.cadre('pente', [-900, -700, -200, 2700, 200, 200]);
+    H.cadre('furet', [-800, -600, -200, 1700, 420, 200]);
+    return K.fin({ k: k, yD: yD, bouchonIn: bI, blocageIn: blI, cable: cable, geoCable: gC, courbeCable: cc });
+  }
+
+  var FABRIQUES = { 'chauffe-eau': chauffeeau, 'toilette': toilette, 'puisard': puisard, 'chauffe-eau-gaz': chauffeeauGaz, 'instantane': instantane, 'adoucisseur': adoucisseur, 'submersible': submersible, 'siphon': siphonP, 'avaloir': avaloir, 'graisse': graisse, 'septique': septique, 'regard': regard };
   C3.pieces = Object.freeze({ construire: function (E, id) { return FABRIQUES[id](E); }, IDS: Object.keys(FABRIQUES) });
 })(Ventilation3D);

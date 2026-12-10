@@ -599,6 +599,189 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  // ===== APPAREIL : siphon en P =====
+  /* Garde d'eau : du bas du bras de siphon (y ≈ 526) au haut du creux (y ≈ 442,5), environ 83 mm. Robinet ouvert :
+     l'eau passe ; fermé : la garde reste (siphon en P ventilé). Sans évent ou siphon en S : à la fin de l'écoulement,
+     la garde est aspirée (siphonnage / autosiphonnage) et les gaz d'égout remontent. Vitesses SANS échelle. */
+  SIMS.siphon = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, Y0 = mod.Y0, XS = mod.XS, YB = mod.YB, C = mod.courbes, GAZ = '#9fb86a', AIRP = '#e8eef5';
+    var WEIR = 526, DIP = 442.5, pl = new T.Plane(new T.Vector3(0, -1, 0), 0);
+    var vJ = U.vol(new T.TubeGeometry(C.J, 60, 16.5, 12, false), BLEU, 1.2); vJ.mat.clippingPlanes.push(pl); vJ.mat.needsUpdate = true;
+    var vS = U.vol(new T.TubeGeometry(C.S, 60, 14, 10, false), BLEU, 1.2);
+    function pc(c, n) { return c.getSpacedPoints(n).map(function (v) { return [v.x, v.y]; }); }
+    var robi = F.courant(U.ch([[40, 955], [30, 880], [10, 800]], 4), { n: 16, rayon: 4 * k, c: BLEU, dense: 1.3 });
+    var desc = F.courant(U.ch([[0, 800], [0, 620]].concat(pc(C.J, 24)), 9), { n: 40, rayon: 9 * k, c: BLEU });
+    var parB = F.courant(U.ch(pc(C.B, 20).map(function (p) { return [p[0], p[1] - 9]; }).concat([[XS, YB - 20], [XS, 300], [XS, -60]]), 6), { n: 40, rayon: 6 * k, c: BLEU });
+    var parS = F.courant(U.ch(pc(C.S, 30), 9), { n: 40, rayon: 10 * k, c: BLEU });
+    var air = F.courant(U.ch([[XS, 1400], [XS, 900], [XS, 600]], 10), { n: 20, c: AIRP, opPts: .5 });
+    var gazP = F.courant(U.ch([[XS, -40], [XS, YB - 10]].concat(pc(C.B, 16).reverse(), pc(C.J, 24).reverse(), [[0, 640], [0, 800], [0, 900], [10, 1060]]), 12), { n: 50, rayon: 10 * k, c: GAZ, opPts: .55 });
+    var gazS = F.courant(U.ch([[220, -40], [220, 400]].concat(pc(C.S, 24).reverse().slice(6), pc(C.J, 24).reverse(), [[0, 640], [0, 800], [0, 900], [10, 1060]]), 12), { n: 50, rayon: 10 * k, c: GAZ, opPts: .55 });
+    var mode = 'ferme', mont = 'P', h = WEIR, fl = 0, aspi = 0, t = -1;
+    function maj() { mod.groupes.bras.visible = mont !== 'S'; mod.groupes.S.visible = mont === 'S'; mod.groupes.event.visible = mont === 'P'; mod.groupes.cap.visible = mont === 'sans'; E.majContenu(); }
+    maj();
+    return {
+      option: function (id, v) { if (id === 'montage') { mont = v; maj(); } },
+      etape: function (e) { if (!e) return; if (e.montage) { mont = e.montage; maj(); } h = e.garde === 'perdue' ? DIP - 2 : WEIR; t = e.vidange ? 0 : -1; },
+      frame: function (dt, on, m) {
+        if (m) mode = m;
+        var coule = on && (mode === 'ouvert' || (t >= 0 && t < 4));
+        if (on && t >= 0) { t += dt; if (t > 9) t = -1; }
+        fl += ((coule ? 1 : 0) - fl) * Math.min(1, dt * 3);
+        if (on && dt > 0) {
+          if (coule) h = WEIR;
+          else if (mont !== 'P' && fl > .05) aspi = 1;
+          if (aspi && !coule) { h = Math.max(DIP - 2, h - dt * 60); if (h <= DIP - 2) aspi = 0; }
+        }
+        pl.constant = Y0 + k * h;
+        var perdue = h < DIP;
+        robi.vit = 30; robi.op = fl; robi.opPts = .9 * fl; desc.vit = 26; desc.op = fl; desc.opPts = .8 * fl;
+        parB.vit = 26; parB.op = mont !== 'S' ? fl : 0; parB.opPts = .8 * parB.op; parS.vit = 30; parS.op = mont === 'S' ? Math.max(fl, aspi) : 0; parS.opPts = .8 * parS.op;
+        vS.op = mont === 'S' ? Math.max(fl, aspi) : 0;
+        air.vit = 16; air.op = mont === 'P' ? fl : 0; air.opPts = .5 * air.op;
+        var g = on && perdue && !coule ? 1 : 0;
+        gazP.vit = 8; gazP.op = mont !== 'S' ? g : 0; gazP.opPts = .5 * gazP.op; gazS.vit = 8; gazS.op = mont === 'S' ? g : 0; gazS.opPts = .5 * gazS.op;
+      },
+      etat: function () { return { montage: mont, coule: fl > .5, garde: h < DIP ? 0 : Math.round(h - DIP), perdue: h < DIP }; }
+    };
+  };
+
+  // ===== APPAREIL : avaloir de sol =====
+  /* Garde d'eau : du bas du bras (y ≈ −228) au haut du creux (y ≈ −286). « Pas utilisé depuis des mois » : l'eau
+     s'évapore (accéléré). Avec amorceur : à chaque baisse de pression dans l'eau froide (un robinet s'ouvre
+     ailleurs, simulé toutes les 4 s), un peu d'eau descend par le petit tuyau et remplit la garde. */
+  SIMS.avaloir = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, Y0 = mod.Y0, C = mod.courbes, GAZ = '#9fb86a', WEIR = -228, DIP = -286;
+    function pc(c, n) { return c.getSpacedPoints(n).map(function (v) { return [v.x, v.y]; }); }
+    var pl = new T.Plane(new T.Vector3(0, -1, 0), 0);
+    var vS = U.vol(new T.TubeGeometry(C.S, 70, 37.5, 14, false), BLEU, 1.2); vS.mat.clippingPlanes.push(pl); vS.mat.needsUpdate = true;
+    var amo = F.courant(U.ch([[mod.XF + 40, 900], [mod.XF + 40, 560], [mod.XF + 40, 480]].concat(pc(C.L, 30), [[-60, mod.YP], [-30, -150], [-5, -200]]), 5), { n: 40, rayon: 4 * k, c: BLEU, dense: 1.3 });
+    var gaz = F.courant(U.ch(pc(C.S, 40).reverse().concat([[0, -120], [0, -40], [0, 40], [10, 300], [30, 600]]), 22), { n: 60, rayon: 22 * k, c: GAZ, opPts: .55 });
+    var mode = 'sans', usage = 'utilise', h = WEIR, ph = 0, pulse = 0;
+    return {
+      option: function (id, v) { if (id === 'usage') { usage = v; if (v === 'utilise') h = WEIR; } },
+      etape: function (e) { if (!e) return; if (e.usage) usage = e.usage; h = e.garde !== undefined ? e.garde : WEIR; ph = 3; },
+      frame: function (dt, on, m) {
+        if (m) mode = m;
+        if (on && dt > 0) {
+          ph += dt;
+          if (usage === 'abandon') h = Math.max(DIP - 6, h - dt * 5); else h = WEIR;
+          if (mode === 'avec' && ph % 4 < dt) pulse = 1;
+          if (pulse > 0) { pulse -= dt / 1.4; h = Math.min(WEIR, h + dt * 70); }
+        }
+        pl.constant = Y0 + k * h;
+        var p = Math.max(0, pulse); amo.vit = 40; amo.op = on && p > 0 ? 1 : 0; amo.opPts = .9 * amo.op;
+        var g = on && h < DIP ? 1 : 0; gaz.vit = 9; gaz.op = g; gaz.opPts = .55 * g;
+      },
+      etat: function () { return { usage: usage, amorceur: mode, garde: h < DIP ? 0 : Math.round(h - DIP), perdue: h < DIP }; }
+    };
+  };
+
+  // ===== APPAREIL : séparateur de graisse =====
+  /* Niveau d'eau dans le boîtier = bas de la sortie (y = 239). La graisse flotte : couche de 239 − g à 245.
+     Vidange de l'évier : l'eau chaude grasse entre, refroidit, la graisse monte et la couche s'épaissit.
+     « Pas vidangé » : la couche descend jusqu'à la prise de sortie et la graisse s'échappe. Vitesses SANS échelle. */
+  SIMS.graisse = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, Y0 = mod.Y0, CX = mod.CX, C = mod.courbes, GR = '#e3b341', NIV = 239;
+    function pc(c, n) { return c.getSpacedPoints(n).map(function (v) { return [v.x, v.y]; }); }
+    function plan(nx, ny) { return new T.Plane(new T.Vector3(nx, ny, 0), 0); }
+    var plE = plan(0, -1), plG1 = plan(0, -1), plG2 = plan(0, 1);
+    var lx = function (r, y) { return [r, y, CX, 294, 169, .2]; };
+    var vE = U.vol(mod.lathX([lx(0, 6), lx(1, 6), lx(1, 399), lx(0, 399)], 0, 360, 48), BLEU, 1); vE.mat.clippingPlanes.push(plE); vE.mat.needsUpdate = true;
+    var vG = U.vol(mod.lathX([lx(0, 6), lx(1, 6), lx(1, 399), lx(0, 399)], 0, 360, 48), GR, 2.6); vG.mat.clippingPlanes.push(plG1, plG2); vG.mat.needsUpdate = true;
+    var chaud = F.courant(U.ch([[-450, 740], [-450, 600], [-450, 520], [-450, 480]].concat(pc(C.inn, 24)), 9), { n: 50, rayon: 9 * k, c: ROUGE, c1: ORANGE });
+    var dans = F.courant(U.ch([[-120, 330], [-90, 300], [-80, 200], [-60, 90], [0, 60], [150, 60], [300, 70], [360, 60], [380, 80]].concat(pc(C.out, 30).slice(1)), 12), { n: 70, rayon: 12 * k, c: ORANGE, c1: BLEU });
+    var gout = [0, 1, 2, 3, 4].map(function (i) { var x = 0 + i * 60; return F.courant(U.ch([[-80, 200 - i * 20, -20 - i * 25], [x - 20, 150, -30 - i * 25], [x + 20, 210, -40 - i * 20], [x + 30, 236, -40 - i * 20]], 6), { n: 8, c: GR, taille: 1.3, opPts: 1, fondu: 1 }); });
+    var fuite = F.courant(U.ch([[300, 150], [360, 70], [380, 80]].concat(pc(C.out, 30).slice(1)), 8), { n: 40, c: GR, taille: 1.2, opPts: 1 });
+    var air = F.courant(U.ch(pc(C.air, 20).reverse(), 6), { n: 16, c: '#e8eef5', opPts: .5 });
+    var mode = 'repos', ent = 'ok', g = 30;
+    function poser() { var yG = NIV - g; plE.constant = Y0 + k * yG; plG1.constant = Y0 + k * (NIV + 5); plG2.constant = -(Y0 + k * yG); }
+    poser();
+    return {
+      option: function (id, v) { if (id === 'entretien') { ent = v; g = v === 'plein' ? 190 : 30; } },
+      etape: function (e) { if (!e) return; if (e.entretien) { ent = e.entretien; g = ent === 'plein' ? 190 : 30; } },
+      frame: function (dt, on, m) {
+        if (m) mode = m;
+        var v = on && mode === 'vidange';
+        if (v && dt > 0) g = Math.min(ent === 'plein' ? 200 : 140, g + dt * 4);
+        poser();
+        var fu = v && NIV - g < 90 ? 1 : 0;
+        chaud.vit = dans.vit = 26; chaud.op = dans.op = v ? 1 : 0; chaud.opPts = dans.opPts = .7 * (v ? 1 : 0);
+        gout.forEach(function (c) { c.vit = 9; c.op = v && !fu ? 1 : 0; c.opPts = c.op; });
+        fuite.vit = 22; fuite.op = fu; fuite.opPts = fu; air.vit = 12; air.op = v ? 1 : 0; air.opPts = .5 * air.op;
+      },
+      etat: function () { return { entretien: ent, graisse: Math.round(g), fuite: mode === 'vidange' && NIV - g < 90 }; }
+    };
+  };
+
+  // ===== APPAREIL : fosse septique et champ d'épuration =====
+  /* Couches par compartiment (boîtes d'eau colorées) : boues au fond, eau claire, écume en surface (niveau
+     y = −850). « Fosse pas vidangée » : boues et écume épaisses ; des solides passent au champ, qui se colmate
+     (l'eau monte dans le lit de pierre). Vitesses et épaisseurs SANS échelle. */
+  SIMS.septique = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, C = mod.courbes, L = mod.L, BOUE = '#6b5232', CLAIR = '#8fb3b0', ECU = '#cdb27a', USEE = '#9b8b6a';
+    function pc(c, n) { return c.getSpacedPoints(n).map(function (v) { return [v.x, v.y]; }); }
+    function bt(col, op) { return F.volume(new T.BoxGeometry(1, 1, 1), col, op); }
+    var comp = [[-799.5, 449.5], [550.5, 1199.5]].map(function (c) { return { x0: c[0], x1: c[1], b: bt(BOUE, 3), e: bt(CLAIR, 1.1), s: bt(ECU, 2.6) }; });
+    function boite(v, x0, x1, y0, y1) { var h = Math.max(.5, y1 - y0); v.m.scale.set((x1 - x0) * k, h * k, 1198 * k); v.m.position.set((x0 + x1) / 2 * k, (y0 + y1) / 2 * k, 0); }
+    var vC = bt('#7f6a4a', 2.4), vMare = bt(CLAIR, 1.4);
+    var ent = F.courant(U.ch(pc(C.dm, 20).concat([[-700, -760], [-700, -900], [-700, -1100], [-600, -1150]]), 22), { n: 50, rayon: 22 * k, c: USEE });
+    var tr = F.courant(U.ch([[-200, -1000], [300, -1200], [500, -1225], [700, -1150], [900, -1000], [1080, -1360], [1080, -900], [1080, -850]].concat(pc(C.so, 20), [[2100, -900], [2260, -910], [4300, -910]]), 20), { n: 90, c: CLAIR, opPts: .7 });
+    var perc = []; for (var i = 0; i < 7; i++) { var x = 2500 + i * 280; perc.push(F.courant(U.ch([[x, -940], [x - 20, -1150], [x - 30, -1500]], 40), { n: 10, c: CLAIR, opPts: .6 })); }
+    var sol = F.courant(U.ch([[-200, -1050], [300, -1225], [500, -1225], [800, -1150], [1080, -1360], [1080, -850]].concat(pc(C.so, 20), [[2100, -900], [2260, -910], [3600, -910]]), 14), { n: 40, c: BOUE, taille: 1.4, opPts: 1 });
+    var mode = 'repos', ent_ = 'ok', boue = 250, ecu = 70, colm = 0;
+    function poser() {
+      comp.forEach(function (c, i) {
+        var b = i ? boue * .5 : boue, s = i ? ecu * .4 : ecu;
+        boite(c.b, c.x0, c.x1, -1899.5, -1900 + b); boite(c.e, c.x0, c.x1, -1900 + b, L - s); boite(c.s, c.x0, c.x1, L - s, L + 25);
+      });
+      boite(vC, 2301, 4399, -1150, -1150 + 60 * colm); boite(vMare, 2301, 4399, -1150 + 60 * colm, -1150 + 60 * colm + 320 * colm);
+      vC.op = colm > .02 ? 1 : 0; vMare.op = colm > .02 ? 1 : 0;
+    }
+    return {
+      option: function (id, v) { if (id === 'entretien') { ent_ = v; if (v === 'ok') { boue = 250; ecu = 70; colm = 0; } else { boue = 650; ecu = 240; } } },
+      etape: function (e) { if (!e) return; if (e.entretien) this.option('entretien', e.entretien); if (e.colmate !== undefined) colm = e.colmate; },
+      frame: function (dt, on, m) {
+        if (m) mode = m;
+        var u = on && mode === 'usage', plein = ent_ === 'plein';
+        if (u && dt > 0) { boue = Math.min(plein ? 760 : 320, boue + dt * 3); ecu = Math.min(plein ? 260 : 90, ecu + dt * 1); if (plein) colm = Math.min(1, colm + dt * .06); }
+        poser();
+        ent.vit = 30; ent.op = u ? 1 : 0; ent.opPts = .7 * ent.op;
+        tr.vit = 28; tr.op = u ? 1 : 0; tr.opPts = .6 * tr.op;
+        perc.forEach(function (p) { p.vit = 10; p.op = u ? 1 - .8 * colm : 0; p.opPts = .6 * p.op; });
+        sol.vit = 24; sol.op = u && plein ? 1 : 0; sol.opPts = sol.op;
+      },
+      etat: function () { return { entretien: ent_, boues: Math.round(boue), ecume: Math.round(ecu), colmate: Math.round(colm * 100) }; }
+    };
+  };
+
+  // ===== APPAREIL : regard de nettoyage =====
+  /* Bouchon enlevé : le bouchon se lève, le câble du furet avance jusqu'au bouchon de racines, le défait, et l'eau
+     qui attendait en amont repart vers la rue. Bouchon remis : le câble recule. Vitesses SANS échelle. */
+  SIMS.regard = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, yD = mod.yD;
+    var nI = mod.geoCable.index.count, pl = new T.Plane(new T.Vector3(-1, 0, 0), 0);
+    var tub = new T.CatmullRomCurve3([[-900, yD(-900)], [2700, yD(2700)]].map(function (p) { return new T.Vector3(p[0], p[1], 0); }));
+    var vA = U.vol(new T.TubeGeometry(tub, 40, 50, 14, false), BLEU, 1.1); vA.mat.clippingPlanes.push(pl); vA.mat.needsUpdate = true;
+    var flux = F.courant(U.ch([[-900, yD(-900) - 25], [0, yD(0) - 25], [1000, yD(1000) - 25], [2700, yD(2700) - 25]], 22), { n: 60, rayon: 22 * k, c: BLEU });
+    var mode = 'place', av = 0, bloque = 1, bo = 0;
+    return {
+      etape: function (e) { if (!e) return; if (e.bloque !== undefined) { bloque = e.bloque; av = 0; } },
+      frame: function (dt, on, m) {
+        if (m) mode = m;
+        var ouvre = on && mode === 'enleve';
+        bo += ((ouvre ? 1 : 0) - bo) * Math.min(1, dt * 3); mod.bouchonIn.position.set(-160 * bo, 120 * bo, 0); mod.bouchonIn.rotation.z = .6 * bo;
+        if (on && dt > 0) { if (ouvre && bo > .9) av = Math.min(1, av + dt / 7); else if (!ouvre) av = Math.max(0, av - dt / 3); }
+        if (av > .97) bloque = Math.max(0, bloque - dt * .8);
+        mod.geoCable.setDrawRange(0, Math.floor(nI * av / 6) * 6); mod.cable.visible = av > .01;
+        mod.blocageIn.scale.setScalar(Math.max(.01, bloque)); mod.blocageIn.visible = bloque > .02;
+        pl.constant = bloque > .02 ? 1500 * k : 2700 * k;
+        vA.op = bloque > .02 ? 1 : 0;
+        flux.vit = 30; flux.op = bloque <= .02 ? 1 : 0; flux.opPts = .7 * flux.op;
+      },
+      etat: function () { return { bouchon: mode, avance: Math.round(av * 100), bloque: bloque > .02 }; }
+    };
+  };
+
 /*__SIMS__*/
 
   function creer(E, mod, id) {

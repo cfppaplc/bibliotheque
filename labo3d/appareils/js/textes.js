@@ -489,6 +489,219 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  // ===== APPAREIL : siphon en P =====
+  var NOTICE_SP = 'à valider dans le code';
+  function etatSp(s) {
+    return 'Montage : ' + (s.montage === 'P' ? 'siphon en P ventilé' : s.montage === 'sans' ? 'sans évent' : 'siphon en S') + ' ; garde d\'eau : ' +
+      (s.perdue ? 'PERDUE' : s.garde + ' mm (' + (Math.round(s.garde / 25.4 * 10) / 10).toLocaleString('fr-CA') + ' po)') + ' (dessin, à valider)';
+  }
+  CAT.siphon = {
+    nom: 'Siphon en P', sous: 'lavabo, 1 1/4 po', menu: "La garde d'eau, l'évent et le siphonnage",
+    vue: [.3, .2, 1], vueCoupe: [.1, .1, 1],
+    modes: [{ id: 'ferme', nom: 'Robinet : fermé', titre: "L'eau ne coule pas" }, { id: 'ouvert', nom: 'Ouvert', titre: "L'eau coule dans le lavabo" }],
+    modeDefaut: 'ferme', titreMarche: "Voir l'eau et les gaz",
+    options: [{ id: 'montage', etats: [{ id: 'P', nom: 'En P ventilé', titre: 'Montage correct : siphon en P et évent' }, { id: 'sans', nom: 'Sans évent', titre: "La colonne n'a pas d'évent" }, { id: 'S', nom: 'En S (interdit)', titre: 'Siphon en S : la sortie redescend' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Ouvre puis ferme le robinet : regarde la garde d'eau. Essaie « Sans évent » et « En S ». « Suivant » lance les étapes.",
+    cles: [[BLEU, 'Eau'], ['#9fb86a', "Gaz d'égout"], ['#e8eef5', 'Air']],
+    fiches: {
+      lavabo: { nom: 'Lavabo', en: 'lavatory', court: 'Lavabo', role: "L'appareil sanitaire. Chaque appareil a son siphon, le plus près possible de sa sortie." },
+      robinet: { nom: 'Robinet', en: 'faucet', court: 'Robinet', role: "Il remplit le lavabo. Ici, il sert à faire couler l'eau dans le siphon." },
+      bonde: { nom: 'Bonde', en: 'drain', court: 'Bonde', role: "La pièce de sortie au fond du lavabo, avec son écrou de blocage dessous." },
+      renvoi: { nom: 'Tuyau de renvoi', en: 'tailpiece', court: 'Tuyau de renvoi', role: "Le tube qui descend de la bonde jusqu'au siphon." },
+      siphon: { nom: 'Siphon en P (coude en J)', en: 'P-trap (J-bend)', court: 'Siphon', role: "Le creux garde de l'eau en permanence : la garde d'eau. Elle bloque les gaz d'égout. On le démonte par les écrous coulissants pour le nettoyer.", val: 'Diamètre 1 1/4 po (32 mm) ; garde d\'eau de 2 à 4 po (50 à 100 mm) (' + NOTICE_SP + ')' },
+      ecrous: { nom: 'Écrous coulissants et rondelles', en: 'slip nuts and washers', court: 'Écrous coulissants', role: "L'écrou serre une rondelle conique autour du tube : le joint est étanche et démontable. On serre à la main, un peu plus à la pince. La rondelle se pose le côté mince vers le raccord." },
+      bras: { nom: 'Bras de siphon', en: 'trap arm', court: 'Bras de siphon', role: "Le tuyau entre le siphon et le té. Il descend légèrement vers le mur. Sa longueur est limitée : trop long, la garde peut se siphonner.", val: 'Pente et longueur maximale du bras de siphon (' + NOTICE_SP + ')' },
+      siphonS: { nom: 'Siphon en S (interdit)', en: 'S-trap', court: 'Siphon en S', role: "La sortie redescend directement, sans évent. L'eau qui part remplit le tuyau et tire la garde : c'est l'autosiphonnage. D'autres siphons sont aussi interdits : à cloche, à cloison mobile, à couronne ventilée, entre autres.", val: 'Liste des siphons interdits (' + NOTICE_SP + ')' },
+      te: { nom: 'Té sanitaire et colonne', en: 'sanitary tee and stack', court: 'Té sanitaire', role: "Le té reçoit le bras de siphon et oriente l'eau vers le bas. La colonne mène l'eau à l'égout." },
+      event: { nom: 'Évent', en: 'vent', court: 'Évent', role: "Le tuyau qui monte au-dessus du té et sort par le toit. Il laisse entrer l'air quand l'eau descend : la pression reste normale et la garde d'eau ne se vide pas." },
+      capuchon: { nom: 'Colonne sans évent', en: 'unvented stack', court: 'Sans évent', role: "Ici, la colonne est fermée en haut : l'air ne peut pas entrer. L'eau qui descend crée une aspiration qui vide le siphon." },
+      mur: { nom: 'Mur', en: 'wall', court: 'Mur', role: "Le mur fini ; le té et la colonne sont dedans." },
+      plancher: { nom: 'Plancher', en: 'floor', court: 'Plancher', role: "Le plancher, en coupe." }
+    },
+    etapes: [
+      { titre: "La garde d'eau", mode: 'ferme', montage: 'P', cadre: 'tout', hi: ['siphon', 'bras', 'te', 'event'],
+        texte: "Sous chaque appareil, un siphon garde un peu d'eau. Cette garde d'eau bloque les gaz d'égout. L'eau reste prise entre le creux du siphon et le bas du bras. Tu verras ces cas dans les Situations du Code.",
+        val: etatSp },
+      { titre: 'Les pièces du siphon', mode: 'ferme', montage: 'P', cadre: 'siphon', hi: ['bonde', 'renvoi', 'siphon', 'ecrous', 'bras'],
+        texte: "La bonde et le tuyau de renvoi descendent du lavabo. Le coude en J forme le siphon. Les écrous coulissants et leurs rondelles font des joints démontables. Le bras de siphon va jusqu'au té, dans le mur.",
+        val: 'Siphon 1 1/4 po pour un lavabo (' + NOTICE_SP + ')' },
+      { titre: "L'eau passe, la garde se reforme", mode: 'ferme', montage: 'P', vidange: true, cadre: 'colonne', hi: ['siphon', 'event'],
+        texte: "On ouvre le robinet : l'eau traverse le siphon et descend la colonne. L'évent laisse entrer l'air derrière l'eau. Quand l'eau arrête, le siphon reste plein. La garde d'eau est toujours là.",
+        val: etatSp },
+      { titre: 'Sans évent : le siphonnage', mode: 'ferme', montage: 'sans', vidange: true, cadre: 'colonne', hi: ['capuchon', 'siphon'],
+        texte: "La colonne n'a pas d'évent. L'eau qui descend tire l'air derrière elle et aspire l'eau du siphon. À la fin, la garde est vide. Les gaz d'égout remontent dans la pièce, en vert pâle.",
+        val: etatSp },
+      { titre: 'Le siphon en S : interdit', mode: 'ferme', montage: 'S', vidange: true, cadre: 'siphonS', hi: ['siphonS'],
+        texte: "La sortie du siphon en S redescend tout droit. L'eau qui part remplit le tuyau et entraîne la garde derrière elle : c'est l'autosiphonnage. Le siphon reste vide. C'est pourquoi on installe un siphon en P avec un évent.",
+        val: etatSp },
+      { titre: 'Les siphons interdits', mode: 'ferme', montage: 'P', cadre: 'siphon', hi: ['siphon', 'bras'],
+        texte: "Le code interdit certains siphons : en S, à cloche, à cloison mobile, à couronne ventilée, entre autres. Un siphon doit se nettoyer et garder son eau. Il ne doit pas dépendre d'une pièce mobile. Tu verras ces cas dans les Situations du Code.",
+        val: 'Liste et exigences : ' + NOTICE_SP }
+    ]
+  };
+
+  // ===== APPAREIL : avaloir de sol =====
+  function etatAv(s) { return 'Garde d\'eau : ' + (s.perdue ? 'PERDUE (odeur)' : s.garde + ' mm') + ' ; amorceur : ' + (s.amorceur === 'avec' ? 'oui' : 'non') + ' (évaporation accélérée, à valider)'; }
+  CAT.avaloir = {
+    nom: 'Avaloir de sol', sous: 'avec amorceur de siphon', menu: "Une garde d'eau qui s'évapore, et l'amorceur qui la remplit",
+    vue: [.3, .3, 1], vueCoupe: [.1, .12, 1],
+    modes: [{ id: 'sans', nom: 'Sans amorceur', titre: "Rien ne remplit la garde d'eau" }, { id: 'avec', nom: 'Avec amorceur', titre: "Un peu d'eau à chaque baisse de pression" }],
+    modeDefaut: 'sans', titreMarche: "Voir l'eau et les gaz",
+    options: [{ id: 'usage', etats: [{ id: 'utilise', nom: 'Utilisé souvent', titre: "On y verse de l'eau souvent" }, { id: 'abandon', nom: 'Pas utilisé depuis des mois', titre: "La garde d'eau s'évapore" }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Choisis « Pas utilisé depuis des mois », puis essaie avec et sans amorceur. « Suivant » lance les étapes.",
+    cles: [[BLEU, 'Eau'], ['#9fb86a', "Gaz d'égout"]],
+    fiches: {
+      dalle: { nom: 'Dalle de béton', en: 'floor slab', court: 'Dalle', role: "Le plancher du sous-sol. L'avaloir est encastré dedans, au point bas du plancher." },
+      sol: { nom: 'Sol sous la dalle', en: 'subgrade', court: 'Sol', role: "Le remblai où passent le siphon et les tuyaux." },
+      mur: { nom: 'Mur', en: 'wall', court: 'Mur', role: "Le mur où passe le tuyau d'eau froide." },
+      avaloir: { nom: "Corps de l'avaloir", en: 'floor drain body', court: 'Avaloir', role: "Un entonnoir de fonte coulé dans la dalle. Sur le côté, un raccord reçoit le tuyau d'amorçage." },
+      grille: { nom: 'Grille', en: 'strainer', court: 'Grille', role: "Elle retient les gros débris. On l'enlève pour nettoyer et pour vérifier l'eau du siphon." },
+      siphon: { nom: 'Siphon', en: 'trap', court: 'Siphon', role: "Sous la dalle, un siphon garde de l'eau. Comme pour un lavabo, cette garde d'eau bloque les gaz d'égout. Un avaloir peu utilisé perd son eau par évaporation.", val: 'Diamètre et garde d\'eau : à valider dans le code' },
+      amorceur: { nom: 'Amorceur de siphon', en: 'trap primer', court: 'Amorceur', role: "Une petite valve sur le tuyau d'eau froide. Chaque fois que la pression baisse (un robinet s'ouvre ailleurs), elle laisse passer quelques gouttes. L'eau descend jusqu'au siphon de l'avaloir.", val: 'Type d\'amorceur et cas où il est exigé : à valider dans le code' },
+      ligne: { nom: "Tuyau d'amorçage", en: 'primer line', court: "Tuyau d'amorçage", role: "Un petit tuyau de cuivre de l'amorceur au raccord de l'avaloir, sous la dalle. Il ne doit pas être écrasé ni bouché." }
+    },
+    etapes: [
+      { titre: "À quoi sert l'avaloir de sol", mode: 'sans', usage: 'utilise', cadre: 'tout', hi: ['avaloir', 'grille', 'siphon'],
+        texte: "Il recueille l'eau sur le plancher du sous-sol. Il est au point bas de la dalle. Sous la grille, un siphon garde de l'eau. Comme tout siphon, il bloque les gaz d'égout.",
+        val: etatAv },
+      { titre: "La garde d'eau s'évapore", mode: 'sans', usage: 'abandon', cadre: 'siphon', hi: ['siphon', 'grille'],
+        texte: "Un avaloir où personne ne verse d'eau perd sa garde par évaporation. Après quelques semaines ou quelques mois, le siphon est vide. Les gaz d'égout montent par la grille : ça sent l'égout dans le sous-sol.",
+        val: etatAv },
+      { titre: "L'amorceur de siphon", mode: 'avec', usage: 'abandon', garde: -280, cadre: 'amorceur', hi: ['amorceur', 'ligne'],
+        texte: "L'amorceur est posé sur l'eau froide. Quand un robinet s'ouvre ailleurs dans la maison, la pression baisse un instant. L'amorceur laisse alors passer un peu d'eau dans le petit tuyau. Cette eau descend jusqu'à l'avaloir.",
+        val: etatAv },
+      { titre: 'La garde reste pleine', mode: 'avec', usage: 'abandon', cadre: 'siphon', hi: ['siphon', 'avaloir', 'ligne'],
+        texte: "À chaque petite dose, la garde d'eau remonte. Elle ne se vide plus, même si personne n'utilise l'avaloir. Les gaz d'égout restent bloqués.",
+        val: etatAv },
+      { titre: 'Entretien', mode: 'sans', usage: 'utilise', cadre: 'tout', hi: ['grille', 'siphon', 'amorceur'],
+        texte: "Sans amorceur, on verse un seau d'eau dans l'avaloir de temps en temps. On nettoie la grille et le siphon. On vérifie que l'amorceur fonctionne : il doit couler un peu quand on ouvre un robinet.",
+        val: 'Fréquence d\'entretien et exigences : à valider dans le code' }
+    ]
+  };
+
+  // ===== APPAREIL : séparateur de graisse =====
+  function etatGr(s) { return 'Couche de graisse : ' + s.graisse + ' mm ; ' + (s.fuite ? 'LA GRAISSE S\'ÉCHAPPE vers l\'égout' : 'la graisse reste dans le séparateur') + ' (dessin, à valider)'; }
+  CAT.graisse = {
+    nom: 'Séparateur de graisse', sous: 'restaurant, sous l\'évier', menu: "La graisse flotte et reste dans le boîtier ; l'eau repart par le bas",
+    vue: [.3, .28, 1], vueCoupe: [.1, .12, 1],
+    modes: [{ id: 'repos', nom: 'Évier : au repos', titre: "Rien ne coule" }, { id: 'vidange', nom: 'Vidange', titre: "On vide l'évier : eau chaude et grasse" }],
+    modeDefaut: 'repos', titreMarche: "Voir l'eau et la graisse",
+    options: [{ id: 'entretien', etats: [{ id: 'ok', nom: 'Vidangé', titre: 'Le séparateur a été vidé' }, { id: 'plein', nom: 'Pas vidangé', titre: 'La graisse remplit le séparateur' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Choisis « Vidange » : la graisse (jaune) monte et s'accumule. Essaie « Pas vidangé ». « Suivant » lance les étapes.",
+    cles: [['#e5402a', 'Eau chaude'], [BLEU, 'Eau refroidie'], ['#e3b341', 'Graisse']],
+    fiches: {
+      evier: { nom: 'Évier', en: 'sink', court: 'Évier', role: "L'évier de plonge du restaurant. L'eau de vaisselle est chaude et grasse." },
+      regulateur: { nom: 'Régulateur de débit et entrée d\'air', en: 'flow control with air intake', court: 'Régulateur de débit', role: "Une pièce avec un petit orifice qui limite le débit : l'eau reste assez longtemps dans le séparateur pour que la graisse monte. L'entrée d'air, en amont, empêche le siphonnage ; son tuyau monte au-dessus du bord de l'évier.", val: 'Débit nominal et position du régulateur : selon la notice (à valider)' },
+      entree: { nom: "Tuyau d'entrée", en: 'inlet pipe', court: 'Entrée', role: "Il amène l'eau de l'évier au séparateur." },
+      boitier: { nom: 'Boîtier', en: 'interceptor body', court: 'Boîtier', role: "Un réservoir étanche. L'eau ralentit et refroidit. La graisse, plus légère, monte et forme une couche qui flotte. Les solides lourds tombent au fond.", val: 'Capacité selon le débit (gal/min) et le code (à valider)' },
+      couvercle: { nom: 'Couvercle', en: 'cover', court: 'Couvercle', role: "Il se boulonne avec un joint étanche. On l'enlève pour vider la graisse." },
+      chicane: { nom: 'Chicanes', en: 'baffles', court: 'Chicanes', role: "Des plaques qui obligent l'eau à descendre puis à passer par le bas. La graisse reste en haut, derrière les chicanes." },
+      sortie: { nom: 'Sortie', en: 'outlet', court: 'Sortie', role: "L'eau repart par une prise près du fond, sous la couche de graisse, puis va à l'égout." },
+      plancher: { nom: 'Plancher', en: 'floor', court: 'Plancher', role: "Le plancher, avec le renvoi." }
+    },
+    etapes: [
+      { titre: 'À quoi sert le séparateur de graisse', mode: 'repos', entretien: 'ok', cadre: 'tout', hi: ['evier', 'boitier', 'regulateur'],
+        texte: "Il empêche la graisse des cuisines d'aller à l'égout. Refroidie, la graisse fige et bouche les tuyaux et les égouts de la ville. On le pose près de l'évier, dans les restaurants. On le vide souvent.",
+        val: 'Cas où il est exigé : à valider dans le code et le règlement municipal' },
+      { titre: 'Le régulateur de débit', mode: 'vidange', entretien: 'ok', cadre: 'regulateur', hi: ['regulateur', 'entree'],
+        texte: "L'eau de l'évier passe par un petit orifice qui limite le débit. Ainsi, elle reste assez longtemps dans le boîtier. L'entrée d'air laisse entrer l'air derrière l'eau : pas de siphonnage. Son tuyau monte plus haut que le bord de l'évier.",
+        val: etatGr },
+      { titre: 'La graisse monte', mode: 'vidange', entretien: 'ok', cadre: 'boitier', hi: ['boitier', 'chicane'],
+        texte: "L'eau chaude et grasse entre et ralentit. Elle refroidit. La graisse, plus légère que l'eau, monte et forme une couche qui flotte. Les chicanes la retiennent en haut.",
+        val: etatGr },
+      { titre: "L'eau sort par le bas", mode: 'vidange', entretien: 'ok', cadre: 'boitier', hi: ['sortie', 'chicane'],
+        texte: "L'eau passe sous les chicanes et entre dans la prise de sortie, près du fond. La graisse, elle, reste en haut. L'eau qui sort ne contient presque plus de graisse.",
+        val: etatGr },
+      { titre: 'Pas vidangé : la graisse s\'échappe', mode: 'vidange', entretien: 'plein', cadre: 'boitier', hi: ['boitier', 'sortie', 'couvercle'],
+        texte: "Si personne ne vide le séparateur, la couche de graisse s'épaissit. Elle descend jusqu'à la prise de sortie. La graisse part alors à l'égout. On ouvre le couvercle et on enlève la graisse et les dépôts selon un horaire régulier.",
+        val: 'Fréquence de vidange : selon l\'usage et le règlement (à valider)' }
+    ]
+  };
+
+  // ===== APPAREIL : fosse septique et champ d'épuration =====
+  var REG_SE = 'à valider dans le règlement provincial';
+  function etatSe(s) { return 'Boues : ' + s.boues + ' mm ; écume : ' + s.ecume + ' mm ; champ colmaté : ' + s.colmate + ' % (épaisseurs du dessin, à valider)'; }
+  CAT.septique = {
+    nom: 'Fosse septique', sous: "et champ d'épuration", menu: "Les couches se séparent ; l'eau claire va au champ",
+    vue: [.25, .35, 1], vueCoupe: [.08, .14, 1],
+    modes: [{ id: 'repos', nom: 'Maison : au repos', titre: "Personne n'utilise l'eau" }, { id: 'usage', nom: 'Utilisation de la maison', titre: "L'eau usée arrive de la maison" }],
+    modeDefaut: 'repos', titreMarche: "Voir l'eau et les couches",
+    options: [{ id: 'entretien', etats: [{ id: 'ok', nom: 'Fosse entretenue', titre: 'La fosse est vidangée régulièrement' }, { id: 'plein', nom: 'Fosse pas vidangée', titre: 'Les boues sont trop hautes' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Choisis « Utilisation de la maison » : l'eau usée entre et l'eau claire part au champ. Essaie « Fosse pas vidangée ». « Suivant » lance les étapes.",
+    cles: [['#9b8b6a', 'Eau usée'], ['#8fb3b0', 'Eau clarifiée'], ['#6b5232', 'Boues'], ['#cdb27a', 'Écume']],
+    fiches: {
+      sol: { nom: 'Sol', en: 'soil', court: 'Sol', role: "En haut, la terre végétale ; dessous, le sol naturel. C'est le sol qui termine le traitement de l'eau sous le champ." },
+      maison: { nom: 'Maison', en: 'house', court: 'Maison', role: "Le mur de fondation. Le drain de la maison le traverse." },
+      drainMaison: { nom: 'Drain de la maison', en: 'building sewer', court: 'Drain', role: "Toute l'eau usée de la maison arrive par ce tuyau, en pente vers la fosse." },
+      fosse: { nom: 'Fosse septique', en: 'septic tank', court: 'Fosse septique', role: "Une fosse de béton étanche à deux compartiments. L'eau y reste assez longtemps pour que les matières se séparent : les boues au fond, l'écume en surface, l'eau clarifiée au milieu. Le mur du milieu ne laisse passer que l'eau du milieu.", val: 'Capacité selon le nombre de chambres (' + REG_SE + ')' },
+      cheminees: { nom: "Cheminées d'accès", en: 'access risers', court: "Cheminées d'accès", role: "Des tubes qui montent jusqu'au sol, avec un couvercle bien fermé. Ils servent à la vidange et à l'inspection." },
+      teEntree: { nom: "Té d'entrée", en: 'inlet baffle', court: "Té d'entrée", role: "Il envoie l'eau usée vers le bas, sous l'écume, sans la brasser." },
+      prefiltre: { nom: 'Préfiltre', en: 'effluent filter', court: 'Préfiltre', role: "Un filtre à fentes fines à la sortie. Il retient les petits solides avant le champ. On le nettoie au boyau, au-dessus de l'entrée de la fosse.", val: 'Fréquence de nettoyage : selon le fabricant (à valider)' },
+      boiteDistribution: { nom: 'Boîte de distribution', en: 'distribution box', court: 'Boîte de distribution', role: "Elle partage l'eau également entre les tuyaux du champ. Elle doit être de niveau." },
+      champ: { nom: "Tuyau perforé", en: 'perforated pipe', court: 'Tuyau perforé', role: "L'eau clarifiée sort par les trous et s'infiltre dans la pierre, puis dans le sol. Un vrai champ a plusieurs tuyaux parallèles ; on en voit un ici, en coupe." },
+      pierre: { nom: 'Lit de pierre', en: 'stone bed', court: 'Lit de pierre', role: "De la pierre nette autour des tuyaux. L'eau s'y répartit avant d'entrer dans le sol. Les solides qui arrivent jusqu'ici le bouchent : le champ se colmate." }
+    },
+    etapes: [
+      { titre: 'À quoi sert le système septique', mode: 'repos', entretien: 'ok', colmate: 0, cadre: 'tout', hi: ['fosse', 'champ', 'drainMaison'],
+        texte: "Une maison sans égout municipal traite ses eaux usées sur son terrain. La fosse sépare les matières. Le champ d'épuration rend l'eau au sol, qui la filtre. Tout fonctionne par gravité.",
+        val: 'Conception et installation : ' + REG_SE },
+      { titre: 'La fosse à deux compartiments', mode: 'repos', entretien: 'ok', cadre: 'fosse', hi: ['fosse', 'teEntree', 'cheminees'],
+        texte: "L'eau usée entre par le té d'entrée, sous l'écume. Dans le premier compartiment, les solides lourds tombent : ce sont les boues. Les graisses et les matières légères montent : c'est l'écume. Le mur du milieu laisse passer seulement l'eau clarifiée.",
+        val: etatSe },
+      { titre: 'Les couches se séparent', mode: 'usage', entretien: 'ok', cadre: 'fosse', hi: ['fosse', 'teEntree'],
+        texte: "Chaque fois qu'on utilise l'eau, la même quantité d'eau clarifiée sort de la fosse. Les boues et l'écume restent dedans. Des bactéries digèrent une partie des matières. Mais les boues s'accumulent lentement.",
+        val: etatSe },
+      { titre: 'Le préfiltre', mode: 'usage', entretien: 'ok', cadre: 'sortie', hi: ['prefiltre', 'boiteDistribution'],
+        texte: "À la sortie, le préfiltre retient les petits solides. L'eau clarifiée va à la boîte de distribution. La boîte partage l'eau entre les tuyaux du champ.",
+        val: 'Nettoyage du préfiltre : selon le fabricant (à valider)' },
+      { titre: "Le champ d'épuration", mode: 'usage', entretien: 'ok', cadre: 'champ', hi: ['champ', 'pierre', 'sol'],
+        texte: "L'eau sort par les trous des tuyaux et coule dans le lit de pierre. Elle s'infiltre dans le sol, qui la filtre et la traite. On ne roule pas sur le champ et on n'y plante pas d'arbres.",
+        val: 'Distances et dimensions du champ : ' + REG_SE },
+      { titre: 'Fosse pas vidangée : le champ se colmate', mode: 'usage', entretien: 'plein', cadre: 'tout', hi: ['fosse', 'champ', 'pierre'],
+        texte: "Les boues montent jusqu'au passage du mur. Des solides sortent alors de la fosse et arrivent au champ. Ils bouchent la pierre et le sol. L'eau ne s'infiltre plus : elle remonte, et le champ est à refaire.",
+        val: etatSe },
+      { titre: 'La vidange', mode: 'repos', entretien: 'ok', colmate: 0, cadre: 'fosse', hi: ['fosse', 'cheminees', 'prefiltre'],
+        texte: "On fait vidanger la fosse régulièrement par un camion, par les cheminées d'accès. Souvent aux 2 ans pour une maison habitée toute l'année, aux 4 ans pour un chalet. On nettoie aussi le préfiltre. On évite de jeter graisses, lingettes et produits forts.",
+        val: 'Vidange aux 2 ans (occupation permanente) ou aux 4 ans (saisonnière) : ' + REG_SE }
+    ]
+  };
+
+  // ===== APPAREIL : regard de nettoyage =====
+  function etatRe(s) { return 'Bouchon : ' + (s.bouchon === 'enleve' ? 'enlevé' : 'en place') + ' ; drain : ' + (s.bloque ? 'bouché' : 'dégagé') + ' (dessin, à valider)'; }
+  CAT.regard = {
+    nom: 'Regard de nettoyage', sous: 'sur le drain du bâtiment', menu: "Le té de nettoyage, la pente du drain et le furet",
+    vue: [.25, .25, 1], vueCoupe: [.08, .12, 1],
+    modes: [{ id: 'place', nom: 'Bouchon : en place', titre: 'Le regard est fermé' }, { id: 'enleve', nom: 'Bouchon : enlevé', titre: 'On ouvre le regard et on passe le furet' }],
+    modeDefaut: 'place', titreMarche: "Voir l'eau et le furet",
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Choisis « Bouchon : enlevé » : le furet entre dans le drain et défait le bouchon. « Suivant » lance les étapes.",
+    cles: [[BLEU, 'Eau']],
+    fiches: {
+      dalle: { nom: 'Dalle', en: 'floor slab', court: 'Dalle', role: "Le plancher du sous-sol. Le bouchon du regard arrive au niveau du plancher fini, accessible." },
+      sol: { nom: 'Sol', en: 'soil', court: 'Sol', role: "Le remblai sous la dalle et le sol à l'extérieur du mur." },
+      mur: { nom: 'Mur de fondation', en: 'foundation wall', court: 'Mur', role: "Le drain le traverse pour aller vers la rue. Le passage est scellé." },
+      drain: { nom: 'Drain du bâtiment 4 po', en: 'building drain', court: 'Drain', role: "Le tuyau principal sous la dalle. Il descend en pente constante vers la rue : l'eau coule et entraîne les solides.", val: 'Pente 1/4 po par pied (2 %) ; diamètre 4 po (100 mm) (à valider dans le code)' },
+      te: { nom: 'Té de nettoyage et cheminée', en: 'cleanout tee and riser', court: 'Té de nettoyage', role: "Un té posé sur le drain, avec une cheminée qui monte jusqu'au plancher. Il donne accès au drain pour le déboucher. On le place près du mur, là où le drain sort du bâtiment.", val: 'Emplacement et espacement des regards : à valider dans le code' },
+      bouchon: { nom: 'Bouchon fileté', en: 'cleanout plug', court: 'Bouchon', role: "Un bouchon vissé, étanche aux gaz d'égout. On le dévisse lentement : s'il y a de l'eau en attente, elle peut sortir. On le remet bien serré, avec de la pâte à joint." },
+      blocage: { nom: 'Bouchon de racines', en: 'blockage (roots)', court: 'Blocage', role: "Des racines, des lingettes ou de la graisse figée bouchent le drain. L'eau s'accumule en amont." },
+      furet: { nom: 'Furet électrique', en: 'drain auger', court: 'Furet', role: "Un tambour qui fait tourner un long câble d'acier. Le bout du câble coupe et défait le bouchon. On porte des gants et des lunettes." }
+    },
+    etapes: [
+      { titre: 'À quoi sert le regard de nettoyage', mode: 'place', bloque: 0, cadre: 'tout', hi: ['te', 'bouchon', 'drain', 'mur'],
+        texte: "Le regard donne accès au drain du bâtiment, sous la dalle. Quand le drain bouche, on l'ouvre et on passe un furet. Il est placé près du mur, avant la sortie vers la rue.",
+        val: etatRe },
+      { titre: 'La pente du drain', mode: 'place', bloque: 0, cadre: 'pente', hi: ['drain'],
+        texte: "Le drain descend d'environ 1/4 po par pied vers la rue. Assez de pente pour que l'eau entraîne les solides. Le drain traverse le mur de fondation et continue jusqu'à l'égout municipal.",
+        val: 'Pente 1/4 po par pied (2 %) (à valider dans le code)' },
+      { titre: 'Le drain bouché', mode: 'place', bloque: 1, cadre: 'tout', hi: ['blocage', 'drain'],
+        texte: "Des racines entrent par un joint, à l'extérieur. L'eau s'accumule derrière le bouchon. Les appareils du sous-sol coulent lentement ou refoulent.",
+        val: etatRe },
+      { titre: 'Passer le furet', mode: 'enleve', bloque: 1, cadre: 'furet', hi: ['bouchon', 'furet', 'te'],
+        texte: "On dévisse lentement le bouchon du regard. On pousse le câble du furet dans la cheminée, puis dans le drain, vers la rue. Le câble tourne et défait le bouchon : l'eau repart. On rince, puis on remet le bouchon bien serré. Le clapet antiretour d'égout est montré dans la page de la robinetterie.",
+        val: etatRe }
+    ]
+  };
+
+  C3.GROUPES = [{ nom: 'Appareils', ids: ['chauffe-eau', 'toilette', 'puisard', 'chauffe-eau-gaz', 'instantane', 'adoucisseur', 'submersible'] }, { nom: 'Évacuation', ids: ['siphon', 'avaloir', 'graisse', 'septique', 'regard'] }];
   C3.catalogue = CAT;
-  C3.ORDRE = ['chauffe-eau', 'toilette', 'puisard', 'chauffe-eau-gaz', 'instantane', 'adoucisseur', 'submersible'];
+  C3.ORDRE = ['chauffe-eau', 'toilette', 'puisard', 'chauffe-eau-gaz', 'instantane', 'adoucisseur', 'submersible', 'siphon', 'avaloir', 'graisse', 'septique', 'regard'];
 })(Ventilation3D);

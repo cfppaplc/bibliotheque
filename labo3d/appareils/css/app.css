@@ -276,3 +276,7 @@ body.presentation .fig .modes button{color:#26303f}
 .fig .modes button[data-opt=chasse],.fig .modes button[data-opt=demande]{font-weight:700;color:#7a3410}
 .fig .modes button[data-opt=chasse][aria-pressed=true],.fig .modes button[data-opt=demande][aria-pressed=true]{background:#f39a62;color:#1a2233}
 @media (max-width:560px){ .fig .modes.deux button[data-mode]{flex:1 1 28%} }
+
+/* Groupes du menu des appareils */
+.menu-liste .menu-groupe{grid-column:1 / -1;font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mc-doux);padding:8px 6px 0}
+@media (max-width:560px){ .fig .modes.deux button[data-opt=montage]{flex:1 1 28%} }
