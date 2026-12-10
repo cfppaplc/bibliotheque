@@ -388,6 +388,217 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  // ===== APPAREIL : chauffe-eau au gaz naturel =====
+  /* Eau en couches (froide en bas, chaude en haut). Thermostat « appel » : le brûleur chauffe le fond et le carneau
+     chauffe l'eau tout le long ; « satisfait » : seule la veilleuse brûle. Tirage normal : les fumées montent dans le
+     carneau, la hotte et l'évent, avec de l'air de la pièce ; refoulement : elles sortent par la hotte dans la pièce.
+     Vitesses SANS échelle. */
+  SIMS['chauffe-eau-gaz'] = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, N = 30, YB = 306, YH = 1306, TF = 12, L = [], i, FUM = '#b4bac3', AIRP = '#e8eef5';
+    for (i = 0; i < N; i++) L.push(58);
+    function tAt(y) { var f = (y - YB) / (YH - YB) * N - .5, a = Math.max(0, Math.min(N - 1, Math.floor(f))), b = Math.min(N - 1, a + 1), u = Math.max(0, Math.min(1, f - a)); return L[a] + (L[b] - L[a]) * u; }
+    var ci = mod.cuvInt;
+    function rInt(y) { for (var m = 1; m < ci.length; m++) if (y <= ci[m][1]) { var A = ci[m - 1], B = ci[m]; return A[0] + (B[0] - A[0]) * (y - A[1]) / Math.max(1e-6, B[1] - A[1]); } return 52; }
+    function yDish(r) { var D = [[52, 344], [100, 338], [150, 326], [199, 307]]; for (var m = 1; m < D.length; m++) if (r <= D[m][0]) return D[m - 1][1] + (D[m][1] - D[m - 1][1]) * (r - D[m - 1][0]) / (D[m][0] - D[m - 1][0]); return 307; }
+    var pts = [], ys = [];
+    [52.5, 80, 110, 140, 170, 198.5].forEach(function (r) { pts.push([r, yDish(r) + .5]); });
+    for (i = 0; i <= 26; i++) { var y = 312 + (1300 - 312) * i / 26, r = Math.max(53, rInt(y) - 1); if (r > 53) pts.push([r, y]); }
+    pts.push([52.5, 1300]); for (i = 12; i >= 0; i--) pts.push([52.5, 345 + (1295 - 345) * i / 12]);
+    pts.forEach(function (p) { ys.push(p[1]); });
+    var geo = K.tour(pts, 'y', 48), np = pts.length, nv = geo.attributes.position.count, col = new Float32Array(nv * 3);
+    geo.setAttribute('color', new T.BufferAttribute(col, 3));
+    var vC = U.vol(geo, '#ffffff', 1.25); vC.mat.vertexColors = true; vC.mat.needsUpdate = true;
+    var c = new T.Color(), tmp = new T.Color();
+    function teinteT(t, out) { return teinteEau(T, out, (t - TF) / (60 - TF), tmp); }
+    function maj() { var cj = []; for (var j = 0; j < np; j++) { teinteT(tAt(ys[j]), c).convertSRGBToLinear(); cj.push(c.r, c.g, c.b); }
+      for (var v = 0; v < nv; v++) { var jj = v % np; col[v * 3] = cj[jj * 3]; col[v * 3 + 1] = cj[jj * 3 + 1]; col[v * 3 + 2] = cj[jj * 3 + 2]; } geo.attributes.color.needsUpdate = true; }
+    /* fumées (voile gris pâle) et air */
+    var fum = F.courant(U.ch([[0, 140], [0, 230], [0, 300], [0, 600], [0, 1000], [0, 1300], [0, 1436]], 22), { n: 60, rayon: 36 * k, c: FUM, opPts: .5 });
+    var fumV = F.courant(U.ch([[0, 1420], [0, 1500], [0, 1560], [0, 1780]], 26), { n: 24, rayon: 40 * k, c: FUM, c1: '#d3d7dc', opPts: .5 });
+    var dil = [-1, 1].map(function (s) { return F.courant(U.ch([[s * 190, 1440], [s * 120, 1470], [s * 60, 1530], [0, 1590], [0, 1780]], 10), { n: 24, c: AIRP, opPts: .5 }); });
+    var ref = [-1, 1].map(function (s) { return F.courant(U.ch([[0, 1432], [s * 80, 1446], [s * 150, 1452], [s * 210, 1420], [s * 280, 1330], [s * 330, 1200]], 16), { n: 34, rayon: 20 * k, c: FUM, dense: 1.1 }); });
+    var desc = F.courant(U.ch([[0, 1780], [0, 1620], [0, 1560], [0, 1500]], 14), { n: 20, c: AIRP, opPts: .45 });
+    var airC = F.courant(U.ch([[-330, 60], [-240, 70], [-150, 92], [-70, 118]], 12), { n: 18, c: AIRP, opPts: .45 });
+    var mode = 'appel', tir = 'normal', br = 0, ph = 0, cle = -1;
+    function preset(p) { for (i = 0; i < N; i++) L[i] = p === 'froid' ? (i < 20 ? 14 + i * .3 : 58) : 58; cle = -1; }
+    return {
+      option: function (id, v) { if (id === 'tirage') tir = v === 'refoulement' ? 'refoulement' : 'normal'; },
+      etape: function (e) { if (!e) return; if (e.preset) preset(e.preset); if (e.tirage) tir = e.tirage; },
+      frame: function (dt, on, m) {
+        if (m) mode = m;
+        var appel = on && mode === 'appel';
+        br += ((appel ? 1 : 0) - br) * Math.min(1, dt * 3); ph += dt;
+        if (on && dt > 0 && appel) {
+          var q = 26 * dt; L[0] += q * .5; for (i = 0; i < N; i++) L[i] += q * .5 / N * (1.6 - 1.2 * i / N);
+          for (var pa = 0; pa < 4; pa++) for (i = 0; i < N - 1; i++) if (L[i] > L[i + 1] + .02) { var mm = (L[i] + L[i + 1]) / 2; L[i] = L[i + 1] = mm; }
+          for (i = 0; i < N; i++) L[i] = Math.min(L[i], 62);
+        }
+        var k2 = Math.round(L.reduce(function (s, v) { return s + v; }, 0) * 3); if (k2 !== cle) { cle = k2; maj(); }
+        mod.flammes.forEach(function (f, j) { var s = br * (.85 + .15 * Math.sin(ph * 17 + j * 1.7)); f.scale.set(Math.max(.01, br), Math.max(.01, s), Math.max(.01, br)); f.visible = br > .02; });
+        mod.pilote.scale.y = .85 + .15 * Math.sin(ph * 13);
+        var nor = tir === 'normal' ? 1 : 0;
+        fum.vit = 30; fum.op = br; fum.opPts = .5 * br; fumV.vit = 30; fumV.op = nor * br; fumV.opPts = .5 * fumV.op;
+        dil.forEach(function (d) { d.vit = 18; d.op = nor * br; d.opPts = .5 * d.op; });
+        ref.forEach(function (d) { d.vit = 14; d.op = (1 - nor) * br; d.opPts = .7 * d.op; });
+        desc.vit = 10; desc.op = (1 - nor) * br; desc.opPts = .45 * desc.op;
+        airC.vit = 14; airC.op = br; airC.opPts = .45 * br;
+      },
+      etat: function () { var p = 0; for (i = 0; i < N; i++) p += Math.max(0, Math.min(1, (L[i] - 40) / 16)); return { pct: Math.round(p / N * 100), bruleur: mode === 'appel', tirage: tir, tHaut: L[N - 1], tBas: L[2] }; }
+    };
+  };
+
+  // ===== APPAREIL : chauffe-eau instantané =====
+  /* Curseur : débit d'eau chaude demandé (0 à 10 L/min). Sous le seuil (1,9 L/min), rien ne s'allume. Au-dessus,
+     le brûleur module pour atteindre la consigne. Exemple (à valider) : eau froide 10 °C, consigne 49 °C,
+     puissance 10 % à 100 % de 32 kW. Hausse possible = puissance maximale ÷ (débit × 4,186 kJ/kg·°C). */
+  SIMS.instantane = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, C = mod.courbes, TF = 10, CONS = 49, PMAX = 32, SEUIL = 1.9, FUM = '#b4bac3', AIRP = '#e8eef5', CDS = '#9fd3e0';
+    function vtube(c, r, coul) { return U.vol(new T.TubeGeometry(c, 44, r, 8, false), coul, 1.2); }
+    var vF = [vtube(C.froid, 8.4, BLEU), vtube(C.ris, 6.4, BLEU)], vS = vtube(C.sec, 5.6, ORANGE), vD = vtube(C.desc, 6.4, ORANGE), vP = vtube(C.prim, 6.5, ROUGE), vH = vtube(C.chaud, 8.4, ROUGE);
+    function crb(c, n, col, c1, r) { var p = c.getSpacedPoints(Math.max(8, Math.round(c.getLength() / 30))).map(function (v) { return [v.x, v.y]; }); return F.courant(U.ch(p, r || 5), { n: n, c: col, c1: c1 || col, rayon: (r || 5) * k }); }
+    var cs = [crb(C.froid, 14, BLEU), crb(C.ris, 22, BLEU), crb(C.sec, 40, BLEU, ORANGE), crb(C.desc, 10, ORANGE), crb(C.prim, 50, ORANGE, ROUGE), crb(C.chaud, 24, ROUGE)];
+    var fum = F.courant(U.ch([[0, 490], [0, 560], [0, 740], [0, 770], [0, 900], [0, 1000], [0, 1420]], 30), { n: 60, rayon: 40 * k, c: FUM, c1: '#d3d7dc', opPts: .5 });
+    var air = [-1, 1].map(function (s) { return F.courant(U.ch([[s * 50, 1420], [s * 50, 1010], [s * 190, 960], [s * 205, 700], [s * 190, 420], [-60 + s * 30, 380]], 8), { n: 30, c: AIRP, opPts: .5 }); });
+    var cd = F.courant(U.ch(C.cd.getSpacedPoints(30).map(function (v) { return [v.x, v.y]; }).concat(C.ne.getSpacedPoints(8).map(function (v) { return [v.x + 0, v.y]; })), 4), { n: 26, c: CDS, opPts: .9 });
+    var gouttes = [-110, -60, -10, 40, 90, 120].map(function (x, i) { return F.courant(U.ch([[x, 784, -20 - i * 9], [x, 757, -20 - i * 9]], 2), { n: 3, c: CDS, taille: 1.2, fondu: .3 }); });
+    var q = 0, qv = 0, mod_ = 0, tOut = TF, ph = 0;
+    var cB = new T.Color(BLEU), tmp = new T.Color(), c = new T.Color();
+    function teinte(t) { return teinteEau(T, c, (t - TF) / (60 - TF), tmp); }
+    return {
+      valeur: function (v, inst) { q = Math.max(0, Math.min(10, v)); if (inst) qv = q; },
+      etape: function (e) { if (e && e.debit !== undefined) q = e.debit; },
+      frame: function (dt, on) {
+        ph += dt; qv += (q - qv) * Math.min(1, dt * 3);
+        var marche = on && qv >= SEUIL, besoin = qv * 4.186 * (CONS - TF) / 60, cible = marche ? Math.max(.1, Math.min(1, besoin / PMAX)) : 0;
+        mod_ += (cible - mod_) * Math.min(1, dt * 2);
+        var tMax = marche ? TF + PMAX * 60 / (4.186 * qv) : TF, tCible = marche ? Math.min(CONS, tMax) : TF + (tOut - TF) * .98;
+        tOut += (tCible - tOut) * Math.min(1, dt * 1.2);
+        mod.flammes.forEach(function (f, j) { var s = mod_ * (.85 + .15 * Math.sin(ph * 17 + j * 1.3)); f.scale.set(Math.max(.01, .5 + .5 * mod_), Math.max(.01, s), Math.max(.01, .5 + .5 * mod_)); f.visible = mod_ > .03; });
+        mod.turbine.rotation.y -= qv * dt * 4; mod.rotor.rotation.z -= (mod_ > .03 ? 6 + 18 * mod_ : 0) * dt;
+        var flot = on && qv > .2 ? 1 : 0, a = Math.min(1, qv / 4);
+        var x = (tOut - TF) / (CONS - TF);
+        vS.teinte(teinte(TF + (tOut - TF) * .25)); vD.teinte(teinte(TF + (tOut - TF) * .3)); vP.teinte(teinte(tOut)); vH.teinte(teinte(tOut));
+        cs[2].c1.copy(teinte(TF + (tOut - TF) * .3)); cs[3].c0.copy(cs[2].c1); cs[3].c1.copy(cs[2].c1); cs[4].c0.copy(cs[2].c1); cs[4].c1.copy(teinte(tOut)); cs[5].c0.copy(cs[4].c1); cs[5].c1.copy(cs[4].c1);
+        cs.forEach(function (cr) { cr.vit = 6 + 6 * qv; cr.op = flot; cr.opPts = .5 + .3 * a; });
+        var fb = mod_ > .03 ? 1 : 0;
+        fum.vit = 18 + 30 * mod_; fum.op = fb; fum.opPts = .5 * fb; air.forEach(function (r) { r.vit = 14 + 20 * mod_; r.op = fb; r.opPts = .45 * fb; });
+        cd.vit = 8; cd.op = fb; cd.opPts = .9 * fb; gouttes.forEach(function (g) { g.vit = 1.2; g.op = fb; g.opPts = .95 * fb; });
+      },
+      etat: function () { return { valeur: q, debit: Math.round(qv * 10) / 10, allume: qv >= SEUIL, modulation: Math.round(mod_ * 100), sortie: Math.round(tOut), hausse: qv >= SEUIL ? Math.round(PMAX * 60 / (4.186 * qv)) : 0 }; }
+    };
+  };
+
+  // ===== APPAREIL : adoucisseur d'eau =====
+  /* Cinq cycles : service, contre-lavage, saumurage et rinçage lent, rinçage rapide, remplissage du bac.
+     Ions (petits points) : blanc = calcium et magnésium (dureté), jaune pâle = sodium. En service, la dureté est
+     captée par la résine (front d'épuisement qui descend) ; en saumurage, l'inverse. Vitesses SANS échelle. */
+  SIMS.adoucisseur = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, XT = mod.XT, XB = mod.XB, XW = mod.XW, YV = mod.YV, Y0 = mod.Y0, SAU = '#e9d36a';
+    function ch3(pts, h) { return pts.map(function (p) { return [p[0] * k, p[1] * k, (p[2] || 0) * k, h * k, h * k, h * k]; }); }
+    function cr(pts, h, o) { return F.courant(ch3(pts, h), o); }
+    function rev(p) { return p.slice().reverse(); }
+    function pc(c, n) { return c.getSpacedPoints(n).map(function (v) { return [v.x, v.y, v.z]; }); }
+    var IN = [[-470, YV - 12, -150], [-320, YV - 12, -150], [-290, YV, -150], [-290, YV, -20], [-290, YV, 0]];
+    var TOP = [[-290, YV, 0], [-265, YV, 0], [-265, YV - 24, 0], [-265, 1392, 0]];
+    var RIS = [[XT, 62, 0], [XT, 700, 0], [XT, 1390, 0], [XT, YV - 24, 0], [XT, YV, 0]];
+    var OUT = [[-170, YV, 0], [-170, YV, -20], [-170, YV, -150], [-320, YV + 14, -150], [-470, YV + 14, -150]];
+    var DRN = [[XT, YV, 0], [-130, YV + 6, 0]].concat(pc(mod.courbes.drain, 20)).concat([[-40, 380, 0], [-40, 0, 0], [-40, -60, 0]]);
+    var BRI = pc(mod.courbes.saumure, 30);
+    var lanes = [-80, -40, 0, 40, 80].map(function (o, i) { return [[-265, 1392, 0], [XT + o, 1300, -30 - i * 12], [XT + o, 700, -30 - i * 12], [XT + o, 110, -30 - i * 12], [XT, 62, 0]]; });
+    var C = {
+      inC: cr(IN, 7, { n: 16, rayon: 6 * k, c: BLEU }), top: cr(TOP, 6, { n: 10, rayon: 5 * k, c: BLEU }), topR: cr(rev(TOP).concat([[-170, YV, 0], [-130, YV + 6, 0]]), 6, { n: 12, rayon: 5 * k, c: BLEU }),
+      ris: cr(RIS, 7, { n: 30, rayon: 7 * k, c: BLEU }), risR: cr([[-290, YV, 0]].concat(rev(RIS)), 7, { n: 30, rayon: 7 * k, c: BLEU }),
+      out: cr([[XT, YV, 0]].concat(OUT), 7, { n: 16, rayon: 6 * k, c: BLEU }), byp: cr([[-290, YV, 0], [-230, YV + 8, 0], [-170, YV, 0]].concat(OUT), 6, { n: 14, rayon: 5 * k, c: BLEU }),
+      drn: cr(DRN, 5, { n: 40, rayon: 5 * k, c: BLEU }), bri: cr(rev(BRI).concat([[-150, YV, 0]]), 4, { n: 40, rayon: 4 * k, c: SAU }), fill: cr([[-150, YV, 0]].concat(BRI, [[XW + 40, 40, -20], [XW + 120, 30, -60]]), 4, { n: 40, rayon: 4 * k, c: BLEU })
+    };
+    var bas = lanes.map(function (p) { return cr(p, 14, { n: 18, c: BLEU, opPts: .6 }); }), haut = lanes.map(function (p) { return cr(rev(p), 14, { n: 18, c: BLEU, opPts: .6 }); });
+    var pl = new T.Plane(new T.Vector3(0, -1, 0), 0);
+    var vB = U.vol(K.tour([[0, 6], [184, 6], [184, 940], [0, 940]], 'y', 48), BLEU, 1, [XB, 0, 0]); vB.mat.clippingPlanes.push(pl); vB.mat.needsUpdate = true;
+    /* ions : 60 en mouvement + 180 fixés sur la résine (deux nuages de points) */
+    var NM = 90, NF = 200, mv = [], i;
+    function nuageI(n) {
+      var p = new Float32Array(n * 3), c = new Float32Array(n * 3);
+      for (var j = 0; j < n; j++) { var a = Math.PI / 2 + Math.random() * Math.PI, r = Math.sqrt(Math.random()) * 110; p[j * 3] = r * Math.sin(a); p[j * 3 + 1] = Math.random() * 920; p[j * 3 + 2] = Math.min(-8, r * Math.cos(a)); }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3));
+      var pt = new T.Points(g, new T.PointsMaterial({ size: 22 * k, map: mod.sprite('#ffffff'), alphaTest: .5, vertexColors: true, depthTest: false, transparent: true }));
+      pt.renderOrder = 9; pt.raycast = function () {}; mod.lit.add(pt); return { p: p, c: c, g: g, pt: pt };
+    }
+    var IM = nuageI(NM), IF = nuageI(NF); for (i = 0; i < NM; i++) mv.push(Math.random());
+    var cCa = new T.Color('#ffffff'), cNa = new T.Color('#f2dc5a');
+    var cyc = 'service', f = .25, lvB = 300, ph = 0, ex = 0, pis = 0, PIS = { service: 0, contre: -14, saumure: 10, rincage: 20, remplissage: -24 };
+    var ACT = { service: ['inC', 'top', 'ris', 'out'], contre: ['inC', 'risR', 'topR', 'drn', 'byp'], saumure: ['inC', 'bri', 'top', 'ris', 'drn', 'byp'], rincage: ['inC', 'top', 'ris', 'drn', 'byp'], remplissage: ['inC', 'fill', 'byp'] };
+    return {
+      etape: function (e) { if (e && e.front !== undefined) f = e.front; if (e && e.bac !== undefined) lvB = e.bac; },
+      frame: function (dt, on, m) {
+        if (m) cyc = m; ph += dt;
+        var act = ACT[cyc] || [], vit = cyc === 'rincage' ? 34 : cyc === 'saumure' ? 12 : 22;
+        Object.keys(C).forEach(function (kk) { var c = C[kk], o = on && act.indexOf(kk) >= 0 ? 1 : 0; c.vit = kk === 'bri' || kk === 'fill' ? 14 : vit; c.op = o; c.opPts = .75 * o; });
+        var down = on && (cyc === 'service' || cyc === 'saumure' || cyc === 'rincage'), up = on && cyc === 'contre', brine = cyc === 'saumure';
+        bas.forEach(function (c) { c.vit = vit * .6; c.op = down ? 1 : 0; c.opPts = .6 * c.op; c.c0.set(brine ? SAU : BLEU); c.c1.copy(c.c0); });
+        haut.forEach(function (c) { c.vit = vit * .8; c.op = up ? 1 : 0; c.opPts = .6 * c.op; });
+        if (on && dt > 0) {
+          if (cyc === 'service') f = Math.min(.92, f + dt * .012);
+          if (cyc === 'saumure') { f = Math.max(0, f - dt * .045); lvB = Math.max(110, lvB - dt * 22); }
+          if (cyc === 'remplissage') lvB = Math.min(300, lvB + dt * 30);
+        }
+        ex += ((up ? 1 : 0) - ex) * Math.min(1, dt * 2); mod.lit.scale.y = 1 + .12 * ex; mod.lit.position.x = XT + (up ? Math.sin(ph * 23) * 1.5 : 0);
+        pis += ((PIS[cyc] || 0) - pis) * Math.min(1, dt * 4); mod.piston.position.x = pis;
+        pl.constant = Y0 + k * lvB; mod.flotteurIn.position.y = lvB - 12;
+        var yF = 920 * (1 - f), ionsOn = on && (cyc === 'service' || cyc === 'saumure');
+        IM.pt.visible = ionsOn; IF.pt.visible = on;
+        for (i = 0; i < NM; i++) {
+          var y = IM.p[i * 3 + 1];
+          if (ionsOn && dt > 0) { y -= dt * 120 * (.7 + .6 * mv[i]); if (y < 0) { y = 920; mv[i] = Math.random(); } IM.p[i * 3 + 1] = y; }
+          ((cyc === 'saumure' ? y < yF : y > yF) ? cCa : cNa).toArray(IM.c, i * 3);
+        }
+        for (i = 0; i < NF; i++) (IF.p[i * 3 + 1] > yF ? cCa : cNa).toArray(IF.c, i * 3);
+        IM.g.attributes.position.needsUpdate = IM.g.attributes.color.needsUpdate = IF.g.attributes.color.needsUpdate = true;
+      },
+      etat: function () { return { cycle: cyc, epuise: Math.round(f * 100), bac: Math.round(lvB) }; }
+    };
+  };
+
+  // ===== APPAREIL : pompe submersible =====
+  /* Pressostat : démarre à 30 lb/po², arrête à 50 lb/po² (exemple, à valider). Robinet ouvert : la pression baisse.
+     Niveau de la nappe : normal (statique −1900, pompage −2300) ou bas (statique −2850, pompage sous la crépine) :
+     la pompe tourne à vide, sans débit. Profondeurs du dessin COMPRIMÉES ; vitesses SANS échelle. */
+  SIMS.submersible = function (E, mod, F) {
+    var T = E.THREE, K = mod.K, U = versMM(F, mod), k = U.k, XR = mod.XR, YB = mod.YB, Y0 = mod.Y0, C = mod.courbes, DEM = 30, ARR = 50, CREP = -2950;
+    function pc(c, n) { return c.getSpacedPoints(n).map(function (v) { return [v.x, v.y]; }); }
+    var pl = new T.Plane(new T.Vector3(0, -1, 0), 0);
+    var vP = U.vol(K.tour([[0, -3290], [78, -3290], [78, 440], [0, 440]], 'y', 40), BLEU, .9); vP.mat.clippingPlanes.push(pl); vP.mat.needsUpdate = true;
+    [C.chute, C.cond].forEach(function (c) { U.vol(new T.TubeGeometry(c, 60, 12.4, 8, false), BLEU, 1.2); });
+    U.vol(new T.TubeGeometry(C.mai, 50, 9.8, 8, false), BLEU, 1.2);
+    var geoE = K.dyn(7, 32); F.volume(geoE, BLEU, 1.3, [XR * k, YB * k, 0]);
+    var zz = []; for (var j = 0; j < 6; j++) { var y0 = -2940 + j * 48; zz.push([0, y0 + 14], [30, y0 + 22], [44, y0 + 34], [20, y0 + 44]); }
+    var pomp = F.courant(U.ch([[0, -2990], [44, -2975], [30, -2950], [8, -2945]].concat(zz, [[0, -2640], [0, -2580]], pc(C.chute, 40), pc(C.cond, 40).slice(1)), 9), { n: 140, c: BLEU });
+    var vers = F.courant(U.ch(pc(C.cond, 4).slice(-2).concat([[XR, -2110], [XR, -2060], [XR, -2000]]), 9), { n: 14, rayon: 9 * k, c: BLEU });
+    var mais = F.courant(U.ch([[XR, -2040], [XR, -2110]].concat(pc(C.mai, 30)).concat([[1950, -1380], [1950, -1420], [1950, -1800], [1950, -2140]]), 8), { n: 60, c: BLEU });
+    var p = 40, marche = false, tap = false, nappe = 'normal', lv = -1900, deb = 0, dm = 0, tour = 0, fV = -1, vo = 0;
+    return {
+      option: function (id, v) { if (id === 'nappe') nappe = v === 'bas' ? 'bas' : 'normal'; },
+      etape: function (e) { if (!e) return; if (e.nappe) { nappe = e.nappe; lv = nappe === 'bas' ? -2850 : -1900; } if (e.p !== undefined) p = e.p; },
+      frame: function (dt, on, mode) {
+        tap = on && mode === 'ouvert';
+        if (!on) marche = false; else if (p <= DEM) marche = true; else if (p >= ARR) marche = false;
+        var stat = nappe === 'bas' ? -2850 : -1900, pomp_ = nappe === 'bas' ? -3010 : -2300;
+        if (on && dt > 0) lv += ((marche ? pomp_ : stat) - lv) * Math.min(1, dt * .6);
+        var eau = lv > CREP + 10, eff = marche && eau, coule = tap && p > 1;
+        p = Math.max(0, Math.min(ARR + .4, p + ((eff ? 5 : 0) - (coule ? 3.2 : 0)) * dt));
+        tour += ((marche ? 1 : 0) - tour) * Math.min(1, dt * 3); mod.arbre.rotation.y -= tour * dt * 16;
+        deb += ((eff ? 1 : 0) - deb) * Math.min(1, dt * 3); dm += ((coule ? 1 : 0) - dm) * Math.min(1, dt * 3);
+        mod.clapetIn.position.y = 8 * deb; mod.mano.set(p); vo += ((tap ? 1 : 0) - vo) * Math.min(1, dt * 5); mod.volant.rotation.y = 1.3 * vo;
+        mod.cable.allumer(marche ? 1 : 0, '#e5402a'); mod.fil2.allumer(marche ? 1 : 0, '#e5402a');
+        var f = Math.max(0, Math.min(1, (p - 22) / 28));
+        if (Math.abs(f - fV) > .003) { fV = f; mod.vessie.userData.maj(mod.vessiePts(f, 0), true); geoE.userData.maj(mod.vessiePts(f, 4).map(function (q) { return [q[0] * k, q[1] * k]; }), false); }
+        pl.constant = Y0 + k * lv;
+        var a = Math.min(1, deb * 3); pomp.vit = 40 * deb; pomp.op = a; pomp.opPts = .7 * a; vers.vit = 30 * deb; vers.op = a; vers.opPts = .7 * a;
+        var m3 = Math.min(1, dm * 3); mais.vit = 30 * dm; mais.op = m3; mais.opPts = .7 * m3;
+      },
+      etat: function () { return { p: p, tourne: marche, ouvert: tap, nappe: nappe, niveau: Math.round(lv), avide: marche && lv <= CREP + 10 }; }
+    };
+  };
+
 /*__SIMS__*/
 
   function creer(E, mod, id) {
