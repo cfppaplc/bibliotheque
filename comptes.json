@@ -161,6 +161,20 @@
     "Entretien général d'immeubles"
    ],
    "cx": 1
+  },
+  "2608egi1": {
+   "nom": "Groupe 2608EGI1",
+   "pub": {
+    "kty": "EC",
+    "crv": "P-256",
+    "x": "W7odhSRJE34HHwxt2sw-RLdXQFUClBW6FFYEHivm8f4",
+    "y": "eh6e6svSx90UoUwyARk1RQSGVRzHEAFNPANOnuaKhUM"
+   },
+   "admin": false,
+   "eleve": true,
+   "prog": [
+    "Entretien général d'immeubles"
+   ]
   }
  },
  "livres": {
@@ -171,7 +185,8 @@
     "marc.michaud": "EBHnsSb/9XZfVYRIjjwtNEWazB4mbKT1V+ssKheTxaoMgL8hSpOP4BYEmCM3bZppUhrL2/6p8BnwbeMuWxKQedji1lUPfugYFfI/FldCs6bTIWwWJDQdTiMerB89KRi+Rwn6pq48+Jfrsdq5T4BDObcvkA4DPMreHI7FKlcs=",
     "mathieu.ouellet": "EBI/Smjn4aYEjtFKGBhzg6qQDFEhYq/NIxd9XxRtzAnYDC/aBiC5lUbEN6NMp7gt5C4gNnCwY5ObZNcIzg181zvFhvx+EMo/n2x+fgjKLZSnY+aCbjR5wqvWdRA2oLJh8KmppBF7SAWt78vbz75jHgXcR3WMNV22EJl6Z2Fs=",
     "richard.brisson": "EBDjQUrkedfR9vwiz+/8OpOkXc6rRXqWBz14R9e7vm25waZgYbZRnx8XJD9WOShIf+iOoEJrbzPHcpcB5Hlunc/NVH2izNJxUqlyntRT8liUiJdM1a0x3pr4mjyFzxRJhDKb7pdQKHJZA4esvn2IE4cnE4l8/EzzMFhtGeL4=",
-    "simon.dube": "EBH4wB4LyjWQvsauM8/9AeJeEEJVVrGRzHRw7XdXC+SaK7sM+Y6dpRr4b8lJTlzVEY9CC6+gtB0uL+pYIpC1HUkELE187d1kGYcSKAA8yB6ZbknDDkcjzSHnIvYOjo2lLKMgeFvWv6Hq3FHh/ITC3GaDPl7jEkJIbybD8XCU="
+    "simon.dube": "EBH4wB4LyjWQvsauM8/9AeJeEEJVVrGRzHRw7XdXC+SaK7sM+Y6dpRr4b8lJTlzVEY9CC6+gtB0uL+pYIpC1HUkELE187d1kGYcSKAA8yB6ZbknDDkcjzSHnIvYOjo2lLKMgeFvWv6Hq3FHh/ITC3GaDPl7jEkJIbybD8XCU=",
+    "2608egi1": "EBLG4aL/LOnTSvtG5mlP6R9tPY2f9zjmZRYqFCkZ86q6l0HFP8LvQ/YPcEoCTG/56VlFhAHf+arhbJQVQvqJxyDVCNxuo/6pnO+4Y0B1IPlBxxleA0sVFeW2KK562Cw+OHP5IG2yjrlpkaow8sUK0ItelKqrwndPVxpRLJC8="
    }
   },
   "administration-batiment": {
@@ -181,7 +196,8 @@
     "marc.michaud": "EBOaIY74QqS76b8uhENEdcdFjJf8pizISXnvUSTnOGdb/+vg1aQnx39QKmTVJ9uwcvkEWve/kl4FzCCc/G1cBW4l24XyrC5r4DfbYP+lw+I6TD5c52ykECdR9Xt8iPJsIlbmq5F5DTDptCY4bbVEZs3gPk7ZZrEqCkwN7gtM=",
     "mathieu.ouellet": "EBJQ4zZ0qy4FpLDgZiKQYXz5SaqZJqQQy0DBR+pN65BaQXjdpo9nLXU8O45OXddlfabNsvQ3AvhXs034pA+aSi8KUH2fAeMwWpQkLNXKPwZc+Scn4HRv+B3S1AIRRkgq0gnqEtSSynZpxqESMEHntI4Drk9thbJySK19iapc=",
     "richard.brisson": "EBBLwKTj8mM1+uYFILbJ9VMkRbV5jRR3UzSWz6UNzPAz2ANOhxRekFmBz5FEO7FCPZBPxh+o+ixTFZte92nomyNW/qB8QW3GK+CHum/+foFbDB105tMPuIqEaBuxxOcaboLSJ3zPl2DJjotLzqSQXyv1bhg41uQs3xQTkPIU=",
-    "simon.dube": "EBF1snEH4+0q7EfhZZhivXW6BNBe+hn0heokzmCu369uGQ7n8V0ZM6W/d7+mapFmVQkx+FvedFwKob9ZlrQ/hkRtPdoC/LPeXsjBBSMpi0yQAwwMqjxOKONLFlcYvJrPy765a25e/HiLphr7TjbzE6EIq9X0UseF55D2Icgs="
+    "simon.dube": "EBF1snEH4+0q7EfhZZhivXW6BNBe+hn0heokzmCu369uGQ7n8V0ZM6W/d7+mapFmVQkx+FvedFwKob9ZlrQ/hkRtPdoC/LPeXsjBBSMpi0yQAwwMqjxOKONLFlcYvJrPy765a25e/HiLphr7TjbzE6EIq9X0UseF55D2Icgs=",
+    "2608egi1": "EBIOT9FrNpeuBZjAXN5/0T9xtrUJa6F4Oh6P1mKLiW5q1Y0li5SLkgyyDZBjX6a18mcUo72UT/3WQXHfTiyG/w+oRj24uBdpMpEu/3pNvhcQ++c8zz0gxE8oJ/23A4vXGSSrq14ZpmFrLf1X7pcsdJnw192uLph3d+ts+wZg="
    }
   },
   "dispositifs-electriques-c9": {
@@ -202,7 +218,8 @@
     "marc.michaud": "EBNx6/eay2GRfRHA0+GhQpKOfJxustj000zWdMVCvpsYAO4YQ4/hnljcWVU0VFkvH+wVk1X2CqO6/l4ci2BZK+9bNU86E+GwsIe1YMajshdEpbmo/BRimZ8AWFQ00/x6rl8VAj28AOmDlN/weNfwGJyyxV4nZb4Q3FPBtITo=",
     "mathieu.ouellet": "EBFQiegczpEeQoMYAgWb5KW/iwF374CiSEmvGe9En31nsow68lLetBzZUJw5TDwI6a9Bh1+wn+NhdrD0MrW8KetKFf0M5RgHp+Q81ATEpXwNfYB9Ykw8T2QkSuCUgFuCFqJrzFwH6vtChcMMRRP5Vs6mGKwWEshgExp7Jcrg=",
     "richard.brisson": "EBIyh26WPBshuFidbbk7wo9SttQ465oIyh18cPTcCxWrJEyDBp/lCv20koFxZDGKj9E21PSCCj/SZ+PdA/mJY8QI0d+VXl7tXKrl3lsSziJwu8GeUBq3aBJBaSn8wecl27tZ5gOgPGYPGNsB4CYJVjgLAX0Kizgw+XGXf0B8=",
-    "simon.dube": "EBG3rCR9QCpUr1fdL+w1o5kSqdqUW6a6fBmQ89gSJq3qtl3m4jdOMCmEvpkC1FUgjVXXJ9l7244e+aM4FraojELnvO5M/lml6fV7+CsKJZ4grc93GZQTiNaJqZ5S7JDe8vnIlimh72NmrVrSvJvUa2nCZB9rsWWkWbXx/7oo="
+    "simon.dube": "EBG3rCR9QCpUr1fdL+w1o5kSqdqUW6a6fBmQ89gSJq3qtl3m4jdOMCmEvpkC1FUgjVXXJ9l7244e+aM4FraojELnvO5M/lml6fV7+CsKJZ4grc93GZQTiNaJqZ5S7JDe8vnIlimh72NmrVrSvJvUa2nCZB9rsWWkWbXx/7oo=",
+    "2608egi1": "EBEuEfx45JghZLB//IHObVS6Z+suFhdVdG6kDHWgNq/g1n/ulDlXOuhWZxLlLPID2QaAxq3YSOuVamWxNDsPESAc9mMtlwyf2lCHIS/UR792J/tjiOcMG7QQjUDRSQTX9Xqz0N0hCANpOhkKj4U5frB2KdF3Eh8eG5p95WTE="
    }
   },
   "micro-ordinateur": {
@@ -212,7 +229,8 @@
     "marc.michaud": "EBHxv7bkuEaq769rDUrv62SoVfbgVZ0NtEMx7U/ELhSbiOcFHv9FWJm3KLDhb44ayc1PtIsh81jtbEB0+eQGbyMxfJ4OYADTEwg7rbcvciR/4Jb9AHX9zhnNt3A792TmYGJGMUoB/maPs7nfLeXa7QM987NEDpmce38efzYM=",
     "mathieu.ouellet": "EBOl8ybdMiasLtM55R5PRMkckeloZ3L2QQkboFdQJW8ncrOPwkWayVUHpMHr5A5/BF/gaLglaODvH3n56Ut8wBDPD/V9DORbhk9LybA2EsD5cOzMU5jw63FceH6VVQAlT5UeAOin4qOkISAxrtgjwjgaiQjCpO03P69JcGVI=",
     "richard.brisson": "EBIY5hNjeaGO0FFxwKP1DX7WPLAQ/4Ukm8G0tSDpKSsaPVWcgHPPHZ1ra8D6kz8QM0/xVG8RQRFPzy7mu3/FayUoA9EL5N5xlgJHRREx6zGi/799ZfqOYyG6Vg5u9XGK7XP80WEbRenBjeVFeVQN/1iGDDoU/+2LsC2bHz4U=",
-    "simon.dube": "EBMAHA6Aabrn8JZLeCmWPAFDRRdNGUH6FF5XMc8zTwZReD54e3uGJt7DxRfVUtZIRH+jkcrvG7ot3GghWbQ5pcI0HU9c2DNO6ZrDWQDNcGh8aZ3xPR27RfKtV3tOtnZ8Yv4OIrQ4ypYBiNbYjoOSRWDmFQ2omzfvzDm2jYVY="
+    "simon.dube": "EBMAHA6Aabrn8JZLeCmWPAFDRRdNGUH6FF5XMc8zTwZReD54e3uGJt7DxRfVUtZIRH+jkcrvG7ot3GghWbQ5pcI0HU9c2DNO6ZrDWQDNcGh8aZ3xPR27RfKtV3tOtnZ8Yv4OIrQ4ypYBiNbYjoOSRWDmFQ2omzfvzDm2jYVY=",
+    "2608egi1": "EBLvjxKTlsgvtHsPv0FHOmiGmKcgpSE0rK/463qeFi+WhLK0Yixy7eMVEM1IOshfNjcRepXBdVNbo/K5Uy7oCfDcxbZIiMNPN8ehRIvKfmGbgodeNVLo/UnGGY5JLSfd/uSjSmM9WBpOsb6i7UiVPEVAKFqJvudJhC+tX6B4="
    }
   },
   "plomberie-chauffage": {
@@ -222,7 +240,8 @@
     "marc.michaud": "EBLkdDYShsLs2lCDt3tdjnYbvdb6P5ukbtwqWO7QHxaJu/zoFn8WtBhHUBSWRH3RubcVV2BHfZd26iQSJst7Q4WuseuzkICQCiptkRo1jalXsxY3yTQGJ80VnSKr/THqkdrVdcIjM262FO0poSx6KiW7M2YKZ43FAA1owk2c=",
     "mathieu.ouellet": "EBPxzSELuxXIpMyF5B2qaQhfzUnYL1P9RKDANfA2EsaNvhuynQurf/RhAny1h++OrFrqbZWPU2RBasq7G6p6gdzJczkPflYPOku+KQA9joH/jRRSUSokR8Y5iKFy0K9ngO8QCJVo+4aB3bEAEzLQiBOamuOnxQxHaOS6cS7g=",
     "richard.brisson": "EBCIWZvumTCGYFZV5iCtD336IJK3KnyVU/0XftAasFOd8Egxn72gLy0VNNr92NA0ww65y6VALtBwpW8VhPJVZWbcnZsz48sx6AyQ2cOhm0GfREBgVR/+0v3f5k1lIDkOj1vRd+Sqk+lqHUqvspt25UcJnOHJe5NSf8DUygu8=",
-    "simon.dube": "EBCpIhSjhlGZtV2f4gacvPR+QMcSyrsAf9UCewJxnY96mcrYO0DvB8M86glZOnhLr2jc4dZHj2gAtTnmqmenzP8qje/9FJHtpONEO1wslc/kG1kt1ZMaEiZXXjLQpe9CejMuXMcfU5bTrbLcjVwx6dRr7FLWTESJUQfGpigw="
+    "simon.dube": "EBCpIhSjhlGZtV2f4gacvPR+QMcSyrsAf9UCewJxnY96mcrYO0DvB8M86glZOnhLr2jc4dZHj2gAtTnmqmenzP8qje/9FJHtpONEO1wslc/kG1kt1ZMaEiZXXjLQpe9CejMuXMcfU5bTrbLcjVwx6dRr7FLWTESJUQfGpigw=",
+    "2608egi1": "EBNbp5AW31azLMVO1Dbd6kzRYn4EPIFK5YOgWibkd4Cz1hYVp3M9mZMRq96mtWbqzsjQpTgdR9yEmk7D7GGg00Ew1R7fe1hMLHB33lylqMjcR26h4gsCEK7xpRcUVw19VYXHV5DlzsGdiaRhxpghTYsEa1Ble6+9BUK7MSr0="
    }
   },
   "protection-incendie": {
@@ -232,7 +251,8 @@
     "mathieu.ouellet": "EBPB8WJK8TfKEJ0oJaloGbwawIWIaPdwdmJSecyyRdYiUMT/I9l7M2Scswck3C2BnXYQ6bu8W//paZYYXxj6fjqhbtDlznFVuMyH+zCvwaLIQIpOvXD538gKvEQkXujYY0XCiaMpBuxEanKnDdCpvu5uKTO7Z40NMwvLA0+g=",
     "marc.michaud": "EBD0vp80s5JLv8obhZEirXfpQPIZLfUDSFtXG9BUALoi07GEyek+a0jF7QfqsS+XECuFJQ+6DQ74aFXKtrDqxoCxZil2QYgIC014wKQPodft6/pNW1yCNcM1Pk7CEmysuN8tZQPpVo3nYX7HnzwmyQ0pZPA8PUVvyO0Xxkd8=",
     "richard.brisson": "EBGcgSFQVeWNJNh3pJ29vTsNU/XcSenNIVLG92LqMsFpMLpkEUp3mdn8bbkhY/hlFvCOYTmwAjjqvtgnpqg4hTYf8Zq8zMIoRlIfhyazu7I34OIVvpXXel5b7L0gjmXuS8W7XPRDfhjpb+NYIYpveQ0H7KCe4U6CDfOJOLSo=",
-    "simon.dube": "EBCL6uDRoWdzZh9klECzhpWGdyO3SOLqKdwC2yJ1WQiEpj+iaLCei6cfQ9cFthIgWu4SAxkc6XIKkFJk2vedGSQIsvxmWWVI9Oi5IRIdJlswSbkgdBe7xH7UykoFO7+mijhmC/qioFQ/NNRAnK7G/jooDFle1VqaxudBMQEQ="
+    "simon.dube": "EBCL6uDRoWdzZh9klECzhpWGdyO3SOLqKdwC2yJ1WQiEpj+iaLCei6cfQ9cFthIgWu4SAxkc6XIKkFJk2vedGSQIsvxmWWVI9Oi5IRIdJlswSbkgdBe7xH7UykoFO7+mijhmC/qioFQ/NNRAnK7G/jooDFle1VqaxudBMQEQ=",
+    "2608egi1": "EBJzMfhc7PHnX/vp8SDGVuf0QvEJxhNN8qfbaDaWQqC6Le2V8Kskr2gMxu0FBJwvdN+2v5Y93GwmZ8qRJYZ2/m3322CKxAV/a3yX2GarJ20S9x9472n5yJ2ymgaF5XIJ+KBvknrO2eou8YhzD8SG6aHszwhnKijb6vao+2Mg="
    }
   },
   "ventilation-climatisation-m11": {
@@ -242,7 +262,8 @@
     "marc.michaud": "EBKP7sJ7atx7mwE6Kod804fWF+khTPd4HgndU3KDV7wosLr7tJrtRxv9Dn/J7SLhhVM+Q/ee/oLRgSd5589X0t12hDblR6p2Ihjwo44PKbGSLqjOq2o/gb8fYE9WtNC42oM8/B7vBqBPnSKfzMmSasIW6oF9F9kbwNTeNcfk=",
     "mathieu.ouellet": "EBLf3bheC5Yp6betzFaSrMUnWOGZhCCXLLwyzF7F6Zx2xcgcZJmDJ8pJCfuWoDaqpIukURem2DYDH2CPDf0b6pjLX6fQQME1w15muv7PS1up/QPnsDwH4jx5VlL1jEy49ZT91K595X+lfgDSFd9RqMZKn/svL1xTXXRpzFmM=",
     "richard.brisson": "EBJP/dEcql984+6bh1w0X//8dY7gI0CJ45BS/QqyZis6efDy2htYdx5tQX1DXBBvl6kM6NHSAX+nu0qwociv11AcLoaF1U0i6UMzExR3t+k9vc5yP2+G6tr9mD+trWJFOu9S8E/whayyOM9bM6MwXlKuyLPOrbuoS5aJTOhs=",
-    "simon.dube": "EBEtdfydDhCLbE3yXl+IeydUhQeW2titYP+J3U1a+GVxosVbxMhP0feJjvPpycVdZIZK6NhE5NwNQJFOWmTyZibjQYQ2RFQGXUGe/HOs/bMqem06jltitzxE04A0X2xZoRlLuLJdaAJaD6gffHSVbP5UssbjqimnzQSRWKbU="
+    "simon.dube": "EBEtdfydDhCLbE3yXl+IeydUhQeW2titYP+J3U1a+GVxosVbxMhP0feJjvPpycVdZIZK6NhE5NwNQJFOWmTyZibjQYQ2RFQGXUGe/HOs/bMqem06jltitzxE04A0X2xZoRlLuLJdaAJaD6gffHSVbP5UssbjqimnzQSRWKbU=",
+    "2608egi1": "EBH50DzefxNAibKlc0qoyV8HFlRGEN/MXFXb2XNYfUWLY+Qi3NX5ekRu0iXCgJzM8ZgIu73x/Ot9SkZ80pDG1yLqMiMmk4c8EGPhf8rfLHN/Kt2ZVnp8r4jj2hlCx1iaNvQ5glqtmvLYDJ0a0SghkEXmAN8KMctSTe5k+eg4="
    }
   },
   "notions-energie-c13": {
@@ -275,7 +296,8 @@
     "marc.michaud": "EBOMMXJqAKAkklfmE29mS9piHgbxy5tNiJwVsJ3yWA31RFt+brJsWy6pn6+ZcIwTu3gu5PQYMVhPCzUUxPPGCtMv0Q/+XJUToRQ33cxlEAj7pxOm5QGiSQXSo1Vw5vPYYA45ahuJKmfc5rV7aMBwP9qtt20fM9eGnxu/EOGY=",
     "mathieu.ouellet": "EBC93R5t0fMGTjVPxlKTED5aS2bGueB/+EFjqxGKS/uV9Zkh+YNY1rGBJ3efmuc843dZU0NLtwkCDLo2nwjsqiVVqC82bXdc893abZz5xWlx7eaOxMwr+ZPHBNs4OTaOyOLgbc26Qj/WHICy0MoCB4ivi7rKSjEdlVCOpiOM=",
     "richard.brisson": "EBAaLOdvurdHY7dcXrKqkl2KwAAwpfNYfY9VaJdvjfy/1zEksfhGU0Z3srp/hcm6X8y7/Wp8WkYVfAYz6ZV0x1CmCj5n53TY5mfTcQWOABfwiiu9OJ1j/HMLkptBw8zRRcEUI9jiV7jsRk6dN6+BIAheqWpqyWAMr5meixjQ=",
-    "simon.dube": "EBCmFPYq7T3IIlTfWhIK0A+LjacNCblk+NQbuVrc3Dw/p6FHoDBuhaCKnnjMTlx9DzfYBq3MZsoHuKvbj79QDwJpGnq3te7ltp6wHUVRP1ZvHTpWhUMgt2FMm+t00hI4aWfGwUU8oFp/zq5mJ042WCFGKE/rXz4G7PVPDr+s="
+    "simon.dube": "EBCmFPYq7T3IIlTfWhIK0A+LjacNCblk+NQbuVrc3Dw/p6FHoDBuhaCKnnjMTlx9DzfYBq3MZsoHuKvbj79QDwJpGnq3te7ltp6wHUVRP1ZvHTpWhUMgt2FMm+t00hI4aWfGwUU8oFp/zq5mJ042WCFGKE/rXz4G7PVPDr+s=",
+    "2608egi1": "EBFXgZwl5S3HVgucb2554cLz8kAYO5lI2SFm8pnh3wWgF31YJk4hN49sq5rIHApdJePtjqi5zNMVyCgdQeX9CdChlk4UG+zKkc/3tNz00TL1IkZ9t/b6jv5aoK1qsaISKtYIAnurP5KjFoPKnWubZuF47LzqyFXOQpjZqSWs="
    }
   },
   "travaux-mineurs-egi": {
@@ -285,7 +307,8 @@
     "marc.michaud": "EBBVvbu0cGBTaBHdozY6/rlYR3oOfNuJn/iyoqn7ksu4IeT6GFNEl9JA9FoO37uItmjMn/CUZw6gH8ZT3JmNgpM9+3OqrKAP9h9xhOyNwvLTwf5q76vSeJi/cO6JDUPFFT5blAwvpNQoEV5yi/ZmmtZOh5/olVzITrJ/Fzxk=",
     "mathieu.ouellet": "EBHqkjEhAliIliUXNrlEeD6+rpyXiYXzZvT24DEgxxzChJnYJGkyIvFd1p5Ju/HxuKLWzaSqZYK1uYa3wFVPBW6cYpncS9QNLh75uyVgGY33WgUbgAS2J9zQtegQn/oU87t0SZTq+z+Ex849WlXHykehW1i6EVKfikRutrK4=",
     "richard.brisson": "EBAcicdkRSUFhOxzhnESzHkhswCR0uefVxG7Fn6ZEwpy6FxzM5I7rJbOpp5DIbM1u9340jZwgsaE+yqAHSBRwfaPUQ0p7weB+pt8k4xitH45PsjuaWj/m4m8xJ7EPdWSpKIR6dQfEBydEWPFeoW/xrIhZowPQ5ZhR9CnFPGU=",
-    "simon.dube": "EBCQFQgYIvPylLayVLiKWtEBJnJ8mv601Y2Guac6Clh9A+X1EieN8u8NcNqLLFQfC7i1U9UsuvDGaNr2K02y+c+DDDTxioVrNrGt0kNQOFGAj+nqX8GODINFsCwBSFKCOSOQGkOFMrBI6i0HaiPOqWBcAqnNcImxoTj8OySs="
+    "simon.dube": "EBCQFQgYIvPylLayVLiKWtEBJnJ8mv601Y2Guac6Clh9A+X1EieN8u8NcNqLLFQfC7i1U9UsuvDGaNr2K02y+c+DDDTxioVrNrGt0kNQOFGAj+nqX8GODINFsCwBSFKCOSOQGkOFMrBI6i0HaiPOqWBcAqnNcImxoTj8OySs=",
+    "2608egi1": "EBGX6CaherF7Lu700bKSjeubKgJcU3lgN7O3fFxRfuze8uGWzZzobJorPDSSCmzusiDtMIN+BSH/k17bgkMN3TYHixKIdy/q2+CbQaKx3wYdzYNAoK38JPYxnPKkLNobUgE31HYG6BTRrolLkrW6/QLb9ZJ/eBXmISGYOTtI="
    }
   },
   "entretien-menager-egi": {
@@ -295,7 +318,8 @@
     "marc.michaud": "EBMEFS3dFUo8WlqJ0zg+poNCU1NVQU3K967zmK+6YxB5AT8No6YijYYRs/6zfyNIxlUTcSySl7z7nKPzDor3IJwTlC2w1YdQclLrNoJpj1kqGaZGiQW0PpXocxhruWf1W82UnKAuEX9PtRwdKqnP1D7LNrKghuOO94dSPlaA=",
     "mathieu.ouellet": "EBLkGxSYksBRLWuhnVTe4lSHgHMmNjKK/NOWIPsHZMug1BsliNHADPPFY8tKM2/57W4zG01s7D0tKIcpEdSV1qHaJ43GsZxhm2TJWgdVXuXvYGr3u1aZ2Yui/CvAheCOjK2G6ByAw7yQqt9GvZCfyUHomicyLfOg7CHZjE/o=",
     "richard.brisson": "EBGLWfXEi/jncQr4PCvccBmeYMRFLl8RG/QqdEFMAtVjdC9/ueWBrtTSmL9iWdniAiO9VaiUIWsr2pRweC0kF7lVsfm7rn/RUNAf/dNwv06LGZaRBafcQ+r/QdCOUlvh1coKgaabCV3oClJOFf0oBBYB5+8Yc70p072tw7JE=",
-    "simon.dube": "EBHR1il4bA6gDMzvcAjSuTV6WJnmQ3RyZHVvunKrV/UeXhPg9QNHfw7A/AhWot/c50cXFksB6qhfV13J01k7tTqqDZ4AXLaLu2GSggs7Mn3eRGxXfuPHrmGJ6acr6CEdUz1jUlas0LuRV7ctM/C/hytA4TbZJO7dtca3VTbM="
+    "simon.dube": "EBHR1il4bA6gDMzvcAjSuTV6WJnmQ3RyZHVvunKrV/UeXhPg9QNHfw7A/AhWot/c50cXFksB6qhfV13J01k7tTqqDZ4AXLaLu2GSggs7Mn3eRGxXfuPHrmGJ6acr6CEdUz1jUlas0LuRV7ctM/C/hytA4TbZJO7dtca3VTbM=",
+    "2608egi1": "EBFqjvtSaxCjaevHumoGWIEElDB2YKAVM4rQ8EwREGW9K9OvrE1O7JneUbMVpxQd98TId1ueUkoSfpwvn5diAmTPFIwrX5NFyDjqIJ3CJc5CPOCT4IxKAnnjNbq5ODtM6okSsZWZG4wZEWhTS2zglpZ04ULQQ1Gb8p1lif80="
    }
   },
   "recherche-emploi-egi": {
@@ -305,7 +329,8 @@
     "marc.michaud": "EBHeicfYfJmrKJnRhBhb8/P5jmkjmEdcLGduFkC7TZgnf3Bhea8jp09Dwv9Il5Jkw7Yov6qZ8+3luCK+GAo4C7R4i6nlDGUYz6tIBDOvSNZKqvzuBHwmlMk40iNdfxe8JLi9w4hyLLHs47yuNTCsNRNW/KiNkdv9Y1y6F2uI=",
     "mathieu.ouellet": "EBG6YspbemSsCy2YkZf8xW4MYQctusLUbIOa4OiyQHPf2fweAXoFamT3sbDp82Jxx/RhctB56C4NnUGjv53F8gFhp0rtXHCh/ehTpWrPVCPrIIUOE0B6JyufdQNRCfftWy++bGv6mCBgaR0a5Rxv+RO23qePmRSu0+NfFokA=",
     "richard.brisson": "EBORlRHil3VksibYL21EjPuveyENHkmTVF8F8C5r/WtnmJehA8GX+sHenLCY7731PnI0TfkUy/PNJ7T7/IuKBcAghki+TQmbTc/v2vtw7z53UVhFc8+Yuhwffef16M+N0XXilW8ANEM/5DOd3NJnSd7o7pbQZMIzkz8PnCX4=",
-    "simon.dube": "EBEWuQVTzyg7LM+Nivau6wpUmRSTnd3ge/J/1fJkXFUfIxK4npu7/HkPyEWxE2CjqMN5mKD1Xz0BjyWs0cV4NeCOAtmQ6gIZTXI/z2ZYCLuPu9V9mNOPohBGvKgHLz+qeW0Gb+xNpxWsYvIm8YEdR/Yl/ZPV8OE1dDPBj4kE="
+    "simon.dube": "EBEWuQVTzyg7LM+Nivau6wpUmRSTnd3ge/J/1fJkXFUfIxK4npu7/HkPyEWxE2CjqMN5mKD1Xz0BjyWs0cV4NeCOAtmQ6gIZTXI/z2ZYCLuPu9V9mNOPohBGvKgHLz+qeW0Gb+xNpxWsYvIm8YEdR/Yl/ZPV8OE1dDPBj4kE=",
+    "2608egi1": "EBIdUJ0p1D5C/8PgGv99jp4T4C93VaL/Ef6LYjscNV/s2hLOTyZnyckrGbPndhz5WrIuSMS8SL+LBlMOjaJA1MZV6ANCId6XrgaK5EOMmhT1qNNbCAhus++67c8iVTTJEM8uphm5VosMNbdY6lL56IQIYnjDybI/p+XLOTL0="
    }
   },
   "montages-electriques-c5": {
