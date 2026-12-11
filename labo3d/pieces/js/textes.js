@@ -775,6 +775,213 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 13 à 17. PIÈCES DU 11 DÉC. ============================== */
+  function deg(v) { return (Math.round(v * 10) / 10).toString().replace('.', ',') + ' °C'; }
+  var DEP = 'à valider selon le fabricant';
+
+  /* ---------- 13. Plinthe à eau chaude ---------- */
+  function etatPl(s) { return 'Eau : ' + s.eau + ' °C ; volet ' + (s.volet === 'ouvert' ? 'ouvert' : 'fermé') + ' ; chaleur donnée : environ ' + (s.eau === 80 ? '170' : '100') + ' W par pied si le volet est ouvert ; à valider : chaleur donnée selon le fabricant'; }
+  CAT.plinthe = {
+    nom: 'Plinthe à eau chaude', sous: 'à ailettes', menu: "L'air se réchauffe sur les ailettes et monte",
+    vue: [1, .38, .45], vueCoupe: [.06, .08, 1],
+    modes: [{ id: 'e80', nom: 'Eau à 80 °C', titre: "L'eau arrive à environ 80 °C" }, { id: 'e60', nom: 'Eau à 60 °C', titre: "L'eau arrive à environ 60 °C" }], modeDefaut: 'e80',
+    options: [{ id: 'volet', etats: [{ id: 'ouvert', nom: 'Volet ouvert' }, { id: 'ferme', nom: 'Volet fermé' }] }],
+    titreMarche: "Voir l'eau et l'air", aide: "Touche un composant pour afficher sa fiche. « Coupe » montre la plinthe en coupe. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude'], [BLEU, 'Air froid'], [ORANGE, 'Air réchauffé']],
+    fiches: {
+      element: { nom: 'Élément à ailettes', en: 'finned element', court: 'Tube et ailettes', role: "Un tube de cuivre serré dans des ailettes d'aluminium. L'eau chaude passe dans le tube. Les ailettes donnent beaucoup de surface pour chauffer l'air.", val: 'Tube de 3/4 po ; environ 50 ailettes par pied ; ' + DEP },
+      boitier: { nom: 'Fond et embouts', en: 'back panel and end caps', court: 'Fond du boîtier', role: 'La tôle du fond se visse au mur. Les embouts ferment les bouts.' },
+      couvercle: { nom: 'Couvercle avant', en: 'front cover', court: 'Couvercle', role: "Il laisse une ouverture en bas pour l'air froid et une fente en haut pour l'air chaud. On ne bloque ni le bas ni le haut." },
+      volet: { nom: 'Volet', en: 'damper', court: 'Volet', role: "Une lamelle sous la fente du haut. Fermé, il freine l'air : la plinthe chauffe moins. C'est un réglage d'appoint, pas un thermostat." },
+      purgeur: { nom: 'Purgeur au point haut', en: 'manual air vent', court: 'Purgeur', role: "Un petit purgeur sur le té, au point haut. On le dévisse pour laisser sortir l'air, puis on le referme quand l'eau sort." },
+      raccords: { nom: 'Montée, té et descente', en: 'riser and tee', court: 'Raccords', role: "L'eau monte du plancher, traverse la plinthe et redescend vers la plinthe suivante ou la chaudière." },
+      mur: { nom: 'Mur', en: 'wall', court: 'Mur', role: 'Gypse, isolant, panneau. La plinthe se pose au bas du mur, souvent sous une fenêtre.' },
+      plancher: { nom: 'Plancher', en: 'floor', court: 'Plancher', role: "Les tuyaux passent dans le plancher." }
+    },
+    etapes: [
+      { titre: 'À quoi sert la plinthe', mode: 'e80', volet: 'ouvert', cadre: 'tout', hi: ['element', 'couvercle'],
+        texte: "Elle chauffe la pièce par le bas du mur. L'eau chaude passe dans un tube à ailettes. L'air froid du plancher se réchauffe sur les ailettes et monte.", val: etatPl },
+      { titre: 'Le tube et les ailettes', mode: 'e80', volet: 'ouvert', cadre: 'coupe', hi: ['element'],
+        texte: "Le tube de cuivre porte l'eau chaude. Les ailettes d'aluminium sont serrées sur le tube. Elles prennent sa chaleur et la donnent à l'air.", val: 'Tube de 3/4 po ; ailettes d’environ 2-1/4 × 2-1/2 po ; ' + DEP },
+      { titre: 'La convection', mode: 'e80', volet: 'ouvert', cadre: 'coupe', hi: ['couvercle', 'element'],
+        texte: "L'air froid entre par le bas. Il se réchauffe entre les ailettes. L'air chaud est plus léger : il monte et sort par la fente du haut. Il fait le tour de la pièce et revient au plancher.", val: etatPl },
+      { titre: "Le volet et la température de l'eau", mode: 'e60', volet: 'ferme', cadre: 'coupe', hi: ['volet'],
+        texte: "Eau plus chaude : la plinthe donne plus de chaleur. Volet fermé : l'air passe moins, la plinthe donne moins. Essaie les boutons.", val: etatPl },
+      { titre: 'Purgeur et entretien', mode: 'e80', volet: 'ouvert', cadre: 'tout', hi: ['purgeur', 'element'],
+        texte: "L'air monte au point haut : on purge par le petit purgeur. Des ailettes écrasées ou pleines de poussière chauffent moins. On les redresse avec un peigne à ailettes et on passe l'aspirateur.", val: 'Méthode de purge ; à valider selon l’entreprise' }
+    ]
+  };
+
+  /* ---------- 14. Radiateur en fonte ---------- */
+  function etatRad(s) { return 'Air dans le radiateur : ' + (s.air > .6 ? 'beaucoup' : s.air > .05 ? 'un peu' : 'aucun') + ' ; purgeur ' + (s.purgeur ? 'ouvert' : 'fermé') + ' ; à valider : températures selon la chaudière'; }
+  CAT.radiateur = {
+    nom: 'Radiateur en fonte', sous: 'à colonnes', menu: "L'eau chaude entre en haut et ressort en bas",
+    vue: [.45, .3, 1], vueCoupe: [.12, .1, 1],
+    modes: [{ id: 'normal', nom: 'Sans air', titre: "Le radiateur est plein d'eau" }, { id: 'air', nom: 'Air dans le radiateur', titre: "De l'air est coincé en haut" }, { id: 'purge', nom: 'Purger', titre: "On ouvre le purgeur avec la clé" }], modeDefaut: 'normal',
+    titreMarche: "Voir l'eau et l'air", aide: "Touche un composant pour afficher sa fiche. « Coupe » enlève la rangée avant et coupe la rangée arrière. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude'], [ORANGE, 'Eau refroidie'], [AIR, 'Air coincé'], [BLEU, 'Air froid de la pièce']],
+    fiches: {
+      colonnes: { nom: 'Sections en fonte (rangée arrière, coupée)', en: 'cast-iron sections', court: 'Sections en fonte', role: "Des sections de fonte assemblées côte à côte. Un passage relie toutes les sections en haut et en bas. L'eau descend par les colonnes. La fonte garde la chaleur longtemps.", val: 'Nombre de sections et puissance par section ; ' + DEP },
+      colonneAvant: { nom: 'Rangée avant', en: 'front columns', court: 'Rangée avant', role: 'La deuxième rangée de colonnes. Elle est enlevée dans la coupe.' },
+      pattes: { nom: 'Pattes', en: 'legs', court: 'Pattes', role: 'Les sections des bouts ont des pattes. Le radiateur repose sur le plancher.' },
+      robinet: { nom: 'Robinet thermostatique', en: 'thermostatic valve', court: 'Robinet thermostatique', role: "À l'entrée de l'eau chaude. Sa tête ferme peu à peu le robinet quand la pièce se réchauffe. On règle de 1 à 5. Un robinet manuel, lui, s'ouvre et se ferme à la main.", val: 'Températures de chaque chiffre ; ' + DEP },
+      entree: { nom: 'Entrée (en haut)', en: 'supply', court: 'Entrée', role: "L'eau chaude monte du plancher, passe le robinet et entre en haut du radiateur." },
+      sortie: { nom: 'Sortie (en bas)', en: 'return', court: 'Sortie', role: "L'eau refroidie sort en bas, du côté opposé, et retourne à la chaudière." },
+      purgeur: { nom: 'Purgeur à clé', en: 'radiator bleed valve', court: 'Purgeur', role: "Au point haut, du côté opposé à l'entrée. On l'ouvre avec la clé : l'air sort en sifflant, puis l'eau. On referme quand l'eau sort sans bulles." },
+      plancher: { nom: 'Plancher', en: 'floor', court: 'Plancher', role: 'Les tuyaux passent dans le plancher.' },
+      mur: { nom: 'Mur', en: 'wall', court: 'Mur', role: 'Le radiateur est placé devant le mur, souvent sous une fenêtre.' }
+    },
+    etapes: [
+      { titre: 'À quoi sert le radiateur', mode: 'normal', cadre: 'tout', hi: ['colonnes', 'robinet'],
+        texte: "L'eau chaude réchauffe la fonte. La fonte chauffe la pièce de deux façons : elle rayonne vers les murs et les personnes, et l'air qui la touche se réchauffe et monte.", val: etatRad },
+      { titre: 'Entrée en haut, sortie en bas', mode: 'normal', cadre: 'coupe', hi: ['entree', 'sortie', 'colonnes'],
+        texte: "L'eau chaude entre en haut, d'un côté. Elle se répartit dans les sections et descend par les colonnes en se refroidissant. Elle ressort en bas, de l'autre côté.", val: etatRad },
+      { titre: 'Le robinet thermostatique', mode: 'normal', cadre: 'robinet', hi: ['robinet'],
+        texte: "Le robinet règle l'eau chaude qui entre. Sa tête le ferme quand la pièce atteint le réglage. On ne couvre pas la tête : elle doit sentir l'air de la pièce.", val: 'Réglage de 1 à 5 ; ' + DEP },
+      { titre: 'De l’air dans le radiateur', mode: 'air', cadre: 'coupe', hi: ['colonnes', 'purgeur'],
+        texte: "L'air monte et reste coincé en haut. L'eau chaude ne peut plus y aller : le haut du radiateur reste froid. Le radiateur chauffe moins, et on entend parfois de l'eau qui gargouille.", val: etatRad },
+      { titre: 'Purger', mode: 'purge', air: 1, cadre: 'haut', hi: ['purgeur'],
+        texte: "On ouvre le purgeur avec la clé, un petit contenant dessous. L'air sort d'abord. Quand l'eau sort sans bulles, on referme. Ensuite, on vérifie la pression à la chaudière.", val: 'Pression du réseau à froid ; à valider selon la chaudière' }
+    ]
+  };
+
+  /* ---------- 15. Séparateurs ---------- */
+  function etatSep(s) { return 'Chaudière : ' + s.Qc + ' L/min ; bâtiment : ' + Math.round(s.Qb) + ' L/min ; départ du bâtiment : ' + Math.round(s.Tbs) + ' °C ; retour à la chaudière : ' + Math.round(s.Tcr) + ' °C ; à valider : débits et températures de l’exemple'; }
+  CAT.separateurs = {
+    nom: 'Séparateurs', sous: "d'air et hydraulique", menu: "Ils retirent l'air et séparent deux circuits",
+    vue: [.35, .25, 1], vueCoupe: [.1, .1, 1],
+    modes: [{ id: 'air', nom: "Séparateur d'air", titre: "Voir le séparateur d'air" }, { id: 'hydro', nom: 'Séparateur hydraulique', titre: 'Voir la bouteille de mélange' }], modeDefaut: 'hydro',
+    modeCadre: { air: { cadre: 'air', vue: [.15, .12, 1] }, hydro: { cadre: 'hydro', vue: [.12, .1, 1] } },
+    curseur: { nom: 'Débit côté bâtiment', min: 5, max: 40, pas: 1, val: 30, unite: ' L/min' },
+    titreMarche: "Voir l'eau circuler", aide: "Touche un composant pour afficher sa fiche. Choisis le séparateur à regarder. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude'], [BLEU, 'Eau de retour'], [AIR, "Microbulles d'air"], ['#8a5a2b', 'Boue']],
+    fiches: {
+      bouteille: { nom: 'Séparateur hydraulique (bouteille)', en: 'hydraulic separator', court: 'Bouteille de mélange', role: "Un gros tube vertical à quatre piquages : la chaudière à gauche, le bâtiment à droite. L'eau y va très lentement : les deux circulateurs ne se nuisent pas.", val: 'Diamètre selon le débit ; ' + DEP },
+      purgeurH: { nom: 'Purgeur automatique (bouteille)', en: 'air vent', court: 'Purgeur', role: "Un flotteur ouvre une petite soupape quand l'air s'accumule en haut. L'air sort, l'eau reste." },
+      purge: { nom: 'Robinet de purge (boue)', en: 'blowdown valve', court: 'Purge de la boue', role: 'Au point bas. La boue tombe au fond, là où l’eau est lente. On ouvre ce robinet pour la vider.' },
+      separateurAir: { nom: "Séparateur d'air à coalescence", en: 'air separator', court: "Séparateur d'air", role: "Sur le départ du bâtiment, là où l'eau est la plus chaude. Dedans, une maille arrête les microbulles." },
+      maille: { nom: 'Maille de coalescence', en: 'coalescing mesh', court: 'Maille', role: "Un treillis de fils. Les microbulles s'y accrochent, se collent ensemble et grossissent, puis montent en haut." },
+      purgeurA: { nom: "Purgeur automatique (séparateur d'air)", en: 'air vent', court: 'Purgeur', role: "Il laisse sortir l'air qui s'accumule en haut du séparateur." },
+      vidangeA: { nom: 'Bouchon de vidange', en: 'drain plug', court: 'Vidange', role: 'Au fond du séparateur d’air, pour le vider et le nettoyer.' },
+      tuyauxChaud: { nom: 'Circuit de la chaudière', en: 'boiler loop', court: 'Vers la chaudière', role: 'Départ chaud en haut, retour en bas, avec son circulateur.' },
+      tuyauxBat: { nom: 'Circuit du bâtiment', en: 'system loop', court: 'Vers le bâtiment', role: 'Départ en haut, retour en bas, avec son circulateur.' },
+      circC: { nom: 'Circulateur de la chaudière', en: 'boiler circulator', court: 'Circulateur chaudière', role: "Il pousse l'eau entre la chaudière et la bouteille." },
+      circB: { nom: 'Circulateur du bâtiment', en: 'system circulator', court: 'Circulateur bâtiment', role: "Il pousse l'eau dans le bâtiment. Il est placé après le séparateur d'air." }
+    },
+    etapes: [
+      { titre: 'À quoi servent-ils', mode: 'hydro', curseur: 20, cadre: 'tout', hi: ['bouteille', 'separateurAir'],
+        texte: "Le séparateur d'air retire les petites bulles d'air de l'eau. Le séparateur hydraulique sépare le circuit de la chaudière de celui du bâtiment. On les pose souvent près de la chaudière.", val: etatSep },
+      { titre: 'Les microbulles', mode: 'air', cadre: 'air', vue: [.15, .12, 1], hi: ['maille', 'separateurAir'],
+        texte: "L'eau chauffée libère de très petites bulles d'air. Elles voyagent avec l'eau. Dans le séparateur, l'eau ralentit et traverse la maille. Les microbulles s'y accrochent et grossissent.", val: 'Efficacité selon le modèle ; ' + DEP },
+      { titre: "L'air sort par le haut", mode: 'air', cadre: 'air', vue: [.15, .12, 1], hi: ['purgeurA'],
+        texte: "Les bulles devenues grosses montent en haut du séparateur. Le purgeur automatique les laisse sortir. L'eau, elle, continue vers le bâtiment.", val: 'Position sur le départ ; ' + DEP },
+      { titre: 'Deux circuits, deux circulateurs', mode: 'hydro', curseur: 20, cadre: 'hydro', hi: ['bouteille', 'circC', 'circB'],
+        texte: "La chaudière a son circulateur, le bâtiment aussi. La bouteille les relie avec très peu de résistance. Chaque circulateur pousse son propre débit sans forcer l'autre.", val: etatSep },
+      { titre: 'Des débits différents', mode: 'hydro', curseur: 32, cadre: 'hydro', hi: ['bouteille'],
+        texte: "Le bâtiment demande plus que la chaudière : une partie du retour remonte dans la bouteille, le départ du bâtiment est moins chaud. Il demande moins : l'eau chaude en trop redescend vers la chaudière. Bouge le curseur.", val: etatSep },
+      { titre: 'La boue et la purge', mode: 'hydro', curseur: 20, cadre: 'hydro', hi: ['purge', 'purgeurH'],
+        texte: "Dans la bouteille, l'eau est lente. La boue tombe au fond : on la vide par le robinet du bas. L'air, lui, sort par le purgeur du haut.", val: 'Fréquence de purge ; à valider selon l’état du réseau' }
+    ]
+  };
+
+  /* ---------- 16. Thermostats ---------- */
+  function etatTh(s) { return 'Pièce : ' + deg(s.valeur) + ' ; consigne : ' + s.consigne + ' °C ; contact R–W ' + (s.ferme ? 'fermé : le chauffage est demandé' : 'ouvert') + ' ; à valider : différentiel d’environ 1 °C (bilame) ou 0,5 °C (électronique)'; }
+  CAT.thermostat = {
+    nom: 'Thermostats', sous: 'à bilame et électronique', menu: 'Il ferme le contact R–W quand la pièce a froid',
+    vue: [.3, .2, 1], vueCoupe: [.15, .12, 1],
+    modes: [{ id: 'bilame', nom: 'À bilame (ancien)', titre: 'Thermostat à spirale et ampoule de mercure' }, { id: 'electronique', nom: 'Électronique', titre: 'Thermostat électronique programmable' }], modeDefaut: 'bilame',
+    modeCadre: { bilame: { cadre: 'bilame' }, electronique: { cadre: 'elec' } },
+    options: [{ id: 'consigne', etats: [{ id: '19', nom: 'Consigne 19 °C' }, { id: '21', nom: '21 °C' }, { id: '23', nom: '23 °C' }] }],
+    curseur: { nom: 'Température de la pièce', min: 14, max: 26, pas: .5, val: 20, unite: ' °C', format: deg },
+    titreMarche: 'Voir le courant passer', aide: "Touche un composant pour afficher sa fiche. « Coupe » enlève les couvercles. « Suivant » lance les étapes.",
+    cles: [[VERT, 'Le courant passe : 24 V']],
+    fiches: {
+      socleB: { nom: 'Socle et plaque (bilame)', en: 'subbase', court: 'Socle', role: 'Il se visse au mur. Il porte le mécanisme et l’échelle de la consigne.' },
+      bornesB: { nom: 'Bornes R et W', en: 'R and W terminals', court: 'Bornes R et W', role: 'R : le 24 V qui arrive. W : le fil qui demande le chauffage.' },
+      levier: { nom: 'Levier de consigne', en: 'setpoint lever', court: 'Levier de consigne', role: 'On le déplace pour choisir la température. Il fait tourner toute la spirale.' },
+      spirale: { nom: 'Spirale bilame', en: 'bimetal coil', court: 'Spirale bilame', role: "Deux métaux collés qui ne s'allongent pas autant. Quand la pièce refroidit, la spirale se déroule un peu et fait pencher l'ampoule." },
+      bulbe: { nom: 'Ampoule de mercure', en: 'mercury bulb', court: 'Ampoule de mercure', role: "Une ampoule de verre avec une goutte de mercure. Quand elle penche, le mercure roule et touche deux fils : le contact se ferme. Le mercure est toxique : on rapporte le vieux thermostat entier à un point de récupération, jamais aux ordures.", val: 'Lieux de récupération ; à valider selon la municipalité' },
+      anticipateur: { nom: 'Anticipateur', en: 'heat anticipator', court: 'Anticipateur', role: 'Une petite résistance qui réchauffe la spirale pendant que le chauffage marche. Elle coupe un peu avant la consigne.', val: 'Réglage selon le courant de la commande ; ' + DEP },
+      filsB: { nom: 'Fils de l’ampoule', en: 'bulb leads', court: 'Fils souples', role: 'Des fils très souples relient l’ampoule aux bornes R et W.' },
+      couvercleB: { nom: 'Couvercle (bilame)', en: 'cover', court: 'Couvercle', role: 'Il protège le mécanisme. Il porte l’échelle et l’index de la consigne.' },
+      socleE: { nom: 'Socle (électronique)', en: 'wallplate', court: 'Socle', role: 'Il se visse au mur et porte les bornes.' },
+      bornesE: { nom: 'Bornes R, W, C, G, Y', en: 'terminals', court: 'Bornes R W C G Y', role: 'R : 24 V. W : chauffage. C : commun, il alimente le thermostat. G : ventilateur. Y : climatisation.', val: 'Repères des bornes ; ' + DEP },
+      carte: { nom: 'Carte électronique', en: 'circuit board', court: 'Carte', role: "Elle compare la température de la pièce à la consigne et suit l'horaire programmé." },
+      ecran: { nom: 'Écran', en: 'display', court: 'Écran', role: 'Il affiche la température, la consigne et l’état du chauffage.' },
+      relaisT: { nom: 'Relais', en: 'relay', court: 'Relais', role: 'Il ferme le contact R–W quand la carte le demande. Le petit voyant vert montre qu’il est fermé.' },
+      sonde: { nom: 'Sonde (thermistance)', en: 'thermistor', court: 'Sonde', role: 'Une petite perle qui change de résistance avec la température. La carte la lit souvent.' },
+      piles: { nom: 'Piles', en: 'batteries', court: 'Piles', role: "Elles gardent l'heure et alimentent le thermostat s'il n'a pas de fil C.", val: 'Type et durée ; ' + DEP },
+      couvercleE: { nom: 'Façade', en: 'faceplate', court: 'Façade', role: "Elle porte la fenêtre de l'écran et les boutons de programmation." },
+      fils: { nom: 'Fils de commande (24 V)', en: 'control wires', court: 'Fils 24 V', role: 'Ils vont vers le relais ou la chaudière. Vert : le courant passe, le chauffage est demandé.' },
+      mur: { nom: 'Mur', en: 'wall', court: 'Mur', role: "On pose le thermostat sur un mur intérieur, loin du soleil, des courants d'air et des sources de chaleur." }
+    },
+    etapes: [
+      { titre: 'À quoi sert le thermostat', mode: 'bilame', consigne: '21', curseur: 20, cadre: 'tout', hi: ['couvercleB', 'couvercleE', 'fils'],
+        texte: "C'est un interrupteur qui sent la température. La pièce a froid : il ferme le contact entre R et W, le chauffage part. La pièce est assez chaude : il ouvre le contact.", val: etatTh },
+      { titre: 'La spirale bilame', mode: 'bilame', consigne: '21', curseur: 22, cadre: 'bilame', hi: ['spirale', 'levier'],
+        texte: "Le vieux thermostat a une spirale faite de deux métaux. Quand la température change, elle s'enroule ou se déroule et fait pencher l'ampoule. Le levier de consigne tourne toute la spirale.", val: etatTh },
+      { titre: "L'ampoule de mercure", mode: 'bilame', consigne: '21', curseur: 19.5, cadre: 'bilame', hi: ['bulbe', 'bornesB'],
+        texte: "La pièce refroidit : l'ampoule penche, le mercure roule et touche les deux fils. Le contact R–W se ferme. Le mercure est toxique : ce thermostat va à un point de récupération.", val: etatTh },
+      { titre: 'Le différentiel', mode: 'bilame', consigne: '21', curseur: 21, cadre: 'bilame', hi: ['bulbe', 'anticipateur'],
+        texte: "Le contact ferme un peu sous la consigne et ouvre un peu au-dessus. Cet écart évite que le chauffage parte et arrête sans cesse. Bouge le curseur autour de 21 °C.", val: etatTh },
+      { titre: 'Le thermostat électronique', mode: 'electronique', consigne: '21', curseur: 20, cadre: 'elec', hi: ['sonde', 'carte', 'relaisT', 'ecran'],
+        texte: "Une sonde mesure la température. La carte la compare à la consigne et suit l'horaire. Un petit relais ferme le contact R–W. L'écran montre tout.", val: etatTh },
+      { titre: 'Les bornes et le remplacement', mode: 'electronique', consigne: '21', curseur: 22, cadre: 'elec', hi: ['bornesE'],
+        texte: "R : 24 V. W : chauffage. C : commun. G : ventilateur. Y : climatisation. Avant de changer un thermostat, on coupe le courant et on photographie les fils.", val: 'Repères des bornes ; ' + DEP }
+    ]
+  };
+
+  /* ---------- 17. Chaudière à condensation ---------- */
+  function etatCond(s) { return 'Retour : ' + Math.round(s.retour) + ' °C ; départ : ' + Math.round(s.depart) + ' °C ; condensation : ' + (s.cond > .1 ? 'oui' : 'non') + ' ; rendement de l’exemple : environ ' + Math.round(s.rend) + ' % ; à valider : seuil d’environ 55 °C et rendements'; }
+  CAT.condensation = {
+    nom: 'Chaudière à condensation', sous: 'au gaz, murale', menu: 'Elle récupère la chaleur de la vapeur des fumées',
+    vue: [.55, .22, 1], vueCoupe: [.12, .1, 1],
+    modes: [{ id: 'appel', nom: 'Thermostat : appel', titre: 'Le thermostat demande du chauffage' }, { id: 'satisfait', nom: 'Thermostat : satisfait', titre: 'La maison est assez chaude' }], modeDefaut: 'satisfait',
+    curseur: { nom: 'Température de retour', min: 25, max: 70, pas: 1, val: 40, unite: ' °C' },
+    titreMarche: "Voir l'eau, la flamme et le condensat", aide: "Touche un composant pour afficher sa fiche. « Coupe » enlève le couvercle et coupe le foyer. « Suivant » lance les étapes.",
+    cles: [[ROUGE, 'Eau chaude (départ)'], [BLEU, 'Eau de retour'], ['#7fc4ff', 'Condensat'], [ORANGE, 'Fumées']],
+    fiches: {
+      boitier: { nom: 'Boîtier', en: 'cabinet', court: 'Boîtier', role: "Il se fixe au mur. La combustion est étanche : l'air vient de dehors par l'évent, pas de la pièce.", val: 'Dimensions de l’exemple : environ 440 × 700 × 350 mm ; ' + DEP },
+      couvercle: { nom: 'Couvercle avant', en: 'front cover', court: 'Couvercle', role: "On coupe le courant et on ferme le gaz avant de l'enlever." },
+      tableau: { nom: 'Tableau de commande', en: 'control panel', court: 'Tableau', role: "L'afficheur montre la température de l'eau et l'état de la chaudière." },
+      chambre: { nom: 'Chambre de combustion', en: 'combustion chamber', court: 'Chambre', role: "Un cylindre d'acier inoxydable. Le brûleur est au centre, le serpentin autour. Les fumées passent entre les tours du serpentin, descendent et sortent par le bas." },
+      serpentin: { nom: 'Échangeur en serpentin (inox)', en: 'stainless coil heat exchanger', court: 'Serpentin', role: "Un tube d'inox enroulé. L'eau entre en bas et sort en haut : elle va contre les fumées. L'inox résiste au condensat acide.", val: 'Forme et matériau selon le modèle ; ' + DEP },
+      retour: { nom: 'Retour', en: 'return', court: 'Retour', role: "L'eau qui revient du réseau. Plus elle revient froide, plus la vapeur des fumées se condense." },
+      depart: { nom: 'Départ', en: 'supply', court: 'Départ', role: "L'eau chaude qui part vers le réseau." },
+      bruleur: { nom: 'Brûleur à prémélange modulant', en: 'modulating premix burner', court: 'Brûleur', role: "Un cylindre d'acier percé de petits trous. L'air et le gaz arrivent déjà mélangés. Une flamme bleue et courte couvre toute sa surface. Il monte ou baisse sa puissance selon le besoin.", val: 'Plage de modulation ; ' + DEP },
+      ventilateur: { nom: 'Ventilateur', en: 'combustion blower', court: 'Ventilateur', role: "Il aspire l'air de dehors et pousse le mélange air-gaz dans le brûleur. Sa vitesse règle la puissance." },
+      gaz: { nom: 'Robinet de gaz et venturi', en: 'gas valve and venturi', court: 'Robinet de gaz', role: "Il ajoute le gaz selon l'air que pousse le ventilateur. Le mélange se fait avant le brûleur.", val: 'Gaz naturel ou propane ; conversion et réglage ; ' + DEP },
+      event: { nom: 'Évent concentrique (PVC)', en: 'concentric vent', court: 'Évent concentrique', role: "Deux tuyaux l'un dans l'autre. Les fumées sortent par le centre, l'air frais entre par l'espace autour. Les fumées sont tièdes : on peut utiliser du plastique.", val: 'Matériau, diamètre, longueur et pente ; à valider selon le fabricant et le code en vigueur' },
+      siphon: { nom: 'Siphon à condensat', en: 'condensate trap', court: 'Siphon', role: "Un tuyau en U toujours plein d'eau. Cette eau bloque les fumées : elles ne sortent pas par le drain. On le remplit à la mise en service." },
+      neutraliseur: { nom: 'Neutraliseur', en: 'condensate neutralizer', court: 'Neutraliseur', role: "Une cartouche de granules de calcaire. Le condensat est acide ; il devient moins acide en passant dedans. On change les granules quand ils sont usés.", val: 'Exigence et entretien ; à valider selon le code et la municipalité' },
+      tuyauSouple: { nom: 'Tuyau du condensat', en: 'condensate line', court: 'Tuyau du condensat', role: "Il va du neutraliseur à l'avaloir. Il s'arrête au-dessus de la grille : on garde un espace d'air." },
+      avaloir: { nom: 'Avaloir', en: 'floor drain', court: 'Avaloir', role: 'Le drain de plancher qui reçoit le condensat.', val: "Espace d'air ; à valider selon le code en vigueur" },
+      circulateur: { nom: 'Circulateur', en: 'circulator', court: 'Circulateur', role: "Il fait circuler l'eau. Il part avant le brûleur et s'arrête un peu après lui." },
+      sonde: { nom: 'Sonde extérieure', en: 'outdoor sensor', court: 'Sonde extérieure', role: "Elle mesure la température dehors. Quand il fait doux, la chaudière chauffe l'eau moins : le retour est plus froid et elle condense plus. Dessinée près de la chaudière ; en vrai, elle est dehors, sur un mur à l'ombre.", val: 'Emplacement ; ' + DEP },
+      mur: { nom: 'Mur', en: 'wall', court: 'Mur', role: "La chaudière y est fixée. L'évent le traverse." },
+      plancher: { nom: 'Plancher', en: 'floor', court: 'Plancher', role: "Le plancher et l'avaloir." }
+    },
+    etapes: [
+      { titre: 'À quoi elle sert', mode: 'satisfait', curseur: 40, cadre: 'tout', hi: ['boitier', 'event', 'avaloir'],
+        texte: "Elle chauffe l'eau du réseau avec un brûleur au gaz. Elle refroidit aussi les fumées jusqu'à ce que leur vapeur se change en eau : le condensat. Cette vapeur redonne sa chaleur à l'eau.",
+        val: 'Comparée à la chaudière au mazout du brûleur 3D : fumées tièdes au lieu de très chaudes, évent de plastique au lieu d’une cheminée, et un drain pour le condensat ; à valider : rendements selon le modèle' },
+      { titre: "L'air et le gaz", mode: 'appel', curseur: 40, cadre: 'haut', hi: ['ventilateur', 'gaz', 'event'],
+        texte: "Le ventilateur aspire l'air frais par l'évent. Le robinet de gaz ajoute la bonne quantité de gaz. Le mélange entre dans le brûleur.", val: etatCond },
+      { titre: 'Le brûleur modulant', mode: 'appel', curseur: 40, cadre: 'foyer', hi: ['bruleur'],
+        texte: "Le mélange brûle sur toute la surface du brûleur : une flamme bleue et courte. Le brûleur monte ou baisse sa puissance selon le besoin. Il part moins souvent et s'use moins.", val: etatCond },
+      { titre: "L'échangeur en serpentin", mode: 'appel', curseur: 40, cadre: 'foyer', hi: ['serpentin', 'chambre', 'retour', 'depart'],
+        texte: "Les fumées passent entre les tours du serpentin, puis descendent. L'eau entre en bas et sort en haut : elle va contre les fumées. Les fumées sortent ainsi le plus froides possible.", val: etatCond },
+      { titre: 'La condensation', mode: 'appel', curseur: 40, cadre: 'foyer', hi: ['serpentin'],
+        texte: "Si l'eau de retour est assez froide, la vapeur des fumées se condense sur le serpentin. Des gouttes coulent vers le bas. Le rendement monte. Bouge le curseur : au-dessus d'environ 55 °C, plus de gouttes.", val: etatCond },
+      { titre: 'Siphon et neutraliseur', mode: 'appel', curseur: 35, cadre: 'condensat', hi: ['siphon', 'neutraliseur', 'avaloir'],
+        texte: "Le condensat coule au fond, puis dans le siphon. Le siphon reste plein d'eau pour bloquer les fumées. Le neutraliseur rend le condensat moins acide. Il finit dans l'avaloir.", val: 'Neutraliseur exigé ou non ; à valider selon la municipalité' },
+      { titre: "L'évent concentrique", mode: 'appel', curseur: 40, cadre: 'event', vue: [.6, .15, 1], hi: ['event'],
+        texte: "Les fumées sortent par le tuyau du centre. L'air frais entre par l'espace autour. Les fumées sont tièdes : un tuyau de plastique suffit. Il penche vers la chaudière pour que le condensat y revienne.", val: 'Matériau, longueurs et pente ; à valider selon le fabricant et le code en vigueur' },
+      { titre: 'Sonde extérieure et arrêt', mode: 'satisfait', curseur: 40, cadre: 'tout', hi: ['sonde', 'circulateur', 'siphon'],
+        texte: "Quand il fait doux, la sonde extérieure fait baisser la température de l'eau : la chaudière condense plus souvent. Demande satisfaite : la flamme s'éteint, la pompe tourne encore un peu. À l'entretien, on nettoie le siphon.", val: 'Entretien annuel ; ' + DEP }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo', 'collecteur'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo', 'collecteur', 'condensation', 'plinthe', 'radiateur', 'separateurs', 'thermostat'];
 })(Ventilation3D);

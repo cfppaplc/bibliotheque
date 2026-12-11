@@ -1,7 +1,7 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur, #condensation, #plinthe, #radiateur, #separateurs, #thermostat), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.
@@ -232,6 +232,11 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var dv = ETAPES[etape].vue;   // vue propre à l'étape (aquastat : de profil ou de face)
       E.cadrer(new T.Box3(V(c[0], c[1] + mod.Y0, c[2]), V(c[3], c[4] + mod.Y0, c[5])), instant, dv ? V(dv[0], dv[1], dv[2]).normalize() : vue('vueCoupe'), .1);
     }
+    function cadrerNom(nom, dv, instant) {   // pièce à deux appareils (séparateurs, thermostats) : cadrer celui qu'on choisit
+      var c = mod.cadres[nom]; if (!c) return;
+      E.utilisateurABouge = true;
+      E.cadrer(new T.Box3(V(c[0], c[1] + mod.Y0, c[2]), V(c[3], c[4] + mod.Y0, c[5])), instant, dv ? V(dv[0], dv[1], dv[2]).normalize() : vue('vueCoupe'), .1);
+    }
     function allerEtape(i, instant) {
       etape = (i + ETAPES.length) % ETAPES.length;
       E.choisir(null);
@@ -254,6 +259,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function choisirMode(m) {
       mode = m; sim.setMode(m); sim.setEtape(null);
       if (!sim.actif() && !attenteMarche) demarrer(false);
+      if (P.modeCadre && P.modeCadre[m] && sim.actif()) cadrerNom(P.modeCadre[m].cadre, P.modeCadre[m].vue, false);
       majUI(); majLegende(true);
     }
 

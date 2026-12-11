@@ -114,6 +114,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         b.pos[i * 3] = tmpP[0]; b.pos[i * 3 + 1] = tmpP[1]; b.pos[i * 3 + 2] = tmpP[2];
         var f = Math.min(1, q.s / cr.fondu) * Math.min(1, (L - q.s) / cr.fondu);
         if (cr.plafond !== null && tmpP[1] > cr.plafond) f = 0;
+        if (cr.zMax !== undefined && tmpP[2] > cr.zMax) f = 0;   // points cachés devant le plan de coupe (là où le tuyau est enlevé)
         b.a[i] = q.actif ? f : 0; b.s[i] = q.t;
         tmpC.copy(cr.c0).lerp(cr.c1, q.s / L);
         b.c[i * 3] = tmpC.r; b.c[i * 3 + 1] = tmpC.g; b.c[i * 3 + 2] = tmpC.b;
@@ -129,8 +130,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       F.volumes.push(v); return v;
     };
     /* nuage : n points placés à la main par l'animation (tourbillon, poche d'air, air qui sort) */
-    F.nuage = function (n, bulle) {
-      var b = geoPts(n), mat = matPts(bulle), pt = new T.Points(b.g, mat), c = new T.Color(bulle ? CONTOUR : ROUGE);
+    F.nuage = function (n, bulle, coul) {   // coul (11 déc.) : couleur des points (boue)
+      var b = geoPts(n), mat = matPts(bulle), pt = new T.Points(b.g, mat), c = new T.Color(coul || (bulle ? CONTOUR : ROUGE));
       pt.frustumCulled = false; pt.renderOrder = 8; pt.visible = false; pt.raycast = function () {}; G.add(pt);
       var nu = { n: n, op: 0,
         pose: function (i, x, y, z, a, s) { b.pos[i * 3] = x; b.pos[i * 3 + 1] = y; b.pos[i * 3 + 2] = z; b.a[i] = a; b.s[i] = s; b.c[i * 3] = c.r; b.c[i * 3 + 1] = c.g; b.c[i * 3 + 2] = c.b; },
@@ -506,6 +507,183 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         for (var j = 0; j < N; j++) { s['z' + (j + 1)] = zone[j] ? 'ouverte' : 'fermee'; if (zone[j]) s.ouvertes++; }
         return s;
       }
+    };
+  };
+
+  /* ---------- Pièces du 11 déc. ---------- */
+  function ctemp(T, c, t, t0, t1, tmp) { return teinteEau(T, c, (t - t0) / (t1 - t0), tmp); }
+
+  /* ---------- 13. Plinthe : l'eau chauffe le tube, l'air froid entre en bas, se réchauffe sur les ailettes et monte (voile, sans flèches) ---------- */
+  SIMS.plinthe = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, K = mod.K, volet = 'ouvert', vo = 1, ch = 1, m = 'e80', tc = new T.Color(), tmp = new T.Color();
+    var eau = F.volume(K.cyl(9.7 * k, 640 * k, 'z', 20), ROUGE, .8, [mod.TX * k, mod.TY * k, 0]);
+    var fl = F.courant([[mod.TX * k, mod.TY * k, 0, .3, .3, .3], [mod.TX * k, mod.TY * k, -340 * k, .3, .3, .3]], { n: 20, c: ROUGE, taille: 1 });
+    var airs = [-210, -70].map(function (z) { return F.courant(mod.air.map(function (p) { return [p[0] * k, p[1] * k, z * k, .8, .5, 6]; }), { n: 40, rayon: 7 * k, c: BLEU, c1: ROUGE, taille: 1.1, dense: .85 }); });
+    return {
+      etape: function (e) { if (e && e.volet) volet = e.volet; },
+      option: function (id, v) { if (id === 'volet') volet = v; },
+      frame: function (dt, on, mode) {
+        m = mode || m;
+        vo += ((volet === 'ouvert' ? 1 : 0) - vo) * Math.min(1, dt * 3); mod.voletIn.rotation.z = 1.45 * vo;
+        ch += ((m === 'e60' ? .6 : 1) - ch) * Math.min(1, dt * 1.5);
+        var a = ch * (.22 + .78 * vo);
+        teinteEau(T, tc, ch, tmp); eau.teinte(tc); fl.c0.copy(tc); fl.c1.copy(tc); fl.vit = 18; fl.op = 1; fl.opPts = .6;
+        airs.forEach(function (cr) { cr.vit = 26 * a; cr.op = .35 + .65 * a; cr.c1.set(ORANGE).lerp(tmp.set(ROUGE), (ch - .6) / .4); cr.opPts = .5 * a; });
+      },
+      etat: function () { return { eau: m === 'e60' ? 60 : 80, volet: volet, air: ch * (.22 + .78 * vo) }; }
+    };
+  };
+
+  /* ---------- 14. Radiateur : eau chaude en haut, refroidie en bas ; poche d'air (plans de coupure horizontaux) ; purge : l'air sort, puis l'eau ---------- */
+  SIMS.radiateur = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, A = 0, cle = 0, gout = 0, tps = 0, m = 'normal', i;
+    var pE = new T.Plane(new T.Vector3(0, -1, 0), 0), pA = new T.Plane(new T.Vector3(0, 1, 0), 0);
+    function geoE() { var g = mod.geoEau(); g.scale(k, k, k); return g; }   // le vide est dessiné en mm : à l'échelle du groupe
+    var vE = F.volume(geoE(), '#ffffff', .95); vE.mat.map = mod.degrade; vE.mat.clippingPlanes = [E.PLANS.z, pE]; vE.mat.needsUpdate = true;
+    var vA = F.volume(geoE(), '#f2f8ff', 2.4); vA.mat.clippingPlanes = [E.PLANS.z, pA]; vA.mat.needsUpdate = true; vA.m.renderOrder = 6;
+    var ch = mod.chemins.map(function (p) { return F.courant(p.map(function (q) { return [q[0] * k, q[1] * k, 0, .25, .25, .25]; }), { n: 34, c: ROUGE, c1: ORANGE, taille: 1 }); });
+    var conv = mod.conv.map(function (p) { return F.courant(p.map(function (q) { return [q[0] * k, q[1] * k, q[2] * k, 1, .6, 1]; }), { n: 30, rayon: 9 * k, c: BLEU, c1: ROUGE, taille: 1.1, dense: .8 }); });
+    var bul = F.nuage(16, true);
+    var gt = F.courant([[mod.NZ[0] * k, mod.NZ[1] * k, 0, .1, .1, .1], [mod.NZ[0] * k, (mod.NZ[1] - 60) * k, 0, .15, .1, .15]], { n: 8, c: ROUGE, taille: 1.3, opPts: 1, fondu: .3 });
+    return {
+      etape: function (e) { if (e && e.air !== undefined) A = e.air; if (e) gout = 0; },
+      frame: function (dt, on, mode) {
+        m = mode || m; tps += dt;
+        if (m === 'air') A = Math.min(1, A + dt * .9);
+        else if (m === 'normal') A = Math.max(0, A - dt * 2);
+        else if (m === 'purge') { if (A > 0) { A = Math.max(0, A - dt * .2); gout = 0; } else gout += dt; }
+        var ouvert = m === 'purge' && gout < 1.8;
+        cle += ((ouvert ? 1 : 0) - cle) * Math.min(1, dt * 5); mod.cle.visible = m === 'purge'; mod.cle.rotation.x = -1.4 * cle;
+        var ya = (635 - A * 135) * k; pE.constant = ya; pA.constant = -ya; vA.op = A > .01 ? 1 : 0;
+        var f = Math.min(1, A * 2.5);
+        ch.forEach(function (c, n) { c.vit = 22; c.opPts = .6; c.op = n ? 1 - f : 1; });
+        conv.forEach(function (c, n) { c.vit = 18; c.op = n ? .9 - .55 * f : .9; });
+        bul.op = m === 'purge' && A > 0 ? 1 : 0;
+        for (i = 0; i < bul.n; i++) { var u = (tps * .9 + i / bul.n) % 1; bul.pose(i, (mod.NZ[0] + 4 * Math.sin(i * 7)) * k, (mod.NZ[1] - 4 - 42 * u) * k, 3 * Math.cos(i * 3) * k, 1 - u, 1.2); }
+        bul.fin();
+        gt.op = m === 'purge' && A === 0 && gout < 1.8 ? 1 : 0; gt.vit = 9;
+      },
+      etat: function () { return { mode: m, air: A, purgeur: cle > .5 }; }
+    };
+  };
+
+  /* ---------- 15. Séparateurs : bouteille (deux circuits, deux débits, mélange) et séparateur d'air (microbulles → maille → purgeur) ---------- */
+  SIMS.separateurs = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, K = mod.K, Qc = 20, Qb = 30, tps = 0, XA = mod.XA, YN = mod.YN, tmp = new T.Color(), i, Tbs = 80, Tcr = 50;
+    function ct(t) { return ctemp(T, new T.Color(), t, 40, 80, tmp); }
+    function vol(x0, x1, y) { return F.volume(K.cyl(13 * k, (x1 - x0) * k, 'x', 16), ROUGE, .8, [(x0 + x1) / 2 * k, y * k, 0]); }
+    var vH = F.volume(K.cyl(51.7 * k, 199.4 * k, 'y', 32), ROUGE, .7, [0, 100 * k, 0]), vB = F.volume(K.cyl(51.7 * k, 199.4 * k, 'y', 32), BLEU, .7, [0, -100 * k, 0]);
+    var vCs = vol(-460, -52, YN), vCr = vol(-460, -52, -YN), vBs1 = vol(52, XA - 41.3, YN), vBs2 = vol(XA + 41.3, 620, YN), vBr = vol(52, 620, -YN);
+    var vAs = F.volume(K.cyl(40.7 * k, 184 * k, 'y', 28), ROUGE, .7, [XA * k, 132.3 * k, 0]);
+    var vAir = F.volume(K.cyl(40.7 * k, 14.4 * k, 'y', 28), AIR, 2, [XA * k, 232.5 * k, 0]);
+    function fc(pts, n, h) { return F.courant(pts.map(function (p) { return [p[0] * k, p[1] * k, 0, h || .3, h ? .2 : .3, h || .3]; }), { n: n, c: ROUGE, taille: 1.1 }); }
+    var cS = fc([[-460, YN], [-50, YN]], 30), cH = fc([[-45, YN], [45, YN]], 8), bS = fc([[50, YN], [620, YN]], 40), bR = fc([[620, -YN], [50, -YN]], 40), cB = fc([[45, -YN], [-45, -YN]], 8), cR = fc([[-50, -YN], [-460, -YN]], 30);
+    var cV = fc([[0, 105], [0, -105]], 18, 1.3);
+    var bul = F.nuage(40, true), boue = F.nuage(26, false, '#8a5a2b');
+    return {
+      valeur: function (v) { Qb = serre(Number(v) || 0, 5, 40); },
+      frame: function (dt, on, mode) {
+        tps += dt;
+        if (Qb <= Qc) { Tbs = 80; Tcr = (Qb * 50 + (Qc - Qb) * 80) / Qc; } else { Tcr = 50; Tbs = (Qc * 80 + (Qb - Qc) * 50) / Qb; }
+        var mn = Math.min(Qc, Qb), s = .4;
+        cS.vit = cR.vit = Qc * s; bS.vit = bR.vit = Qb * s; cH.vit = cB.vit = mn * s; cV.vit = (Qc - Qb) * s * 1.6;
+        [cS, cR, bS, bR, cH, cB].forEach(function (c) { c.op = 1; c.opPts = .65; }); cV.op = Math.abs(Qc - Qb) > .5 ? 1 : 0; cV.opPts = .8;
+        cS.c0.copy(ct(80)); cS.c1.copy(cS.c0); cH.c0.copy(cS.c0); cH.c1.copy(ct(Tbs)); bS.c0.copy(ct(Tbs)); bS.c1.copy(bS.c0);
+        bR.c0.copy(ct(50)); bR.c1.copy(bR.c0); cB.c0.copy(bR.c0); cB.c1.copy(ct(Tcr)); cR.c0.copy(ct(Tcr)); cR.c1.copy(cR.c0);
+        cV.c0.copy(Qc >= Qb ? ct(80) : ct(50)); cV.c1.copy(Qc >= Qb ? ct(Tcr) : ct(Tbs));
+        vH.teinte(ct((80 + Tbs) / 2)); vB.teinte(ct((50 + Tcr) / 2)); vCs.teinte(ct(80)); vCr.teinte(ct(Tcr)); vBs1.teinte(ct(Tbs)); vBs2.teinte(ct(Tbs)); vAs.teinte(ct(Tbs)); vBr.teinte(ct(50));
+        mod.rotC.rotation.z -= dt * Qc * .4; mod.rotB.rotation.z -= dt * Qb * .4;
+        /* microbulles : tuyau → maille (elles grossissent en montant) → haut du séparateur → purgeur */
+        bul.op = 1;
+        for (i = 0; i < bul.n; i++) {
+          var u = (tps * .12 + i / bul.n) % 1, th = i * 2.399, x, y, z, s2 = 1;
+          if (u < .25) { x = 160 + u / .25 * 98; y = YN + 8 * Math.sin(i * 1.7); z = 8 * Math.cos(i * 2.3); s2 = .7; }
+          else if (u < .7) { var v = (u - .25) / .45; x = XA + 34.6 * Math.cos(th); z = 34.6 * Math.sin(th); y = YN + v * 88; s2 = .7 + v * 1.4; }
+          else if (u < .86) { var w2 = (u - .7) / .16; x = XA + 30 * (1 - w2) * Math.cos(th); z = 30 * (1 - w2) * Math.sin(th); y = 208 + w2 * 30; s2 = 2.1; }
+          else { var w3 = (u - .86) / .14; x = XA; z = 0; y = 300 + w3 * 70; s2 = 1.6 * (1 - w3) + .4; }
+          bul.pose(i, x * k, y * k, z * k, 1, s2);
+        }
+        bul.fin();
+        /* boue : elle tombe lentement au fond de la bouteille, là où l'eau est lente */
+        boue.op = 1;
+        for (i = 0; i < boue.n; i++) { var v2 = (tps * .05 + i / boue.n) % 1, r = 8 + (i * 13 % 38), a = i * 2.1, yb = Math.max(-228, 70 - v2 * 360); boue.pose(i, r * Math.cos(a) * k, yb * k, r * Math.sin(a) * k, 1, 1.1); }
+        boue.fin();
+      },
+      etat: function () { return { valeur: Qb, Qc: Qc, Qb: Qb, Tbs: Tbs, Tcr: Tcr }; }
+    };
+  };
+
+  /* ---------- 16. Thermostats : bilame (spirale, ampoule, mercure qui roule) et électronique (sonde, relais, écran) ; différentiel ---------- */
+  SIMS.thermostat = function (E, mod, F) {
+    var Tp = 20, cons = 21, f1 = false, f2 = false, ang = 0, hg = 1, m = 'bilame', aff = '', a = .07;
+    function fmt(v) { return (Math.round(v * 10) / 10).toString().replace('.', ','); }
+    return {
+      etape: function (e) { if (e && e.consigne) cons = Number(e.consigne); },
+      option: function (id, v) { if (id === 'consigne') cons = Number(v); },
+      valeur: function (v) { Tp = serre(Number(v), 14, 26); },
+      frame: function (dt, on, mode) {
+        m = mode || m;
+        if (!f1 && Tp <= cons - .6) f1 = true; else if (f1 && Tp >= cons + .6) f1 = false;
+        if (!f2 && Tp <= cons - .3) f2 = true; else if (f2 && Tp >= cons + .3) f2 = false;
+        mod.levier.rotation.z += ((cons - 21) * a - mod.levier.rotation.z) * Math.min(1, dt * 4);
+        ang += (serre((21 - Tp) * a, -.4, .4) - ang) * Math.min(1, dt * 2.5);
+        mod.bulbe.rotation.z = ang; mod.spirale.rotation.z = ang * .6;
+        hg += ((f1 ? -1 : 1) - hg) * Math.min(1, dt * 7); mod.mercure.position.x = 10.5 * hg;
+        mod.index.position.x = mod.XB - 46 + (cons - 10) * 4.6;
+        var l1 = on && m === 'bilame' && f1 ? 1 : 0, l2 = on && m === 'electronique' && f2 ? 1 : 0;
+        mod.filsB.forEach(function (w) { w.allumer(l1, VERT); }); mod.filsE.forEach(function (w) { w.allumer(l2, VERT); });
+        mod.voyant.allumer(on && f2 ? 1 : 0, VERT);
+        var t = on ? fmt(Tp) + '|Consigne ' + cons + ' °C|' + (f2 ? 'Chauffage' : '') : '--||';
+        if (t !== aff) { aff = t; var p = t.split('|'); mod.afficher(p[0], p[1], p[2], on); }
+      },
+      etat: function () { return { valeur: Tp, consigne: String(cons), mode: m, ferme: m === 'bilame' ? f1 : f2 }; }
+    };
+  };
+
+  /* ---------- 17. Chaudière à condensation : flamme, ventilateur, eau à contre-courant, fumées, condensat sous ~55 °C au retour ---------- */
+  SIMS.condensation = function (E, mod, F) {
+    var T = E.THREE, k = mod.k, XE = mod.XE, Tr = 40, Td = 40, appel = false, fl = 0, ve = 0, po = 0, cd = 0, tps = 0, apres = 0, aff = '', grad = '';
+    var tR = new T.Color(), tD = new T.Color(), tmp = new T.Color();
+    function geo(c, n, r) { var g = new T.TubeGeometry(c, n, r, 8, false); g.scale(k, k, k); return g; }
+    var vR = F.volume(geo(mod.cRet, 60, 9.2), BLEU, .9), vD = F.volume(geo(mod.cDep, 70, 9.2), ROUGE, .9), vS = F.volume(geo(mod.cSer, 420, 9.2), '#ffffff', .9);
+    var cvs = document.createElement('canvas'); cvs.width = 64; cvs.height = 2; var cx = cvs.getContext('2d'), tex = new T.CanvasTexture(cvs); tex.encoding = T.sRGBEncoding; mod.libres.push(tex);
+    vS.mat.map = tex; vS.mat.needsUpdate = true;
+    var vU = F.volume(geo(mod.cU, 40, 7.7), '#7fc4ff', 1.6);
+    function pts(c, n) { return c.getSpacedPoints(n).map(function (p) { return [p.x * k, p.y * k, p.z * k, .15, .15, .15]; }); }
+    var eau = F.courant(pts(mod.cRet, 20).concat(pts(mod.cSer, 160), pts(mod.cDep, 24)), { n: 150, c: BLEU, c1: ROUGE, taille: .9 }); eau.zMax = .15;
+    var goutte = [1.2, 1.5, 1.8].map(function (q) {
+      var a = q * Math.PI, r = 101, p = [[XE + r * Math.cos(a), 862, r * Math.sin(a)], [XE + r * Math.cos(a), 600, r * Math.sin(a)], [XE + 55 * Math.cos(a), 545, 55 * Math.sin(a)], [XE, 520, 0], [XE, 440, 0], [15, 440, 0], [15, 490, 0], [45, 490, 0], [45, 205, 0], [45, 40, 0], [70, 150, 0], [115, 160, 0], [150, 160, 0], [192, 118, 0], [200, 60, 0], [200, 26, 0], [200, 2, 0]];
+      return F.courant(p.map(function (x) { return [x[0] * k, x[1] * k, x[2] * k, .1, .1, .1]; }), { n: 46, c: '#7fc4ff', taille: .8, fondu: .5 });
+    });
+    function rub(p, o) { return F.courant(p.map(function (x) { return [x[0] * k, x[1] * k, x[2] * k, .6, .6, .6]; }), o); }
+    var fum = [rub([[XE, 850, 0], [XE + 40, 840, -20], [XE + 104, 800, -40], [XE + 106, 680, -40], [XE + 98, 600, -20], [XE + 110, 588, 0], [105, 588, 0], [150, 610, 0], [150, 900, 0], [150, 1280, 0], [150, 1340, -50], [150, 1350, -200]], { n: 30, rayon: 13 * k, c: ORANGE, c1: '#9aa3ad', taille: 1, dense: .8 }),
+      rub([[XE, 820, 0], [XE - 104, 780, -40], [XE - 106, 640, -40], [XE - 60, 570, -40], [XE + 60, 578, -20], [105, 588, 0], [150, 620, 0], [150, 1000, 0], [150, 1280, 0], [150, 1340, -50], [150, 1350, -200]], { n: 30, rayon: 13 * k, c: ORANGE, c1: '#9aa3ad', taille: 1, dense: .8 })];
+    var air = rub([[150, 1350, -200], [150, 1345, -50], [191, 1290, 0], [191, 1135, 0], [150, 1100, 40], [60, 1040, 40], [XE, 1010, 30]], { n: 24, rayon: 10 * k, c: '#bfe3ff', taille: .9, dense: .7 });
+    return {
+      valeur: function (v) { Tr = serre(Number(v) || 0, 25, 70); },
+      frame: function (dt, on, mode) {
+        tps += dt; appel = on && mode === 'appel';
+        apres = appel ? 3 : Math.max(0, apres - dt);
+        fl += ((appel ? 1 : 0) - fl) * Math.min(1, dt * 2.5); ve += ((appel ? 1 : 0) - ve) * Math.min(1, dt * 1.5);
+        po += ((on && (appel || apres > 0) ? 1 : 0) - po) * Math.min(1, dt * 2);
+        Td = Tr + 15 * fl;
+        cd += ((appel ? serre((55 - Tr) / 15, 0, 1) : 0) - cd) * Math.min(1, dt * 1.2);
+        ctemp(T, tR, Tr, 25, 80, tmp); ctemp(T, tD, Td, 25, 80, tmp);
+        vR.teinte(tR); vD.teinte(tD); eau.c0.copy(tR); eau.c1.copy(tD); eau.vit = 25 * po; eau.op = 1; eau.opPts = .7 * Math.min(1, po * 2);
+        var g = Math.round(Tr) + '|' + Math.round(Td);
+        if (g !== grad) { grad = g; var gg = cx.createLinearGradient(0, 0, 64, 0); gg.addColorStop(0, '#' + tR.getHexString()); gg.addColorStop(1, '#' + tD.getHexString()); cx.fillStyle = gg; cx.fillRect(0, 0, 64, 2); tex.needsUpdate = true; }
+        vU.op = 1;
+        var fo = fl * (.85 + .15 * Math.sin(tps * 13) * Math.sin(tps * 7.1));
+        mod.flamme[0].material.opacity = .42 * fo; mod.flamme[0].visible = mod.flamme[1].visible = fl > .02;
+        mod.bruleurMat.emissive.set(ORANGE).multiplyScalar(.35 * fl);
+        mod.pales.rotation.z -= ve * dt * 30; mod.rotor.rotation.z -= po * dt * 7;
+        goutte.forEach(function (c) { c.op = cd > .03 ? 1 : 0; c.opPts = Math.min(1, cd * 1.4); c.vit = 22; c.taux = cd; });
+        fum.forEach(function (c) { c.op = fl; c.vit = 30 * fl; c.c1.set('#9aa3ad').lerp(tmp.set('#bfe3ff'), cd * .6); });
+        air.op = ve * .8; air.vit = 24 * ve;
+        var t = on ? (appel ? Math.round(Td) + ' °C|Chauffage' : Math.round(Tr) + ' °C|En attente') : '--|';
+        if (t !== aff) { aff = t; var q = t.split('|'); mod.afficher(q[0], q[1], on); }
+      },
+      etat: function () { return { valeur: Tr, retour: Tr, depart: Td, appel: appel, cond: cd, rend: 87 + 9 * cd }; }
     };
   };
 
