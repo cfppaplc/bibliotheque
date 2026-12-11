@@ -1,7 +1,7 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur, #condensation, #plinthe, #radiateur, #separateurs, #thermostat), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur, #condensation, #plinthe, #radiateur, #separateurs, #thermostat, #relaisem), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.

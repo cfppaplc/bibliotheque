@@ -982,6 +982,55 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   };
 
+  /* ============================== 18. RELAIS ÉLECTROMAGNÉTIQUE ============================== */
+  function etatRem(s) { return 'Bobine : ' + (s.bobine ? 'alimentée (24 V)' : 'coupée') + ' ; contact 11-14 (NO) : ' + (s.NO ? 'fermé, lampe verte allumée' : 'ouvert') + ' ; contact 11-12 (NF) : ' + (s.NF ? 'fermé, lampe rouge allumée' : 'ouvert') + (s.soude ? ' ; contact soudé' : '') + ' ; à valider : tension de bobine et capacité des contacts sur le relais'; }
+  CAT.relaisem = {
+    nom: 'Relais électromagnétique', sous: 'le principe (relais « cube »)', menu: 'Une petite tension en commande une grosse',
+    vue: [.3, .55, 1], vueCoupe: [.12, .15, 1],
+    modes: [{ id: 'on', nom: 'Bobine : alimentée', titre: "On ferme l'interrupteur du circuit 24 V" }, { id: 'off', nom: 'Bobine : coupée', titre: "On ouvre l'interrupteur" }], modeDefaut: 'off',
+    options: [{ id: 'contact', etats: [{ id: 'neuf', nom: 'Contacts neufs' }, { id: 'soude', nom: 'Contact soudé' }, { id: 'use', nom: 'Contact usé' }] }],
+    titreMarche: 'Voir le courant passer', aide: "Touche un composant pour afficher sa fiche. « Coupe » enlève le boîtier et coupe la bobine. « Suivant » lance les étapes.",
+    cles: [[VERT, 'Le courant passe : 24 V'], [JAUNE, 'Le courant passe : 120 V'], ['#5aa8ff', 'Champ magnétique']],
+    fiches: {
+      boitier: { nom: 'Boîtier transparent', en: 'dust cover', court: 'Boîtier', role: 'Il protège le mécanisme de la poussière. On voit au travers si le relais est collé ou noirci. Il porte les repères.' },
+      embase: { nom: 'Embase', en: 'socket base', court: 'Embase', role: "Le relais s'enfiche dedans. Les fils restent sur l'embase : on change le relais sans débrancher." },
+      bornes: { nom: 'Bornes A1, A2, 11, 12, 14', en: 'terminals', court: 'Bornes', role: 'A1 et A2 : la bobine. 11 : le commun. 12 : le contact NF. 14 : le contact NO.', val: 'Repères ; à valider selon le fabricant (aussi C, NO, NF)' },
+      bobine: { nom: 'Bobine', en: 'coil', court: 'Bobine', role: "Du fil de cuivre émaillé enroulé sur une carcasse. Quand le courant passe, elle devient un aimant. En coupe, on voit les spires.", val: 'Tension de la bobine ; à valider sur le relais' },
+      noyau: { nom: 'Noyau de fer doux', en: 'core', court: 'Noyau', role: "Au centre de la bobine. Il concentre le champ magnétique. Le fer doux perd son aimantation dès qu'on coupe le courant." },
+      culasse: { nom: 'Culasse', en: 'yoke', court: 'Culasse', role: "Une pièce de fer en L. Avec le noyau et l'armature, elle forme le chemin du champ magnétique." },
+      armature: { nom: 'Armature (palette)', en: 'armature', court: 'Armature', role: "Une palette de fer sur une charnière. Le noyau l'attire quand la bobine est alimentée. Elle fait bouger le contact commun." },
+      ressort: { nom: 'Ressort de rappel', en: 'return spring', court: 'Ressort', role: "Il ramène l'armature quand on coupe la bobine. C'est lui qui décide de la position de repos." },
+      commun: { nom: 'Contact commun (11)', en: 'common contact', court: 'Commun (C)', role: "Une lame souple portée par l'armature, avec une pastille d'argent de chaque côté. Une tresse de cuivre la relie à la borne 11." },
+      contactNF: { nom: 'Contact normalement fermé (12)', en: 'normally closed contact', court: 'NF (12)', role: "Au repos, le commun appuie dessus : le circuit est fermé. Il s'ouvre quand la bobine est alimentée." },
+      contactNO: { nom: 'Contact normalement ouvert (14)', en: 'normally open contact', court: 'NO (14)', role: "Au repos, il ne touche pas le commun : le circuit est ouvert. Il se ferme quand la bobine est alimentée." },
+      transfo24: { nom: 'Transformateur 120 V → 24 V', en: 'transformer', court: 'Transformateur 24 V', role: 'Il fournit le 24 V du circuit de commande.' },
+      interrupteur: { nom: 'Interrupteur (commande)', en: 'switch', court: 'Interrupteur', role: "Il alimente la bobine. En chauffage, c'est souvent un thermostat ou un aquastat qui joue ce rôle." },
+      lampeV: { nom: 'Lampe verte (sur NO)', en: 'pilot light', court: 'Lampe verte (NO)', role: 'Branchée entre la borne 14 et le neutre. Elle s’allume quand le contact NO est fermé.' },
+      lampeR: { nom: 'Lampe rouge (sur NF)', en: 'pilot light', court: 'Lampe rouge (NF)', role: 'Branchée entre la borne 12 et le neutre. Elle s’allume quand le contact NF est fermé.' },
+      filsC: { nom: 'Fils de commande (24 V)', en: 'control wiring', court: 'Commande 24 V', role: 'Transformateur, interrupteur, bobine. Vert : le courant passe.' },
+      filsP: { nom: 'Fils de puissance (120 V)', en: 'power wiring', court: 'Puissance 120 V', role: 'La ligne arrive au commun ; les lampes reviennent au neutre. Jaune : le courant passe.' },
+      plaque: { nom: 'Plaque de montage', en: 'mounting plate', court: 'Plaque', role: 'Le montage de démonstration est posé sur une plaque.' }
+    },
+    etapes: [
+      { titre: 'À quoi sert un relais', mode: 'off', cadre: 'tout', hi: ['interrupteur', 'bobine', 'lampeV', 'lampeR'],
+        texte: "Un relais est un interrupteur commandé par un électroaimant. Un petit courant dans la bobine ouvre ou ferme un autre circuit, souvent plus puissant. Les deux circuits ne se touchent pas.", val: etatRem },
+      { titre: 'Les pièces', mode: 'off', cadre: 'relais', hi: ['bobine', 'noyau', 'culasse', 'armature', 'ressort', 'commun'],
+        texte: "Une bobine de fil de cuivre entoure un noyau de fer doux. La culasse en L et l'armature ferment le chemin du champ. Un ressort tient l'armature levée. L'armature porte le contact commun.", val: etatRem },
+      { titre: 'La bobine et le champ magnétique', mode: 'on', cadre: 'meca', hi: ['bobine', 'noyau', 'armature'],
+        texte: "On alimente la bobine : elle devient un aimant. Le champ passe par le noyau, l'armature et la culasse. Le noyau attire l'armature. Les lignes bleues montrent le champ ; en vrai, on ne le voit pas.", val: etatRem },
+      { titre: 'NO, NF et commun', mode: 'on', cadre: 'meca', hi: ['commun', 'contactNO', 'contactNF'],
+        texte: "Au repos, le commun touche le contact NF : la lampe rouge est allumée. Bobine alimentée : le commun quitte NF et touche NO, la verte s'allume. On coupe la bobine : le ressort ramène tout.", val: etatRem },
+      { titre: 'Une petite tension en commande une grosse', mode: 'on', cadre: 'tout', hi: ['filsC', 'filsP', 'transfo24'],
+        texte: "La bobine fonctionne en 24 V. Les contacts laissent passer le 120 V des lampes. Le circuit de commande et le circuit de puissance sont isolés l'un de l'autre.", val: 'Tension de bobine et capacité des contacts ; à valider sur le relais' },
+      { titre: 'Lire les bornes et vérifier', mode: 'off', cadre: 'bornes', hi: ['bornes'],
+        texte: "A1 et A2 : la bobine. 11 : le commun, 12 : NF, 14 : NO. Courant coupé, au multimètre : la bobine a une résistance ; 11-12 se lit fermé et 11-14 ouvert. Une bobine en courant continu a souvent une diode en parallèle : on respecte A1 + et A2 −.",
+        val: 'Résistance de bobine (quelques dizaines à quelques centaines d’ohms) ; à valider selon le relais' },
+      { titre: 'Défauts, et où on en trouve', mode: 'off', contact: 'soude', cadre: 'tout', hi: ['contactNO', 'lampeV'],
+        texte: "Un contact soudé reste collé : la lampe verte ne s'éteint plus, même bobine coupée. Un contact usé grésille et chauffe. En chauffage, on trouve des relais dans le relais de circulateur (pièce RA832A), le contrôle primaire du brûleur et la chaudière électrique.",
+        val: 'Signes d’usure ; à valider selon le fabricant' }
+    ]
+  };
+
   C3.catalogue = CAT;
-  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo', 'collecteur', 'condensation', 'plinthe', 'radiateur', 'separateurs', 'thermostat'];
+  C3.ORDRE = ['circulateur', 'vase', 'soupape', 'purgeur', 'vanne3', 'clapet', 'aquastat', 'relais', 'valvezone', 'chaudiere', 'transfo', 'collecteur', 'condensation', 'plinthe', 'radiateur', 'separateurs', 'thermostat', 'relaisem'];
 })(Ventilation3D);

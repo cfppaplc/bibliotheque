@@ -47,6 +47,8 @@
       mots: 'chauffage eau chaude pièce séparateur d\'air coalescence microbulles purgeur séparateur hydraulique bouteille de mélange découplage boue circulateur' },
     { id: 'pc-thermostat', f: 'CH', et: 'Chauffage', titre: 'Thermostats', href: 'pieces/index.html#thermostat', resume: 'Le contact R–W ferme quand la pièce a froid.',
       mots: 'chauffage pièce thermostat bilame mercure ampoule électronique programmable bornes r w c g y consigne différentiel anticipateur 24 v' },
+    { id: 'pc-relaisem', f: 'CH', et: 'Chauffage', titre: 'Relais électromagnétique', href: 'pieces/index.html#relaisem', resume: 'Une petite tension en bobine commande une grosse.',
+      mots: 'chauffage pièce relais électromagnétique bobine armature contact normalement ouvert fermé no nf commun a1 a2 24 v 120 v' },
     { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',
       mots: 'plomberie soudure souder capillarité capillaire cuivre tuyau raccord chalumeau turbo torche propane flux décapant toile émeri sabler coupe-tube étain brasage' },
     { id: 'ap-chauffeeau', f: 'PL', et: 'Plomberie', titre: 'Chauffe-eau électrique', href: 'appareils/index.html#chauffe-eau', resume: 'Deux éléments, jamais en même temps : qui chauffe et quand.',

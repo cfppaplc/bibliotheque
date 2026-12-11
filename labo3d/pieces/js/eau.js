@@ -687,6 +687,34 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
   };
 
+  /* ---------- 18. Relais électromagnétique : bobine alimentée → champ → l'armature est attirée → le commun quitte NF et touche NO ---------- */
+  SIMS.relaisem = function (E, mod, F) {
+    var T = E.THREE, tps = 0, a = 0, contact = 'neuf', soude = false, bob = false, no = false, nf = true, lv = 0, ver = 1, CH = new T.Color('#5aa8ff');
+    function tous(l, v, c) { for (var i = 0; i < l.length; i++) l[i].allumer(v, c); }
+    return {
+      etape: function (e) { if (e) { contact = e.contact || 'neuf'; soude = false; } },
+      option: function (id, v) { if (id === 'contact') { contact = v; soude = false; } },
+      frame: function (dt, on, mode) {
+        tps += dt; bob = on && mode === 'on';
+        if (bob && contact === 'soude') soude = true;                   // contact soudé : il reste collé sur NO
+        var cible = bob || soude ? 1 : 0;
+        a += (cible - a) * Math.min(1, dt * 18);
+        var ang = -.03 + .069 * a; mod.armIn.rotation.z = ang; mod.comIn.rotation.z = ang;
+        no = a > .9; nf = a < .1;
+        lv += ((bob ? 1 : 0) - lv) * Math.min(1, dt * 8); mod.levier.rotation.z = .5 - lv;
+        var g = bob ? .45 + .1 * Math.sin(tps * 4) : 0;
+        mod.mCh.opacity = g; mod.champ.forEach(function (m) { m.visible = g > .02; });
+        mod.bobMat.emissive.copy(CH).multiplyScalar(bob ? .12 : 0); mod.pointsMat.emissive.copy(CH).multiplyScalar(bob ? .12 : 0);
+        ver = no ? (contact === 'use' && bob ? .35 + .65 * Math.abs(Math.sin(tps * 37) * Math.sin(tps * 11)) : 1) : 0;
+        mod.lampeV.allumer(on ? ver : 0); mod.lampeR.allumer(on && nf ? 1 : 0);
+        mod.etin.visible = on && no && contact === 'use' && bob && Math.sin(tps * 53) > .3; mod.etin.material.opacity = .9;
+        tous(mod.fils.cmd, bob ? 1 : 0, VERT); tous(mod.fils.L, on ? 1 : 0, JAUNE);
+        tous(mod.fils.no, on && no ? ver : 0, JAUNE); tous(mod.fils.nf, on && nf ? 1 : 0, JAUNE); tous(mod.fils.n, on && (no || nf) ? 1 : 0, JAUNE);
+      },
+      etat: function () { return { contact: contact, bobine: bob, NO: no, NF: nf, soude: soude }; }
+    };
+  };
+
   function creer(E, mod, id) {
     var F = flux(E, mod), S = SIMS[id](E, mod, F), on = false, mode = '', M = {};
     M.actif = function () { return on; };
