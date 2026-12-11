@@ -568,7 +568,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         deb += ((on ? (froid === 'coupee' ? fo : 1) : 0) - deb) * Math.min(1, dt * 4);
         mod.tiroir.position.y = mod.element.position.y = s; mod.ressort.scale.y = (s + 11.1) / 10;
         mod.vis.position.y = (reg - 49) * .12; mod.bouton.rotation.y = -(reg - 49) / 20 * Math.PI;
-        var tt = serre((tm - TC) / (75 - TC), 0, 1); if (tt < .6) cm.copy(cF).lerp(cX, tt / .6); else cm.copy(cX).lerp(cH, (tt - .6) / .4);   // bleu → mauve (49 °C) → rouge vM.teinte(cm); chd.c1.copy(cm); frd.c1.copy(cm);
+        var tt = serre((tm - TC) / (75 - TC), 0, 1); if (tt < .6) cm.copy(cF).lerp(cX, tt / .6); else cm.copy(cX).lerp(cH, (tt - .6) / .4);
+        vM.teinte(cm); chd.c1.copy(cm); frd.c1.copy(cm);   // bleu → mauve (49 °C) → rouge
         vF.op = froid === 'coupee' ? .35 : 1;
         passe(chd, deb * Math.max(fo, .05), 70 * k); passe(frd, froid === 'coupee' ? 0 : deb * Math.max(1 - fo, .05), 70 * k);
       },
@@ -871,6 +872,182 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         passe(aA, on && atm && siph ? 1 : 0, 40 * k); passe(aP, on && !atm && siph ? 1 : 0, 40 * k); aA.opPts = aP.opPts = 1;
       },
       etat: function () { return { valeur: 0, modele: modele, eau: siph ? 'siphon' : 'coule', ouv: modele === 'atm' ? oa : oc }; }
+    };
+  };
+
+  /* ====================================================================================== LOT 4 ====================================================================================== */
+  TYPES.vidange = { kv: 2.5, exp: 1 };
+  function melange(T, tm, cF, cX, cH, c) { var t = serre((tm - 10) / 55, 0, 1); return t < .6 ? c.copy(cF).lerp(cX, t / .6) : c.copy(cX).lerp(cH, (t - .6) / .4); }
+
+  // ===== VALVE : vidange =====
+  SIMS.vidange = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, YS = mod.YS;
+    U.vol(new T.BoxGeometry(39.4, 138, 158), ORANGE, .9, [-70.3, 0]);
+    U.vol(K.cyl(5.5, 45, 'x', 14), ORANGE, 1.8, [-31.5, 0]);
+    U.dans(mod.bille, K.cyl(5.4, 12.6, 'x', 14), ORANGE, 1.8);
+    var vS = [U.vol(K.cyl(5.5, 31, 'x', 14), ORANGE, 1.8, [24.5, 0]), U.vol(K.cyl(4.5, 18.3, 'x', 12), ORANGE, 1.8, [49.15, 0]), U.vol(new T.TubeGeometry(mod.courbe, 40, 5.6, 8, false), ORANGE, 1.6)];
+    var pts = []; for (var i = 0; i <= 10; i++) { var q = mod.courbe.getPoint(i / 10); pts.push([q.x, q.y]); }
+    var p = F.courant(U.ch([[-90, 0, 20], [-55, 0, 5], [-12, 0, 4], [0, 0, 4], [12, 0, 4], [40, 0, 4]].concat(pts, [[125, YS - 2, 6], [125, YS - 120, 10]]), 5), { n: 60, c: ORANGE, taille: .9, fondu: 3 });
+    return simValve('vidange', {
+      vit: .8,
+      pose: function (o) { mod.bille.rotation.y = mod.tige.rotation.y = -(1 - o) * Math.PI / 2; },
+      eau: function (o, deb) { vS.forEach(function (v) { v.op = lisse(deb * 5); }); passe(p, deb, 130 * k); }
+    });
+  };
+
+  // ===== VALVE : troisvoies =====
+  /* Mode « Position : A-B / A-C / 3e position » ; option « Bille : L / T ». A = bas (commun), B = gauche, C = droite. La bille et la
+     poignée tournent ensemble autour de la tige ; l'eau passe vers les orifices reliés à A par le perçage. */
+  SIMS.troisvoies = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, type = 'L', pos = 'AB', ang = 0, AB = 0, AC = 0, c = new T.Color(), cB = new T.Color(BLEU), cP = new T.Color(BLEU_P);
+    var ANG = { L: { AB: 0, AC: Math.PI / 2, '3': Math.PI }, T: { AB: -Math.PI / 2, AC: Math.PI / 2, '3': 0 } }, BRAS = { L: [180, 270], T: [0, 180, 270] };
+    U.vol(K.cyl(6.6, 77.2, 'y', 14), BLEU, 1.8, [0, -51.4]);
+    var vB = U.vol(K.cyl(6.6, 77.2, 'x', 14), BLEU, 1.8, [-51.4, 0]), vC = U.vol(K.cyl(6.6, 77.2, 'x', 14), BLEU, 1.8, [51.4, 0]);
+    var cL = new T.Curve(); cL.getPoint = function (t, o) { var th = Math.PI / 2 * (1 - t), R = mod.RH; return (o || new T.Vector3()).set(-R + R * Math.cos(th), -R + R * Math.sin(th), 0); };
+    var vL = U.dans(mod.billeL, new T.TubeGeometry(cL, 20, mod.RP - .8, 12, false), BLEU, 1.8);
+    var gx = K.cyl(mod.RP - .8, 2 * mod.RH, 'x', 16), gy = K.cyl(mod.RP - .8, mod.RH, 'y', 16); gy.translate(0, -mod.RH / 2, 0);
+    var vT = [U.dans(mod.billeT, gx, BLEU, 1.8), U.dans(mod.billeT, gy, BLEU, 1.8)];
+    var pB = F.courant(U.ch([[0, -90, 4], [0, -25, 4], [0, -10, 3], [-4, -4, 3], [-10, 0, 3], [-25, 0, 4], [-90, 0, 4]], 4), { n: 30, c: BLEU, taille: .8, fondu: 2 });
+    var pC = F.courant(U.ch([[0, -90, 4], [0, -25, 4], [0, -10, 3], [4, -4, 3], [10, 0, 3], [25, 0, 4], [90, 0, 4]], 4), { n: 30, c: BLEU, taille: .8, fondu: 2 });
+    return {
+      option: function (id, v) { if (id === 'bille') type = v === 'T' ? 'T' : 'L'; },
+      etape: function (e) { if (e && e.bille) type = e.bille; },
+      frame: function (dt, on, mode) {
+        pos = mode === 'AC' || mode === '3' ? mode : 'AB';
+        mod.billeL.visible = mod.poigneeL.visible = type === 'L'; mod.billeT.visible = mod.poigneeT.visible = type === 'T';
+        vL.op = type === 'L' ? 1 : 0; vT.forEach(function (v) { v.op = type === 'T' ? 1 : 0; });
+        ang = vers(ang, ANG[type][pos], dt, 2.2); mod.bille.rotation.z = mod.poignee.rotation.z = ang;
+        var deg = ang * 180 / Math.PI, bras = BRAS[type].map(function (b) { return ((Math.round(b + deg) % 360) + 360) % 360; });
+        function a(d) { return bras.some(function (b) { return Math.abs(b - d) < 20 || Math.abs(b - d) > 340; }); }
+        var A_ = a(270); AB = vers(AB, A_ && a(180) ? 1 : 0, dt, 3); AC = vers(AC, A_ && a(0) ? 1 : 0, dt, 3);
+        vB.teinte(c.copy(cP).lerp(cB, AB)); vC.teinte(c.copy(cP).lerp(cB, AC));
+        passe(pB, on ? AB : 0, 60 * k); passe(pC, on ? AC : 0, 60 * k);
+      },
+      etat: function () { return { valeur: 0, bille: type, position: pos, AB: AB > .5, AC: AC > .5 }; }
+    };
+  };
+
+  // ===== VALVE : douche =====
+  /* Curseur « Température » (rotation du levier, 0 à 100 %), mode « Eau : normale / chasse », option « Équilibrage : avec / sans ».
+     Eau chaude 60 °C à 60 lb/po², eau froide 10 °C ; quand on tire une chasse, la pression froide tombe à 42 lb/po² (exemple). Butée
+     réglée vers 49 °C. Avec équilibrage, le tiroir réduit le chaud dans la même proportion : la sortie ne bouge presque pas. */
+  SIMS.douche = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, HS = mod.HS, v = 60, eq = 'avec', pc = 60, s = 0, tm = 40, deb = 0, BUTEE = .78;
+    var c = new T.Color(), cF = new T.Color(BLEU), cX = new T.Color(MIX), cH = new T.Color(ROUGE);
+    U.vol(K.cyl(6.6, 130.4, 'x', 14), ROUGE, 1.8, [-83.8, HS]); U.vol(K.cyl(4.1, 17, 'x', 12), ROUGE, 1.8, [-10.1, HS]);
+    var vF = [U.vol(K.cyl(6.6, 130.4, 'x', 14), BLEU, 1.8, [83.8, HS]), U.vol(K.cyl(4.1, 16, 'x', 12), BLEU, 1.8, [10.6, HS])];
+    var vM = [U.vol(K.tour([[0, -17.5], [19.2, -17.5], [19.2, 8.4], [0, 8.4]], 'z', 32), MIX, 1.2), U.vol(K.cyl(6.6, 151, 'y', 14), MIX, 1.8, [0, 94.5])];
+    var ch = F.courant(U.ch([[-149, HS, 5], [-25, HS, 5], [-12, HS, 3], [-5, HS, 2], [-5, 0, 2], [-3, 10, 4], [0, 22, 5], [0, 170, 5]], 4), { n: 40, c: ROUGE, c1: MIX, taille: .9, fondu: 2 });
+    var cf = F.courant(U.ch([[149, HS, 5], [25, HS, 5], [12, HS, 3], [5, HS, 2], [5, 0, 2], [3, 10, 4], [0, 22, 5], [0, 170, 5]], 4), { n: 40, c: BLEU, c1: MIX, taille: .9, fondu: 2 });
+    return {
+      valeur: function (x) { v = serre(Number(x) || 0, 0, 100); },
+      option: function (id, x) { if (id === 'equil') eq = x; },
+      etape: function (e) { if (e && e.equil) eq = e.equil; },
+      frame: function (dt, on, mode) {
+        pc = vers(pc, mode === 'chasse' ? 42 : 60, dt, 25);
+        var f = Math.min(v / 100, BUTEE), avec = eq === 'avec';
+        s = vers(s, avec ? 1.5 * (60 - pc) / 18 : 0, dt, 8);
+        var fH = avec ? f : f * Math.sqrt(60) / (f * Math.sqrt(60) + (1 - f) * Math.sqrt(pc) + 1e-6);
+        tm = vers(tm, 10 + fH * 50, dt, 20);
+        deb += ((on ? 1 : 0) - deb) * Math.min(1, dt * 4);
+        mod.tiroir.position.x = s; mod.levier.rotation.z = mod.disque.rotation.z = -v / 100 * 2.4;
+        melange(T, tm, cF, cX, cH, c); vM.forEach(function (x) { x.teinte(c); }); ch.c1.copy(c); cf.c1.copy(c);
+        vF.forEach(function (x) { x.teinte(c.copy(cF).lerp(new T.Color(BLEU_P), (60 - pc) / 30)); });
+        passe(ch, deb * Math.max(.1, fH), 70 * k); passe(cf, deb * Math.max(.1, 1 - fH), 70 * k);
+      },
+      etat: function () { return { valeur: v, sortie: tm, pc: pc, equil: eq, tiroir: s }; }
+    };
+  };
+
+  // ===== VALVE : cartouche =====
+  SIMS.cartouche = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, val = 100, o = 1, deb = 0, modele = 'ceram', c = new T.Color(), cB = new T.Color(BLEU), cP = new T.Color(BLEU_P);
+    U.vol(K.cyl(3.7, 80, 'y', 12), BLEU, 2, [0, -70]); U.vol(K.cyl(5, 34, 'y', 12), BLEU, 2, [0, -27]);
+    var vS = [U.vol(new T.TubeGeometry(mod.courbe, 30, 4.4, 8, false), BLEU, 1.6), U.vol(K.cyl(4.4, 2, 'x', 12), BLEU, 1.6, [11.4, 4])];
+    var vCe = U.vol(K.tour(K.clos([[3.2, 2.7], [10.8, 2.7], [10.8, 8], [3.2, 8]]), 'y', 28), BLEU, 1.2), vRo = U.vol(K.tour(K.clos([[3.2, -4.5], [10.8, -4.5], [10.8, 10.3], [3.2, 10.3]]), 'y', 28), BLEU, 1.2);
+    var pts = []; for (var i = 0; i <= 8; i++) { var q = mod.courbe.getPoint(i / 8); pts.push([q.x, q.y]); }
+    var p = F.courant(U.ch([[0, -110, 3], [0, -30, 3.5], [0, -10, 4], [4, -4, 3], [6, 3, 3], [11, 4, 3]].concat(pts, [[95, -40, 4]]), 3), { n: 40, c: BLEU, taille: .7, fondu: 2 });
+    return {
+      valeur: function (x, instant) { val = serre(Number(x) || 0, 0, 100); if (instant) o = val / 100; },
+      option: function (id, x) { if (id === 'modele') modele = x === 'rondelle' ? 'rondelle' : 'ceram'; },
+      etape: function (e) { if (e && e.modele) modele = e.modele; },
+      frame: function (dt, on) {
+        var ce = modele === 'ceram';
+        mod.ce.forEach(function (g) { g.visible = ce; }); mod.ro.forEach(function (g) { g.visible = !ce; });
+        o = vers(o, val / 100, dt, ce ? 1.2 : .5);
+        mod.disque.rotation.y = -(1 - o) * Math.PI / 2;
+        mod.tigeR.position.y = 3 * o; mod.tigeR.rotation.y = -o * 6 * Math.PI;
+        deb += ((on && o > .02 ? (ce ? Math.min(1, o * 1.1) : Math.min(1, o * 1.6)) : 0) - deb) * Math.min(1, dt * 4);
+        c.copy(cP).lerp(cB, serre(o * 6, 0, 1)); vS.forEach(function (v) { v.teinte(c); v.op = lisse(deb * 4); }); vCe.teinte(c); vRo.teinte(c); vCe.op = ce ? 1 : 0; vRo.op = ce ? 0 : 1;
+        passe(p, deb, 60 * k);
+      },
+      etat: function () { return { valeur: val, modele: modele, ouv: o, debit: Math.round(deb * 100) }; }
+    };
+  };
+
+  // ===== VALVE : chasse =====
+  /* Mode « Repos / Tirer la chasse » (un cycle à chaque fois qu'on choisit « Tirer la chasse ») ; option « Orifice : propre / bouché ».
+     La poignée pousse le piston, qui incline la tige de la soupape de relâche : la chambre au-dessus de la membrane se vide, la membrane se
+     soulève. La chambre se remplit ensuite par le petit orifice de dérivation ; la membrane redescend et ferme. Volume d'exemple. */
+  SIMS.chasse = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, pB = 1, lev = 0, push = 0, tt = 0, phase = 'repos', avant = '', orifice = 'ok', vol = 0, clic = false, c = new T.Color(), cB = new T.Color(BLEU), cP = new T.Color(BLEU_P);
+    U.vol(K.cyl(5.3, 80, 'x', 12), BLEU, 1.8, [-60, 0]); U.vol(K.tour(K.clos([[13.2, -7.5], [17.4, -7.5], [17.4, 13.6], [13.2, 13.6]]), 'y', 32), BLEU, 1.4);
+    var vC = U.vol(K.tour([[0, 18], [14, 18], [14, 24.5], [0, 29]], 'y', 28), BLEU, 1.4);
+    var vF = [U.vol(K.cyl(10.4, 89.4, 'y', 20), BLEU, 1.4, [0, -31.3]), U.vol(K.cyl(9, 30, 'y', 16), BLEU, 1.4, [0, -91]), U.vol(K.cyl(10.4, 95, 'y', 16), BLEU, 1.4, [0, -152])];
+    var p = F.courant(U.ch([[-100, 0, 5], [-20, 0, 5], [-16.5, 4, 3], [-15.5, 11, 2], [-11, 14.6, .8], [-6, 11, 3], [0, 0, 7], [0, -80, 7], [0, -200, 8]], 5), { n: 50, c: BLEU, taille: .9, fondu: 2 });
+    return {
+      option: function (id, v) { if (id === 'orifice') orifice = v; },
+      etape: function (e) { if (e && e.orifice) orifice = e.orifice; clic = true; },
+      frame: function (dt, on, mode) {
+        if (clic || !avant) { if (mode === 'chasse') { phase = 'chasse'; tt = 0; vol = 0; } clic = false; avant = mode || 'repos'; }
+        if (phase === 'chasse') tt += dt;
+        push = vers(push, phase === 'chasse' && tt < .7 ? 1 : 0, dt, 5);
+        if (push > .5) pB = vers(pB, 0, dt, 3); else if (orifice === 'ok') pB = vers(pB, 1, dt, .15);
+        lev = vers(lev, serre((.7 - pB) / .4, 0, 1), dt, 3);
+        if (phase === 'chasse' && tt > 1 && lev < .02) phase = 'repos';
+        vol += 1.7 * lev * dt;
+        mod.memb.userData.pose(6 * lev); mod.plaque.position.y = 6 * lev;
+        mod.piston.position.x = -4.5 * push; mod.levier.rotation.z = -.35 * push; mod.releve.rotation.z = -.1 * serre(push * 1.4 - .3, 0, 1);
+        c.copy(cP).lerp(cB, pB); vC.teinte(c); vF.forEach(function (v) { v.op = lisse(lev * 3); });
+        passe(p, on ? lev : 0, 140 * k);
+      },
+      etat: function () { return { valeur: 0, phase: phase, ouv: lev, pression: pB, orifice: orifice, volume: vol }; }
+    };
+  };
+
+  // ===== VALVE : valvegaz =====
+  /* Mode « Bouton : arrêt / veilleuse / marche », option « Thermostat : satisfait / appel ». Veilleuse : le gaz se rend à la veilleuse
+     seulement. Marche + appel : la bobine 24 V soulève le clapet principal et le gaz passe par le régulateur vers l'injecteur. */
+  SIMS.valvegaz = function (E, mod, F) {
+    var K = mod.K, T = E.THREE, U = versMM(F, mod), k = U.k, X1 = mod.X1, X3 = mod.X3, bouton = 'arret', thermo = 'satisfait', ang = Math.PI / 2, pl = 0, gv = 0, gp = 0, gm = 0;
+    U.vol(K.cyl(7.4, 102.4, 'x', 14), GAZ, 1.4, [X1 - 68.8, 0]); U.vol(K.cyl(5.5, 7, 'x', 12), GAZ, 1.4, [X1 - 13.5, 0]);
+    U.dans(mod.boisseau, new T.BoxGeometry(16.6, 11, 7.4), GAZ, 1.4);
+    var vA = [U.vol(K.cyl(5.8, 17.3, 'x', 12), GAZ, 1.4, [-22.35, 0]), U.vol(mod.dalle(0, 11, function (x) { return mod.dessous(x) - 1; }, function () { return -17; }, 8, 32), GAZ, 1.4)];
+    var gv_ = new T.TubeGeometry(mod.courbeV, 40, 1.1, 6, false), vV = U.vol(gv_, GAZ, 1.6);
+    var vM = [U.vol(mod.dalle(0, 11, function () { return 11; }, function (x) { return Math.min(mod.dessus(x) + 1, 10.5); }, 8, 32), GAZ, 1.4), U.vol(K.cyl(5.8, 14.3, 'x', 12), GAZ, 1.4, [20.85, 0]),
+      U.vol(mod.dalle(0, 11, function (x) { return mod.dessous(x) - 1; }, function () { return -17; }, 8, 32), GAZ, 1.4, [X3, 0]), U.vol(mod.dalle(0, 11, function () { return 11.4; }, function (x) { return Math.min(mod.dessus(x) + 1, 10.9); }, 8, 32), GAZ, 1.4, [X3, 0]),
+      U.vol(K.cyl(5.8, 13.4, 'x', 12), GAZ, 1.4, [59.2, 0]), U.vol(new T.TubeGeometry(mod.courbeO, 40, 4.6, 8, false), GAZ, 1.4)];
+    var pv = []; for (var i = 0; i <= 10; i++) { var q = mod.courbeV.getPoint(i / 10); pv.push([q.x, q.y]); }
+    var po = []; for (i = 0; i <= 8; i++) { q = mod.courbeO.getPoint(i / 8); po.push([q.x, q.y]); }
+    var cA = F.courant(U.ch([[-160, 0, 5], [-60, 0, 5], [-40, 0, 4], [-20, 0, 4]], 4), { n: 24, c: GAZ, taille: .6, fondu: 2 });
+    var cV = F.courant(U.ch([[-20, -2, 1.5]].concat(pv), 1.2), { n: 24, c: GAZ, taille: .45, fondu: 1 });
+    var cM = F.courant(U.ch([[-20, 0, 4], [-8, -5, 3], [-2, -3, 2], [1, 3, 2], [7, 5, 2], [14, 0, 4], [30, 0, 4], [34, -6, 3], [38, -4, 2], [41, 3, 2], [46, 5, 2], [55, 0, 4]].concat(po, [[240, -70, 8]]), 4), { n: 50, c: GAZ, taille: .6, fondu: 2 });
+    return {
+      option: function (id, v) { if (id === 'thermo') thermo = v; },
+      etape: function (e) { if (e && e.thermo) thermo = e.thermo; },
+      frame: function (dt, on, mode) {
+        bouton = mode === 'marche' || mode === 'veilleuse' ? mode : 'arret';
+        ang = vers(ang, bouton === 'marche' ? 0 : bouton === 'veilleuse' ? Math.PI / 4 : Math.PI / 2, dt, 2);
+        mod.boisseau.rotation.y = mod.bouton.rotation.y = ang;
+        var ouvert = bouton !== 'arret', principal = bouton === 'marche' && thermo === 'appel';
+        pl = vers(pl, principal ? 1 : 0, dt, 5); gv = vers(gv, ouvert ? 1 : 0, dt, 2); gp = vers(gp, ouvert ? 1 : 0, dt, 2); gm = vers(gm, principal && pl > .9 ? 1 : 0, dt, 1.5);
+        mod.clapet.position.y = 2.5 * pl;
+        mod.fil.color.setHex(principal ? 0x2fae4a : 0x30343a); mod.fil.emissive.setHex(principal ? 0x145c22 : 0);
+        mod.regulateur.position.y = -1.6 * gm; mod.membR.userData.pose(-1.6 * gm); mod.ressortR.position.y = 15.2 - 1.6 * gm; mod.ressortR.scale.y = (16.5 + 1.6 * gm) / 16.5;
+        vA.forEach(function (v) { v.op = gp; }); vV.op = gv; vM.forEach(function (v) { v.op = gm; });
+        passe(cA, on && (gp > .5) ? 1 : 0, 70 * k); passe(cV, on ? gv : 0, 40 * k); passe(cM, on ? gm : 0, 90 * k);
+      },
+      etat: function () { return { valeur: 0, bouton: bouton, thermo: thermo, principal: gm > .5, veilleuse: gv > .5 }; }
     };
   };
 

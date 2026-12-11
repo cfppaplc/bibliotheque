@@ -135,6 +135,18 @@
       mots: 'plomberie valves vannes robinetterie soupape température pression t&p chauffe-eau décharge levier d essai' },
     { id: 'va-briseVide', f: 'PL', et: 'Plomberie', titre: 'Brise-vide', href: 'valves/index.html#briseVide', resume: 'L\'air entre au lieu que l\'eau sale remonte.',
       mots: 'plomberie valves vannes robinetterie brise-vide atmosphérique à pression siphonnage antirefoulement' },
+    { id: 'va-douche', f: 'PL', et: 'Plomberie', titre: 'Valve de douche à pression équilibrée', href: 'valves/index.html#douche', resume: 'La température reste stable quand on tire la chasse.',
+      mots: 'plomberie valves vannes robinetterie valve de douche pression équilibrée antibrûlure cartouche tiroir butée' },
+    { id: 'va-cartouche', f: 'PL', et: 'Plomberie', titre: 'Cartouche de robinet', href: 'valves/index.html#cartouche', resume: 'Disques en céramique ou rondelle : ce qu\'on change quand ça coule.',
+      mots: 'plomberie valves vannes robinetterie cartouche robinet disques céramique rondelle siège fuite mitigeur' },
+    { id: 'va-chasse', f: 'PL', et: 'Plomberie', titre: 'Robinet de chasse', href: 'valves/index.html#chasse', resume: 'La membrane et son orifice : toilettes commerciales.',
+      mots: 'plomberie valves vannes robinetterie robinet de chasse flush valve membrane urinoir toilette commerciale' },
+    { id: 'va-vidange', f: 'PL', et: 'Plomberie', titre: 'Robinet de vidange', href: 'valves/index.html#vidange', resume: 'Pour purger une chaudière ou un chauffe-eau.',
+      mots: 'plomberie valves vannes robinetterie robinet de vidange purge boyau chaudière chauffe-eau' },
+    { id: 'va-troisvoies', f: 'PL', et: 'Plomberie', titre: 'Robinet à trois voies', href: 'valves/index.html#troisvoies', resume: 'Bille en L ou en T : on choisit le chemin.',
+      mots: 'plomberie valves vannes robinetterie robinet trois voies bille en l en t dérivation' },
+    { id: 'va-valvegaz', f: 'PL', et: 'Plomberie', titre: 'Valve à gaz combinée', href: 'valves/index.html#valvegaz', resume: 'Arrêt, veilleuse, marche : le rôle des pièces.',
+      mots: 'plomberie valves vannes robinetterie valve à gaz combinée veilleuse électrovanne régulateur de pression thermocouple appareil au gaz' },
     { id: 'outil-impact', f: 'OU', et: 'Outils', titre: 'Visseuse à chocs : FUEL contre à balais', href: 'outils/index.html', resume: 'Moteur sans balais ou à balais, et le marteau qui frappe.',
       mots: 'outils outil visseuse à chocs impact milwaukee m18 fuel brushless sans balais balais carbone collecteur induit moteur marteau enclume pile batterie' }
   ];

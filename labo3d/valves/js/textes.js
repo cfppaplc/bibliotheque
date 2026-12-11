@@ -1123,10 +1123,238 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     ]
   });
 
+  /* ============================== LOT 4 : appareils sanitaires, gaz, vidange, trois voies ============================== */
+  var SANIT = 'Appareils sanitaires', ORANGE_T = '#f59a23';
+  function nb(x, d) { return x.toFixed(d || 0).replace('.', ','); }
+
+  // ===== VALVE : vidange =====
+  CAT.vidange = valve({
+    nom: 'Robinet de vidange', sous: 'purge de chauffe-eau ou de chaudière, à bille', tuyau: 'de laiton 3/4 po',
+    mots: 'robinet de vidange, valve de vidange, purge, drain valve, boiler drain, sortie de boyau, chauffe-eau, chaudière',
+    menu: 'Il vide la cuve dans un boyau', vue: [.45, .25, 1], vueCoupe: [.06, .16, 1], cles: [[ORANGE_T, 'Eau très chaude']],
+    fiches: {
+      cuve: { nom: 'Paroi de la cuve', en: 'tank wall', court: 'Cuve', role: "Le bas du chauffe-eau ou de la chaudière. Le robinet se visse dans son manchon." },
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps de laiton. Un bout fileté se visse dans la cuve ; l'autre bout a un filet de boyau.", val: 'Laiton 3/4 po ; à valider' },
+      sieges: { nom: 'Sièges de PTFE', en: 'PTFE seats', court: 'Sièges', role: "Deux anneaux qui serrent la bille et font l'étanchéité." },
+      bille: { nom: 'Bille', en: 'ball', court: 'Bille', role: "Un quart de tour ouvre ou ferme. Elle laisse passer les dépôts du fond de la cuve mieux qu'un vieux robinet à rondelle." },
+      tige: { nom: 'Tige et manette', en: 'stem and handle', court: 'Manette', role: "Une petite manette papillon. Le long du robinet : ouvert. En travers : fermé." },
+      boyau: { nom: 'Raccord et boyau', en: 'hose and hose thread', court: 'Boyau', role: "On visse un boyau sur le filet. Il mène l'eau à un avaloir de sol, plus bas que le robinet." },
+      bouchon: { nom: 'Bouchon et chaînette', en: 'cap and chain', court: 'Bouchon', role: "On le remet après la vidange. Il protège le filet et arrête une goutte si la bille fuit." },
+      plancher: { nom: 'Avaloir de sol', en: 'floor drain', court: 'Avaloir', role: "L'eau va à l'égout par l'avaloir. Le boyau doit descendre jusqu'à lui." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', cadre: 'tout', curseur: 0, hi: ['corps', 'cuve'],
+        texte: "Il est au bas d'un chauffe-eau ou d'une chaudière. On s'en sert pour vider la cuve ou pour enlever les dépôts du fond. Fermé, il garde l'eau dans la cuve." },
+      { titre: 'Brancher le boyau', cadre: 'tout', curseur: 0, hi: ['boyau', 'bouchon', 'plancher'],
+        texte: "On enlève le bouchon. On visse un boyau sur le filet. On fait descendre le boyau jusqu'à un avaloir de sol." },
+      { titre: 'Ouvrir doucement', cadre: 'valve', curseur: 30, hi: ['bille', 'tige'], plus: 'Eau à 60 °C ou plus',
+        texte: "On coupe d'abord le courant ou le gaz, et l'eau froide. On ouvre doucement : l'eau est très chaude et elle peut brûler. On ouvre un robinet d'eau chaude en haut pour laisser entrer l'air." },
+      { titre: 'Refermer et remplir', cadre: 'valve', curseur: 0, hi: ['bille', 'bouchon'],
+        texte: "On ferme, on enlève le boyau et on remet le bouchon. On remplit la cuve avant de remettre le courant : un élément allumé à sec brûle tout de suite. Voir le chauffe-eau dans la page Appareils." }
+    ]
+  });
+
+  // ===== VALVE : troisvoies =====
+  function etatTV(s) {
+    var p = s.AB && s.AC ? 'A relié à B et à C' : s.AB ? 'A relié à B' : s.AC ? 'A relié à C' : 'A fermé';
+    return 'Bille en ' + s.bille + ' ; ' + p + ' ; à valider';
+  }
+  CAT.troisvoies = valve({
+    nom: 'Robinet à trois voies', sous: 'robinet à bille à trois voies, manuel',
+    mots: 'robinet trois voies, valve 3 voies, vanne 3 voies, three-way ball valve, bille en L, bille en T, diverter',
+    menu: "Il envoie l'eau d'un côté ou de l'autre", vue: [.3, .25, 1], vueCoupe: [.04, .08, 1],
+    modes: [{ id: 'AB', nom: 'Position : A-B', titre: 'A relié à B' }, { id: 'AC', nom: 'A-C', titre: 'A relié à C' }, { id: '3', nom: '3e position', titre: 'Bille en L : fermé ; bille en T : les trois voies' }],
+    modeDefaut: 'AB', etat: etatTV,
+    options: [{ id: 'bille', etats: [{ id: 'L', nom: 'Bille en L', titre: 'Perçage en coude' }, { id: 'T', nom: 'En T', titre: 'Perçage en té' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre la bille. Choisis la bille et la position. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Trois orifices : A en bas, B à gauche, C à droite. Les lettres sont souvent marquées sur le corps.", val: 'Laiton 1/2 po ; à valider' },
+      bille: { nom: 'Bille percée', en: 'ball', court: 'Bille', role: "Bille en L : un perçage en coude, qui relie deux orifices voisins. Bille en T : un perçage en té, qui peut relier les trois." },
+      poignee: { nom: 'Poignée à flèches', en: 'handle with flow arrows', court: 'Poignée', role: "Les flèches montrent par où l'eau passe. On lit la position d'un coup d'œil." },
+      tuyauA: { nom: 'Orifice A', en: 'port A', court: 'A', role: "L'orifice commun, ici en bas." },
+      tuyauB: { nom: 'Orifice B', en: 'port B', court: 'B', role: "Le premier départ, à gauche." },
+      tuyauC: { nom: 'Orifice C', en: 'port C', court: 'C', role: "Le deuxième départ, à droite." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'AB', bille: 'L', cadre: 'tout', hi: ['corps', 'poignee'], plus: 'Usages : exemples à valider',
+        texte: "Un seul robinet envoie l'eau d'un côté ou de l'autre. Exemples : choisir entre deux appareils, faire une dérivation, vider une partie d'un réseau." },
+      { titre: 'Bille en L : A vers B', mode: 'AB', bille: 'L', cadre: 'coeur', hi: ['bille', 'tuyauA', 'tuyauB'],
+        texte: "Le perçage en coude relie A et B. C est bouché par la bille. Les flèches de la poignée montrent le même chemin." },
+      { titre: 'Bille en L : A vers C', mode: 'AC', bille: 'L', cadre: 'coeur', hi: ['bille', 'tuyauC'],
+        texte: "Un quart de tour : le coude relie maintenant A et C. B est bouché. La 3e position ferme A." },
+      { titre: 'Bille en T', mode: '3', bille: 'T', cadre: 'coeur', hi: ['bille', 'poignee'],
+        texte: "Le perçage en té peut relier les trois orifices en même temps. Il peut aussi relier A à B, ou A à C. On vérifie le modèle avant de le poser : L et T se ressemblent de l'extérieur." }
+    ]
+  });
+
+  // ===== VALVE : douche =====
+  function etatDouche(s) {
+    return 'Sortie : ' + nb(s.sortie) + ' °C ; eau froide : ' + nb(s.pc) + ' lb/po² ; butée vers 49 °C ; à valider : valeurs d’exemple';
+  }
+  CAT.douche = valve({
+    nom: 'Robinet de douche', sous: 'valve à pression équilibrée, antibrûlure', groupe: SANIT, coupeDefaut: false,
+    mots: 'valve de douche, robinet de douche, pression équilibrée, pressure balance valve, antibrûlure, anti-brûlure, mitigeur de douche, cartouche, butée de température',
+    menu: 'La température reste stable quand on tire une chasse', vue: [.3, .2, 1], vueCoupe: [.04, .1, 1],
+    modes: [{ id: 'normal', nom: 'Normal', titre: 'Pressions normales' }, { id: 'chasse', nom: 'Chasse tirée', titre: "Quelqu'un tire la chasse : la pression de l'eau froide baisse" }],
+    modeDefaut: 'normal', etat: etatDouche,
+    curseur: { nom: 'Température', min: 0, max: 100, pas: 5, val: 60, unite: ' %' },
+    options: [{ id: 'equil', etats: [{ id: 'avec', nom: 'Équilibré', titre: 'Le tiroir équilibre les pressions' }, { id: 'sans', nom: 'Ordinaire', titre: 'Robinet sans équilibrage' }] }],
+    cles: [[ROUGE_T, 'Eau chaude'], [BLEU, 'Eau froide'], [MIX_T, 'Eau mélangée']],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre le corps derrière le mur. Règle la température, puis choisis « Chasse tirée ». « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps encastré', en: 'valve body', court: 'Corps', role: "Il est fixé derrière le mur fini. Eau chaude à gauche, eau froide à droite, pommeau en haut, bec en bas.", val: 'Laiton 1/2 po ; à valider' },
+      cartouche: { nom: 'Cartouche', en: 'cartridge', court: 'Cartouche', role: "Le cœur du robinet. Elle contient le tiroir et le disque de mélange. Elle se change d'un bloc." },
+      tiroir: { nom: "Tiroir d'équilibrage", en: 'pressure balancing spool', court: 'Tiroir',
+        role: "Un petit cylindre creux qui glisse. Il est poussé par l'eau chaude d'un côté et l'eau froide de l'autre. Si une pression baisse, il glisse et étrangle l'autre côté." },
+      disque: { nom: 'Disque de mélange', en: 'mixing disc', court: 'Disque', role: "Il tourne avec le levier. Il dose l'eau chaude et l'eau froide." },
+      butee: { nom: 'Butée de température', en: 'rotational limit stop', court: 'Butée', role: "Une bague qui limite la course du levier vers le chaud. On la règle à la pose avec un thermomètre.", val: 'Environ 49 °C ; à valider' },
+      ecrou: { nom: 'Écrou de retenue', en: 'retaining nut', court: 'Écrou', role: "Il tient la cartouche dans le corps." },
+      levier: { nom: 'Levier unique', en: 'single lever handle', court: 'Levier', role: "Un seul levier ouvre et choisit la température." },
+      mur: { nom: 'Mur fini', en: 'finished wall', court: 'Mur', role: "Gypse hydrofuge et revêtement. En coupe, on le retire pour voir le corps." },
+      rosace: { nom: 'Rosace', en: 'escutcheon', court: 'Rosace', role: "Elle cache le trou du mur. On scelle son pourtour pour que l'eau n'entre pas dans le mur." },
+      charpente: { nom: 'Montants de bois', en: 'wall framing', court: 'Charpente', role: "Le corps est fixé sur une traverse entre deux montants." },
+      chaud: { nom: 'Eau chaude', en: 'hot supply', court: 'Eau chaude', role: "Toujours à gauche." },
+      froid: { nom: 'Eau froide', en: 'cold supply', court: 'Eau froide', role: "Toujours à droite." },
+      pommeau: { nom: 'Vers le pommeau', en: 'to shower head', court: 'Pommeau', role: "La sortie du haut, vers la pomme de douche." },
+      bec: { nom: 'Vers le bec', en: 'to tub spout', court: 'Bec', role: "La sortie du bas, vers le bec de la baignoire s'il y en a un." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'normal', equil: 'avec', curseur: 60, cadre: 'tout', hi: ['corps', 'levier', 'mur'],
+        texte: "Sous la douche, un changement brusque de température peut brûler ou faire sursauter. Ce robinet garde la température stable, même si la pression change ailleurs dans la maison." },
+      { titre: 'Derrière le mur', mode: 'normal', equil: 'avec', curseur: 60, cadre: 'mur', hi: ['corps', 'charpente', 'chaud', 'froid', 'pommeau', 'bec'],
+        texte: "Le corps est encastré entre les montants. L'eau chaude arrive à gauche, l'eau froide à droite. Le pommeau part en haut et le bec en bas." },
+      { titre: 'La cartouche', mode: 'normal', equil: 'avec', curseur: 60, cadre: 'coeur', hi: ['cartouche', 'tiroir', 'disque'],
+        texte: "Le levier tourne le disque de mélange. Derrière, le tiroir d'équilibrage glisse entre l'eau chaude et l'eau froide. Il bouge tout seul." },
+      { titre: 'On tire la chasse', mode: 'chasse', equil: 'avec', curseur: 60, cadre: 'coeur', hi: ['tiroir', 'froid'], plus: 'Eau froide de 60 à 42 lb/po² (exemple)',
+        texte: "La toilette prend de l'eau froide : sa pression baisse. Le tiroir glisse vers le froid et étrangle l'eau chaude. Il y a un peu moins d'eau, mais la température reste stable." },
+      { titre: 'Sans équilibrage', mode: 'chasse', equil: 'sans', curseur: 60, cadre: 'coeur', hi: ['disque'],
+        texte: "Avec un robinet ordinaire, l'eau froide diminue mais pas l'eau chaude. La douche devient trop chaude d'un coup. Compare la température affichée." },
+      { titre: 'La butée antibrûlure', mode: 'normal', equil: 'avec', curseur: 100, cadre: 'coeur', hi: ['butee', 'levier'], plus: 'Butée vers 49 °C',
+        texte: "Même tourné à fond, le levier s'arrête à la butée. On la règle à la pose : on mesure au thermomètre et on tourne la bague. On revérifie après un changement de chauffe-eau." }
+    ]
+  });
+
+  // ===== VALVE : cartouche =====
+  function etatCart(s) {
+    return (s.modele === 'ceram' ? 'Disques en céramique' : 'Tige à rondelle') + ' ; ' + (s.ouv < .02 ? 'Fermé' : 'Ouvert à ' + Math.round(s.ouv * 100) + ' %') + ' ; débit ' + s.debit + ' % ; à valider';
+  }
+  CAT.cartouche = valve({
+    nom: 'Cartouche de robinet', sous: 'disques en céramique ou tige à rondelle', groupe: SANIT, coupeDefaut: false,
+    mots: 'cartouche, cartridge, disques en céramique, ceramic disc, tige à compression, rondelle, washer, robinet qui fuit, siège',
+    menu: 'Ce qui ouvre et ferme un robinet de lavabo', vue: [.45, .3, 1], vueCoupe: [.06, .16, 1], etat: etatCart, pas: 5,
+    options: [{ id: 'modele', etats: [{ id: 'ceram', nom: 'Disques en céramique', titre: 'Cartouche quart de tour' }, { id: 'rondelle', nom: 'À compression', titre: 'Tige à rondelle' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre l'intérieur. Choisis la sorte, puis glisse « Ouverture ». « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps du robinet', en: 'faucet body', court: 'Corps', role: "L'eau arrive par le bas et sort vers le bec." },
+      bec: { nom: 'Bec', en: 'spout', court: 'Bec', role: "Si de l'eau coule du bec robinet fermé, la cartouche ou la rondelle est usée." },
+      alimentation: { nom: 'Alimentation', en: 'supply tube', court: 'Alimentation', role: "Le tuyau qui vient du robinet d'arrêt sous le lavabo." },
+      c_cartouche: { nom: 'Cartouche', en: 'cartridge', court: 'Cartouche', role: "Un boîtier de plastique qui contient les disques. Elle se change d'un bloc.", val: 'Même modèle ou modèle d’origine ; à valider' },
+      c_fixe: { nom: 'Disque fixe', en: 'stationary disc', court: 'Disque fixe', role: "Un disque de céramique très dur et très lisse, percé de deux fenêtres. Il ne bouge pas." },
+      c_mobile: { nom: 'Disque mobile et tige', en: 'rotating disc', court: 'Disque mobile', role: "Il tourne avec la poignée. Fenêtres face à face : l'eau passe. Un quart de tour : elles se cachent et l'eau arrête." },
+      c_ecrou: { nom: 'Écrou de chapeau', en: 'bonnet nut', court: 'Écrou', role: "Il tient la cartouche. S'il est desserré, l'eau sort sous la poignée." },
+      r_chapeau: { nom: 'Chapeau (tige à compression)', en: 'bonnet', court: 'Chapeau', role: "La tige y est vissée. Son écrou serre une garniture autour de la tige." },
+      r_tige: { nom: 'Tige et rondelle', en: 'stem and washer', court: 'Rondelle', role: "La tige descend en tournant. La rondelle de caoutchouc s'écrase sur le siège et ferme. On ne serre pas trop fort : la rondelle s'use plus vite." }
+    },
+    etapes: [
+      { titre: 'Deux sortes', modele: 'ceram', curseur: 100, cadre: 'tout', hi: ['corps', 'c_cartouche'],
+        texte: "Sous la poignée, il y a une cartouche. Les robinets récents ont des disques en céramique. Les vieux ont une tige à compression avec une rondelle." },
+      { titre: 'Disques en céramique', modele: 'ceram', curseur: 50, cadre: 'coeur', hi: ['c_fixe', 'c_mobile'],
+        texte: "Deux disques très lisses, l'un sur l'autre. Quand les fenêtres sont face à face, l'eau passe. Un quart de tour suffit pour fermer." },
+      { titre: 'Tige à rondelle', modele: 'rondelle', curseur: 60, cadre: 'coeur', hi: ['r_tige', 'r_chapeau'],
+        texte: "La tige monte et descend en tournant, sur plusieurs tours. Pour fermer, la rondelle s'écrase sur le siège." },
+      { titre: 'Pannes courantes', modele: 'rondelle', curseur: 0, cadre: 'coeur', hi: ['r_tige', 'bec', 'c_ecrou'],
+        texte: "L'eau coule du bec, robinet fermé : rondelle ou disques usés, ou siège abîmé. L'eau sort sous la poignée : écrou de chapeau desserré ou joint usé." },
+      { titre: 'Changer une cartouche', modele: 'ceram', curseur: 0, cadre: 'tout', hi: ['c_cartouche', 'c_ecrou', 'alimentation'], plus: 'Même modèle que l’ancienne',
+        texte: "On coupe l'eau sous le lavabo et on ouvre le robinet pour vider la pression. On enlève la poignée, l'agrafe ou l'écrou. On sort la cartouche et on apporte l'ancienne au magasin. On pose le même modèle." }
+    ]
+  });
+
+  // ===== VALVE : chasse =====
+  function etatChasse(s) {
+    var t = s.ouv > .05 ? 'Membrane soulevée : la chasse coule' : 'Membrane fermée';
+    if (s.orifice === 'bouche' && s.ouv > .5) t += ' ; orifice bouché : la chasse ne s\'arrête pas';
+    return t + ' ; environ ' + nb(Math.min(s.volume, 9.9), 1) + ' L ; 6 L ou 4,8 L selon le modèle ; à valider';
+  }
+  CAT.chasse = valve({
+    nom: 'Robinet de chasse', sous: 'robinet de chasse à membrane, toilette commerciale ou urinoir', groupe: SANIT, coupeDefaut: false,
+    mots: 'robinet de chasse, flush valve, flushomètre, flushometer, valve de chasse, membrane, diaphragme, urinoir, toilette commerciale',
+    menu: 'La toilette sans réservoir des édifices publics', vue: [.4, .25, 1], vueCoupe: [.05, .12, 1],
+    modes: [{ id: 'repos', nom: 'Repos', titre: 'Robinet fermé' }, { id: 'chasse', nom: 'Tirer la chasse', titre: 'Un coup de poignée' }],
+    modeDefaut: 'repos', etat: etatChasse, cles: [[BLEU, 'Eau sous pression'], [BLEU_P, 'Pression baissée']],
+    options: [{ id: 'orifice', etats: [{ id: 'ok', nom: 'Orifice propre', titre: 'La dérivation fonctionne' }, { id: 'bouche', nom: 'Bouché', titre: 'Orifice de dérivation bouché' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre la membrane. Tire la chasse, puis bouche l'orifice. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps', en: 'body', court: 'Corps', role: "Un corps chromé. L'eau arrive à gauche et remplit la chambre autour du fût." },
+      fut: { nom: 'Fût de sortie', en: 'barrel', court: 'Fût', role: "Le tube au centre. La membrane se pose sur son bord du haut. La poignée est vissée sur son côté." },
+      membrane: { nom: 'Membrane', en: 'diaphragm', court: 'Membrane', role: "Un disque de caoutchouc. La pression au-dessus la tient appuyée sur le fût : c'est fermé." },
+      plaque: { nom: 'Soupape de relâche et dérivation', en: 'relief valve and bypass', court: 'Soupape de relâche',
+        role: "Au centre de la membrane, une petite soupape avec une longue tige. À côté, un orifice minuscule, la dérivation, laisse l'eau remplir la chambre du haut." },
+      couvercle: { nom: 'Couvercle', en: 'cover', court: 'Couvercle', role: "Il ferme la chambre au-dessus de la membrane." },
+      poignee: { nom: 'Poignée et piston', en: 'handle and plunger', court: 'Poignée', role: "Dans n'importe quelle direction, la poignée pousse le piston, qui bascule la tige de la soupape." },
+      brisevide: { nom: 'Brise-vide', en: 'vacuum breaker', court: 'Brise-vide', role: "Il laisse entrer l'air si la pression tombe. L'eau de la cuvette ne peut pas remonter dans l'eau potable." },
+      sortie: { nom: 'Tube de sortie', en: 'flush tube', court: 'Sortie', role: "Vers l'entrée de la cuvette ou de l'urinoir." },
+      arret: { nom: "Robinet d'arrêt intégré", en: 'control stop', court: "Robinet d'arrêt", role: "On le ferme pour l'entretien. Sa vis règle aussi le débit." }
+    },
+    etapes: [
+      { titre: 'À quoi il sert', mode: 'repos', orifice: 'ok', cadre: 'tout', hi: ['corps', 'poignee', 'sortie'], plus: '6 L ou 4,8 L par chasse selon le modèle',
+        texte: "Dans les édifices publics, la toilette n'a pas de réservoir. L'eau du réseau passe directement par ce robinet. Il donne une quantité d'eau fixe à chaque chasse." },
+      { titre: 'Fermé', mode: 'repos', orifice: 'ok', cadre: 'coeur', hi: ['membrane', 'plaque'],
+        texte: "L'eau remplit la chambre au-dessus de la membrane par la dérivation. La surface du dessus est plus grande : la membrane reste appuyée sur le fût." },
+      { titre: 'Tirer la chasse', mode: 'chasse', orifice: 'ok', cadre: 'coeur', hi: ['poignee', 'plaque', 'membrane'],
+        texte: "Le piston bascule la tige. La soupape de relâche s'ouvre et vide la chambre du haut. La pression de l'entrée soulève la membrane : l'eau coule fort dans le fût." },
+      { titre: 'La chasse s’arrête seule', mode: 'chasse', orifice: 'ok', cadre: 'coeur', hi: ['plaque', 'membrane'],
+        texte: "La soupape se referme. L'eau remplit lentement la chambre par la dérivation. La membrane redescend et ferme. La grosseur de l'orifice donne la durée, donc le volume." },
+      { titre: 'Orifice bouché', mode: 'chasse', orifice: 'bouche', cadre: 'coeur', hi: ['plaque', 'arret'],
+        texte: "Si l'orifice est bouché par du calcaire ou une saleté, la chambre ne se remplit plus. La chasse ne s'arrête pas. On ferme le robinet d'arrêt et on nettoie ou on change la membrane." }
+    ]
+  });
+
+  // ===== VALVE : valvegaz =====
+  function etatVG(s) {
+    var b = { arret: 'Bouton : arrêt', veilleuse: 'Bouton : veilleuse', marche: 'Bouton : marche' }[s.bouton];
+    return b + ' ; ' + (s.principal ? 'gaz au brûleur' : s.veilleuse ? 'gaz à la veilleuse seulement' : 'aucun gaz') + ' ; bobine 24 V ' + (s.thermo === 'appel' && s.bouton === 'marche' ? 'alimentée' : 'au repos') + ' ; à valider';
+  }
+  CAT.valvegaz = valve({
+    nom: 'Valve à gaz combinée', sous: "robinet, électrovanne et régulateur d'un appareil au gaz", groupe: 'Gaz', coupeDefaut: false,
+    mots: 'valve à gaz, valve de gaz combinée, gas valve, combination gas valve, électrovanne, régulateur de pression, veilleuse, thermocouple, 24 V',
+    menu: 'Le gaz passe seulement quand tout est sécuritaire', vue: [.4, .3, 1], vueCoupe: [.05, .12, 1],
+    modes: [{ id: 'arret', nom: 'Bouton : arrêt', titre: 'Aucun gaz' }, { id: 'veilleuse', nom: 'Veilleuse', titre: 'Gaz à la veilleuse seulement' }, { id: 'marche', nom: 'Marche', titre: 'Le thermostat commande le brûleur' }],
+    modeDefaut: 'marche', etat: etatVG, cles: [[GAZ_T, 'Gaz']],
+    options: [{ id: 'thermo', etats: [{ id: 'satisfait', nom: 'Thermostat : satisfait', titre: 'Pas de demande de chaleur' }, { id: 'appel', nom: 'Appel', titre: 'Le thermostat demande de la chaleur' }] }],
+    aide: "Touche un composant pour afficher sa fiche. « Coupe » montre les trois chambres. Change le bouton et le thermostat. « Suivant » lance les étapes.",
+    fiches: {
+      corps: { nom: 'Corps', en: 'valve body', court: 'Corps', role: "Un corps d'aluminium avec trois chambres le long du passage du gaz.", val: 'Modèle générique ; à valider' },
+      boisseau: { nom: 'Robinet à boisseau', en: 'manual shutoff plug', court: 'Boisseau', role: "Commandé par le bouton. Il arrête tout le gaz, ou le laisse passer." },
+      bouton: { nom: 'Bouton ARRÊT / VEILLEUSE / MARCHE', en: 'gas control knob', court: 'Bouton', role: "ARRÊT : aucun gaz. VEILLEUSE : gaz à la veilleuse seulement. MARCHE : le thermostat peut allumer le brûleur." },
+      chapeau: { nom: "Chapeau de l'électrovanne", en: 'solenoid bonnet', court: 'Chapeau', role: "Il ferme la chambre du milieu et guide le plongeur." },
+      electrovanne: { nom: 'Électrovanne 24 V', en: '24 V solenoid', court: 'Électrovanne', role: "Une bobine. Quand le thermostat demande de la chaleur, elle reçoit 24 V et soulève le clapet. Sans courant, un ressort le referme." },
+      sieges: { nom: 'Sièges', en: 'seats', court: 'Sièges', role: "Les ouvertures où se posent les clapets." },
+      regulateur: { nom: 'Régulateur de pression', en: 'pressure regulator', court: 'Régulateur', role: "Membrane, ressort et clapet. Il garde la pression de sortie stable. La vis est sous un capuchon.", val: 'Réglage par un technicien qualifié seulement ; à valider' },
+      veilleuse: { nom: 'Sortie de veilleuse', en: 'pilot outlet', court: 'Veilleuse', role: "Un petit tube vers la veilleuse, la petite flamme qui allume le brûleur." },
+      thermocouple: { nom: 'Raccord du thermocouple', en: 'thermocouple connection', court: 'Thermocouple', role: "Le thermocouple est chauffé par la veilleuse. Si elle s'éteint, il arrête le gaz." },
+      sortie: { nom: 'Sortie vers le brûleur', en: 'outlet to burner', court: 'Sortie', role: "Le gaz va à l'injecteur du brûleur." },
+      entree: { nom: 'Entrée du gaz', en: 'gas inlet', court: 'Entrée', role: "Vient du robinet d'arrêt de l'appareil." }
+    },
+    etapes: [
+      { titre: 'À quoi elle sert', mode: 'marche', thermo: 'appel', cadre: 'tout', hi: ['corps', 'sortie', 'veilleuse'],
+        texte: "Sur un chauffe-eau ou un générateur d'air chaud, cette valve contrôle le gaz. Elle regroupe trois choses : un robinet, une électrovanne et un régulateur." },
+      { titre: 'Le bouton', mode: 'veilleuse', thermo: 'appel', cadre: 'corps', hi: ['bouton', 'boisseau', 'veilleuse'],
+        texte: "En VEILLEUSE, le gaz va seulement à la veilleuse. Le thermostat a beau demander, le brûleur reste éteint." },
+      { titre: "L'électrovanne", mode: 'marche', thermo: 'satisfait', cadre: 'corps', hi: ['electrovanne', 'sieges'],
+        texte: "En MARCHE, le thermostat décide. Satisfait : pas de courant, le clapet reste fermé. Choisis « Appel » : la bobine soulève le clapet et le gaz passe." },
+      { titre: 'Le régulateur', mode: 'marche', thermo: 'appel', cadre: 'corps', hi: ['regulateur'], plus: 'Réglage par un technicien qualifié seulement',
+        texte: "La membrane et le ressort gardent la pression de sortie stable. Seul un technicien qualifié règle la vis, avec un manomètre." },
+      { titre: 'Sécurité de la veilleuse', mode: 'marche', thermo: 'appel', cadre: 'tout', hi: ['thermocouple', 'veilleuse'],
+        texte: "Le thermocouple sent la flamme de la veilleuse. Si elle s'éteint, la valve coupe tout le gaz. On ne contourne jamais cette sécurité." },
+      { titre: 'Odeur de gaz', mode: 'arret', thermo: 'satisfait', cadre: 'tout', hi: ['bouton', 'entree'],
+        texte: "Une odeur de gaz : on ne touche à aucun interrupteur. On sort du bâtiment et on appelle le distributeur ou le 911 de l'extérieur. Le réglage et l'entretien sont faits par une personne qualifiée." }
+    ]
+  });
+
 /*__TEXTES__*/
   CAT.bille.fiches.siegeS = CAT.bille.fiches.siegeE; CAT.papillon.fiches.brideS = CAT.papillon.fiches.brideE;
 
   /* ============================== ORDRE DU MENU (ajouter l'ancre d'une nouvelle valve ici) ============================== */
   C3.catalogue = CAT;
-  C3.ORDRE = ['bille', 'vanne', 'soupape', 'equerre', 'clapet', 'papillon', 'antigel', 'electrovanne', 'mitigeur', 'equilibrage', 'gaz', 'flotteur', 'pointeau', 'membrane', 'tigemontante', 'tp', 'briseVide', 'clapetressort', 'clapetbille', 'clapetlevee', 'clapetpied', 'bonhomme', 'opercule', 'prise', 'bornefontaine', 'ventouse', 'clapetegout'/*__ORDRE__*/];
+  C3.ORDRE = ['bille', 'vanne', 'soupape', 'equerre', 'clapet', 'papillon', 'antigel', 'electrovanne', 'mitigeur', 'equilibrage', 'gaz', 'flotteur', 'pointeau', 'membrane', 'tigemontante', 'tp', 'briseVide', 'vidange', 'troisvoies', 'douche', 'cartouche', 'chasse', 'valvegaz', 'clapetressort', 'clapetbille', 'clapetlevee', 'clapetpied', 'bonhomme', 'opercule', 'prise', 'bornefontaine', 'ventouse', 'clapetegout'/*__ORDRE__*/];
 })(Ventilation3D);
