@@ -689,29 +689,30 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 
   /* ---------- 18. Relais électromagnétique : bobine alimentée → champ → l'armature est attirée → le commun quitte NF et touche NO ---------- */
   SIMS.relaisem = function (E, mod, F) {
-    var T = E.THREE, tps = 0, a = 0, contact = 'neuf', soude = false, bob = false, no = false, nf = true, lv = 0, ver = 1, CH = new T.Color('#5aa8ff');
+    /* Schéma de Jérémy : S1 ferme le primaire de T1 ; le secondaire 24 V alimente la bobine CR1 ; le contact NO 13-14 alimente P. */
+    var T = E.THREE, tps = 0, a = 0, contact = 'neuf', soude = false, s1 = false, bob = false, no = false, nf = true, lv = 0, ver = 1, vp = 0, CH = new T.Color('#5aa8ff');
     function tous(l, v, c) { for (var i = 0; i < l.length; i++) l[i].allumer(v, c); }
     return {
-      etape: function (e) { if (e) { contact = e.contact || 'neuf'; soude = false; } },
+      etape: function (e) { if (e) { contact = e.contact || 'neuf'; soude = contact === 'soude'; } },   // étape « contact soudé » : déjà collé
       option: function (id, v) { if (id === 'contact') { contact = v; soude = false; } },
       frame: function (dt, on, mode) {
-        tps += dt; bob = on && mode === 'on';
+        tps += dt; s1 = on && mode === 'on'; bob = s1;
         if (bob && contact === 'soude') soude = true;                   // contact soudé : il reste collé sur NO
         var cible = bob || soude ? 1 : 0;
         a += (cible - a) * Math.min(1, dt * 18);
         var ang = -.03 + .069 * a; mod.armIn.rotation.z = ang; mod.comIn.rotation.z = ang;
         no = a > .9; nf = a < .1;
-        lv += ((bob ? 1 : 0) - lv) * Math.min(1, dt * 8); mod.levier.rotation.z = .5 - lv;
+        lv += ((s1 ? 1 : 0) - lv) * Math.min(1, dt * 8); mod.levier.rotation.z = .5 - lv;
         var g = bob ? .45 + .1 * Math.sin(tps * 4) : 0;
         mod.mCh.opacity = g; mod.champ.forEach(function (m) { m.visible = g > .02; });
         mod.bobMat.emissive.copy(CH).multiplyScalar(bob ? .12 : 0); mod.pointsMat.emissive.copy(CH).multiplyScalar(bob ? .12 : 0);
-        ver = no ? (contact === 'use' && bob ? .35 + .65 * Math.abs(Math.sin(tps * 37) * Math.sin(tps * 11)) : 1) : 0;
-        mod.lampeV.allumer(on ? ver : 0); mod.lampeR.allumer(on && nf ? 1 : 0);
+        ver = on && no ? (contact === 'use' && bob ? .35 + .65 * Math.abs(Math.sin(tps * 37) * Math.sin(tps * 11)) : 1) : 0;
+        var vc = on && no ? (contact === 'use' && bob ? .55 + .45 * Math.sin(tps * 2.3) : 1) : 0;   // usé : la pompe hésite
+        vp += (vc - vp) * Math.min(1, dt * 2.5); mod.fan.rotation.z -= vp * dt * 28;
         mod.etin.visible = on && no && contact === 'use' && bob && Math.sin(tps * 53) > .3; mod.etin.material.opacity = .9;
-        tous(mod.fils.cmd, bob ? 1 : 0, VERT); tous(mod.fils.L, on ? 1 : 0, JAUNE);
-        tous(mod.fils.no, on && no ? ver : 0, JAUNE); tous(mod.fils.nf, on && nf ? 1 : 0, JAUNE); tous(mod.fils.n, on && (no || nf) ? 1 : 0, JAUNE);
+        tous(mod.fils.r2, s1 ? 1 : 0, JAUNE); tous(mod.fils.sec, s1 ? 1 : 0, VERT); tous(mod.fils.r6, ver, JAUNE);
       },
-      etat: function () { return { contact: contact, bobine: bob, NO: no, NF: nf, soude: soude }; }
+      etat: function () { return { contact: contact, S1: s1 ? 'ferme' : 'ouvert', bobine: bob, NO: no, NF: nf, pompe: vp > .3, soude: soude }; }
     };
   };
 

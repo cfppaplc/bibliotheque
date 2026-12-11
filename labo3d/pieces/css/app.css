@@ -271,3 +271,27 @@ body.presentation .fig .modes button{color:#26303f}
 /* Pastille à trois commandes (collecteur : circulateur, zones, curseur) : le curseur passe sur une 2e rangée */
 .fig .modes.trois{flex-wrap:wrap;border-radius:24px}
 .fig .modes.trois .temp{flex:1 1 100%}
+/* Schéma à échelle synchronisé avec la 3D (relais électromagnétique, 12 déc.) */
+.schema{position:absolute;right:12px;top:62px;z-index:4;width:290px;border-radius:10px;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(30,42,68,.14);color:#26303f}
+.schema-t{display:block;width:100%;border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;text-align:left;padding:6px 10px 2px;color:#26303f;cursor:pointer}
+.schema-t::after{content:" ▾";font-weight:400}
+.schema.replie .schema-t{padding-bottom:6px}
+.schema.replie .schema-t::after{content:" ▸"}
+.schema.replie .schema-c{display:none}
+.schema-c{padding:0 6px 4px}
+.schema svg{display:block;width:100%;height:auto;font-family:"DM Sans",Arial,Helvetica,sans-serif}
+.schema .f{fill:none;stroke:#9aa3ad;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.schema circle.f{fill:#fff}
+.schema .pt{fill:#3a4350}
+.schema .zone{fill:transparent;stroke:none}
+.schema [data-p]{cursor:pointer}
+.schema [data-p].sel .f{filter:drop-shadow(0 0 2.5px #f07c1f)}
+.schema [data-p].sel text{fill:#d9620c}
+.schema text{text-anchor:middle;fill:#3a4350}
+.schema .gr{font-size:13px;font-weight:700}
+.schema .pe{font-size:9.5px;font-weight:600}
+.schema .num{font-size:11px;fill:#7a8492}
+.schema .cr{font-size:9.5px;font-weight:700}
+.schema .cr0{font-size:10px;font-weight:700}
+.schema.replie{width:auto}
+@media (max-width:560px){ .schema{right:6px;top:auto;bottom:64px;width:216px} .schema.replie{width:auto} .schema-t{font-size:11.5px} }

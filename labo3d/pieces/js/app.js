@@ -1,7 +1,7 @@
 /* =====================================================================
    Ventilation3D.app (Pièces de chauffage 3D) — coquille : vue 3D, choix
    de la pièce (ancre de l'adresse : #circulateur, #vase, #soupape,
-   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur, #condensation, #plinthe, #radiateur, #separateurs, #thermostat, #relaisem), Éclater/Assembler (animé), curseur
+   #purgeur, #vanne3, #clapet, #aquastat, #relais, #valvezone, #chaudiere, #transfo, #collecteur, #condensation, #plinthe, #radiateur, #separateurs, #thermostat, #relaisem, #relaisem), Éclater/Assembler (animé), curseur
    d'éclatement, Coupe, En marche, modes de la pièce, étapes narratives
    (jamais d'avance automatique : on attend « Suivant » ou la flèche
    droite), fiche du composant touché.
@@ -41,7 +41,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var matRappel = new T.LineDashedMaterial({ color: 0x46526a, dashSize: .5, gapSize: .32, transparent: true, opacity: .7 });
 
     /* ---------- État (remis à neuf à chaque changement de pièce) ---------- */
-    var id = null, P = null, mod = null, sim = null, FICHES = {}, ETAPES = [], mobiles = [];
+    var id = null, P = null, mod = null, sim = null, FICHES = {}, ETAPES = [], mobiles = [], schema = null;   // schema : schéma à échelle synchronisé (relais électromagnétique)
     var t = 0, cible = 0, coupe = false, coupeAvant = false, attenteMarche = false, mode = '', etape = 0, nomsOn = q.get('noms') === '1';
     var P0, P5, P1, legCle = '', curP = null;   // curP : curseur propre à la pièce (aquastat : température de l'eau)
     var btE = $('eclater'), cur = $('curseur'), btC = $('coupe'), btM = $('marche'), leg = $('legende'), et = $('etape'), boxModes = $('modes'), btModes = [], btOpts = [];
@@ -89,6 +89,10 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       E.vider();
       id = nid; P = CAT[id]; FICHES = P.fiches; ETAPES = P.etapes;
       mod = C3.pieces.construire(E, id); sim = C3.eau.creer(E, mod, id); mobiles = mod.mobiles;
+      if (schema) { schema.retirer(); schema = null; }
+      if (C3.schemas && C3.schemas[id]) schema = C3.schemas[id](fig, function (pid) {
+        var g = E.pieces.filter(function (x) { return x.userData.piece === pid; })[0]; if (g) E.choisir(E.selection() === g ? null : g);
+      });
       t = cible = 0; coupe = coupeAvant = attenteMarche = false; etape = 0; mode = P.modeDefaut || P.modes[0].id; legCle = '';
       sim.setMode(mode); E.setCoupe(false); E.utilisateurABouge = false;
       /* lignes de rappel de l'éclatement */
@@ -217,7 +221,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         if (mq.length) { var sn = document.createElement('span'); sn.className = 'noms'; sn.textContent = mq.join(' · '); leg.appendChild(sn); }
       }
     }
-    E.onChoix = function () { if (P) majLegende(true); };
+    E.onChoix = function () { if (P) majLegende(true); if (schema) { var s = E.selection(); schema.sel(s ? s.userData.piece : ''); } };
     E.onMasques = function () { if (P && !E.selection() && !sim.actif()) majLegende(true); };
 
     function cadrerAuto(instant) {
@@ -318,7 +322,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         appliquer(t); cadrerAuto(false); majUI();
         if (t === 0 && attenteMarche) { attenteMarche = false; demarrer(false); majUI(); }
       }
-      sim.frame(pause ? 0 : dt); majCurP();
+      sim.frame(pause ? 0 : dt); majCurP(); if (schema) schema.maj(sim.etat(), sim.actif());
       legT += dt; if (legT > .5) { legT = 0; majOpts(); if (sim.actif() || E.selection()) majLegende(false); }
       $('cles').hidden = !sim.actif();
       /* Scintillement (10 déc.) : le plan proche de la caméra suit la distance de vue (au lieu de 0,5 fixe) : le tampon de
