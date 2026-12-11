@@ -711,8 +711,9 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         vp += (vc - vp) * Math.min(1, dt * 2.5); mod.fan.rotation.z -= vp * dt * 28;
         mod.etin.visible = on && no && contact === 'use' && bob && Math.sin(tps * 53) > .3; mod.etin.material.opacity = .9;
         tous(mod.fils.r2, s1 ? 1 : 0, JAUNE); tous(mod.fils.sec, s1 ? 1 : 0, VERT); tous(mod.fils.r6, ver, JAUNE);
+        tous(mod.fils.n, Math.max(s1 ? 1 : 0, ver), JAUNE);   // le neutre porte le courant de retour des deux échelons
       },
-      etat: function () { return { contact: contact, S1: s1 ? 'ferme' : 'ouvert', bobine: bob, NO: no, NF: nf, pompe: vp > .3, soude: soude }; }
+      etat: function () { return { contact: contact, S1: s1 ? 'ferme' : 'ouvert', bobine: bob, NO: no, NF: nf, pompe: vp > .3, soude: soude, neutre: s1 || ver > .3 }; }
     };
   };
 

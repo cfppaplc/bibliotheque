@@ -6,6 +6,7 @@
    CR1 A1-A2 ; contact NO CR1 13-14 → pompe P ; cadre du relais).
    En couleur : le courant passe (jaune 120 V, vert 24 V), sinon gris.
    Toucher un élément du schéma choisit la pièce 3D correspondante.
+   L1 = phase, L2 = neutre (le courant revient par lui à l'alimentation).
    ===================================================================== */
 var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 (function (C3) {
@@ -36,9 +37,11 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var Y = { 1: 80, 2: 120, 3: 160, 4: 200, 5: 240, 6: 280 }, num = '', i;
       for (i = 1; i <= 6; i++) num += '<text x="16" y="' + (Y[i] + 4) + '" class="num">' + i + '</text>';
       var svg = '<svg viewBox="0 0 400 320" role="img" aria-label="Schéma à échelle du relais CR1">' +
-        '<text x="40" y="34" class="gr">L1</text><text x="200" y="34" class="gr">120 V c.a.</text><text x="360" y="34" class="gr">L2</text>' + num +
+        '<text x="40" y="22" class="gr">L1</text><text x="40" y="36" class="pe">(phase)</text><text x="200" y="30" class="gr">120 V c.a.</text>' +
+        '<text x="360" y="22" class="gr">L2</text><text x="360" y="36" class="pe">(neutre)</text>' + num +
         /* rails */
-        '<g data-p="alim"><path id="sRail" d="M40,46 V300 M360,46 V300" class="f" stroke-width="3.2"/><path d="M28,46 V300 M372,46 V300" class="zone"/></g>' +
+        '<g data-p="alim"><path id="sL1" d="M40,46 V300" class="f" stroke-width="3.2"/><path d="M28,46 V300" class="zone"/></g>' +
+        '<g data-p="neutre"><path id="sL2" d="M360,46 V300" class="f" stroke-width="3.2"/><path d="M372,46 V300" class="zone"/></g>' +
         /* échelon 2 : S1 puis primaire H1-H2 */
         '<g data-p="filsP"><path id="sR2" d="M40,120 H76 M98,120 H149 M211,120 H360" class="f"/></g>' +
         '<g data-p="interrupteur"><circle cx="76" cy="120" r="2.6" class="pt"/><circle cx="98" cy="120" r="2.6" class="pt"/>' +
@@ -70,7 +73,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         maj: function (s, actif) {
           var s1 = actif && s.S1 === 'ferme', no = actif && s.NO, p = actif && s.pompe, k = [actif, s1, no, p, s.bobine && actif].join();
           if (k === cle) return; cle = k;
-          coul($('sRail'), actif ? JAUNE : GRIS);
+          coul($('sL1'), s1 || no ? JAUNE : GRIS); coul($('sL2'), s1 || no ? JAUNE : GRIS);   // un rail n'est coloré que si un courant y passe (L2 : retour par le neutre)
           $('sS1').setAttribute('d', s1 ? 'M76,120 L98,120' : 'M76,120 L96,107');
           ['sR2', 'sS1', 'sPri'].forEach(function (n) { coul($(n), s1 ? JAUNE : GRIS); });
           ['sSec', 'sB24'].forEach(function (n) { coul($(n), s1 ? VERT : GRIS); });
