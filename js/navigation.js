@@ -5,7 +5,7 @@
   /* 8 nov. (« entre Activités et Plans on voit l'accueil une seconde ») : on ouvre d'abord le nouvel outil, puis on ferme l'ancien dessous */
   let aller = k => { const ouverts = FERMER.map(id => document.getElementById(id)).filter(b => b && b.checkVisibility && b.checkVisibility());
     const fermer = () => ouverts.forEach(b => { try { b.click(); } catch(e){} });
-    if (k === "biblio"){ fermer(); return; } if (k === "labo"){ location.href = "labo.html"; return; } if (k === "outils"){ location.href = "outils-atelier.html"; return; }
+    if (k === "biblio"){ fermer(); return; } if (k === "labo"){ location.href = "labo.html"; return; } if (k === "labo3d"){ location.href = "labo3d/"; return; } if (k === "outils"){ location.href = "outils-atelier.html"; return; }
     if (ouverts.length && BTN[k]){ document.documentElement.classList.add("ouvre"); const b = document.getElementById(BTN[k]); if (b) b.click(); setTimeout(() => { fermer(); setTimeout(() => document.documentElement.classList.remove("ouvre"), 200); }, 260); return; }
     setTimeout(() => { const b = document.getElementById(BTN[k]); if (b) b.click(); }, 60); };
   /* 8 nov. (« harmonise les en-têtes ») : partout logo · nom de la page · petite description · barre de navigation · retour à droite */
@@ -23,7 +23,7 @@
   /* pied de page commun (garde-nav.js) : les liens ouvrent l'outil sans recharger la page */
   const pied = document.querySelector("body > footer");
   if (pied && window.mpPiedHTML && !pied.dataset.piedPose){ const adm = document.getElementById("adminBtn"); pied.dataset.piedPose = "1"; pied.classList.add("mp-pied"); pied.innerHTML = mpPiedHTML(); if (adm){ adm.hidden = true; pied.append(adm); }
-    pied.addEventListener("click", e => { const a = e.target.closest("a[data-pied]"); if (!a) return; const k = a.dataset.pied; if (k === "labo") return;
+    pied.addEventListener("click", e => { const a = e.target.closest("a[data-pied]"); if (!a) return; const k = a.dataset.pied; if (k === "labo" || k === "labo3d") return;
       e.preventDefault(); actionPied(k); }); }
   function actionPied(k){
     if (k === "biblio"){ scrollTo({ top:0, behavior:"smooth" }); return; }

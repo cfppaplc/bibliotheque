@@ -1003,7 +1003,7 @@
     try { if (window.CLASSE && CLASSE.eleves) for (const e of await CLASSE.eleves()) { if (e && e.c && e.p) N[String(e.c)] = String(e.p).split(/\s+/)[0]; if (e && e.c && e.k) KCARTE[String(e.c)] = String(e.k); } } catch(e){}
     if (manque()) try { aj((JSON.parse(localStorage.getItem("passeportOutils") || "null") || {}).el); } catch(e){}
     if (manque()) try { if (self.caches) { const r = await (await caches.open("mp-prenoms")).match("/__prenoms"); const V = r ? await r.json() : {}; for (const c in V || {}) if (!N[c] && V[c]) N[c] = V[c]; } } catch(e){}
-    if (manque()) try { if (!window.COFFRE) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "coffre.js?v=295"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+    if (manque()) try { if (!window.COFFRE) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "coffre.js?v=296"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
       const r = await COFFRE.recevoir("passeport"); aj((JSON.parse((r && r.v && r.v.passeportOutils) || "null") || {}).el); } catch(e){}
     return N; }
   const absPlages = a => a.genre === "retard" || a.genre === "depart" ? [String(a.heure || "") && String(a.heure) < "12:00" ? "am" : "pm"] : a.part === "am" ? ["am"] : a.part === "pm" ? ["pm"] : ["am", "pm"];

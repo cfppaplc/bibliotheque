@@ -7,18 +7,19 @@ window.MP_NAV = [
   ["activites", "Formatifs", '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h4"/>'],
   ["outils", "Gestion d'atelier", '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'],
   ["labo", "Labo", '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>'],
+  ["labo3d", "Labo 3D", '<text x="12" y="17.2" text-anchor="middle" font-size="14.5" font-weight="900" letter-spacing="-0.5" font-family="Arial,Helvetica,sans-serif" fill="currentColor" stroke="none">3D</text>'],   /* 11 déc. (Jeremy : icône « 3D » sur l'accueil du site) */
   ["accueil", "Accueil de classe", '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
   ["tableau", "Tableau blanc", '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>']];
 /* 29 nov. (Jeremy : « on peut la retirer du menu principal, Gestion d'atelier est une fonction admin ») : plus dans la barre, le rail ni le pied de page.
    On y va par Administration → Comptes → Gestion de classe (30 nov. : Classe et atelier retirée), ou par le menu du compte (chefs de groupe, groupes partagés). L'adresse outils-atelier.html reste valide. */
 window.MP_NAV_MENU = () => MP_NAV.filter(([k]) => k !== "outils");
-window.mpNavHTML = ici => '<nav class="mp-nav" aria-label="Outils">' + MP_NAV_MENU().map(([k, t, d]) => `<a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-nav="${k}"${k === ici ? ' class="ici" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${t}</a>`).join("") + "</nav>";
+window.mpNavHTML = ici => '<nav class="mp-nav" aria-label="Outils">' + MP_NAV_MENU().map(([k, t, d]) => `<a href="${k === "labo" ? "labo.html" : k === "labo3d" ? "labo3d/" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-nav="${k}"${k === ici ? ' class="ici" aria-current="page"' : ""}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${t}</a>`).join("") + "</nav>";
 
 
 /* Pied de page commun (8 nov., piste A choisie par Jeremy) : logo + phrase, colonnes Outils et Aide, bande ©, « Né au Pavillon de l'Avenir ».
    Dans la bibliothèque, les liens ouvrent l'outil sans recharger (index.html les intercepte); ailleurs : index.html?ouvrir=… */
 window.mpPiedHTML = () => {
-  const outils = MP_NAV_MENU().map(([k, t]) => `<li><a href="${k === "labo" ? "labo.html" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-pied="${k}">${t}</a></li>`).join("");
+  const outils = MP_NAV_MENU().map(([k, t]) => `<li><a href="${k === "labo" ? "labo.html" : k === "labo3d" ? "labo3d/" : k === "outils" ? "outils-atelier.html" : k === "biblio" ? "./" : "./?ouvrir=" + k}" data-pied="${k}">${t}</a></li>`).join("");
   return '<div class="mp-pied-haut"><div class="mp-pied-marque"><img class="lg-b" src="img/metier-plus-blanc.svg" alt="Métier+"><img class="lg-c" src="img/metier-plus.svg" alt="Métier+">'
     + '<p>La plateforme pédagogique des enseignants en formation professionnelle. Livres animés, plans, formatifs, quiz et simulations.</p></div>'
     + '<div><h4>Outils</h4><ul>' + outils + '</ul></div>'
@@ -218,6 +219,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
     activites:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M9 10h6M9 14h6M9 18h3"/>',
     outils:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
     labo:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 14h9"/>',
+    labo3d:'<text x="12" y="17.2" text-anchor="middle" font-size="14.5" font-weight="900" letter-spacing="-0.5" font-family="Arial,Helvetica,sans-serif" fill="currentColor" stroke="none">3D</text>',
     accueil:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     tableau:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     aide:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.2-2.5 3.6M12 17h.01"/>',
@@ -229,9 +231,9 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   /* 29 nov. : logo du rail intégré (copie de img/metier-plus-icone.svg) : affiché dès la 1re image d'une nouvelle page (avant : absent une image pendant la transition) */
   const LOGO = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MCA4MCIgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIj48dGl0bGU+TcOpdGllcis8L3RpdGxlPjxyZWN0IHdpZHRoPSI4MCIgaGVpZ2h0PSI4MCIgcng9IjIwIiBmaWxsPSIjMUUyQTQ0Ii8+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOS43IDIyKSI+PHBhdGggZD0iTTEuNzE4NzUgMzUuMkgxMC40ODQzNzVWMjIuODI1MDAwMDAwMDAwMDAzQzEwLjQ4NDM3NSAyMC43NjI1MDAwMDAwMDAwMDMgMTAuMzEyNSAxNi42NTg5ODQzNzUwMDAwMDMgMTAuMjA1MDc4MTI1IDEyLjcwNTg1OTM3NTAwMDAwM0MxMS4yMzYzMjgxMjUgMTYuNjE2MDE1NjI1MDAwMDAzIDEyLjMxMDU0Njg3NSAyMC42NTUwNzgxMjUwMDAwMDMgMTIuOTc2NTYyNSAyMi44MjUwMDAwMDAwMDAwMDNMMTYuNzU3ODEyNSAzNS4ySDIzLjk3NjU2MjVMMjcuNjkzMzU5Mzc1IDIyLjgyNTAwMDAwMDAwMDAwM0MyOC4zNTkzNzUgMjAuNTY5MTQwNjI1MDAwMDAzIDI5LjQ3NjU2MjUgMTYuMzM2NzE4NzUwMDAwMDAzIDMwLjQ4NjMyODEyNSAxMi4zMTkxNDA2MjUwMDAwMDNDMzAuNDAwMzkwNjI1IDE2LjM3OTY4NzUwMDAwMDAwMyAzMC4yMDcwMzEyNSAyMC42NzY1NjI1MDAwMDAwMDMgMzAuMjA3MDMxMjUgMjIuODI1MDAwMDAwMDAwMDAzVjM1LjJIMzguOTcyNjU2MjVWMy4xODgyODEyNTAwMDAwMDNIMjUuNTg3ODkwNjI1TDIyLjc1MTk1MzEyNSAxMy4yMDAwMDAwMDAwMDAwMDNDMjIuMTI4OTA2MjUgMTUuMzY5OTIxODc1MDAwMDAzIDIxLjE4MzU5Mzc1IDE5LjA4NjcxODc1MDAwMDAwMyAyMC4zNjcxODc1IDIyLjM3MzgyODEyNTAwMDAwM0MxOS41NTA3ODEyNSAxOS4wODY3MTg3NTAwMDAwMDMgMTguNTgzOTg0Mzc1IDE1LjM2OTkyMTg3NTAwMDAwMyAxNy45NjA5Mzc1IDEzLjIwMDAwMDAwMDAwMDAwM0wxNS4wODIwMzEyNSAzLjE4ODI4MTI1MDAwMDAwM0gxLjcxODc1WiIgZmlsbD0iI2ZmZiIvPjwvZz48cmVjdCB4PSI0OSIgeT0iMTMiIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCIgcng9IjYiIGZpbGw9IiNFQjZBMjIiLz48cGF0aCBkPSJNNTkgMTcuNXYxMU01My41IDIzaDExIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMy40IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=";
-  const HREF = { biblio:"./", plans:"./?ouvrir=plans", activites:"./?ouvrir=activites", outils:"outils-atelier.html", labo:"labo.html", accueil:"./?ouvrir=accueil", tableau:"./?ouvrir=tableau" };
-  const NOM = { biblio:"Bibliothèque", plans:"Plans", activites:"Formatifs", outils:"Gestion d'atelier", labo:"Labo", accueil:"Accueil de classe", tableau:"Tableau blanc" };
-  const CELL_PLUS = ["accueil", "tableau"];   /* 29 nov. : Gestion d'atelier retirée du menu principal */
+  const HREF = { biblio:"./", plans:"./?ouvrir=plans", activites:"./?ouvrir=activites", outils:"outils-atelier.html", labo:"labo.html", labo3d:"labo3d/", accueil:"./?ouvrir=accueil", tableau:"./?ouvrir=tableau" };
+  const NOM = { biblio:"Bibliothèque", plans:"Plans", activites:"Formatifs", outils:"Gestion d'atelier", labo:"Labo", labo3d:"Labo 3D", accueil:"Accueil de classe", tableau:"Tableau blanc" };
+  const CELL_PLUS = ["labo3d", "accueil", "tableau"];   /* 29 nov. : Gestion d'atelier retirée du menu principal */
   const cell = () => innerWidth <= 700;
   const $ = s => document.querySelector(s), clic = id => { const x = document.getElementById(id); if (x){ x.click(); return true; } return false; };
   let ici = BIB && HREF[Q.get("ouvrir")] ? Q.get("ouvrir") : PAGE, verrou = 0, rail = null;
@@ -317,7 +319,7 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   function attendreRendu(k, fin){ const t0 = Date.now(); const v = () => { if (rendu(k) || Date.now() - t0 > 650) return setTimeout(fin, 40); setTimeout(v, 30); }; setTimeout(v, 30); }
   function aller(k, e, href){
     href = href || HREF[k];
-    if (BIB && window.mpAller && k !== "labo" && k !== "outils"){
+    if (BIB && window.mpAller && k !== "labo" && k !== "labo3d" && k !== "outils"){
       if (e) e.preventDefault();
       if (enVT){ enAttente = k; verrou = Date.now(); return; }
       if ($("#modal.open") && window.closeModal) try { closeModal(); } catch(er){}   /* fiche d'un livre ouverte : on la ferme et on continue (avant : 1er clic perdu) */

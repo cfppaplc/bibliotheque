@@ -5914,3 +5914,16 @@ test("Se former : modules en cartes, vidéo + étapes, « vu » retenu, lien dan
   vrai(await p.evaluate(() => /^1 /.test(document.querySelector(".fo-prog").textContent.trim()) || document.getElementById("foN").textContent === "1"), "Se former : le module vu n'est pas compté");
   vrai(!p.errs.length, "Se former : erreurs " + p.errs.join(" | "));
 });
+
+/* 11 déc. (Jeremy : icône « 3D » sur l'accueil du site) : entrée Labo 3D dans le rail, elle mène à labo3d/ */
+test("Rail : entrée Labo 3D avec l'icône 3D", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } }, "jeremy.raymond");
+  await p.context().addInitScript(() => { localStorage.etaitConnecte = "1"; localStorage.gaVisible = JSON.stringify({ id: "jeremy.raymond", v: true, t: Date.now() }); });
+  await p.goto(BASE + "index.html"); await attendre(300);
+  await p.evaluate(() => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id: "jeremy.raymond", priv: null }, "session"); t.oncomplete = ok; }; }));
+  await p.goto(BASE + "index.html"); await attendre(2500);
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/rail-labo3d.png" });
+  const a = await p.evaluate(() => { const x = document.querySelector('#mpRail [data-mc="labo3d"]'); return x ? { href: x.getAttribute("href"), vis: !!x.offsetParent, txt: /3D/.test(x.innerHTML) } : null; });
+  vrai(a && a.href === "labo3d/" && a.vis && a.txt, "Rail : entrée Labo 3D absente ou cachée " + JSON.stringify(a));
+  vrai(!p.errs.length, "Rail Labo 3D : erreurs " + p.errs.join(" | "));
+});
