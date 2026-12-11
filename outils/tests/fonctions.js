@@ -5927,3 +5927,11 @@ test("Rail : entrée Labo 3D avec l'icône 3D", async b => {
   vrai(a && a.href === "labo3d/" && a.vis && a.txt, "Rail : entrée Labo 3D absente ou cachée " + JSON.stringify(a));
   vrai(!p.errs.length, "Rail Labo 3D : erreurs " + p.errs.join(" | "));
 });
+
+/* 11 déc. (photo du TNI : tuiles du ménage aux textes grossis par Chrome Android, « détails » et le rond par-dessus le titre) */
+test("Accueil de classe : le navigateur ne grossit pas les textes (text-size-adjust)", async b => {
+  const p = await page(b, { viewport: { width: 1280, height: 720 } });
+  await p.goto(BASE + "accueil.html"); await attendre(800);
+  const v = await p.evaluate(() => getComputedStyle(document.documentElement).webkitTextSizeAdjust || getComputedStyle(document.documentElement).textSizeAdjust);
+  vrai(v === "100%", "Accueil : text-size-adjust = " + v);
+});

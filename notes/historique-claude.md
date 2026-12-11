@@ -333,3 +333,4 @@
 - 5 déc. : couronne aussi dans la liste Portail → Dossiers (apercus, centre-controle.js v46); mpOrDuMois lit le REGLAGES de la page (let) avant reglages.json.
 - 11 déc. : Labo 3D installable sur l'écran d'accueil (labo3d.webmanifest, icône cube img/labo3d-*.png, lien dans labo3d/index.html et labo3d-src/index.html).
 - 11 déc. : Labo 3D dans le menu principal (rail, barre du haut, pied; au cellulaire dans « Plus ») avec une icône écrite « 3D » (garde-nav.js, js/navigation.js, index.html); icône d'écran d'accueil img/labo3d-*.png aussi en « 3D ». Scripts communs ?v=296. Test « Rail : entrée Labo 3D ».
+- 11 déc. : Accueil de classe, tuiles du ménage grossies au TNI (Chrome Android grossit les textes : « détails » et le rond par-dessus le titre) : text-size-adjust:100% dans css/accueil.css (?v=12) + test. À confirmer au TNI.

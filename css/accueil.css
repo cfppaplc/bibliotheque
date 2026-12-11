@@ -1,4 +1,5 @@
 /* Layout : écran de projecteur 16:9 — horloge et période à gauche, déroulement à droite, trois cartes en bas; réseau de tuyaux animé en fond */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* 11 déc. (photo du TNI : textes du ménage grossis par le navigateur Android, « détails » et le rond par-dessus le titre) : pas de texte grossi */
 :root {
   --steel: #9AA5AE; --texture: rgba(20,40,60,.045); --rivet: #C3CBD3; --bg: #E3E7EA; --surface: #FFFFFF; --ink: #142A57; --muted: #55607A;
   --copper: #C52430; --water: #1F6FC2; --line: #CFD6E3; --done: #8A93A6;
