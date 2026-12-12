@@ -86,7 +86,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     }
     E.onChoix = function () { majLegende(true); };
     E.onMasques = function () { if (!E.selection() && !sim.actif()) majLegende(true); };
-    function cadrerAuto(instant) { if (E.utilisateurABouge) return; E.cadrer(boite(CAD.tout), instant, VUE, .02); }
+    function portrait() { return fig.clientWidth < fig.clientHeight * .9; }
+    function cadrerAuto(instant) { if (E.utilisateurABouge) return; E.cadrer(boite(CAD.tout), instant, portrait() ? V(1, 1.15, .45).normalize() : VUE, .02); }
     function cadrerEtape(instant) {
       var e = ETAPES[etape]; E.utilisateurABouge = true;
       E.cadrer(boite(CAD[e.cadre]), instant, e.vue ? V(e.vue[0], e.vue[1], e.vue[2]).normalize() : (e.cadre === 'tout' ? VUE : VUE_ET), .1);

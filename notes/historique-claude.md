@@ -341,3 +341,4 @@
 - 12 déc. (suite 3) : « trop laid » → ciel bleu (CSS #fig), sol brun en coupe + gazon, collines vert foncé, ~250 sapins (2 étages + tronc, placement pseudo-aléatoire hors zones), eau turquoise, toit de maison rouge, exposition .95, E.sol caché.
 - 12 déc. (suite 4) : rivière aval = ruban qui serpente (fonction ruban(), rives sable + eau), plus de bassin carré.
 - 12 déc. (suite 5) : turbine et centrale « wow » : roue Francis (couronne, ceinture, 13 aubes), 20 directrices, avant-distributeur, bâche spirale en 16 tronçons qui rapetissent (moitié avant cachée en coupe), alternateur avec stator ouvert d'un quart (pôles rouges visibles qui tournent), croisillons, excitatrice, pont roulant jaune, armoires, lampe; conduite et tube d'aspiration translucides en coupe (on voit l'eau). Piège : sed qui ajoute du code après un // commentaire = code mort.
+- 12 déc. (suite 6) : cellulaire (portrait) : vue d'ensemble de biais en longueur (portrait() dans app.js).
