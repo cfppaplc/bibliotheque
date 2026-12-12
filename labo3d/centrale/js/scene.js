@@ -92,7 +92,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     for (k = -11; k <= 11; k++) box(.18, .02, 2.2, mPoint, pBar, -97, 27.92, k * 4, { aretes: false, ombre: false });
     [-100, -94].forEach(function (x) { box(.3, .9, 92, mGalva, pBar, x, 28.2, 0); });
     var pCond = E.piece('conduite', G);
-    var cond = tube([V(-109, 17, 0), V(-100, 11.8, 0), V(-91, 6.8, 0), V(-76.5, 5, 0)], 1.5, mAcier, pCond, { n: 30 });
+    var cond = tube([V(-109, 17, -3), V(-100, 11.8, -4.5), V(-90, 6.4, -6), V(-80, 5, -6), V(-70.2, 5, -6)], 1.5, mAcier, pCond, { n: 40 }); cond.material = cond.material.clone();
 
     /* ---------- Centrale au pied du barrage (coupe comme une vraie centrale) ----------
        Bloc de béton : bâche spirale et turbine en bas, salle de l'alternateur au-dessus,
@@ -116,24 +116,65 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       m.position.z = z1; if (z1 >= 0) avant.push(m); return m;
     }
     tranche(-8, -7.4, false); tranche(-7.4, 0, true); tranche(0, 7.4, true); tranche(7.4, 8, false);
-    var sol = box(20, .3, 6.4, mMur, pCen, -72, 9.35, -4); sol.raycast = function () {};   // plancher clair de la salle (côté coupe)
+    var sol = box(20, .3, 7.3, mMur, pCen, -72, 9.35, -3.65); sol.raycast = function () {}; avant.push(box(20, .3, 7.3, mMur, pCen, -72, 9.35, 3.65));   // plancher clair de la salle (côté coupe)
     var murAvant = { visible: true }, toit = { visible: true };
-    var pTur = E.piece('turbine', G), YT = 5;
-    var tur = new T.Group(); tur.position.set(-70, YT, 0); pTur.add(tur);
-    cyl(4.2, 4.2, 2.2, mAcier, tur, 0, 0, 0);
-    for (k = 0; k < 12; k++) { var pal = box(.5, 2, 3.2, mCuivre, tur, 0, 0, 0); pal.position.set(Math.cos(k * PI / 6) * 3.2, 0, Math.sin(k * PI / 6) * 3.2); pal.rotation.y = -k * PI / 6 + .5; }
-    var mSpir = mp('mat', { color: 0xbcd3df, roughness: .3, metalness: .2 });
-    var bache = M(new T.TorusGeometry(5.6, 1.2, 12, 32), mSpir, pTur, {}); bache.rotation.x = PI / 2; bache.position.set(-70, YT, 0);
-    var sortie = tube([V(-70, YT - 1.2, 0), V(-69.6, 2.4, 0), V(-65, 1.9, 0), V(-61, 1.2, 0), V(-57, .7, 0)], 1.5, mSpir, pTur, { n: 24 });   // tube d'aspiration
+    var pTur = E.piece('turbine', G), YT = 5, CX = -70;
+    var mInox = mp('acier', { color: 0xdfe3e6, roughness: .22 }), mSpir = mp('mat', { color: 0x6f8797, roughness: .35, metalness: .55 });
+    var mVert = mp('mat', { color: 0x5f8a4a, roughness: .45, metalness: .25 }), mJaune = mp('jaune'), mFonce = mp('mat', { color: 0x2d3238, roughness: .5, metalness: .4 });
+    function anneau(r, tr, mat, par, x, y, z, seg) { var m = M(new T.TorusGeometry(r, tr, 8, seg || 40), mat, par, { aretes: false }); m.rotation.x = PI / 2; m.position.set(x, y, z); return m; }
+    function ouvert(r1, r2, h, mat, par, x, y, z, t0, tl, seg) { var g = new T.CylinderGeometry(r1, r2, h, seg || 40, 1, true, t0 || 0, tl || 2 * PI); var m2 = mat.clone(); m2.side = T.DoubleSide; var m = M(g, m2, par, { aretes: false }); m.position.set(x, y, z); return m; }
+    /* roue Francis (tourne) : couronne, ceinture, 13 aubes courbes */
+    var tur = new T.Group(); tur.position.set(CX, YT, 0); pTur.add(tur);
+    cyl(2.7, 2.3, .5, mInox, tur, 0, .95, 0, { seg: 32 });
+    cyl(.6, 1.7, 1.6, mInox, tur, 0, -.1, 0, { seg: 24 });
+    ouvert(2.75, 2.45, .45, mInox, tur, 0, -.95, 0);
+    for (k = 0; k < 13; k++) {
+      var ang = k * 2 * PI / 13, aube = box(.14, 1.75, 1.5, mInox, tur, Math.cos(ang) * 1.9, 0, Math.sin(ang) * 1.9, { aretes: false });
+      aube.rotation.set(0, -ang + 1.05, .38);
+    }
+    /* directrices (fixes) et anneaux d'avant-distributeur */
+    for (k = 0; k < 20; k++) { var a2 = k * PI / 10, dir = box(.13, 1.7, .95, mFonce, pTur, CX + Math.cos(a2) * 3.25, YT, Math.sin(a2) * 3.25, { aretes: false }); dir.rotation.y = -a2 + .7; if (Math.sin(a2) > .3) avant.push(dir); }
+    [YT + .95, YT - .95].forEach(function (y) { var r = M(new T.RingGeometry(2.9, 4.9, 24, 1, 0, PI), mSpir, pTur, { aretes: false }); r.material = r.material.clone(); r.material.side = T.DoubleSide; r.rotation.x = -PI / 2; r.position.set(CX, y, 0); });
+    for (k = 0; k < 12; k++) { var a3 = k * PI / 6; var col = cyl(.22, .22, 1.9, mSpir, pTur, CX + Math.cos(a3) * 4.3, YT, Math.sin(a3) * 4.3, { seg: 8, aretes: false }); if (Math.sin(a3) > .05) avant.push(col); }
+    /* bâche spirale : un tube qui rapetisse en faisant le tour */
+    var NS = 16;
+    for (k = 0; k < NS; k++) {
+      var pts = [];
+      for (var q = 0; q <= 6; q++) {
+        var th = (k + q / 6) / NS * 1.9 * PI, R = 6 - 2.1 * th / (2 * PI), phi = -PI / 2 + th;
+        pts.push(V(CX + R * Math.cos(phi), YT, R * Math.sin(phi)));
+      }
+      var thm = (k + .5) / NS * 1.9 * PI, rr = 1.5 - .95 * thm / (2 * PI);
+      var sg = M(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 8, rr, 18, false), mSpir, pTur, { aretes: false }); if (pts[3].z > .5) avant.push(sg);
+      if (k % 4 === 0) { var p0 = pts[0]; var fl = anneau(rr + .12, .09, mFonce, pTur, p0.x, p0.y, p0.z, 24); fl.rotation.set(0, -(-PI / 2 + k / NS * 1.9 * PI), 0); if (p0.z > -1 || pts[3].z > .5) avant.push(fl); }
+    }
+    cyl(1.5, 2.2, 1.6, mSpir, pTur, CX, YT - 1.9, 0, { seg: 28 });   // cône du tube d'aspiration
+    var sortie = tube([V(CX, YT - 2.6, 0), V(CX + .4, 2.1, 0), V(-65, 1.7, 0), V(-61, 1.2, 0), V(-57, .7, 0)], 1.55, mSpir, pTur, { n: 24 }); sortie.material = sortie.material.clone();   // tube d aspiration
+
+    /* ---------- Alternateur (salle des machines) ---------- */
     var pAlt = E.piece('alternateur', G);
-    cyl(.6, .6, 6, mAcier, pAlt, -70, YT + 3.5, 0);
-    var mVert = mp('mat', { color: 0x7f9a5c, roughness: .5, metalness: .2 });
-    cyl(5.2, 5.6, 1.4, mVert, pAlt, -70, 9.9, 0, { seg: 32 });
-    var stator = cyl(4.6, 4.6, 3.4, mVert, pAlt, -70, 12.3, 0, { seg: 32 });
-    var rotor = new T.Group(); rotor.position.set(-70, 12.4, 0); pAlt.add(rotor);
-    cyl(3.6, 3.6, 3.7, mRotor, rotor, 0, 0, 0, { seg: 16 });
-    for (k = 0; k < 8; k++) box(.8, 3.8, .8, mCuivre, rotor, Math.cos(k * PI / 4) * 3.4, 0, Math.sin(k * PI / 4) * 3.4);
-    /* rivière en aval (l'eau ressort du tube d'aspiration) */
+    cyl(.55, .55, 9, mInox, pAlt, CX, YT + 4.6, 0, { seg: 20 });                 // arbre
+    cyl(1.2, 1.2, .35, mFonce, pAlt, CX, 8.4, 0, { seg: 20 });                   // accouplement
+    for (k = 0; k < 6; k++) { var b6 = box(5.2, .5, .6, mVert, pAlt, CX, 9.85, 0); b6.rotation.y = k * PI / 6; }   // croisillon inférieur
+    var rotor = new T.Group(); rotor.position.set(CX, 12.2, 0); pAlt.add(rotor);
+    cyl(3.3, 3.3, 3, mFonce, rotor, 0, 0, 0, { seg: 32 });
+    for (k = 0; k < 14; k++) { var a4 = k * 2 * PI / 14; var po = box(.75, 2.9, .9, mRotor, rotor, Math.cos(a4) * 3.55, 0, Math.sin(a4) * 3.55, { aretes: false }); po.rotation.y = -a4; box(.8, .35, 1, mCuivre, rotor, Math.cos(a4) * 3.6, 1.55, Math.sin(a4) * 3.6, { aretes: false }).rotation.y = -a4; }
+    /* stator ouvert d'un quart côté élèves : on voit les pôles tourner dedans */
+    var OUV = .55 * PI, T0 = OUV / 2;
+    var stator = ouvert(4.9, 4.9, 3.3, mVert, pAlt, CX, 12.2, 0, T0, 2 * PI - OUV, 48);
+    ouvert(4.35, 4.35, 3.1, mCuivre, pAlt, CX, 12.2, 0, T0, 2 * PI - OUV, 48);
+    for (k = 0; k < 28; k++) { var a5 = T0 + (k + .5) / 28 * (2 * PI - OUV); box(.35, 3.3, .45, mVert, pAlt, CX + Math.sin(a5) * 5.05, 12.2, Math.cos(a5) * 5.05, { aretes: false }).rotation.y = a5; }
+    [10.5, 13.9].forEach(function (y) { var an = M(new T.RingGeometry(4.3, 5.3, 48, 1, T0 - PI / 2, 2 * PI - OUV), mVert, pAlt, { aretes: false }); an.material = an.material.clone(); an.material.side = T.DoubleSide; an.rotation.x = -PI / 2; an.position.set(CX, y, 0); });
+    for (k = 0; k < 6; k++) { var b7 = box(10, .45, .55, mVert, pAlt, CX, 14.3, 0); b7.rotation.y = k * PI / 6 + PI / 12; }   // croisillon supérieur
+    cyl(1.4, 1.4, .9, mVert, pAlt, CX, 14.95, 0, { seg: 24 });                   // excitatrice
+    /* pont roulant jaune et armoires de commande */
+    [-7.1, 7.1].forEach(function (z) { var rl = box(20, .35, .35, mFonce, pAlt, -72, 15.3, z, { aretes: false }); if (z > 0) avant.push(rl); });
+    box(.8, .7, 14.2, mJaune, pAlt, -75.5, 15.1, 0); box(.8, .7, 14.2, mJaune, pAlt, -74.2, 15.1, 0);
+    box(2.2, .6, 1.6, mJaune, pAlt, -74.85, 14.6, -2.5);
+    cyl(.04, .04, 1.4, mFonce, pAlt, -74.85, 13.6, -2.5, { seg: 4, aretes: false }); box(.4, .5, .25, mJaune, pAlt, -74.85, 12.8, -2.5);
+    for (k = 0; k < 3; k++) { box(1.3, 2.4, .7, mGris, pAlt, -80.4, 10.4, -5.6 + k * 1.5); box(.7, .5, .05, mPoint, pAlt, -79.73, 10.9, -5.6 + k * 1.5, { aretes: false, ombre: false }).rotation.y = PI / 2; }
+    var lampe = new T.PointLight(0xfff1d6, .7, 28, 2); lampe.position.set(-72, 15, 0); pAlt.add(lampe);
+    for (k = 0; k < 3; k++) box(2.4, .08, .5, mPoint, pAlt, -78 + k * 6, 15.74, 0, { aretes: false, ombre: false });
     /* rivière en aval : elle sort au pied de la centrale et serpente jusqu'au bord de la maquette */
     function ruban(courbe, larg0, larg1, y, mat) {
       var n = 60, pos = [], idx = [], p = V(0, 0, 0), t = V(0, 0, 0);
@@ -252,7 +293,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var demo = false, etape = 0, coupe = false, tps = 0, rot = 0;
     function majCoupe() {
       var c = coupe || (demo && [2, 3, 4, 10].indexOf(etape) >= 0);
-      avant.forEach(function (m) { m.visible = !c; }); murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
+      avant.forEach(function (m) { m.visible = !c; }); [cond, sortie].forEach(function (m) { m.material.transparent = c; m.material.opacity = c ? .32 : 1; m.material.depthWrite = !c; m.material.needsUpdate = true; }); murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
       E.majContenu();
     }
     function frame(dt) {
@@ -295,6 +336,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       reservoir: cad([-150, 0, -46, -86, 30, 46]),
       conduite: cad([-112, 0, -10, -66, 30, 10]),
       centrale: cad([-112, 0, -10, -52, 30, 10]),
+      turbine: cad([-79, 0, -8, -61, 9, 7]),
       alternateur: cad([-80, 6, -8, -60, 16, 8]),
       elevateur: cad([-92, 12, -12, -60, 26, 4]),
       lignes: cad([-50, 0, -14, 60, 30, 14]),
