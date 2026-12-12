@@ -22,7 +22,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       return;
     }
     var T = E.THREE, V = E.V;
-    E.sol.position.y = -2.5;
+    E.sol.visible = false; E.renderer.toneMappingExposure = .95;
     E.ctl.maxDistance = 900; E.cam.far = 3000; E.cam.updateProjectionMatrix();
     E.sun.position.set(-60, 160, 90); E.sun.target.position.set(0, 0, 0);
     Object.assign(E.sun.shadow.camera, { left: -110, right: 110, top: 70, bottom: -70, near: 20, far: 420 }); E.sun.shadow.camera.updateProjectionMatrix();

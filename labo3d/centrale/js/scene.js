@@ -20,23 +20,46 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function tube(pts, r, mat, par, o) { var c = new T.CatmullRomCurve3(pts); var m = M(new T.TubeGeometry(c, (o && o.n) || 40, r, 8, false), mat, par, Object.assign({ aretes: false }, o || {})); m.userData.courbe = c; return m; }
 
     /* ---------- Matières ---------- */
-    var mHerbe = mp('mat', { color: 0x8fae6a, roughness: .95 }), mRoche = mp('beton', { color: 0x9a978f }), mBeton = mp('beton'), mBeton2 = mp('beton', { color: 0xd4d1c8 });
-    var mEau = mp('mat', { color: 0x4f97c9, roughness: .15, transparent: true, opacity: .82 }), mAcier = mp('acier'), mGris = mp('gris'), mGalva = mp('galva');
+    var mHerbe = mp('mat', { color: 0x5c8a3a, roughness: .95 }), mRoche = mp('beton', { color: 0x9a978f }), mBeton = mp('beton', { color: 0xc6c2b8 }), mBeton2 = mp('beton', { color: 0xd4d1c8 });
+    var mEau = mp('mat', { color: 0x2f8f9d, roughness: .12, metalness: .1, transparent: true, opacity: .88 }), mAcier = mp('acier'), mGris = mp('gris'), mGalva = mp('galva');
     var mTransfo = mp('mat', { color: 0x7d8a76, roughness: .55, metalness: .2 }), mIso = mp('ceram', { color: 0x8a5a3c }), mFil = mp('mat', { color: 0x2b2f34, roughness: .5 });
-    var mBois = mp('mat', { color: 0x8a6440, roughness: .85 }), mMur = mp('mat', { color: 0xe9e2d2, roughness: .8 }), mToit = mp('mat', { color: 0x4a4f57, roughness: .7 }), mBlanc = mp('blanc');
+    var mBois = mp('mat', { color: 0x8a6440, roughness: .85 }), mMur = mp('mat', { color: 0xe9e2d2, roughness: .8 }), mToit = mp('mat', { color: 0x4a4f57, roughness: .7 }), mToitM = mp('mat', { color: 0x7a3b2e, roughness: .8 }), mBlanc = mp('blanc');
     var mCuivre = mp('cuivre'), mRotor = mp('mat', { color: 0xc0392b, roughness: .4, metalness: .3 }), mSapin = mp('mat', { color: 0x2f5d3a, roughness: .9 });
     var mPoint = new T.MeshBasicMaterial({ color: new T.Color(0xffd34d).convertSRGBToLinear() }), mGoutte = new T.MeshBasicMaterial({ color: 0x9fe0ff });
 
-    /* ---------- Terrain ---------- */
+    /* ---------- Terrain : sol brun en coupe, gazon, collines et forêt boréale ---------- */
     var dec = new T.Group(); G.add(dec);
-    box(300, 4, 90, mHerbe, dec, 5, -2, 0, { aretes: false });
-    for (var i = 0; i < 26; i++) {   // forêt boréale (épinettes) au loin
-      var sx = -145 + (i * 37) % 290, sz = -40 + ((i * 17) % 10), h = 6 + (i * 7) % 5;
-      if (sx > -105 && sx < -55) continue;
-      cyl(0, 2.2, h, mSapin, dec, sx, h / 2, sz, { aretes: false, seg: 7 });
+    var mTerre = mp('mat', { color: 0x5b3f2c, roughness: 1 }), mColl = mp('mat', { color: 0x3f6b35, roughness: .95 });
+    var mSap2 = mp('mat', { color: 0x3d7244, roughness: .9 }), mTronc = mp('mat', { color: 0x5a3e28, roughness: .9 });
+    box(310, 7, 100, mTerre, dec, 5, -3.9, 0, { aretes: false });
+    box(310, .4, 100, mHerbe, dec, 5, -.2, 0, { aretes: false });
+    function colline(x, z, r, h) { var m = M(new T.SphereGeometry(r, 18, 10, 0, 2 * PI, 0, PI / 2), mColl, dec, { aretes: false }); m.position.set(x, -.1, z); m.scale.y = h / r; return m; }
+    var COLL = [[-152, -36, 22, 20], [-154, 0, 20, 24], [-152, 36, 18, 12], [-126, -50, 18, 12], [-92, -54, 16, 12]];
+    COLL.forEach(function (c) { colline(c[0], c[1], c[2], c[3]); });
+    function sapin(x, z, h) {
+      cyl(.35, .45, h * .25, mTronc, dec, x, h * .125, z, { aretes: false, seg: 6 });
+      cyl(0, h * .3, h * .55, mSapin, dec, x, h * .55, z, { aretes: false, seg: 7 });
+      cyl(0, h * .22, h * .45, mSap2, dec, x, h * .8, z, { aretes: false, seg: 7 });
     }
-    [[-150, -30, 26], [-138, 26, 22], [-150, 6, 30]].forEach(function (c) { var m = M(new T.ConeGeometry(c[2], c[2] * .9, 9), mRoche, dec, { aretes: false }); m.position.set(c[0], c[2] * .45, c[1]); });
-
+    function libre(x, z) {
+      if (x < -108 && Math.abs(z) < 42) return false;                 // réservoir
+      if (x > -114 && x < -54 && Math.abs(z) < 47) return false;       // barrage et centrale
+      if (x > -58 && x < -32 && Math.abs(z) < 22) return false;        // rivière
+      if (Math.abs(z) < 11) return false;                              // corridor des lignes
+      if (x > 50 && x < 76 && Math.abs(z) < 12) return false;          // poste
+      if (x > 108 && z > -18 && z < 30) return false;                 // maison
+      return Math.abs(z) < 49 && x > -148 && x < 158;
+    }
+    var gr = 7;
+    for (var i = 0; i < 420; i++) {
+      gr = (gr * 9301 + 49297) % 233280; var rx = gr / 233280;
+      gr = (gr * 9301 + 49297) % 233280; var rz = gr / 233280;
+      gr = (gr * 9301 + 49297) % 233280; var rh = gr / 233280;
+      var sx = -150 + rx * 310, sz = -49 + rz * 98;
+      if (!libre(sx, sz)) continue;
+      if (Math.abs(sz) < 20 && rh < .55) continue;                     // moins dense près du chemin
+      sapin(sx, sz, 5 + rh * 5);
+    }
     /* ---------- Réservoir et barrage ---------- */
     var pRes = E.piece('reservoir', G);
     var eau = box(40, 22, 80, mEau, pRes, -128, 11, 0, { aretes: false, ombre: false });
@@ -181,7 +204,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var murMai = box(18, 9, .6, mMur, pMai, 130, 5.1, 9.7);
     var fen = box(4, 3, .2, mp('verre'), pMai, 126, 5.6, 10.1, { aretes: false }); fen.userData.fen = true;
     var toitG = new T.Group(); pMai.add(toitG);
-    [-1, 1].forEach(function (s) { var t2 = box(20, .5, 10.2, mToit, toitG, 130, 12.4, 2 + s * 4, {}); t2.rotation.x = s * .62; });
+    [-1, 1].forEach(function (s) { var t2 = box(20, .5, 10.2, mToitM, toitG, 130, 12.4, 2 + s * 4, {}); t2.rotation.x = s * .62; });
     box(.25, 3, .25, mGris, pMai, 121, 11, 4);   // mât de branchement
     var pPan = E.piece('panneau', G);
     box(2.2, 3.2, .6, mGris, pPan, 124, 4.6, -5);
