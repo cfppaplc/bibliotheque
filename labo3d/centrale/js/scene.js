@@ -17,10 +17,11 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function M(geo, mat, par, o) { o = o || {}; if (typeof mat === 'string') return E.mesh(geo, mat, par, o); o.mat = mat; return E.mesh(geo, 'x', par, o); }
     function box(w, h, d, mat, par, x, y, z, o) { var m = M(new T.BoxGeometry(w, h, d), mat, par, o); m.position.set(x, y, z); return m; }
     function cyl(r1, r2, h, mat, par, x, y, z, o) { var m = M(new T.CylinderGeometry(r1, r2, h, (o && o.seg) || 24), mat, par, o); m.position.set(x, y, z); return m; }
+    function barre(a, b, r, mat, par) { var d = b.clone().sub(a), m = M(new T.CylinderGeometry(r, r, d.length(), 5), mat, par, { aretes: false }); m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); return m; }
     function tube(pts, r, mat, par, o) { var c = new T.CatmullRomCurve3(pts); var m = M(new T.TubeGeometry(c, (o && o.n) || 40, r, 8, false), mat, par, Object.assign({ aretes: false }, o || {})); m.userData.courbe = c; return m; }
 
     /* ---------- Matières ---------- */
-    var mHerbe = mp('mat', { color: 0x5c8a3a, roughness: .95 }), mRoche = mp('beton', { color: 0x9a978f }), mBeton = mp('beton', { color: 0xc6c2b8 }), mBeton2 = mp('beton', { color: 0xd4d1c8 });
+    var mHerbe = mp('mat', { color: 0x5c8a3a, roughness: .95 }), mRoche = mp('beton', { color: 0x9a978f }), mBeton = mp('beton', { color: 0xa9a59c }), mBeton2 = mp('beton', { color: 0xbab6ac });
     var mEau = mp('mat', { color: 0x2f8f9d, roughness: .12, metalness: .1, transparent: true, opacity: .88 }), mAcier = mp('acier'), mGris = mp('gris'), mGalva = mp('galva');
     var mTransfo = mp('mat', { color: 0x7d8a76, roughness: .55, metalness: .2 }), mIso = mp('ceram', { color: 0x8a5a3c }), mFil = mp('mat', { color: 0x2b2f34, roughness: .5 });
     var mBois = mp('mat', { color: 0x8a6440, roughness: .85 }), mMur = mp('mat', { color: 0xe9e2d2, roughness: .8 }), mToit = mp('mat', { color: 0x4a4f57, roughness: .7 }), mToitM = mp('mat', { color: 0x7a3b2e, roughness: .8 }), mBlanc = mp('blanc');
@@ -34,8 +35,15 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     box(310, 7, 100, mTerre, dec, 5, -3.9, 0, { aretes: false });
     box(310, .4, 100, mHerbe, dec, 5, -.2, 0, { aretes: false });
     function colline(x, z, r, h) { var m = M(new T.SphereGeometry(r, 18, 10, 0, 2 * PI, 0, PI / 2), mColl, dec, { aretes: false }); m.position.set(x, -.1, z); m.scale.y = h / r; return m; }
-    var COLL = [[-152, -36, 22, 20], [-154, 0, 20, 24], [-152, 36, 18, 12], [-126, -50, 18, 12], [-92, -54, 16, 12]];
-    COLL.forEach(function (c) { colline(c[0], c[1], c[2], c[3]); });
+    mColl.flatShading = true;
+    function crete(x, z, rx, rz, h) { var m = M(new T.SphereGeometry(1, 14, 7, 0, 2 * PI, 0, PI / 2), mColl, dec, { aretes: false }); m.position.set(x, -.1, z); m.scale.set(rx, h, rz); return m; }
+    /* crêtes qui ferment la vallée du réservoir (cachent les côtés de l'eau) */
+    [-1, 1].forEach(function (s2) { crete(-132, s2 * 44, 27, 7.5, 27); crete(-113, s2 * 44.5, 7, 6, 27); crete(-98, s2 * 45, 9, 5, 22); });
+    crete(-153, 0, 7, 50, 29); crete(-150, -30, 10, 16, 33); crete(-151, 24, 9, 14, 31);
+    var mRoc = mp('mat', { color: 0x8b8b86, roughness: .95 }); mRoc.flatShading = true;
+    var mBoul = mp('mat', { color: 0x7fae4e, roughness: .9 }); mBoul.flatShading = true; var mEcorce = mp('mat', { color: 0xe8e4da, roughness: .8 });
+    function bouleau(x, z, h) { cyl(.22, .28, h * .6, mEcorce, dec, x, h * .3, z, { aretes: false, seg: 6 }); var c = M(new T.IcosahedronGeometry(h * .28, 0), mBoul, dec, { aretes: false }); c.position.set(x, h * .72, z); c.scale.y = 1.25; }
+    function roche(x, z, r) { var m = M(new T.DodecahedronGeometry(r, 0), mRoc, dec, { aretes: false }); m.position.set(x, r * .25, z); m.scale.y = .6; m.rotation.y = x; }
     function sapin(x, z, h) {
       cyl(.35, .45, h * .25, mTronc, dec, x, h * .125, z, { aretes: false, seg: 6 });
       cyl(0, h * .3, h * .55, mSapin, dec, x, h * .55, z, { aretes: false, seg: 7 });
@@ -47,7 +55,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       for (var q = 0; q < RIVP.length; q++) if (Math.hypot(x - RIVP[q].x, z - RIVP[q].z) < 10) return false;   // rivière
       if (Math.abs(z) < 11) return false;                              // corridor des lignes
       if (x > 50 && x < 76 && Math.abs(z) < 12) return false;          // poste
-      if (x > 108 && z > -18 && z < 30) return false;                 // maison
+      if (x > 108 && z > -18 && z < 30) return false;
+      if (Math.abs(x - 131) < 4 && z > 8) return false;                // entrée de la maison                 // maison
       return Math.abs(z) < 49 && x > -148 && x < 158;
     }
     var RIVP = new T.CatmullRomCurve3([V(-60, 0, 0), V(-50, 0, 1), V(-42, 0, 8), V(-38, 0, 20), V(-42, 0, 32), V(-36, 0, 42), V(-32, 0, 49.6)]).getSpacedPoints(30);
@@ -59,7 +68,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var sx = -150 + rx * 310, sz = -49 + rz * 98;
       if (!libre(sx, sz)) continue;
       if (Math.abs(sz) < 20 && rh < .55) continue;                     // moins dense près du chemin
-      sapin(sx, sz, 5 + rh * 5);
+      if (rh > .93) roche(sx, sz, .8 + (rh - .93) * 20); else if ((i % 4) === 0) bouleau(sx, sz, 5 + rh * 4); else sapin(sx, sz, 5 + rh * 5);
     }
     /* ---------- Réservoir et barrage ---------- */
     var pRes = E.piece('reservoir', G);
@@ -209,14 +218,33 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var PYX = [-30, 5, 40], HP = 26;
     function pylone(x) {
       var g = new T.Group(); g.position.set(x, 0, 0); pPyl.add(g);
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
-        var l = cyl(.35, .35, HP + 1, mGalva, g, 0, 0, 0, { seg: 6, aretes: false });
-        var a = new T.Vector3(c[0] * 3.4, 0, c[1] * 3.4), b = new T.Vector3(c[0] * .9, HP, c[1] * .9);
-        l.position.copy(a.clone().add(b).multiplyScalar(.5)); l.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      var YW = 14.5, YH = 27.5, r1 = .16, r2 = .07;
+      var C = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      function pt(c, y, w) { return V(c[0] * w, y, c[1] * w); }
+      var NIV = [0, 3.6, 7.2, 10.8, YW], LW = function (y) { return 3.6 - 2.4 * y / YW; };
+      C.forEach(function (c, i) {   // fût en treillis : 4 montants + croisillons en X
+        var c2 = C[(i + 1) % 4];
+        for (var n = 0; n < NIV.length - 1; n++) {
+          var y1 = NIV[n], y2 = NIV[n + 1];
+          barre(pt(c, y1, LW(y1)), pt(c, y2, LW(y2)), r1, mGalva, g);
+          barre(pt(c, y1, LW(y1)), pt(c2, y2, LW(y2)), r2, mGalva, g); barre(pt(c2, y1, LW(y1)), pt(c, y2, LW(y2)), r2, mGalva, g);
+          barre(pt(c, y2, LW(y2)), pt(c2, y2, LW(y2)), r2, mGalva, g);
+        }
       });
-      for (var y = 4; y < HP; y += 4.5) { var w = 3.4 - 2.5 * y / HP; box(w * 2, .25, .25, mGalva, g, 0, y, w, { aretes: false }); box(w * 2, .25, .25, mGalva, g, 0, y, -w, { aretes: false }); box(.25, .25, w * 2, mGalva, g, w, y, 0, { aretes: false }); box(.25, .25, w * 2, mGalva, g, -w, y, 0, { aretes: false }); }
-      box(1, .6, 18, mGalva, g, 0, HP - 2, 0);
-      [-8, 0, 8].forEach(function (z) { cyl(.25, .25, 2.4, mIso, g, 0, HP - 3.6, z, { seg: 8 }); });
+      var w0 = LW(YW);
+      [-1, 1].forEach(function (s2) {   // bras en V jusqu'aux pointes
+        var tipA = V(-1, YH, s2 * 10), tipB = V(1, YH, s2 * 10);
+        var bA = V(-w0, YW, s2 * w0), bB = V(w0, YW, s2 * w0), iA = V(-w0, YW, -s2 * w0 * .2), iB = V(w0, YW, -s2 * w0 * .2);
+        barre(bA, tipA, r1, mGalva, g); barre(bB, tipB, r1, mGalva, g); barre(iA, V(-1, YH, s2 * 5.5), r1, mGalva, g); barre(iB, V(1, YH, s2 * 5.5), r1, mGalva, g);
+        for (var t = 1; t < 4; t++) { var f = t / 4; barre(bA.clone().lerp(tipA, f), bB.clone().lerp(tipB, f), r2, mGalva, g); barre(bA.clone().lerp(tipA, f), iA.clone().lerp(V(-1, YH, s2 * 5.5), f), r2, mGalva, g); }
+        barre(tipA, V(-.3, YH + 2, s2 * 10), r2, mGalva, g); barre(tipB, V(.3, YH + 2, s2 * 10), r2, mGalva, g);   // pointe du câble de garde
+      });
+      box(.9, .35, 21, mGalva, g, -.8, YH, 0, { aretes: false }); box(.9, .35, 21, mGalva, g, .8, YH, 0, { aretes: false });   // poutre du haut
+      [-8, 0, 8].forEach(function (z) {   // chaînes d'isolateurs en V
+        [-1, 1].forEach(function (s3) { var a2 = V(0, YH - .3, z + s3 * 1.4), b2 = V(0, HP - 4.6, z); barre(a2, b2, .06, mGalva, g); for (var q = 1; q < 7; q++) { var p = a2.clone().lerp(b2, q / 7); var d = cyl(.32, .32, .1, mIso, g, p.x, p.y, p.z, { seg: 10, aretes: false }); d.quaternion.setFromUnitVectors(V(0, 1, 0), b2.clone().sub(a2).normalize()); } });
+        box(.8, .4, .8, mGalva, g, 0, HP - 4.6, z, { aretes: false });
+      });
+      [-1, 1].forEach(function (s4) { C.forEach(function (c) { box(1.6, .5, 1.6, mBeton2, g, c[0] * 3.6, .2, c[1] * 3.6, { aretes: false }); }); });
       return g;
     }
     PYX.forEach(pylone);
@@ -232,12 +260,21 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 
     /* ---------- Poste source (abaisseur) ---------- */
     var pPos = E.piece('poste', G);
-    box(18, .6, 16, mBeton2, pPos, 62, .3, 0);
-    box(6, 5, 4.5, mTransfo, pPos, 60, 3, 0);
-    for (k = -1; k <= 1; k++) cyl(.4, .55, 2.6, mIso, pPos, 58 + (k + 1) * 2, 6.8, 0, { seg: 10 });
-    box(2.4, 3, 2.4, mGris, pPos, 67, 2, -4); box(2.4, 3, 2.4, mGris, pPos, 67, 2, 4);
-    for (k = 0; k < 4; k++) { box(18, .12, .12, mGalva, pPos, 62, 1.2 + k * .8, 8, { aretes: false }); box(18, .12, .12, mGalva, pPos, 62, 1.2 + k * .8, -8, { aretes: false }); }
-
+    box(24, .3, 20, mp('mat', { color: 0x8f8c86, roughness: 1 }), pPos, 62, .15, 0, { aretes: false });   // gravier
+    function transfo(x, z, sc) {
+      box(5 * sc, 4.4 * sc, 3.6 * sc, mTransfo, pPos, x, .3 + 2.2 * sc, z);
+      for (var f = 0; f < 6; f++) box(.25, 3.4 * sc, 3 * sc, mTransfo, pPos, x - 2.5 * sc - .4 - f * .45, .3 + 2.2 * sc, z, { aretes: false });
+      cyl(.9 * sc, .9 * sc, 2.4 * sc, mTransfo, pPos, x + 1.2 * sc, .3 + 5.2 * sc, z - 1.2 * sc, { seg: 12 }).rotation.z = PI / 2;   // conservateur d'huile
+      for (var q = -1; q <= 1; q++) cyl(.3, .45, 2.2 * sc, mIso, pPos, x + q * 1.4 * sc, .3 + 5.6 * sc, z + .6, { seg: 10 });
+    }
+    transfo(60, -3, 1); transfo(60, 4.5, .85);
+    function portique(x) { [-7, 7].forEach(function (z) { box(.5, 11, .5, mGalva, pPos, x, 5.8, z); }); box(.5, .5, 14.5, mGalva, pPos, x, 11.2, 0); [-4, 0, 4].forEach(function (z) { cyl(.18, .25, 1.6, mIso, pPos, x, 10.2, z, { seg: 8 }); }); }
+    portique(53); portique(70);
+    [-4, 0, 4].forEach(function (z) { barre(V(53, 9.4, z), V(70, 9.4, z), .12, mAcier, pPos); });   // barres omnibus
+    for (k = 0; k < 3; k++) { var sx2 = 66 + k * 1.2; box(.2, 2.4, .2, mGalva, pPos, sx2, 1.5, -6); box(.12, 1.6, .12, mAcier, pPos, sx2, 3.2, -6).rotation.z = .5; }   // sectionneurs
+    box(5, 3.2, 4, mMur, pPos, 70, 1.9, 6.5); box(5.4, .3, 4.4, mToit, pPos, 70, 3.6, 6.5);   // bâtiment de commande
+    for (k = 0; k < 13; k++) { box(.12, 2.6, .12, mGalva, pPos, 50 + k * 2, 1.3, 10, { aretes: false }); box(.12, 2.6, .12, mGalva, pPos, 50 + k * 2, 1.3, -10, { aretes: false }); }
+    [10, -10].forEach(function (z) { var cl = box(24, 2.4, .05, mp('mat', { color: 0x9aa1a6, transparent: true, opacity: .35 }), pPos, 62, 1.4, z, { aretes: false, ombre: false }); cl.raycast = function () {}; });
     /* ---------- Distribution : poteaux de bois ---------- */
     var pPot = E.piece('poteaux', G), POX = [82, 104];
     POX.forEach(function (x) { cyl(.55, .7, 15, mBois, pPot, x, 7.5, 0, { seg: 10 }); box(.6, .6, 7, mBois, pPot, x, 14, 0); [-3, 0, 3].forEach(function (z) { cyl(.2, .25, 1, mIso, pPot, x, 14.8, z, { seg: 8 }); }); });
@@ -263,11 +300,17 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var murMai = box(18, 9, .6, mMur, pMai, 130, 5.1, 9.7);
     var fen = box(4, 3, .2, mp('verre'), pMai, 126, 5.6, 10.1, { aretes: false }); fen.userData.fen = true;
     var toitG = new T.Group(); pMai.add(toitG);
+    box(1.4, 4, 1.4, mp('mat', { color: 0x8a4a3a, roughness: .9 }), toitG, 135, 14.5, 4);   // cheminée
     [-1, 1].forEach(function (s) { var t2 = box(20, .5, 10.2, mToitM, toitG, 130, 12.4, 2 + s * 4, {}); t2.rotation.x = s * .62; });
-    box(.25, 3, .25, mGris, pMai, 121, 11, 4);   // mât de branchement
+    var mVerre = mp('verre'), mCadre = mp('blanc'), mPorte = mp('mat', { color: 0x37516b, roughness: .6 });
+    function fenetre(x, y, z, ry) { var g2 = new T.Group(); g2.position.set(x, y, z); g2.rotation.y = ry; pMai.add(g2); box(2.8, 2.4, .25, mCadre, g2, 0, 0, 0); box(2.4, 2, .3, mVerre, g2, 0, 0, 0, { aretes: false }); box(.12, 2, .32, mCadre, g2, 0, 0, 0, { aretes: false }); return g2; }
+    fenetre(121, 5.6, -1, PI / 2); fenetre(121, 5.6, 6, PI / 2); fenetre(139, 5.6, 0, PI / 2); fenetre(139, 5.6, 6, PI / 2); fenetre(127, 5.6, -6, 0); fenetre(134, 5.6, -6, 0);
+    var porteF = box(2.2, 4.6, .25, mPorte, pMai, 132, 3, 10.1); var marche = box(3.4, .5, 1.6, mBeton2, pMai, 132, .55, 11);
+    box(6, .12, 24, mp('mat', { color: 0x9b968c, roughness: 1 }), dec, 131, .06, 22, { aretes: false });   // entrée de cour (gravier)
+    box(.25, 3, .25, mGris, pMai, 120.8, 11, 4); cyl(.3, .2, .4, mGris, pMai, 120.8, 12.6, 4, { seg: 8 });   // mât de branchement et tête de mât
     var pPan = E.piece('panneau', G);
     box(2.2, 3.2, .6, mGris, pPan, 124, 4.6, -5);
-    box(.3, .4, .2, mBlanc, pPan, 122.8, 9.6, 4);   // compteur sur le mur
+    cyl(.45, .45, .5, mVerre, pPan, 120.5, 7.4, 4, { seg: 16 }).rotation.z = PI / 2; box(.3, 1.2, .9, mGris, pPan, 120.8, 7.4, 4);   // compteur
     var pCE = E.piece('chauffeeau', G);
     cyl(1.6, 1.6, 6, mBlanc, pCE, 134, 3.6, -3, { seg: 24 });
     var FILMAI = [];
@@ -293,7 +336,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var demo = false, etape = 0, coupe = false, tps = 0, rot = 0;
     function majCoupe() {
       var c = coupe || (demo && [2, 3, 4, 10].indexOf(etape) >= 0);
-      avant.forEach(function (m) { m.visible = !c; }); [cond, sortie].forEach(function (m) { m.material.transparent = c; m.material.opacity = c ? .32 : 1; m.material.depthWrite = !c; m.material.needsUpdate = true; }); murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
+      avant.forEach(function (m) { m.visible = !c; }); [cond, sortie].forEach(function (m) { m.material.transparent = c; m.material.opacity = c ? .32 : 1; m.material.depthWrite = !c; m.material.needsUpdate = true; }); murMai.visible = !c; fen.visible = !c; porteF.visible = !c; toitG.visible = !c;
       E.majContenu();
     }
     function frame(dt) {
