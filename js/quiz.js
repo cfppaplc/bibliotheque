@@ -1395,7 +1395,27 @@ function ecran(code){
   const STY = () => STYLES[(+localStorage.quizMusiqueStyle || 0) % STYLES.length];
   window.quizMusique = () => { localStorage.quizMusiqueStyle = ((+localStorage.quizMusiqueStyle || 0) + 1) % STYLES.length; MUS.pas = 0; return STY().nom; };
   window.quizMusiqueNom = () => STY().nom;
+  /* 12 déc. (Jeremy : « une musique de Noël en fond », « Super ! » après l'extrait) : thème Noël = Jingle Bells (1857, domaine public)
+     en clochettes, basse douce et grelots de traîneau, 116 bpm; synthétisée ici comme les autres styles (aucun fichier). */
+  /* Chants : [bpm, temps par mesure, temps de levée, mélodie [midi, durée en temps], basse (une par mesure)] : Jingle Bells, We Wish You a Merry Christmas, Deck the Halls.
+     12 déc. (« il pourrait y en avoir plusieurs à la suite ? ») : un chant différent à chaque question, à tour de rôle. */
+  const CHANTS = [[116,4,0,[[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,0.5],[76,4],[77,1],[77,1],[77,1.5],[77,0.5],[77,1],[76,1],[76,1],[76,0.5],[76,0.5],[76,1],[74,1],[74,1],[76,1],[74,2],[79,2],[76,1],[76,1],[76,2],[76,1],[76,1],[76,2],[76,1],[79,1],[72,1.5],[74,0.5],[76,4],[77,1],[77,1],[77,1.5],[77,0.5],[77,1],[76,1],[76,1],[76,0.5],[76,0.5],[79,1],[79,1],[77,1],[74,1],[72,4]],[48,48,48,48,53,48,50,55,48,48,48,48,53,48,55,48]],[132,3,1,[[67,1],[72,1],[72,0.5],[74,0.5],[72,0.5],[71,0.5],[69,1],[69,1],[69,1],[74,1],[74,0.5],[76,0.5],[74,0.5],[72,0.5],[71,1],[67,1],[67,1],[76,1],[76,0.5],[77,0.5],[76,0.5],[74,0.5],[72,1],[69,1],[67,0.5],[67,0.5],[69,1],[74,1],[71,1],[72,3]],[48,53,50,55,52,57,53,55,48]],[120,4,0,[[74,1.5],[72,0.5],[71,1],[69,1],[67,1],[69,1],[71,1],[67,1],[69,0.5],[71,0.5],[72,0.5],[69,0.5],[71,1.5],[69,0.5],[67,1],[66,1],[67,2],[74,1.5],[72,0.5],[71,1],[69,1],[67,1],[69,1],[71,1],[67,1],[69,0.5],[71,0.5],[72,0.5],[69,0.5],[71,1.5],[69,0.5],[67,1],[66,1],[67,2],[69,1.5],[71,0.5],[72,1],[69,1],[71,1.5],[72,0.5],[74,1],[69,1],[71,0.5],[73,0.5],[74,1],[76,0.5],[78,0.5],[79,1],[78,1],[76,1],[74,2],[74,1.5],[72,0.5],[71,1],[69,1],[67,1],[69,1],[71,1],[67,1],[69,0.5],[71,0.5],[72,0.5],[69,0.5],[71,1.5],[69,0.5],[67,1],[66,1],[67,2]],[43,43,50,43,43,43,50,43,50,43,50,50,43,43,50,43]]].map(([bpm, m, leve, mel, basse]) => { let t = 0; return {bpm, m, leve, basse, n: mel.reduce((a, x) => a + x[1], 0), notes: mel.map(([n, d]) => { const r = [t, n, d]; t += d; return r; })}; });
+  let chantNo = -1;
+  function cloche(f, t, d, v){ note(f, t, Math.min(d * 1.5, 1.4), v, "sine"); note(f * 2.76, t, .35, v * .3, "sine"); }
+  function musiqueNoel(){
+    if (MUS.pas === 0) chantNo = (chantNo + 1) % CHANTS.length;
+    const c = CHANTS[chantNo], croche = 60 / c.bpm / 2;
+    while (MUS.t < ac.currentTime + .25){
+      const t = MUS.t, temps = (MUS.pas / 2) % c.n;
+      c.notes.forEach(([d, n, du]) => { if (Math.abs(d - temps) < .01) cloche(hz(n), t, du * croche * 2, .09); });
+      if (MUS.pas % 2 === 0){ const k = Math.round(temps) - c.leve, mes = k < 0 ? c.basse.length - 1 : Math.floor(k / c.m), pos = k < 0 ? 1 : k % c.m;
+        note(hz(c.basse[mes % c.basse.length]) * (pos ? 1.5 : 1), t, croche * 1.8, pos ? .07 : .13, "sine"); }
+      charleston(t, MUS.pas % 2 ? .05 : .03);
+      MUS.t += croche; MUS.pas++;
+    }
+  }
   function musiqueTour(){
+    if (NOEL) return musiqueNoel();
     const st = STY(), croche = 60 / st.bpm / 2;
     while (MUS.t < ac.currentTime + .25){
       const presse = false, sub = presse ? 2 : 1;
