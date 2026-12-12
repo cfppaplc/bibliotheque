@@ -87,6 +87,364 @@ window.QUIZ_LIVRES = [
 ]
 },
 {
+"id": "bye-bye-noel-2026",
+"exemple": true,
+"titre": "Le Bye Bye de Noël 2026",
+"sujet": "Trivia du party : actualité, Québec, Noël, osé (adultes)",
+"couv": "img/labo/quiz/byebye/couv.jpg",
+"coul": "#C8102E",
+"reg": {
+"nb": "tout",
+"melange": "oui",
+"mode": "ind",
+"points": "vitesse",
+"classement": "oui",
+"temps": "normal",
+"penalite": "non",
+"cache": "non",
+"lettres": "non",
+"double": "non"
+},
+"qs": [
+{
+"q": "ACTUALITÉ 2026 · Qui a gagné la Coupe du monde de soccer 2026 ?",
+"ch": [
+"Argentine",
+"Espagne",
+"France",
+"Le Canada (on peut rêver)"
+],
+"bon": 1,
+"s": 20,
+"expl": "L'Espagne, 1-0 contre l'Argentine en prolongation, à New York–New Jersey. Le Canada, lui, a surtout gagné des bouchons de circulation à Toronto et Vancouver."
+},
+{
+"q": "QUÉBEC · Jusqu'où s'est rendu le Canadien au printemps 2026 ?",
+"ch": [
+"Première ronde, comme d'habitude",
+"Finale de l'Est",
+"Défilé de la Coupe sur Sainte-Catherine",
+"Au golf dès le 15 avril"
+],
+"bon": 1,
+"s": 20,
+"expl": "Finale de l'Est, perdue contre la Caroline. Le Québec au complet a recommencé à croire au père Noël… en mai."
+},
+{
+"q": "NOËL · Combien de rennes tirent le traîneau du père Noël, en comptant Rudolph ?",
+"ch": [
+"7",
+"8",
+"9",
+"12"
+],
+"bon": 2,
+"s": 20,
+"expl": "Huit rennes officiels plus Rudolph et son nez qui clignote. Neuf. Comme le nombre de fois où mononcle va dire « dans mon temps »."
+},
+{
+"q": "OSÉ · Le Viagra a d'abord été testé pour traiter quoi ?",
+"ch": [
+"Une maladie du cœur (l'angine)",
+"La calvitie",
+"Le mal des transports",
+"Le rhume"
+],
+"bon": 0,
+"s": 20,
+"expl": "Pour le cœur. Les chercheurs ont remarqué un… effet secondaire. Les hommes ne voulaient plus rendre leurs échantillons."
+},
+{
+"q": "ACTUALITÉ 2026 · En 2026, qui est devenu le meilleur buteur de l'histoire des Coupes du monde ?",
+"ch": [
+"Lionel Messi",
+"Kylian Mbappé",
+"Erling Haaland",
+"Cristiano Ronaldo"
+],
+"bon": 1,
+"s": 20,
+"expl": "Kylian Mbappé : 22 buts en trois Coupes du monde. Messi a fini deuxième du tournoi avec 8 buts, à 39 ans. Pas pire pour un vieux."
+},
+{
+"q": "QUÉBEC · Pâté chinois : dans quel ordre sont les étages, du haut vers le bas ?",
+"ch": [
+"Steak, blé d'Inde, patates",
+"Patates, blé d'Inde, steak",
+"Blé d'Inde, patates, steak",
+"Ketchup, ketchup, ketchup"
+],
+"bon": 1,
+"s": 20,
+"expl": "Patates, blé d'Inde, steak haché. Le ketchup, c'est entre toi et ta conscience."
+},
+{
+"q": "OSÉ · Selon une étude de l'UQAM, combien de calories un homme brûle-t-il pendant une relation sexuelle (environ 25 min) ?",
+"ch": [
+"Environ 10",
+"Environ 100",
+"Environ 500",
+"Assez pour manger la bûche au complet"
+],
+"bon": 1,
+"s": 20,
+"expl": "Environ 100 calories (et 69 pour les femmes, oui, 69). Moins qu'un jogging, plus agréable que le tapis roulant. Une étude bien québécoise, faite en 2013."
+},
+{
+"q": "NOËL · Dans quel pays est née la tradition du sapin de Noël décoré ?",
+"ch": [
+"Allemagne",
+"Canada",
+"France",
+"Pôle Nord"
+],
+"bon": 0,
+"s": 20,
+"expl": "En Allemagne. Le Québec, lui, a inventé l'idée de le laisser dans le salon jusqu'en mars."
+},
+{
+"q": "ACTUALITÉ 2026 · Quel parti a gagné les élections québécoises du 5 octobre 2026 ?",
+"ch": [
+"Coalition avenir Québec",
+"Parti libéral du Québec",
+"Parti québécois",
+"Parti conservateur du Québec"
+],
+"bon": 2,
+"s": 20,
+"expl": "Le Parti québécois, avec 59 sièges sur 127 : un gouvernement minoritaire. Évitez ce sujet au souper si mononcle a pris trois verres de caribou."
+},
+{
+"q": "QUÉBEC · Que veut dire « se faire passer un sapin » ?",
+"ch": [
+"Recevoir un cadeau",
+"Se faire avoir, se faire arnaquer",
+"Décorer le sapin de quelqu'un",
+"Danser un slow au party"
+],
+"bon": 1,
+"s": 20,
+"expl": "Se faire avoir. Exemple : le jouet « piles incluses » qui n'avait pas de piles."
+},
+{
+"q": "OSÉ · Le gui, sous lequel on s'embrasse, vient d'un vieux mot anglais qui veut dire…",
+"ch": [
+"Branche d'amour",
+"Branche à crotte",
+"Baiser volé",
+"Petit vert"
+],
+"bon": 1,
+"s": 20,
+"expl": "« Mistel » (crotte) et « tan » (branche) : des oiseaux sèment ses graines… par l'arrière. Romantique, hein ?"
+},
+{
+"q": "NOËL · Combien de temps faut-il pour décongeler une dinde de 20 lb au réfrigérateur ?",
+"ch": [
+"6 heures",
+"24 heures",
+"4 à 5 jours",
+"Je l'achète cuite"
+],
+"bon": 2,
+"s": 20,
+"expl": "Compte environ 24 heures par 4 ou 5 livres : 4 à 5 jours. Si tu y penses le 24 au matin, bonne chance."
+},
+{
+"q": "ACTUALITÉ 2026 · En avril 2026, la mission Artemis II a envoyé quatre astronautes… où ?",
+"ch": [
+"Sur Mars",
+"Faire le tour de la Lune",
+"À la Station spatiale, livrer de la poutine",
+"Nulle part, annulée"
+],
+"bon": 1,
+"s": 20,
+"expl": "Autour de la Lune, avec le Canadien Jeremy Hansen à bord. Un Jeremy dans l'espace. Le nôtre, lui, est resté sur Terre."
+},
+{
+"q": "QUÉBEC · Dans La Petite Vie, qui joue Moman ?",
+"ch": [
+"Claude Meunier",
+"Marc Messier",
+"Serge Thériault",
+"Guy Lepage"
+],
+"bon": 2,
+"s": 20,
+"expl": "Serge Thériault. Claude Meunier, c'est Popa. Et oui, la dinde de Moman est encore trop cuite."
+},
+{
+"q": "OSÉ · Selon la légende, combien d'huîtres Casanova mangeait-il au déjeuner pour se donner de l'énergie ?",
+"ch": [
+"2",
+"12",
+"50",
+"Aucune, il prenait du Viagra"
+],
+"bon": 2,
+"s": 20,
+"expl": "Une cinquantaine, selon ses propres récits. Les huîtres sont au menu du réveillon ce soir ? On ne juge pas."
+},
+{
+"q": "NOËL · Dans « Maman, j'ai raté l'avion », où part la famille en oubliant Kevin ?",
+"ch": [
+"En Floride",
+"À Paris",
+"À New York",
+"Au Mexique"
+],
+"bon": 1,
+"s": 20,
+"expl": "À Paris. Ils ont compté les valises, pas les enfants. Comme chez vous au retour du party."
+},
+{
+"q": "QUÉBEC · Quelle personnalité les Québécois ont-ils le plus cherchée sur Google en 2026 ?",
+"ch": [
+"Taylor Swift",
+"Kent Hughes",
+"Céline Dion",
+"Martin Matte"
+],
+"bon": 1,
+"s": 20,
+"expl": "Kent Hughes, le directeur général du Canadien. Le Québec a ses priorités."
+},
+{
+"q": "OSÉ · Aux États-Unis, quel est le mois de l'année où naissent le plus de bébés ?",
+"ch": [
+"Février",
+"Mai",
+"Septembre",
+"Décembre"
+],
+"bon": 2,
+"s": 20,
+"expl": "Septembre. Comptez neuf mois à rebours… Les partys des Fêtes ont des conséquences."
+},
+{
+"q": "ACTUALITÉ 2026 · La finale de la Coupe du monde 2026 a eu une première dans l'histoire du tournoi. Laquelle ?",
+"ch": [
+"Un spectacle à la mi-temps",
+"Un arbitre robot",
+"Un match de 3 heures",
+"Une finale jouée sur la neige"
+],
+"bon": 0,
+"s": 20,
+"expl": "Le premier spectacle de la mi-temps d'une finale de Coupe du monde, comme au Super Bowl."
+},
+{
+"q": "QUÉBEC · Où Céline Dion a-t-elle fait son grand retour sur scène en 2024 ?",
+"ch": [
+"Au Centre Bell",
+"Sur la tour Eiffel, aux Jeux olympiques de Paris",
+"Au Bye Bye",
+"À Las Vegas"
+],
+"bon": 1,
+"s": 20,
+"expl": "Sur la tour Eiffel, à la cérémonie d'ouverture des Jeux de Paris. Le Québec au complet a pleuré dans son salon. Encore."
+},
+{
+"q": "QUÉBEC · Quelle chaîne diffuse le Bye Bye chaque 31 décembre ?",
+"ch": [
+"TVA",
+"Noovo",
+"Radio-Canada (ICI Télé)",
+"Télé-Québec"
+],
+"bon": 2,
+"s": 20,
+"expl": "Radio-Canada, depuis 1968. Le seul moment de l'année où toute la famille se tait en même temps."
+},
+{
+"q": "NOËL · Combien de jours y a-t-il entre Noël et le jour de l'An ?",
+"ch": [
+"5",
+"6",
+"7",
+"Assez pour finir les restants"
+],
+"bon": 2,
+"s": 20,
+"expl": "Sept. Si tu as hésité, c'est peut-être le temps de passer à l'eau."
+},
+{
+"q": "OSÉ · En nahuatl, la langue des Aztèques, le mot qui a donné « avocat » voulait aussi dire…",
+"ch": [
+"Cœur",
+"Testicule",
+"Fruit d'amour",
+"Guacamole"
+],
+"bon": 1,
+"s": 20,
+"expl": "Testicule. Regarde comment ils poussent par deux dans l'arbre, tu vas comprendre. Bonne trempette au guacamole !"
+},
+{
+"q": "OSÉ · Qui faisait la couverture du tout premier Playboy, en décembre 1953 ?",
+"ch": [
+"Marilyn Monroe",
+"Brigitte Bardot",
+"Elizabeth Taylor",
+"Le père Noël"
+],
+"bon": 0,
+"s": 20,
+"expl": "Marilyn Monroe. Un numéro de Noël, en plus. Le genre de cadeau qu'on cachait sous le matelas plutôt que sous le sapin."
+},
+{
+"q": "OSÉ · En quoi étaient faits les plus vieux condoms retrouvés, au château de Dudley en Angleterre, vers 1640 ?",
+"ch": [
+"En cuir",
+"En intestin d'animal",
+"En soie",
+"En papier ciré"
+],
+"bon": 1,
+"s": 20,
+"expl": "En intestin d'animal, et réutilisables. On a fait du chemin. Merci, la science."
+},
+{
+"q": "OSÉ · Quel oiseau a un pénis en forme de tire-bouchon ? (Une espèce l'a même plus long que son corps.)",
+"ch": [
+"Le dindon",
+"Le canard",
+"Le pingouin",
+"Le hibou"
+],
+"bon": 1,
+"s": 20,
+"expl": "Le canard. Le dindon, lui, n'en a pratiquement pas. Pensez-y quand vous découperez la volaille ce soir."
+},
+{
+"q": "OSÉ · Comment appelle-t-on poétiquement l'orgasme, en français ?",
+"ch": [
+"Le grand frisson",
+"La petite mort",
+"Le septième ciel du Bye Bye",
+"Le bouquet final"
+],
+"bon": 1,
+"s": 20,
+"expl": "La petite mort. Plus chic que ce que mononcle dit après le dessert."
+},
+{
+"q": "OSÉ · Selon une étude menée dans cinq pays, combien de temps dure en moyenne la pénétration ?",
+"ch": [
+"1 minute",
+"5 à 6 minutes",
+"20 minutes",
+"Le temps d'une pause pub au Bye Bye"
+],
+"bon": 1,
+"s": 20,
+"expl": "Environ 5 minutes et demie (médiane de 5,4 minutes). Les films, eux, ont un monteur."
+}
+]
+},
+{
 "id": "decouvre-metier-plus",
 "exemple": true,
 "titre": "Découvre Métier+",

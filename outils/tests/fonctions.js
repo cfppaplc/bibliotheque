@@ -3851,6 +3851,15 @@ test("mythes.html : partie à plusieurs (2 iPad), points à la vitesse, classeme
   vrai(!dansDefi, "Le vrai ou faux ne doit pas être dans Défi+"); vrai(!errs.length, errs.join(" | ")); await ctx.close();
 });
 
+/* 12 déc. (Jeremy : « un quiz de Noël style Bye Bye / Trivia Crack pour le party, adultes ») */
+test("Défi+ « Le Bye Bye de Noël 2026 » : 28 questions à 4 choix avec catégorie, bonne réponse valide, couverture trouvée, mélangé", async b => {
+  const p = await b.newPage(); await p.goto(BASE + "labo.html"); await attendre(800);
+  const r = await p.evaluate(async () => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); });
+    const q = window.QUIZ_LIVRES.find(x => x.id === "bye-bye-noel-2026"); if (!q) return null;
+    return { n: q.qs.length, ok: q.qs.every(x => x.ch.length === 4 && x.ch[x.bon] && x.expl && / · /.test(x.q)), mel: q.reg.melange, couv: (await fetch(q.couv)).ok }; });
+  vrai(r && r.n === 28 && r.ok && r.mel === "oui" && r.couv, "Bye Bye de Noël : " + JSON.stringify(r)); await p.close();
+});
+
 test("Défi+ : couvertures des livres trouvées (pas de 404 sous css/)", async b => {
   const p = await page(b); const r404 = []; p.on("response", r => { if (r.status() === 404) r404.push(r.url()); });
   await p.goto(BASE + "quiz.html"); await attendre(3500);
