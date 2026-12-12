@@ -94,7 +94,7 @@ window.QUIZ_LIVRES = [
 "couv": "img/labo/quiz/byebye/couv.jpg",
 "coul": "#C8102E",
 "reg": {
-"nb": "tout",
+"nb": "20",
 "melange": "oui",
 "mode": "ind",
 "points": "vitesse",
@@ -103,45 +103,10 @@ window.QUIZ_LIVRES = [
 "penalite": "non",
 "cache": "non",
 "lettres": "non",
-"double": "non"
+"double": "non",
+"theme": "noel"
 },
 "qs": [
-{
-"q": "ACTUALITÉ 2026 · Qui a gagné la Coupe du monde de soccer 2026 ?",
-"ch": [
-"Argentine",
-"Espagne",
-"France",
-"Le Canada (on peut rêver)"
-],
-"bon": 1,
-"s": 20,
-"expl": "L'Espagne, 1-0 contre l'Argentine en prolongation, à New York–New Jersey. Le Canada, lui, a surtout gagné des bouchons de circulation à Toronto et Vancouver."
-},
-{
-"q": "QUÉBEC · Jusqu'où s'est rendu le Canadien au printemps 2026 ?",
-"ch": [
-"Première ronde, comme d'habitude",
-"Finale de l'Est",
-"Défilé de la Coupe sur Sainte-Catherine",
-"Au golf dès le 15 avril"
-],
-"bon": 1,
-"s": 20,
-"expl": "Finale de l'Est, perdue contre la Caroline. Le Québec au complet a recommencé à croire au père Noël… en mai."
-},
-{
-"q": "NOËL · Combien de rennes tirent le traîneau du père Noël, en comptant Rudolph ?",
-"ch": [
-"7",
-"8",
-"9",
-"12"
-],
-"bon": 2,
-"s": 20,
-"expl": "Huit rennes officiels plus Rudolph et son nez qui clignote. Neuf. Comme le nombre de fois où mononcle va dire « dans mon temps »."
-},
 {
 "q": "OSÉ · Le Viagra a d'abord été testé pour traiter quoi ?",
 "ch": [
@@ -152,31 +117,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 0,
 "s": 20,
-"expl": "Pour le cœur. Les chercheurs ont remarqué un… effet secondaire. Les hommes ne voulaient plus rendre leurs échantillons."
-},
-{
-"q": "ACTUALITÉ 2026 · En 2026, qui est devenu le meilleur buteur de l'histoire des Coupes du monde ?",
-"ch": [
-"Lionel Messi",
-"Kylian Mbappé",
-"Erling Haaland",
-"Cristiano Ronaldo"
-],
-"bon": 1,
-"s": 20,
-"expl": "Kylian Mbappé : 22 buts en trois Coupes du monde. Messi a fini deuxième du tournoi avec 8 buts, à 39 ans. Pas pire pour un vieux."
-},
-{
-"q": "QUÉBEC · Pâté chinois : dans quel ordre sont les étages, du haut vers le bas ?",
-"ch": [
-"Steak, blé d'Inde, patates",
-"Patates, blé d'Inde, steak",
-"Blé d'Inde, patates, steak",
-"Ketchup, ketchup, ketchup"
-],
-"bon": 1,
-"s": 20,
-"expl": "Patates, blé d'Inde, steak haché. Le ketchup, c'est entre toi et ta conscience."
+"expl": "Pour le cœur. Les chercheurs ont remarqué un… effet secondaire. Les hommes ne voulaient plus rendre leurs échantillons.",
+"img": "img/labo/quiz/byebye/viagra.jpg"
 },
 {
 "q": "OSÉ · Selon une étude de l'UQAM, combien de calories un homme brûle-t-il pendant une relation sexuelle (environ 25 min) ?",
@@ -189,18 +131,6 @@ window.QUIZ_LIVRES = [
 "bon": 1,
 "s": 20,
 "expl": "Environ 100 calories (et 69 pour les femmes, oui, 69). Moins qu'un jogging, plus agréable que le tapis roulant. Une étude bien québécoise, faite en 2013."
-},
-{
-"q": "NOËL · Dans quel pays est née la tradition du sapin de Noël décoré ?",
-"ch": [
-"Allemagne",
-"Canada",
-"France",
-"Pôle Nord"
-],
-"bon": 0,
-"s": 20,
-"expl": "En Allemagne. Le Québec, lui, a inventé l'idée de le laisser dans le salon jusqu'en mars."
 },
 {
 "q": "ACTUALITÉ 2026 · Quel parti a gagné les élections québécoises du 5 octobre 2026 ?",
@@ -248,7 +178,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 2,
 "s": 20,
-"expl": "Compte environ 24 heures par 4 ou 5 livres : 4 à 5 jours. Si tu y penses le 24 au matin, bonne chance."
+"expl": "Compte environ 24 heures par 4 ou 5 livres : 4 à 5 jours. Si tu y penses le 24 au matin, bonne chance.",
+"img": "img/labo/quiz/byebye/dinde.jpg"
 },
 {
 "q": "ACTUALITÉ 2026 · En avril 2026, la mission Artemis II a envoyé quatre astronautes… où ?",
@@ -263,18 +194,6 @@ window.QUIZ_LIVRES = [
 "expl": "Autour de la Lune, avec le Canadien Jeremy Hansen à bord. Un Jeremy dans l'espace. Le nôtre, lui, est resté sur Terre."
 },
 {
-"q": "QUÉBEC · Dans La Petite Vie, qui joue Moman ?",
-"ch": [
-"Claude Meunier",
-"Marc Messier",
-"Serge Thériault",
-"Guy Lepage"
-],
-"bon": 2,
-"s": 20,
-"expl": "Serge Thériault. Claude Meunier, c'est Popa. Et oui, la dinde de Moman est encore trop cuite."
-},
-{
 "q": "OSÉ · Selon la légende, combien d'huîtres Casanova mangeait-il au déjeuner pour se donner de l'énergie ?",
 "ch": [
 "2",
@@ -284,7 +203,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 2,
 "s": 20,
-"expl": "Une cinquantaine, selon ses propres récits. Les huîtres sont au menu du réveillon ce soir ? On ne juge pas."
+"expl": "Une cinquantaine, selon ses propres récits. Les huîtres sont au menu du réveillon ce soir ? On ne juge pas.",
+"img": "img/labo/quiz/byebye/huitres.jpg"
 },
 {
 "q": "NOËL · Dans « Maman, j'ai raté l'avion », où part la famille en oubliant Kevin ?",
@@ -321,42 +241,6 @@ window.QUIZ_LIVRES = [
 "bon": 2,
 "s": 20,
 "expl": "Septembre. Comptez neuf mois à rebours… Les partys des Fêtes ont des conséquences."
-},
-{
-"q": "ACTUALITÉ 2026 · La finale de la Coupe du monde 2026 a eu une première dans l'histoire du tournoi. Laquelle ?",
-"ch": [
-"Un spectacle à la mi-temps",
-"Un arbitre robot",
-"Un match de 3 heures",
-"Une finale jouée sur la neige"
-],
-"bon": 0,
-"s": 20,
-"expl": "Le premier spectacle de la mi-temps d'une finale de Coupe du monde, comme au Super Bowl."
-},
-{
-"q": "QUÉBEC · Où Céline Dion a-t-elle fait son grand retour sur scène en 2024 ?",
-"ch": [
-"Au Centre Bell",
-"Sur la tour Eiffel, aux Jeux olympiques de Paris",
-"Au Bye Bye",
-"À Las Vegas"
-],
-"bon": 1,
-"s": 20,
-"expl": "Sur la tour Eiffel, à la cérémonie d'ouverture des Jeux de Paris. Le Québec au complet a pleuré dans son salon. Encore."
-},
-{
-"q": "QUÉBEC · Quelle chaîne diffuse le Bye Bye chaque 31 décembre ?",
-"ch": [
-"TVA",
-"Noovo",
-"Radio-Canada (ICI Télé)",
-"Télé-Québec"
-],
-"bon": 2,
-"s": 20,
-"expl": "Radio-Canada, depuis 1968. Le seul moment de l'année où toute la famille se tait en même temps."
 },
 {
 "q": "NOËL · Combien de jours y a-t-il entre Noël et le jour de l'An ?",
@@ -404,7 +288,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "En intestin d'animal, et réutilisables. On a fait du chemin. Merci, la science."
+"expl": "En intestin d'animal, et réutilisables. On a fait du chemin. Merci, la science.",
+"img": "img/labo/quiz/byebye/cadeau.jpg"
 },
 {
 "q": "OSÉ · Quel oiseau a un pénis en forme de tire-bouchon ? (Une espèce l'a même plus long que son corps.)",
@@ -416,7 +301,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Le canard. Le dindon, lui, n'en a pratiquement pas. Pensez-y quand vous découperez la volaille ce soir."
+"expl": "Le canard. Le dindon, lui, n'en a pratiquement pas. Pensez-y quand vous découperez la volaille ce soir.",
+"img": "img/labo/quiz/byebye/canard.jpg"
 },
 {
 "q": "OSÉ · Comment appelle-t-on poétiquement l'orgasme, en français ?",
@@ -441,6 +327,405 @@ window.QUIZ_LIVRES = [
 "bon": 1,
 "s": 20,
 "expl": "Environ 5 minutes et demie (médiane de 5,4 minutes). Les films, eux, ont un monteur."
+},
+{
+"t": "ordre",
+"q": "ACTUALITÉ 2026 · Remets ces événements de 2026 dans l'ordre (du premier au dernier).",
+"ch": [
+"Artemis II fait le tour de la Lune",
+"Le Canadien est éliminé en finale de l'Est",
+"Brendan Gallagher devient citoyen d'honneur de Montréal",
+"Le Parti québécois gagne les élections"
+],
+"bon": [
+0,
+1,
+2,
+3
+],
+"s": 35,
+"expl": "Avril, fin mai, fin juin, 5 octobre. Une année chargée : prends une autre bouchée de bûche."
+},
+{
+"t": "paires",
+"q": "QUÉBEC · La Petite Vie : associe le personnage à son acteur.",
+"g": [
+"Popa",
+"Moman",
+"Ti-Mé",
+"Thérèse"
+],
+"ch": [
+"Claude Meunier",
+"Serge Thériault",
+"Marc Messier",
+"Diane Lavallée"
+],
+"bon": [
+0,
+1,
+2,
+3
+],
+"s": 45,
+"expl": "Popa : Claude Meunier. Moman : Serge Thériault. Ti-Mé : Marc Messier. Thérèse : Diane Lavallée. Et la dinde de Moman est encore trop cuite."
+},
+{
+"q": "ACTUALITÉ 2026 · Qui a gagné la Coupe Stanley 2026 ?",
+"ch": [
+"Les Golden Knights de Vegas",
+"Les Hurricanes de la Caroline",
+"Les Oilers d'Edmonton",
+"Le Canadien (dans nos rêves)"
+],
+"bon": 1,
+"s": 20,
+"expl": "Les Hurricanes de la Caroline, les mêmes qui ont sorti le Canadien en finale de l'Est. On leur pardonnera peut-être en 2027."
+},
+{
+"q": "QUÉBEC · Qui a été nommé citoyen d'honneur de Montréal en juin 2026 ?",
+"ch": [
+"Youppi!",
+"Martin St-Louis",
+"Brendan Gallagher",
+"Lane Hutson"
+],
+"bon": 2,
+"s": 20,
+"expl": "Brendan Gallagher, le guerrier aux mille points de suture. Youppi! attend encore son tour."
+},
+{
+"t": "erreur",
+"q": "ACTUALITÉ 2026 · Trouve l'erreur dans cette phrase.",
+"ch": [
+"En deuxième ronde,",
+"le Canadien a battu",
+"les Sabres de Buffalo",
+"en quatre matchs."
+],
+"bon": 3,
+"s": 30,
+"expl": "En sept matchs ! Le Québec au complet a perdu dix ans d'espérance de vie pendant cette série."
+},
+{
+"t": "nombre",
+"q": "QUÉBEC · En quelle année le Canadien a-t-il gagné sa dernière Coupe Stanley ?",
+"ch": [],
+"bon": 1993,
+"tol": 0,
+"u": "",
+"s": 25,
+"expl": "1993, avec Patrick Roy. Ceux qui l'ont fêté dans la rue ont maintenant des petits-enfants."
+},
+{
+"t": "estim",
+"q": "QUÉBEC · Combien de Coupes Stanley le Canadien a-t-il gagnées dans son histoire ?",
+"ch": [],
+"bon": 24,
+"tol": 10,
+"u": "coupes",
+"s": 25,
+"expl": "24, le record de la LNH. La 25e ? Le père Noël a dit : « Peut-être l'an prochain. »"
+},
+{
+"q": "OSÉ · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Un string de Mère Noël",
+"Un bas de Noël troué",
+"Une tuque de lutin",
+"Le mouchoir du père Noël"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/string.jpg",
+"zoom": {
+"x": 57,
+"y": 52
+},
+"expl": "Un string de Mère Noël, accroché avec une épingle à linge. Le père Noël n'est pas pressé de repartir cette année."
+},
+{
+"q": "OSÉ · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Des menottes en peluche",
+"Des cache-oreilles",
+"Une couronne de Noël",
+"Un collier pour le chien"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/menottes.jpg",
+"zoom": {
+"x": 67,
+"y": 72
+},
+"expl": "Des menottes en peluche, en décoration dans le sapin. Ça explique pourquoi le père Noël arrive toujours en retard."
+},
+{
+"q": "NOËL · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Un bas de Noël rempli de vin",
+"Un bac de recyclage",
+"Un panier de pique-nique",
+"Le minibar d'un hôtel"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/bas-vin.jpg",
+"zoom": {
+"x": 50,
+"y": 28
+},
+"expl": "Un bas de Noël rempli de petites bouteilles. Le seul bas qu'on vide avant minuit."
+},
+{
+"q": "QUÉBEC · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Une carafe de caribou",
+"Du jus de canneberge",
+"Du sirop pour la toux",
+"Du vin de messe"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/caribou.jpg",
+"zoom": {
+"x": 64,
+"y": 62
+},
+"expl": "Du caribou : vin rouge, alcool fort et sirop d'érable. Le carburant officiel du Carnaval et des mononcles."
+},
+{
+"q": "OSÉ · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Un sapin décoré de bobettes",
+"Une corde à linge de camping",
+"Le rayon des soldes du Boxing Day",
+"Une vente de garage"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/sapin-boxers.jpg",
+"zoom": {
+"x": 60,
+"y": 30
+},
+"expl": "Un sapin décoré de bobettes et de bas dépareillés. Le jour de la lessive tombait le 24, et quelqu'un a manqué de boules."
+},
+{
+"q": "NOËL · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Une bûche de Noël",
+"Une bûche de foyer",
+"Un gâteau roulé à la viande",
+"Un vrai tronc d'arbre"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/buche.jpg",
+"zoom": {
+"x": 62,
+"y": 40
+},
+"expl": "Une bûche de Noël, avec ses champignons en meringue. On les mange quand même, même si personne ne les aime."
+},
+{
+"q": "NOËL · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Un chandail de Noël laid",
+"Une couverture de chalet",
+"Un tapis tressé",
+"Le costume d'une mascotte"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/chandail.jpg",
+"zoom": {
+"x": 42,
+"y": 42
+},
+"expl": "Un chandail de Noël laid, avec pompons. Plus il est laid, plus on gagne le concours."
+},
+{
+"q": "OSÉ · Zoom mystère : qu'est-ce qui se cache ici ?",
+"ch": [
+"Le salon le matin du jour de l'An",
+"Une salle de fête d'enfants",
+"Un bar après la fermeture",
+"Le local des profs un vendredi"
+],
+"bon": 0,
+"s": 20,
+"img": "img/labo/quiz/byebye/lendemain.jpg",
+"zoom": {
+"x": 55,
+"y": 62
+},
+"expl": "Le salon le 1er janvier au matin. La pantoufle orpheline, elle, ne retrouvera jamais sa jumelle."
+},
+{
+"q": "OSÉ · Quel animal a un orgasme qui peut durer environ 30 minutes ?",
+"ch": [
+"Le lapin",
+"Le dauphin",
+"Le cochon",
+"Le taureau"
+],
+"bon": 2,
+"s": 20,
+"expl": "Le cochon. Trente minutes. Et c'est nous qu'on traite de cochons.",
+"img": "img/labo/quiz/byebye/cochon.jpg"
+},
+{
+"q": "OSÉ · Quel singe est célèbre pour régler ses chicanes… en faisant l'amour ?",
+"ch": [
+"Le gorille",
+"Le bonobo",
+"Le babouin",
+"Le ouistiti"
+],
+"bon": 1,
+"s": 20,
+"expl": "Le bonobo. Une méthode de résolution de conflits qu'on déconseille quand même au souper de famille.",
+"img": "img/labo/quiz/byebye/bonobo.jpg"
+},
+{
+"q": "OSÉ · Le premier baiser filmé de l'histoire du cinéma, en 1896, a fait scandale. Il durait combien de temps ?",
+"ch": [
+"3 secondes",
+"Environ 18 secondes",
+"2 minutes",
+"10 minutes"
+],
+"bon": 1,
+"s": 20,
+"expl": "Environ 18 secondes, dans « The Kiss ». Des journaux ont réclamé l'intervention de la police. Imagine leur réaction devant le Bye Bye."
+},
+{
+"q": "OSÉ · Dans la Bible, quel fruit Ève croque-t-elle ?",
+"ch": [
+"Une pomme",
+"Une figue",
+"Une grenade",
+"Le texte ne le dit pas"
+],
+"bon": 3,
+"s": 20,
+"expl": "Le texte parle seulement du « fruit défendu ». La pomme, c'est la tradition (et les peintres) qui l'ont ajoutée."
+},
+{
+"q": "OSÉ · Le Kamasutra a été écrit dans quel pays ?",
+"ch": [
+"La France",
+"La Chine",
+"L'Inde",
+"Le Japon"
+],
+"bon": 2,
+"s": 20,
+"expl": "En Inde, il y a environ 1 700 ans. Et non, ce n'est pas qu'un livre de positions : il y a aussi des chapitres sur la séduction et la vie de couple.",
+"img": "img/labo/quiz/byebye/livre.jpg"
+},
+{
+"t": "multi",
+"q": "OSÉ · Lesquels de ces aliments ont eu, dans l'histoire, la réputation d'être aphrodisiaques ? (Plusieurs bonnes réponses)",
+"ch": [
+"Les huîtres",
+"Le chocolat",
+"Les asperges",
+"Le navet"
+],
+"bon": [
+0,
+1,
+2
+],
+"s": 25,
+"expl": "Huîtres, chocolat et asperges. Le navet, lui, n'a jamais excité personne."
+},
+{
+"q": "OSÉ · Selon une étude de 2022, combien de terminaisons nerveuses compte le clitoris ?",
+"ch": [
+"Environ 800",
+"Environ 4 000",
+"Plus de 10 000",
+"Un million"
+],
+"bon": 2,
+"s": 20,
+"expl": "Plus de 10 000, bien plus que ce qu'on croyait. Le gland du pénis en compte environ 4 000. Messieurs, prenez des notes."
+},
+{
+"q": "OSÉ · Selon une grande analyse de plus de 15 000 hommes, quelle est la longueur moyenne d'un pénis en érection ?",
+"ch": [
+"9 cm",
+"13 cm",
+"18 cm",
+"Ça dépend du froid"
+],
+"bon": 1,
+"s": 20,
+"expl": "Environ 13 cm. Les pourriels dans ta boîte de courriel t'ont menti."
+},
+{
+"q": "OSÉ · Le fameux « point G » porte le nom de qui ?",
+"ch": [
+"Gérard, un plombier de Laval",
+"Ernst Gräfenberg, un gynécologue",
+"Le Dr Gagnon",
+"La lettre G, pour « génial »"
+],
+"bon": 1,
+"s": 20,
+"expl": "Ernst Gräfenberg, un gynécologue allemand. Gérard de Laval, lui, cherche encore."
+},
+{
+"q": "OSÉ · Combien de calories contient une éjaculation ?",
+"ch": [
+"Moins de 10",
+"Environ 100",
+"Environ 250",
+"Autant qu'une pointe de tourtière"
+],
+"bon": 0,
+"s": 20,
+"expl": "Moins de 10. Ce n'est pas ça qui va gâcher ta diète des Fêtes."
+},
+{
+"q": "OSÉ · Le vibrateur électrique est entré dans les maisons avant lequel de ces appareils ?",
+"ch": [
+"La bouilloire",
+"Le grille-pain",
+"La machine à coudre",
+"L'aspirateur"
+],
+"bon": 3,
+"s": 20,
+"expl": "Avant l'aspirateur, d'une dizaine d'années. Les priorités étaient claires."
+},
+{
+"q": "OSÉ · En latin, « vagina » voulait d'abord dire…",
+"ch": [
+"Fleur",
+"Fourreau d'épée",
+"Caverne",
+"Petite maison"
+],
+"bon": 1,
+"s": 20,
+"expl": "Le fourreau, l'étui de l'épée. Les Romains n'avaient pas peur des images."
+},
+{
+"q": "OSÉ · En latin, « testis » (qui a donné « testicule ») veut aussi dire…",
+"ch": [
+"Tête",
+"Témoin",
+"Œuf",
+"Courage"
+],
+"bon": 1,
+"s": 20,
+"expl": "Témoin. Ils sont toujours là, mais ne disent jamais rien."
 }
 ]
 },

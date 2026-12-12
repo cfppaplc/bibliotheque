@@ -578,3 +578,14 @@ html.sombre .qe .ln:has(input:checked) .tc{background:rgba(30,138,85,.15)}
 /* 26 nov. : bouton « Terminer » à la fin d'un Défi+ (toujours visible) */
 #finDefi{position:fixed;right:24px;bottom:96px;z-index:9000;min-height:64px;padding:0 30px;border:0;border-radius:18px;background:#EB6A22;color:#fff;font:800 1.25rem system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer}
 #finDefi[hidden]{display:none}
+
+/* 12 déc. : thème Noël (quiz avec reg.theme = "noel") : neige légère (transform seulement), guirlande, rouge et vert */
+#neigeQ{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#neigeQ b{position:absolute;top:-12px;width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:.75;animation:qNeige var(--t) linear var(--d) infinite}
+@keyframes qNeige{to{transform:translate(var(--x),105vh)}}
+#neigeQ .guirl{position:absolute;left:0;right:0;top:0;height:26px;background:radial-gradient(circle at 20px 14px,#F2C230 6px,transparent 7px) 0 0/160px 26px,radial-gradient(circle at 60px 16px,#3FD3E6 6px,transparent 7px) 0 0/160px 26px,radial-gradient(circle at 100px 14px,#7BE08A 6px,transparent 7px) 0 0/160px 26px,radial-gradient(circle at 140px 16px,#FF6B5E 6px,transparent 7px) 0 0/160px 26px;border-top:3px solid #1d3b2a}
+html.qNoel,html.qNoel body,html.qNoel #ecr{background:radial-gradient(ellipse at 50% 120%,#5a1f14 0,transparent 60%),linear-gradient(180deg,#0f2f20,#12191a 75%)!important}
+html.qNoel #ecr{padding-top:calc(3vh + 20px)}
+html.qNoel body:has(#joueur:not([hidden])),html.qNoel #joueur{background:linear-gradient(180deg,#8a1224,#3d0a12)!important}
+html.qNoel #joueur :is(h1,h2,h3){color:#fff!important}
+html.qNoel #ecr>*,html.qNoel #joueur>*{position:relative;z-index:1}

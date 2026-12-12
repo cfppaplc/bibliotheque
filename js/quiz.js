@@ -155,7 +155,21 @@ const PERSOS = [
   ["Mamadou", "Camionneur"], ["Geneviève", "Adjointe administrative"], ["Arjun", "Technicien en soutien informatique"], ["Annie", "Pâtissière"],
   ["Simon", "Horticulteur-paysagiste"], ["Yasmine", "Assistante dentaire"], ["David", "Ébéniste"], ["Noémie", "Esthéticienne"],
   ["Gabriel", "Machiniste"], ["Laurence", "Fleuriste"]];
-const persoImg = k => "img/labo/perso/" + String(k + 1).padStart(2, "0") + ".jpg?v=3";
+/* 12 déc. (Jeremy : « les personnages devraient être des bonshommes de Noël, juste pour ce quiz », « rends le thème plus Noël ») :
+   un quiz avec reg.theme = "noel" (Le Bye Bye de Noël) met la neige, la guirlande et les personnages des Fêtes (img/labo/perso-noel/NN.jpg) en premier,
+   suivis des personnages habituels pour que personne ne manque de place. Le tableau, l'animateur et chaque cellulaire le reçoivent (vue, persos). */
+const PERSOS_BASE = PERSOS.slice(), PERSOS_NOEL = [["Père Noël", "Le patron"], ["Mère Noël", "La vraie patronne"], ["Lutin Farceur", "Cache les cadeaux"], ["Lutine Pétillante", "Ouvre le mousseux"],
+  ["Bonhomme Givré", "Toujours cool"], ["Bonne Femme de Neige", "Fond pour toi"], ["Tornade", "Renne de course"], ["Comète", "Renne qui brille"], ["Ti-Biscuit", "Croque ses amis"], ["Mlle Gingembre", "Épicée"],
+  ["Ange Gardien", "Presque sage"], ["Ange Déchu", "Un verre de trop"], ["Casse-Noisette", "Moustache réglementaire"], ["Capitaine Noisette", "Au garde-à-vous"], ["Pingouin Frileux", "A oublié ses mitaines"],
+  ["Pingouine Chic", "Tapis rouge"], ["Ours Polaire", "Hiberne après le dessert"], ["Ourse Câline", "Câlins gratuits"], ["Mononcle Réveillon", "Un autre p'tit caribou ?"], ["Matante Paillettes", "Clignote dans le noir"]];
+let NOEL = false;
+const persoImg = k => NOEL && k < PERSOS_NOEL.length ? "img/labo/perso-noel/" + String(k + 1).padStart(2, "0") + ".jpg" : "img/labo/perso/" + String((NOEL ? k - PERSOS_NOEL.length : k) + 1).padStart(2, "0") + ".jpg?v=3";
+function themeNoel(on){ on = !!on; if (on === NOEL) return; NOEL = on; PERSOS.splice(0, PERSOS.length, ...(on ? PERSOS_NOEL.concat(PERSOS_BASE) : PERSOS_BASE));
+  document.documentElement.classList.toggle("qNoel", on); let n = document.getElementById("neigeQ");
+  if (on && !n) { n = document.createElement("div"); n.id = "neigeQ"; n.setAttribute("aria-hidden", "true");
+    n.innerHTML = '<i class="guirl"></i>' + Array.from({ length: 34 }, (_, k) => `<b style="left:${(k * 29.3) % 100}%;--t:${8 + (k * 7) % 9}s;--d:-${(k * 3.1) % 12}s;--s:${4 + (k * 5) % 7}px;--x:${(k % 5) * 12 - 24}px"></b>`).join("");
+    document.body.appendChild(n); }
+  if (n) n.hidden = !on; }
 function visage(k, cls){
   const p = PERSOS[k]; if (!p) return "";
   const ini = p[0].split(/[\s-]+/).map(x => x[0]).slice(0, 2).join("");
@@ -278,7 +292,7 @@ function telecommande(bord){
       Q.bon = t === "multi" ? Q.bon.map(b => p.indexOf(b)).sort((a, b) => a - b) : p.indexOf(Q.bon); });
     G.jeu = qs;
   }
-  const appliquerCouleur = () => document.documentElement.style.setProperty("--acc", R().coul);
+  const appliquerCouleur = () => { document.documentElement.style.setProperty("--acc", R().coul); themeNoel(R().theme === "noel"); };
 
   function listeLob(){
     const L = ids();
@@ -309,7 +323,7 @@ function telecommande(bord){
     else Object.values(G.reps).forEach(x => [].concat(x.c).forEach(k => { if (k >= 0) cpt[k]++; }));
     const nq = G.jeu.filter(x => !HORS_Q(x)).length, qn = G.jeu.slice(0, G.i + 1).filter(x => !HORS_Q(x)).length;
     return {m: "vue", sp: sansPoints(G.jeu), code, etat: G.etat === "choix" ? "lobby" : G.etat, titre: G.quiz ? G.quiz.titre : "Défi+", i: G.i, n: G.jeu.length, qn, nq, t0: G.t0, now: Date.now(),
-      reg: {coul: reg.coul, son: reg.son, musique: reg.musique || "oui", classement: reg.classement, points: reg.points, mode: reg.mode, lettres: reg.lettres || "non"},
+      reg: {coul: reg.coul, son: reg.son, musique: reg.musique || "oui", classement: reg.classement, points: reg.points, mode: reg.mode, lettres: reg.lettres || "non", theme: reg.theme || ""},
       couv: G.quiz && G.quiz.couv && !/^data:/.test(G.quiz.couv) ? G.quiz.couv : (G.quiz && G.quiz.couv ? "img" : ""), sujet: G.quiz ? G.quiz.sujet || "" : "",
       q: Q && ["question", "rev"].includes(G.etat) ? {q: Q.q, ch: Q.ch, g: Q.g || null, tol: +Q.tol || 0, s: Q.s, t, u: Q.u || "", zoom: Q.zoom || null, img: !!Q.img, expl: G.etat === "rev" ? Q.expl || "" : "", bonTxt: G.etat === "rev" ? texteBon(Q) : ""} : null,
       pres: estPres(G.quiz), mots: Q && typeDe(Q) === "nuage" ? compterMots(G.reps, G.masques) : null, vals: G.etat === "rev" && Q && typeDe(Q) === "estim" ? Object.values(G.reps).map(x => lireNb(x.c)).filter(x => !isNaN(x)) : null, dref: G.etat === "diapo" && Q ? Q.ref || "" : "", mains: G.mains ? G.mains.size : 0, conn: !!(G.quiz && G.quiz.qs.some(x => x.t === "connexion")), dmv: G.etat === "diapo" && Q ? Q.mv || "" : "", dlg: G.etat === "diapo" && Q && Q.lg ? Q.lg : null,
@@ -361,7 +375,7 @@ function telecommande(bord){
   // un élève qui ne donne plus signe de vie depuis 40 s est retiré (son personnage redevient libre)
   setInterval(() => { if (ids().length) envoyer(topic, {m: "pouls"}); }, 8000);   /* (13 nov.) signe de vie pour les iPad : sans nouvelles, ils se rebranchent */
   setInterval(() => { let ch = false; Object.values(P).forEach(p => { if (!p.parti && Date.now() - (p.vu || 0) > 40000) { p.parti = true; ch = true; } }); if (ch) { envoyerPersos(); maj(); if (G.etat === "question" && ids().length && ids().every(id => G.reps[id])) setTimeout(reveler, 300); } }, 5000);
-  function envoyerPersos(){ envoyer(topic, {m: "persos", pris: ids().map(id => P[id].av).filter(v => v != null)}); }
+  function envoyerPersos(){ envoyer(topic, {m: "persos", th: (G.quiz && R().theme) || "", pris: ids().map(id => P[id].av).filter(v => v != null)}); }
   let minut = null;
   function qMsg(pour){ const Q = G.jeu[G.i]; return {m: "q", now: Date.now(), pour, i: G.i, n: G.jeu.length, qn: G.jeu.slice(0, G.i + 1).filter(x => !HORS_Q(x)).length, nq: G.jeu.filter(x => !HORS_Q(x)).length, q: Q.q, ch: Q.ch, g: Q.g || null, t: typeDe(Q), u: Q.u || "", nb: typeDe(Q) === "multi" ? Q.bon.length : 0,
     t0: G.t0, lec: Math.max(0, G.t0 - Date.now()), s: Q.s, coul: R().coul, dbl: !!(G.dbl && pour && P[pour] && P[pour].mise), ind: R().indice === "oui" && typeDe(Q) === "choix" && (Q.ch || []).length >= 3, ret: pour && P[pour] && P[pour].ind === G.i ? P[pour].indR : null,
@@ -1010,7 +1024,7 @@ function joueur(code){
       window.__dernierMsg = Date.now(); const rc = $("jReco"); if (rc) rc.hidden = true;
       if (m.m === "pouls") return;
       // La télécommande ne me connaît pas (rechargée, partie neuve) : je me réannonce tout seul
-      if (m.m === "persos") { pris = m.pris || []; if (!entre) ecranChoix(ecranChoix.msg); else if (!pris.includes(av)) reannoncer(); return; }
+      if (m.m === "persos") { pris = m.pris || []; themeNoel(m.th === "noel"); if (!entre) ecranChoix(ecranChoix.msg); else if (!pris.includes(av)) reannoncer(); return; }
       if (m.m === "bienvenue" && !m.pour) reannoncer();
       if (m.m === "recu" && m.pour === pid) { window.__repRecu = m.i; return; }
       if (m.m === "indiceR" && m.pour === pid) { if (m.i !== window.__qI) return; const b = $("jInd");
@@ -1408,7 +1422,7 @@ function ecran(code){
   function rendre(force){
     const v = V, n = Date.now() + decal, lecture = v.etat === "question" && v.q && n < v.t0 - 150, cle = v.etat + v.i + (lecture ? "L" : "") + (v.stats ? "S" : "");
     musique(v, n);
-    document.documentElement.style.setProperty("--acc", (v.reg && v.reg.coul) || "#534AB7");
+    document.documentElement.style.setProperty("--acc", (v.reg && v.reg.coul) || "#534AB7"); themeNoel(v.reg && v.reg.theme === "noel");
     document.body.classList.toggle("eLobby", v.etat === "lobby" || v.etat === "connexion");
     document.body.classList.toggle("eDiapo", v.etat === "diapo");
     if (v.etat === "lobby" && v.conn) {   /* présentation avec page de connexion plus loin : écran titre seulement */

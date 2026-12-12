@@ -3852,12 +3852,20 @@ test("mythes.html : partie à plusieurs (2 iPad), points à la vitesse, classeme
 });
 
 /* 12 déc. (Jeremy : « un quiz de Noël style Bye Bye / Trivia Crack pour le party, adultes ») */
-test("Défi+ « Le Bye Bye de Noël 2026 » : 28 questions à 4 choix avec catégorie, bonne réponse valide, couverture trouvée, mélangé", async b => {
+test("Défi+ « Le Bye Bye de Noël 2026 » : 46 questions de 8 types avec catégorie, bonne réponse valide, couverture trouvée, mélangé", async b => {
   const p = await b.newPage(); await p.goto(BASE + "labo.html"); await attendre(800);
   const r = await p.evaluate(async () => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); });
     const q = window.QUIZ_LIVRES.find(x => x.id === "bye-bye-noel-2026"); if (!q) return null;
-    return { n: q.qs.length, ok: q.qs.every(x => x.ch.length === 4 && x.ch[x.bon] && x.expl && / · /.test(x.q)), mel: q.reg.melange, couv: (await fetch(q.couv)).ok }; });
-  vrai(r && r.n === 28 && r.ok && r.mel === "oui" && r.couv, "Bye Bye de Noël : " + JSON.stringify(r)); await p.close();
+    const C = q.qs.filter(x => !x.t), I = q.qs.filter(x => x.img).map(x => x.img).concat(q.couv), T = new Set(q.qs.map(x => x.zoom ? "zoom" : x.t || "choix"));
+    return { n: q.qs.length, ok: C.every(x => x.ch.length === 4 && x.ch[x.bon] && x.expl) && q.qs.every(x => / · /.test(x.q)), types: T.size, mel: q.reg.melange, nb: q.reg.nb, img: (await Promise.all(I.map(u => fetch(u).then(r => r.ok)))).every(Boolean) }; });
+  /* 12 déc. (« varier les types de question, avec photo ») : zoom mystère, ordre, associer, plusieurs réponses, erreur, nombre, estimation */
+  vrai(r && r.n === 46 && r.ok && r.types >= 8 && r.nb === "20" && r.mel === "oui" && r.img, "Bye Bye de Noël : " + JSON.stringify(r)); await p.close();
+  if (process.env.CAPTURES) { const e = await page(b, { viewport: { width: 1400, height: 820 } }, "jeremy.raymond"); await e.goto(BASE + "quiz.html"); await attendre(2500);
+    for (const [k, mot] of [["zoom", "Zoom mystère"], ["paires", "La Petite Vie"], ["ordre", "Remets"], ["osé", "Viagra"]]) {
+      await e.evaluate(async m => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); });
+        const Q = window.QUIZ_LIVRES.find(x => x.id === "bye-bye-noel-2026").qs.find(x => x.q.includes(m)); const d = document.getElementById("apQ"); if (d && d.open) d.close(); apercuQ(Q); }, mot);
+      await attendre(2500); await e.screenshot({ path: process.env.CAPTURES + "/byebye-" + k + ".png" }); }
+    await e.close(); }
 });
 
 test("Défi+ : couvertures des livres trouvées (pas de 404 sous css/)", async b => {
