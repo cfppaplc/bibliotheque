@@ -163,8 +163,8 @@ const PERSOS_BASE = PERSOS.slice(), PERSOS_NOEL = [["Père Noël", "Le patron"],
   ["Ange Gardien", "Presque sage"], ["Ange Déchu", "Un verre de trop"], ["Casse-Noisette", "Moustache réglementaire"], ["Capitaine Noisette", "Au garde-à-vous"], ["Pingouin Frileux", "A oublié ses mitaines"],
   ["Pingouine Chic", "Tapis rouge"], ["Ours Polaire", "Hiberne après le dessert"], ["Ourse Câline", "Câlins gratuits"], ["Mononcle Réveillon", "Un autre p'tit caribou ?"], ["Matante Paillettes", "Clignote dans le noir"]];
 let NOEL = false;
-const persoImg = k => NOEL && k < PERSOS_NOEL.length ? "img/labo/perso-noel/" + String(k + 1).padStart(2, "0") + ".jpg" : "img/labo/perso/" + String((NOEL ? k - PERSOS_NOEL.length : k) + 1).padStart(2, "0") + ".jpg?v=3";
-function themeNoel(on){ on = !!on; if (on === NOEL) return; NOEL = on; PERSOS.splice(0, PERSOS.length, ...(on ? PERSOS_NOEL.concat(PERSOS_BASE) : PERSOS_BASE));
+const persoImg = k => NOEL ? "img/labo/perso-noel/" + String(k + 1).padStart(2, "0") + ".jpg" : "img/labo/perso/" + String(k + 1).padStart(2, "0") + ".jpg?v=3";
+function themeNoel(on){ on = !!on; if (on === NOEL) return; NOEL = on; PERSOS.splice(0, PERSOS.length, ...(on ? PERSOS_NOEL : PERSOS_BASE));   /* 16 h 04 (Jeremy) : seulement ceux de Noël (20 joueurs au plus) */
   document.documentElement.classList.toggle("qNoel", on); let n = document.getElementById("neigeQ");
   if (on && !n) { n = document.createElement("div"); n.id = "neigeQ"; n.setAttribute("aria-hidden", "true");
     n.innerHTML = '<i class="guirl"></i>' + Array.from({ length: 34 }, (_, k) => `<b style="left:${(k * 29.3) % 100}%;--t:${8 + (k * 7) % 9}s;--d:-${(k * 3.1) % 12}s;--s:${4 + (k * 5) % 7}px;--x:${(k % 5) * 12 - 24}px"></b>`).join("");
@@ -1394,7 +1394,7 @@ function ecran(code){
     {nom: "Suspense", bpm: 96, acc: [[40, 52, 55, 59], [40, 52, 55, 58], [36, 52, 55, 60], [38, 50, 54, 57]], basse: "sawtooth", arp: "sine"}];
   const STY = () => STYLES[(+localStorage.quizMusiqueStyle || 0) % STYLES.length];
   window.quizMusique = () => { localStorage.quizMusiqueStyle = ((+localStorage.quizMusiqueStyle || 0) + 1) % STYLES.length; MUS.pas = 0; return STY().nom; };
-  window.quizMusiqueNom = () => STY().nom;
+  window.quizMusiqueNom = () => NOEL ? "Noël" : STY().nom;
   /* 12 déc. (Jeremy : « une musique de Noël en fond », « Super ! » après l'extrait) : thème Noël = Jingle Bells (1857, domaine public)
      en clochettes, basse douce et grelots de traîneau, 116 bpm; synthétisée ici comme les autres styles (aucun fichier). */
   /* Chants : [bpm, temps par mesure, temps de levée, mélodie [midi, durée en temps], basse (une par mesure)] : Jingle Bells, We Wish You a Merry Christmas, Deck the Halls.

@@ -586,6 +586,7 @@ html.sombre .qe .ln:has(input:checked) .tc{background:rgba(30,138,85,.15)}
 #neigeQ .guirl{position:absolute;left:0;right:0;top:0;height:26px;background:radial-gradient(circle at 20px 14px,#F2C230 6px,transparent 7px) 0 0/160px 26px,radial-gradient(circle at 60px 16px,#3FD3E6 6px,transparent 7px) 0 0/160px 26px,radial-gradient(circle at 100px 14px,#7BE08A 6px,transparent 7px) 0 0/160px 26px,radial-gradient(circle at 140px 16px,#FF6B5E 6px,transparent 7px) 0 0/160px 26px;border-top:3px solid #1d3b2a}
 html.qNoel,html.qNoel body,html.qNoel #ecr{background:radial-gradient(ellipse at 50% 120%,#5a1f14 0,transparent 60%),linear-gradient(180deg,#0f2f20,#12191a 75%)!important}
 html.qNoel #ecr{padding-top:calc(3vh + 20px)}
-html.qNoel body:has(#joueur:not([hidden])),html.qNoel #joueur{background:linear-gradient(180deg,#8a1224,#3d0a12)!important}
-html.qNoel #joueur :is(h1,h2,h3){color:#fff!important}
+/* cellulaire : fond clair des Fêtes (le texte du joueur est foncé; un fond rouge le rendait illisible, partie d'essai du 12 déc.) */
+html.qNoel body:has(#joueur:not([hidden])),html.qNoel #joueur{background:radial-gradient(ellipse at 50% 0,#fff,transparent 70%),linear-gradient(180deg,#fdf3ea,#f4dccb)!important}
+html.qNoel body:has(#joueur:not([hidden])) #neigeQ b{background:#c8102e;opacity:.18}
 html.qNoel #ecr>*,html.qNoel #joueur>*{position:relative;z-index:1}
