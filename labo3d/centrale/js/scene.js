@@ -62,35 +62,52 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       c.position.set(XB, 0, z - .7);
     });
     var pCond = E.piece('conduite', G);
-    var cond = tube([V(-104, 9, 4.5), V(-94, 8, 3), V(-86, 5, 0), V(-79, 3, 0)], 1.8, mAcier, pCond, { n: 30 });
+    var cond = tube([V(-104, 9, 4.5), V(-94, 8, 3), V(-88, 5.4, 0), V(-76.5, 5, 0)], 1.6, mAcier, pCond, { n: 30 });
 
-    /* ---------- Centrale : bâtiment, turbine, alternateur ---------- */
-    var pCen = E.piece('centrale', G);
-    box(26, 1, 24, mBeton2, pCen, -70, .5, 0);
-    box(26, 16, 1, mBeton, pCen, -70, 8, -11.5);           // mur arrière
-    box(1, 16, 24, mBeton, pCen, -82.5, 8, 0); box(1, 16, 24, mBeton, pCen, -57.5, 8, 0);
-    var murAvant = box(26, 16, 1, mBeton, pCen, -70, 8, 11.5);
-    var toit = box(28, 1.4, 26, mToit, pCen, -70, 16.7, 0);
-    var pTur = E.piece('turbine', G);
-    var tur = new T.Group(); tur.position.set(-72, 3.4, 0); pTur.add(tur);
+    /* ---------- Centrale au pied du barrage (coupe comme une vraie centrale) ----------
+       Bloc de béton : bâche spirale et turbine en bas, salle de l'alternateur au-dessus,
+       tube d'aspiration qui rend l'eau à la rivière en aval, transformateurs sur le toit.
+       « Coupe » enlève la moitié avant du bloc (z > 0). */
+    var pCen = E.piece('centrale', G), avant = [];
+    function bloc(x1, x2, y1, y2, z1, z2, mat) { var m = box(x2 - x1, y2 - y1, z2 - z1, mat || mBeton, pCen, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); if (z1 >= 0) avant.push(m); return m; }
+    function moities(x1, x2, y1, y2, mat) { bloc(x1, x2, y1, y2, -12, 0, mat); bloc(x1, x2, y1, y2, 0, 12, mat); }
+    bloc(-88, -58, 0, 9, -12, -6.8); bloc(-88, -58, 0, 9, 6.8, 12);   // massif de chaque côté de la turbine
+    moities(-88, -84, 0, 17);                                          // massif amont (prise d'eau)
+    moities(-60, -58, 2.4 + 1.6, 9);                                   // mur aval (au-dessus du tube d'aspiration)
+    moities(-84, -60, 8.6, 9.2, mBeton2);                              // plancher de la salle des machines
+    moities(-84, -80, 9.2, 16);                                        // murs de la salle
+    moities(-62, -58, 9.2, 16);
+    bloc(-80, -62, 9.2, 16, -12, -11.4, mMur);                          // mur du fond (clair)
+    bloc(-80, -62, 9.2, 16, 11.4, 12, mBeton);
+    moities(-88, -58, 16, 17, mBeton2);                                // toit-terrasse
+    var murAvant = { visible: true }, toit = { visible: true };
+    var pTur = E.piece('turbine', G), YT = 5;
+    var tur = new T.Group(); tur.position.set(-70, YT, 0); pTur.add(tur);
     cyl(4.2, 4.2, 2.2, mAcier, tur, 0, 0, 0);
     for (k = 0; k < 12; k++) { var pal = box(.5, 2, 3.2, mCuivre, tur, 0, 0, 0); pal.position.set(Math.cos(k * PI / 6) * 3.2, 0, Math.sin(k * PI / 6) * 3.2); pal.rotation.y = -k * PI / 6 + .5; }
-    var bache = M(new T.TorusGeometry(5.6, 1.1, 10, 30), mGris, pTur, {}); bache.rotation.x = PI / 2; bache.position.set(-72, 3.4, 0);
+    var mSpir = mp('mat', { color: 0xbcd3df, roughness: .3, metalness: .2 });
+    var bache = M(new T.TorusGeometry(5.6, 1.2, 12, 32), mSpir, pTur, {}); bache.rotation.x = PI / 2; bache.position.set(-70, YT, 0);
+    var sortie = tube([V(-70, YT - 1.2, 0), V(-69.6, 2.4, 0), V(-66, 1.7, 0), V(-60, 1.8, 0), V(-55, 2.1, 0)], 1.5, mSpir, pTur, { n: 24 });   // tube d'aspiration
     var pAlt = E.piece('alternateur', G);
-    cyl(.6, .6, 6, mAcier, pAlt, -72, 7, 0);
-    var stator = cyl(5, 5, 4.5, mGris, pAlt, -72, 10.5, 0, { seg: 32 });
-    var rotor = new T.Group(); rotor.position.set(-72, 10.5, 0); pAlt.add(rotor);
-    cyl(3.6, 3.6, 4.7, mRotor, rotor, 0, 0, 0, { seg: 16 });
-    for (k = 0; k < 8; k++) box(.8, 4.8, .8, mCuivre, rotor, Math.cos(k * PI / 4) * 3.4, 0, Math.sin(k * PI / 4) * 3.4);
-    var sortie = tube([V(-79, 2.6, 0), V(-72, 1.6, 5), V(-62, 1.6, 8)], .9, mAcier, pTur, { n: 16 });   // canal de fuite (eau qui ressort)
+    cyl(.6, .6, 6, mAcier, pAlt, -70, YT + 3.5, 0);
+    var mVert = mp('mat', { color: 0x7f9a5c, roughness: .5, metalness: .2 });
+    cyl(5.2, 5.6, 1.4, mVert, pAlt, -70, 9.9, 0, { seg: 32 });
+    var stator = cyl(4.6, 4.6, 3.4, mVert, pAlt, -70, 12.3, 0, { seg: 32 });
+    var rotor = new T.Group(); rotor.position.set(-70, 12.4, 0); pAlt.add(rotor);
+    cyl(3.6, 3.6, 3.7, mRotor, rotor, 0, 0, 0, { seg: 16 });
+    for (k = 0; k < 8; k++) box(.8, 3.8, .8, mCuivre, rotor, Math.cos(k * PI / 4) * 3.4, 0, Math.sin(k * PI / 4) * 3.4);
+    /* rivière en aval (l'eau ressort du tube d'aspiration) */
+    box(22, 3, 40, mEau, pTur, -45, 1.5, 0, { aretes: false, ombre: false }).raycast = function () {};
 
-    /* ---------- Poste élévateur ---------- */
+    /* ---------- Transformateurs élévateurs sur le toit ---------- */
     var pElev = E.piece('transfoEleve', G);
-    box(14, .6, 14, mBeton2, pElev, -46, .3, 0);
-    box(7, 6, 5, mTransfo, pElev, -46, 3.6, 0);
-    for (k = 0; k < 6; k++) box(.3, 4.4, 4.2, mTransfo, pElev, -50, 3.6, -2.5 + k);
-    for (k = -1; k <= 1; k++) { cyl(.45, .6, 3.2, mIso, pElev, -46 + k * 2, 8.2, 0, { seg: 10 }); }
-    for (k = -1; k <= 1; k++) tube([V(-57.6, 12, k * 2), V(-52, 10.5, k * 2), V(-46 + k * 2, 9.8, 0)], .14, mFil, pElev, { n: 12 });
+    for (k = 0; k < 2; k++) {
+      var tx = -84 + k * 9;
+      box(6, 4.4, 4.4, mTransfo, pElev, tx, 19.2, -6);
+      for (var f2 = 0; f2 < 5; f2++) box(.3, 3.4, 3.6, mTransfo, pElev, tx - 3.4, 19.2, -7.6 + f2 * .8);
+      for (var q2 = -1; q2 <= 1; q2++) cyl(.35, .5, 2.6, mIso, pElev, tx + q2 * 1.8, 22.7, -6, { seg: 10 });
+    }
+    for (k = -1; k <= 1; k++) tube([V(-70, 13.8, -4.4), V(-72 + k * 1.2, 15.6, -5.4), V(-75 + k * 1.8, 17.4, -6)], .14, mFil, pElev, { n: 12 });   // alternateur → transfo
 
     /* ---------- Pylônes et lignes à très haute tension ---------- */
     var pPyl = E.piece('pylones', G), pLig = E.piece('lignes', G);
@@ -111,8 +128,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var LIGNES = [];
     function portee(x1, y1, x2, y2, z, fl) { var m = (x1 + x2) / 2; return [V(x1, y1, z), V(m, Math.min(y1, y2) - fl, z), V(x2, y2, z)]; }
     [-8, 0, 8].forEach(function (z, j) {
-      var pts = [V(-46 + (j - 1) * 2, 9.6, 0)];
-      pts = pts.concat([V(-38, 14, z * .6), V(-30, HP - 4.8, z)]);
+      var pts = [V(-75 + (j - 1) * 1.8, 24, -6)];
+      pts = pts.concat([V(-55, 24, z * .5 - 3), V(-30, HP - 4.8, z)]);
       var c1 = portee(-30, HP - 4.8, 5, HP - 4.8, z, 5), c2 = portee(5, HP - 4.8, 40, HP - 4.8, z, 5);
       pts = pts.concat([c1[1], V(5, HP - 4.8, z), c2[1], V(40, HP - 4.8, z), V(50, 14, z * .6), V(58 + (j - 1) * 2, 8.4, 0)]);
       LIGNES.push(tube(pts, .16, mFil, pLig, { n: 120 }));
@@ -172,7 +189,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       });
     }
     ajouterFlux([cond], mGoutte, 14, .55, .25, 2);
-    ajouterFlux([sortie], mGoutte, 8, .45, .3, 3);
+    ajouterFlux([sortie], mGoutte, 8, .5, .3, 3);
     ajouterFlux([].concat(LIGNES), mPoint, 26, .42, .1, 6);
     ajouterFlux([].concat(DIST), mPoint, 12, .34, .14, 8);
     ajouterFlux([].concat(BRANCH, FILMAI), mPoint, 8, .28, .2, 9);
@@ -181,7 +198,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var demo = false, etape = 0, coupe = false, tps = 0, rot = 0;
     function majCoupe() {
       var c = coupe || (demo && [3, 4, 10].indexOf(etape) >= 0);
-      murAvant.visible = !c; toit.visible = !c; murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
+      avant.forEach(function (m) { m.visible = !c; }); murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
       E.majContenu();
     }
     function frame(dt) {
@@ -211,7 +228,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     };
     /* ---------- Ancres d'étiquettes et cadres ---------- */
     var ancres = {
-      kv13: V(-62 * S, 13 * S, 0), kv735: V(5 * S, (HP + 1) * S, 9 * S), kv25: V(93 * S, 16 * S, 4 * S), v240: V(112 * S, 11 * S, 4 * S)
+      kv13: V(-64 * S, 14 * S, 0), kv735: V(5 * S, (HP + 1) * S, 9 * S), kv25: V(93 * S, 16 * S, 4 * S), v240: V(112 * S, 11 * S, 4 * S)
     };
     E.root.updateMatrixWorld(true);
     E.pieces.forEach(function (g) {
@@ -222,10 +239,10 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var cadres = {
       tout: cad([-150, 0, -42, 140, 30, 42]),
       reservoir: cad([-150, 0, -42, -90, 28, 42]),
-      conduite: cad([-106, 0, -14, -62, 26, 14]),
-      centrale: cad([-86, 0, -14, -54, 18, 14]),
-      alternateur: cad([-80, 4, -8, -64, 16, 8]),
-      elevateur: cad([-60, 0, -10, -32, 16, 10]),
+      conduite: cad([-106, 0, -14, -66, 26, 14]),
+      centrale: cad([-90, 0, -12, -52, 18, 12]),
+      alternateur: cad([-80, 6, -8, -60, 16, 8]),
+      elevateur: cad([-92, 12, -12, -60, 26, 4]),
       lignes: cad([-50, 0, -14, 60, 30, 14]),
       poste: cad([48, 0, -10, 76, 14, 10]),
       distribution: cad([62, 0, -8, 110, 18, 8]),
