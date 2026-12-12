@@ -1,0 +1,238 @@
+/* =====================================================================
+   Ventilation3D.scene (De la centrale à la maison 3D) — maquette.
+   Maquette à échelle libre (les distances réelles se comptent en centaines
+   de km) : réservoir et barrage, conduite forcée, centrale (turbine et
+   alternateur), poste élévateur, lignes à très haute tension, poste source,
+   distribution, transformateur de rue, maison (panneau et chauffe-eau).
+   Le courant est montré par des points lumineux qui avancent le long des fils.
+   Valeurs de tension : ordres de grandeur du réseau québécois — à valider.
+   ===================================================================== */
+var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
+(function (C3) {
+  'use strict';
+  function construire(E) {
+    var T = E.THREE, V = E.V, PI = Math.PI, S = .6, col = E.couleur || function (c) { return new T.Color(c); };
+    var G = new T.Group(); G.scale.setScalar(S); E.root.add(G);
+    function mp(type, props) { var m = E.matPropre(type), k; for (k in (props || {})) { if (k === 'color' || k === 'emissive') m[k] = new T.Color(props[k]).convertSRGBToLinear(); else m[k] = props[k]; } return m; }
+    function M(geo, mat, par, o) { o = o || {}; if (typeof mat === 'string') return E.mesh(geo, mat, par, o); o.mat = mat; return E.mesh(geo, 'x', par, o); }
+    function box(w, h, d, mat, par, x, y, z, o) { var m = M(new T.BoxGeometry(w, h, d), mat, par, o); m.position.set(x, y, z); return m; }
+    function cyl(r1, r2, h, mat, par, x, y, z, o) { var m = M(new T.CylinderGeometry(r1, r2, h, (o && o.seg) || 24), mat, par, o); m.position.set(x, y, z); return m; }
+    function tube(pts, r, mat, par, o) { var c = new T.CatmullRomCurve3(pts); var m = M(new T.TubeGeometry(c, (o && o.n) || 40, r, 8, false), mat, par, Object.assign({ aretes: false }, o || {})); m.userData.courbe = c; return m; }
+
+    /* ---------- Matières ---------- */
+    var mHerbe = mp('mat', { color: 0x8fae6a, roughness: .95 }), mRoche = mp('beton', { color: 0x9a978f }), mBeton = mp('beton'), mBeton2 = mp('beton', { color: 0xd4d1c8 });
+    var mEau = mp('mat', { color: 0x4f97c9, roughness: .15, transparent: true, opacity: .82 }), mAcier = mp('acier'), mGris = mp('gris'), mGalva = mp('galva');
+    var mTransfo = mp('mat', { color: 0x7d8a76, roughness: .55, metalness: .2 }), mIso = mp('ceram', { color: 0x8a5a3c }), mFil = mp('mat', { color: 0x2b2f34, roughness: .5 });
+    var mBois = mp('mat', { color: 0x8a6440, roughness: .85 }), mMur = mp('mat', { color: 0xe9e2d2, roughness: .8 }), mToit = mp('mat', { color: 0x4a4f57, roughness: .7 }), mBlanc = mp('blanc');
+    var mCuivre = mp('cuivre'), mRotor = mp('mat', { color: 0xc0392b, roughness: .4, metalness: .3 }), mSapin = mp('mat', { color: 0x2f5d3a, roughness: .9 });
+    var mPoint = new T.MeshBasicMaterial({ color: new T.Color(0xffd34d).convertSRGBToLinear() }), mGoutte = new T.MeshBasicMaterial({ color: 0x9fe0ff });
+
+    /* ---------- Terrain ---------- */
+    var dec = new T.Group(); G.add(dec);
+    box(300, 4, 90, mHerbe, dec, 5, -2, 0, { aretes: false });
+    for (var i = 0; i < 26; i++) {   // forêt boréale (épinettes) au loin
+      var sx = -145 + (i * 37) % 290, sz = -40 + ((i * 17) % 10), h = 6 + (i * 7) % 5;
+      if (sx > -105 && sx < -55) continue;
+      cyl(0, 2.2, h, mSapin, dec, sx, h / 2, sz, { aretes: false, seg: 7 });
+    }
+    [[-150, -30, 26], [-138, 26, 22], [-150, 6, 30]].forEach(function (c) { var m = M(new T.ConeGeometry(c[2], c[2] * .9, 9), mRoche, dec, { aretes: false }); m.position.set(c[0], c[2] * .45, c[1]); });
+
+    /* ---------- Réservoir et barrage ---------- */
+    var pRes = E.piece('reservoir', G);
+    var eau = box(40, 14, 80, mEau, pRes, -128, 7, 0, { aretes: false, ombre: false });
+    /* Barrage à voûtes multiples et contreforts, inspiré de Manic-5 (Daniel-Johnson) :
+       une grande voûte au centre, six petites de chaque côté, contreforts entre les voûtes,
+       crête plus haute au fond de la vallée. Échelle libre. */
+    var pBar = E.piece('barrage', G), XB = -104, INC = .3;
+    function hBar(z) { return 27 - 12 * (z / 42) * (z / 42); }
+    var bords = [-42], wP = (84 - 16) / 12;
+    for (var k = 1; k <= 6; k++) bords.push(-42 + k * wP);
+    bords.push(8);
+    for (k = 1; k <= 6; k++) bords.push(8 + k * wP);
+    for (k = 0; k < bords.length - 1; k++) {   // voûtes (demi-cylindres inclinés, ouverts vers l'amont)
+      var z1 = bords[k], z2 = bords[k + 1], zc = (z1 + z2) / 2, r = (z2 - z1) / 2, h = hBar(zc);
+      var v = M(new T.CylinderGeometry(r, r, h / Math.cos(INC), 18, 1, true, PI, PI), mBeton, pBar, { aretes: false });
+      v.material = v.material.clone(); v.material.side = T.DoubleSide;
+      v.position.set(XB + Math.tan(INC) * h / 2, h / 2, zc); v.rotation.z = -INC;
+    }
+    bords.forEach(function (z) {   // contreforts (murs triangulaires vers l'aval)
+      var h = hBar(z), sh = new T.Shape();
+      sh.moveTo(-1.2, 0); sh.lineTo(.55 * h, 0); sh.lineTo(Math.tan(INC) * h + 1.2, h); sh.lineTo(Math.tan(INC) * h - 1.2, h); sh.closePath();
+      var c = M(new T.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false }), mBeton2, pBar, {});
+      c.position.set(XB, 0, z - .7);
+    });
+    var pCond = E.piece('conduite', G);
+    var cond = tube([V(-104, 9, 4.5), V(-94, 8, 3), V(-86, 5, 0), V(-79, 3, 0)], 1.8, mAcier, pCond, { n: 30 });
+
+    /* ---------- Centrale : bâtiment, turbine, alternateur ---------- */
+    var pCen = E.piece('centrale', G);
+    box(26, 1, 24, mBeton2, pCen, -70, .5, 0);
+    box(26, 16, 1, mBeton, pCen, -70, 8, -11.5);           // mur arrière
+    box(1, 16, 24, mBeton, pCen, -82.5, 8, 0); box(1, 16, 24, mBeton, pCen, -57.5, 8, 0);
+    var murAvant = box(26, 16, 1, mBeton, pCen, -70, 8, 11.5);
+    var toit = box(28, 1.4, 26, mToit, pCen, -70, 16.7, 0);
+    var pTur = E.piece('turbine', G);
+    var tur = new T.Group(); tur.position.set(-72, 3.4, 0); pTur.add(tur);
+    cyl(4.2, 4.2, 2.2, mAcier, tur, 0, 0, 0);
+    for (k = 0; k < 12; k++) { var pal = box(.5, 2, 3.2, mCuivre, tur, 0, 0, 0); pal.position.set(Math.cos(k * PI / 6) * 3.2, 0, Math.sin(k * PI / 6) * 3.2); pal.rotation.y = -k * PI / 6 + .5; }
+    var bache = M(new T.TorusGeometry(5.6, 1.1, 10, 30), mGris, pTur, {}); bache.rotation.x = PI / 2; bache.position.set(-72, 3.4, 0);
+    var pAlt = E.piece('alternateur', G);
+    cyl(.6, .6, 6, mAcier, pAlt, -72, 7, 0);
+    var stator = cyl(5, 5, 4.5, mGris, pAlt, -72, 10.5, 0, { seg: 32 });
+    var rotor = new T.Group(); rotor.position.set(-72, 10.5, 0); pAlt.add(rotor);
+    cyl(3.6, 3.6, 4.7, mRotor, rotor, 0, 0, 0, { seg: 16 });
+    for (k = 0; k < 8; k++) box(.8, 4.8, .8, mCuivre, rotor, Math.cos(k * PI / 4) * 3.4, 0, Math.sin(k * PI / 4) * 3.4);
+    var sortie = tube([V(-79, 2.6, 0), V(-72, 1.6, 5), V(-62, 1.6, 8)], .9, mAcier, pTur, { n: 16 });   // canal de fuite (eau qui ressort)
+
+    /* ---------- Poste élévateur ---------- */
+    var pElev = E.piece('transfoEleve', G);
+    box(14, .6, 14, mBeton2, pElev, -46, .3, 0);
+    box(7, 6, 5, mTransfo, pElev, -46, 3.6, 0);
+    for (k = 0; k < 6; k++) box(.3, 4.4, 4.2, mTransfo, pElev, -50, 3.6, -2.5 + k);
+    for (k = -1; k <= 1; k++) { cyl(.45, .6, 3.2, mIso, pElev, -46 + k * 2, 8.2, 0, { seg: 10 }); }
+    for (k = -1; k <= 1; k++) tube([V(-57.6, 12, k * 2), V(-52, 10.5, k * 2), V(-46 + k * 2, 9.8, 0)], .14, mFil, pElev, { n: 12 });
+
+    /* ---------- Pylônes et lignes à très haute tension ---------- */
+    var pPyl = E.piece('pylones', G), pLig = E.piece('lignes', G);
+    var PYX = [-30, 5, 40], HP = 26;
+    function pylone(x) {
+      var g = new T.Group(); g.position.set(x, 0, 0); pPyl.add(g);
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+        var l = cyl(.35, .35, HP + 1, mGalva, g, 0, 0, 0, { seg: 6, aretes: false });
+        var a = new T.Vector3(c[0] * 3.4, 0, c[1] * 3.4), b = new T.Vector3(c[0] * .9, HP, c[1] * .9);
+        l.position.copy(a.clone().add(b).multiplyScalar(.5)); l.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      });
+      for (var y = 4; y < HP; y += 4.5) { var w = 3.4 - 2.5 * y / HP; box(w * 2, .25, .25, mGalva, g, 0, y, w, { aretes: false }); box(w * 2, .25, .25, mGalva, g, 0, y, -w, { aretes: false }); box(.25, .25, w * 2, mGalva, g, w, y, 0, { aretes: false }); box(.25, .25, w * 2, mGalva, g, -w, y, 0, { aretes: false }); }
+      box(1, .6, 18, mGalva, g, 0, HP - 2, 0);
+      [-8, 0, 8].forEach(function (z) { cyl(.25, .25, 2.4, mIso, g, 0, HP - 3.6, z, { seg: 8 }); });
+      return g;
+    }
+    PYX.forEach(pylone);
+    var LIGNES = [];
+    function portee(x1, y1, x2, y2, z, fl) { var m = (x1 + x2) / 2; return [V(x1, y1, z), V(m, Math.min(y1, y2) - fl, z), V(x2, y2, z)]; }
+    [-8, 0, 8].forEach(function (z, j) {
+      var pts = [V(-46 + (j - 1) * 2, 9.6, 0)];
+      pts = pts.concat([V(-38, 14, z * .6), V(-30, HP - 4.8, z)]);
+      var c1 = portee(-30, HP - 4.8, 5, HP - 4.8, z, 5), c2 = portee(5, HP - 4.8, 40, HP - 4.8, z, 5);
+      pts = pts.concat([c1[1], V(5, HP - 4.8, z), c2[1], V(40, HP - 4.8, z), V(50, 14, z * .6), V(58 + (j - 1) * 2, 8.4, 0)]);
+      LIGNES.push(tube(pts, .16, mFil, pLig, { n: 120 }));
+    });
+
+    /* ---------- Poste source (abaisseur) ---------- */
+    var pPos = E.piece('poste', G);
+    box(18, .6, 16, mBeton2, pPos, 62, .3, 0);
+    box(6, 5, 4.5, mTransfo, pPos, 60, 3, 0);
+    for (k = -1; k <= 1; k++) cyl(.4, .55, 2.6, mIso, pPos, 58 + (k + 1) * 2, 6.8, 0, { seg: 10 });
+    box(2.4, 3, 2.4, mGris, pPos, 67, 2, -4); box(2.4, 3, 2.4, mGris, pPos, 67, 2, 4);
+    for (k = 0; k < 4; k++) { box(18, .12, .12, mGalva, pPos, 62, 1.2 + k * .8, 8, { aretes: false }); box(18, .12, .12, mGalva, pPos, 62, 1.2 + k * .8, -8, { aretes: false }); }
+
+    /* ---------- Distribution : poteaux de bois ---------- */
+    var pPot = E.piece('poteaux', G), POX = [82, 104];
+    POX.forEach(function (x) { cyl(.55, .7, 15, mBois, pPot, x, 7.5, 0, { seg: 10 }); box(.6, .6, 7, mBois, pPot, x, 14, 0); [-3, 0, 3].forEach(function (z) { cyl(.2, .25, 1, mIso, pPot, x, 14.8, z, { seg: 8 }); }); });
+    var DIST = [];
+    [-3, 0, 3].forEach(function (z, j) {
+      var pts = [V(64 + (j - 1) * 1.6, 6, 0), V(72, 12, z * .5), V(82, 15.3, z), V(93, 13.8, z), V(104, 15.3, z)];
+      DIST.push(tube(pts, .12, mFil, pPot, { n: 60 }));
+    });
+
+    /* ---------- Transformateur de rue ---------- */
+    var pRue = E.piece('transfoRue', G);
+    cyl(1.4, 1.4, 3.2, mGris, pRue, 104, 10.6, 1.7, { seg: 20 });
+    cyl(1.5, 1.5, .3, mGris, pRue, 104, 12.3, 1.7, { seg: 20 });
+    cyl(.18, .25, .9, mIso, pRue, 104, 12.9, 1.7, { seg: 8 });
+    tube([V(104, 15.3, 0), V(104, 14, 1), V(104, 13.3, 1.7)], .1, mFil, pRue, { n: 8 });
+    var BRANCH = [];
+    [-.5, 0, .5].forEach(function (d) { BRANCH.push(tube([V(104.6, 10 + d, 2.8), V(112, 9 + d, 3.5), V(120.5, 10.4 + d * .6, 4)], .1, mFil, pRue, { n: 30 })); });
+
+    /* ---------- Maison ---------- */
+    var pMai = E.piece('maison', G);
+    box(18, .6, 16, mBeton2, pMai, 130, .3, 2);
+    box(18, 9, .6, mMur, pMai, 130, 5.1, -5.7); box(.6, 9, 16, mMur, pMai, 121.3, 5.1, 2); box(.6, 9, 16, mMur, pMai, 138.7, 5.1, 2);
+    var murMai = box(18, 9, .6, mMur, pMai, 130, 5.1, 9.7);
+    var fen = box(4, 3, .2, mp('verre'), pMai, 126, 5.6, 10.1, { aretes: false }); fen.userData.fen = true;
+    var toitG = new T.Group(); pMai.add(toitG);
+    [-1, 1].forEach(function (s) { var t2 = box(20, .5, 10.2, mToit, toitG, 130, 12.4, 2 + s * 4, {}); t2.rotation.x = s * .62; });
+    box(.25, 3, .25, mGris, pMai, 121, 11, 4);   // mât de branchement
+    var pPan = E.piece('panneau', G);
+    box(2.2, 3.2, .6, mGris, pPan, 124, 4.6, -5);
+    box(.3, .4, .2, mBlanc, pPan, 122.8, 9.6, 4);   // compteur sur le mur
+    var pCE = E.piece('chauffeeau', G);
+    cyl(1.6, 1.6, 6, mBlanc, pCE, 134, 3.6, -3, { seg: 24 });
+    var FILMAI = [];
+    FILMAI.push(tube([V(121, 9.5, 4), V(121.6, 7, 0), V(123, 6, -4.6)], .1, mFil, pMai, { n: 16 }));
+    FILMAI.push(tube([V(124.5, 3.4, -4.6), V(129, .9, -4), V(134, 1, -3)], .1, mFil, pMai, { n: 16 }));
+
+    /* ---------- Flux : gouttes d'eau et points de courant ---------- */
+    var flux = [];
+    function ajouterFlux(courbes, mat, n, r, vit, depuis) {
+      courbes.forEach(function (m, j) {
+        var c = m.userData.courbe, ps = [];
+        for (var q = 0; q < n; q++) { var s = new T.Mesh(new T.SphereGeometry(r, 8, 6), mat); s.raycast = function () {}; s.visible = false; G.add(s); ps.push({ m: s, u: q / n }); }
+        flux.push({ c: c, ps: ps, vit: vit, depuis: depuis });
+      });
+    }
+    ajouterFlux([cond], mGoutte, 14, .55, .25, 2);
+    ajouterFlux([sortie], mGoutte, 8, .45, .3, 3);
+    ajouterFlux([].concat(LIGNES), mPoint, 26, .42, .1, 6);
+    ajouterFlux([].concat(DIST), mPoint, 12, .34, .14, 8);
+    ajouterFlux([].concat(BRANCH, FILMAI), mPoint, 8, .28, .2, 9);
+
+    /* ---------- Simulation ---------- */
+    var demo = false, etape = 0, coupe = false, tps = 0, rot = 0;
+    function majCoupe() {
+      var c = coupe || (demo && [3, 4, 10].indexOf(etape) >= 0);
+      murAvant.visible = !c; toit.visible = !c; murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
+      E.majContenu();
+    }
+    function frame(dt) {
+      tps += dt;
+      var tourne = demo ? etape >= 3 : true;
+      rot += dt * (tourne ? 2.4 : 0);
+      tur.rotation.y = rot; rotor.rotation.y = rot;
+      eau.scale.y = 1 + .01 * Math.sin(tps);
+      flux.forEach(function (f) {
+        var on = demo ? etape >= f.depuis : true;
+        f.ps.forEach(function (p) {
+          p.m.visible = on;
+          if (!on) return;
+          p.u = (p.u + dt * f.vit) % 1; f.c.getPointAt(p.u, p.m.position);
+        });
+      });
+    }
+    var sim = {
+      actif: function () { return demo; },
+      set: function (on, i) { demo = on; etape = on ? i : 0; majCoupe(); },
+      setEtape: function (i) { etape = i; majCoupe(); },
+      setCoupe: function (v) { coupe = v; majCoupe(); },
+      setEcl: function () {},
+      frame: frame,
+      avancer: function (s) { for (var q = 0; q < s * 20; q++) frame(.05); },
+      etat: function () { return { etape: etape, demo: demo, coupe: coupe }; }
+    };
+    /* ---------- Ancres d'étiquettes et cadres ---------- */
+    var ancres = {
+      kv13: V(-62 * S, 13 * S, 0), kv735: V(5 * S, (HP + 1) * S, 9 * S), kv25: V(93 * S, 16 * S, 4 * S), v240: V(112 * S, 11 * S, 4 * S)
+    };
+    E.root.updateMatrixWorld(true);
+    E.pieces.forEach(function (g) {
+      var b = new T.Box3().setFromObject(g), c = b.getCenter(V(0, 0, 0));
+      var a = new T.Object3D(); a.position.copy(g.worldToLocal(c.clone().setY(b.max.y))); g.add(a); g.userData.ancre = a;
+    });
+    function cad(a) { return a.map(function (v) { return v * S; }); }
+    var cadres = {
+      tout: cad([-150, 0, -42, 140, 30, 42]),
+      reservoir: cad([-150, 0, -42, -90, 28, 42]),
+      conduite: cad([-106, 0, -14, -62, 26, 14]),
+      centrale: cad([-86, 0, -14, -54, 18, 14]),
+      alternateur: cad([-80, 4, -8, -64, 16, 8]),
+      elevateur: cad([-60, 0, -10, -32, 16, 10]),
+      lignes: cad([-50, 0, -14, 60, 30, 14]),
+      poste: cad([48, 0, -10, 76, 14, 10]),
+      distribution: cad([62, 0, -8, 110, 18, 8]),
+      rue: cad([96, 4, -4, 124, 18, 8]),
+      maison: cad([118, 0, -8, 142, 16, 12])
+    };
+    return { G: G, sim: sim, cadres: cadres, ancres: ancres, S: S };
+  }
+  C3.scene = Object.freeze({ construire: construire });
+})(Ventilation3D);

@@ -49,6 +49,8 @@
       mots: 'chauffage pièce thermostat bilame mercure ampoule électronique programmable bornes r w c g y consigne différentiel anticipateur 24 v' },
     { id: 'pc-relaisem', f: 'CH', et: 'Chauffage', titre: 'Relais électromagnétique', href: 'pieces/index.html#relaisem', resume: 'Une petite tension en bobine commande une grosse.',
       mots: 'chauffage pièce relais électromagnétique bobine armature contact normalement ouvert fermé no nf commun a1 a2 13 14 24 v 120 v schéma à échelle échelon l1 l2 s1 t1 cr1 transformateur pompe boîte de jonction coffret marrette câble classe 2 neutre phase' },
+    { id: 'centrale', f: 'CH', et: 'Chauffage', titre: 'De la centrale à la maison', href: 'centrale/index.html', resume: 'Le voyage du courant : barrage, alternateur, lignes, transfo, panneau.',
+      mots: 'électricité centrale barrage réservoir turbine alternateur induction transformateur élévateur pylône ligne 735 kV poste distribution 25 kV transfo de rue 120 240 V panneau chauffe-eau compétence 5 composants électriques' },
     { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',
       mots: 'plomberie soudure souder capillarité capillaire cuivre tuyau raccord chalumeau turbo torche propane flux décapant toile émeri sabler coupe-tube étain brasage' },
     { id: 'ap-chauffeeau', f: 'PL', et: 'Plomberie', titre: 'Chauffe-eau électrique', href: 'appareils/index.html#chauffe-eau', resume: 'Deux éléments, jamais en même temps : qui chauffe et quand.',
