@@ -11,6 +11,7 @@ L=[
 ('lecture-plans-batiments-egi','LECTURE DE','PLANS',"Du plan d'étage au bon de travail",14,'egi','MODULE 14 · 436-323','45','#A5652A'),
 ('micro-ordinateur','UTILISER UN','ORDINATEUR',"Microsoft 365, gestion de l'entretien et intelligence artificielle",15,'egi','MODULE 15 · 436-333','45','#3F51B5'),
 ('administration-batiment','ADMINISTRATION',"D'UN BÂTIMENT","Du bail à l'investissement immobilier, et le plan d'urgence",16,'egi','MODULE 16 · 436-343','60','#4A7FA5'),
+('composants-electriques-c5','COMPOSANTS','ÉLECTRIQUES','Du fil à la pompe de puits',5,'plc','COMPÉTENCE 5 · 307-435','75','#E0A800'),
 ('montages-electriques-c5','MONTAGES','ÉLECTRIQUES','Du montage filaire au schéma à échelle',5,'plc','COMPÉTENCE 5 · 307-435','','#E8590C'),
 ('lecture-plans-devis-c6','PLANS','ET DEVIS',"Du plan d'ensemble au montage de la tuyauterie",6,'plc','COMPÉTENCE 6 · 307-443','45','#2F6AA3'),
 ('dispositifs-electriques-c9','DISPOSITIFS','ÉLECTRIQUES',"Commandes des systèmes de chauffage",9,'plc','COMPÉTENCE 9 · 307-478','','#E0A800'),

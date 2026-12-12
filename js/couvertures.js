@@ -2,6 +2,7 @@
 /* Couvertures des livres (15 nov. : fichiers dans img/couvertures/, avant : images intégrées dans la page) */
 window.COUVERTURES = {
   "puits-coupe-feu-sae": "img/couvertures/puits-coupe-feu-sae.jpg?v=1",
+  "composants-electriques-c5": "img/couvertures/composants-electriques-c5.jpg?v=1",
   "montages-electriques-c5": "img/couvertures/montages-electriques-c5.jpg?v=2",
   "entretien-menager-egi": "img/couvertures/entretien-menager-egi.jpg?v=2",
   "recherche-emploi-plc": "img/couvertures/recherche-emploi-plc.jpg?v=2",

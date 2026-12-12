@@ -1,5 +1,17 @@
 [
  {
+  "date": "2026-12-12",
+  "type": "ajout",
+  "livre": "composants-electriques-c5",
+  "titre": "Nouveau livre : Composants électriques (Plomberie, compétence 5)",
+  "texte": "Le livre complet de la compétence 5 (75 h) : 10 modules, de « Du barrage à la prise » jusqu'aux pompes de puits, avec 29 montages et ateliers, des études de cas et un examen formatif. Les photos arrivent par lots : le livre est marqué « en construction » d'ici là.",
+  "formation": [
+   "Les montages du cahier « Ateliers de montages électriques » sont intégrés dans les modules 4, 5, 8, 9 et 10.",
+   "Chaque montage commence par un préalable théorique à faire valider.",
+   "✓ affiche les réponses des activités et les valeurs attendues des mesures."
+  ]
+ },
+ {
   "date": "2026-11-29",
   "type": "ajout",
   "titre": "Élèves : connexion avec la carte et un NIP",

@@ -334,3 +334,4 @@
 - 11 déc. : Labo 3D installable sur l'écran d'accueil (labo3d.webmanifest, icône cube img/labo3d-*.png, lien dans labo3d/index.html et labo3d-src/index.html).
 - 11 déc. : Labo 3D dans le menu principal (rail, barre du haut, pied; au cellulaire dans « Plus ») avec une icône écrite « 3D » (garde-nav.js, js/navigation.js, index.html); icône d'écran d'accueil img/labo3d-*.png aussi en « 3D ». Scripts communs ?v=296. Test « Rail : entrée Labo 3D ».
 - 11 déc. : Accueil de classe, tuiles du ménage grossies au TNI (Chrome Android grossit les textes : « détails » et le rond par-dessus le titre) : text-size-adjust:100% dans css/accueil.css (?v=12) + test. À confirmer au TNI.
+- 12 déc. : livre C5 « Composants électriques » (257 p., 10 modules, en construction, images Gemini à venir) ajouté : js/livres.js, couverture img/couvertures/composants-electriques-c5.jpg, nouveautés, chiffré (livres/composants-electriques-c5.chiffre). Sources /home/claude/c5.

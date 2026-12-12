@@ -50,6 +50,10 @@ const LIVRES = [
     pages:324, annee:2026, nouveau:false, couverture:"", couleurs:["#F2A900","#6b4a00"], lien:"", fichier:"dispositifs-electriques-c9", version:"6", competence:"9",
     description:"Installer, faire fonctionner et dépanner les commandes des systèmes de chauffage à air chaud, hydroniques et à la vapeur. 9 modules, de la sécurité à l'automate programmable." },
 
+  { titre:"Composants électriques", auteur:"Jérémy Raymond", categorie:"Plomberie et chauffage", niveau:"DEP 5333 · Compétence 5 · 307435",
+    pages:257, annee:2026, nouveau:true, enConstruction:true, couverture:"", couleurs:["#E0A800","#17243a"], lien:"", fichier:"composants-electriques-c5", version:"1", competence:"5",
+    description:"Livre de la compétence Installation de composants électriques (75 h) : du barrage à la prise, le courant et le multimètre, la sécurité, fils, câbles et boîtes, circuits et montages, schémas et plans, le Code de l'électricité, les contrôles, le chauffe-eau électrique et les pompes. 29 montages et ateliers, études de cas, examen formatif. Images en préparation." },
+
   { titre:"Ateliers de montages électriques", auteur:"Jérémy Raymond", categorie:"Plomberie et chauffage", niveau:"DEP 5333 · Compétence 5 · 307435",
     pages:23, annee:2026, nouveau:true, couverture:"", couleurs:["#123150","#c0392b"], lien:"", fichier:"montages-electriques-c5", version:"1", competence:"5",
     description:"Cahier d'ateliers de la compétence Installation de composants électriques : brancher une fiche mâle, 8 montages filaires (de l'interrupteur simple au 3 voies + 4 voies), lire un schéma à échelle, puis 10 montages à échelle (thermostat, pressostat, flotteur, relais, chauffe-eau, pompes). Préalable théorique validé avant chaque montage et grille de suivi des acquis." },
