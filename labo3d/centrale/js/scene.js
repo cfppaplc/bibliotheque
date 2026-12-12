@@ -39,17 +39,18 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 
     /* ---------- Réservoir et barrage ---------- */
     var pRes = E.piece('reservoir', G);
-    var eau = box(40, 14, 80, mEau, pRes, -128, 7, 0, { aretes: false, ombre: false });
+    var eau = box(40, 22, 80, mEau, pRes, -128, 11, 0, { aretes: false, ombre: false });
     /* Barrage à voûtes multiples et contreforts, inspiré de Manic-5 (Daniel-Johnson) :
        une grande voûte au centre, six petites de chaque côté, contreforts entre les voûtes,
        crête plus haute au fond de la vallée. Échelle libre. */
     var pBar = E.piece('barrage', G), XB = -104, INC = .3;
-    function hBar(z) { return 27 - 12 * (z / 42) * (z / 42); }
+    function hBar() { return 27; }   // crête à niveau, comme le vrai barrage
     var bords = [-42], wP = (84 - 16) / 12;
     for (var k = 1; k <= 6; k++) bords.push(-42 + k * wP);
     bords.push(8);
     for (k = 1; k <= 6; k++) bords.push(8 + k * wP);
     for (k = 0; k < bords.length - 1; k++) {   // voûtes (demi-cylindres inclinés, ouverts vers l'amont)
+      if (bords[k] === -8) continue;   // au centre : la centrale intégrée au barrage
       var z1 = bords[k], z2 = bords[k + 1], zc = (z1 + z2) / 2, r = (z2 - z1) / 2, h = hBar(zc);
       var v = M(new T.CylinderGeometry(r, r, h / Math.cos(INC), 18, 1, true, PI, PI), mBeton, pBar, { aretes: false });
       v.material = v.material.clone(); v.material.side = T.DoubleSide;
@@ -61,25 +62,37 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       var c = M(new T.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false }), mBeton2, pBar, {});
       c.position.set(XB, 0, z - .7);
     });
+    /* route sur la crête du barrage */
+    box(6.4, .6, 92, mBeton2, pBar, -97, 27.5, 0);
+    box(5, .1, 92, mToit, pBar, -97, 27.85, 0, { aretes: false });
+    for (k = -11; k <= 11; k++) box(.18, .02, 2.2, mPoint, pBar, -97, 27.92, k * 4, { aretes: false, ombre: false });
+    [-100, -94].forEach(function (x) { box(.3, .9, 92, mGalva, pBar, x, 28.2, 0); });
     var pCond = E.piece('conduite', G);
-    var cond = tube([V(-104, 9, 4.5), V(-94, 8, 3), V(-88, 5.4, 0), V(-76.5, 5, 0)], 1.6, mAcier, pCond, { n: 30 });
+    var cond = tube([V(-109, 17, 0), V(-100, 11.8, 0), V(-91, 6.8, 0), V(-76.5, 5, 0)], 1.5, mAcier, pCond, { n: 30 });
 
     /* ---------- Centrale au pied du barrage (coupe comme une vraie centrale) ----------
        Bloc de béton : bâche spirale et turbine en bas, salle de l'alternateur au-dessus,
        tube d'aspiration qui rend l'eau à la rivière en aval, transformateurs sur le toit.
        « Coupe » enlève la moitié avant du bloc (z > 0). */
     var pCen = E.piece('centrale', G), avant = [];
-    function bloc(x1, x2, y1, y2, z1, z2, mat) { var m = box(x2 - x1, y2 - y1, z2 - z1, mat || mBeton, pCen, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2); if (z1 >= 0) avant.push(m); return m; }
-    function moities(x1, x2, y1, y2, mat) { bloc(x1, x2, y1, y2, -12, 0, mat); bloc(x1, x2, y1, y2, 0, 12, mat); }
-    bloc(-88, -58, 0, 9, -12, -6.8); bloc(-88, -58, 0, 9, 6.8, 12);   // massif de chaque côté de la turbine
-    moities(-88, -84, 0, 17);                                          // massif amont (prise d'eau)
-    moities(-60, -58, 2.4 + 1.6, 9);                                   // mur aval (au-dessus du tube d'aspiration)
-    moities(-84, -60, 8.6, 9.2, mBeton2);                              // plancher de la salle des machines
-    moities(-84, -80, 9.2, 16);                                        // murs de la salle
-    moities(-62, -58, 9.2, 16);
-    bloc(-80, -62, 9.2, 16, -12, -11.4, mMur);                          // mur du fond (clair)
-    bloc(-80, -62, 9.2, 16, 11.4, 12, mBeton);
-    moities(-88, -58, 16, 17, mBeton2);                                // toit-terrasse
+    /* Profil (x, y) de la partie centrale du barrage : la prise d'eau, la conduite, la
+       fosse de la turbine et la salle des machines sont des vides dans le béton, comme
+       sur une coupe de vraie centrale. Moitié arrière (z < 0) toujours là; moitié avant
+       cachée par « Coupe ». */
+    function profil(trous) {
+      var sh = new T.Shape([[-110, 0], [-58, 0], [-58, 17], [-86, 17], [-94, 27.2], [-110, 27.2]].map(function (p) { return new T.Vector2(p[0], p[1]); }));
+      if (trous) {
+        sh.holes.push(new T.Path([[-109.5, 19.5], [-91, 9], [-77, 8.2], [-63, 8.2], [-63, 3.9], [-59.5, 3.6], [-59.5, .5], [-70, .5], [-77, 2], [-92, 4.5], [-109.5, 14.5]].map(function (p) { return new T.Vector2(p[0], p[1]); })));
+        sh.holes.push(new T.Path([[-82, 9.2], [-62, 9.2], [-62, 15.8], [-82, 15.8]].map(function (p) { return new T.Vector2(p[0], p[1]); })));
+      }
+      return sh;
+    }
+    function tranche(z1, z2, trous) {
+      var m = M(new T.ExtrudeGeometry(profil(trous), { depth: z2 - z1, bevelEnabled: false, curveSegments: 4 }), mBeton, pCen, { aretes: false });
+      m.position.z = z1; if (z1 >= 0) avant.push(m); return m;
+    }
+    tranche(-8, -7.4, false); tranche(-7.4, 0, true); tranche(0, 7.4, true); tranche(7.4, 8, false);
+    var sol = box(20, .3, 6.4, mMur, pCen, -72, 9.35, -4); sol.raycast = function () {};   // plancher clair de la salle (côté coupe)
     var murAvant = { visible: true }, toit = { visible: true };
     var pTur = E.piece('turbine', G), YT = 5;
     var tur = new T.Group(); tur.position.set(-70, YT, 0); pTur.add(tur);
@@ -87,7 +100,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     for (k = 0; k < 12; k++) { var pal = box(.5, 2, 3.2, mCuivre, tur, 0, 0, 0); pal.position.set(Math.cos(k * PI / 6) * 3.2, 0, Math.sin(k * PI / 6) * 3.2); pal.rotation.y = -k * PI / 6 + .5; }
     var mSpir = mp('mat', { color: 0xbcd3df, roughness: .3, metalness: .2 });
     var bache = M(new T.TorusGeometry(5.6, 1.2, 12, 32), mSpir, pTur, {}); bache.rotation.x = PI / 2; bache.position.set(-70, YT, 0);
-    var sortie = tube([V(-70, YT - 1.2, 0), V(-69.6, 2.4, 0), V(-66, 1.7, 0), V(-60, 1.8, 0), V(-55, 2.1, 0)], 1.5, mSpir, pTur, { n: 24 });   // tube d'aspiration
+    var sortie = tube([V(-70, YT - 1.2, 0), V(-69.6, 2.4, 0), V(-65, 1.9, 0), V(-60, 2.1, 0), V(-55, 2.2, 0)], 1.5, mSpir, pTur, { n: 24 });   // tube d'aspiration
     var pAlt = E.piece('alternateur', G);
     cyl(.6, .6, 6, mAcier, pAlt, -70, YT + 3.5, 0);
     var mVert = mp('mat', { color: 0x7f9a5c, roughness: .5, metalness: .2 });
@@ -97,7 +110,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     cyl(3.6, 3.6, 3.7, mRotor, rotor, 0, 0, 0, { seg: 16 });
     for (k = 0; k < 8; k++) box(.8, 3.8, .8, mCuivre, rotor, Math.cos(k * PI / 4) * 3.4, 0, Math.sin(k * PI / 4) * 3.4);
     /* rivière en aval (l'eau ressort du tube d'aspiration) */
-    box(22, 3, 40, mEau, pTur, -45, 1.5, 0, { aretes: false, ombre: false }).raycast = function () {};
+    box(22, 3, 40, mEau, dec, -45, 1.5, 0, { aretes: false, ombre: false }).raycast = function () {};
 
     /* ---------- Transformateurs élévateurs sur le toit ---------- */
     var pElev = E.piece('transfoEleve', G);
@@ -197,7 +210,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     /* ---------- Simulation ---------- */
     var demo = false, etape = 0, coupe = false, tps = 0, rot = 0;
     function majCoupe() {
-      var c = coupe || (demo && [3, 4, 10].indexOf(etape) >= 0);
+      var c = coupe || (demo && [2, 3, 4, 10].indexOf(etape) >= 0);
       avant.forEach(function (m) { m.visible = !c; }); murMai.visible = !c; fen.visible = !c; toitG.visible = !c;
       E.majContenu();
     }
@@ -238,9 +251,9 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function cad(a) { return a.map(function (v) { return v * S; }); }
     var cadres = {
       tout: cad([-150, 0, -42, 140, 30, 42]),
-      reservoir: cad([-150, 0, -42, -90, 28, 42]),
-      conduite: cad([-106, 0, -14, -66, 26, 14]),
-      centrale: cad([-90, 0, -12, -52, 18, 12]),
+      reservoir: cad([-150, 0, -46, -86, 30, 46]),
+      conduite: cad([-112, 0, -10, -66, 30, 10]),
+      centrale: cad([-112, 0, -10, -52, 30, 10]),
       alternateur: cad([-80, 6, -8, -60, 16, 8]),
       elevateur: cad([-92, 12, -12, -60, 26, 4]),
       lignes: cad([-50, 0, -14, 60, 30, 14]),
