@@ -30,6 +30,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
 
     /* ---------- Terrain : sol brun en coupe, gazon, collines et forêt boréale ---------- */
     var dec = new T.Group(); G.add(dec);
+    var mVerre = mp('verre'), mPorte = mp('mat', { color: 0x37516b, roughness: .6 });
+    function mLaiton() { return mp('mat', { color: 0xc9a227, roughness: .3, metalness: .9 }); }
     var mTerre = mp('mat', { color: 0x5b3f2c, roughness: 1 }), mColl = mp('mat', { color: 0x3f6b35, roughness: .95 });
     var mSap2 = mp('mat', { color: 0x3d7244, roughness: .9 }), mTronc = mp('mat', { color: 0x5a3e28, roughness: .9 });
     box(310, 7, 100, mTerre, dec, 5, -3.9, 0, { aretes: false });
@@ -56,10 +58,13 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       if (Math.abs(z) < 11) return false;                              // corridor des lignes
       if (x > 50 && x < 76 && Math.abs(z) < 12) return false;          // poste
       if (x > 108 && z > -18 && z < 30) return false;
-      if (Math.abs(x - 131) < 4 && z > 8) return false;                // entrée de la maison                 // maison
+      if (Math.abs(x - 131) < 4 && z > 8) return false;                // entrée de la maison
+      if (x > 36 && Math.abs(z - 30) < 4.5) return false;              // rue
+      for (var v = 0; v < VILLE.length; v++) if (Math.abs(x - VILLE[v][0]) < 7 && Math.abs(z - VILLE[v][1]) < 7) return false;                 // maison
       return Math.abs(z) < 49 && x > -148 && x < 158;
     }
     var RIVP = new T.CatmullRomCurve3([V(-60, 0, 0), V(-50, 0, 1), V(-42, 0, 8), V(-38, 0, 20), V(-42, 0, 32), V(-36, 0, 42), V(-32, 0, 49.6)]).getSpacedPoints(30);
+    var VILLE = [[84, 40, 0, 0x5b6f8a], [99, 41, 0, 0x6b4e3a], [148, 40, 0, 0x3f5f4a], [80, 20, PI, 0x8a3f33], [95, 19, PI, 0x4a4f57], [62, 40, 0, 0x7a5a2e]];
     var gr = 7;
     for (var i = 0; i < 420; i++) {
       gr = (gr * 9301 + 49297) % 233280; var rx = gr / 233280;
@@ -302,7 +307,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var toitG = new T.Group(); pMai.add(toitG);
     box(1.4, 4, 1.4, mp('mat', { color: 0x8a4a3a, roughness: .9 }), toitG, 135, 14.5, 4);   // cheminée
     [-1, 1].forEach(function (s) { var t2 = box(20, .5, 10.2, mToitM, toitG, 130, 12.4, 2 + s * 4, {}); t2.rotation.x = s * .62; });
-    var mVerre = mp('verre'), mCadre = mp('blanc'), mPorte = mp('mat', { color: 0x37516b, roughness: .6 });
+    var mCadre = mp('blanc');
     function fenetre(x, y, z, ry) { var g2 = new T.Group(); g2.position.set(x, y, z); g2.rotation.y = ry; pMai.add(g2); box(2.8, 2.4, .25, mCadre, g2, 0, 0, 0); box(2.4, 2, .3, mVerre, g2, 0, 0, 0, { aretes: false }); box(.12, 2, .32, mCadre, g2, 0, 0, 0, { aretes: false }); return g2; }
     fenetre(121, 5.6, -1, PI / 2); fenetre(121, 5.6, 6, PI / 2); fenetre(139, 5.6, 0, PI / 2); fenetre(139, 5.6, 6, PI / 2); fenetre(127, 5.6, -6, 0); fenetre(134, 5.6, -6, 0);
     var porteF = box(2.2, 4.6, .25, mPorte, pMai, 132, 3, 10.1); var marche = box(3.4, .5, 1.6, mBeton2, pMai, 132, .55, 11);
@@ -316,6 +321,42 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var FILMAI = [];
     FILMAI.push(tube([V(121, 9.5, 4), V(121.6, 7, 0), V(123, 6, -4.6)], .1, mFil, pMai, { n: 16 }));
     FILMAI.push(tube([V(124.5, 3.4, -4.6), V(129, .9, -4), V(134, 1, -3)], .1, mFil, pMai, { n: 16 }));
+
+    /* ---------- Rue et village (le poste alimente le quartier) ---------- */
+    var mAsph = mp('mat', { color: 0x3b3e43, roughness: .9 });
+    box(122, .1, 6, mAsph, dec, 97, .05, 30, { aretes: false });
+    for (k = 0; k < 20; k++) box(2.2, .02, .2, mPoint, dec, 40 + k * 6, .12, 30, { aretes: false, ombre: false });
+    function maisonette(x, z, ry, coul) {
+      var g = new T.Group(); g.position.set(x, 0, z); g.rotation.y = ry; dec.add(g);
+      box(9, 5, 7, mMur, g, 0, 2.5, 0);
+      var mt = mp('mat', { color: coul, roughness: .8 });
+      [-1, 1].forEach(function (s2) { var t3 = box(10, .35, 4.6, mt, g, 0, 6.1, s2 * 1.9); t3.rotation.x = s2 * .6; });
+      box(1.4, 2.6, .15, mPorte, g, -2, 1.3, -3.55); box(2, 1.5, .15, mVerre, g, 1.8, 2.8, -3.55, { aretes: false });
+      box(2, 1.5, .15, mVerre, g, 4.55, 2.8, 0, { aretes: false }).rotation.y = PI / 2;
+      box(2.4, .08, 6, mp('mat', { color: 0x9b968c, roughness: 1 }), g, -2, .05, -6.5, { aretes: false });
+      return g;
+    }
+    VILLE.forEach(function (m) { maisonette(m[0], m[1], m[2], m[3]); });
+    /* ---------- Nuages ---------- */
+    var mNuage = new T.MeshLambertMaterial({ color: 0xffffff, flatShading: true }), nuages = new T.Group(); G.add(nuages);
+    [[-120, 70, -30], [-40, 78, 20], [30, 72, -40], [100, 80, 10], [150, 74, -25]].forEach(function (c, j) {
+      var n = new T.Group(); n.position.set(c[0], c[1], c[2]); nuages.add(n);
+      for (var q = 0; q < 5; q++) { var b = new T.Mesh(new T.IcosahedronGeometry(4 + (q * 37 + j * 11) % 4, 0), mNuage); b.position.set((q - 2) * 4.5, (q % 2) * 1.5, ((q * 7) % 3) - 1); b.scale.y = .65; b.raycast = function () {}; n.add(b); }
+    });
+    /* ---------- Plomberie du chauffe-eau ---------- */
+    box(17, .1, 15, mp('mat', { color: 0xb08a5a, roughness: .7 }), pMai, 130, .65, 2, { aretes: false });   // plancher de bois
+    [[133.3, 0x3a7bd5], [134.7, 0xd5473a]].forEach(function (c) {   // eau froide (bleu) et eau chaude (rouge)
+      cyl(.16, .16, 3.2, mCuivre, pCE, c[0], 8.2, -3, { seg: 10, aretes: false });
+      cyl(.2, .2, .35, mp('mat', { color: c[1] }), pCE, c[0], 7.2, -3, { seg: 10, aretes: false });
+    });
+    cyl(.18, .18, .8, mCuivre, pCE, 135.9, 5.6, -3, { seg: 8, aretes: false }).rotation.z = PI / 2;   // soupape T&P
+    box(.4, .5, .4, mLaiton(), pCE, 136.3, 5.6, -3);
+    cyl(.14, .14, 4.6, mCuivre, pCE, 136.4, 3.2, -3, { seg: 8, aretes: false });                   // tuyau d'évacuation de la soupape
+    box(1, 1.4, .5, mGris, pCE, 137.2, 6.5, -5.2);                                                  // sectionneur 240 V
+    tube([V(137.2, 5.8, -5.1), V(136.6, 6.9, -4.2), V(135.2, 6.8, -3.2)], .08, mFil, pCE, { n: 10 });
+    /* écume à la sortie du tube d'aspiration */
+    var mEcume = new T.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: .8 }), ecume = [];
+    for (k = 0; k < 7; k++) { var e2 = new T.Mesh(new T.SphereGeometry(.6 + (k % 3) * .25, 8, 6), mEcume); e2.position.set(-55.5 + (k % 4) * 1.1, .25, -2 + (k * 1.3) % 4); e2.scale.y = .35; e2.raycast = function () {}; dec.add(e2); ecume.push(e2); }
 
     /* ---------- Flux : gouttes d'eau et points de courant ---------- */
     var flux = [];
@@ -345,6 +386,8 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
       rot += dt * (tourne ? 2.4 : 0);
       tur.rotation.y = rot; rotor.rotation.y = rot;
       eau.scale.y = 1 + .01 * Math.sin(tps);
+      nuages.position.x = ((tps * .6 + 160) % 320) - 160;
+      ecume.forEach(function (e3, j) { var on = demo ? etape >= 3 : true; e3.visible = on; e3.scale.setScalar(.8 + .3 * Math.sin(tps * 3 + j)); e3.scale.y *= .35; });
       flux.forEach(function (f) {
         var on = demo ? etape >= f.depuis : true;
         f.ps.forEach(function (p) {

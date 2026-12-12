@@ -21,7 +21,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     transfoRue: { nom: 'Transformateur de rue', court: 'Transfo de rue', en: 'Pole transformer', role: 'La dernière baisse de tension, sur le poteau (ou dans un boîtier vert au sol). Il donne trois fils à la maison : deux phases et un neutre.', val: '120 V entre une phase et le neutre; 240 V entre les deux phases.' },
     maison: { nom: 'Maison', court: 'Maison', en: 'House', role: 'Le branchement arrive au mât, passe par le compteur, puis entre au panneau. « Coupe » enlève le mur avant.' },
     panneau: { nom: 'Panneau électrique', court: 'Panneau', en: 'Electrical panel', role: 'Distribue le courant dans les circuits de la maison, chacun protégé par son disjoncteur.' },
-    chauffeeau: { nom: 'Chauffe-eau électrique', court: 'Chauffe-eau', en: 'Water heater', role: 'Le bout du voyage pour un plombier : ses éléments de 240 V transforment l\'électricité en chaleur.', val: 'Un élément de 4500 W tire environ 19 A en 240 V.' }
+    chauffeeau: { nom: 'Chauffe-eau électrique', court: 'Chauffe-eau', en: 'Water heater', role: 'Le bout du voyage pour un plombier : ses éléments de 240 V transforment l\'électricité en chaleur. Repère l\'entrée d\'eau froide (bague bleue), la sortie d\'eau chaude (bague rouge), la soupape T&P avec son tuyau d\'évacuation vers le plancher, et le sectionneur 240 V au mur.', val: 'Un élément de 4500 W tire environ 19 A en 240 V.' }
   };
   var ETAPES = [
     { titre: 'Le voyage du courant', cadre: 'tout', hi: [], texte: 'Du réservoir du Nord jusqu\'au chauffe-eau de la maison : suis le chemin de l\'électricité, étape par étape. La maquette n\'est pas à l\'échelle : en réalité, la centrale est souvent à plus de 1 000 km.' },
