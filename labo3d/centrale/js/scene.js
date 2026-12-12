@@ -44,12 +44,13 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function libre(x, z) {
       if (x < -108 && Math.abs(z) < 42) return false;                 // réservoir
       if (x > -114 && x < -54 && Math.abs(z) < 47) return false;       // barrage et centrale
-      if (x > -58 && x < -32 && Math.abs(z) < 22) return false;        // rivière
+      for (var q = 0; q < RIVP.length; q++) if (Math.hypot(x - RIVP[q].x, z - RIVP[q].z) < 10) return false;   // rivière
       if (Math.abs(z) < 11) return false;                              // corridor des lignes
       if (x > 50 && x < 76 && Math.abs(z) < 12) return false;          // poste
       if (x > 108 && z > -18 && z < 30) return false;                 // maison
       return Math.abs(z) < 49 && x > -148 && x < 158;
     }
+    var RIVP = new T.CatmullRomCurve3([V(-60, 0, 0), V(-50, 0, 1), V(-42, 0, 8), V(-38, 0, 20), V(-42, 0, 32), V(-36, 0, 42), V(-32, 0, 49.6)]).getSpacedPoints(30);
     var gr = 7;
     for (var i = 0; i < 420; i++) {
       gr = (gr * 9301 + 49297) % 233280; var rx = gr / 233280;
@@ -123,7 +124,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     for (k = 0; k < 12; k++) { var pal = box(.5, 2, 3.2, mCuivre, tur, 0, 0, 0); pal.position.set(Math.cos(k * PI / 6) * 3.2, 0, Math.sin(k * PI / 6) * 3.2); pal.rotation.y = -k * PI / 6 + .5; }
     var mSpir = mp('mat', { color: 0xbcd3df, roughness: .3, metalness: .2 });
     var bache = M(new T.TorusGeometry(5.6, 1.2, 12, 32), mSpir, pTur, {}); bache.rotation.x = PI / 2; bache.position.set(-70, YT, 0);
-    var sortie = tube([V(-70, YT - 1.2, 0), V(-69.6, 2.4, 0), V(-65, 1.9, 0), V(-60, 2.1, 0), V(-55, 2.2, 0)], 1.5, mSpir, pTur, { n: 24 });   // tube d'aspiration
+    var sortie = tube([V(-70, YT - 1.2, 0), V(-69.6, 2.4, 0), V(-65, 1.9, 0), V(-61, 1.2, 0), V(-57, .7, 0)], 1.5, mSpir, pTur, { n: 24 });   // tube d'aspiration
     var pAlt = E.piece('alternateur', G);
     cyl(.6, .6, 6, mAcier, pAlt, -70, YT + 3.5, 0);
     var mVert = mp('mat', { color: 0x7f9a5c, roughness: .5, metalness: .2 });
@@ -133,7 +134,24 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     cyl(3.6, 3.6, 3.7, mRotor, rotor, 0, 0, 0, { seg: 16 });
     for (k = 0; k < 8; k++) box(.8, 3.8, .8, mCuivre, rotor, Math.cos(k * PI / 4) * 3.4, 0, Math.sin(k * PI / 4) * 3.4);
     /* rivière en aval (l'eau ressort du tube d'aspiration) */
-    box(22, 3, 40, mEau, dec, -45, 1.5, 0, { aretes: false, ombre: false }).raycast = function () {};
+    /* rivière en aval : elle sort au pied de la centrale et serpente jusqu'au bord de la maquette */
+    function ruban(courbe, larg0, larg1, y, mat) {
+      var n = 60, pos = [], idx = [], p = V(0, 0, 0), t = V(0, 0, 0);
+      for (var q = 0; q <= n; q++) {
+        var u = q / n; courbe.getPointAt(u, p); courbe.getTangentAt(u, t);
+        var w = (larg0 + (larg1 - larg0) * u) / 2, nx = -t.z, nz = t.x, l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+        pos.push(p.x + nx * w, y, p.z + nz * w, p.x - nx * w, y, p.z - nz * w);
+        if (q) { var b = 2 * q; idx.push(b - 2, b - 1, b, b - 1, b + 1, b); }
+      }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      var m = new T.Mesh(g, mat); m.receiveShadow = true; m.raycast = function () {}; dec.add(m); return m;
+    }
+    var RIV = new T.CatmullRomCurve3([V(-60, 0, 0), V(-50, 0, 1), V(-42, 0, 8), V(-38, 0, 20), V(-42, 0, 32), V(-36, 0, 42), V(-32, 0, 49.6)]);
+    var mRive = mp('mat', { color: 0xb8a77f, roughness: 1 }); mRive.side = T.DoubleSide;
+    var mEauR = mEau.clone(); mEauR.side = T.DoubleSide; mEauR.opacity = .95;
+    ruban(RIV, 17, 13, .06, mRive);
+    ruban(RIV, 13, 9, .14, mEauR);
+
 
     /* ---------- Transformateurs élévateurs sur le toit ---------- */
     var pElev = E.piece('transfoEleve', G);

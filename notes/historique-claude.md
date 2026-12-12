@@ -339,3 +339,4 @@
 - 12 déc. (suite) : centrale refaite comme une vraie (photo de Jeremy) : bloc de béton au pied du barrage, bâche spirale, turbine, alternateur vert dans la salle des machines, tube d'aspiration vers la rivière aval, transfos sur le toit; « Coupe » cache la moitié avant (tableau avant[] dans scene.js).
 - 12 déc. (suite 2) : centrale intégrée au barrage (profil extrudé avec vides : conduite, fosse de turbine, salle; grande voûte centrale retirée), crête à niveau + route sur la crête (demande de Jeremy).
 - 12 déc. (suite 3) : « trop laid » → ciel bleu (CSS #fig), sol brun en coupe + gazon, collines vert foncé, ~250 sapins (2 étages + tronc, placement pseudo-aléatoire hors zones), eau turquoise, toit de maison rouge, exposition .95, E.sol caché.
+- 12 déc. (suite 4) : rivière aval = ruban qui serpente (fonction ruban(), rives sable + eau), plus de bassin carré.
