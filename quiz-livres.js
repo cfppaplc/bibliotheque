@@ -142,7 +142,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 2,
 "s": 20,
-"expl": "Le Parti québécois, avec 59 sièges sur 127 : un gouvernement minoritaire. Évitez ce sujet au souper si mononcle a pris trois verres de caribou."
+"expl": "Le Parti québécois, avec 59 sièges sur 127 : un gouvernement minoritaire. Évitez ce sujet au souper si mononcle a pris trois verres de caribou.",
+"img": "img/labo/quiz/byebye/urne.jpg"
 },
 {
 "q": "QUÉBEC · Que veut dire « se faire passer un sapin » ?",
@@ -154,7 +155,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Se faire avoir. Exemple : le jouet « piles incluses » qui n'avait pas de piles."
+"expl": "Se faire avoir. Exemple : le jouet « piles incluses » qui n'avait pas de piles.",
+"img": "img/labo/quiz/byebye/sapin-porte.jpg"
 },
 {
 "q": "OSÉ · Le gui, sous lequel on s'embrasse, vient d'un vieux mot anglais qui veut dire…",
@@ -166,7 +168,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "« Mistel » (crotte) et « tan » (branche) : des oiseaux sèment ses graines… par l'arrière. Romantique, hein ?"
+"expl": "« Mistel » (crotte) et « tan » (branche) : des oiseaux sèment ses graines… par l'arrière. Romantique, hein ?",
+"img": "img/labo/quiz/byebye/pingouins.jpg"
 },
 {
 "q": "NOËL · Combien de temps faut-il pour décongeler une dinde de 20 lb au réfrigérateur ?",
@@ -191,7 +194,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Autour de la Lune, avec le Canadien Jeremy Hansen à bord. Un Jeremy dans l'espace. Le nôtre, lui, est resté sur Terre."
+"expl": "Autour de la Lune, avec le Canadien Jeremy Hansen à bord. Un Jeremy dans l'espace. Le nôtre, lui, est resté sur Terre.",
+"img": "img/labo/quiz/byebye/astronaute.jpg"
 },
 {
 "q": "OSÉ · Selon la légende, combien d'huîtres Casanova mangeait-il au déjeuner pour se donner de l'énergie ?",
@@ -240,7 +244,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 2,
 "s": 20,
-"expl": "Septembre. Comptez neuf mois à rebours… Les partys des Fêtes ont des conséquences."
+"expl": "Septembre. Comptez neuf mois à rebours… Les partys des Fêtes ont des conséquences.",
+"img": "img/labo/quiz/byebye/cigogne.jpg"
 },
 {
 "q": "NOËL · Combien de jours y a-t-il entre Noël et le jour de l'An ?",
@@ -252,7 +257,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 2,
 "s": 20,
-"expl": "Sept. Si tu as hésité, c'est peut-être le temps de passer à l'eau."
+"expl": "Sept. Si tu as hésité, c'est peut-être le temps de passer à l'eau.",
+"img": "img/labo/quiz/byebye/frigo.jpg"
 },
 {
 "q": "OSÉ · En nahuatl, la langue des Aztèques, le mot qui a donné « avocat » voulait aussi dire…",
@@ -264,7 +270,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Testicule. Regarde comment ils poussent par deux dans l'arbre, tu vas comprendre. Bonne trempette au guacamole !"
+"expl": "Testicule. Regarde comment ils poussent par deux dans l'arbre, tu vas comprendre. Bonne trempette au guacamole !",
+"img": "img/labo/quiz/byebye/avocats.jpg"
 },
 {
 "q": "OSÉ · Qui faisait la couverture du tout premier Playboy, en décembre 1953 ?",
@@ -314,7 +321,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "La petite mort. Plus chic que ce que mononcle dit après le dessert."
+"expl": "La petite mort. Plus chic que ce que mononcle dit après le dessert.",
+"img": "img/labo/quiz/byebye/squelette.jpg"
 },
 {
 "q": "OSÉ · Selon une étude menée dans cinq pays, combien de temps dure en moyenne la pénétration ?",
@@ -326,7 +334,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Environ 5 minutes et demie (médiane de 5,4 minutes). Les films, eux, ont un monteur."
+"expl": "Environ 5 minutes et demie (médiane de 5,4 minutes). Les films, eux, ont un monteur.",
+"img": "img/labo/quiz/byebye/sablier.jpg"
 },
 {
 "t": "ordre",
@@ -380,7 +389,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Les Hurricanes de la Caroline, les mêmes qui ont sorti le Canadien en finale de l'Est. On leur pardonnera peut-être en 2027."
+"expl": "Les Hurricanes de la Caroline, les mêmes qui ont sorti le Canadien en finale de l'Est. On leur pardonnera peut-être en 2027.",
+"img": "img/labo/quiz/byebye/gardien.jpg"
 },
 {
 "q": "QUÉBEC · Qui a été nommé citoyen d'honneur de Montréal en juin 2026 ?",
@@ -392,7 +402,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 2,
 "s": 20,
-"expl": "Brendan Gallagher, le guerrier aux mille points de suture. Youppi! attend encore son tour."
+"expl": "Brendan Gallagher, le guerrier aux mille points de suture. Youppi! attend encore son tour.",
+"img": "img/labo/quiz/byebye/cle.jpg"
 },
 {
 "t": "erreur",
@@ -405,7 +416,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 3,
 "s": 30,
-"expl": "En sept matchs ! Le Québec au complet a perdu dix ans d'espérance de vie pendant cette série."
+"expl": "En sept matchs ! Le Québec au complet a perdu dix ans d'espérance de vie pendant cette série.",
+"img": "img/labo/quiz/byebye/partisan.jpg"
 },
 {
 "t": "nombre",
@@ -415,7 +427,8 @@ window.QUIZ_LIVRES = [
 "tol": 0,
 "u": "",
 "s": 25,
-"expl": "1993, avec Patrick Roy. Ceux qui l'ont fêté dans la rue ont maintenant des petits-enfants."
+"expl": "1993, avec Patrick Roy. Ceux qui l'ont fêté dans la rue ont maintenant des petits-enfants.",
+"img": "img/labo/quiz/byebye/trophees.jpg"
 },
 {
 "t": "estim",
@@ -665,7 +678,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Environ 13 cm. Les pourriels dans ta boîte de courriel t'ont menti."
+"expl": "Environ 13 cm. Les pourriels dans ta boîte de courriel t'ont menti.",
+"img": "img/labo/quiz/byebye/saucisse.jpg"
 },
 {
 "q": "OSÉ · Le fameux « point G » porte le nom de qui ?",
@@ -677,7 +691,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Ernst Gräfenberg, un gynécologue allemand. Gérard de Laval, lui, cherche encore."
+"expl": "Ernst Gräfenberg, un gynécologue allemand. Gérard de Laval, lui, cherche encore.",
+"img": "img/labo/quiz/byebye/tresor.jpg"
 },
 {
 "q": "OSÉ · Combien de calories contient une éjaculation ?",
@@ -725,7 +740,8 @@ window.QUIZ_LIVRES = [
 ],
 "bon": 1,
 "s": 20,
-"expl": "Témoin. Ils sont toujours là, mais ne disent jamais rien."
+"expl": "Témoin. Ils sont toujours là, mais ne disent jamais rien.",
+"img": "img/labo/quiz/byebye/temoins.jpg"
 }
 ]
 },

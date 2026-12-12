@@ -3861,7 +3861,7 @@ test("Défi+ « Le Bye Bye de Noël 2026 » : 46 questions de 8 types avec caté
   /* 12 déc. (« varier les types de question, avec photo ») : zoom mystère, ordre, associer, plusieurs réponses, erreur, nombre, estimation */
   vrai(r && r.n === 46 && r.ok && r.types >= 8 && r.nb === "20" && r.mel === "oui" && r.img, "Bye Bye de Noël : " + JSON.stringify(r)); await p.close();
   if (process.env.CAPTURES) { const e = await page(b, { viewport: { width: 1400, height: 820 } }, "jeremy.raymond"); await e.goto(BASE + "quiz.html"); await attendre(2500);
-    for (const [k, mot] of [["zoom", "Zoom mystère"], ["paires", "La Petite Vie"], ["ordre", "Remets"], ["osé", "Viagra"]]) {
+    for (const [k, mot] of [["erreur", "Trouve l'erreur"], ["osé", "testis"]]) {
       await e.evaluate(async m => { await new Promise(ok => { const s = document.createElement("script"); s.src = "quiz-livres.js?v=" + Date.now(); s.onload = ok; document.head.append(s); });
         const Q = window.QUIZ_LIVRES.find(x => x.id === "bye-bye-noel-2026").qs.find(x => x.q.includes(m)); const d = document.getElementById("apQ"); if (d && d.open) d.close(); apercuQ(Q); }, mot);
       await attendre(2500); await e.screenshot({ path: process.env.CAPTURES + "/byebye-" + k + ".png" }); }
