@@ -746,6 +746,329 @@ window.QUIZ_LIVRES = [
 ]
 },
 {
+"id": "party-noel-culture-2026",
+"exemple": true,
+"titre": "Culture générale du party 2026",
+"sujet": "Géo, politique, science, sport et actualité (party des Fêtes)",
+"couv": "img/labo/quiz/byebye/couv-culture.jpg",
+"coul": "#1F7A4D",
+"reg": {
+"nb": "20",
+"melange": "oui",
+"mode": "ind",
+"points": "vitesse",
+"classement": "oui",
+"temps": "normal",
+"penalite": "non",
+"cache": "non",
+"lettres": "non",
+"double": "non",
+"theme": "noel"
+},
+"qs": [
+{
+"q": "GÉO · Quelle est la capitale de l'Australie ?",
+"ch": [
+"Sydney",
+"Melbourne",
+"Canberra",
+"Perth"
+],
+"bon": 2,
+"s": 20,
+"expl": "Canberra. Sydney et Melbourne se chicanaient tellement qu'on a bâti une capitale entre les deux."
+},
+{
+"q": "GÉO · Quel pays compte le plus de lacs au monde ?",
+"ch": [
+"La Russie",
+"Le Canada",
+"La Finlande",
+"Les États-Unis"
+],
+"bon": 1,
+"s": 20,
+"expl": "Le Canada, et de loin. Plus de la moitié des lacs de la planète. Bonne chance pour les visiter tous."
+},
+{
+"q": "GÉO · Avec combien de pays le Canada partage-t-il une frontière terrestre ?",
+"ch": [
+"Un seul",
+"Deux",
+"Trois",
+"Aucun"
+],
+"bon": 1,
+"s": 20,
+"expl": "Deux ! Les États-Unis… et le Danemark, depuis qu'on a coupé l'île Hans en deux en 2022 pour mettre fin à la « guerre du whisky »."
+},
+{
+"q": "GÉO · Quelle est la plus haute montagne du Québec ?",
+"ch": [
+"Le mont Tremblant",
+"Le mont Jacques-Cartier",
+"Le mont D'Iberville",
+"Le mont Royal"
+],
+"bon": 2,
+"s": 20,
+"expl": "Le mont D'Iberville, 1 652 m, dans les monts Torngat, tout au nord. Le mont Royal, lui, fait 233 m."
+},
+{
+"q": "GÉO · Quelle est la capitale du Nunavut ?",
+"ch": [
+"Iqaluit",
+"Yellowknife",
+"Whitehorse",
+"Kuujjuaq"
+],
+"bon": 0,
+"s": 20,
+"expl": "Iqaluit. Yellowknife, c'est les Territoires du Nord-Ouest; Whitehorse, le Yukon."
+},
+{
+"q": "GÉO · Quel est le plus petit pays du monde ?",
+"ch": [
+"Monaco",
+"Le Vatican",
+"Saint-Marin",
+"Le Liechtenstein"
+],
+"bon": 1,
+"s": 20,
+"expl": "Le Vatican : 0,44 km². Plus petit que le Parc Jean-Drapeau."
+},
+{
+"t": "ordre",
+"q": "GÉO · Classe ces pays du plus grand au plus petit (superficie).",
+"ch": [
+"La Russie",
+"Le Canada",
+"La Chine",
+"Le Brésil"
+],
+"bon": [
+0,
+1,
+2,
+3
+],
+"s": 35,
+"expl": "Russie, Canada, Chine, Brésil. Le Canada est le deuxième pays du monde, mais on est juste 41 millions à pelleter."
+},
+{
+"q": "POLITIQUE · Qui est le premier ministre du Canada ?",
+"ch": [
+"Pierre Poilievre",
+"Mark Carney",
+"Justin Trudeau",
+"Jagmeet Singh"
+],
+"bon": 1,
+"s": 20,
+"expl": "Mark Carney, au pouvoir depuis 2025."
+},
+{
+"q": "ACTUALITÉ 2026 · Qui est devenu premier ministre du Royaume-Uni en 2026 ?",
+"ch": [
+"Keir Starmer",
+"Andy Burnham",
+"Rishi Sunak",
+"Boris Johnson"
+],
+"bon": 1,
+"s": 20,
+"expl": "Andy Burnham, l'ancien maire de Manchester, a remplacé Keir Starmer en 2026."
+},
+{
+"q": "ACTUALITÉ 2026 · Après 16 ans au pouvoir, quel premier ministre européen a perdu ses élections en avril 2026 ?",
+"ch": [
+"Viktor Orbán (Hongrie)",
+"Giorgia Meloni (Italie)",
+"Pedro Sánchez (Espagne)",
+"Mette Frederiksen (Danemark)"
+],
+"bon": 0,
+"s": 20,
+"expl": "Viktor Orbán, en Hongrie."
+},
+{
+"q": "ACTUALITÉ 2026 · Quel parti a gagné les élections québécoises du 5 octobre 2026 ?",
+"ch": [
+"La CAQ",
+"Le Parti libéral",
+"Le Parti québécois",
+"Québec solidaire"
+],
+"bon": 2,
+"s": 20,
+"expl": "Le Parti québécois, minoritaire avec 59 sièges."
+},
+{
+"q": "POLITIQUE · Combien de provinces et de territoires compte le Canada ?",
+"ch": [
+"10 provinces, 3 territoires",
+"9 provinces, 4 territoires",
+"12 provinces, 1 territoire",
+"10 provinces, 2 territoires"
+],
+"bon": 0,
+"s": 20,
+"expl": "10 provinces et 3 territoires (Yukon, Territoires du Nord-Ouest, Nunavut)."
+},
+{
+"q": "SCIENCE · Quelle est la planète la plus proche du Soleil ?",
+"ch": [
+"Vénus",
+"Mars",
+"Mercure",
+"La Terre"
+],
+"bon": 2,
+"s": 20,
+"expl": "Mercure. Une journée y dure plus qu'une année. Comme un 26 décembre."
+},
+{
+"q": "SCIENCE · Quel est le symbole chimique de l'or ?",
+"ch": [
+"Or",
+"Au",
+"Ag",
+"Go"
+],
+"bon": 1,
+"s": 20,
+"expl": "Au, du latin aurum. Ag, c'est l'argent : le trophée de l'autre équipe."
+},
+{
+"t": "nombre",
+"q": "SCIENCE · Combien d'os compte le squelette d'un adulte ?",
+"ch": [],
+"bon": 206,
+"tol": 0,
+"u": "os",
+"s": 25,
+"expl": "206. Un bébé en a environ 300 : plusieurs se soudent en grandissant."
+},
+{
+"t": "estim",
+"q": "SCIENCE · Environ à quelle vitesse va la lumière, en kilomètres par seconde ?",
+"ch": [],
+"bon": 300000,
+"tol": 10,
+"u": "km/s",
+"s": 30,
+"expl": "Environ 300 000 km/s. La lumière fait le tour de la Terre 7 fois en une seconde. Ton beau-frère, lui, met 20 minutes à trouver ses clés."
+},
+{
+"q": "SCIENCE · Quel est le seul mammifère capable de vraiment voler ?",
+"ch": [
+"L'écureuil volant",
+"La chauve-souris",
+"Le colibri",
+"Le lémur volant"
+],
+"bon": 1,
+"s": 20,
+"expl": "La chauve-souris. L'écureuil volant plane; le colibri est un oiseau."
+},
+{
+"q": "SCIENCE · Au sommet de l'Everest, à quelle température l'eau bout-elle, environ ?",
+"ch": [
+"100 °C",
+"90 °C",
+"70 °C",
+"50 °C"
+],
+"bon": 2,
+"s": 20,
+"expl": "Environ 70 °C, à cause de la basse pression. Ton café y serait tiède et tes pâtes, jamais cuites."
+},
+{
+"q": "ACTUALITÉ 2026 · Quel Canadien a fait le tour de la Lune avec Artemis II, en avril 2026 ?",
+"ch": [
+"Chris Hadfield",
+"Jeremy Hansen",
+"David Saint-Jacques",
+"Marc Garneau"
+],
+"bon": 1,
+"s": 20,
+"expl": "Jeremy Hansen, le premier Canadien à voyager jusqu'à la Lune."
+},
+{
+"q": "ACTUALITÉ 2026 · Qui a gagné la Coupe Stanley 2026 ?",
+"ch": [
+"Les Golden Knights de Vegas",
+"Les Hurricanes de la Caroline",
+"Les Panthers de la Floride",
+"Les Oilers d'Edmonton"
+],
+"bon": 1,
+"s": 20,
+"expl": "Les Hurricanes de la Caroline, après avoir sorti le Canadien en finale de l'Est."
+},
+{
+"q": "SPORT · Qui détient le record de buts en carrière dans la LNH ?",
+"ch": [
+"Wayne Gretzky",
+"Alex Ovechkin",
+"Gordie Howe",
+"Sidney Crosby"
+],
+"bon": 1,
+"s": 20,
+"expl": "Alex Ovechkin, qui a dépassé les 894 buts de Gretzky en avril 2025."
+},
+{
+"q": "ACTUALITÉ 2026 · Où ont eu lieu les Jeux olympiques d'hiver de 2026 ?",
+"ch": [
+"Calgary",
+"Milan et Cortina d'Ampezzo",
+"Oslo",
+"Salt Lake City"
+],
+"bon": 1,
+"s": 20,
+"expl": "En Italie, à Milan et Cortina d'Ampezzo, en février 2026."
+},
+{
+"q": "ACTUALITÉ 2026 · Qui a gagné la Coupe du monde de soccer 2026 ?",
+"ch": [
+"L'Argentine",
+"La France",
+"L'Espagne",
+"Le Brésil"
+],
+"bon": 2,
+"s": 20,
+"expl": "L'Espagne, 1-0 en prolongation contre l'Argentine."
+},
+{
+"q": "SPORT · Au hockey, combien de joueurs par équipe sont sur la glace, en comptant le gardien ?",
+"ch": [
+"5",
+"6",
+"7",
+"Tous ceux qui ont payé leur bière"
+],
+"bon": 1,
+"s": 20,
+"expl": "Six : trois attaquants, deux défenseurs et un gardien."
+},
+{
+"t": "nombre",
+"q": "SPORT · En quelle année le Canadien a-t-il gagné sa dernière Coupe Stanley ?",
+"ch": [],
+"bon": 1993,
+"tol": 0,
+"u": "",
+"s": 25,
+"expl": "1993. Il y a 33 ans. Mais cette année, on y croit (encore)."
+}
+]
+},
+{
 "id": "decouvre-metier-plus",
 "exemple": true,
 "titre": "Découvre Métier+",
