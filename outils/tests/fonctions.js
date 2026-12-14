@@ -1841,6 +1841,12 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
   vrai((await p.evaluate(() => window.__env)).slice(-1)[0] === "a0 1 0 a1", "Gyrophare : pas éteint quand tout est complété");
   await p.click("#luOn"); await attendre(200);
   vrai((await p.evaluate(() => window.__env)).slice(-1)[0] === "a0 1 1 a2", "Gyrophare : bouton Allumer");
+  /* 14 déc. : sourdine sur la page haut-parleur (le gyrophare continue) */
+  await p.evaluate(() => { window.__bips = 0; bipFort = (f) => { if (f || !LS.get("magBipOff", false)) window.__bips++; }; });
+  await p.click("#hpM"); await attendre(150);
+  vrai(await p.evaluate(() => JSON.parse(localStorage.magBipOff) === true) && (await p.getAttribute("#hpM", "aria-pressed")) === "true", "Haut-parleur : sourdine pas retenue");
+  await p.evaluate(() => bipFort()); vrai(await p.evaluate(() => window.__bips) === 0, "Haut-parleur : sonne malgré la sourdine");
+  await p.click("#hpM"); await attendre(150); vrai(await p.evaluate(() => JSON.parse(localStorage.magBipOff) === false), "Haut-parleur : sourdine pas retirée");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
