@@ -1825,15 +1825,18 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
       .concat(n > 1 ? [{ id: "c2", etat: n > 2 ? "remis" : "approuve", t, t_app: t, ens: "jeremy.raymond", groupe: "2606PLC1", code: "59564", items: [{ id: "x1", nom: "Coude", q: 1 }] }] : []);
     r.fulfill({ body: JSON.stringify(o), contentType: "application/json", headers: { "access-control-allow-origin": "*" } }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("magCle", JSON.stringify("k")); localStorage.setItem("magHeuresTest", "false"); localStorage.setItem("magInstNon_magasin", "1");
-    window.__env = []; const port = { readable: null, writable: null, async open(o){ window.__baud = o.baudRate; this.readable = {}; this.writable = { getWriter(){ return { async write(u){ window.__env.push([...u].map(x => x.toString(16)).join(" ")); }, releaseLock(){} }; } }; } };
-    Object.defineProperty(navigator, "serial", { value: Object.assign(new EventTarget(), { async getPorts(){ return []; }, async requestPort(){ return port; } }) }); });
+    window.__env = []; const port = { readable: null, writable: null, async open(o){ window.__baud = o.baudRate; window.__ouv = (window.__ouv || 0) + 1; this.readable = {}; this.writable = { getWriter(){ return { async write(u){ if (window.__casse) { window.__casse = false; throw new Error("perdu"); } window.__env.push([...u].map(x => x.toString(16)).join(" ")); }, releaseLock(){} }; } }; }, async close(){ this.readable = null; this.writable = null; } };
+    window.__port = port; Object.defineProperty(navigator, "serial", { value: Object.assign(new EventTarget(), { async getPorts(){ return window.__ports || []; }, async requestPort(){ window.__ports = [port]; return port; } }) }); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(2500);
   await p.evaluate(() => { bipFort = () => {}; });
   await p.click("#luB"); await attendre(300);
   vrai(await p.evaluate(() => window.__baud) === 9600 && await p.isVisible("#luOn"), "Gyrophare : le relais ne s'ouvre pas à 9600");
   vrai((await p.evaluate(() => window.__env)).join("|") === "a0 1 1 a2", "Gyrophare : pas allumé au branchement alors qu'une commande attend " + await p.evaluate(() => window.__env.join("|")));
   n = 2; await p.evaluate(() => charger()); await attendre(700);
-  vrai((await p.evaluate(() => window.__env)).length === 1, "Gyrophare : commande renvoyée sans changement");
+  vrai((await p.evaluate(() => window.__env)).slice(-1)[0] === "a0 1 1 a2", "Gyrophare : l'état n'est pas renvoyé au relais à chaque vérification");
+  /* 14 déc. : le relais décroche (écriture qui échoue) → refermé et rouvert tout seul, sans toucher au bouton */
+  await p.evaluate(() => { window.__casse = true; charger(); }); await attendre(900); await p.evaluate(() => charger()); await attendre(900);
+  vrai(await p.evaluate(() => window.__ouv) >= 2 && !(await p.isVisible("#luB")), "Gyrophare : pas reconnecté tout seul après une perte du relais (" + await p.evaluate(() => window.__ouv) + " ouvertures)");
   n = 3; await p.evaluate(() => charger()); await attendre(700);
   vrai((await p.evaluate(() => window.__env)).slice(-1)[0] === "a0 1 0 a1", "Gyrophare : pas éteint quand tout est complété");
   await p.click("#luOn"); await attendre(200);
