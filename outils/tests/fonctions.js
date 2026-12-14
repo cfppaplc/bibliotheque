@@ -3240,7 +3240,7 @@ test("Horaire (enseignant) : au TNI (Android, grand écran tactile), pas de past
   const src = await p.evaluate(async () => (await (await fetch("js/horaire-groupe.js", { cache: "no-store" })).text()));
   const tni = await p.evaluate(() => { const ua = navigator.userAgent, t = "ontouchstart" in window || navigator.maxTouchPoints > 0; return t && /Android/.test(ua) && !/Mobile/.test(ua) && Math.max(screen.width, screen.height) >= 1280; });
   await ctx.close();
-  if (!r || !tni || !/ecranClasse\(\)\)+ return ""/.test(src)) throw new Error(JSON.stringify({ r, tni }));
+  if (!r || !tni || !/ecranClasse\(\)( \|\| discret\(\))?\)+ return ""/.test(src)) throw new Error(JSON.stringify({ r, tni }));
   return "TNI reconnu, absences cachées";
 });
 test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, congé, filtre Mon horaire), rien en clair pour les autres", async b => {
@@ -3328,6 +3328,11 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       vrai(!!(await p.$(".hg-absPop [data-ax]")), tag + " : fiche de l'absence sans « Annuler l'absence »");
       await p.click('.hg-absPop [data-aj="b"]'); await attendre(500);
       vrai(p.juge === "b" && !(await p.$(".hg-absPop")) && await p.$('#hgOv .hg-abs.s-b[data-abs="a2"]'), tag + " : « En attente de billet » n'est pas enregistré dans l'horaire");
+      /* 14 déc. (Jeremy : « cacher les rendez-vous et les absences quand je regarde l'horaire avec les élèves ») */
+      await p.click("#hgOv [data-disc]"); await attendre(400);
+      vrai(!(await p.locator("#hgOv [data-abs]").count()) && await p.getAttribute("#hgOv [data-disc]", "aria-pressed") === "true", tag + " : « Cacher rendez-vous et absences » ne cache pas les absences");
+      await p.click("#hgOv [data-disc]"); await attendre(400);
+      vrai(await p.locator('#hgOv [data-abs="a2"]').count() > 0, tag + " : les absences ne reviennent pas");
       /* 30 nov. (Jeremy : « je modifie son absence sur l'horaire; ex. départ hâtif, 30 min de la dernière heure ») */
       await p.click('#hgOv [data-abs="a2"]'); await attendre(300); await p.click(".hg-absPop [data-am]"); await attendre(200);
       await p.click('.hg-absPop [data-g="depart"]'); await attendre(150); await p.fill(".hg-absPop [data-h]", "11:20"); await attendre(150);

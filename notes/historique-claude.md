@@ -207,6 +207,7 @@
 - 3 déc. : rendez-vous (dossier) : date choisie dans un calendrier de 3 semaines (.de-cal), samedi/dimanche barrés et désactivés, jours passés éteints; date par défaut = prochain jour de semaine.
 
 - 3 déc. : rendez-vous : le prof touche la case dans Mon horaire → Déplacer (rdv_modifier) ou Annuler (message_retirer); l'élève accepte / refuse dans Mon accès (rdv_repondre; groupe_message.reponse; étiquettes rdvoui / rdvnon chez le prof; refusé = hors de l'horaire de l'élève). Tout dans outils/messages-rdv.sql (remplace aussi rdv-prof.sql).
+- 14 déc. : bouton « Cacher rendez-vous et absences » (enseignant, Mon horaire et horaire des groupes; localStorage.hgDiscret; `discret()` filtre e.rdvProf dans duJour et coupe absCase), horaire-groupe.js v49 / css v41. Test ajouté. Échec déjà présent dans le test de l'horaire : père Noël du 24 déc. (.hg-pere) qui n'apparaît pas en 3 s.
 
 - 3 déc. : Portail → Horaire : carte « Prochain cours » cachée (#ccHor .hg-now, css/centre-controle.css v7), plus de place pour l'horaire.
 

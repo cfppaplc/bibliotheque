@@ -39,7 +39,11 @@
   const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch(e){} };
 
   function plageDe(e){ return e.de < "12:00" ? (e.a >= "15:00" ? "jour" : "am") : e.de < "17:00" ? "pm" : "soir"; }
-  function duJour(g, d){ return (H.horaire[g] || []).filter(e => e.d === d); }
+  /* 14 déc. (Jeremy : « une option pour cacher les rendez-vous et les absences quand je regarde l'horaire avec les élèves au début de la semaine ») :
+     bouton « Cacher rendez-vous et absences » (enseignant), retenu sur l'appareil (localStorage.hgDiscret). */
+  const discret = () => { try { return localStorage.hgDiscret === "1"; } catch(e){ return false; } };
+  const btnDisc = () => ST && !ST.el ? '<button class="hg-disc" data-disc aria-pressed="' + discret() + '">' + (discret() ? "Rendez-vous et absences cachés" : "Cacher rendez-vous et absences") + '</button>' : '';
+  function duJour(g, d){ const D = discret(); return (H.horaire[g] || []).filter(e => e.d === d && !(D && e.rdvProf)); }
   /* 29 nov. (Jeremy : « on devrait pouvoir superposer plusieurs groupes ») : ST.groupes = groupes actifs (au moins un; localStorage hgGroupes;
      liste tirée des données). Journée d'un ou plusieurs groupes : [groupe, plage, index]; plage verte / congé / pédago une seule fois. */
   function entreesJour(d, gs){
@@ -691,7 +695,7 @@
     if (grs()) return (ST.el ? carteNow() : '') + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p>' + ((r => r && r.f.id !== "noel" ? etiquette(r.f) : '')(feteDe(iso(aujourdhui())))) + '<button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
-    return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button>'
+    return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button>' + btnDisc()
       + (ordiMoi() ? '<span class="hg-semnav"><button class="hg-mnav" data-semd="-1" aria-label="Semaine précédente">‹</button><button class="hg-mnav" data-semd="1" aria-label="Semaine suivante">›</button></span>' : '') + '</div>'
       + bandeG() + '<div class="hg-bulle" hidden></div><button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
   function majMoi(sens, semaine){
@@ -769,12 +773,12 @@
       gestes(); avisPoser(); return; }
     OV.innerHTML = M
       ? '<div class="hg-box hg-m"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
-        + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button></div>'
+        + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button>' + btnDisc() + '</div>'
         + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant">' + (ST.moi ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + '<div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
       : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
         + (ST.moi || ST.el ? '<div class="hg-nowd"></div>' : '')
-        + '<div class="hg-barre">' + (ST.moi && !ST.el ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + seg + nav + '<button class="hg-ici">Aujourd\'hui</button></div>'
+        + '<div class="hg-barre">' + (ST.moi && !ST.el ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + seg + nav + '<button class="hg-ici">Aujourd\'hui</button>' + btnDisc() + '</div>'
         + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
         + '<div class="hg-zone"></div>' + pied + '</div>';
     avisPoser();
@@ -874,6 +878,8 @@
       if (!OV) return;   /* fenêtre déjà fermée (clic qui suit le glisser de la poignée) */
       const t = e.target, M = mobile();
       if (t.closest(".hg-absPop")) return;
+      if (t.closest("[data-disc]")) { try { localStorage.hgDiscret = discret() ? "0" : "1"; } catch(x){}
+        OV.querySelectorAll("[data-disc]").forEach(b => b.outerHTML = btnDisc()); const bu0 = OV.querySelector(".hg-bulle"); if (bu0) bu0.hidden = true; dessiner(); if (ST.moi) majMoi(0); return; }
       { const ab = t.closest("[data-abs]"); if (ab) { e.stopPropagation(); absFiche(ab.dataset.abs); return; } }
       if (!dans() && (t === OV || t.closest(".hg-x"))) { fermer(); return; }
       const ce = t.closest("[data-ce]"), bu = OV.querySelector(".hg-bulle");
@@ -1017,7 +1023,7 @@
   function absCarte(d, r, E){ const a = absEleve(d, r), C = (E || []).filter(e => e.type === "cours");
     return '<button class="hg-absCas" data-abs="' + esc(a.id) + '"><b>Absent</b><span>' + (a.part === "am" ? "Avant-midi" : a.part === "pm" ? "Après-midi" : "Journée") + ' signalée à ton enseignant</span>'
       + (C.length ? '<small>Cours prévu : ' + C.map(e => esc(e.module)).join(", ") + '</small>' : '') + '</button>'; }
-  function absCase(d, r, GA){ if (!ABS.length || r === "soir" || (!ST.el && ecranClasse())) return "";
+  function absCase(d, r, GA){ if (!ABS.length || r === "soir" || (!ST.el && (ecranClasse() || discret()))) return "";
     const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
     const L = ABS.filter(a => a.du <= d && (a.au || a.du) >= d && absPlages(a).includes(r) && (ST.el || !GA || !a.gg || GA.some(g => hp(g) === hp(a.gg)))); if (!L.length) return "";
     return '<div class="hg-absL">' + L.map(a => '<button class="hg-abs' + (a.statut ? ' s-' + a.statut : '') + '" data-abs="' + esc(a.id) + '">' + esc((ST.el ? "" : (a.prenom || "Élève " + a.code) + " · ") + absDuree(a, d, r, !ST.el)) + '</button>').join("") + '</div>'; }

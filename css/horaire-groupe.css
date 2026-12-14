@@ -742,3 +742,8 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 
 /* 4 déc. (Jeremy, choix 2) : mon cours remplacé par un collègue : gris dans mon horaire */
 #hgOv .hg-gc.rempm,#ccHor .hg-gc.rempm{--p:#9aa3b5;--pa:#9aa3b530;background:repeating-linear-gradient(135deg,rgba(150,160,180,.10) 0 8px,rgba(150,160,180,.18) 8px 16px);color:#6b7487}#hgOv .hg-gc.rempm>b,#ccHor .hg-gc.rempm>b{color:#5b6680}
+
+/* 14 déc. : bouton « Cacher rendez-vous et absences » (vue devant les élèves) */
+#hgOv .hg-disc{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);font:700 13px var(--h-police);color:var(--h-txt);white-space:nowrap;cursor:pointer}
+#hgOv .hg-disc[aria-pressed="true"]{background:#EB6A22;color:#fff;box-shadow:none}
+#hgOv .hg-semh .hg-disc{margin-left:8px}
