@@ -2187,8 +2187,11 @@ test("Magasin : la carte d'essai de l'administrateur peut envoyer une commande m
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html"); await attendre(1500);
   await p.evaluate(() => { HEURES = { jours: [], plages: [["08:00", "09:00"]], fermes: [] }; PANIER = { [CAT[0].id]: 1 }; LS.set("magPanier", PANIER); });
   await p.evaluate(() => panier()); await attendre(600);
-  if (await p.$("#pEnv")) { await p.click("#pEnv"); await attendre(800); }
+  /* 15 déc. : carte d'essai → choix de l'enseignant (ex. Marc Michaud) */
+  await p.click("#pEnv"); await attendre(400); vrai(ENV.length === 0 && await p.isVisible('#pQui [data-e="marc.michaud"]'), "Carte d'essai : pas de choix de l'enseignant (Marc) avant l'envoi");
+  await p.click('#pQui [data-e="marc.michaud"]'); await p.click("#pEnv"); await attendre(800);
   vrai(ENV.length === 1 && ENV[0].p_code === "69696", "Carte d'essai : la commande n'est pas envoyée quand le magasin est fermé");
+  vrai(ENV[0].p_ens === "marc.michaud" && !ENV[0].p_profs, "Carte d'essai : pas envoyée à Marc seulement (" + ENV[0].p_ens + ")");
   await ctx.close();
 });
 /* 1er déc. (Jeremy : « Sylvain ne voit toujours pas les commandes ») : élève connecté sur l'iPad quand le partage du groupe était vide (profs []) :
