@@ -200,13 +200,13 @@
   },
   "dispositifs-electriques-c9": {
    "cles": {
-    "jeremy.raymond": "mdn7mdZIdjR7iu2OKryLdruccpIG0CJTdwOcfgEv1445Bv6vV60qc0wtT/NWBDGBjZNiyAHLlkO4PDDH8Tsq4zpxQJ8z9nI5opChcK5z0C9ItHPX6weaPNvovNKFi1nyvUh+zY6a/JMuJQuhAxa9ACWUBJ7j0n0dUJ3JVrOwppiuCkZgc84YcNoSwTuuFrly3/1CapWoGN2oviFNtmm3MerLjK4ZUJEQIXtKnQzJEPP+SyVGHxotIRf4sn1mnERz4PNSqTKoxilidL9vymn9PpM1fJtDdwfQEYSk553vND0c0b5r4VafIckCh6atYdpCSZBXXu/HsxM1hEMYMQ9jtA==",
-    "michel.beauchesne": "EBJ/KSL5G50Ctr1dv5d581JAkmiiPDheIpuYq2jYfV8LND30mgRUkUVV9+Xhjd/9v9jP8VGVmex85WyRyZOlrKSFXQ+7khOA6k0Tv+SRNmbx2yzqPnhlp0ADNF4vOws2jFdMIfw30NlehIHwqDSn0+Cr8OggJCpisWK0sjss=",
-    "claude.assistant": "EBDf2C4pcbuY/gmlvd/SLMgNav3RIWr9WNlV2AwHpD2dc5fkZSWsHGt7uvKuWKIPNoYoMyh2nk8pC4PoPAhlLwD0/ZQ16CgzqUfKxzhYutEmRdCSi0KJC08MZQ0ck4pNX+TyfUi3KG9URy1OImbue/JwKab1Pl8Tuwfe94dY=",
-    "mathieu.ouellet": "EBI818RR/yzn7Pg9kYeEPJyPeAMjJzA0pMZkMKKBCBcijtczfo035B7iJM8NZ8VfwrXvU6P6wL/nTytURJntU4znW7QNrJv2+XwnE2TXXsQZ23D+4ncw7jlHHEpc/gGGB9RBz7o5lZVXkTzahRAQsqdXsXs5PsC1N6xMeZ78=",
-    "richard.brisson": "EBDLU/TVB3/0ySQWLPqJzRhpO4BlaXBoOGKVJoF6oB4e0oivEoHOEtWcLezKCb9+l7apVEYzvck96hWH5fe5kyLHmHqWXzpehFj55ToCYCUl/WseqUCeUYSyyZUZb688WKpUlOJIK+2HZLS/kYOvfK3Gt6iZNKb8r5k09sgc=",
-    "2508plc1": "EBOKr4Eh0BmWamV8kF2/UBDoIvmX1JX4oxAXryS2yYcPWfwvOoyWUiB/dCRdRr1EDP6tavyjG58m1LJjHMyVItf3TjI3Shv4WFmhYpgDrkpGWh+zSyBEVQ1hG6J4EQRficJjbzKLepVxwezCkXyUukxA3UPiq0tWDdTgQU60=",
-    "sylvain.gagne": "EBLYtwJ43PturmVIoXwyOCBd3unl8rIQozbSdbZ0G0ZFR1DRXlYFAiKHcppLjny3vU2pGhjtQHpnfeg1nkRkLo1Pvb90J+TdlRUWYVnl+m/D5X72KgoOHuI07KS5rReO5QwR+j1e7sV7c1KoOjx4kpsdJPWyQuPfijQcaUto="
+    "jeremy.raymond": "lPIDJUtJZA6jhW9MJ+8BB4nVn1cQK89fJGPairQSlL2svd3mSGVosvtcorUgEGtTg4wSswddDgwu97MFIkdvkMsyMBSb6/wEzTG9a2YoXlxZ4o+NKf+4VvpsR0Tv/DuKuGQr7xfRe2glQC/HCd4yGI5RpRuvsEnSVtugahD3htwwWbDZiVJaFxdOvbA+z3YW3KLSjSrgUPmTv/7/m9yf2Qi7/0tDwpkOlQiqqkNVdyKGYngidC2ozaYlkff6Lft1JUKQ4hWtL/hOiN1Ld8MsNWaZoES9qk0te7+y+Af0MDh1OYY6EnqlJmIXRn9GyNe52dN3n0Sz7MiYXlK5GHLWpQ==",
+    "michel.beauchesne": "EBJ5p1lOhqISH36p7lYeWAq+qP+UV4owWYLmrTRBcXXcNpjQVbhYd7jIx7DB1Mh4NShhu2glCT5T708uPkhN6L6gFF4MYNCweRtiy+Gubr/pgAgfgwqXFn6ETK/IPOslejKz6W6HZn9xmvWviDy62CahK6PPEILqQH0PmS6w=",
+    "claude.assistant": "EBBZ0d5bxCcIxL6WVeuDkCkTHb+g9g8BIBoJ3bNQ0SvbiYi4UWz+fshkZcgbElMl/s+P1UMKpJ867yrDkXldPud8pm3n/rn1xbemqmL2e2VT/qNuwSejP++AI/tnzzDgkAKIkkKINaH6HHdEBW/+Q3GOccfx1A8Gf4rMJxcM=",
+    "mathieu.ouellet": "EBAkyBNZKVFQ6IpEXwFOnCXhRh+v0+j7fg2KbhfqCwIikdWctgxWngN/Wzhs3IRfRdH+a80a1j4zDbjz2IQqYBh+2c6XBIVLzTWfOecytDQYFggiA81SyDCegaiU4wLOG08iDLpWMRijnUmHf+NSfc/WvCzSkbzEmb/DIeyM=",
+    "richard.brisson": "EBHyEB+nr1IegX5bN8lszzO0ReILDVpXEVzYjJu471noPLlDtfijalO7/Ih8C3FEDnWzTurtFyA4QQ3yyKxKblMw+sXLO6YxcV5zE6e7u+hm1ZhGtz59VnGNXhs/u7I2xKOaXI2n4/JHeJkx31jbDbMBfHKJmdyDe5DCbjh0=",
+    "2508plc1": "EBE+tS4PfKgPl89Y2jVLl4BPVo2N0ALF2ipZm0S6G1xsvkDgy2wtrejAGJn4pMTh46s+aXYDZbGA7BA5+8F8P7Tg7No+03MeRT4oAINsSCZhR7lNTKQse8sWfYWTot/BHDOVQNBR8VzgA7mP2yxv2B0mZa+PKQS8ATrbf4W0=",
+    "sylvain.gagne": "EBE8/n2Qt1ytSXT2wjX+1UG/BOqPQxdZ9tbafj2hiZnfig2I5pJC4/aYSCL505q01FjLBLwC3OQP1aF/qyjuJdWIackt2suyrzL4xnAH7Aazq6h0lUihgmvAx5plJuXopVAMyV1jAlDAdYasiXYHdV7NPsfdbq8pra1aLA+w="
    }
   },
   "materiel-electrique-c13": {

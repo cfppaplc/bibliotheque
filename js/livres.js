@@ -47,7 +47,7 @@ const LIVRES = [
     description:"Entretien des systèmes de plomberie et de chauffage (75 h) : tuyauterie, raccords, drainage, chauffe-eau, brûleur et pompes. Théorie, activités, quiz et ateliers." },
 
   { titre:"Dispositifs électriques et électroniques", auteur:"Jérémy Raymond", categorie:"Plomberie et chauffage", niveau:"DEP 5333 · Compétence 9",
-    pages:324, annee:2026, nouveau:false, couverture:"", couleurs:["#F2A900","#6b4a00"], lien:"", fichier:"dispositifs-electriques-c9", version:"6", competence:"9",
+    pages:326, annee:2026, nouveau:false, couverture:"", couleurs:["#F2A900","#6b4a00"], lien:"", fichier:"dispositifs-electriques-c9", version:"7", competence:"9",
     description:"Installer, faire fonctionner et dépanner les commandes des systèmes de chauffage à air chaud, hydroniques et à la vapeur. 9 modules, de la sécurité à l'automate programmable." },
 
   { titre:"Composants électriques", auteur:"Jérémy Raymond", categorie:"Plomberie et chauffage", niveau:"DEP 5333 · Compétence 5 · 307435",

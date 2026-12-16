@@ -1,5 +1,11 @@
 [
  {
+  "date": "2026-12-16",
+  "type": "maj",
+  "titre": "Dispositifs électriques (C9) : module 5 plus clair",
+  "texte": "Deux pages de mise en contexte avant le L4064 : la différence entre une chaudière (eau, circulateur) et une fournaise (air, ventilateur), puis un cycle de chauffage complet expliqué pas à pas. Un encadré « Ne pas confondre » sur la fournaise électrique."
+ },
+ {
   "date": "2026-12-12",
   "type": "ajout",
   "titre": "Labo 3D : De la centrale à la maison",
