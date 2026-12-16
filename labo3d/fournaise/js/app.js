@@ -9,7 +9,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var FICHES = C3.textes.FICHES, ETAPES = C3.textes.ETAPES;
-  var DEFAUT = "Fournaise au mazout du module 5 (livre C9). Touche un objet pour voir sa fiche. « Demande » fait partir un cycle; « Filtre bouché » montre la limite. « Suivant » lance les étapes.";
+  var DEFAUT = C3.ELEC ? "Fournaise électrique de 15 kW (livre C9, section 5.5). Touche un objet pour voir sa fiche. « Demande » lance la séquence; « Climatisation » fait tourner le ventilateur en haute vitesse. « Suivant » lance les étapes." : "Fournaise au mazout du module 5 (livre C9). Touche un objet pour voir sa fiche. « Demande » fait partir un cycle; « Filtre bouché » montre la limite. « Suivant » lance les étapes.";
   function start() {
     var q = new URLSearchParams(location.search);
     if (q.get('theme') === 'clair') document.documentElement.setAttribute('data-theme', 'clair');
@@ -28,7 +28,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     var mod = C3.scene.construire(E), sim = mod.sim, CAD = mod.cadres;
     var VUE = V(.55, .4, 1).normalize(), VUE_ET = V(.45, .25, 1).normalize();
     var coupe = false, etape = 0, nomsOn = q.get('noms') === '1', legCle = '';
-    var btC = $('coupe'), btM = $('marche'), btF = $('filtre'), hud = $('hud'), leg = $('legende'), et = $('etape');
+    var btC = $('coupe'), btM = $('marche'), btF = $('filtre'), btK = $('clim'), hud = $('hud'), leg = $('legende'), et = $('etape');
     function boite(c) { return new T.Box3(V(c[0], c[1], c[2]), V(c[3], c[4], c[5])); }
     function visibleChain(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; }
     function setCoupe(v) { coupe = v; sim.setCoupe(v); }
@@ -49,12 +49,13 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     function majHud() {
       var s = sim.st;
       hud.innerHTML = '<div class="t">Plénum <b>' + Math.round(s.T) + ' °F</b></div>' +
-        [['Demande', s.dem], ['Brûleur', s.brul], ['Ventilateur', s.vent], ['Limite ouverte', s.lim, 1]].map(function (r) { return '<div class="l' + (r[1] ? (r[2] ? ' al' : ' on') : '') + '"><i></i>' + r[0] + '</div>'; }).join('');
+        (C3.ELEC ? [['Demande (W)', s.dem], ['Climatisation (G)', s.clim], ['Ventilateur' + (s.vent ? (s.haute ? ' · haute' : ' · moyenne') : ''), s.vent], ['Élément 1', s.e1 && !s.lim], ['Éléments 2 et 3', s.e23 && !s.lim], ['Limite ouverte', s.lim, 1]]
+          : [['Demande', s.dem], ['Brûleur', s.brul], ['Ventilateur', s.vent], ['Limite ouverte', s.lim, 1]]).map(function (r) { return '<div class="l' + (r[1] ? (r[2] ? ' al' : ' on') : '') + '"><i></i>' + r[0] + '</div>'; }).join('');
     }
     function majUI() {
       btC.setAttribute('aria-pressed', String(coupe));
       var s = sim.st;
-      btM.setAttribute('aria-pressed', String(s.dem)); btF.setAttribute('aria-pressed', String(s.filtre));
+      btM.setAttribute('aria-pressed', String(s.dem)); btF.setAttribute('aria-pressed', String(s.filtre)); if (btK) btK.setAttribute('aria-pressed', String(s.clim));
       fig.classList.toggle('cycle', s.brul || s.vent);
       $('numEtape').textContent = (etape + 1) + ' / ' + ETAPES.length;
     }
@@ -77,7 +78,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
         mpPoints(leg, e.texte);
         if (e.val) { var sp = document.createElement('span'); sp.className = 'val'; sp.textContent = e.val; leg.appendChild(sp); }
       } else {
-        et.textContent = 'Fournaise à air chaud'; leg.textContent = DEFAUT;
+        et.textContent = C3.ELEC ? 'Fournaise électrique' : 'Fournaise à air chaud'; leg.textContent = DEFAUT;
         var mq = E.textesMasques();
         if (mq.length) { var sn = document.createElement('span'); sn.className = 'noms'; sn.textContent = mq.join(' · '); leg.appendChild(sn); }
       }
@@ -100,6 +101,7 @@ var Ventilation3D = (typeof Ventilation3D !== 'undefined') ? Ventilation3D : {};
     btC.addEventListener('click', function () { setCoupe(!coupe); majUI(); });
     btM.addEventListener('click', function () { sim.demande(!sim.st.dem); majUI(); });
     btF.addEventListener('click', function () { sim.filtre(!sim.st.filtre); majUI(); });
+    if (btK) btK.addEventListener('click', function () { sim.clim(!sim.st.clim); majUI(); });
     $('prec').addEventListener('click', function () { allerEtape(sim.actif() ? etape - 1 : etape, false); });
     $('suiv').addEventListener('click', function () { allerEtape(sim.actif() ? etape + 1 : etape, false); });
     var btN = $('noms');

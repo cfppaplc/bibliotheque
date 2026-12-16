@@ -51,6 +51,8 @@
       mots: 'chauffage pièce relais électromagnétique bobine armature contact normalement ouvert fermé no nf commun a1 a2 13 14 24 v 120 v schéma à échelle échelon l1 l2 s1 t1 cr1 transformateur pompe boîte de jonction coffret marrette câble classe 2 neutre phase' },
     { id: 'fournaise', f: 'CH', et: 'Chauffage', titre: 'Fournaise à air chaud', href: 'fournaise/index.html', resume: 'Fournaise au mazout : L4064, cycle du ventilateur, filtre bouché.',
       mots: 'fournaise air chaud mazout L4064 fan limit limiteur régulateur ventilateur souffleur plénum filtre échangeur chambre combustion brûleur protectorelais R8184G retour conduits cheminée tirage C9 module 5 dispositifs électriques' },
+    { id: 'fournaise-elec', f: 'CH', et: 'Chauffage', titre: 'Fournaise électrique', href: 'fournaise/electrique.html', resume: '15 kW : séquenceur, éléments un après l\'autre, climatisation.',
+      mots: 'fournaise électrique éléments chauffants 5 kW 15 kW séquenceur 24A34 bilame délais H1-20 C40-110 bornier Rh Rc W1 W2 W3 G Y C ventilateur vitesse climatisation limite C9 section 5.5' },
     { id: 'centrale', f: 'CH', et: 'Chauffage', titre: 'De la centrale à la maison', href: 'centrale/index.html', resume: 'Le voyage du courant : barrage, alternateur, lignes, transfo, panneau.',
       mots: 'électricité centrale barrage réservoir turbine alternateur induction transformateur élévateur pylône ligne 735 kV poste distribution 25 kV transfo de rue 120 240 V panneau chauffe-eau compétence 5 composants électriques' },
     { id: 'soudure', f: 'PL', et: 'Plomberie', titre: 'Soudure par capillarité', href: 'soudure/index.html', resume: 'Mesurer, couper, nettoyer, flux, souder, essuyer.',

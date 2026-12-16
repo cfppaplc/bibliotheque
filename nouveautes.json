@@ -2,6 +2,12 @@
  {
   "date": "2026-12-16",
   "type": "ajout",
+  "titre": "Labo 3D : Fournaise électrique",
+  "texte": "La fournaise électrique de 15 kW du livre C9 (section 5.5) : 3 éléments de 5 kW qui rougissent un après l'autre, séquenceur et ses contacts, bornier Rh Rc W G Y C. Boutons « Demande », « Climatisation » (ventilateur en haute vitesse) et « Filtre bouché »."
+ },
+ {
+  "date": "2026-12-16",
+  "type": "ajout",
   "titre": "Labo 3D : Fournaise à air chaud",
   "texte": "La fournaise au mazout du livre C9 (module 5) en 3D : chemin de l'air, brûleur et protectorelais, L4064 avec ses trois aiguilles. Boutons « Demande » et « Filtre bouché » : la température du plénum, le brûleur et le ventilateur réagissent comme dans le livre (ON 125 °F, OFF 100 °F, limite 200 °F)."
  },
