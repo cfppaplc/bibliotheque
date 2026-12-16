@@ -1366,11 +1366,21 @@ function hautParleur(){
    Commandes du relais : A0 01 01 A2 = allumer, A0 01 00 A1 = éteindre (9600 bauds). Allumé tant qu'une commande approuvée n'est pas complétée (1er déc., Jeremy). */
 let LU_P = null, LU_T = 0, LU_ON = null;
 function luEtat(t){ const e = $("#luEt"); if (e) e.textContent = t; const c = !!LU_P; ["#luOn","#luOff"].forEach(i => { const b = $(i); if (b) b.hidden = !c; }); const b = $("#luB"); if (b) b.hidden = c; }
-async function luOuvrir(p){ try { if (!p.readable) await p.open({ baudRate:9600 }); LU_P = p; luEtat("Gyrophare branché. Il tourne tant qu'une commande attend d'être complétée."); LU_ON = null; lumiereSync(); return true; }
-  catch(e){ LU_P = null; luEtat("Le relais ne répond pas. Débranche-le, rebranche-le, puis réessaie."); return false; } }
+/* 16 déc. (Jeremy : « le relais ne répond pas, pourtant il est branché ») : un seul onglet ou une seule fenêtre peut tenir le relais.
+   Avec la reconnexion automatique, une 2e page haut-parleur ouverte (ex. fenêtre au démarrage + onglet) n'arrivait jamais à l'ouvrir.
+   Un verrou (Web Locks) réserve le relais à la première page; les autres l'attendent et le prennent si elle se ferme. */
+let LU_LOCK = null;
+function luVerrou(){ if (LU_LOCK) return Promise.resolve(true); if (!navigator.locks) return Promise.resolve(true);
+  return new Promise(ok => navigator.locks.request("mp-gyrophare", { ifAvailable:true }, l => { if (!l) { ok(false); return; } ok(true); return new Promise(fin => { LU_LOCK = fin; }); })); }
+async function luOuvrir(p){
+  if (!(await luVerrou())) { LU_P = null; luEtat("Le gyrophare est déjà branché dans une autre fenêtre ou un autre onglet de cette page. Il fonctionne là-bas; si tu fermes l'autre, celle-ci le reprendra."); return false; }
+  try { if (!p.readable) await p.open({ baudRate:9600 }); LU_P = p; luEtat("Gyrophare branché. Il tourne tant qu'une commande attend d'être complétée."); LU_ON = null; lumiereSync(); return true; }
+  catch(e){ LU_P = null; const occupe = /already open|Failed to open|InvalidState|NetworkError/i.test((e && (e.name + " " + e.message)) || "");
+    luEtat(occupe ? "Le relais est occupé par un autre programme ou une autre fenêtre de Chrome. Ferme les autres pages du haut-parleur; la page réessaie toute seule aux 10 secondes."
+                  : "Le relais ne répond pas. Débranche-le, rebranche-le; la page réessaie toute seule aux 10 secondes."); return false; } }
 async function lumiere(on){ if (!LU_P || !LU_P.writable) return false;
-  try { const w = LU_P.writable.getWriter(); await w.write(new Uint8Array(on ? [0xA0,1,1,0xA2] : [0xA0,1,0,0xA1])); w.releaseLock(); return true; }
-  catch(e){ luEtat("Le relais ne répond plus. Reconnexion…"); luReprendre(); return false; } }
+  let w = null; try { w = LU_P.writable.getWriter(); await w.write(new Uint8Array(on ? [0xA0,1,1,0xA2] : [0xA0,1,0,0xA1])); try { w.releaseLock(); } catch(e){} return true; }
+  catch(e){ try { if (w) w.releaseLock(); } catch(e2){} luEtat("Le relais ne répond plus. Reconnexion…"); luReprendre(); return false; } }
 /* 14 déc. (Jeremy : « on peut-tu garder le relais toujours branché ») : si le relais décroche (veille, USB qui se réinitialise), on le referme et on le rouvre tout seul,
    et l'état est renvoyé au relais à chaque vérification (10 s) pour qu'il reste juste même s'il a redémarré. */
 let LU_R = false;

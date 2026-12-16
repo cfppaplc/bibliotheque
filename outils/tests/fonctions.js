@@ -1847,6 +1847,12 @@ test("Comptoir : gyrophare par relais USB, allumé tant qu'une commande n'est pa
   vrai(await p.evaluate(() => JSON.parse(localStorage.magBipOff) === true) && (await p.getAttribute("#hpM", "aria-pressed")) === "true", "Haut-parleur : sourdine pas retenue");
   await p.evaluate(() => bipFort()); vrai(await p.evaluate(() => window.__bips) === 0, "Haut-parleur : sonne malgré la sourdine");
   await p.click("#hpM"); await attendre(150); vrai(await p.evaluate(() => JSON.parse(localStorage.magBipOff) === false), "Haut-parleur : sourdine pas retirée");
+  /* 16 déc. : une 2e page haut-parleur n'essaie pas de prendre le relais déjà tenu (verrou), et le reprend quand la 1re se ferme */
+  const p2 = await ctx.newPage(); p2.on("pageerror", e => errs.push(e.message)); await p2.goto(BASE + "magasin.html?mode=magasin&son"); await attendre(1500);
+  await p2.evaluate(() => { window.__ports = [window.__port]; lumiereSync(); }); await attendre(600);
+  vrai(/autre fenêtre/.test(await p2.textContent("#luEt")) && !(await p2.evaluate(() => window.__ouv)), "Gyrophare : la 2e page ne dit pas que le relais est déjà branché ailleurs");
+  await p.close(); await attendre(300); await p2.evaluate(() => lumiereSync()); await attendre(600);
+  vrai(await p2.evaluate(() => window.__ouv) === 1 && /Gyrophare branché/.test(await p2.textContent("#luEt")), "Gyrophare : la 2e page ne reprend pas le relais quand la 1re se ferme");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
