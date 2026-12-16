@@ -456,7 +456,7 @@ function poll(){
   try {
     const s = RD.drv.state();
     if (caler(s)) return;
-    if (s.label !== RD.label){ RD.label = s.label; resetAnimPos(); redrawInk(); if (RD.dbl) syncSecond(); suivrePos(s); }
+    if (s.label !== RD.label){ const avant = RD.label; RD.label = s.label; resetAnimPos(); redrawInk(); if (RD.dbl) syncSecond(); suivrePos(s); if (avant) tniRecharger(s); }
     if (!RD.offered && (s.tot || RD.tot)) offrirReprise();
     if (s.tot !== RD.tot){ RD.tot = s.tot; $("#tbTot").textContent = s.tot ? "/ " + s.tot : ""; }
     const inp = $("#tbPg"); if (document.activeElement !== inp) inp.value = s.label;
@@ -576,3 +576,25 @@ function zin(){ const pl = zPleineLargeur(), z0 = RD.z, z = ZL().find(v => v > R
 function zout(){ setZoom(ZL().reverse().find(v => v < RD.z - .01) || zMin()); }
 function zreset(){ setZoom(1); }
 window.addEventListener("resize", () => { if ($("#reader").classList.contains("open")) sizeInner(); });
+
+/* 16 déc. (Jeremy : « au TNI, certaines pages des livres ne se chargent pas » : page noire qui ne revient pas après quelques pages, Dispositifs électriques et d'autres)
+   Le navigateur du TNI SMART (Android) manque de mémoire graphique dans les gros livres. Au TNI seulement : toutes les 15 pages tournées,
+   le livre est rechargé discrètement à la même page (fondu court), ce qui vide la mémoire. Pas en double page ni au tableau blanc. */
+const TNI_LIVRE = (() => { try { return matchMedia("(any-pointer:coarse)").matches && /Android/.test(navigator.userAgent) && !/Mobile/.test(navigator.userAgent) && Math.max(screen.width, screen.height) >= 1280; } catch(e){ return false; } })()
+  || (() => { try { return localStorage.mpTniEssai === "1"; } catch(e){ return false; } })();
+function tniRecharger(s){
+  if (!TNI_LIVRE || RD.dbl || RD.wb || RD.book === "tableau-blanc" || !RD.html) return;
+  RD.tniN = (RD.tniN || 0) + 1; if (RD.tniN < 15 || RD.tniEnCours) return;
+  const n = +((String(s.label).match(/\d+/) || [])[0] || 0); if (!n) return;
+  RD.tniN = 0; RD.tniEnCours = true; window.mpTniRecharges = (window.mpTniRecharges || 0) + 1;
+  const f = $("#readerFrame"); f.style.transition = "opacity .15s"; f.style.opacity = "0";
+  setTimeout(() => {
+    RD.drv = null; RD.attached = false; RD.label = ""; RD.t0 = Date.now(); RD.retry = 0;
+    f.srcdoc = RD.html;
+    let essais = 0; const aller = () => { essais++;
+      if (!RD.drv){ if (essais < 40) return setTimeout(aller, 150); }
+      else { try { RD.drv.goto(n); } catch(e){} }
+      setTimeout(() => { f.style.opacity = "1"; RD.tniEnCours = false; RD.tniN = 0; try { poll(); } catch(e){} }, 250); };
+    f.addEventListener("load", () => { try { attach(); } catch(e){} setTimeout(aller, 100); }, { once:true });
+  }, 160);
+}

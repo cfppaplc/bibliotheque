@@ -5963,6 +5963,25 @@ test("Rail : entrée Labo 3D avec l'icône 3D", async b => {
 });
 
 /* 11 déc. (photo du TNI : tuiles du ménage aux textes grossis par Chrome Android, « détails » et le rond par-dessus le titre) */
+/* 16 déc. (Jeremy : page noire au TNI après quelques pages) : au TNI, le livre est rechargé à la même page toutes les 15 pages tournées */
+test("Lecteur : au TNI, rechargement du livre à la même page toutes les 15 pages (mémoire graphique)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" }), errs = [];
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("mpTniEssai", "1"); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "index.html"); await attendre(1500);
+  const LIV = '<!doctype html><html><head><style>.page{display:none;width:816px;height:1056px}.page.on{display:block}</style></head><body><div id="ui"><button id="bp">&lt;</button><input id="pg" value="1"><button id="bn">&gt;</button></div>'
+    + Array.from({ length: 40 }, (_, i) => '<div class="page' + (i ? '' : ' on') + '">Page ' + (i + 1) + '</div>').join("")
+    + '<script>let c=0;const P=[...document.querySelectorAll(".page")],pg=document.getElementById("pg");function va(n){c=Math.max(0,Math.min(P.length-1,n));P.forEach((x,i)=>x.classList.toggle("on",i===c));pg.value=c+1;}'
+    + 'document.getElementById("bn").onclick=()=>va(c+1);document.getElementById("bp").onclick=()=>va(c-1);pg.addEventListener("keydown",e=>{if(e.key==="Enter")va(+pg.value-1);});</' + 'script></body></html>';
+  await p.evaluate(h => { ouvrirLivre({ fichier: "essai-tni", titre: "Essai TNI" }, h); }, LIV); await attendre(1500);
+  for (let i = 0; i < 15; i++){ await p.evaluate(() => turn(1)); await attendre(260); }
+  await attendre(2500);
+  const r = await p.evaluate(() => ({ n: window.mpTniRecharges || 0, lab: RD.label, op: $("#readerFrame").style.opacity }));
+  vrai(r.n === 1, "TNI : pas de rechargement après 15 pages (" + r.n + ")");
+  vrai(r.lab === "16" && r.op === "1", "TNI : pas revenu à la bonne page après le rechargement (" + r.lab + ", opacité " + r.op + ")");
+  await p.evaluate(() => turn(1)); await attendre(500); vrai(await p.evaluate(() => RD.label) === "17", "TNI : la page ne tourne plus après le rechargement");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Accueil de classe : le navigateur ne grossit pas les textes (text-size-adjust)", async b => {
   const p = await page(b, { viewport: { width: 1280, height: 720 } });
   await p.goto(BASE + "accueil.html"); await attendre(800);
