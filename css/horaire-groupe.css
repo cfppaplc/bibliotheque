@@ -748,6 +748,10 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-disc[aria-pressed="true"]{background:#EB6A22;color:#fff;box-shadow:none}
 #hgOv .hg-semh .hg-disc{margin-left:8px}
 
-/* 17 déc. (Jeremy : « les horaires devraient être en plein écran ») : la fenêtre de l'horaire prend tout l'écran (pas dans une page hôte) */
-#hgOv:not(.hg-dans){padding:0}
-#hgOv:not(.hg-dans) .hg-box{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;box-shadow:none}
+/* 17 déc. (Jeremy : « pas plein écran mais presque, avec un beau fondu de l'écran qui apparaît ») : fenêtre presque plein écran (marge de 14 px),
+   fond qui s'assombrit en fondu et fenêtre qui monte en grossissant doucement. Pas de flou (lent au TNI). */
+#hgOv:not(.hg-dans){padding:14px;transition:background .4s ease}
+#hgOv:not(.hg-dans) .hg-box{width:100%;height:calc(100vh - 28px);height:calc(100dvh - 28px);max-height:none;border-radius:22px;
+  opacity:0;transform:translateY(22px) scale(.95);transition:opacity .38s ease,transform .55s var(--h-ressort)}
+#hgOv.vu:not(.hg-dans) .hg-box{opacity:1;transform:none}
+#hgOv.sort:not(.hg-dans) .hg-box{opacity:0;transform:translateY(12px) scale(.97);transition:opacity .2s ease-in,transform .24s ease-in}

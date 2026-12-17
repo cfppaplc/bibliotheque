@@ -3370,7 +3370,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     /* 17 déc. (Jeremy) : plus de tri par enseignant dans l'horaire des groupes */
     vrai(!(await p.locator("#hgOv [data-prof]").count()), tag + " : le tri par enseignant est encore là");
     vrai(!(await p.locator("#hgOv .hg-nowd").count()), tag + " : carte « Prochain cours » encore dans l'horaire des groupes");
-    { const w = await p.evaluate(() => [document.querySelector("#hgOv .hg-box").getBoundingClientRect().width, innerWidth]); vrai(Math.abs(w[0] - w[1]) < 2, tag + " : horaire pas en plein écran " + w); } if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/horaire-" + tag.replace(/\W+/g, "") + ".jpg", type: "jpeg", quality: 75 });
+    { const w = await p.evaluate(() => [document.querySelector("#hgOv .hg-box").getBoundingClientRect().width, innerWidth]); vrai(w[1] - w[0] >= 20 && w[1] - w[0] <= 40, tag + " : horaire pas presque plein écran " + w); } if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/horaire-" + tag.replace(/\W+/g, "") + ".jpg", type: "jpeg", quality: 75 });
     await p.keyboard.press("Escape"); await attendre(400);
     vrai(!(await p.locator("#hgOv").count()), tag + " : la fenêtre ne se ferme pas");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
