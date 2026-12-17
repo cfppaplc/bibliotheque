@@ -277,9 +277,14 @@
     if (opt && opt.conf) cl += " conf";
     if (annule(e)) cl += " annule";
     const autre = opt && opt.autre;
+    /* 17 déc. (Jeremy : idées 2, 3, 6) : examen en vedette, pictogramme du cours, barre d'avancement du cours en cours */
+    if (etqVis(e).some(d => d === (((H && H.etiquettes) || ETQ_DEF).examen))) cl += " exam";
+    let pg = "";
+    if (opt && opt.auj && e.de && e.a && e.type !== "conge") { const n = maintenant(), m = n.getHours() * 60 + n.getMinutes(), a0 = hmA(e.de), a1 = hmA(e.a);
+      if (a0 != null && a1 > a0 && m >= a0 && m < a1) { cl += " encours"; pg = ' data-ha="' + a0 + '-' + a1 + '"'; st = st ? st.replace(/"$/, ';--pg:' + Math.round((m - a0) / (a1 - a0) * 100) + '%"') : ' style="--pg:' + Math.round((m - a0) / (a1 - a0) * 100) + '%"'; } }
     const l2 = e.code || "";   /* 17 déc. (Jeremy : « plus beau ») : le local a sa propre pastille */
     const qui = e.type === "cours" ? (p ? esc(p.nom) : "Non assigné") : "";
-    return '<div class="' + cl + '"' + st + '>'
+    return '<div class="' + cl + '"' + st + pg + '>' + picto(e)
       + (autre ? '<span class="hg-g">' + esc(H.groupes[g].nom) + '</span>' : '')
       + '<b>' + esc(e.module) + '</b>'
       + etqs(e)
@@ -287,6 +292,18 @@
       + '<span class="hg-h">' + heure(e.de) + ' – ' + heure(e.a) + (qui ? ' · <i class="hg-p">' + qui + '</i>' : '') + '</span>'
       + (ens && e.note ? '<span class="hg-n">' + esc(e.note) + '</span>' : '')
       + '</div>'; }
+
+  /* 17 déc. : pictogramme discret selon le cours (traits fins, sans émoji) */
+  const PIC = { feuille:'<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/>', flamme:'<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 2-2 2-4 2 2 2 5 2 8 0 3-2 6-6 6z"/>',
+    eclair:'<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', casque:'<path d="M4 17h16M6 17v-3a6 6 0 0 1 12 0v3M10 8V6h4v2"/>', goutte:'<path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/>',
+    regle:'<path d="M4 16 16 4l4 4L8 20zM8 12l2 2M11 9l2 2M14 6l2 2"/>', thermo:'<path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/>', livre:'<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2zM4 5v16"/>',
+    outil:'<path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 0-2-2z"/>' };
+  function picto(e){
+    const m = String(e.module || "").toLowerCase();
+    const k = e.type === "plage" ? "feuille" : /soud|brasage/.test(m) ? "flamme" : /électri|electri|dispositif|composant/.test(m) ? "eclair" : /santé|sante|sécurité|securite|asp/.test(m) ? "casque"
+      : /plomb|tuyau|évacu|evacu|ventil|drain|alimentation|eau/.test(m) ? "goutte" : /plan|devis|dessin|croquis/.test(m) ? "regle" : /chauff|énergie|energie|radiant|périm|perim|brûleur|bruleur|thermo/.test(m) ? "thermo"
+      : /entretien|réparation|reparation|outil|matériau|materiau|équipement|equipement|ménager|menager/.test(m) ? "outil" : e.type === "cours" ? "livre" : "";
+    return k ? '<svg class="hg-pic" viewBox="0 0 24 24" aria-hidden="true">' + PIC[k] + '</svg>' : ''; }
 
   /* ---------- vue Semaine ---------- */
   function semaine(){
@@ -309,7 +326,7 @@
         const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
         h += '<div data-r="' + r + '" class="hg-cel' + (d === auj ? ' auj' : d < auj ? ' passe' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
-          + (absEleve(d, r) ? absCarte(d, r, E) : (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e) })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA)) + '</div>';
+          + (absEleve(d, r) ? absCarte(d, r, E) : (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e), auj:d === auj })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA)) + '</div>';
       });
     });
     return h + '</div>'; }
@@ -374,8 +391,8 @@
   function glisser(Z, html, sens){
     if (sens && Z.firstElementChild && Z.animate) {
       const v = Z.firstElementChild;
-      try { v.animate([{ opacity:1, transform:"none" }, { opacity:0, transform:"translateX(" + (-28 * sens) + "px)" }], { duration:130, easing:"ease-in", fill:"forwards" }).onfinish = () => {
-        Z.innerHTML = html; const n = Z.firstElementChild; if (n && n.animate) n.animate([{ opacity:0, transform:"translateX(" + (36 * sens) + "px)" }, { opacity:1, transform:"none" }], { duration:300, easing:"cubic-bezier(.16,1,.3,1)" }); }; return; } catch(e){} }
+      try { v.animate([{ opacity:1, transform:"none" }, { opacity:0, transform:"translateX(" + (-70 * sens) + "px)" }], { duration:170, easing:"ease-in", fill:"forwards" }).onfinish = () => {
+        Z.innerHTML = html; const n = Z.firstElementChild; if (n && n.animate) n.animate([{ opacity:0, transform:"translateX(" + (90 * sens) + "px)" }, { opacity:1, transform:"none" }], { duration:420, easing:"cubic-bezier(.16,1,.3,1)" }); }; return; } catch(e){} }
     Z.innerHTML = html; }
 
   /* ---------- 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») ----------
@@ -710,7 +727,9 @@
     if (!OV || document.hidden) return;
     const B = OV.querySelector(".hg-box");
     if (B.classList.contains("hg-moi")) { const c = B.querySelector(".hg-now"); if (c) c.outerHTML = carteNow(); }
-    const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true); }
+    const nd = B.querySelector(".hg-nowd"); if (nd) nd.innerHTML = carteNow(true);
+    const n = maintenant(), mn = n.getHours() * 60 + n.getMinutes();
+    B.querySelectorAll("[data-ha]").forEach(c => { const [a0, a1] = c.dataset.ha.split("-").map(Number); if (mn >= a1) { c.classList.remove("encours"); c.removeAttribute("data-ha"); } else c.style.setProperty("--pg", Math.round((mn - a0) / (a1 - a0) * 100) + "%"); }); }
 
   /* ---------- fenêtre ---------- */
   function titreNav(){
