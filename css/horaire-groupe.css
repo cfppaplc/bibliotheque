@@ -748,6 +748,7 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-disc[aria-pressed="true"]{background:#EB6A22;color:#fff;box-shadow:none}
 #hgOv .hg-semh .hg-disc{margin-left:8px}
 
+@media (min-width:761px){
 /* 17 déc. (Jeremy : « pas plein écran mais presque, avec un beau fondu de l'écran qui apparaît ») : fenêtre presque plein écran (marge de 14 px),
    fond qui s'assombrit en fondu et fenêtre qui monte en grossissant doucement. Pas de flou (lent au TNI). */
 #hgOv:not(.hg-dans){padding:14px;transition:background .4s ease}
@@ -755,3 +756,83 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
   opacity:0;transform:translateY(22px) scale(.95);transition:opacity .38s ease,transform .55s var(--h-ressort)}
 #hgOv.vu:not(.hg-dans) .hg-box{opacity:1;transform:none}
 #hgOv.sort:not(.hg-dans) .hg-box{opacity:0;transform:translateY(12px) scale(.97);transition:opacity .2s ease-in,transform .24s ease-in}
+/* 17 déc. (Jeremy : « mon horaire devrait avoir la même taille ») : Mon horaire à l'ordinateur (hg-om) = même fenêtre presque plein écran et même fondu que l'horaire des groupes */
+#hgOv.hg-om:not(.hg-dans){align-items:center;padding:14px}
+#hgOv.hg-om:not(.hg-dans) .hg-box.hg-m{height:calc(100vh - 28px);height:calc(100dvh - 28px);border-radius:22px;border-bottom:1px solid var(--h-bord);
+  opacity:0;transform:translateY(22px) scale(.95);transition:opacity .38s ease,transform .55s var(--h-ressort)}
+#hgOv.hg-om.vu:not(.hg-dans) .hg-box.hg-m{opacity:1;transform:none}
+#hgOv.hg-om.sort:not(.hg-dans) .hg-box.hg-m{opacity:0;transform:translateY(12px) scale(.97);transition:opacity .2s ease-in,transform .24s ease-in}
+#hgOv.hg-om:not(.hg-dans) .hg-poi{display:none}
+}
+/* 17 déc. (Jeremy : « l'espace pourrait être mieux occupé, plus chic ») : à l'ordinateur et au TNI, la semaine remplit toute la hauteur
+   de la fenêtre (AM, PM et soir s'étirent) et, sur un grand écran, le texte des cours grossit un peu. */
+@media (min-width:761px){
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-box{display:flex;flex-direction:column}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-box > *{flex:none}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-box > .hg-zone{flex:1 1 auto;display:flex;flex-direction:column}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-zone > .hg-sem{flex:1 1 auto}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-sem.a-soir{grid-template-rows:auto minmax(96px,1fr) minmax(96px,1fr) minmax(80px,.8fr)}
+}
+@media (min-width:1400px) and (min-height:800px){
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c{padding:12px 14px;gap:4px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c b{font-size:17px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c{font-size:14.5px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-jt b{font-size:18px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-rl{font-size:15px}
+}
+#hgOv .hg-ens-t{margin:0 auto 0 24px;align-self:center}
+@media (min-width:761px) and (max-height:800px){ #hgOv:not(.hg-dans) .hg-tete{margin-bottom:10px} #hgOv:not(.hg-dans) .hg-pied{margin-top:4px} }
+/* 17 déc. (Jeremy : « plus beau ») : pastille du local, point de couleur de l'enseignant; à l'ordinateur : cases vides discrètes,
+   colonne d'aujourd'hui teintée, jours passés pâlis, cartes plus aérées */
+#hgOv .hg-loc{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--h-fort);color:var(--h-txt);font-weight:700;font-size:12px;letter-spacing:.02em}
+#hgOv .hg-l:empty{display:none}
+#hgOv .hg-p::before{content:"";display:inline-block;width:8px;height:8px;margin:0 5px 1px 1px;border-radius:50%;background:var(--p);vertical-align:middle}
+@media (min-width:761px){
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-cel:has(> .hg-vide){background:transparent;box-shadow:inset 0 0 0 1px var(--h-bord);box-shadow:none;border:1.5px dashed var(--h-bord)}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-cel:has(> .hg-vide) .hg-vide{opacity:.35}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-cel.auj{background:var(--h-auj);box-shadow:inset 0 0 0 1.5px rgba(235,106,34,.35)}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-cel.passe .hg-c{opacity:.55;filter:saturate(.6)}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-jt.passe{opacity:.5}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c{border-radius:14px;border-left-width:5px}
+  body.clair #hgOv:not(.hg-dans):not(.hg-om) .hg-c{box-shadow:0 1px 2px rgba(30,42,68,.06),0 4px 14px rgba(30,42,68,.05)}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c b{font-size:16px;font-weight:800;letter-spacing:-.01em}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-jt b{font-size:16px}
+}
+@media (min-width:1400px) and (min-height:800px){
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c b{font-size:18.5px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-l,#hgOv:not(.hg-dans):not(.hg-om) .hg-h{font-size:14px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-loc{font-size:13px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-jt b{font-size:19px}
+}
+@media (min-width:761px) and (max-height:800px){
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c{padding:8px 11px;gap:2px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-c b{font-size:15px}
+  #hgOv:not(.hg-dans):not(.hg-om) .hg-loc{padding:0 7px;font-size:11.5px}
+}
+@media (min-width:1100px) and (min-height:801px){ #hgOv:not(.hg-dans):not(.hg-om) .hg-c{padding:12px 14px;gap:4px} }
+#hgOv .hg-loc:first-child{margin-left:0}
+/* 17 déc. : absences en petites cartes (initiale + prénom + durée) */
+#hgOv .hg-absL{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+#hgOv .hg-abs{--ga:#e5484d;display:flex;align-items:center;gap:8px;width:100%;padding:5px 9px 5px 5px;border-radius:11px;background:color-mix(in srgb,var(--ga) 12%,var(--h-fond));color:var(--h-txt);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ga) 28%,transparent);font:600 12px/1.25 var(--h-police);text-align:left}
+#hgOv .hg-abs.g-retard{--ga:#e0a100}#hgOv .hg-abs.g-depart{--ga:#3b82f6}
+#hgOv .hg-abI{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--ga);color:#fff;font:800 12px var(--h-police);font-style:normal}
+#hgOv .hg-abT{display:flex;flex-direction:column;min-width:0}
+#hgOv .hg-abT b{font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hgOv .hg-abT em{font-style:normal;color:var(--h-doux);font-weight:600;font-size:11.5px}
+#hgOv .hg-abs.s-m,#hgOv .hg-abs.s-n,#hgOv .hg-abs.s-b{position:relative}
+#hgOv .hg-abs.s-m::after,#hgOv .hg-abs.s-n::after,#hgOv .hg-abs.s-b::after{content:"";position:absolute;right:8px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#1f9d58}
+#hgOv .hg-abs.s-n::after{background:#b3261e}#hgOv .hg-abs.s-b::after{background:#d9961a}
+@media (max-height:800px){
+  #hgOv .hg-abs{padding:3px 8px 3px 3px;gap:6px;border-radius:9px}
+  #hgOv .hg-abI{width:18px;height:18px;font-size:10.5px}
+  #hgOv .hg-abT{flex-direction:row;flex-wrap:wrap;column-gap:5px;align-items:baseline}
+  #hgOv .hg-absL{gap:3px;margin-top:4px}
+}
+@media (max-height:800px){
+  #hgOv .hg-abT{flex-wrap:nowrap;overflow:hidden}
+  #hgOv .hg-abT b,#hgOv .hg-abT em{white-space:nowrap}
+  #hgOv .hg-abT em{overflow:hidden;text-overflow:ellipsis;min-width:0}
+}
+#hgOv .hg-abs.s-m,#hgOv .hg-abs.s-n,#hgOv .hg-abs.s-b{background:color-mix(in srgb,var(--ga) 12%,var(--h-fond));color:var(--h-txt)}
+@media (max-height:800px){ #hgOv .hg-abT b{flex:none;overflow:visible} #hgOv .hg-abs.s-m .hg-abT,#hgOv .hg-abs.s-n .hg-abT,#hgOv .hg-abs.s-b .hg-abT{padding-right:12px} }

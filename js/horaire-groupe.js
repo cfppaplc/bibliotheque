@@ -277,13 +277,13 @@
     if (opt && opt.conf) cl += " conf";
     if (annule(e)) cl += " annule";
     const autre = opt && opt.autre;
-    const l2 = [e.code, e.local].filter(Boolean).join(" · ");
+    const l2 = e.code || "";   /* 17 déc. (Jeremy : « plus beau ») : le local a sa propre pastille */
     const qui = e.type === "cours" ? (p ? esc(p.nom) : "Non assigné") : "";
     return '<div class="' + cl + '"' + st + '>'
       + (autre ? '<span class="hg-g">' + esc(H.groupes[g].nom) + '</span>' : '')
       + '<b>' + esc(e.module) + '</b>'
       + etqs(e)
-      + (l2 ? '<span class="hg-l">' + esc(l2) + '</span>' : '')
+      + (l2 || e.local ? '<span class="hg-l">' + esc(l2) + (e.local ? '<span class="hg-loc">' + esc(e.local) + '</span>' : '') + '</span>' : '')
       + '<span class="hg-h">' + heure(e.de) + ' – ' + heure(e.a) + (qui ? ' · <i class="hg-p">' + qui + '</i>' : '') + '</span>'
       + (ens && e.note ? '<span class="hg-n">' + esc(e.note) + '</span>' : '')
       + '</div>'; }
@@ -299,7 +299,7 @@
     jours.forEach((d, i) => {
       const x = dt(d), LL = entreesJour(d, GA), cf = conflits(LL), L1 = LL.map(y => y[1]), GO = new Map(LL.map(([gg, e]) => [e, gg])), off = offJour(LL), jr = off ? off[1] : L1.find(e => plageDe(e) === "jour" && e.type === "autre");
       const fete = grandF(d, L1), lf = legerF(d, L1);
-      h += '<div class="hg-jt' + (d === auj ? ' auj' : '') + (lf ? ' fd' + fcl(lf.f) : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span>' + (lf && lf.n === 2 ? '<em class="hg-jf">' + esc(lf.f.court) + '</em>' : '') + (lf ? deco(lf.f) : '') + '</div>';
+      h += '<div class="hg-jt' + (d === auj ? ' auj' : d < auj ? ' passe' : '') + (lf ? ' fd' + fcl(lf.f) : '') + '" style="--c:' + (i + 2) + '"><b>' + JOURS[i] + '</b><span>' + x.getDate() + ' ' + MC[x.getMonth()] + '</span>' + (lf && lf.n === 2 ? '<em class="hg-jf">' + esc(lf.f.court) + '</em>' : '') + (lf ? deco(lf.f) : '') + '</div>';
       if (fete) h += '<div class="hg-cel hg-fete' + fcl(fete) + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:2"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>';
       if (!fete && jr && (jr.type === "conge" || jr.type === "pedago")) {
         h += '<div class="hg-cel hg-off' + (d === auj ? ' auj' : '') + '" style="--c:' + (i + 2) + ';--r:2;--rs:' + R.length + '"><span class="hg-rm">Journée</span><b>' + esc(jr.module) + '</b>' + (ST.ens && jr.note ? '<span class="hg-n">' + esc(jr.note) + '</span>' : '') + '</div>'; return; }
@@ -308,7 +308,7 @@
         if (jr && r === "pm") return;   /* journée « autre » (Mathématiques) : une seule case sur AM et PM */
         const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
-        h += '<div data-r="' + r + '" class="hg-cel' + (d === auj ? ' auj' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
+        h += '<div data-r="' + r + '" class="hg-cel' + (d === auj ? ' auj' : d < auj ? ' passe' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
           + (absEleve(d, r) ? absCarte(d, r, E) : (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e) })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA)) + '</div>';
       });
     });
@@ -777,10 +777,10 @@
         + '<div class="hg-barre">' + seg + '<button class="hg-ici">Aujourd\'hui</button>' + btnDisc() + '</div>'
         + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant">' + (ST.moi ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + '<div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
-      : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
+      : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div>' + (ST.el ? '' : '<div class="hg-ens hg-ens-t"><div class="hg-seg hg-grp"></div><div class="hg-flt" hidden></div></div>') + '<button class="hg-x" aria-label="Fermer">✕</button></div>'
         + (ST.el ? '<div class="hg-nowd"></div>' : '')   /* 17 déc. (Jeremy) : carte « Prochain cours » retirée de l'horaire des groupes pour les enseignants (gardée dans Mon horaire) */
         + '<div class="hg-barre">' + (ST.moi && !ST.el ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + seg + nav + '<button class="hg-ici">Aujourd\'hui</button>' + btnDisc() + '</div>'
-        + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
+        /* 17 déc. (Jeremy : « plus chic ») : le choix du groupe (DEP 1, DEP 3…) monte dans la ligne du titre (une rangée de moins) */
         + '<div class="hg-zone"></div>' + pied + '</div>';
     avisPoser();
     if (M) gestes(); }
@@ -1027,7 +1027,12 @@
   function absCase(d, r, GA){ if (!ABS.length || r === "soir" || (!ST.el && (ecranClasse() || discret()))) return "";
     const hp = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
     const L = ABS.filter(a => a.du <= d && (a.au || a.du) >= d && absPlages(a).includes(r) && (ST.el || !GA || !a.gg || GA.some(g => hp(g) === hp(a.gg)))); if (!L.length) return "";
-    return '<div class="hg-absL">' + L.map(a => '<button class="hg-abs' + (a.statut ? ' s-' + a.statut : '') + '" data-abs="' + esc(a.id) + '">' + esc((ST.el ? "" : (a.prenom || "Élève " + a.code) + " · ") + absDuree(a, d, r, !ST.el)) + '</button>').join("") + '</div>'; }
+    /* 17 déc. (Jeremy : « les absences, ça pourrait pas être mieux ? ») : petite carte par élève, initiale dans un rond coloré selon le genre
+       (absence rouge, retard ambre, départ hâtif bleu), prénom en gras et durée en dessous; le statut (motivé…) en petit point. */
+    return '<div class="hg-absL">' + L.map(a => { const nm = a.prenom || "Élève " + a.code, g = a.genre === "retard" || a.genre === "depart" ? a.genre : "absence";
+      return '<button class="hg-abs g-' + g + (a.statut ? ' s-' + a.statut : '') + '" data-abs="' + esc(a.id) + '" title="' + esc((ST.el ? "" : nm + " · ") + absDuree(a, d, r, !ST.el)) + '">'
+        + (ST.el ? '' : '<i class="hg-abI" aria-hidden="true">' + esc(nm.trim().charAt(0).toUpperCase()) + '</i>')
+        + '<span class="hg-abT">' + (ST.el ? '' : '<b>' + esc(nm) + '</b>') + '<em>' + esc(absDuree(a, d, r, !ST.el)) + '</em></span></button>'; }).join("") + '</div>'; }
   /* 30 nov. (Jeremy : « sur l'horaire, ça ne dit pas combien de temps l'absence ») : durée dans la pastille.
      Absence : journée / avant-midi / après-midi (+ nombre de jours si plusieurs). Retard : minutes après le début du cours de la case
      (et l'heure d'arrivée). Départ hâtif : minutes avant la fin du cours (et l'heure de départ). */
