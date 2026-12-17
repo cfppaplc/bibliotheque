@@ -38,6 +38,7 @@
 - **Mode léger / sobre : ne jamais le poser d'une façon qui touche les livres** (cause des écrans noirs au TNI le 13 nov.; `LEGERCSS` n'est plus injecté dans les livres). Le TNI est traité comme un ordinateur rapide (60 i/s, 8 Go).
 - Plans d'exercice (`plans/dossier-N.pdf` + `.png`) : générés par `outils/plans/generer.py [1..5] [--publier]` (ReportLab; `dessin.py`, `batiment.py`, `etages.py`, `ferme.py`, `d6_details.py`, `abreuvoirs.py`, `unites_toit.py`). Toutes les échelles lisibles à l'échelimètre. Ne jamais commiter `outils/plans/sortie/`. Activités des plans = questionnaires **non évalués** (« c'est des activités donc c'est pas évalué » : pas de points ni de note).
 - « Activités » renommé « Formatifs » (8 nov.); `livreDePdf(blob, titre, complet)` projette un PDF dans le lecteur. Mes documents (`mesdocs.js`) : un prof ajoute ses livres/activités/plans (permission par enseignant), description auto (`remplirAuto`).
+- 17 déc. : Activité « Toilette surélevée » ajoutée dans Activités (`activites/toilette-surelevee.pdf` 6 p. : garde + mandat, P-1 drainage/ventilation, rappels, P-2 eau froide, rappels; sources hors dépôt `/home/claude/plan_toilettes.py`, `plan_eau.py`, `rappels.py`, `couverture_toilette.py`). Drainage assemblé sans colle au centre (récupérer les raccords).
 - Aide (`#bvOv`, `AIDE`, recherche `#ahQ`).
 
 ## 2. Livres
