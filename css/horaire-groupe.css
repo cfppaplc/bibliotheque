@@ -747,3 +747,7 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-disc{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:var(--h-carte);box-shadow:inset 0 0 0 1px var(--h-bord);font:700 13px var(--h-police);color:var(--h-txt);white-space:nowrap;cursor:pointer}
 #hgOv .hg-disc[aria-pressed="true"]{background:#EB6A22;color:#fff;box-shadow:none}
 #hgOv .hg-semh .hg-disc{margin-left:8px}
+
+/* 17 déc. (Jeremy : « les horaires devraient être en plein écran ») : la fenêtre de l'horaire prend tout l'écran (pas dans une page hôte) */
+#hgOv:not(.hg-dans){padding:0}
+#hgOv:not(.hg-dans) .hg-box{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;border:0;box-shadow:none}

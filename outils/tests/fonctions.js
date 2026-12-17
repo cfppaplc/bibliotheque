@@ -2414,7 +2414,7 @@ test("Horaire : ligne « on est ici » à l'heure actuelle dans la case d'aujour
   await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(800);
   await p.evaluate(async () => { const H = { maj:"2026-12-01", eleve:true, groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{ j:{ nom:"Jérémy", couleur:"#2f7fe0" } }, etiquettes:{}, avis:[],
       horaire:{ "2608PLC1":[{ d:"2026-12-01", de:"08:30", a:"11:50", type:"cours", module:"Raccordement", prof:"j" }, { d:"2026-12-01", de:"13:00", a:"16:20", type:"cours", module:"Plans", prof:"j" }] } };
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=45"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=50"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:{ session:{ id:"x", eleve:true }, eleve:true, lireProtege: async () => H } }); });
   await attendre(900);
   const L = await p.evaluate(() => [...document.querySelectorAll(".hg-ici-l")].map(x => [x.closest(".hg-dz") ? x.closest(".hg-dz").className : "", parseFloat((/([\d.]+)%/.exec(x.style.top) || [])[1]), x.dataset.h]));   /* 2 déc. : top en clamp(8px, X%, 100% - 8px) */
@@ -2437,7 +2437,7 @@ test("Mon accès : message de l'enseignant (étiquette + « Aviser les élèves 
   vrai(REP === "oui", "Rendez-vous : réponse de l'élève pas envoyée (" + REP + ")");
   while (await p.$("#vMsg .lien")) { await p.click("#vMsg .lien"); await attendre(150); } await attendre(200); vrai(!(await p.$("#vMsg")) && /7/.test(await p.evaluate(() => localStorage.mpMsgVus)), "Message : « Vu » ne le cache pas");
   /* l'horaire de l'élève reçoit le rendez-vous (étiquette « Pour toi »), sans toucher au fichier du groupe */
-  const hr = await p.evaluate(async () => { sessionStorage.setItem("eleveMoi", JSON.stringify({ c: "20221", k: "K7Q9X2" })); if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=45"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+  const hr = await p.evaluate(async () => { sessionStorage.setItem("eleveMoi", JSON.stringify({ c: "20221", k: "K7Q9X2" })); if (!window.mpHoraire) await new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/horaire-groupe.js?v=50"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     const H = { groupes:{ "2608PLC1":{ nom:"DEP 1" } }, profs:{}, etiquettes:{}, horaire:{ "2608PLC1":[{ d:"2026-12-03", de:"08:00", a:"11:50", type:"cours", module:"Soudage" }] } };
     const AC = { session:() => true, lireProtege:async () => H }; let ok; try { ok = await mpHoraire.ouvrir({ eleve:true, groupe:"2608PLC1", fichier:"horaires/groupe-2608PLC1.chiffre.json", acces:AC, perso:window.mpRdvPerso }); } catch(e){ return "err " + e.message; }
     await new Promise(r => setTimeout(r, 800)); const so = H.horaire["2608PLC1"].find(e => e.module === "Soudage");
@@ -3253,7 +3253,7 @@ test("Cellulaire fluide : transitions gardées, sans flou, fiche et menu du comp
 test("Horaire (enseignant) : au TNI (Android, grand écran tactile), pas de pastilles d'absence", async b => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, userAgent: "Mozilla/5.0 (Linux; Android 11; SMART GX) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0 Safari/537.36", hasTouch: true, screen: { width: 1280, height: 720 } });
   const p = await ctx.newPage(); await p.goto(BASE + "index.html"); await attendre(800);
-  const r = await p.evaluate(async () => { if (!window.mpHoraire) { await new Promise(ok => { const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=1" + Date.now(); s.onload = ok; document.head.appendChild(s); }); }
+  const r = await p.evaluate(async () => { if (!window.mpHoraire) { await new Promise(ok => { const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=50" + Date.now(); s.onload = ok; document.head.appendChild(s); }); }
     return typeof window.mpHoraire === "object"; });
   const src = await p.evaluate(async () => (await (await fetch("js/horaire-groupe.js", { cache: "no-store" })).text()));
   const tni = await p.evaluate(() => { const ua = navigator.userAgent, t = "ontouchstart" in window || navigator.maxTouchPoints > 0; return t && /Android/.test(ua) && !/Mobile/.test(ua) && Math.max(screen.width, screen.height) >= 1280; });
@@ -3367,10 +3367,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     vrai(await p.locator("#hgOv .hg-md").count() >= 20 && /novembre 2026/.test(await p.locator("#hgOv .hg-nt").innerText()), tag + " : vue Mois");
     await p.click('#hgOv [data-jour="2026-12-02"]'); await attendre(500);
     vrai(/Soudage/.test(await texte(p)), tag + " : toucher un jour du mois n'ouvre pas sa semaine");
-    await p.click('#hgOv [data-prof="michel"]'); await attendre(400);
-    const f = await p.evaluate(() => ({ pale: [...document.querySelectorAll("#hgOv .hg-c.pale")].map(x => x.querySelector("b").textContent), vif: [...document.querySelectorAll("#hgOv .hg-c:not(.pale)")].map(x => x.querySelector("b").textContent), op: getComputedStyle(document.querySelector("#hgOv .hg-c.pale")).opacity }));
-    vrai(f.pale.includes("Santé sécurité") && f.vif.includes("Matériaux équipements") && f.vif.includes("Radiant") && +f.op < .6, tag + " : filtre Michel (pâlit les autres, ajoute ses cours du DEP 3) " + JSON.stringify(f));
-    vrai(await p.evaluate(() => localStorage.hgProf === "michel"), tag + " : choix du filtre pas mémorisé");
+    /* 17 déc. (Jeremy) : plus de tri par enseignant dans l'horaire des groupes */
+    vrai(!(await p.locator("#hgOv [data-prof]").count()), tag + " : le tri par enseignant est encore là");
+    vrai(!(await p.locator("#hgOv .hg-nowd").count()), tag + " : carte « Prochain cours » encore dans l'horaire des groupes");
+    { const w = await p.evaluate(() => [document.querySelector("#hgOv .hg-box").getBoundingClientRect().width, innerWidth]); vrai(Math.abs(w[0] - w[1]) < 2, tag + " : horaire pas en plein écran " + w); } if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/horaire-" + tag.replace(/\W+/g, "") + ".jpg", type: "jpeg", quality: 75 });
     await p.keyboard.press("Escape"); await attendre(400);
     vrai(!(await p.locator("#hgOv").count()), tag + " : la fenêtre ne se ferme pas");
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | ")); await p.context().close();
@@ -3737,7 +3737,7 @@ test("Horaire du groupe : élèves (Mon accès et menu du groupe) : leur groupe 
   { const p = await biblio(1280, 800, "michel.beauchesne"); const A = await menuA(p); vrai(A.includes("horaire") && !A.includes("horaireEl"), "Enseignant : menu " + A.join(","));
     await p.evaluate(() => { localStorage.hgModeEssai = "groupes"; });   /* 3 déc. (Gardien) : « Mon horaire » ouvre sur l'horaire du prof; la grille des groupes est voulue ici */
     await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(400);
-    vrai(!(await p.evaluate(() => document.getElementById("hgOv").classList.contains("hg-el"))) && await p.locator("#hgOv .hg-flt [data-prof]").count() > 1, "Enseignant : vue enseignant changée"); await p.context().close(); }
+    vrai(!(await p.evaluate(() => document.getElementById("hgOv").classList.contains("hg-el"))) && !(await p.locator("#hgOv [data-prof]").count()), "Enseignant : vue enseignant changée (ou tri par enseignant revenu)"); await p.context().close(); }
   { const p = await biblio(1280, 800, ""); vrai(!(await p.locator('[data-a="horaireEl"],[data-a="horaire"],#hgOv').count()), "Visiteur : horaire offert"); await p.context().close(); }
   /* Mon accès (carte.html) : 30 nov. : l'horaire s'ouvre avec la session du compte de groupe obtenue par carte + NIP (IndexedDB « acces », comme la bibliothèque);
      l'ancienne copie « carte seule » du coffre n'est plus lue */

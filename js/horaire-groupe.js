@@ -746,7 +746,8 @@
     B.querySelector(".hg-nt b").textContent = t1; B.querySelector(".hg-nt span").textContent = t2;
     B.querySelectorAll("[data-vue]").forEach(b => b.classList.toggle("on", b.dataset.vue === ST.vue));
     if (!ST.el) B.querySelector(".hg-grp").innerHTML = G.map(k => '<button class="' + (ST.groupes.includes(k) ? 'on' : '') + '" aria-pressed="' + ST.groupes.includes(k) + '" data-grp="' + k + '">' + esc(H.groupes[k].nom) + '</button>').join("");
-    if (!ST.el) B.querySelector(".hg-flt").innerHTML = [["tout", M ? "Tous" : "Tout le groupe"]].concat(Object.entries(H.profs).map(([k, p]) => [k, p.nom])).map(([k, n]) =>
+    { const F = B.querySelector(".hg-flt"); if (F) { F.innerHTML = ""; F.hidden = true; } }
+    if (false) B.querySelector(".hg-flt").innerHTML = [["tout", M ? "Tous" : "Tout le groupe"]].concat(Object.entries(H.profs).map(([k, p]) => [k, p.nom])).map(([k, n]) =>
       '<button class="' + (k === ST.prof ? 'on' : '') + '" data-prof="' + k + '"' + (k !== "tout" ? ' style="--p:' + H.profs[k].c + '"' : '') + '>' + (k !== "tout" ? '<i></i>' : '') + esc(n) + '</button>').join("");
     if (M) {
       const S = B.querySelector(".hg-strip"); S.hidden = ST.vue !== "semaine";
@@ -777,7 +778,7 @@
         + '<div class="hg-chips" role="group" aria-label="Groupe et enseignant">' + (ST.moi ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + '<div class="hg-seg hg-grp"></div><div class="hg-flt"></div></div>'
         + nav + '<div class="hg-strip"></div></div><div class="hg-mliste"></div></div>'
       : '<div class="hg-box"><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire' : 'Horaire du groupe') + '</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div>'
-        + (ST.moi || ST.el ? '<div class="hg-nowd"></div>' : '')
+        + (ST.el ? '<div class="hg-nowd"></div>' : '')   /* 17 déc. (Jeremy) : carte « Prochain cours » retirée de l'horaire des groupes pour les enseignants (gardée dans Mon horaire) */
         + '<div class="hg-barre">' + (ST.moi && !ST.el ? '<button class="hg-mode" data-mode="moi"><span aria-hidden="true">‹</span> Mon horaire</button>' : '') + seg + nav + '<button class="hg-ici">Aujourd\'hui</button>' + btnDisc() + '</div>'
         + (ST.el ? '' : '<div class="hg-ens"><div class="hg-seg hg-grp"></div><div class="hg-flt" role="group" aria-label="Mon horaire"></div></div>')
         + '<div class="hg-zone"></div>' + pied + '</div>';
@@ -857,7 +858,7 @@
     if (!g && !EL) g = H.groupes[lire("hgGroupe")] ? lire("hgGroupe") : G[0];
     if (!g) return false;
     const a = aujourdhui(), we = a.getDay() === 0 || a.getDay() === 6;
-    ST = { groupe:g, ens:!EL, el:EL, prof:!EL && H.profs[lire("hgProf")] ? lire("hgProf") : "tout", vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
+    ST = { groupe:g, ens:!EL, el:EL, prof:"tout",   /* 17 déc. (Jeremy) : plus de tri par enseignant dans l'horaire des groupes (chacun a déjà « Mon horaire ») */ vue:"semaine", base:we ? plus(lundi(a), 7) : lundi(a), dec:0, mdec:0, jour:jourInit() };
     if (EL) ST.groupes = [g];
     else try { const gs = JSON.parse(lire("hgGroupes") || "[]").filter(k => H.groupes[k]); ST.groupes = gs.length ? gs : [g]; } catch(e){ ST.groupes = [g]; }
     if (o.seul) { ST.groupes = [g]; ST.mode = "groupes"; }   /* un seul groupe imposé (Gestion de classe) : préférences de l'appareil inchangées */
