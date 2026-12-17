@@ -284,7 +284,8 @@
       if (a0 != null && a1 > a0 && m >= a0 && m < a1) { cl += " encours"; pg = ' data-ha="' + a0 + '-' + a1 + '"'; st = st ? st.replace(/"$/, ';--pg:' + Math.round((m - a0) / (a1 - a0) * 100) + '%"') : ' style="--pg:' + Math.round((m - a0) / (a1 - a0) * 100) + '%"'; } }
     const l2 = e.code || "";   /* 17 déc. (Jeremy : « plus beau ») : le local a sa propre pastille */
     const qui = e.type === "cours" ? (p ? esc(p.nom) : "Non assigné") : "";
-    return '<div class="' + cl + '"' + st + pg + '>' + picto(e)
+    if (CI.length > 4000) CI.length = 0; const ci = CI.push({ e, g }) - 1;
+    return '<div class="' + cl + '"' + st + pg + ' data-ci="' + ci + '">' + picto(e)
       + (autre ? '<span class="hg-g">' + esc(H.groupes[g].nom) + '</span>' : '')
       + '<b>' + esc(e.module) + '</b>'
       + etqs(e)
@@ -292,6 +293,20 @@
       + '<span class="hg-h">' + heure(e.de) + ' – ' + heure(e.a) + (qui ? ' · <i class="hg-p">' + qui + '</i>' : '') + '</span>'
       + (ens && e.note ? '<span class="hg-n">' + esc(e.note) + '</span>' : '')
       + '</div>'; }
+
+  /* 17 déc. (Jeremy : « toucher une carte = détails ») : fiche du cours (jour, heure, local, enseignant, étiquettes, note et absences de la case pour l'enseignant) */
+  const CI = [];
+  function carteFiche(i){ const o = CI[i]; if (!o || !OV) return; const e = o.e, p = e.prof && H.profs[e.prof], x = dt(e.d), r = plageDe(e);
+    const L = etqVis(e), tx = e.etx && (ST.ens || L.length) ? e.etx : "", ab = ST.ens && r !== "jour" ? absCase(e.d, r, [o.g]) : "";
+    let z = OV.querySelector(".hg-absPop"); if (z) z.remove(); z = document.createElement("div"); z.className = "hg-absPop hg-fiche"; z.setAttribute("role", "dialog");
+    z.innerHTML = '<div class="hg-absC" style="--p:' + (p ? p.c : "#5b6b7f") + '"><button class="hg-absX" aria-label="Fermer">✕</button><b>' + esc(e.module || "") + '</b>'
+      + '<p>' + JOURS[(x.getDay() + 6) % 7] + ' ' + x.getDate() + ' ' + MC[x.getMonth()] + (e.de ? ' · ' + heure(e.de) + ' – ' + heure(e.a) : '') + '</p>'
+      + (e.local ? '<p class="hg-fL"><span>Local</span>' + esc(e.local) + '</p>' : '') + (e.code ? '<p class="hg-absM">Code ' + esc(e.code) + '</p>' : '')
+      + (e.type === "cours" ? '<p class="hg-fP"><i></i>' + esc(p ? (p.complet || p.nom) : "Non assigné") + '</p>' : '') + (H.groupes[o.g] ? '<p class="hg-absM">' + esc(H.groupes[o.g].nom) + '</p>' : '')
+      + (L.length || tx ? '<div class="hg-fE">' + etqs(e) + '</div>' : '') + (ST.ens && e.note ? '<p class="hg-fN">' + esc(e.note) + '</p>' : '') + (ab ? '<div class="hg-fA"><span>Absences</span>' + ab + '</div>' : '') + '</div>';
+    OV.appendChild(z);
+    z.onclick = ev => { if (ev.target === z || ev.target.closest(".hg-absX")) { z.remove(); return; } const a2 = ev.target.closest("[data-abs]"); if (a2) { z.remove(); absFiche(a2.dataset.abs); } };
+    const xb = z.querySelector(".hg-absX"); xb && xb.focus({ preventScroll:true }); }
 
   /* 17 déc. : pictogramme discret selon le cours (traits fins, sans émoji) */
   const PIC = { feuille:'<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14zM5 19l7-7"/>', flamme:'<path d="M12 21c-4 0-6-3-6-6 0-4 4-6 4-10 3 2 4 4 4 6 1-1 2-2 2-4 2 2 2 5 2 8 0 3-2 6-6 6z"/>',
@@ -811,7 +826,7 @@
   function pdfBouton(){ if (!ST.ens || !OV || OV.querySelector(".hg-pdf")) return; const x = OV.querySelector(".hg-tete .hg-x"); if (!x) return;
     x.insertAdjacentHTML("beforebegin", '<button type="button" class="hg-pdf" aria-label="Envoyer en PDF" title="Envoyer en PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg><span>PDF</span></button>');
     OV.querySelector(".hg-pdf").onclick = e => { const b = e.currentTarget; b.disabled = true; envoyerPdf().catch(err => { (window.ACCES && ACCES.aviser ? ACCES.aviser : alert)("PDF impossible : " + err.message); }).finally(() => { b.disabled = false; }); }; }
-  const chargerPdf = () => window.mpHorairePdf ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/horaire-pdf.js?v=1"; s.onload = ok; s.onerror = () => ko(new Error("réseau")); document.head.appendChild(s); });
+  const chargerPdf = () => window.mpHorairePdf ? Promise.resolve() : new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "js/horaire-pdf.js?v=2"; s.onload = ok; s.onerror = () => ko(new Error("réseau")); document.head.appendChild(s); });
   function pdfDonnees(){
     const M = mobile(), mois = M ? ST.mv === "mois" : ST.vue === "mois", a = aujourdhui();
     const prof = ST.moi && ST.mode === "moi" ? ST.moi : (ST.prof && ST.prof !== "tout" ? ST.prof : null);
@@ -901,6 +916,7 @@
       if (t.closest("[data-disc]")) { try { localStorage.hgDiscret = discret() ? "0" : "1"; } catch(x){}
         OV.querySelectorAll("[data-disc]").forEach(b => b.outerHTML = btnDisc()); const bu0 = OV.querySelector(".hg-bulle"); if (bu0) bu0.hidden = true; dessiner(); if (ST.moi) majMoi(0); return; }
       { const ab = t.closest("[data-abs]"); if (ab) { e.stopPropagation(); absFiche(ab.dataset.abs); return; } }
+      { const cc = t.closest(".hg-c[data-ci]"); if (cc && !t.closest("button, a, [data-moij], [data-mjour], [data-jour], [data-mjm]") && Date.now() - (ST.glisse || 0) > 350) { carteFiche(+cc.dataset.ci); return; } }
       if (!dans() && (t === OV || t.closest(".hg-x"))) { fermer(); return; }
       const ce = t.closest("[data-ce]"), bu = OV.querySelector(".hg-bulle");
       if (ce) { if (Date.now() - (ST.glisse || 0) < 350) return; bu.innerHTML = detailCase(ce.dataset.ce); bu.hidden = false; brancherRdv(bu, ce.dataset.ce); brancherEch(bu, ce.dataset.ce); OV.querySelectorAll(".hg-gc.sel,.hg-gp.sel").forEach(x => x.classList.remove("sel")); ce.classList.add("sel");
@@ -928,9 +944,14 @@
       const p = t.closest("[data-prof]"); if (p) { ST.prof = p.dataset.prof; ecrire("hgProf", ST.prof); dessiner(); return; }
     });
     OV._k = e => { if (dans() && (!OV.offsetParent || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || ""))) return;   /* onglet caché ou saisie en cours */
-      if (e.key === "Escape") { if (!dans()) fermer(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const s = e.key === "ArrowRight" ? 1 : -1; if (mobile() && ST.vue === "semaine") bougerJour(s); else { const b = OV.querySelector('[data-dir="' + s + '"]'); b && b.click(); } } };
+      if (e.key === "Escape") { const pz = OV.querySelector(".hg-absPop"); if (pz) { pz.remove(); return; } if (!dans()) fermer(); } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const s = e.key === "ArrowRight" ? 1 : -1; if (mobile() && ST.vue === "semaine") bougerJour(s); else { const b = OV.querySelector('[data-dir="' + s + '"]'); b && b.click(); } } };
     OV._r = () => { if (!OV) return; const M = OV.querySelector(".hg-box").classList.contains("hg-m"); if (M !== mobile()) { construire(); OV.classList.add("vu"); dessiner(); } };
     document.addEventListener("keydown", OV._k); addEventListener("resize", OV._r);
+    /* 17 déc. (Jeremy : « flèches et balayage ») : à l'ordinateur et au TNI, glisser la semaine du doigt (ou de la souris) change de semaine */
+    { let g0 = null; OV.addEventListener("pointerdown", ev => { if (mobile() || dans() || !ev.target.closest(".hg-zone") || ev.target.closest("button")) return; g0 = { x:ev.clientX, y:ev.clientY }; });
+      OV.addEventListener("pointerup", ev => { if (!g0) return; const dx = ev.clientX - g0.x, dy = ev.clientY - g0.y; g0 = null;
+        if (Math.abs(dx) > 80 && Math.abs(dy) < 60) { ST.glisse = Date.now(); const b2 = OV.querySelector('[data-dir="' + (dx < 0 ? 1 : -1) + '"]'); b2 && b2.click(); } });
+      OV.addEventListener("pointercancel", () => { g0 = null; }); }
     if (!document.getElementById("hgFlocons")) document.body.insertAdjacentHTML("beforeend", DEFS);
     OV.addEventListener("scroll", () => { ST.defT = Date.now(); }, true);
     OV._pt = setTimeout(passage, 900); OV._p = setInterval(() => { if (Date.now() - (ST.pereT || 0) >= 60000) passage(); }, 5000);

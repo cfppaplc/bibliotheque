@@ -44,16 +44,20 @@ window.mpHorairePdf = (function(){
   const GRIS = "0.45 0.46 0.5", LIGNE = "0.74 0.74 0.76", FOND_T = "0.945 0.925 0.9";
 
   /* bloc d'un cours : lignes à écrire (hauteur calculée avant de dessiner) */
-  function bloc(e, w, compact){ const L = [], tm = compact ? 7.5 : 9, ts = compact ? 6.8 : 7.8;
+  /* 17 déc. (Jeremy : « impression propre ») : semaine en plus gros (big), fond teinté de la couleur du cours, local en gras, Examen en mauve,
+     et la grille de la semaine remplit toute la hauteur de la page. */
+  const teinte = (hex, a) => { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ""); if (!m) return "0.96 0.96 0.97"; return [1, 2, 3].map(i => n2(1 - a + a * parseInt(m[i], 16) / 255)).join(" "); };
+  function bloc(e, w, compact, big){ const L = [], tm = compact ? 7.5 : big ? 11 : 9, ts = compact ? 6.8 : big ? 8.8 : 7.8;
     couper(e.module, true, tm, w - 8).forEach(t => L.push({ t, gras:true, s:tm, barre:!!e.annule }));
     if (!compact) L.push({ t:heure(e.de) + " – " + heure(e.a) + (e.annule ? " · annulé" : ""), s:ts });
-    const info = [compact ? heure(e.de) : "", e.local, e.qui].filter(Boolean).join(" · "); if (info) couper(info, false, ts, w - 8).forEach(t => L.push({ t, s:ts, col:GRIS }));
-    if (e.etqs && e.etqs.length) couper(e.etqs.join(" · "), false, ts, w - 8).forEach(t => L.push({ t, s:ts, col:"0.36 0.3 0.24" }));
-    const h = L.reduce((a, l) => a + l.s * 1.22, 0) + 6; return { L, h }; }
+    if (big && e.local) L.push({ t:"Local " + e.local, s:ts, gras:true, col:"0.2 0.22 0.27" });
+    const info = [compact ? heure(e.de) : "", big ? "" : e.local, e.qui].filter(Boolean).join(" · "); if (info) couper(info, false, ts, w - 8).forEach(t => L.push({ t, s:ts, col:GRIS }));
+    if (e.etqs && e.etqs.length) couper(e.etqs.join(" · "), e.etqs.includes("Examen"), ts, w - 8).forEach(t => L.push({ t, s:ts, gras:e.etqs.includes("Examen"), col:e.etqs.includes("Examen") ? "0.49 0.29 0.76" : "0.36 0.3 0.24" }));
+    const h = L.reduce((a, l) => a + l.s * 1.22, 0) + (big ? 12 : 6); return { L, h, big }; }
   function dessinerBloc(P, e, x, yHaut, w, b){
-    if (e.off) P.rect(x, yHaut - b.h, w, b.h, "0.93 0.93 0.94");
-    P.rect(x, yHaut - b.h, 2.6, b.h, rgb(e.off ? "#9aa0a8" : e.c));
-    let y = yHaut - 3; b.L.forEach(l => { y -= l.s * 1.1; P.txt(x + 6, y, l.t, { gras:l.gras, t:l.s, col:l.col }); if (l.barre) P.ligne(x + 6, y + l.s * 0.32, x + 6 + larg(l.t, true, l.s), y + l.s * 0.32, "0.2 0.2 0.2", 0.8); y -= l.s * 0.12; }); }
+    if (e.off) P.rect(x, yHaut - b.h, w, b.h, "0.93 0.93 0.94"); else if (b.big) P.rect(x, yHaut - b.h, w, b.h, teinte(e.c, 0.13));
+    P.rect(x, yHaut - b.h, b.big ? 3.4 : 2.6, b.h, rgb(e.off ? "#9aa0a8" : e.c));
+    let y = yHaut - (b.big ? 6 : 3); b.L.forEach(l => { y -= l.s * 1.1; P.txt(x + (b.big ? 9 : 6), y, l.t, { gras:l.gras, t:l.s, col:l.col }); if (l.barre) P.ligne(x + (b.big ? 9 : 6), y + l.s * 0.32, x + (b.big ? 9 : 6) + larg(l.t, true, l.s), y + l.s * 0.32, "0.2 0.2 0.2", 0.8); y -= l.s * 0.12; }); }
 
   function entete(P, titre, sous){ P.txt(MG, HT - MG - 14, titre, { gras:true, t:17 }); if (sous) P.txt(MG, HT - MG - 30, sous, { t:10, col:GRIS }); }
   function pied(P, n, N){ const a = new Date(), t = "Métier+ · généré le " + a.getDate() + (a.getDate() === 1 ? "er" : "") + " " + MOIS[a.getMonth()] + " " + a.getFullYear();
@@ -64,8 +68,9 @@ window.mpHorairePdf = (function(){
     const E = o.E.filter(e => J.includes(e.d)), soir = E.some(e => plage(e) === "soir" && !e.off), R = ["am", "pm"].concat(soir ? ["soir"] : []), NOM = { am:"AM", pm:"PM", soir:"Soir" };
     const off = d => E.find(e => e.d === d && e.off && e.de < "12:00" && e.a > "13:00");
     const cel = (d, r) => E.filter(e => e.d === d && (e.off && off(d) === e ? r === "am" : plage(e) === r)).sort((a, b) => a.de.localeCompare(b.de));
-    const B = {}; let hT = 0; const hR = R.map(r => { let m = r === "soir" ? 36 : 70; J.forEach(d => { const L = cel(d, r).map(e => bloc(e, cw - 8)); B[d + r] = L; m = Math.max(m, L.reduce((a, b) => a + b.h + 4, 4)); }); hT += m; return m; });
+    const B = {}; let hT = 0; const hR = R.map(r => { let m = r === "soir" ? 36 : 70; J.forEach(d => { const L = cel(d, r).map(e => bloc(e, cw - 8, false, true)); B[d + r] = L; m = Math.max(m, L.reduce((a, b) => a + b.h + 4, 4)); }); hT += m; return m; });
     const dispo = top - hh - 34, s = hT > dispo ? dispo / hT : 1;   /* trop de contenu : la grille est réduite d'un bloc (vectoriel) */
+    if (hT < dispo) { const pd = R.map(r => r === "soir" ? 0.6 : 1), tot = pd.reduce((a, b) => a + b, 0), ex = dispo - hT; R.forEach((r, k) => hR[k] += ex * pd[k] / tot); }   /* 17 déc. : la grille remplit la page */
     entete(P, o.titre, o.sous);
     P.rect(MG, top - hh, W - 2 * MG, hh, FOND_T);
     J.forEach((d, i) => { const x = dt(d), t = JL[i] + " " + x.getDate() + " " + MC[x.getMonth()]; P.txt(MG + cl + i * cw + (cw - larg(t, true, 9.5)) / 2, top - 14, t, { gras:true, t:9.5 }); });
@@ -73,7 +78,8 @@ window.mpHorairePdf = (function(){
     let y = top - hh;
     R.forEach((r, k) => { const h = hR[k]; P.txt(MG + 6, y - h / 2 - 3, NOM[r], { gras:true, t:9, col:GRIS });
       J.forEach((d, i) => { const x0 = MG + cl + i * cw; if (off(d) && r !== "soir") P.rect(x0, y - h, cw, h, "0.965 0.965 0.97");
-        let yy = y - 4; cel(d, r).forEach((e, j) => { const b = B[d + r][j]; dessinerBloc(P, e, x0 + 4, yy, cw - 8, b); yy -= b.h + 4; }); });
+        const C = cel(d, r), Bs = B[d + r], reste = C.length ? Math.max(0, h - 4 - Bs.reduce((a, b) => a + b.h + 4, 0)) / C.length : 0;   /* 17 déc. : les cours remplissent leur case */
+        let yy = y - 4; C.forEach((e, j) => { const b = Object.assign({}, Bs[j], { h:Bs[j].h + reste }); dessinerBloc(P, e, x0 + 4, yy, cw - 8, b); yy -= b.h + 4; }); });
       P.ligne(MG, y - h, W - MG, y - h, LIGNE); y -= h; });
     for (let i = 0; i <= 5; i++) P.ligne(MG + cl + i * cw, top, MG + cl + i * cw, y, LIGNE);
     P.ligne(MG, top, W - MG, top, LIGNE); P.ligne(MG, top, MG, y, LIGNE); P.ligne(MG, top - hh, W - MG, top - hh, LIGNE);

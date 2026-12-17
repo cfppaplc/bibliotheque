@@ -455,7 +455,7 @@ window.ADMIN_HORAIRE = (function(){
         try { await chargerPdf(); const o = pdfDonnees(qui, mois), u = mpHorairePdf.faire(o); window.__hsPdf = u; const r = await mpHorairePdf.envoyer(u, mpHorairePdf.nomFichier(o.base, o.debut), o.titre); if (r !== "annule"){ fermer(); toast(r === "partage" ? "PDF envoyé." : "PDF téléchargé : " + mpHorairePdf.nomFichier(o.base, o.debut)); } }
         catch(e){ toast("PDF impossible : " + e.message); } };
     }); }
-  const chargerPdf = () => window.mpHorairePdf ? Promise.resolve() : new Promise((ok, ko) => { const s2 = document.createElement("script"); s2.src = "js/horaire-pdf.js?v=1"; s2.onload = ok; s2.onerror = () => ko(new Error("réseau")); document.head.appendChild(s2); });
+  const chargerPdf = () => window.mpHorairePdf ? Promise.resolve() : new Promise((ok, ko) => { const s2 = document.createElement("script"); s2.src = "js/horaire-pdf.js?v=2"; s2.onload = ok; s2.onerror = () => ko(new Error("réseau")); document.head.appendChild(s2); });
   function pdfDonnees(qui, mois){
     const mi = plus(BASE, 2), d0 = mois ? new Date(mi.getFullYear(), mi.getMonth(), 1, 12) : BASE, d1 = mois ? new Date(mi.getFullYear(), mi.getMonth() + 1, 0, 12) : plus(BASE, 4), D0 = iso(lundi(d0)), D1 = iso(plus(d1, 6));
     const E = [], vu = new Set(), vis = e => (e.et || []).filter(k => D.etiquettes[k] && D.etiquettes[k].el === true && k !== "annule").map(k => D.etiquettes[k].nom), vis2 = e => { const n = vis(e); return n.length && e.etx ? n.concat(e.etx) : n; };

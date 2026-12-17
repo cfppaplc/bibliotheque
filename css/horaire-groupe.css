@@ -845,3 +845,17 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-c.exam{outline:2px solid rgba(125,75,194,.75);outline-offset:2px}
 @media (prefers-reduced-motion:no-preference){ #hgOv.vu .hg-c.exam{animation:hgExam 1.8s ease-out .35s 1} }
 @keyframes hgExam{0%{box-shadow:0 0 0 0 rgba(125,75,194,.55)}60%{box-shadow:0 0 0 10px rgba(125,75,194,0)}100%{box-shadow:0 0 0 0 rgba(125,75,194,0)}}
+/* 17 déc. : fiche d'un cours */
+#hgOv .hg-c[data-ci]{cursor:pointer}
+@media (hover:hover){ #hgOv .hg-c[data-ci]:hover{filter:brightness(.98);box-shadow:0 0 0 2px color-mix(in srgb,var(--p) 35%,transparent)} }
+#hgOv .hg-fiche .hg-absC{width:min(420px,92%);border-top:6px solid var(--p);padding:20px 22px}
+#hgOv .hg-fiche .hg-absC>b{font-size:21px;line-height:1.2}
+#hgOv .hg-fiche p{margin:4px 0}
+#hgOv .hg-fL{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px}
+#hgOv .hg-fL span{font:700 11px var(--h-police);letter-spacing:.08em;text-transform:uppercase;color:var(--h-doux)}
+#hgOv .hg-fP{display:flex;align-items:center;gap:8px;font-weight:700}
+#hgOv .hg-fP i{width:10px;height:10px;border-radius:50%;background:var(--p)}
+#hgOv .hg-fE{margin-top:8px}
+#hgOv .hg-fN{margin-top:8px!important;padding:8px 10px;border-radius:10px;background:var(--h-fort);font-size:13.5px}
+#hgOv .hg-fA{margin-top:12px}
+#hgOv .hg-fA>span{display:block;font:700 11px var(--h-police);letter-spacing:.08em;text-transform:uppercase;color:var(--h-doux);margin-bottom:4px}
