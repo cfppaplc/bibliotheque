@@ -135,6 +135,9 @@
     const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");
+    /* 18 déc. (Jeremy : « quand je glisse vers le haut, ça bogue ») : l'animation d'entrée (fill both) bloquait le transform du « tirer pour actualiser »
+       sur la page, pas sur les boutons du haut → chevauchement. On retire la classe une fois l'animation finie. */
+    el.addEventListener("animationend", () => el.classList.remove("cc-in"), { once:true });
     placer(!!sansAnim);
     if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir();
     window.scrollTo(0, SCROLL[k] || 0); }
@@ -170,8 +173,11 @@
     /* 18 déc. (Jeremy : « je veux aussi la liste des choses que le magasinier m'a données à commander ») : liste « À commander » du comptoir;
        « Commandé » la marque faite (comme au comptoir), la ligne disparaît */
     let C = null; try { C = (await rpc("magasin_acommander_liste_c", { p_cle:"prof:" + ENS + ":" + JETON }) || []).filter(x => !x.fait); } catch(e){}
+    /* 18 déc. (Jeremy : « je veux les numéros de case dans les pièces à commander ») : case(s) du catalogue, comme au comptoir */
+    try { if (typeof CAT !== "undefined" && !CAT.length && typeof chargerCatalogue === "function") await chargerCatalogue(); } catch(e){}
+    const cases = x => { try { if (typeof casesDe !== "function") return ""; const a = CAT.find(c => (x.n && c.n === x.n) || (!x.n && c.nom === x.nom)); return a ? casesDe({ id:a.id }).map(caseTxt).join(", ") : ""; } catch(e){ return ""; } };
     $("#ccMagL").insertAdjacentHTML("beforeend", `<div class="cc-gt" style="--h:275"><i></i>À commander (du magasinier)<span>${C ? C.length : "?"}</span></div>`
-      + (C === null ? `<p class="sous cc-vide">Liste pas disponible pour l'instant.</p>` : C.length ? `<div class="carte cc-ac">${C.map(x => `<div class="cc-acl"><span class="cc-acq">× ${+x.q || 1}</span><span class="cc-acn"><b>${esc(x.nom || "")}</b><small>${esc([x.n, x.t ? "demandé " + depuis(x.t) : ""].filter(Boolean).join(" · "))}</small>${x.note ? `<em>${esc(x.note)}</em>` : ""}</span><button class="cc-acf" data-acf="${+x.id}">Commandé</button></div>`).join("")}</div>`
+      + (C === null ? `<p class="sous cc-vide">Liste pas disponible pour l'instant.</p>` : C.length ? `<div class="carte cc-ac">${C.map(x => `<div class="cc-acl"><span class="cc-acq">× ${+x.q || 1}</span><span class="cc-acn"><b>${esc(x.nom || "")}</b>${cases(x) ? `<span class="cc-acc">Case ${esc(cases(x))}</span>` : ""}<small>${esc([x.n, x.t ? "demandé " + depuis(x.t) : ""].filter(Boolean).join(" · "))}</small>${x.note ? `<em>${esc(x.note)}</em>` : ""}</span><button class="cc-acf" data-acf="${+x.id}">Commandé</button></div>`).join("")}</div>`
         : `<p class="sous cc-vide">Rien à commander pour l'instant.</p>`));
     $("#ccMagL").querySelectorAll("[data-acf]").forEach(bt => bt.onclick = async () => { bt.disabled = true; bt.textContent = "…";
       try { const ok = await rpc("magasin_acommander_maj_c", { p_cle:"prof:" + ENS + ":" + JETON, p_id:+bt.dataset.acf, p_fait:true, p_retirer:false }); if (ok !== true) throw 0;
@@ -268,7 +274,7 @@
       } catch(e){}
       liste(); } }
   function classeIci(){ const charge = src => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
-    return (async () => { if (!window.COFFRE) await charge("coffre.js?v=296"); if (!window.SYNC) await charge("sync-partage.js"); if (!window.CLASSE) await charge("js/classe-donnees.js?v=5");
+    return (async () => { if (!window.COFFRE) await charge("coffre.js?v=296"); if (!window.SYNC) await charge("sync-partage.js"); if (!window.CLASSE) await charge("js/classe-donnees.js?v=6");
       await window.CLASSE.pret(); try { await window.CLASSE._.releve(); } catch(e){} })(); }   /* releve : élèves envoyés par le collègue qui partage le groupe */
   function etat(anim){
     const a = $("#ccSig .cc-a"), b = $("#ccSig .cc-b"); a.hidden = !!SIG.el; b.hidden = !SIG.el;

@@ -498,9 +498,27 @@ window.ADMIN_CLASSE = (function(){
       z.querySelector("[data-x]").onclick = fermer;
       z.querySelector("[data-ok]").onclick = async () => { const r = await CL().modifierEleve(id, { p:z.querySelector("#clEp").value, g:z.querySelector("#clEg").value }); if (!r.ok && r.raison === "prenom") return toast("Prénom trop court.");
         fermer(); await lire(); dessiner(); toast("Élève modifié"); };
-      z.querySelector("[data-ret]").onclick = ev => confirmer(ev.currentTarget, "Sûr ? Touche encore", async () => { await CL().retirerEleve(id); fermer(); await lire(); dessiner(); toast(e.p + " retiré du groupe"); });
+      z.querySelector("[data-ret]").onclick = ev => confirmer(ev.currentTarget, "Sûr ? Touche encore", async () => { await CL().retirerEleve(id); fermer(); await lire(); dessiner(); toast(e.p + " retiré du groupe");
+        cartesRetirees().then(n => { if (n > 0) toast(e.p + " : carte désactivée (Mon accès et magasin)"); }); });
     });
   }
+
+  /* 18 déc. (Jeremy : « quand j'efface un élève du groupe, il perd ses accès ? », « j'ai supprimé un élève tantôt, il doit perdre ses accès ») :
+     la carte d'un élève retiré est désactivée au serveur (plus de Mon accès : carte_acces_desactiver) et son code de carte est retiré
+     du magasin (plus de commandes : carte_code_retirer, outils/carte-retirer.sql). Fait aussi pour les élèves retirés avant (balayage à l'ouverture).
+     Les cartes déjà traitées sont retenues sur l'appareil (mpCartesRetirees). Administrateur seulement (les deux fonctions vérifient admin_ok). */
+  async function cartesRetirees(){
+    try { const L = await CL().retires(); if (!L.length) return 0;
+      let fait = {}; try { fait = JSON.parse(localStorage.getItem("mpCartesRetirees") || "{}") || {}; } catch(e){}
+      const R = L.filter(x => !fait[x.c + "|" + x.k.toUpperCase()]); if (!R.length) return 0;
+      if (window.ACCES && ACCES._cx && !window.CARTE_CX) await ACCES._cx.charger(); if (!window.CARTE_CX) return -1;
+      const ids = await Promise.all(R.map(x => CARTE_CX._t.idDe({ c:x.c, k:x.k.toUpperCase() })));
+      const n = await CARTE_CX.desactiver(ids); if (typeof n !== "number" || n < 0) return -1;
+      const j = jetonV(); let code = null; try { code = await rpcV("carte_code_retirer", { p_ens:j.p_ens, p_jeton:j.p_jeton, p_codes:R.map(x => x.c) }); } catch(e){}
+      if (code === null || code === undefined) return -1;   /* SQL pas encore exécuté : on réessaiera à la prochaine ouverture */
+      R.forEach(x => fait[x.c + "|" + x.k.toUpperCase()] = Date.now()); localStorage.setItem("mpCartesRetirees", JSON.stringify(fait)); return R.length; }
+    catch(e){ return -1; } }
+  setTimeout(() => { cartesRetirees(); }, 4000);
 
   /* ---------- Dossiers ---------- */
   function pDossiers(){

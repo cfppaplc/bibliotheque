@@ -150,3 +150,4 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 .cc-seg .cc-n{position:absolute;top:50%;right:10px;margin-top:-9px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d64535;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
 .cc-seg .cc-n[hidden]{display:none}
 #ccBar:has(button:nth-of-type(6)) button{font-size:12px;letter-spacing:0}
+.cc-acc{align-self:flex-start;margin:3px 0 2px;padding:1px 9px;border-radius:999px;background:var(--ec-fort,rgba(30,42,68,.08));font-weight:800;font-size:12.5px;letter-spacing:.02em}

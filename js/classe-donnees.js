@@ -320,6 +320,9 @@
       return L.map(g => ({ g, nb:nb[g] || 0, enseignants:(PART[g] || []).slice(), hote:HOTES[g] || null, locaux:atsDe(D.grp, g), prog:progDe(g), dep:depDe(g) })); },
     async eleves(g){ return copie(eleves(g)); },
     async eleve(id){ const e = D.el[id]; return e && !e.x ? copie(Object.assign({ id }, e)) : null; },
+    /* 18 déc. : élèves retirés qui avaient une carte (pour désactiver leur carte au serveur); un code repris par un élève actif est exclu */
+    async retires(){ const act = new Set(Object.values(D.el).filter(e => !e.x && e.c).map(e => String(e.c)));
+      return Object.keys(D.el).filter(id => D.el[id].x && D.el[id].c && D.el[id].k && !act.has(String(D.el[id].c))).map(id => ({ id, c:String(D.el[id].c), k:String(D.el[id].k), g:D.el[id].g || "" })); },
     async creerGroupe(g, o){ o = o || {}; g = nomGroupe(g); if (!g) return { ok:false, raison:"vide" }; sCreer(g); signaler("creer", { g });
       const L = [].concat(o.enseignants || []); let p = null; if (L.length){ try { await partage(g, L); p = true; } catch(e){ p = false; } signaler("partage", { g }); }
       return { ok:true, g, partage:p }; },

@@ -4238,6 +4238,15 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
 });
 
 /* 29 nov. (Jeremy : « il me bloque pour effacer un groupe » : groupe 2608 de 4 élèves, sans fiche dans D.grp) */
+test("Gestion de classe : élève retiré = sa carte est listée pour être désactivée (retires), sauf si son code est repris", async b => {   /* 18 déc. */
+  const D = { el: { a: { p: "Alex", c: "41000", k: "AAAAAA", g: "2608PLC1", t: 1 }, b: { p: "Béa", c: "42000", k: "BBBBBB", g: "2608PLC1", t: 1 }, c: { p: "Cam", c: "43000", k: "CCCCCC", g: "2608PLC1", t: 1, x: 1 }, d: { p: "Cam", c: "43000", k: "DDDDDD", g: "2609PLC1", t: 1 } }, val: {}, grp: { "2608PLC1": { t: 1 } }, vus: {}, mv: {} };
+  const p = await page(b, { serviceWorkers: "block" }, "jeremy.raymond");
+  await p.context().addInitScript(d => { if (!localStorage.passeportOutils) localStorage.passeportOutils = d; }, JSON.stringify(D));
+  await p.goto(BASE + "passeport.html"); await p.waitForFunction(() => window.CLASSE && window.PASS, null, { timeout: 15000 }); await attendre(800);
+  const r = await p.evaluate(async () => { const r0 = await CLASSE.retires(); await CLASSE.retirerEleve("a"); return { r0, r1: await CLASSE.retires() }; });
+  vrai(r.r0.length === 0 && r.r1.length === 1 && r.r1[0].c === "41000" && r.r1[0].k === "AAAAAA", "Élève retiré : carte à désactiver " + JSON.stringify(r));
+  await p.close();
+});
 test("Gestion de classe : effacer un groupe qui n'existe que par ses élèves (sans fiche de groupe)", async b => {
   const D = { el: { a: { p: "Alex", c: "41000", g: "2608PLC1" }, b: { p: "Léa", c: "41037", g: "2608PLC1" }, z: { p: "Zoé", c: "41074", g: "2606PLC1" } },
     val: {}, grp: { "2606PLC1": { t: 1 } } };
@@ -5262,23 +5271,30 @@ test("Magasin : la page revenue à l'écran se recharge si le site a été publi
 /* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée, en attente de billet) */
 /* 18 déc. (Jeremy : « les commandes du magasinier dans mon Portail, nouvel onglet, seulement mon compte administrateur ») */
 test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en consultation", async b => {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [], cles = [], MJ = [];
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: "block" }), errs = [], cles = [], MJ = [];
   const now = Date.now(), L = [{ id: "c1", t: new Date(now - 30 * 60000).toISOString(), ens: "jeremy.raymond", groupe: "2608PLC1", code: "12345", prenom: null, items: [{ nom: "Coude 90° ABS 1 1/2", q: 2 }, { nom: "Té sanitaire ABS 3", q: 1 }], note: "", etat: "approuve", t_app: new Date(now - 12 * 60000).toISOString(), t_remis: null },
     { id: "c2", t: new Date(now - 90 * 60000).toISOString(), ens: "jeremy.raymond", groupe: "2608PLC1", code: "99999", prenom: null, items: [{ nom: "Manchon cuivre 1/2", q: 4 }], note: "", etat: "remis", t_app: new Date(now - 80 * 60000).toISOString(), t_remis: new Date(now - 5 * 60000).toISOString() }];
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], h = { "access-control-allow-origin": "*" };
     if (f === "panier_magasin_c") { cles.push(JSON.parse(r.request().postData()).p_cle); return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify(L) }); }
-    if (f === "magasin_acommander_liste_c") return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify([{ id: 7, t: new Date(now - 3600000).toISOString(), n: "ABS-90-15", nom: "Coude 90° ABS 1 1/2", q: 20, note: "Il en reste 3", fait: false }, { id: 8, t: new Date().toISOString(), nom: "Vieux", q: 1, fait: true }]) });
+    if (f === "magasin_acommander_liste_c") return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify([{ id: 7, t: new Date(now - 3600000).toISOString(), n: "P2A0201", nom: "Adaptateur 1 1/4 M × 1 po à souder PEX-A", q: 20, note: "Il en reste 3", fait: false }, { id: 8, t: new Date().toISOString(), nom: "Vieux", q: 1, fait: true }]) });
     if (f === "magasin_acommander_maj_c") { MJ.push(JSON.parse(r.request().postData())); return r.fulfill({ contentType: "application/json", headers: h, body: "true" }); }
     r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" } } })); });
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  /* 18 déc. (« quand je glisse vers le haut, ça bogue ») : après un changement d'onglet, « tirer pour actualiser » déplace la page ET les boutons du haut ensemble */
+  { await p.click('#ccSeg [data-cs="mag"]'); await attendre(600); await p.click('#ccSeg [data-cs="cmd"]'); await attendre(600);
+    const T = (type, y) => p.evaluate(([type, y]) => { const t = new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y }); window.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); }, [type, y]);
+    await T("touchstart", 200); for (let y = 210; y <= 420; y += 15) { await T("touchmove", y); await attendre(16); }
+    const d = await p.evaluate(() => [document.querySelector("#ccSeg").getBoundingClientRect().bottom, document.querySelector("#app h1, #app h2").getBoundingClientRect().top]);
+    vrai(d[1] > d[0], "Portail : en tirant pour actualiser, le titre passe sous les boutons du haut " + d);
+    await T("touchend", 420); await attendre(2500); }
   vrai(await p.locator('#ccSeg [data-cs="mag"]').count() === 1 && await p.locator('#ccBar [data-cc]').count() <= 6, "Portail : pas de bouton Comptoir (dans Commandes) pour l'administrateur, ou trop d'onglets");
   await p.click('#ccSeg [data-cs="mag"]'); await p.waitForSelector("#ccMag .cc-mc", { timeout: 6000 });
   const r = await p.evaluate(() => ({ n: document.querySelectorAll("#ccMag .cc-mc").length, a: document.querySelector("#ccMag .cc-mc:not(.pret)").textContent, pr: !!document.querySelector("#ccMag .cc-mc.pret"), badge: document.querySelector('#ccSeg [data-cs="mag"] .cc-n').textContent, pill: document.querySelector('#ccBar [data-cc="cmd"]').getAttribute("aria-current"), boutons: document.querySelectorAll("#ccMag .cc-mc button").length }));
   vrai(r.n === 2 && /Kaleb/.test(r.a) && /Coude 90/.test(r.a) && /approuvée il y a 12 min/.test(r.a) && r.pr && r.badge === "1" && r.pill === "page" && !/Commandé/.test(r.a), "Portail, Comptoir : " + JSON.stringify(r));
   vrai(/^prof:jeremy\.raymond:JETON-ESSAI/.test(cles[0] || ""), "Portail, Comptoir : clé enseignant pas envoyée " + cles[0]);
   await p.waitForSelector("#ccMag [data-acf]", { timeout: 4000 });
-  vrai(await p.locator("#ccMag .cc-acl").count() === 1 && /Coude 90° ABS 1 1\/2[\s\S]*ABS-90-15[\s\S]*Il en reste 3/.test(await p.locator("#ccMag .cc-ac").innerText()) && /× 20/.test(await p.locator("#ccMag .cc-ac").innerText()), "Portail, Comptoir : liste « À commander » incomplète");
+  vrai(await p.locator("#ccMag .cc-acl").count() === 1 && /Adaptateur 1 1\/4 M[\s\S]*Case Z-69[\s\S]*P2A0201[\s\S]*Il en reste 3/.test(await p.locator("#ccMag .cc-ac").innerText()) && /× 20/.test(await p.locator("#ccMag .cc-ac").innerText()), "Portail, Comptoir : liste « À commander » incomplète");
   await p.click("#ccMag [data-acf]"); await attendre(700);
   vrai(MJ.length === 1 && MJ[0].p_id === 7 && MJ[0].p_fait === true && !MJ[0].p_retirer && /^prof:/.test(MJ[0].p_cle) && !(await p.locator("#ccMag .cc-acl").count()), "Portail, Comptoir : « Commandé » " + JSON.stringify(MJ));
   await p.click('#ccSeg [data-cs="cmd"]'); await attendre(400); vrai(!(await p.isVisible("#ccMag")) && await p.isVisible("#app"), "Portail : « Mes commandes » ne revient pas");
