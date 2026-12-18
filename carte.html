@@ -271,7 +271,7 @@ html.ec #bVote.fait::before{background-color:#EB6A22}html.ec #bVote.fait::after{
 #reg .reg-nip .err{margin:0;min-height:1em;text-align:center}#reg .reg-nip .ok{margin:0;color:#1e8a55;font-weight:700;text-align:center}#reg .or-code{margin:14px 0 4px}#reg #oublier{width:100%;margin-top:12px}
 html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) :is(#reg .reg-f){background:var(--ec-fond,#151515)}
 html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="noel"],[data-th="halloween"],[data-th="valentin"],[data-th="patrick"],[data-th="or"]) :is(#reg .reg-o,#reg .reg-l,.b-reg){background:var(--ec-fond2,#1d1d1d);border-color:rgba(255,255,255,.1)}
-</style>
+.carteFin{margin:0 0 14px;padding:12px 16px;border-radius:14px;background:#fdecec;color:#8a1f1f;font-weight:700;text-align:center}</style>
 <script src="js/session-dep.js?v=6"></script>
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script>
 <link rel="stylesheet" href="css/theme-eleve.css?v=18">
@@ -513,7 +513,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
-  const go = () => ["js/horaire-groupe.js?v=56", "css/horaire-groupe.css?v=60", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=13", "css/carte-connexion.css?v=5"]
+  const go = () => ["js/horaire-groupe.js?v=56", "css/horaire-groupe.css?v=60", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=14", "css/carte-connexion.css?v=5"]
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
@@ -680,7 +680,7 @@ let VER0 = null;
       if (v("nip1") !== v("nip2")) { M.textContent = "Les deux nouveaux NIP ne sont pas pareils."; return; }
       const c = String((LS.get("mpCarte") || {}).c || "").split("-")[1]; if (!/^\d{5}$/.test(c)) { M.textContent = "Ouvre d'abord ton accès avec ta carte."; return; }
       b.disabled = true; b.textContent = "Un instant…";
-      try { if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=13"); const r = await CARTE_CX.changerNip(c, v("nip0"), v("nip1"));
+      try { if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=14"); const r = await CARTE_CX.changerNip(c, v("nip0"), v("nip1"));
         if (r) M.textContent = r; else { F.reset(); M.className = "ok"; M.textContent = "C'est fait : ton nouveau NIP est enregistré. Utilise-le à ta prochaine connexion."; } }
       catch(x){ M.textContent = "Internet ne répond pas. Réessaie dans un instant."; }
       b.disabled = false; b.textContent = "Changer mon NIP"; }; }
@@ -853,7 +853,7 @@ async function connecterCarte(D, scan){
       try { const t = window.CARTE_CX.dernierScan(), h = new URLSearchParams(t.slice(t.indexOf("#") + 1)); g = h.get("g") || ""; pr = (h.get("p") || "").split(/\s+/)[0].slice(0, 30); } catch(e){}
       LS.set("mpCarte", { c:"MP-" + ca.c + "-" + ca.k, g:g || String(c.nom || "").replace(/^Groupe\s+/i, ""), p:pr, t:Date.now() }); }   /* premier scan : l'accès reste sur ce cellulaire */
     await idbSet("session", { id:o.id, priv }); } } };
-  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=13");
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=14");
   const K = scan ? null : LS.get("mpCarte"); await window.CARTE_CX.entrer(K ? window.CARTE_CX.lire(K.c) : null, scan ? { scan:true } : undefined); if (scan) afficher(); }
 $("#scan").onclick = premierScan;
 /* 5 déc. : lecteur de l'horaire chiffré du groupe (session de l'appareil), partagé par horaireOuvrir et « Ma journée » */
@@ -924,6 +924,18 @@ $("#cle").onkeydown = e => { if (e.key === "Enter") $("#ok").click(); };
 const escH = t => String(t || "").replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
 const memoire = () => { let L = LS.get("mpCartes") || []; const D = LS.get("mpCarteDern"); if (D && valide(D.c) && !L.some(x => x.c === D.c)) L.unshift(D); try { localStorage.removeItem("mpCarteDern"); } catch(e){} return L.filter(x => x && valide(x.c)).slice(0, 4); };
 function retenir(K){ if (!K || !valide(K.c)) return; const L = memoire().filter(x => x.c !== K.c); L.unshift({ c:K.c, g:K.g || "", p:K.p || "", t:K.t || Date.now() }); LS.set("mpCartes", L.slice(0, 4)); }
+/* 18 déc. (Jeremy : « il ne pourra plus ouvrir Mon accès ? ») : à l'ouverture (et au retour sur la page, au plus aux 30 min), si la carte a été
+   désactivée (élève retiré du groupe, carte perdue), Mon accès se ferme sur cet appareil. Seulement pour une carte déjà entrée avec son NIP
+   (cxCode), et seulement sur une réponse claire du serveur (sans Internet : rien ne change). */
+async function carteToujoursActive(){ try {
+  const K = LS.get("mpCarte"); if (!K || !K.c) return; const T = +sessionStorage.getItem("cxVerif") || 0; if (Date.now() - T < 30 * 60000) return;
+  let cx = ""; try { cx = localStorage.getItem("cxCode") || ""; } catch(e){}
+  if (!window.CARTE_CX) await charger("js/carte-connexion.js?v=14"); const ca = window.CARTE_CX.lire(K.c); if (!ca || cx !== ca.c) return;
+  const r = await window.CARTE_CX.verifier(ca); if (r === "?") return; try { sessionStorage.setItem("cxVerif", String(Date.now())); } catch(e){}
+  if (r !== "non") return;
+  try { localStorage.removeItem("mpCarte"); localStorage.removeItem("cxCode"); } catch(e){} PRENOM_FAIT = false; afficher();
+  const z = $("#vide"); if (z) z.insertAdjacentHTML("afterbegin", '<p class="carteFin" role="alert">Ta carte n\'est plus active. Vois ton enseignant.</p>'); } catch(e){} }
+setTimeout(carteToujoursActive, 1500); document.addEventListener("visibilitychange", () => { if (!document.hidden) carteToujoursActive(); });
 $("#oublier").onclick = () => { const K = LS.get("mpCarte"); retenir(K); try { localStorage.removeItem("mpCarte"); } catch(e){} PRENOM_FAIT = false; afficher(); };
 function derniere(){ const z = $("#dern"), L = memoire(); LS.set("mpCartes", L); z.hidden = !L.length; if (z.hidden) return;
   z.innerHTML = '<p class="sous" style="margin:0 0 6px">' + (L.length > 1 ? "Accès gardés sur cet appareil" : "Dernière connexion sur cet appareil") + '</p>'

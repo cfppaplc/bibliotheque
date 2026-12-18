@@ -417,5 +417,9 @@ window.CARTE_CX = (function(){
       try { if (window.BIO && BIO.nipOublier) BIO.nipOublier("carte|" + ca.c); } catch(e){}   /* Face ID gardait l'ancien NIP */
       return ""; }
     catch(e){ return e && e.absent ? "Cette fonction n'est pas encore installée sur le serveur." : (e && e.message) || "Internet ne répond pas. Réessaie dans un instant."; } }
-  return { dernierScan:() => BRUT, entrer, changerNip, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
+  /* 18 déc. (Jeremy : « il ne pourra plus ouvrir Mon accès ? ») : Mon accès déjà ouvert sur un appareil vérifie que la carte est encore active.
+     "non" = carte désactivée ou retirée du serveur; "ok" = encore valide (ou en attente de NIP); "?" = pas de réponse (on ne fait rien). */
+  async function verifier(ca){ try { if (!ca || !ca.c || !ca.k) return "?"; const r = await rpc("carte_acces_debut", { p_code_h:await codeH(ca.c), p_id:await idDe(ca), p_app:appareil() });
+    return r && r.r === "non" ? "non" : r && r.r ? "ok" : "?"; } catch(e){ return "?"; } }
+  return { dernierScan:() => BRUT, verifier, entrer, changerNip, admin, activer, activerTous, aActiver, deplacerGroupe, etatDeplacer, desactiver, nouvelleCarte, lire, hpCle, idGroupe, etatGroupe, oublierEtat, _t:{ idDe, nipCles } };
 })();

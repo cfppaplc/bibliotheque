@@ -21,6 +21,22 @@ function comptesEssai(){ const C = JSON.parse(require("fs").readFileSync(__dirna
   if (!C.comptes["2608egi1"]) C.comptes["2608egi1"] = { nom: "2608egi1", admin: false, eleve: true, prog: ["Entretien général d'immeubles"], pub: { kty: "EC", crv: "P-256", x: "llxnDPk6jeW_XX2JTScQjd8dtxnOIC_PUUQUs_Cm-tQ", y: "fHx2yNTN01zBXJg8iE9BGynlJMDMdneDKb7W8OGFY5g" } };
   return C; }
 
+/* 18 déc. (Jeremy : « il ne pourra plus ouvrir Mon accès ? ») : carte désactivée au serveur = Mon accès se ferme sur l'appareil déjà ouvert */
+test("Mon accès : carte désactivée au serveur → Mon accès se ferme (sans Internet ou carte active : rien ne change)", async b => {
+  for (const [rep, ferme, cx] of [[{ r: "non" }, true, "41000"], [{ r: "nip", sel: "x" }, false, "41000"], [null, false, "41000"], [{ r: "non" }, false, ""]]) {
+    const ctx = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 } }); const appels = [];
+    await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], h = { "access-control-allow-origin": "*" };
+      if (f === "carte_acces_debut") { appels.push(JSON.parse(r.request().postData())); return rep ? r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify(rep) }) : r.abort(); }
+      r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
+    await ctx.addInitScript(cx => { if (!sessionStorage.__init) { sessionStorage.__init = 1; localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("mpCarte", JSON.stringify({ c: "MP-41000-K7Q9X2", g: "2608PLC1", p: "Alexis", t: Date.now() })); if (cx) localStorage.setItem("cxCode", cx); } }, cx);
+    const p = await ctx.newPage(); await p.goto(BASE + "carte.html"); await attendre(3500);
+    const e = await p.evaluate(() => ({ k: !!localStorage.getItem("mpCarte"), vue: !document.querySelector("#vue").hidden, msg: !!document.querySelector(".carteFin") }));
+    const tag = JSON.stringify(rep) + " cx=" + cx;
+    if (ferme) vrai(!e.k && !e.vue && e.msg && appels.length === 1 && /^[0-9a-f]{64}$/.test(appels[0].p_code_h) && appels[0].p_id, "Carte désactivée : Mon accès pas fermé " + tag + " " + JSON.stringify(e));
+    else vrai(e.k && e.vue && !e.msg, "Mon accès fermé à tort " + tag + " " + JSON.stringify(e));
+    await ctx.close(); }
+});
+
 /* 1er déc. (Jeremy : « sur Mon accès, les élèves n'ont pas le glisser pour recharger ») : tirer vers le bas recharge la page */
 test("Mon accès : tirer vers le bas recharge (icône d'écran d'accueil)", async b => {
   const p = await page(b, { serviceWorkers: "block", hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -5164,7 +5180,7 @@ test("Connexion élève : « Scanner ma carte » sans BarcodeDetector (iPad) : c
   await p.evaluate(async () => { if (!window.QRLib) { const s = document.createElement("script"); s.src = "js/qrcode.js?v=2"; document.head.appendChild(s); await new Promise(r => s.onload = r); }
     await QRLib.logoPret(); const im = new Image(); im.src = QRLib.url("https://metierplus.app/carte.html#MP-12345-ABC123", { logo: true });
     window.__qr = im; window.__qrPret = new Promise(r => im.onload = r);
-    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=12"; document.head.appendChild(s); await new Promise(r => s.onload = r);
+    const s = document.createElement("script"); s.src = "js/carte-connexion.js?v=14"; document.head.appendChild(s); await new Promise(r => s.onload = r);
     CARTE_CX.entrer(null, { scan: true }).catch(() => {}); });
   await p.waitForFunction(() => window.jsQR, null, { timeout: 10000 });
   for (let i = 0; i < 40 && !req.some(u => /carte_acces_debut/.test(u)); i++) await p.waitForTimeout(250);
