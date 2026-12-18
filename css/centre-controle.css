@@ -119,3 +119,34 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 #ccRegB svg{display:block;margin:auto}   /* 5 déc. (Jeremy : « la roue est décentrée ») */
 /* 5 déc. : couronne de l'élève du mois (Signaler) */
 .mp-cour{width:1.1em;height:1.1em;vertical-align:-.15em;display:inline-block}.cc-nom.or{box-shadow:inset 0 0 0 2px #E0B04A}
+/* 18 déc. : onglet Comptoir (administrateur) */
+#ccBar:has(button:nth-of-type(6)) button{font-size:11px;letter-spacing:-.01em}
+#ccMagL{display:flex;flex-direction:column;gap:10px}
+.cc-mc{padding:12px 14px;border-left:5px solid hsl(var(--h) 65% 48%)}
+.cc-mc.pret{opacity:.8;border-left-color:#1f9d58}
+.cc-mh{display:flex;align-items:center;gap:12px}
+.cc-mh .cc-av{flex:none;width:38px;height:38px;margin:0;border-radius:50%;display:grid;place-items:center;background:hsl(var(--h) 70% 92%);color:hsl(var(--h) 60% 30%);font:800 16px var(--ec-police,system-ui,sans-serif)}
+.cc-mh div{flex:1;min-width:0;display:flex;flex-direction:column}
+.cc-mh b{font-size:16px}
+.cc-mh small{color:var(--ec-faible,#6c7790);font-size:13px}
+.cc-mh em{flex:none;font-style:normal;font-size:12px;font-weight:700;color:var(--ec-doux,#46526a)}
+.cc-mi{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cc-mi li{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.cc-mi li span{flex:none;min-width:26px;height:24px;padding:0 6px;border-radius:8px;display:grid;place-items:center;background:var(--ec-fort,rgba(30,42,68,.07));font-weight:800;font-size:13px}
+.cc-mn{margin:8px 0 0;font-size:13px;color:var(--ec-doux,#46526a)}
+.cc-ac{padding:6px 14px}
+.cc-acl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--ec-bord,rgba(30,42,68,.08));transition:opacity .3s,transform .3s}
+.cc-acl:first-child{border-top:0}
+.cc-acl.fait{opacity:0;transform:translateX(30px)}
+.cc-acq{flex:none;min-width:44px;font-weight:800;font-size:15px}
+.cc-acn{flex:1;min-width:0;display:flex;flex-direction:column}
+.cc-acn b{font-size:15px}.cc-acn small{color:var(--ec-faible,#6c7790);font-size:12.5px}.cc-acn em{font-size:13px;color:var(--ec-doux,#46526a)}
+.cc-acf{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--ec-bord,rgba(30,42,68,.16));background:var(--ec-carte,#fff);color:inherit;font:700 13.5px var(--ec-police,system-ui,sans-serif);cursor:pointer}
+/* 18 déc. : « Mes commandes / Comptoir » en haut de l'onglet Commandes (administrateur) */
+.cc-seg{display:flex;gap:4px;width:min(480px,calc(100% - 32px));margin:12px auto 0;padding:4px;border-radius:16px;background:var(--ec-carte,#fff);box-shadow:inset 0 0 0 1px var(--ec-bord,rgba(30,42,68,.10))}
+.cc-seg[hidden]{display:none}
+.cc-seg button{flex:1;position:relative;min-height:42px;border:0;border-radius:12px;background:none;color:var(--ec-doux,#46526a);font:700 14.5px var(--ec-police,system-ui,sans-serif);cursor:pointer}
+.cc-seg button[aria-pressed="true"]{background:var(--ec-acc,#EB6A22);color:var(--ec-acc-txt,#fff)}
+.cc-seg .cc-n{position:absolute;top:50%;right:10px;margin-top:-9px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d64535;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-sizing:border-box}
+.cc-seg .cc-n[hidden]{display:none}
+#ccBar:has(button:nth-of-type(6)) button{font-size:12px;letter-spacing:0}

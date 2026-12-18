@@ -4130,7 +4130,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     const tag = w + " px " + (fonce ? "foncé" : "clair"), p = await ouvrir(w, h, fonce, true);
     const e = await p.evaluate(() => ({ t: document.querySelector("#tTitre").textContent, dt: document.title, n: [...document.querySelectorAll("#ccBar [data-cc]")].filter(x => !x.hidden).map(x => x.textContent), app: document.querySelector("#app").innerText, man: document.querySelector('link[rel="manifest"]').href }));
     vrai(e.t === "Portail" && e.dt === "Portail" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
-    vrai(e.n.join(",") === "Commandes,Absences,Horaire,Signaler", tag + " : onglets " + e.n);
+    vrai(e.n.join(",") === "Commandes,Horaire,Dossiers", tag + " : onglets " + e.n);
     vrai(/Commandes à approuver/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
     vrai(await pastille(p) === "cmd", tag + " : pastille pas sous Commandes");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-commandes.png` });
@@ -4143,8 +4143,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(!hz.defile, tag + " : une zone défile dans l'horaire (la page doit défiler)");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-horaire.png` });
     /* Signaler (29 nov., v2 : recherche par prénom seulement) */
-    await p.click('#ccBar [data-cc="sig"]'); await p.waitForSelector("#ccNoms .cc-nom", { timeout: 10000 }); await attendre(500);
-    vrai(await pastille(p) === "sig", tag + " : pastille pas sous Signaler");
+    await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="sig"]')); await p.waitForSelector("#ccNoms .cc-nom", { timeout: 10000 }); await attendre(500);
+    vrai(await pastille(p) === "dos" && (await p.getAttribute('#ccSeg2 [data-cs="sig"]', "aria-pressed")) === "true", tag + " : pastille pas sous Dossiers (Signaler)");
     const v0 = await p.evaluate(() => ({ n: [...document.querySelectorAll("#ccNoms .cc-nom")].filter(b => b.offsetParent).length, champs: [...document.querySelectorAll("#ccSig input")].filter(i => i.offsetParent).map(i => i.id), txt: document.querySelector("#ccSig").innerText }));
     vrai(v0.n === 3 && v0.champs.join() === "ccCh" && !/41000|41052|carte|code/i.test(v0.txt) && /2602PLC2/.test(v0.txt) && /Équipe 3/.test(v0.txt), tag + " : liste complète sans rien taper, un seul champ, aucun code " + JSON.stringify(v0).slice(0, 300));
     if (fonce === false) await p.screenshot({ path: `${CAP}/sig-v2-${w}-liste.png` });
@@ -4227,11 +4227,11 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
-  vrai(await q.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').hidden) && await q.isVisible('#ccBar [data-cc="sig"]'), "Sans enveloppe : l'onglet Horaire paraît");
+  vrai(await q.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').hidden) && await q.isVisible('#ccBar [data-cc="dos"]'), "Sans enveloppe : l'onglet Horaire paraît");
   vrai(!q.errs.length, q.errs.join(" | ")); await q.context().close();
   /* 1er déc. (« chez Michel, Signaler est tout blanc ») : sans dossier sur l'appareil, la Gestion de classe est chargée en arrière-plan (partage), sans erreur */
   { const Dsv = JSON.stringify(D); for (const k in D.el) delete D.el[k];
-    const p = await ouvrir(390, 844, false, true); await p.click('#ccBar [data-cc="sig"]');
+    const p = await ouvrir(390, 844, false, true); await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="sig"]'));
     await p.waitForFunction(() => window.CLASSE && window.CLASSE.pret, null, { timeout: 20000 });
     await p.waitForFunction(() => /apparaissent ici/.test((document.querySelector("#ccNoms") || {}).textContent || ""), null, { timeout: 45000 });
     vrai(!p.errs.length, "Signaler sans dossier : erreurs " + p.errs.join(" | ")); Object.assign(D, JSON.parse(Dsv)); await p.close(); }
@@ -5260,6 +5260,42 @@ test("Magasin : la page revenue à l'écran se recharge si le site a été publi
 });
 
 /* 30 nov. (Jeremy : « juger moi-même si c'est motivé ou non à la place de Vu » : motivée, non motivée, en attente de billet) */
+/* 18 déc. (Jeremy : « les commandes du magasinier dans mon Portail, nouvel onglet, seulement mon compte administrateur ») */
+test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en consultation", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [], cles = [], MJ = [];
+  const now = Date.now(), L = [{ id: "c1", t: new Date(now - 30 * 60000).toISOString(), ens: "jeremy.raymond", groupe: "2608PLC1", code: "12345", prenom: null, items: [{ nom: "Coude 90° ABS 1 1/2", q: 2 }, { nom: "Té sanitaire ABS 3", q: 1 }], note: "", etat: "approuve", t_app: new Date(now - 12 * 60000).toISOString(), t_remis: null },
+    { id: "c2", t: new Date(now - 90 * 60000).toISOString(), ens: "jeremy.raymond", groupe: "2608PLC1", code: "99999", prenom: null, items: [{ nom: "Manchon cuivre 1/2", q: 4 }], note: "", etat: "remis", t_app: new Date(now - 80 * 60000).toISOString(), t_remis: new Date(now - 5 * 60000).toISOString() }];
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(\w+)/, r => { const f = r.request().url().match(/rpc\/(\w+)/)[1], h = { "access-control-allow-origin": "*" };
+    if (f === "panier_magasin_c") { cles.push(JSON.parse(r.request().postData()).p_cle); return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify(L) }); }
+    if (f === "magasin_acommander_liste_c") return r.fulfill({ contentType: "application/json", headers: h, body: JSON.stringify([{ id: 7, t: new Date(now - 3600000).toISOString(), n: "ABS-90-15", nom: "Coude 90° ABS 1 1/2", q: 20, note: "Il en reste 3", fait: false }, { id: 8, t: new Date().toISOString(), nom: "Vieux", q: 1, fait: true }]) });
+    if (f === "magasin_acommander_maj_c") { MJ.push(JSON.parse(r.request().postData())); return r.fulfill({ contentType: "application/json", headers: h, body: "true" }); }
+    r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
+  await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" } } })); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  vrai(await p.locator('#ccSeg [data-cs="mag"]').count() === 1 && await p.locator('#ccBar [data-cc]').count() <= 6, "Portail : pas de bouton Comptoir (dans Commandes) pour l'administrateur, ou trop d'onglets");
+  await p.click('#ccSeg [data-cs="mag"]'); await p.waitForSelector("#ccMag .cc-mc", { timeout: 6000 });
+  const r = await p.evaluate(() => ({ n: document.querySelectorAll("#ccMag .cc-mc").length, a: document.querySelector("#ccMag .cc-mc:not(.pret)").textContent, pr: !!document.querySelector("#ccMag .cc-mc.pret"), badge: document.querySelector('#ccSeg [data-cs="mag"] .cc-n').textContent, pill: document.querySelector('#ccBar [data-cc="cmd"]').getAttribute("aria-current"), boutons: document.querySelectorAll("#ccMag .cc-mc button").length }));
+  vrai(r.n === 2 && /Kaleb/.test(r.a) && /Coude 90/.test(r.a) && /approuvée il y a 12 min/.test(r.a) && r.pr && r.badge === "1" && r.pill === "page" && !/Commandé/.test(r.a), "Portail, Comptoir : " + JSON.stringify(r));
+  vrai(/^prof:jeremy\.raymond:JETON-ESSAI/.test(cles[0] || ""), "Portail, Comptoir : clé enseignant pas envoyée " + cles[0]);
+  await p.waitForSelector("#ccMag [data-acf]", { timeout: 4000 });
+  vrai(await p.locator("#ccMag .cc-acl").count() === 1 && /Coude 90° ABS 1 1\/2[\s\S]*ABS-90-15[\s\S]*Il en reste 3/.test(await p.locator("#ccMag .cc-ac").innerText()) && /× 20/.test(await p.locator("#ccMag .cc-ac").innerText()), "Portail, Comptoir : liste « À commander » incomplète");
+  await p.click("#ccMag [data-acf]"); await attendre(700);
+  vrai(MJ.length === 1 && MJ[0].p_id === 7 && MJ[0].p_fait === true && !MJ[0].p_retirer && /^prof:/.test(MJ[0].p_cle) && !(await p.locator("#ccMag .cc-acl").count()), "Portail, Comptoir : « Commandé » " + JSON.stringify(MJ));
+  await p.click('#ccSeg [data-cs="cmd"]'); await attendre(400); vrai(!(await p.isVisible("#ccMag")) && await p.isVisible("#app"), "Portail : « Mes commandes » ne revient pas");
+  /* 18 déc. : Signaler dans l'onglet Dossiers pour l'administrateur */
+  vrai(!(await p.isVisible('#ccBar [data-cc="sig"]')) && !(await p.isVisible('#ccBar [data-cc="abs"]')) && !(await p.isVisible("#ccSeg2")), "Portail : Signaler ou Absences encore dans la barre");
+  await p.click('#ccBar [data-cc="dos"]'); await attendre(500); await p.click('#ccSeg2 [data-cs="dos"]'); await attendre(400); vrai(await p.isVisible("#ccSeg2") && await p.isVisible("#ccDos") && !(await p.isVisible("#ccSeg")), "Portail : pas de « Dossiers / Signaler » dans l'onglet Dossiers");
+  await p.click('#ccSeg2 [data-cs="sig"]'); await attendre(600);
+  vrai(await p.isVisible("#ccSig") && !(await p.isVisible("#ccDos")) && (await p.getAttribute('#ccBar [data-cc="dos"]', "aria-current")) === "page", "Portail : Signaler ne s'ouvre pas depuis Dossiers");
+  await p.click('#ccBar [data-cc="cmd"]'); await attendre(400);
+  if (process.env.CAPTURES) await attendre(800), await p.screenshot({ path: process.env.CAPTURES + "/portail-comptoir-390.jpg", type: "jpeg", quality: 80 });
+  /* pas d'onglet pour un enseignant non administrateur */
+  await p.close(); const p2 = await ctx.newPage(); await p2.addInitScript(() => { localStorage.setItem("dernierId", "michel.beauchesne"); localStorage.setItem("magJeton|michel.beauchesne", JSON.stringify("JETON-ESSAI-0123456789")); });
+  await p2.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
+  vrai(await p2.locator("#ccBar").count() === 1 && await p2.locator('#ccSeg').count() === 0 && await p2.isVisible('#ccBar [data-cc="dos"]') && !(await p2.isVisible('#ccBar [data-cc="sig"]')), "Portail : onglet Comptoir visible pour un enseignant non administrateur");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Portail : absence signalée = Motivée / Non motivée / En attente de billet (plus de « Vu »)", async b => {
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 }, serviceWorkers: "block" }); const J = [];
   const auj = new Date().toISOString().slice(0, 10); let st = null;
@@ -5270,9 +5306,9 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" } } })); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
   /* 3 déc. (Jeremy : « les absences dans leur propre onglet ») */
-  const on = await p.evaluate(() => ({ dansApp: !!document.querySelector("#app #absZ"), dansOng: !!document.querySelector("#ccAbs #absZ"), n: (document.querySelector('#ccBar [data-cc="abs"] .cc-n') || {}).textContent }));
-  vrai(!on.dansApp && on.dansOng && on.n === "1", "Portail : onglet Absences " + JSON.stringify(on));
-  await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
+  const on = await p.evaluate(() => ({ dansApp: !!document.querySelector("#app #absZ"), dansOng: !!document.querySelector("#ccAbs #absZ"), n: (document.querySelector('#ccBar [data-cc="dos"] .cc-n') || {}).textContent, n2: (document.querySelector('#ccSeg2 [data-cs="abs"] .cc-n') || {}).textContent }));
+   vrai(!on.dansApp && on.dansOng && on.n === "1" && on.n2 === "1", "Portail : onglet Absences " + JSON.stringify(on));
+  await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="abs"]')); await attendre(500);
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-absences.png" });
   vrai(await p.evaluate(() => /\S/.test((document.querySelector("#ccAbs .abK-j") || {}).textContent || "") && document.querySelectorAll("#ccAbs .abK-b button").length === 3), "Portail : absences en cartes par jour");
   { await p.setViewportSize({ width: 390, height: 844 }); await attendre(400); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-absences-390.png" }); await p.setViewportSize({ width: 1180, height: 820 }); await attendre(300); }
@@ -5280,12 +5316,12 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   vrai(a.ax, "Portail : pas de bouton « Annuler l'absence »");   /* 30 nov. */
   vrai(a.dos, "Portail : onglet « Dossiers » absent pour l'administrateur");   /* 30 nov. */
   /* 30 nov. (Jeremy : « je n'aime pas les pages dans des pages ») : onglet Dossiers natif (liste + dossier par-dessus le Portail, même adresse) */
-  await p.click('#ccBar [data-cc="dos"]'); await attendre(800);
+  await p.click('#ccBar [data-cc="dos"]'); await attendre(300); await p.click('#ccSeg2 [data-cs="dos"]'); await attendre(800);
   /* 5 déc. (Jeremy : « je ne la vois pas dans l'onglet Dossiers du Portail ») : couronne de l'élève du mois dans la liste */
   { const orC = await p.evaluate(async () => { const b = document.querySelector("#ccDos .cc-nom"), c = b.dataset.c, g = b.dataset.g || "2608PLC1", d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
       CLES_DOSSIER[c] = { k: "ZZZZ99", g }; const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("metier+|or|" + mois + "|carte|" + c + "|ZZZZ99")))].map(x => x.toString(16).padStart(2, "0")).join("");
       const o = { mois, e: { [g]: h } }; if (typeof REGLAGES !== "undefined" && REGLAGES) REGLAGES.or = o; else window.REGLAGES = { or: o }; return c; });
-    await p.click('#ccBar [data-cc="cmd"], #ccBar button:first-child'); await attendre(300); await p.click('#ccBar [data-cc="dos"]'); await p.waitForSelector('#ccDos .cc-nom[data-c="' + orC + '"] .mp-cour', { timeout: 6000 }).catch(() => {});
+    await p.click('#ccBar [data-cc="cmd"], #ccBar button:first-child'); await attendre(300); await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="dos"]')); await p.waitForSelector('#ccDos .cc-nom[data-c="' + orC + '"] .mp-cour', { timeout: 6000 }).catch(() => {});
     vrai(!!(await p.$('#ccDos .cc-nom[data-c="' + orC + '"] .mp-cour')), "Portail, Dossiers : pas de couronne pour l'élève du mois"); }
   if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/portail-dossiers-390.png" }); await p.setViewportSize({ width: 1180, height: 820 }); await attendre(300); }
   const dl = await p.evaluate(() => ({ url: location.pathname + location.search, n: [...document.querySelectorAll("#ccDos .cc-nom")].map(b => b.querySelector("b").textContent.trim()) }));
@@ -5323,7 +5359,7 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   await p.click("dialog.cc-dos [data-vid]"); await attendre(200); await p.click('dialog.cc-dos .de-vid input[value="s"]'); await p.click("dialog.cc-dos [data-vok]"); await attendre(1500);
   vrai(p.vide && p.vide.p_code === "12345" && p.vide.p_quoi.join() === "a,c,v" && p.vide.p_admin === "jeremy.raymond", "Dossier : « Effacer des données » n'envoie pas la bonne demande " + JSON.stringify(p.vide));
   vrai(await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return !!(d && d.open); }), "Dossier : ne se rouvre pas après l'effacement");
-  await p.keyboard.press("Escape"); await attendre(300); await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
+  await p.keyboard.press("Escape"); await attendre(300); await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="abs"]')); await attendre(500);
   await p.click('#absZ [data-aj="b"]'); await attendre(1500);
   const c = await p.evaluate(() => ({ tag: /Billet attendu/.test(document.getElementById("absZ").textContent), b: [...document.querySelectorAll("#absZ [data-aj]")].map(x => x.dataset.aj) }));
   await p.click('#absZ [data-aj="m"]'); await attendre(1500);
@@ -5936,7 +5972,7 @@ test("Portail : absences de plusieurs jours de suite regroupées en une carte", 
     r.fulfill({ contentType: "application/json", headers: h, body: "[]" }); });
   await ctx.addInitScript(() => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("dernierId", "jeremy.raymond"); localStorage.setItem("magJeton|jeremy.raymond", JSON.stringify("JETON-ESSAI-0123456789")); localStorage.setItem("passeportOutils", JSON.stringify({ el: { x1: { c: "12345", p: "Kaleb Test", g: "2608PLC1" }, x2: { c: "12346", p: "Léo Test", g: "2608PLC1" } } })); });
   const p = await ctx.newPage(); await p.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
-  await p.click('#ccBar [data-cc="abs"]'); await attendre(500);
+  await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="abs"]')); await attendre(500);
   const c = await p.evaluate(() => [...document.querySelectorAll("#ccAbs .abK")].map(k => k.querySelector(".abK-d").textContent));
   vrai(c.length === 2 && c.some(t => /17 déc\. au lun\. 21 déc\. · 3 jours/.test(t)), "Portail : regroupement " + JSON.stringify(c));
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-abs-jours.png" });

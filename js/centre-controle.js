@@ -20,7 +20,8 @@
     dos:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 14h6"/>',
     hor:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
     sig:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>',
-    abs:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>' };
+    abs:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>',
+    mag:'<path d="M3 10h18v10H3Z"/><path d="M5 10 6.5 5h11L19 10M9 15h6"/>' };
   const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   const $ = s => document.querySelector(s);
   let ONG = "cmd", BAR = null, SESS = null, HOR = false, HOR_FAIT = false, prem = true;
@@ -84,7 +85,7 @@
     document.documentElement.classList.add("cc-on");
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
-    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main>`);
+    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main>`);
     reglages();   /* 4 déc. : roue dentée des paramètres */
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
@@ -96,37 +97,90 @@
       /* 30 nov. (Jeremy : « juste pour moi l'admin : accès aux dossiers des élèves à partir du Portail, un nouvel onglet »;
          « je n'aime pas les pages dans des pages ») : onglet natif : liste des élèves (même recherche que Signaler) → dossier
          (js/dossier-eleve.js, le même tableau de bord que la Gestion de classe) dans une fenêtre par-dessus le Portail. Consultation seulement. */
-      + (typeof COMPTES !== "undefined" && typeof ENS !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin ? `<button data-cc="dos">${ico("dos")}<span>Dossiers</span></button>` : "");
+      /* 18 déc. (Jeremy : « fusionner Absences à Dossiers pour tous les profs et l'ouvrir à eux ») : un seul onglet « Dossiers » pour tous les enseignants,
+         avec « Absences / Dossiers / Signaler » en haut. Chacun ne voit que les élèves de ses groupes (liste de son appareil et de son coffre; le serveur
+         ne rend que ce qui le concerne). Effacer une entrée reste réservé à l'administrateur (dossier_effacer). */
+      + `<button data-cc="dos">${ico("dos")}<span>Dossiers</span><b class="cc-n" hidden></b></button>`;
+    BAR.querySelector('[data-cc="abs"]').hidden = true; BAR.querySelector('[data-cc="sig"]').hidden = true;
+    /* 18 déc. (Jeremy : « il manque l'onglet Horaire; vérifie si ça rentre, sinon pense à une façon ») : 7 onglets ne rentrent pas au cellulaire.
+       Le Comptoir est donc dans l'onglet Commandes : deux boutons en haut, « Mes commandes » et « Comptoir » (administrateur seulement). */
+    if (typeof COMPTES !== "undefined" && typeof ENS !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin) {
+      app.insertAdjacentHTML("beforebegin", `<div id="ccSeg" class="cc-seg" role="group" aria-label="Commandes"><button data-cs="cmd" aria-pressed="true">Mes commandes</button><button data-cs="mag" aria-pressed="false">Comptoir<b class="cc-n" hidden></b></button></div>`);
+      $("#ccSeg").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
+    }
+    $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
+    $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
     document.body.appendChild(BAR);
-    BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(b.dataset.cc); };
+    BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(GRP(ONG) === b.dataset.cc ? ONG : b.dataset.cc === "dos" ? SOUS_DOS : b.dataset.cc); };
     addEventListener("resize", placer);
     requestAnimationFrame(placer);
     horairePermis().then(ok => { HOR = ok; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
       const v = sessionStorage.getItem("ccOnglet"); if (v && v !== "cmd" && (v !== "hor" || ok)) aller(v, true); });
   }
-  window.ccAbsN = n => { const b = BAR && BAR.querySelector('[data-cc="abs"] .cc-n'); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); };
+  window.ccAbsN = n => { for (const b of document.querySelectorAll('#ccBar [data-cc="dos"] .cc-n, #ccSeg2 [data-cs="abs"] .cc-n')) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); } };
   function placer(saut){
-    if (!BAR) return; const b = BAR.querySelector(`[data-cc="${ONG}"]`), p = BAR.querySelector(".cc-pill"); if (!b || !b.offsetWidth) return;
+    if (!BAR) return; const b = BAR.querySelector(`[data-cc="${GRP(ONG)}"]`), p = BAR.querySelector(".cc-pill"); if (!b || !b.offsetWidth) return;
     if (saut === true || prem) { p.classList.add("saut"); }
     p.style.width = b.offsetWidth + "px"; p.style.transform = `translateX(${b.offsetLeft}px)`;
     if (saut === true || prem) { void p.offsetWidth; p.classList.remove("saut"); } prem = false; }
+  const GRP = k => k === "mag" ? "cmd" : k === "sig" || k === "abs" ? "dos" : k;   /* onglet de la barre qui contient k */
+  let SOUS_DOS = (() => { try { return sessionStorage.getItem("ccSousDos") || "abs"; } catch(e){ return "abs"; } })();
   function aller(k, sansAnim){
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
-    BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === k) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos") };
+    BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
+    for (const [id, ks] of [["ccSeg", ["cmd", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } }
+    const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");
     placer(!!sansAnim);
-    if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers();
+    if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir();
     window.scrollTo(0, SCROLL[k] || 0); }
 
   /* 3 déc. (Jeremy : « améliore l'interface des dossiers et du signalement, ça fait vide ») : cartes avec initiale de couleur (par groupe), en-tête de groupe avec le nombre */
   const teinte = g => { let h = 7; for (const ch of String(g || "")) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return [210, 25, 150, 275, 345, 45, 185, 0][h % 8]; };   /* 8 teintes bien distinctes */
   const carteNom = (x, sous, extra) => `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-eq="${esc(x.eq || "")}" data-n="${esc(norm(x.p))}" style="--h:${teinte(x.g)}"><span class="cc-av">${esc(String(x.p || "?").charAt(0).toUpperCase())}</span><span class="cc-q"><b>${esc(x.p)}</b><small>${esc(sous)}</small>${extra || ""}</span></button>`;
   const enteteG = (g, n) => `<div class="cc-gt" style="--h:${teinte(g)}"><i></i>${esc(g || "Autres élèves")}<span>${n} élève${n > 1 ? "s" : ""}</span></div>`;
-  /* ---------- onglet Dossiers (administrateur) ---------- */
+  /* ---------- onglet Comptoir (administrateur) ----------
+     18 déc. (Jeremy : « les commandes du magasinier pourraient apparaître dans mon Portail, sur un nouvel onglet, seulement dans mon compte
+     administrateur ») : ce que voit le comptoir (à préparer, prêtes), en consultation seulement. Clé « prof:<compte>:<jeton> » acceptée
+     par panier_magasin_c (outils/magasin-modifier.sql). Prénoms : la liste des élèves de l'appareil (NOMS), sinon « Élève <code> ». */
+  let MAG_T = 0;
+  const depuis = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : "il y a " + Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+  async function comptoir(){
+    const z = $("#ccMag"); clearTimeout(MAG_T);
+    if (!z.dataset.fait) { z.dataset.fait = "1"; z.innerHTML = `<h1>Comptoir</h1><p class="sous">Les commandes du magasinier, comme au comptoir, et ce qu'il t'a demandé de commander.</p><div id="ccMagL"><p class="sous">Chargement…</p></div>`; }
+    let L; try { L = await rpc("panier_magasin_c", { p_cle:"prof:" + ENS + ":" + JETON }) || []; }
+    catch(e){ $("#ccMagL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; MAG_T = setTimeout(() => { if (ONG === "mag") comptoir(); }, 20000); return; }
+    try { if (typeof prenomsComptoir === "function") await prenomsComptoir(L); } catch(e){}
+    let N = {}; try { N = Object.assign({}, NOMS, (typeof prenomsDossier === "function" ? await prenomsDossier() : null) || {}); } catch(e){}
+    const nom = p => N[p.code] || (p.prenom && !/^[A-Za-z0-9+/=]{40,}$/.test(p.prenom) ? p.prenom : "") || "Élève " + p.code;
+    const prof = c => (typeof COMPTES !== "undefined" && COMPTES[c] && (COMPTES[c].nom || "").split(" ")[0]) || c || "";
+    const auj = new Date().toDateString();
+    const A = L.filter(p => p.etat === "approuve").sort((a, b) => new Date(a.t_app || a.t) - new Date(b.t_app || b.t));
+    const R = L.filter(p => p.etat === "remis" && p.t_remis && new Date(p.t_remis).toDateString() === auj).sort((a, b) => new Date(b.t_remis) - new Date(a.t_remis));
+    const carte = (p, pret) => `<div class="carte cc-mc${pret ? " pret" : ""}" style="--h:${teinte(p.groupe)}"><div class="cc-mh"><span class="cc-av">${esc(nom(p).charAt(0).toUpperCase())}</span><div><b>${esc(nom(p))}</b><small>${esc([p.groupe, prof(p.ens)].filter(Boolean).join(" · "))}</small></div><em>${esc(pret ? "prête " + depuis(p.t_remis) : "approuvée " + depuis(p.t_app || p.t))}</em></div>`
+      + `<ul class="cc-mi">${(p.items || []).map(i => `<li><span>${+i.q || 1}</span>${esc(i.nom || "")}</li>`).join("")}</ul>${p.note && !/^§/.test(p.note) ? `<p class="cc-mn">${esc(p.note.replace(/§or/g, "").trim())}</p>` : ""}</div>`;
+    $("#ccMagL").innerHTML = `<div class="cc-gt" style="--h:25"><i></i>À préparer<span>${A.length} commande${A.length > 1 ? "s" : ""}</span></div>`
+      + (A.length ? A.map(p => carte(p, false)).join("") : `<p class="sous cc-vide">Aucune commande à préparer.</p>`)
+      + `<div class="cc-gt" style="--h:150"><i></i>Prêtes aujourd'hui<span>${R.length}</span></div>`
+      + (R.length ? R.map(p => carte(p, true)).join("") : `<p class="sous cc-vide">Aucune commande prête aujourd'hui.</p>`);
+    /* 18 déc. (Jeremy : « je veux aussi la liste des choses que le magasinier m'a données à commander ») : liste « À commander » du comptoir;
+       « Commandé » la marque faite (comme au comptoir), la ligne disparaît */
+    let C = null; try { C = (await rpc("magasin_acommander_liste_c", { p_cle:"prof:" + ENS + ":" + JETON }) || []).filter(x => !x.fait); } catch(e){}
+    $("#ccMagL").insertAdjacentHTML("beforeend", `<div class="cc-gt" style="--h:275"><i></i>À commander (du magasinier)<span>${C ? C.length : "?"}</span></div>`
+      + (C === null ? `<p class="sous cc-vide">Liste pas disponible pour l'instant.</p>` : C.length ? `<div class="carte cc-ac">${C.map(x => `<div class="cc-acl"><span class="cc-acq">× ${+x.q || 1}</span><span class="cc-acn"><b>${esc(x.nom || "")}</b><small>${esc([x.n, x.t ? "demandé " + depuis(x.t) : ""].filter(Boolean).join(" · "))}</small>${x.note ? `<em>${esc(x.note)}</em>` : ""}</span><button class="cc-acf" data-acf="${+x.id}">Commandé</button></div>`).join("")}</div>`
+        : `<p class="sous cc-vide">Rien à commander pour l'instant.</p>`));
+    $("#ccMagL").querySelectorAll("[data-acf]").forEach(bt => bt.onclick = async () => { bt.disabled = true; bt.textContent = "…";
+      try { const ok = await rpc("magasin_acommander_maj_c", { p_cle:"prof:" + ENS + ":" + JETON, p_id:+bt.dataset.acf, p_fait:true, p_retirer:false }); if (ok !== true) throw 0;
+        const l = bt.closest(".cc-acl"); l.classList.add("fait"); setTimeout(() => { l.remove(); }, 350); }
+      catch(e){ bt.disabled = false; bt.textContent = "Réessayer"; } });
+    const b = document.querySelector('#ccSeg [data-cs="mag"] .cc-n'); if (b) { b.hidden = !A.length; b.textContent = A.length > 9 ? "9+" : String(A.length || ""); }
+    MAG_T = setTimeout(() => { if (ONG === "mag" && !document.hidden) comptoir(); else if (ONG === "mag") MAG_T = setTimeout(comptoir, 20000); }, 20000); }
+
+  /* ---------- onglet Dossiers (tous les enseignants depuis le 18 déc.; effacer = administrateur) ---------- */
   let DOS_FAIT = false;
   async function dossiers(){
     const z = $("#ccDos");
@@ -164,7 +218,7 @@
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
     const eq = (infos()[e.c] || {}).eq || "";
-    DOSSIER_EL.ouvrir(d, { e, dep:0, formations:{ fait:0, total:0, demo:0, html:"" }, equipe:"<div>" + (eq ? "Équipe " + esc(eq) : "Aucune équipe") + "</div>", coffres:"", coffresN:0, histo:[], vider:true, rouvrir:() => { toast("Données effacées"); ouvrirDossier(e); } }); d.showModal(); }
+    DOSSIER_EL.ouvrir(d, { e, dep:0, formations:{ fait:0, total:0, demo:0, html:"" }, equipe:"<div>" + (eq ? "Équipe " + esc(eq) : "Aucune équipe") + "</div>", coffres:"", coffresN:0, histo:[], vider:!!(typeof COMPTES !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin), rouvrir:() => { toast("Données effacées"); ouvrirDossier(e); } }); d.showModal(); }
 
   /* ---------- onglet Horaire ---------- */
   function horaire(){
