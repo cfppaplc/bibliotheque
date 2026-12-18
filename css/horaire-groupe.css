@@ -859,3 +859,14 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-fN{margin-top:8px!important;padding:8px 10px;border-radius:10px;background:var(--h-fort);font-size:13.5px}
 #hgOv .hg-fA{margin-top:12px}
 #hgOv .hg-fA>span{display:block;font:700 11px var(--h-police);letter-spacing:.08em;text-transform:uppercase;color:var(--h-doux);margin-bottom:4px}
+/* 18 déc. (Jeremy : « les absences plus petites sur l'app Portail ») : au cellulaire, absence sur une seule ligne (initiale, prénom, durée coupée par « … »; le détail s'ouvre en touchant) */
+@media (max-width:760px){
+  #hgOv .hg-absL{gap:3px;margin-top:4px}
+  #hgOv .hg-abs{padding:3px 8px 3px 3px;gap:6px;border-radius:9px;font-size:11.5px}
+  #hgOv .hg-abI{width:18px;height:18px;font-size:10px}
+  #hgOv .hg-abT{flex-direction:row;flex-wrap:nowrap;column-gap:4px;align-items:baseline;overflow:hidden}
+  #hgOv .hg-abT b{flex:none;font-size:12px;white-space:nowrap}
+  #hgOv .hg-abT em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:11px}
+  #hgOv .hg-abs.s-m .hg-abT,#hgOv .hg-abs.s-n .hg-abT,#hgOv .hg-abs.s-b .hg-abT{padding-right:10px}
+  #hgOv .hg-abs.s-m::after,#hgOv .hg-abs.s-n::after,#hgOv .hg-abs.s-b::after{right:6px;width:7px;height:7px;margin-top:-3.5px}
+}
