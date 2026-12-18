@@ -466,8 +466,8 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 /* 3 déc. (« on peaufine ») : écrans d'entrée (code de l'élève, NIP du comptoir) centrés, champ et bouton pleine largeur */
 .entree-z{max-width:460px;margin:5vh auto 0;text-align:center}.entree-z .err:empty{display:none}.entree-z .carte{text-align:left;padding:22px}
 .entree-z .carte input.code{display:block;width:100%;box-sizing:border-box;margin:0 auto}.entree-z .btn.p,.entree-z #nBio{display:block;width:100%;min-height:54px;margin:10px 0 0;font-size:17px}
-</style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=14">
+.ph.bas img,.phz img.bas{clip-path:inset(50% 0 0 0);transform:translateY(-25%) scale(1.5)}</style>
+<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=16">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 <link rel="stylesheet" href="css/theme-eleve.css?v=18">
 <script src="js/fete-acces.js?v=9" defer></script>
@@ -850,11 +850,12 @@ function eleveCatalogue(){
 /* 26 nov. (Jeremy : « les élèves doivent confirmer leur choix ») : photo réelle par type de raccord (catalogue.photos « type|matériau »), ou propre à l'article (a.img) */
 let PHOTOS = {};
 const photoDe = a => !a || a.img === "-" ? "" : (a.img || PHOTOS[String(a.type || "").toLowerCase() + "|" + (a.mat || "")] || "");   /* « - » = photo retirée (aucune ne convient) */
-const vignette = a => { const u = photoDe(a); return u ? `<button class="ph" data-ph="${esc(u)}" data-t="${esc(a.nom + (a.n ? " · N° " + a.n : ""))}" aria-label="Voir la photo"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML=SANS_PHOTO"></button>` : SANS_PHOTO; };
+/* 18 déc. (Jeremy : « la photo des supports PEX a deux supports, seuls ceux du bas sont les bons ») : une adresse qui finit par « #bas » = on montre seulement la moitié du bas */
+const vignette = a => { const u = photoDe(a); return u ? `<button class="ph${/#bas$/.test(u) ? " bas" : ""}" data-ph="${esc(u)}" data-t="${esc(a.nom + (a.n ? " · N° " + a.n : ""))}" aria-label="Voir la photo"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML=SANS_PHOTO"></button>` : SANS_PHOTO; };
 /* 26 nov. (Jeremy) : article sans photo = logo Métier+ pâle au lieu d'un carré vide */
 const SANS_PHOTO = `<span class="ph vide" title="Photo à venir"><img src="img/metier-plus-icone.svg" alt=""></span>`;
 document.addEventListener("click", e => { const b = e.target.closest("[data-ph]"); if (!b) return; e.preventDefault();
-  const d = document.createElement("div"); d.className = "phz"; d.innerHTML = `<figure><img src="${esc(b.dataset.ph)}" alt="" referrerpolicy="no-referrer"><figcaption>${esc(b.dataset.t)}<small>Photo d'exemple : la couleur ou la marque peut varier.</small></figcaption></figure>`;
+  const d = document.createElement("div"); d.className = "phz"; d.innerHTML = `<figure><img src="${esc(b.dataset.ph)}"${/#bas$/.test(b.dataset.ph) ? ' class="bas"' : ""} alt="" referrerpolicy="no-referrer"><figcaption>${esc(b.dataset.t)}<small>Photo d'exemple : la couleur ou la marque peut varier.</small></figcaption></figure>`;
   d.onclick = () => sortir(d); document.body.appendChild(d); });
 const ligneArt = (a, rang) => { const q = PANIER[a.id] || 0;   /* rang : pastille de « Les plus commandés » (28 nov.) */
   return `<div class="art" data-id="${esc(a.id)}">${rang ? `<span class="rang" aria-label="Rang ${rang}">${rang}</span>` : ""}${vignette(a)}<div class="tx"><b>${esc(a.nom)}</b></div><div class="qte">${q ? `<button data-m="-1" aria-label="Enlever un">−</button><span>${q}</span><button data-m="1" aria-label="Ajouter un">+</button>` : `<button class="aj" data-m="1">Ajouter</button>`}</div></div>`; };
@@ -1080,7 +1081,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=62"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=63"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();

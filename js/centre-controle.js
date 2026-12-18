@@ -85,7 +85,7 @@
     document.documentElement.classList.add("cc-on");
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
-    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main>`);
+    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main><main id="ccRech" class="cc-p" hidden aria-label="Chercher un article"></main>`);
     reglages();   /* 4 déc. : roue dentée des paramètres */
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
@@ -104,10 +104,11 @@
     BAR.querySelector('[data-cc="abs"]').hidden = true; BAR.querySelector('[data-cc="sig"]').hidden = true;
     /* 18 déc. (Jeremy : « il manque l'onglet Horaire; vérifie si ça rentre, sinon pense à une façon ») : 7 onglets ne rentrent pas au cellulaire.
        Le Comptoir est donc dans l'onglet Commandes : deux boutons en haut, « Mes commandes » et « Comptoir » (administrateur seulement). */
-    if (typeof COMPTES !== "undefined" && typeof ENS !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin) {
-      app.insertAdjacentHTML("beforebegin", `<div id="ccSeg" class="cc-seg" role="group" aria-label="Commandes"><button data-cs="cmd" aria-pressed="true">Mes commandes</button><button data-cs="mag" aria-pressed="false">Comptoir<b class="cc-n" hidden></b></button></div>`);
-      $("#ccSeg").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
-    }
+    /* 18 déc. (Jeremy : « dans la section Commandes, un nouvel onglet pour rechercher un article dans le magasin ») : « Chercher » pour tous les enseignants */
+    { const adm = typeof COMPTES !== "undefined" && typeof ENS !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin;
+      app.insertAdjacentHTML("beforebegin", `<div id="ccSeg" class="cc-seg" role="group" aria-label="Commandes"><button data-cs="cmd" aria-pressed="true">Mes commandes</button><button data-cs="rech" aria-pressed="false">Chercher</button>`
+        + (adm ? `<button data-cs="mag" aria-pressed="false">Comptoir<b class="cc-n" hidden></b></button>` : "") + `</div>`);
+      $("#ccSeg").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); }; }
     $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
     $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
     document.body.appendChild(BAR);
@@ -123,7 +124,7 @@
     if (saut === true || prem) { p.classList.add("saut"); }
     p.style.width = b.offsetWidth + "px"; p.style.transform = `translateX(${b.offsetLeft}px)`;
     if (saut === true || prem) { void p.offsetWidth; p.classList.remove("saut"); } prem = false; }
-  const GRP = k => k === "mag" ? "cmd" : k === "sig" || k === "abs" ? "dos" : k;   /* onglet de la barre qui contient k */
+  const GRP = k => k === "mag" || k === "rech" ? "cmd" : k === "sig" || k === "abs" ? "dos" : k;   /* onglet de la barre qui contient k */
   let SOUS_DOS = (() => { try { return sessionStorage.getItem("ccSousDos") || "abs"; } catch(e){ return "abs"; } })();
   function aller(k, sansAnim){
     if (k === "hor" && !HOR) k = "cmd";
@@ -131,21 +132,42 @@
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
-    for (const [id, ks] of [["ccSeg", ["cmd", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } }
-    const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag") };
+    for (const [id, ks] of [["ccSeg", ["cmd", "rech", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } }
+    const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag"), rech:$("#ccRech") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");
     /* 18 déc. (Jeremy : « quand je glisse vers le haut, ça bogue ») : l'animation d'entrée (fill both) bloquait le transform du « tirer pour actualiser »
        sur la page, pas sur les boutons du haut → chevauchement. On retire la classe une fois l'animation finie. */
     el.addEventListener("animationend", () => el.classList.remove("cc-in"), { once:true });
     placer(!!sansAnim);
-    if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir();
+    if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir(); if (k === "rech") chercherArticle();
     window.scrollTo(0, SCROLL[k] || 0); }
 
   /* 3 déc. (Jeremy : « améliore l'interface des dossiers et du signalement, ça fait vide ») : cartes avec initiale de couleur (par groupe), en-tête de groupe avec le nombre */
   const teinte = g => { let h = 7; for (const ch of String(g || "")) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return [210, 25, 150, 275, 345, 45, 185, 0][h % 8]; };   /* 8 teintes bien distinctes */
   const carteNom = (x, sous, extra) => `<button class="cc-nom" data-c="${esc(x.c)}" data-g="${esc(x.g)}" data-eq="${esc(x.eq || "")}" data-n="${esc(norm(x.p))}" style="--h:${teinte(x.g)}"><span class="cc-av">${esc(String(x.p || "?").charAt(0).toUpperCase())}</span><span class="cc-q"><b>${esc(x.p)}</b><small>${esc(sous)}</small>${extra || ""}</span></button>`;
   const enteteG = (g, n) => `<div class="cc-gt" style="--h:${teinte(g)}"><i></i>${esc(g || "Autres élèves")}<span>${n} élève${n > 1 ? "s" : ""}</span></div>`;
+  /* ---------- Chercher un article (tous les enseignants) ----------
+     même recherche que le comptoir (js/magasin-recherche.js, et un numéro de case comme « I35 » donne les pièces de la case) */
+  async function chercherArticle(){
+    const z = $("#ccRech");
+    if (!z.dataset.fait) { z.dataset.fait = "1";
+      z.innerHTML = `<h1>Chercher un article</h1><p class="sous">Nom, numéro de pièce ou case (ex. « coude 1 1/2 », « P2A0201 », « I35 »).</p>
+        <input id="ccRq" class="cc-ch" type="search" autocomplete="off" spellcheck="false" placeholder="Cherche un article" aria-label="Cherche un article du magasin"><div id="ccRr" class="cc-rr"></div>`;
+      let t0 = 0; $("#ccRq").oninput = () => { clearTimeout(t0); t0 = setTimeout(afficherArticles, 150); }; }
+    try { if (typeof CAT !== "undefined" && !CAT.length && typeof chargerCatalogue === "function") await chargerCatalogue(); } catch(e){}
+    afficherArticles(); if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => { const q = $("#ccRq"); q && q.focus({ preventScroll:true }); }, 60); }
+  function afficherArticles(){
+    const t = ($("#ccRq").value || "").trim(), z = $("#ccRr"); if (!z) return;
+    if (typeof CAT === "undefined" || !CAT.length) { z.innerHTML = `<p class="sous cc-vide">Catalogue pas encore chargé. Réessaie dans un instant.</p>`; return; }
+    if (!t) { z.innerHTML = `<p class="sous cc-vide">${CAT.length} articles dans le magasin.</p>`; return; }
+    let C = []; try { C = typeof parCase === "function" ? parCase(t) : []; } catch(e){}
+    const L = C.length ? C.slice(0, 40) : ((window.RechercheMag ? RechercheMag.chercher(t) : { L:[] }).L || []).slice(0, 30);
+    const cs = a => { try { return casesDe({ id:a.id }).map(caseTxt); } catch(e){ return []; } };
+    z.innerHTML = (C.length ? `<div class="cc-gt" style="--h:25"><i></i>Case ${esc(t.toUpperCase())}<span>${C.length} pièce${C.length > 1 ? "s" : ""}</span></div>` : "")
+      + (L.length ? L.map(a => `<div class="carte cc-art">${typeof vignette === "function" ? vignette(a) : ""}<span class="cc-artn"><b>${esc(a.nom)}</b><small>${esc(a.n || "")}</small>${cs(a).length ? `<span class="cc-acc">Case ${esc(cs(a).join(", "))}</span>` : ""}</span></div>`).join("")
+        : `<p class="sous cc-vide">Aucun article trouvé pour « ${esc(t)} ».</p>`); }
+
   /* ---------- onglet Comptoir (administrateur) ----------
      18 déc. (Jeremy : « les commandes du magasinier pourraient apparaître dans mon Portail, sur un nouvel onglet, seulement dans mon compte
      administrateur ») : ce que voit le comptoir (à préparer, prêtes), en consultation seulement. Clé « prof:<compte>:<jeton> » acceptée

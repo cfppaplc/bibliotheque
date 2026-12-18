@@ -5314,6 +5314,13 @@ test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en c
   await p.click("#ccMag [data-acf]"); await attendre(700);
   vrai(MJ.length === 1 && MJ[0].p_id === 7 && MJ[0].p_fait === true && !MJ[0].p_retirer && /^prof:/.test(MJ[0].p_cle) && !(await p.locator("#ccMag .cc-acl").count()), "Portail, Comptoir : « Commandé » " + JSON.stringify(MJ));
   await p.click('#ccSeg [data-cs="cmd"]'); await attendre(400); vrai(!(await p.isVisible("#ccMag")) && await p.isVisible("#app"), "Portail : « Mes commandes » ne revient pas");
+  /* 18 déc. (« un nouvel onglet dans Commandes pour rechercher un article du magasin ») */
+  await p.click('#ccSeg [data-cs="rech"]'); await p.waitForSelector("#ccRq"); await p.fill("#ccRq", "P2A0201"); await attendre(600);
+  vrai(/Adaptateur 1 1\/4 M[\s\S]*P2A0201[\s\S]*Case Z-69/.test(await p.locator("#ccRr").innerText()) && (await p.getAttribute('#ccBar [data-cc="cmd"]', "aria-current")) === "page", "Chercher : P2A0201 pas trouvé " + (await p.locator("#ccRr").innerText()).slice(0, 200));
+  await p.fill("#ccRq", "coude abs"); await attendre(600); vrai(await p.locator("#ccRr .cc-art").count() >= 3 && /Coude/i.test(await p.locator("#ccRr").innerText()), "Chercher : « coude abs » ne trouve rien");
+  await p.fill("#ccRq", "Z69"); await attendre(600); vrai(/Case Z69/i.test(await p.locator("#ccRr").innerText()) && await p.locator("#ccRr .cc-art").count() >= 2, "Chercher : la case Z69 ne liste pas ses pièces");
+  if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-chercher.jpg", type: "jpeg", quality: 80 });
+  await p.click('#ccSeg [data-cs="cmd"]'); await attendre(300);
   /* 18 déc. : Signaler dans l'onglet Dossiers pour l'administrateur */
   vrai(!(await p.isVisible('#ccBar [data-cc="sig"]')) && !(await p.isVisible('#ccBar [data-cc="abs"]')) && !(await p.isVisible("#ccSeg2")), "Portail : Signaler ou Absences encore dans la barre");
   await p.click('#ccBar [data-cc="dos"]'); await attendre(500); await p.click('#ccSeg2 [data-cs="dos"]'); await attendre(400); vrai(await p.isVisible("#ccSeg2") && await p.isVisible("#ccDos") && !(await p.isVisible("#ccSeg")), "Portail : pas de « Dossiers / Signaler » dans l'onglet Dossiers");
@@ -5324,7 +5331,7 @@ test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en c
   /* pas d'onglet pour un enseignant non administrateur */
   await p.close(); const p2 = await ctx.newPage(); await p2.addInitScript(() => { localStorage.setItem("dernierId", "michel.beauchesne"); localStorage.setItem("magJeton|michel.beauchesne", JSON.stringify("JETON-ESSAI-0123456789")); });
   await p2.goto(BASE + "magasin.html?mode=prof"); await attendre(2500);
-  vrai(await p2.locator("#ccBar").count() === 1 && await p2.locator('#ccSeg').count() === 0 && await p2.isVisible('#ccBar [data-cc="dos"]') && !(await p2.isVisible('#ccBar [data-cc="sig"]')), "Portail : onglet Comptoir visible pour un enseignant non administrateur");
+  vrai(await p2.locator("#ccBar").count() === 1 && await p2.locator('#ccSeg [data-cs="mag"]').count() === 0 && await p2.locator('#ccSeg [data-cs="rech"]').count() === 1 && await p2.isVisible('#ccBar [data-cc="dos"]') && !(await p2.isVisible('#ccBar [data-cc="sig"]')), "Portail : onglet Comptoir visible pour un enseignant non administrateur");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 

@@ -151,3 +151,16 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 .cc-seg .cc-n[hidden]{display:none}
 #ccBar:has(button:nth-of-type(6)) button{font-size:12px;letter-spacing:0}
 .cc-acc{align-self:flex-start;margin:3px 0 2px;padding:1px 9px;border-radius:999px;background:var(--ec-fort,rgba(30,42,68,.08));font-weight:800;font-size:12.5px;letter-spacing:.02em}
+/* 18 déc. : Chercher un article (onglet Commandes) */
+#ccRech .cc-ch{width:100%;box-sizing:border-box;margin-bottom:10px}
+.cc-rr{display:flex;flex-direction:column;gap:8px}
+.cc-art{display:flex;align-items:center;gap:12px;padding:10px 12px}
+.cc-art .ph{flex:none}
+.cc-artn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cc-artn b{font-size:15px;line-height:1.25}.cc-artn small{color:var(--ec-faible,#6c7790);font-size:12.5px}
+.cc-seg button{font-size:14px}
+.cc-art .ph{flex:none;width:56px;height:56px;border-radius:12px;border:1px solid var(--ec-bord,rgba(30,42,68,.1));background:#fff;padding:3px;display:grid;place-items:center;overflow:hidden;cursor:zoom-in}
+.cc-art .ph img{max-width:100%;max-height:100%;object-fit:contain}
+.cc-art .ph.vide img{width:60%;opacity:.35}
+.cc-seg:has(button:nth-child(3)) button{font-size:13px;white-space:nowrap;padding:0 6px}
+.cc-seg .cc-n{top:2px;right:2px;margin-top:0;transform:scale(.85)}
