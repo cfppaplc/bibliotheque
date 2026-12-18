@@ -870,3 +870,18 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
   #hgOv .hg-abs.s-m .hg-abT,#hgOv .hg-abs.s-n .hg-abT,#hgOv .hg-abs.s-b .hg-abT{padding-right:10px}
   #hgOv .hg-abs.s-m::after,#hgOv .hg-abs.s-n::after,#hgOv .hg-abs.s-b::after{right:6px;width:7px;height:7px;margin-top:-3.5px}
 }
+/* 18 déc. (Jeremy : « Mon horaire devrait être aussi gros que l'horaire des groupes ») : à l'ordinateur, Mon horaire prend toute la largeur
+   et ses cases s'étirent sur la hauteur de l'écran; texte un peu plus gros sur grand écran */
+@media (min-width:761px){
+  #hgOv.hg-om:not(.hg-dans) .hg-box.hg-m{width:100%;max-width:none}
+  #hgOv.hg-om:not(.hg-dans) .hg-bd{--hh:50px;--ham:max(150px,calc((100dvh - 362px) / 2));--hpm:max(150px,calc((100dvh - 362px) / 2))}
+  #hgOv.hg-om:not(.hg-dans) .hg-bd.a-soir{--ham:max(140px,calc((100dvh - 382px) * .38));--hpm:max(140px,calc((100dvh - 382px) * .38));--hso:max(100px,calc((100dvh - 382px) * .24))}
+  #hgOv.hg-om:not(.hg-dans) .hg-dh{font-size:16px}
+  #hgOv.hg-om:not(.hg-dans) .hg-lien{margin-top:6px}
+}
+@media (min-width:1400px) and (min-height:800px){
+  #hgOv.hg-om:not(.hg-dans) .hg-dz .hg-gc{padding:10px 12px;gap:3px}
+  #hgOv.hg-om:not(.hg-dans) .hg-dz .hg-gc b{font-size:16.5px}
+  #hgOv.hg-om:not(.hg-dans) .hg-dz .hg-gc{font-size:14px}
+  #hgOv.hg-om:not(.hg-dans) .hg-dh{font-size:18px}
+}

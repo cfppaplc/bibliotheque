@@ -722,12 +722,12 @@
     const poser = () => { W.innerHTML = grilleMois(); const n = W.firstElementChild; if (n.animate) n.animate([{ transform:"translateX(" + (s * 100) + "%)", opacity:.3 }, { transform:"none", opacity:1 }], { duration:420, easing:"cubic-bezier(.34,1.3,.64,1)" }); };
     if (v && v.animate) { const a = v.animate([{ transform:de }, { transform:"translateX(" + (-s * 100) + "%)", opacity:.3 }], { duration:160, easing:"ease-in", fill:"forwards" }); a.onfinish = poser; } else poser(); }
   function moiM(){
-    if (ST.mv === "mois") return (grs() && !ST.el ? '' : carteNow()) + moisM()
+    if (ST.mv === "mois") return (grs() && !ST.el || ordiMoi() ? '' : carteNow()) + moisM()
       + (grs() ? (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '') : '<button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>');
     if (grs()) return (ST.el ? carteNow() : '') + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p>' + ((r => r && r.f.id !== "noel" ? etiquette(r.f) : '')(feteDe(iso(aujourdhui())))) + '<button class="hg-auj" hidden>Aujourd\'hui</button></div>'
       + bandeG() + '<div class="hg-bulle" hidden></div>'
       + (ST.moi ? '<button class="hg-lien" data-mode="moi">‹ Mon horaire</button>' : '');
-    return carteNow() + '<div class="hg-semh"><p class="hg-seml"><b>' + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button>' + btnDisc()
+    return (ordiMoi() ? '' : carteNow()) + '<div class="hg-semh"><p class="hg-seml"><b>'   /* 18 déc. (Jeremy) : à l'ordinateur, pas d'encadré « Maintenant / Prochain cours » dans Mon horaire */ + semL() + '</b></p><button class="hg-auj" hidden>Aujourd\'hui</button>' + btnDisc()
       + (ordiMoi() ? '<span class="hg-semnav"><button class="hg-mnav" data-semd="-1" aria-label="Semaine précédente">‹</button><button class="hg-mnav" data-semd="1" aria-label="Semaine suivante">›</button></span>' : '') + '</div>'
       + bandeG() + '<div class="hg-bulle" hidden></div><button class="hg-lien" data-mode="groupes">Voir l\'horaire des groupes ›</button>'; }
   function majMoi(sens, semaine){
