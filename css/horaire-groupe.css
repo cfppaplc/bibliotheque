@@ -893,3 +893,8 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-mgs+.hg-jm{margin-top:6px}
 /* 21 déc. : précision sans limite de longueur : 2 lignes au plus dans les cases (le texte complet reste dans le détail du cours) */
 #hgOv :is(.hg-c,.hg-gc,.hg-k,.hg-gp) .hg-et em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 21 déc. : précision mise en forme */
+#hgOv .hg-et em mark{background:#FFE45C;color:#1d2340;padding:0 2px;border-radius:3px;font-style:normal}
+#hgOv .hg-et em b{font-weight:800}
+#hgOv .hg-et em .etx-rouge{color:#C9362E;font-weight:700}#hgOv .hg-et em .etx-bleu{color:#2F72D6;font-weight:700}#hgOv .hg-et em .etx-vert{color:#1E8A55;font-weight:700}#hgOv .hg-et em .etx-orange{color:#D9651C;font-weight:700}
+#hgOv .hg-et em mark.etx-fvert{background:#B8F0C2}#hgOv .hg-et em mark.etx-frose{background:#FFC2DC}#hgOv .hg-et em mark.etx-fbleu{background:#BFE0FF}

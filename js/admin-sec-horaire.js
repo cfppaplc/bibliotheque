@@ -156,7 +156,7 @@ window.ADMIN_HORAIRE = (function(){
       if (x.de !== n.de || x.a !== n.a) T.push(q + " : maintenant de " + heure(n.de) + " à " + heure(n.a) + ".");
       if ((x.local || "") !== (n.local || "")) T.push(q + " : " + (n.local ? "change de local (" + n.local + ")" : "local à confirmer") + ".");
       if (n.type === "cours" && (x.prof || "") !== (n.prof || "")) T.push(q + " : changement d'enseignant.");
-      const nv = (n.et || []).filter(k => vis(k) && k !== "annule" && !(x.et || []).includes(k)); if (nv.length) T.push(q + " : " + nv.map(k => E[k].nom).join(", ") + (n.etx ? " (" + n.etx + ")" : "") + "."); });
+      const nv = (n.et || []).filter(k => vis(k) && k !== "annule" && !(x.et || []).includes(k)); if (nv.length) T.push(q + " : " + nv.map(k => E[k].nom).join(", ") + (n.etx ? " (" + String(n.etx).replace(/\*\*|==|\[\/?(?:rouge|bleu|vert|orange|fjaune|fvert|frose|fbleu)\]/g, "") + ")" : "") + "."); });
     const resteO = O.filter((x, k) => !vuO.has(k));
     resteN.forEach(n => { if (ann(n)) return; const j = resteO.findIndex(x => x.module === n.module && n.type === "cours");
       if (j >= 0){ const x = resteO.splice(j, 1)[0]; return T.push(n.module + " : déplacé du " + jr(x.d) + " au " + jr(n.d) + " à " + heure(n.de) + "."); }
@@ -217,7 +217,7 @@ window.ADMIN_HORAIRE = (function(){
     if (!c.p_ens || !c.p_jeton) { BAN = { t:(BAN && BAN.c === "ok" ? BAN.t + " " : "") + "Avis aux élèves pas envoyé : ouvre « Portail » sur cet appareil (clé d'approbation), puis publie de nouveau.", c:"en" }; return; }
     let n = 0, err = "";
     for (const x of A) { const j = new Date(x.e.d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }), h = x.e.de.replace(":", " h ").replace(/ h 00$/, " h");
-      const texte = (x.e.d === a0 ? "Aujourd'hui" : j.charAt(0).toUpperCase() + j.slice(1)) + ", " + h + " (" + (x.e.module || "cours") + ") : " + x.e.etx, jours = Math.round((new Date(x.e.d + "T12:00") - new Date(a0 + "T12:00")) / 864e5) + 1;
+      const texte = (x.e.d === a0 ? "Aujourd'hui" : j.charAt(0).toUpperCase() + j.slice(1)) + ", " + h + " (" + (x.e.module || "cours") + ") : " + String(x.e.etx).replace(/\*\*|==|\[\/?(?:rouge|bleu|vert|orange|fjaune|fvert|frose|fbleu)\]/g, ""), jours = Math.round((new Date(x.e.d + "T12:00") - new Date(a0 + "T12:00")) / 864e5) + 1;
       try { const r = await haRpc("message_envoyer", Object.assign({}, c, { p_groupe:x.g, p_texte:texte.slice(0, 240), p_jours:Math.min(14, Math.max(1, jours)) }));
         if (r && r.absent) { err = "installe outils/messages.sql dans Supabase"; break; } if (r && r.ok) { ENV[x.cle] = x.e.d; n++; } else err = "le serveur a refusé l'avis" + (r && r.err === "trop" ? " (trop d'avis aujourd'hui)" : ""); }
       catch(e){ err = e.message; } }
@@ -478,7 +478,7 @@ window.ADMIN_HORAIRE = (function(){
       return '<div class="hp-c' + (an ? ' an' : '') + (e._cal != null || e.type === "conge" || e.type === "pedago" ? ' off' : '') + '"' + (p ? ' style="border-left-color:' + couleur(e.prof) + '"' : '') + '><b>' + esc(e.module) + '</b><span>' + heure(e.de) + ' – ' + heure(e.a) + '</span>'
         + ([e.code, e.local].filter(Boolean).length ? '<span>' + esc([e.code, e.local].filter(Boolean).join(" · ")) + '</span>' : '')
         + (e.type === "cours" ? '<span>' + (qui ? esc(D.groupes[g].nom) : p ? esc(p.nom) : 'Non assigné') + '</span>' : '')
-        + (ET.length ? '<span class="hp-et">' + ET.map(k => esc(D.etiquettes[k].nom)).join(" · ") + (e.etx ? ' — ' + esc(e.etx) : '') + '</span>' : '') + '</div>'; };
+        + (ET.length ? '<span class="hp-et">' + ET.map(k => esc(D.etiquettes[k].nom)).join(" · ") + (e.etx ? ' — ' + esc(String(e.etx).replace(/\*\*|==|\[\/?(?:rouge|bleu|vert|orange|fjaune|fvert|frose|fbleu)\]/g, "")) : '') + '</span>' : '') + '</div>'; };
     let h = '<h1>Horaire · ' + esc(qui ? D.profs[qui].complet || D.profs[qui].nom : (D.groupes[G].nom + " (" + G + ")")) + '</h1><p class="hp-s">' + (mois ? ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"][x0.getMonth()] + " " + x0.getFullYear() : "Semaine du " + jl(dj)) + ' · imprimé le ' + jl(iso(new Date())) + '</p>';
     if (!mois){ const J = [0, 1, 2, 3, 4].map(i => iso(plus(BASE, i))), soir = J.some(d => du(d).some(([, e]) => caseDe(e) === "soir"));
       h += '<table class="hp-t"><thead><tr><th></th>' + J.map((d, i) => '<th>' + JC[i] + ' ' + dt(d).getDate() + ' ' + MC[dt(d).getMonth()] + '</th>').join("") + '</tr></thead><tbody>'
@@ -595,7 +595,7 @@ window.ADMIN_HORAIRE = (function(){
     const p = e.prof && D.profs[e.prof], c = p ? couleur(e.prof) : "", cf = conflit(e), l2 = [e.code, e.local].filter(Boolean).join(" · ");
     const ET = (e.et || []).filter(k => D.etiquettes[k]);
     return '<div class="hs-c t-' + e.type + (e.type === "cours" && !p ? ' na' : '') + (ET.includes("annule") ? ' annule' : '') + (SEL.has(e._k) ? ' sel' : '') + (cf ? ' conf' : '') + '" data-k="' + e._k + '" tabindex="0" role="button" aria-label="' + esc(e.module + ", " + heure(e.de) + " à " + heure(e.a)) + '"' + (p ? ' style="--p:' + c + ';--pa:' + c + '2e"' : '') + '>'
-      + '<b>' + esc(e.module) + '</b>' + (ET.length || e.etx ? '<span class="hs-et">' + ET.map(k => '<i style="--e:' + D.etiquettes[k].c + '">' + esc(D.etiquettes[k].nom) + '</i>').join("") + (e.etx ? '<em>' + esc(e.etx) + '</em>' : '') + '</span>' : '') + '<span class="hs-h">' + heure(e.de) + ' – ' + heure(e.a) + (plageDe(e) === "jour" ? ' · journée' : '') + '</span>'
+      + '<b>' + esc(e.module) + '</b>' + (ET.length || e.etx ? '<span class="hs-et">' + ET.map(k => '<i style="--e:' + D.etiquettes[k].c + '">' + esc(D.etiquettes[k].nom) + '</i>').join("") + (e.etx ? '<em>' + esc(e.etx).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==(.+?)==/g, "<mark>$1</mark>").replace(/\[(rouge|bleu|vert|orange)\](.+?)\[\/\1\]/g, '<span class="etx-$1">$2</span>').replace(/\[(fjaune|fvert|frose|fbleu)\](.+?)\[\/\1\]/g, '<mark class="etx-$1">$2</mark>') + '</em>' : '') + '</span>' : '') + '<span class="hs-h">' + heure(e.de) + ' – ' + heure(e.a) + (plageDe(e) === "jour" ? ' · journée' : '') + '</span>'
       + (l2 ? '<span>' + esc(l2) + '</span>' : '') + (e.type === "cours" ? '<span class="hs-pr"><i></i>' + (p ? esc(p.nom) : 'Non assigné') + '</span>' : '')
       + (e.note ? '<span class="hs-n">' + esc(e.note) + '</span>' : '') + (cf ? '<span class="hs-cf">Aussi en ' + esc(cf) + ' à cette heure</span>' : '')
       + '<i class="hs-poig" data-fin="' + e._k + '" aria-hidden="true"></i></div>'; }
@@ -787,7 +787,7 @@ window.ADMIN_HORAIRE = (function(){
         + '<label class="cl-chp"><span>Note (enseignants seulement, jamais aux élèves)</span><input id="hsNote" autocomplete="off" value="' + esc(x.note || "") + '"></label>'
         + '<div class="cl-chp"><span>Étiquettes <small>(œil barré = enseignants seulement)</small></span><div class="hs-ets">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
             return '<label><input type="checkbox" value="' + esc(k) + '"' + ((x.et || []).includes(k) ? ' checked' : '') + '><span style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</span></label>'; }).join("") + '</div></div>'
-        + '<label class="cl-chp"><span>Précision (facultatif)</span><textarea id="hsEtx" rows="2" autocomplete="off" placeholder="ex. Apporter : calculatrice">' + esc(x.etx || "") + '</textarea></label>'
+        + '<label class="cl-chp"><span>Précision (facultatif)</span><span class="hs-etb" role="toolbar" aria-label="Mise en forme de la précision"><span class="hs-etg">Surligner</span><button type="button" data-f="fjaune" class="hs-sw etx-fjaune" aria-label="Surligner en jaune"></button><button type="button" data-f="fvert" class="hs-sw etx-fvert" aria-label="Surligner en vert"></button><button type="button" data-f="frose" class="hs-sw etx-frose" aria-label="Surligner en rose"></button><button type="button" data-f="fbleu" class="hs-sw etx-fbleu" aria-label="Surligner en bleu"></button><span class="hs-etg">Texte</span><button type="button" data-f="**" title="Gras"><b>Gras</b></button><button type="button" data-f="rouge" class="etx-rouge" aria-label="Rouge">●</button><button type="button" data-f="orange" class="etx-orange" aria-label="Orange">●</button><button type="button" data-f="vert" class="etx-vert" aria-label="Vert">●</button><button type="button" data-f="bleu" class="etx-bleu" aria-label="Bleu">●</button><button type="button" data-f="x" title="Enlever la mise en forme">Effacer</button></span><textarea id="hsEtx" rows="2" autocomplete="off" placeholder="ex. Apporter : calculatrice">' + esc(x.etx || "") + '</textarea><span class="hs-etp" aria-live="polite"></span></label>'
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAv"' + (x.av ? ' checked' : '') + '><span>Aviser les élèves sur leur cellulaire <small>(à « Publier », une seule fois; il faut une précision)</small></span></label></div>'
         + (!neuf && !dupl ? '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsMuet" checked><span>Changement de matière discret : aucun avis aux élèves <small>(l\'horaire change quand même pour tous à « Publier »; une annulation ou un changement d\'heure avise toujours)</small></span></label></div>' : '')
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
@@ -802,7 +802,15 @@ window.ADMIN_HORAIRE = (function(){
         if (chg && (t === "conge" || t === "pedago")) { q("#hsDe").value = "08:30"; q("#hsA").value = "16:20"; }
         q("#hsSoir").checked = q("#hsDe").value >= "17:00"; };
       z.querySelectorAll("input[name=hsT]").forEach(r => r.onchange = () => maj(true)); q("#hsProf").onchange = () => maj(); q("#hsDe").oninput = () => maj(); maj();
-      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx, #hsAv").forEach(n => n.disabled = true);
+      /* 21 déc. : barre de mise en forme de la précision (entoure le texte choisi) + aperçu */
+      { const ta = z.querySelector("#hsEtx"), ap = z.querySelector(".hs-etp"), H = v => esc(v).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==(.+?)==/g, "<mark>$1</mark>").replace(/\[(rouge|bleu|vert|orange)\](.+?)\[\/\1\]/g, '<span class="etx-$1">$2</span>').replace(/\[(fjaune|fvert|frose|fbleu)\](.+?)\[\/\1\]/g, '<mark class="etx-$1">$2</mark>');
+        const maj = () => { if (ap) { const v = ta.value.trim(); ap.innerHTML = /\*\*|==|\[(rouge|bleu|vert|orange)\]/.test(v) ? "Aperçu : " + H(v) : ""; } };
+        if (ta) { ta.addEventListener("input", maj); maj();
+          z.querySelector(".hs-etb").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; const f = b.dataset.f, a0 = ta.selectionStart, a1 = ta.selectionEnd, v = ta.value;
+            if (f === "x") { ta.value = v.replace(/\*\*|==|\[\/?(?:rouge|bleu|vert|orange|fjaune|fvert|frose|fbleu)\]/g, ""); maj(); ta.focus(); return; }
+            const sel = v.slice(a0, a1) || "texte", [o, c] = f === "==" || f === "**" ? [f, f] : ["[" + f + "]", "[/" + f + "]"];
+            ta.value = v.slice(0, a0) + o + sel + c + v.slice(a1); ta.focus(); ta.setSelectionRange(a0 + o.length, a0 + o.length + sel.length); maj(); }; } }
+      if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx, #hsAv, .hs-etb button").forEach(n => n.disabled = true);
       q("[data-x]").onclick = fermer;
       z.querySelectorAll("[data-mch]").forEach(b => b.onclick = () => { const i = q("#hsMod"); i.value = b.dataset.mch; z.querySelectorAll("[data-mch]").forEach(y => y.classList.toggle("on", y === b));
         const co = (D.horaire[G] || []).find(y => y.module === b.dataset.mch && y.code); if (co && q("#hsCode")) q("#hsCode").value = co.code; });   /* le code suit la matière choisie */

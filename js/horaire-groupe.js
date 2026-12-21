@@ -265,9 +265,11 @@
   const etqIds = e => { const L = Array.isArray(e.et) ? e.et.slice() : []; if (e.examen && !L.includes("examen")) L.push("examen"); return L; };
   const etqVis = e => { const D = (H && H.etiquettes) || ETQ_DEF; return etqIds(e).filter(k => D[k] && (ST.ens || D[k].el)).map(k => D[k]); };
   const annule = e => etqIds(e).includes("annule") && !!(((H && H.etiquettes) || ETQ_DEF).annule);
+  /* 21 déc. (Jeremy : « surligner et ajouter de la couleur ») : précision avec mise en forme simple : **gras**, ==surligné==, [rouge]…[/rouge] (rouge, bleu, vert, orange) */
+  const etxH = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/==(.+?)==/g, "<mark>$1</mark>").replace(/\[(rouge|bleu|vert|orange)\](.+?)\[\/\1\]/g, '<span class="etx-$1">$2</span>').replace(/\[(fjaune|fvert|frose|fbleu)\](.+?)\[\/\1\]/g, '<mark class="etx-$1">$2</mark>');
   function etqs(e, enLigne){ const L = etqVis(e), tx = e.etx && (ST.ens || L.length) ? e.etx : "";
     if (!L.length && !tx) return "";
-    return (enLigne ? " " : "") + '<span class="hg-et">' + L.map(d => '<i style="--e:' + (/^#[0-9a-f]{6}$/i.test(d.c || "") ? d.c : "#5b6b7f") + '">' + esc(d.nom) + '</i>').join("") + (tx ? '<em>' + esc(tx) + '</em>' : "") + '</span>'; }
+    return (enLigne ? " " : "") + '<span class="hg-et">' + L.map(d => '<i style="--e:' + (/^#[0-9a-f]{6}$/i.test(d.c || "") ? d.c : "#5b6b7f") + '">' + esc(d.nom) + '</i>').join("") + (tx ? '<em>' + etxH(tx) + '</em>' : "") + '</span>'; }
   function cas(e, g, opt){
     const p = e.prof && H.profs[e.prof], ens = ST.ens, f = ST.prof;
     let cl = "hg-c t-" + e.type, st = "";
@@ -883,7 +885,7 @@
     if (EL && Array.isArray(o.perso)) { H.horaire[o.groupe] = H.horaire[o.groupe].filter(e => !e.perso);
       H.etiquettes = H.etiquettes || {}; H.etiquettes.pourtoi = { nom:"Pour toi", c:"#0f9d8a", el:true };
       o.perso.forEach(r => { if (r && /^\d{4}-\d\d-\d\d$/.test(r.d) && /^\d\d:\d\d$/.test(r.de) && /^\d\d:\d\d$/.test(r.a))
-        H.horaire[o.groupe].push({ d:r.d, de:r.de, a:r.a, type:"cours", module:String(r.type || "Rendez-vous") + (r.avec ? " avec " + r.avec : ""), et:["pourtoi"], etx:String(r.etx || "").slice(0, 60), prof:null, perso:true }); });
+        H.horaire[o.groupe].push({ d:r.d, de:r.de, a:r.a, type:"cours", module:String(r.type || "Rendez-vous") + (r.avec ? " avec " + r.avec : ""), et:["pourtoi"], etx:String(r.etx || "").slice(0, 300), prof:null, perso:true }); });
       H.horaire[o.groupe].sort((x, y) => (x.d + x.de).localeCompare(y.d + y.de)); }
     const G = Object.keys(H.groupes);
     let g = o.groupe && H.groupes[o.groupe] ? o.groupe : null;

@@ -251,3 +251,18 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-out{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:12px 16px;border-radius:16px;border:1px solid var(--ad-bord);background:var(--ad-fort);color:inherit;font:inherit;text-align:left;cursor:pointer}
 .hs-out:hover{border-color:var(--ad-acc,#EB6A22)}.hs-out>svg{width:24px;height:24px;flex:none;color:var(--ad-acc,#EB6A22)}
 .hs-out span{display:grid;gap:2px}.hs-out b{font-size:15px}.hs-out small{color:var(--ad-doux);font-size:13px;line-height:1.35}
+/* 21 déc. : mise en forme de la précision (surligner, gras, couleurs) */
+.hs-etb{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+.hs-etb button{min-height:32px;min-width:32px;padding:0 10px;border:1px solid var(--bord,rgba(30,42,68,.15));border-radius:10px;background:var(--carte,#fff);font:600 13px inherit;cursor:pointer}
+.hs-etb button:active{transform:scale(.94)}
+.hs-etb button.etx-rouge,.hs-etb button.etx-bleu,.hs-etb button.etx-vert,.hs-etb button.etx-orange{font-size:20px;line-height:1;padding:0}
+.hs-etp{display:block;font-size:13px;margin-top:4px;color:var(--doux,#6b7280)}
+.hs-etp:empty{display:none}
+.etx-rouge{color:#C9362E}.etx-bleu{color:#2F72D6}.etx-vert{color:#1E8A55}.etx-orange{color:#D9651C}
+:is(.hs-et,.hs-etp,.hs-etb) mark{background:#FFE45C;color:inherit;padding:0 2px;border-radius:3px}
+:is(.hs-et,.hs-etp) b{font-weight:800}
+/* 21 déc. : quatre couleurs de surlignage */
+.hs-etg{align-self:center;font-size:12px;font-weight:700;color:var(--doux,#6b7280);margin:0 2px 0 4px}
+.hs-etb .hs-sw{width:32px;padding:0;border-radius:8px}
+mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{background:#B8F0C2}mark.etx-frose,.etx-frose{background:#FFC2DC}mark.etx-fbleu,.etx-fbleu{background:#BFE0FF}
+:is(.hs-et,.hs-etp) mark[class]{color:inherit;padding:0 2px;border-radius:3px}
