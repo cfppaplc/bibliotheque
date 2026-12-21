@@ -4146,10 +4146,21 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     const tag = w + " px " + (fonce ? "foncé" : "clair"), p = await ouvrir(w, h, fonce, true);
     const e = await p.evaluate(() => ({ t: document.querySelector("#tTitre").textContent, dt: document.title, n: [...document.querySelectorAll("#ccBar [data-cc]")].filter(x => !x.hidden).map(x => x.textContent), app: document.querySelector("#app").innerText, man: document.querySelector('link[rel="manifest"]').href }));
     vrai(e.t === "Portail" && e.dt === "Portail" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
-    vrai(e.n.join(",") === "Commandes,Horaire,Dossiers", tag + " : onglets " + e.n);
+    vrai(e.n.join(",") === "Aujourd'hui,Commandes,Horaire,Dossiers", tag + " : onglets " + e.n);
     vrai(/En attente/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
     { const r = await p.evaluate(() => [!!document.querySelector("#ccLT #ccRegB .cc-ini"), (document.querySelector("#ccRegB") || {}).textContent, getComputedStyle(document.querySelector(".top")).display, (document.getElementById("ccLTt") || {}).textContent]);
       vrai(r[0] && /^[A-Z]{1,2}$/.test((r[1] || "").trim()) && r[2] === "none" && r[3] === "Commandes", tag + " (20 déc.) : grand titre + pastille du compte, sans barre du haut " + r); }
+    if (w === 390) {   /* 20 déc. : toucher une commande en attente = fiche qui monte du bas */
+      await p.click("#app .cmd[data-cid] .pr"); await attendre(600);
+      const fi = await p.evaluate(() => { const f = document.getElementById("ccFi"); return f && !f.hidden && f.classList.contains("vu") ? f.innerText : ""; });
+      vrai(/Coude 90°/.test(fi) && /Approuver/.test(fi) && /Refuser/.test(fi), tag + " (20 déc.) : la fiche de commande ne s'ouvre pas " + fi.slice(0, 120));
+      if (CAP) await p.screenshot({ path: CAP + "/cc-390-fiche.png" });
+      await p.click("#ccFi .fi-x"); await attendre(450); vrai(await p.evaluate(() => document.getElementById("ccFi").hidden), tag + " (20 déc.) : la fiche ne se ferme pas"); }
+    if (w === 390) {   /* 20 déc. (idée 5) : depuis la fiche, « Dossier de l'élève » ouvre son dossier (ou dit qu'il n'est pas dans ses groupes) */
+      await p.click("#app .cmd[data-cid] .pr"); await attendre(600); await p.click("#ccFi .fi-dos"); await attendre(1500);
+      const d = await p.evaluate(() => ({ dlg: !!document.querySelector("dialog.cc-dos[open]"), toast: (document.querySelector(".toast") || {}).textContent || "" }));
+      vrai(d.dlg || /pas dans tes groupes/.test(d.toast), tag + " (20 déc.) : Dossier de l'élève ne fait rien " + JSON.stringify(d));
+      if (d.dlg) await p.evaluate(() => document.querySelector("dialog.cc-dos[open]").close()); await attendre(300); }
     if (w === 390) { await p.evaluate(() => window.scrollTo(0, 300)); await attendre(450);
       const nv = await p.evaluate(() => [getComputedStyle(document.getElementById("ccNav")).opacity, document.getElementById("ccNavT").textContent, getComputedStyle(document.querySelector("#ccSeg")).getPropertyValue("--n").trim()]);
       vrai(nv[0] === "1" && nv[1] === "Commandes" && /^[23]$/.test(nv[2]), tag + " (20 déc.) : barre compacte au défilement / pastille du segment " + nv);
@@ -4203,6 +4214,19 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(!p.errs.length, tag + " : " + p.errs.join(" | "));
     await p.context().close();
   }
+  /* 20 déc. : onglet « Aujourd'hui » (ouvert par défaut) : commandes à approuver, prochain cours (horaire chiffré), absences, raccourcis */
+  { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
+    await p.evaluate(() => { sessionStorage.__aujTest = "1"; localStorage.removeItem("mpPortailDefaut"); sessionStorage.removeItem("ccOnglet"); }); await p.reload();
+    await p.waitForSelector("#ccAuj:not([hidden]) .aj-c", { timeout: 12000 }); await attendre(2500);
+    const r = await p.evaluate(() => ({ t: document.getElementById("ccLTt").textContent, cur: document.querySelector("#ccBar [aria-current]").dataset.cc, txt: document.getElementById("ccAuj").innerText,
+      hero: !!document.querySelector("#ccAuj .aj-hero, #ccAuj .videC"), seg: document.getElementById("ccSeg").hidden }));
+    vrai(r.t === "Aujourd'hui" && r.cur === "auj" && r.hero && r.seg, "Aujourd'hui : pas ouvert par défaut " + JSON.stringify(r).slice(0, 200));
+    vrai(/Composantes électriques|Prochain cours|Maintenant/.test(r.txt) && /Absences à juger/.test(r.txt) && /Chercher une pièce/.test(r.txt), "Aujourd'hui : cours, absences ou raccourcis manquants " + r.txt.slice(0, 300));
+    await p.screenshot({ path: CAP + "/cc-390-aujourdhui.png" });
+    await p.click('#ccAuj [data-aj="rech"]'); await attendre(500);
+    vrai(await p.evaluate(() => document.querySelector("#ccBar [aria-current]").dataset.cc === "cmd" && !document.getElementById("ccRech").hidden), "Aujourd'hui : le raccourci Chercher n'ouvre pas Chercher");
+    vrai(!p.errs.length, "Aujourd'hui : " + p.errs.join(" | "));
+    await p.context().close(); }
   /* 29 nov. : « Mon horaire » dans l'onglet Horaire au cellulaire (compte jeremy.raymond → Jérémy) : carte Prochain cours, bascule vers les groupes */
   { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
     await p.evaluate(() => localStorage.setItem("mpRdvProf|jeremy.raymond", JSON.stringify([{ id: 9, groupe: "2608PLC1", rdv: { d: "2026-12-02", de: "15:30", a: "16:00", type: "Récupération", avec: "Jeremy", c: "41000" } }])));
@@ -5876,6 +5900,9 @@ test("Labo 3D : le niveau d'eau du siphon suit la physique (ligne hors commentai
 
 (async () => {
   const b = await chromium.launch(); let echecs = 0;
+  /* 20 déc. : le Portail s'ouvre sur « Aujourd'hui »; les anciens tests attendent Commandes au départ (réglage mpPortailDefaut = "cmd").
+     Les tests de l'onglet Aujourd'hui retirent ce réglage. */
+  { const nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(() => { if (!sessionStorage.__aujTest) try { localStorage.setItem("mpPortailDefaut", localStorage.getItem("mpPortailDefaut") || "cmd"); } catch(e){} }); return c; }; }
   for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x)))) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */
     try { await f(b); console.log("ok   " + nom); }
     catch (e) { echecs++; console.log("ÉCHEC " + nom + "\n     → " + e.message.split("\n")[0]); if (process.env.PILE) console.log(e.stack); }

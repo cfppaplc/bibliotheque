@@ -21,7 +21,8 @@
     hor:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
     sig:'<path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="M12 8v5M12 16h.01"/>',
     abs:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M10 13.5l4 4M14 13.5l-4 4"/>',
-    mag:'<path d="M3 10h18v10H3Z"/><path d="M5 10 6.5 5h11L19 10M9 15h6"/>' };
+    mag:'<path d="M3 10h18v10H3Z"/><path d="M5 10 6.5 5h11L19 10M9 15h6"/>',
+    auj:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' };
   const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
   const $ = s => document.querySelector(s);
   let ONG = "cmd", BAR = null, SESS = null, HOR = false, HOR_FAIT = false, prem = true;
@@ -91,6 +92,7 @@
     document.documentElement.classList.add("cc-on");
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
+    app.insertAdjacentHTML("beforebegin", `<main id="ccAuj" class="cc-p" hidden aria-label="Aujourd'hui"></main>`);
     app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main><main id="ccRech" class="cc-p" hidden aria-label="Chercher un article"></main>`);
     /* 20 déc. (Jeremy : « changement majeur d'interface », « comme une vraie app iPhone »; « l'en-tête prend trop de place », « difficile de trouver les choses ») :
        plus de barre du haut; un grand titre par onglet (Commandes, Horaire, Dossiers) avec la pastille du compte à droite (paramètres, se déconnecter). */
@@ -102,6 +104,7 @@
       addEventListener("scroll", () => { if (!att) { att = true; requestAnimationFrame(maj); } }, { passive:true }); }
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
+      + `<button data-cc="auj">${ico("auj")}<span>Aujourd'hui</span></button>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
       /* 3 déc. (Jeremy : « dans Portail, les absences devraient apparaître dans leur propre onglet ») : pastille = absences pas encore jugées */
       + `<button data-cc="abs">${ico("abs")}<span>Absences</span><b class="cc-n" hidden></b></button>`
@@ -122,6 +125,8 @@
       app.insertAdjacentHTML("beforebegin", `<div id="ccSeg" class="cc-seg" role="group" aria-label="Commandes"><button data-cs="cmd" aria-pressed="true">Mes commandes</button><button data-cs="rech" aria-pressed="false">Chercher</button>`
         + (adm ? `<button data-cs="mag" aria-pressed="false">Comptoir<b class="cc-n" hidden></b></button>` : "") + `</div>`);
       $("#ccSeg").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); }; }
+    $("#ccSeg").after($("#ccAuj"));   /* 20 déc. : Aujourd'hui sous le grand titre */
+    $("#ccAuj").onclick = e => { const b2 = e.target.closest("[data-aj]"); if (b2) aller(b2.dataset.aj); };
     $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
     $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
     document.body.appendChild(BAR); segPos();
@@ -129,9 +134,11 @@
     addEventListener("resize", placer);
     requestAnimationFrame(placer);
     horairePermis().then(ok => { HOR = ok; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
-      const v = sessionStorage.getItem("ccOnglet"); if (v && v !== "cmd" && (v !== "hor" || ok)) aller(v, true); });
+      const v = sessionStorage.getItem("ccOnglet"), df = (() => { try { return localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })(), w = v || df;
+      if (w && w !== "cmd" && (w !== "hor" || ok)) aller(w, true);
+      if (ONG === "auj") aujourdhui(); });
   }
-  window.ccAbsN = n => { for (const b of document.querySelectorAll('#ccBar [data-cc="dos"] .cc-n, #ccSeg2 [data-cs="abs"] .cc-n')) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); } };
+  window.ccAbsN = n => { ABSN = n || 0; if (window.ccAujMaj) ccAujMaj(); for (const b of document.querySelectorAll('#ccBar [data-cc="dos"] .cc-n, #ccSeg2 [data-cs="abs"] .cc-n')) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); } };
   /* 20 déc. : contrôle segmenté : la pastille blanche glisse vers le choix (variables --i / --n lues par le CSS) */
   function segPos(){ for (const sg of document.querySelectorAll(".cc-seg")) { const bs = [...sg.querySelectorAll("[data-cs]")], i = bs.findIndex(b => b.getAttribute("aria-pressed") === "true");
     sg.style.setProperty("--n", bs.length); sg.style.setProperty("--i", Math.max(0, i)); sg.classList.toggle("cc-segok", i >= 0); } }
@@ -147,20 +154,20 @@
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
-    { const t = $("#ccLTt"), tt = { cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t && t.textContent !== tt) { t.textContent = tt; t.classList.remove("cc-tin"); void t.offsetWidth; t.classList.add("cc-tin"); } const n = $("#ccNavT"); if (n) n.textContent = tt; }
+    { const t = $("#ccLTt"), tt = { auj:"Aujourd'hui", cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t && t.textContent !== tt) { t.textContent = tt; t.classList.remove("cc-tin"); void t.offsetWidth; t.classList.add("cc-tin"); } const n = $("#ccNavT"); if (n) n.textContent = tt; }
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
     for (const [id, ks] of [["ccSeg", ["cmd", "rech", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } } segPos();
-    const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag"), rech:$("#ccRech") };
+    const P = { auj:$("#ccAuj"), cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag"), rech:$("#ccRech") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth;
-    { const O = ["cmd", "rech", "mag", "hor", "abs", "dos", "sig"], d = O.indexOf(k) - O.indexOf(PREC); el.style.setProperty("--cc-dx", (d > 0 ? 28 : d < 0 ? -28 : 0) + "px"); PREC = k; }   /* 20 déc. : le contenu arrive du côté de l'onglet touché */
+    { const O = ["auj", "cmd", "rech", "mag", "hor", "abs", "dos", "sig"], d = O.indexOf(k) - O.indexOf(PREC); el.style.setProperty("--cc-dx", (d > 0 ? 28 : d < 0 ? -28 : 0) + "px"); PREC = k; }   /* 20 déc. : le contenu arrive du côté de l'onglet touché */
     el.classList.add("cc-in");
     /* 18 déc. (Jeremy : « quand je glisse vers le haut, ça bogue ») : l'animation d'entrée (fill both) bloquait le transform du « tirer pour actualiser »
        sur la page, pas sur les boutons du haut → chevauchement. On retire la classe une fois l'animation finie. */
     el.addEventListener("animationend", () => el.classList.remove("cc-in"), { once:true });
     placer(!!sansAnim);
-    if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir(); if (k === "rech") chercherArticle();
+    if (k === "auj") { aujourdhui(); if (HOR && !HOR_FAIT) horaire().then(() => window.ccAujMaj && ccAujMaj()); } if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir(); if (k === "rech") chercherArticle();
     window.scrollTo(0, SCROLL[k] || 0); }
 
   /* 3 déc. (Jeremy : « améliore l'interface des dossiers et du signalement, ça fait vide ») : cartes avec initiale de couleur (par groupe), en-tête de groupe avec le nombre */
@@ -270,14 +277,89 @@
 
   /* ---------- onglet Horaire ---------- */
   function horaire(){
-    const z = $("#ccHor"); if (HOR_FAIT) return; HOR_FAIT = true;
+    const z = $("#ccHor"); if (HOR_FAIT) return HOR_P; HOR_FAIT = true; return HOR_P = new Promise(fin => {
     const t = document.querySelector(".top"); if (t) document.documentElement.style.setProperty("--cc-haut", Math.round(t.getBoundingClientRect().bottom) + "px");
     z.innerHTML = `<p class="sous" style="margin-top:12px">Chargement de l'horaire…</p>`;
-    const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); })
-      .catch(() => { HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
+    const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); fin(true); })
+      .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=60"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=56"; s.onload = go; s.onerror = () => { HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=57"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+  let HOR_P = null;
+
+  /* ---------- 20 déc. : onglet « Aujourd'hui » (Jeremy : « montre-moi le 1 » → « go ») ----------
+     Premier onglet, ouvert par défaut : commandes à approuver (grosse carte orange seulement s'il y en a), cours en cours ou prochain
+     (horaire chiffré, mpHoraire.resume()), absences à juger, cours qui restent, état du magasin, raccourcis Chercher / Signaler.
+     Aucune nouvelle donnée : tout vient de ce que le Portail charge déjà. localStorage.mpPortailDefaut = "cmd" → ouvrir sur Commandes. */
+  let ABSN = 0;
+  function aujourdhui(){
+    const z = $("#ccAuj"); if (!z) return; const A = window.__ccAtt || [], R = HOR && window.mpHoraire && mpHoraire.resume ? mpHoraire.resume() : null;
+    const h = new Date().getHours(), sal = h < 12 ? "Bon matin" : h < 18 ? "Bon après-midi" : "Bonsoir", pn = (($("#tQui") && $("#tQui").textContent) || "").trim().split(/\s+/)[0] || "";
+    const nb = (A.length ? 1 : 0) + (ABSN ? 1 : 0), pl = (n, a, b) => n > 1 ? b : a;
+    const piec = p => (p.items || []).reduce((t, i) => t + (+i.q || 1), 0);
+    let x = `<p class="aj-sal">${esc(sal)}${pn ? " " + esc(pn) : ""}. ${nb ? nb + " " + pl(nb, "chose t'attend.", "choses t'attendent.") : "Tout est à jour."}</p>`;
+    x += A.length ? `<button type="button" class="aj-hero" data-aj="cmd"><span class="aj-l">${ico("cmd")}Commandes à approuver<i>›</i></span><b class="aj-n">${A.length}</b>
+        <span class="aj-ch">${A.slice(0, 3).map(p => `<em>${esc(p.prenom || "Élève " + (p.code || ""))} · ${piec(p)} ${pl(piec(p), "pièce", "pièces")}</em>`).join("")}${A.length > 3 ? `<em>+${A.length - 3}</em>` : ""}</span>
+        <span class="aj-go">Voir et approuver</span></button>`
+      : `<div class="videC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Rien à approuver</b><small>Les nouveaux paniers arrivent ici.</small></span></div>`;
+    const cours = !HOR ? "" : !R ? `<div class="aj-c"><p class="aj-k">${ico("hor")}Horaire</p><p class="aj-m sous">Chargement…</p></div>`
+      : R.module && !R.repos || R.maintenant ? `<button type="button" class="aj-c" data-aj="hor"><p class="aj-k">${ico("hor")}${R.maintenant ? "Maintenant" : "Prochain cours"}</p><p class="aj-m">${esc(R.module)}</p>
+          <p class="aj-s">${esc(R.maintenant ? R.quand : R.quand || R.heures)}${R.local ? " · " + esc(R.local) : ""}</p>${R.maintenant ? `<span class="aj-pg"><i style="width:${Math.round(R.prog * 100)}%"></i></span>` : `<p class="aj-s">${esc(R.groupe)}</p>`}</button>`
+      : `<button type="button" class="aj-c" data-aj="hor"><p class="aj-k">${ico("hor")}Horaire</p><p class="aj-m">${esc(R.repos || "Rien de prévu")}</p>${R.module ? `<p class="aj-s">Prochain : ${esc(R.module)}, ${esc(R.quand)}</p>` : ""}</button>`;
+    x += `<div class="aj-g">${cours}<button type="button" class="aj-c" data-aj="abs"><p class="aj-k">${ico("abs")}Absences à juger</p><p class="aj-big${ABSN ? " r" : ""}">${ABSN}</p><p class="aj-s">${ABSN ? "Touche pour décider" : "Aucune"}</p></button></div>`;
+    const lignes = [];
+    if (R && R.reste && R.reste.length) R.reste.slice(0, 4).forEach(c => lignes.push(`<li><i class="p b"></i><span>${esc(c.module)}<small>${esc(c.groupe)}${c.local ? " · " + esc(c.local) : ""}</small></span><em>${esc(c.de)}</em></li>`));
+    if (typeof etatMag === "function") { const e = etatMag(); lignes.push(`<li><i class="p ${e.ouvert ? "v" : "r"}"></i><span>${esc(typeof etatTxt === "function" ? etatTxt(e) : e.ouvert ? "Magasin ouvert" : "Magasin fermé")}</span><em></em></li>`); }
+    if (lignes.length) x += `<div class="sec">Plus tard aujourd'hui</div><ul class="aj-li">${lignes.join("")}</ul>`;
+    x += `<div class="aj-rac"><button type="button" data-aj="rech"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Chercher une pièce</button><button type="button" data-aj="sig">${ico("sig")}Signaler un élève</button></div>`;
+    z.innerHTML = x; }
+  window.ccAujMaj = () => { if (ONG === "auj") aujourdhui(); };
+
+  /* ---------- 20 déc. : fiche de commande qui monte du bas (Jeremy : « fais aussi le 2 et le 7 ») ----------
+     Toucher une commande en attente (ou une notification de panier) ouvre la fiche : élève, travail, pièces avec photo, quantité, numéro et case,
+     gros boutons Approuver / Refuser (ils actionnent les boutons de la carte : même logique, même motif de refus). On la ferme en la glissant vers le bas. */
+  let FICHE = null;
+  function fiche(id){
+    const A = window.__ccAtt || [], p = A.find(x => String(x.id) === String(id)); if (!p) return false;
+    if (!FICHE) { FICHE = document.createElement("div"); FICHE.id = "ccFi"; FICHE.hidden = true; FICHE.setAttribute("role", "dialog"); FICHE.setAttribute("aria-modal", "true"); document.body.append(FICHE);
+      FICHE.addEventListener("click", e => { if (e.target === FICHE || e.target.closest(".fi-x")) fermerFiche(); });
+      addEventListener("keydown", e => { if (e.key === "Escape" && FICHE && !FICHE.hidden) fermerFiche(); });
+      let y0 = null, dy = 0; const f = () => FICHE.querySelector(".fi-f");
+      FICHE.addEventListener("touchstart", e => { const sc = f(); if (!sc || sc.scrollTop > 0 || !e.target.closest(".fi-f")) return; y0 = e.touches[0].clientY; dy = 0; }, { passive:true });
+      FICHE.addEventListener("touchmove", e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); f().style.transform = "translateY(" + dy + "px)"; f().style.transition = "none"; }, { passive:true });
+      FICHE.addEventListener("touchend", () => { if (y0 === null) return; y0 = null; const sc = f(); sc.style.transition = ""; if (dy > 110) fermerFiche(); else sc.style.transform = ""; }); }
+    const nm = p.prenom || "Élève " + (p.code || ""), cases = i => { try { if (typeof casesDe !== "function" || typeof CAT === "undefined") return ""; const a = CAT.find(c => c.id === i.id || (i.n && c.n === i.n)); return a ? casesDe({ id:a.id }).map(caseTxt).join(", ") : ""; } catch(e){ return ""; } };
+    const vg = i => { try { return typeof vigCmd === "function" ? vigCmd(i) : ""; } catch(e){ return ""; } };
+    const tot = (p.items || []).reduce((t, i) => t + (+i.q || 1), 0);
+    FICHE.innerHTML = `<div class="fi-f" aria-label="Commande de ${esc(nm)}"><i class="fi-poi" aria-hidden="true"></i>
+      <div class="fi-h"><span class="fi-av">${esc(nm.charAt(0).toUpperCase())}</span><div><b>${esc(nm)}</b><small>${esc(p.groupe || "")}${p.t && typeof heure === "function" ? " · " + esc(heure(p.t)) : ""}</small></div><button type="button" class="fi-x" aria-label="Fermer">×</button></div>
+      <button type="button" class="fi-dos"><span>Dossier de l'élève</span><small>Commandes, absences, santé-sécurité</small><i>›</i></button>
+      ${p.note ? `<p class="fi-note"><b>Travail</b>${esc(p.note)}</p>` : ""}
+      <p class="fi-k">${tot} ${tot > 1 ? "pièces" : "pièce"}</p>
+      <ul class="fi-li">${(p.items || []).map(i => { const c = cases(i); return `<li><span class="fi-q">${+i.q || 1}</span><span class="fi-vg">${vg(i)}</span><span class="fi-t">${esc(i.nom)}<small>${esc(i.n || "")}${c ? ` · <em>Case ${esc(c.replace(/^Case\s*/i, ""))}</em>` : ""}</small></span></li>`; }).join("")}</ul>
+      <div class="fi-act"><button type="button" class="fi-non">Refuser</button><button type="button" class="fi-ok">Approuver</button></div></div>`;
+    const carte = () => document.querySelector(`#app .cmd[data-cid="${CSS.escape(String(p.id))}"]`);
+    FICHE.querySelector(".fi-dos").onclick = () => { fermerFiche(); setTimeout(() => dossierEl(p.code, p.groupe, p.prenom), 300); };
+    FICHE.querySelector(".fi-ok").onclick = () => { const b = carte() && carte().querySelector("[data-ok]"); FICHE.querySelector(".fi-f").classList.add("fi-fait"); try { navigator.vibrate && navigator.vibrate(30); } catch(x){}
+      setTimeout(() => { fermerFiche(); if (b) b.click(); }, 520); };
+    FICHE.querySelector(".fi-non").onclick = () => { fermerFiche(); const k = carte(); if (ONG !== "cmd") aller("cmd"); setTimeout(() => { const k2 = carte() || k; if (!k2) return; k2.scrollIntoView({ behavior:"smooth", block:"center" }); const b = k2.querySelector("[data-non]"); if (b) b.click(); }, 380); };
+    FICHE.hidden = false; requestAnimationFrame(() => FICHE.classList.add("vu")); document.documentElement.classList.add("cc-fiche"); return true; }
+  function fermerFiche(){ if (!FICHE || FICHE.hidden) return; FICHE.classList.remove("vu"); document.documentElement.classList.remove("cc-fiche"); const f = FICHE.querySelector(".fi-f"); if (f) f.style.transform = "";
+    setTimeout(() => { if (!FICHE.classList.contains("vu")) FICHE.hidden = true; }, 320); }
+  /* 20 déc. (Jeremy : idée 5, « fiche d'élève partout ») : toucher l'élève d'une commande (pastille), d'une absence ou le lien de la fiche = son dossier.
+     Seulement pour les élèves de ses groupes (clé du dossier sur cet appareil ou dans son coffre); sinon un message. */
+  async function dossierEl(code, groupe, prenom){
+    if (!code) return; try { if (typeof prenomsDossier === "function" && !CLES_DOSSIER[code]) await prenomsDossier([code]); } catch(e){}
+    const K = (typeof CLES_DOSSIER !== "undefined" && CLES_DOSSIER[code]) || null;
+    if (!K || !K.k) { toast("Cet élève n'est pas dans tes groupes : son dossier n'est pas sur cet appareil."); return; }
+    ouvrirDossier({ c:code, p:prenom || "", g:groupe || K.g || "", k:K.k }); }
+  document.addEventListener("click", e => {
+    const a = e.target.closest("#ccAbs [data-el]"); if (a && !e.target.closest("button,a,input,select,textarea")) { dossierEl(a.dataset.el, a.dataset.elg, a.dataset.elp); return; }
+    const v = e.target.closest("#app .cmd[data-cid] .h .av"); if (v) { e.stopPropagation(); const p = (window.__ccAtt || []).find(x => String(x.id) === v.closest(".cmd").dataset.cid); if (p) dossierEl(p.code, p.groupe, p.prenom); } }, true);
+  /* toucher une carte en attente (hors boutons, champs et liens) = fiche */
+  document.addEventListener("click", e => { const k = e.target.closest("#app .cmd[data-cid]"); if (!k || !k.querySelector("[data-ok]") || e.target.closest("button,a,input,textarea,select,label,.refus") || Date.now() - (+k.dataset.gl || 0) < 700) return; fiche(k.dataset.cid); });
+  /* notification d'un panier : magasin.html?mode=prof&cmd=<id> (sw.js) → la fiche s'ouvre dès que la commande est chargée */
+  { let CMDQ = new URLSearchParams(location.search).get("cmd"); if (CMDQ) { let n = 0; const t = setInterval(() => { if (fiche(CMDQ) || ++n > 40) { clearInterval(t); CMDQ = null; try { history.replaceState(null, "", "magasin.html?mode=prof"); } catch(e){} } }, 500); } }
 
   /* ---------- onglet Signaler ----------
      29 nov. (Jeremy : « améliore l'onglet Signaler, on cherche juste par nom ») : un seul champ « Cherche un élève » qui filtre en direct
@@ -373,5 +455,5 @@
   /* 3 déc. : Absences → « Voir dans l'horaire » : onglet Horaire, au jour de l'absence (mpHoraire.voir) */
   async function voirHoraire(d, id){ if (!HOR) return; aller("hor");
     for (let i = 0; i < 40; i++) { if (window.mpHoraire && mpHoraire.voir && mpHoraire.etat && $("#ccHor .hg-moi, #ccHor .hg-band")) { await new Promise(r => setTimeout(r, 150)); mpHoraire.voir(d, id); return; } await new Promise(r => setTimeout(r, 200)); } }
-  window.CC = { init, reglages, aller, voirHoraire, get horaire(){ return !!HOR; }, get onglet(){ return ONG; }, SST_L };
+  window.CC = { init, reglages, aller, voirHoraire, fiche, get horaire(){ return !!HOR; }, get onglet(){ return ONG; }, SST_L };
 })();
