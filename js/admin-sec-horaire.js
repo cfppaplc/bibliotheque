@@ -787,7 +787,7 @@ window.ADMIN_HORAIRE = (function(){
         + '<label class="cl-chp"><span>Note (enseignants seulement, jamais aux élèves)</span><input id="hsNote" autocomplete="off" value="' + esc(x.note || "") + '"></label>'
         + '<div class="cl-chp"><span>Étiquettes <small>(œil barré = enseignants seulement)</small></span><div class="hs-ets">' + Object.keys(D.etiquettes).map(k => { const t = D.etiquettes[k];
             return '<label><input type="checkbox" value="' + esc(k) + '"' + ((x.et || []).includes(k) ? ' checked' : '') + '><span style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</span></label>'; }).join("") + '</div></div>'
-        + '<label class="cl-chp"><span>Précision (facultatif)</span><input id="hsEtx" maxlength="60" autocomplete="off" value="' + esc(x.etx || "") + '" placeholder="ex. Apporter : calculatrice"></label>'
+        + '<label class="cl-chp"><span>Précision (facultatif)</span><textarea id="hsEtx" rows="2" autocomplete="off" placeholder="ex. Apporter : calculatrice">' + esc(x.etx || "") + '</textarea></label>'
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAv"' + (x.av ? ' checked' : '') + '><span>Aviser les élèves sur leur cellulaire <small>(à « Publier », une seule fois; il faut une précision)</small></span></label></div>'
         + (!neuf && !dupl ? '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsMuet" checked><span>Changement de matière discret : aucun avis aux élèves <small>(l\'horaire change quand même pour tous à « Publier »; une annulation ou un changement d\'heure avise toujours)</small></span></label></div>' : '')
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
@@ -813,7 +813,7 @@ window.ADMIN_HORAIRE = (function(){
         if (!/^\d\d:\d\d$/.test(n.de) || !/^\d\d:\d\d$/.test(n.a) || n.a <= n.de) return err("La fin doit venir après le début.");
         if (!n.module) { if (MOD_DEF[t]) n.module = MOD_DEF[t]; else return err("Écris le module ou le titre."); }
         const no = q("#hsNote").value.trim(); if (no) n.note = no;
-        const et = [...z.querySelectorAll(".hs-ets input:checked")].map(i => i.value); if (et.length) n.et = et; const tx = q("#hsEtx").value.trim().replace(/\s+/g, " "); if (tx) n.etx = tx.slice(0, 60); if (tx && q("#hsAv").checked) n.av = 1;   /* 2 déc. (Jeremy) : avis aux élèves relié à l'étiquette */
+        const et = [...z.querySelectorAll(".hs-ets input:checked")].map(i => i.value); if (et.length) n.et = et; const tx = q("#hsEtx").value.trim().replace(/\s+/g, " "); if (tx) n.etx = tx;   /* 21 déc. (Jeremy) : plus de limite de 60 caractères pour la précision */ if (tx && q("#hsAv").checked) n.av = 1;   /* 2 déc. (Jeremy) : avis aux élèves relié à l'étiquette */
         if (t === "cours"){ let pr = q("#hsProf").value;
           if (pr === "+"){ const nn = q("#hsNpN").value.trim(), nc = q("#hsNpC").value.trim() || nn; if (!nn) return err("Écris le prénom du nouvel enseignant.");
             let k = sansAcc(nn).replace(/[^a-z0-9]/g, "") || "prof"; while (D.profs[k] && sansAcc(D.profs[k].complet) !== sansAcc(nc)) k += "2";

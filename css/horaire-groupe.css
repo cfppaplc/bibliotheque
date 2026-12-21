@@ -891,3 +891,5 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-mgs button{position:relative;z-index:1;min-height:34px;border:0;background:none;font:600 14px var(--h-police);color:var(--h-txt)}
 #hgOv:has(.hg-mgs) :is(.hg-lien[data-mode],.hg-mode){display:none!important}
 #hgOv .hg-mgs+.hg-jm{margin-top:6px}
+/* 21 déc. : précision sans limite de longueur : 2 lignes au plus dans les cases (le texte complet reste dans le détail du cours) */
+#hgOv :is(.hg-c,.hg-gc,.hg-k,.hg-gp) .hg-et em{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
