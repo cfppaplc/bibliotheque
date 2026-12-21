@@ -164,3 +164,10 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
 .cc-art .ph.vide img{width:60%;opacity:.35}
 .cc-seg:has(button:nth-child(3)) button{font-size:13px;white-space:nowrap;padding:0 6px}
 .cc-seg .cc-n{top:2px;right:2px;margin-top:0;transform:scale(.85)}
+/* 20 déc. (Jeremy : « l'horaire prend juste une petite partie de l'écran, pourtant c'est la star » / commandes « bulky ») :
+   au cellulaire, les cases AM/PM de Mon horaire remplissent la hauteur jusqu'à la barre du bas; titres moins gros */
+@media (max-width:760px){
+  #ccHor #hgOv .hg-bd,#ccHor #hgOv .hg-bd.multi{--ham:max(150px,calc((100dvh - 500px) / 2));--hpm:max(150px,calc((100dvh - 500px) / 2))}
+  #ccHor #hgOv .hg-bd.a-soir{--ham:max(130px,calc((100dvh - 520px) * .38));--hpm:max(130px,calc((100dvh - 520px) * .38));--hso:max(90px,calc((100dvh - 520px) * .24))}
+  #app > h1{font-size:1.55rem;margin:2px 0 8px}
+}
