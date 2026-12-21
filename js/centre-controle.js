@@ -94,7 +94,7 @@
     app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main><main id="ccRech" class="cc-p" hidden aria-label="Chercher un article"></main>`);
     /* 20 déc. (Jeremy : « changement majeur d'interface », « comme une vraie app iPhone »; « l'en-tête prend trop de place », « difficile de trouver les choses ») :
        plus de barre du haut; un grand titre par onglet (Commandes, Horaire, Dossiers) avec la pastille du compte à droite (paramètres, se déconnecter). */
-    app.insertAdjacentHTML("beforebegin", `<header id="ccLT"><h1 id="ccLTt">Commandes</h1></header>`);
+    app.insertAdjacentHTML("beforebegin", `<header id="ccLT"><div class="cc-ltg"><p id="ccLTd">${esc(new Date().toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }))}</p><h1 id="ccLTt">Commandes</h1></div></header>`);
     reglages();   /* 4 déc. : roue dentée des paramètres */ pastilleCompte();
     /* 20 déc. (« améliore le visuel, les transitions ») : barre compacte translucide avec le petit titre quand le grand titre sort de l'écran (comme iOS) */
     document.body.insertAdjacentHTML("beforeend", `<div id="ccNav" aria-hidden="true"><b id="ccNavT">Commandes</b></div>`);
@@ -142,17 +142,20 @@
     if (saut === true || prem) { void p.offsetWidth; p.classList.remove("saut"); } prem = false; }
   const GRP = k => k === "mag" || k === "rech" ? "cmd" : k === "sig" || k === "abs" ? "dos" : k;   /* onglet de la barre qui contient k */
   let SOUS_DOS = (() => { try { return sessionStorage.getItem("ccSousDos") || "abs"; } catch(e){ return "abs"; } })();
+  let PREC = "cmd";
   function aller(k, sansAnim){
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
-    { const t = $("#ccLTt"), tt = { cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t) t.textContent = tt; const n = $("#ccNavT"); if (n) n.textContent = tt; }
+    { const t = $("#ccLTt"), tt = { cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t && t.textContent !== tt) { t.textContent = tt; t.classList.remove("cc-tin"); void t.offsetWidth; t.classList.add("cc-tin"); } const n = $("#ccNavT"); if (n) n.textContent = tt; }
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
     for (const [id, ks] of [["ccSeg", ["cmd", "rech", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } } segPos();
     const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag"), rech:$("#ccRech") };
     for (const n in P) P[n].hidden = n !== k;
-    const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");
+    const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth;
+    { const O = ["cmd", "rech", "mag", "hor", "abs", "dos", "sig"], d = O.indexOf(k) - O.indexOf(PREC); el.style.setProperty("--cc-dx", (d > 0 ? 28 : d < 0 ? -28 : 0) + "px"); PREC = k; }   /* 20 déc. : le contenu arrive du côté de l'onglet touché */
+    el.classList.add("cc-in");
     /* 18 déc. (Jeremy : « quand je glisse vers le haut, ça bogue ») : l'animation d'entrée (fill both) bloquait le transform du « tirer pour actualiser »
        sur la page, pas sur les boutons du haut → chevauchement. On retire la classe une fois l'animation finie. */
     el.addEventListener("animationend", () => el.classList.remove("cc-in"), { once:true });

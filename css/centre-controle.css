@@ -246,3 +246,20 @@ html.cc-on :is(.cmd .btn,.cmd button,.cc-nom,details.arch>summary):active{transf
 #ccHor #hgOv .hg-jm::before{top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:8px;background:var(--ios-carte);box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
 #ccHor #hgOv .hg-jm button{min-height:34px;font:600 14px var(--ec-police,system-ui,sans-serif);color:var(--ios-txt)}
 #ccHor #hgOv .hg-tete{margin-bottom:4px}
+/* 20 déc. (Jeremy : « continue, je veux plus wow ») */
+.cc-ltg{flex:1;min-width:0;display:flex;flex-direction:column}
+#ccLTd{margin:0 0 1px;font:700 12.5px var(--ec-police,system-ui,sans-serif);letter-spacing:.06em;text-transform:uppercase;color:var(--ios-doux)}
+#ccLT h1.cc-tin{animation:ccTin .38s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes ccTin{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+html.cc-replie #ccLTd{opacity:0;transition:opacity .2s}
+#ccLT #ccRegB{background:linear-gradient(140deg,#F59A4D,var(--ios-acc) 55%,#C8501A);color:#fff;box-shadow:0 4px 12px rgba(235,106,34,.32),inset 0 1px 0 rgba(255,255,255,.35)}
+.cc-in{animation:ccInX .36s cubic-bezier(.2,.85,.25,1) both}
+@keyframes ccInX{from{opacity:0;transform:translateX(var(--cc-dx,0px)) translateY(6px)}to{opacity:1;transform:none}}
+.videC svg path{stroke-dasharray:24;stroke-dashoffset:24;animation:ccTrace .55s .15s cubic-bezier(.65,0,.35,1) forwards}
+.videC svg{animation:ccPop .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes ccTrace{to{stroke-dashoffset:0}}
+@keyframes ccPop{from{transform:scale(.5);opacity:0}to{transform:none;opacity:1}}
+.secN{animation:ccPop .4s cubic-bezier(.3,1.6,.5,1) both}
+html.cc-on .cmd.neuf{animation:ccNeuf .6s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes ccNeuf{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#ccLT h1.cc-tin,.videC svg,.videC svg path,.secN,html.cc-on .cmd.neuf{animation:none!important;stroke-dashoffset:0}}
