@@ -376,3 +376,60 @@ html.cc-on #app .cmd .h .av{cursor:pointer}
 /* 20 déc. (Jeremy : « même effet quand je change d'onglet ») : au changement d'onglet, seul l'onglet entier glisse; les cartes à l'intérieur
    ne rejouent plus leur propre entrée (double apparition). Les nouvelles commandes (.neuf) gardent la leur. */
 html.cc-on :is(.cc-p,#app) :is(.carte,.cmd:not(.neuf),.cc-nom,.cc-in,.abK,.abR,.mgEtat,h1,h2){animation:none!important}
+/* 21 déc. (Jeremy : « améliore la page Horaire ») : au cellulaire, un jour à la fois (le suivant dépasse un peu pour inviter à glisser),
+   cours plus lisibles (titre plus gros, local en pastille, bande de couleur du groupe), en-tête de jour plus grand, entête allégée */
+@media (max-width:760px){
+  #ccHor #hgOv .hg-dc{flex:0 0 80%}
+  #ccHor #hgOv .hg-band{gap:10px;scroll-padding-left:0}
+  #ccHor #hgOv .hg-dh{height:46px;border-radius:14px;font:700 15.5px var(--ec-police,system-ui,sans-serif);box-shadow:none}
+  #ccHor #hgOv .hg-dh.auj,#ccHor #hgOv .auj>.hg-dh{box-shadow:0 8px 18px -6px rgba(235,106,34,.5)}
+  #ccHor #hgOv .hg-dz{border-radius:18px}
+  #ccHor #hgOv .hg-c{padding:14px 16px;gap:5px;border-radius:16px;border-left-width:5px;box-shadow:0 1px 0 rgba(30,42,68,.04)}
+  #ccHor #hgOv .hg-c b{font-size:18px;line-height:1.2;letter-spacing:-.01em}
+  #ccHor #hgOv .hg-c .hg-g{font-size:12px;padding:2px 9px}
+  #ccHor #hgOv .hg-mo{font-size:13.5px}
+  #ccHor #hgOv .hg-loc{font-size:13px;padding:2px 10px;background:var(--ios-carte);box-shadow:inset 0 0 0 1px var(--ios-bord)}
+  #ccHor #hgOv .hg-rl3 i{font-size:11px;letter-spacing:.08em}
+  #ccHor #hgOv .hg-bd{gap:8px}
+  #ccHor #hgOv .hg-mh{border-bottom:0!important;padding-bottom:2px}
+  #ccHor #hgOv .hg-tete{align-items:center}
+  #ccHor #hgOv .hg-tete :is(button,.hg-b){width:38px;height:38px;min-height:38px;border-radius:50%;box-shadow:none;background:var(--ios-carte);border:0}
+}
+@media (max-width:760px){
+  #ccHor #hgOv .hg-dc:not(.auj) .hg-dh{background:var(--ios-carte)}
+  #ccHor #hgOv .hg-dc.auj .hg-dh{background:var(--ios-acc);color:#fff}
+  #ccHor #hgOv .hg-dz .hg-c > b{font-size:18px!important;line-height:1.2}
+  #ccHor #hgOv .hg-dz .hg-c .hg-h{display:block!important;font-size:13.5px;color:var(--ios-doux);margin-top:auto}
+  #ccHor #hgOv .hg-dz .hg-c .hg-l{display:block!important;font-size:13px}
+}
+/* 21 déc. (Jeremy : « rends-la plus belle ») : cours de Mon horaire au cellulaire */
+@media (max-width:760px){
+  #ccHor #hgOv .hg-dz{background:var(--ios-carte);box-shadow:none;border:0}
+  #ccHor #hgOv .hg-gc{position:relative;overflow:hidden;padding:14px 16px 14px 18px;gap:4px;border-left:0;border-radius:16px;
+    background:linear-gradient(155deg,color-mix(in srgb,var(--p) 22%,#fff),color-mix(in srgb,var(--p) 10%,#fff));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p) 22%,transparent)}
+  #ccHor #hgOv .hg-gc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--p)}
+  #ccHor #hgOv .hg-gc b{font:800 18px/1.2 var(--ec-police,system-ui,sans-serif);letter-spacing:-.01em;color:var(--ios-txt)}
+  #ccHor #hgOv .hg-gc span{font:600 14px/1.3 var(--ec-police,system-ui,sans-serif);opacity:.8}
+  #ccHor #hgOv .hg-gc small{margin-top:auto;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.85);color:var(--ios-txt);font:800 13px/1.2 var(--ec-police,system-ui,sans-serif);letter-spacing:.02em;box-shadow:0 1px 3px rgba(30,42,68,.08)}
+  #ccHor #hgOv .hg-gc:active{transform:scale(.98)}
+  #ccHor #hgOv .hg-dc.auj .hg-dz{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ios-acc) 45%,transparent)}
+  #ccHor #hgOv .hg-semh{align-items:center}
+}
+html:not(.ec) #ccHor #hgOv .hg-gc{background:linear-gradient(155deg,color-mix(in srgb,var(--p) 30%,#1a2030),color-mix(in srgb,var(--p) 14%,#141a28))}
+html:not(.ec) #ccHor #hgOv .hg-gc small{background:rgba(255,255,255,.14);color:#fff}
+@media (max-width:760px){
+  #ccHor #hgOv .hg-dz{position:relative}
+  #ccHor #hgOv .hg-dz:not(:has(button,.hg-ab,.abK,[class*="abs"]))::before{content:"Libre";position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--ec-police,system-ui,sans-serif);color:color-mix(in srgb,var(--ios-doux) 70%,transparent);letter-spacing:.02em}
+}
+/* 21 déc. (« interface plus intuitive ») : Horaire du Portail : le segment dit déjà quel horaire on voit (titre retiré), boutons avec leur mot */
+@media (max-width:760px){
+  #ccHor #hgOv .hg-tete h2{display:none}
+  #ccHor #hgOv .hg-tete .hg-sous{font-size:14px;font-weight:600;color:var(--ios-txt)}
+  #ccHor #hgOv .hg-tete .hg-pdf{width:auto!important;padding:0 13px!important;border-radius:19px!important;gap:6px;display:inline-flex;align-items:center;font:600 13.5px var(--ec-police,system-ui,sans-serif);color:var(--ios-txt)}
+  #ccHor #hgOv .hg-tete .hg-pdf span{display:inline!important}
+  #ccHor #hgOv .hg-tete .hg-pdf svg{width:17px;height:17px}
+  #ccHor #hgOv .hg-semh{gap:8px;flex-wrap:wrap}
+  #ccHor #hgOv .hg-seml b{font-size:17px}
+  #ccHor #hgOv .hg-disc{min-height:32px;padding:0 12px;border-radius:16px;font-size:12.5px;box-shadow:none;background:var(--ios-carte)}
+  #ccHor #hgOv .hg-auj:not([hidden]){min-height:32px;padding:0 14px;border-radius:16px;border:0;background:var(--ios-acc);color:#fff;font:700 13px var(--ec-police,system-ui,sans-serif)}
+}

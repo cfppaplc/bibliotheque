@@ -790,6 +790,8 @@
       return; }
     glisser(B.querySelector(".hg-zone"), ST.vue === "mois" ? mois() : semaine(), sens); }
 
+  /* 21 déc. (Jeremy : « refais l'interface plus intuitive ») : au cellulaire, « Mon horaire | Groupes » en contrôle segmenté en haut (au lieu du lien en bas) */
+  const MG = () => ST.moi && !ST.el ? '<div class="hg-mgs" role="group" aria-label="Horaire affiché" style="--i:' + (ST.mode === "moi" ? 0 : 1) + '"><button data-mode="moi" class="' + (ST.mode === "moi" ? 'on' : '') + '" aria-pressed="' + (ST.mode === "moi") + '">Mon horaire</button><button data-mode="groupes" class="' + (ST.mode !== "moi" ? 'on' : '') + '" aria-pressed="' + (ST.mode !== "moi") + '">Groupes</button></div>' : '';
   const JM = () => '<div class="hg-jm" role="group" aria-label="Affichage" style="--i:' + (ST.mv === "mois" ? 1 : 0) + '"><button data-jm="jours" class="' + (ST.mv !== "mois" ? 'on' : '') + '">Jours</button><button data-jm="mois" class="' + (ST.mv === "mois" ? 'on' : '') + '">Mois</button></div>';
   function construire(){
     if (OV) OV.classList.toggle("hg-om", ordiMoi());
@@ -800,11 +802,11 @@
       const G = Object.keys(H.groupes);
       OV.innerHTML = '<div class="hg-box hg-m hg-moi hg-grs"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>' + (ST.el ? 'Mon horaire</h2><p class="hg-sous">' + esc(nomG(ST.groupe)) + ' · ' + esc(ST.groupe) + '</p>' : 'Horaire des groupes</h2>') + '</div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
         + (ST.el ? '' : '<div class="hg-dep" role="group" aria-label="Groupes affichés (un ou plusieurs)" style="--n:' + G.length + '">' + G.map(k => '<button data-grp="' + k + '" aria-pressed="' + ST.groupes.includes(k) + '" class="' + (ST.groupes.includes(k) ? 'on' : '') + '">' + esc(H.groupes[k].nom) + '</button>').join("") + '</div>')
-        + JM() + '</div><div class="hg-mliste"></div></div>';
+        + MG() + JM() + '</div><div class="hg-mliste"></div></div>';
       gestes(); avisPoser(); return; }
     if (M && ST.moi && ST.mode === "moi") {
       OV.innerHTML = '<div class="hg-box hg-m hg-moi"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Mon horaire</h2><p class="hg-sous">' + esc(H.profs[ST.moi].nom) + ' · ' + Object.values(H.groupes).map(g => esc(g.nom)).join(" et ") + '</p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
-        + JM() + '</div><div class="hg-mliste"></div></div>';
+        + MG() + JM() + '</div><div class="hg-mliste"></div></div>';
       gestes(); avisPoser(); return; }
     OV.innerHTML = M
       ? '<div class="hg-box hg-m"><div class="hg-mh"><div class="hg-tire"><div class="hg-poi" aria-hidden="true"></div><div class="hg-tete"><div><h2>Horaire du groupe</h2><p class="hg-sous"></p></div><button class="hg-x" aria-label="Fermer">✕</button></div></div>'
