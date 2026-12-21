@@ -4235,6 +4235,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       vrai(an[0] === 0 && !an[1].length, "Changement d'onglet : contenu redessiné ou cartes qui rejouent leur entrée " + JSON.stringify(an)); }
     await p.click('#ccAuj [data-aj="rech"]'); await attendre(500);
     vrai(await p.evaluate(() => document.querySelector("#ccBar [aria-current]").dataset.cc === "cmd" && !document.getElementById("ccRech").hidden), "Aujourd'hui : le raccourci Chercher n'ouvre pas Chercher");
+    /* 21 déc. (« ça devrait toujours ouvrir à Aujourd'hui ») : même après avoir changé d'onglet, rouvrir le Portail revient à Aujourd'hui */
+    await p.reload(); await p.waitForSelector("#ccAuj:not([hidden]) .aj-t", { timeout: 12000 });
+    vrai(await p.evaluate(() => document.querySelector("#ccBar [aria-current]").dataset.cc) === "auj", "Aujourd'hui : rouvrir le Portail ne revient pas à Aujourd'hui");
     vrai(!p.errs.length, "Aujourd'hui : " + p.errs.join(" | "));
     await p.context().close(); }
   /* 29 nov. : « Mon horaire » dans l'onglet Horaire au cellulaire (compte jeremy.raymond → Jérémy) : carte Prochain cours, bascule vers les groupes */
@@ -4247,6 +4250,10 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     await p.click('#ccHor [data-mode="groupes"]'); await attendre(500);
     vrai(/Santé sécurité[\s\S]*Sylvain/.test(await p.locator("#ccHor .hg-band").innerText()) && await p.locator("#ccHor .hg-grs").count() === 1 && !(await p.locator("#ccHor [data-vue], #ccHor [data-prof]").count()), "Centre de contrôle : bascule vers l'horaire des groupes (simplifié)");
     await p.click('#ccHor [data-mode="moi"]'); await attendre(500);
+    /* 21 déc. (« quand on ouvre l'onglet Horaire, ça devrait ouvrir à la date d'aujourd'hui ») : après être allé à une autre semaine, revenir à l'onglet = aujourd'hui */
+    { await p.evaluate(() => mpHoraire.voir("2026-12-14")); await attendre(500); const av = await p.locator("#ccHor").innerText();
+      await p.click('#ccBar [data-cc="cmd"]'); await attendre(400); await p.click('#ccBar [data-cc="hor"]'); await attendre(700); const ap = await p.locator("#ccHor").innerText();
+      vrai(/Aujourd'hui/.test(av) && !/Aujourd'hui/.test(ap) && /30 nov\. –/.test(ap), "Horaire : en revenant à l'onglet, pas à la semaine d'aujourd'hui " + av.slice(0, 90).replace(/\n/g, " ") + " → " + ap.slice(0, 160).replace(/\n/g, " ")); }
     vrai(await p.locator("#ccHor .hg-now").count() === 1, "Centre de contrôle : retour à Mon horaire");
     /* 3 déc. : Absences → « Voir dans l'horaire » : bon jour, case en évidence */
     await p.click('#ccHor [data-mode="groupes"]'); await attendre(400);

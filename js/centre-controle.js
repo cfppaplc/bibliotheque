@@ -135,7 +135,8 @@
     requestAnimationFrame(placer);
     /* 20 déc. (« on voit l'ancienne interface à l'ouverture ») : l'onglet de départ est choisi tout de suite (plus de passage par Commandes);
        seul l'Horaire attend de savoir si ce compte a un horaire */
-    const v0 = (() => { try { return sessionStorage.getItem("ccOnglet") || localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })();
+    /* 21 déc. (Jeremy : « ça devrait toujours ouvrir à Aujourd'hui ») : on ne reprend plus le dernier onglet de la session */
+    const v0 = (() => { try { return localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })();
     if (v0 !== "cmd" && v0 !== "hor") aller(v0, true);
     /* 20 déc. (« à l'ouverture de l'app, ça continue ») : le logo reste jusqu'à ce que l'écran de départ soit prêt, puis tout paraît d'un coup (une seule entrée) */
     if (v0 !== "auj") setTimeout(devoiler, 60);
@@ -173,7 +174,8 @@
     el.addEventListener("animationend", () => el.classList.remove("cc-in"), { once:true });
     placer(!!sansAnim);
     if (k === "auj") { aujourdhui(); if (HOR && !HOR_FAIT) horaire().then(() => window.ccAujMaj && ccAujMaj()); } if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir(); if (k === "rech") chercherArticle();
-    window.scrollTo(0, SCROLL[k] || 0); }
+    window.scrollTo(0, k === "hor" ? 0 : SCROLL[k] || 0);
+    if (k === "hor" && window.mpHoraire && mpHoraire.revenir && HOR_FAIT) mpHoraire.revenir(); }   /* 21 déc. : l'Horaire s'ouvre toujours à aujourd'hui */
 
   /* 3 déc. (Jeremy : « améliore l'interface des dossiers et du signalement, ça fait vide ») : cartes avec initiale de couleur (par groupe), en-tête de groupe avec le nombre */
   const teinte = g => { let h = 7; for (const ch of String(g || "")) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return [210, 25, 150, 275, 345, 45, 185, 0][h % 8]; };   /* 8 teintes bien distinctes */
@@ -289,7 +291,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=60"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=58"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=59"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
 
   /* ---------- 20 déc. : onglet « Aujourd'hui » (Jeremy : « montre-moi le 1 » → « go ») ----------

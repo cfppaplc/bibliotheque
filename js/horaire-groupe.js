@@ -1130,6 +1130,9 @@
       catch(x){ z.querySelectorAll("[data-aj]").forEach(y => y.disabled = false); z.querySelector(".hg-absE").textContent = "Pas enregistré : le serveur n'est pas encore prêt (outils/absences-motive.sql) ou pas de connexion."; } }; }
   /* 3 déc. (Jeremy : « on devrait pouvoir voir sur l'horaire et ça nous apporte directement à la bonne place ») : Portail → Absences → « Voir dans l'horaire » :
      Mon horaire, au jour de l'absence, la case de l'absence mise en évidence. true = trouvée */
+  /* 21 déc. (Jeremy : « quand on ouvre l'onglet Horaire, ça devrait ouvrir à la date d'aujourd'hui ») : retour à aujourd'hui, sans changer de vue ni de mode */
+  function revenir(){ if (!ST || !OV) return; const d = iso(maintenant()); if (ST.jour === d && ST.mj === d) { const B0 = OV.querySelector(".hg-moi"); if (B0) allerA(B0, d); return; }
+    ST.mj = d; ST.jour = d; dessiner(); const B = OV.querySelector(".hg-moi"); if (B) allerA(B, d); }
   function voir(d, id){
     if (!ST || !OV || !/^\d{4}-\d\d-\d\d$/.test(d || "")) return false;
     if (ST.moi && ST.mode !== "moi") { ST.mode = "moi"; construire(); OV.classList.add("vu"); }
@@ -1148,5 +1151,5 @@
       reste:cours.filter(([, e]) => e.de > h && (!pr || e !== pr[1])).map(([g, e]) => ({ module:e.module, groupe:nomG(g), de:heure(e.de), local:e.local || "" })),
       repos:estFete(d) ? "Joyeuses fêtes" : off ? (off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique") : (n.getDay() === 0 || n.getDay() === 6 || !cours.length) ? "Pas de cours aujourd'hui" : "" }; }
     catch(e){ return null; } }
-  window.mpHoraire = { _ech:() => EX, ouvrir, resume, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  window.mpHoraire = { _ech:() => EX, ouvrir, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();
