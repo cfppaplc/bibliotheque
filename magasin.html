@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr-CA" class="ec">
 <head><meta name="color-scheme" content="light">
+<!-- 20 déc. (Jeremy : « fais le ménage des anciennes interfaces, on les voit à l'ouverture de l'app ») : au Portail, rien de l'ancienne interface
+     (barre du haut, titre, contenu) n'est montré avant que la nouvelle soit prête; seulement le logo. Connexion ou erreur : tout réapparaît. -->
+<script>if (/[?&]mode=prof/.test(location.search)) { document.documentElement.classList.add("cc-pre"); setTimeout(function(){ document.documentElement.classList.remove("cc-pre"); }, 6000); }</script>
+<style>html.cc-pre:not(.cc-on) :is(.top,main,#barre,.mgFerme){visibility:hidden}
+html.cc-pre:not(.cc-on) body::after{content:"";position:fixed;left:50%;top:42%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:20px;background:url(img/metier-plus-icone.svg) center/contain no-repeat;animation:ccPre 1.1s ease-in-out infinite alternate}
+@keyframes ccPre{from{opacity:.35;transform:scale(.94)}to{opacity:1;transform:none}}</style>
 <meta charset="utf-8">
 <script src="js/theme-eleve.js?v=8"></script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -1034,7 +1040,7 @@ function viaIndex(){ return new Promise((ok, ko) => { const f = document.createE
 /* 3 déc. (Jeremy : « Face ID : sur le Portail, Mon accès et le comptoir ») : js/bio.js */
 const chargerBio = () => window.BIO ? Promise.resolve() : new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = "js/bio.js?v=2"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
 const bioOk = () => !!(window.PublicKeyCredential && matchMedia("(pointer:coarse)").matches);
-function connexionPortail(msg){
+function connexionPortail(msg){ document.documentElement.classList.remove("cc-pre");
   $("#tQui").textContent = ""; $("#tSortir").hidden = true;
   let id0 = ""; try { id0 = localStorage.getItem("dernierId") || ""; } catch(e){}
   $("#app").innerHTML = `<h1>Portail</h1><p class="sous">${esc(msg || "Connecte-toi avec ton compte d'enseignant.")}</p>
@@ -1086,7 +1092,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=69"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=70"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
@@ -1106,7 +1112,7 @@ async function prof(){
         : r.etat === "attente" ? `<p class="sous">Ta clé d'approbation n'est pas encore prête. Demande à l'administrateur d'ouvrir Administration et de toucher « Publier » une fois; elle arrivera ici toute seule.</p>`
         : r.etat === "ailleurs" ? `<p class="sous">Ouvre Métier+ une fois sur l'appareil où tu approuvais déjà; la clé arrivera ici toute seule.</p>`
         : `<p class="sous">Pas de connexion pour l'instant. On réessaie tout seul.</p>`;
-      $("#app").innerHTML = `<h1>Commandes à approuver</h1>${txt}`;
+      $("#app").innerHTML = `<h1>Commandes à approuver</h1>${txt}`; document.documentElement.classList.remove("cc-pre");
       window.__cleT = setTimeout(prof, 10000); return; } }   /* réessai aux 10 s (la clé peut arriver du coffre, ou la connexion se faire dans un autre onglet) */
   if (!JETON) return connexionPortail("Connecte-toi pour voir tes commandes.");
   /* 29 nov. : Portail (onglets Commandes / Horaire / Signaler en bas), js/centre-controle.js chargé seulement ici */

@@ -133,10 +133,13 @@
     BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(GRP(ONG) === b.dataset.cc ? ONG : b.dataset.cc === "dos" ? SOUS_DOS : b.dataset.cc); };
     addEventListener("resize", placer);
     requestAnimationFrame(placer);
+    /* 20 déc. (« on voit l'ancienne interface à l'ouverture ») : l'onglet de départ est choisi tout de suite (plus de passage par Commandes);
+       seul l'Horaire attend de savoir si ce compte a un horaire */
+    const v0 = (() => { try { return sessionStorage.getItem("ccOnglet") || localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })();
+    if (v0 !== "cmd" && v0 !== "hor") aller(v0, true);
     horairePermis().then(ok => { HOR = ok; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
-      const v = sessionStorage.getItem("ccOnglet"), df = (() => { try { return localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })(), w = v || df;
-      if (w && w !== "cmd" && (w !== "hor" || ok)) aller(w, true);
-      if (ONG === "auj") aujourdhui(); });
+      if (v0 === "hor" && ok) aller("hor", true);
+      if (ONG === "auj") { aujourdhui(); if (ok && !HOR_FAIT) horaire().then(() => window.ccAujMaj && ccAujMaj()); } });
   }
   window.ccAbsN = n => { ABSN = n || 0; if (window.ccAujMaj) ccAujMaj(); for (const b of document.querySelectorAll('#ccBar [data-cc="dos"] .cc-n, #ccSeg2 [data-cs="abs"] .cc-n')) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); } };
   /* 20 déc. : contrôle segmenté : la pastille blanche glisse vers le choix (variables --i / --n lues par le CSS) */

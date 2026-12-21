@@ -4217,6 +4217,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   /* 20 déc. : onglet « Aujourd'hui » (ouvert par défaut) : commandes à approuver, prochain cours (horaire chiffré), absences, raccourcis */
   { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
     await p.evaluate(() => { sessionStorage.__aujTest = "1"; localStorage.removeItem("mpPortailDefaut"); sessionStorage.removeItem("ccOnglet"); }); await p.reload();
+    /* 20 déc. (« on voit l'ancienne interface à l'ouverture ») : avant la nouvelle interface, la barre du haut et le contenu restent invisibles */
+    { const vis = []; for (let i = 0; i < 12; i++) { vis.push(await p.evaluate(() => { const t = document.querySelector(".top"); return document.documentElement.classList.contains("cc-on") ? "on" : t && getComputedStyle(t).visibility === "visible" && t.offsetHeight ? "VIEILLE" : "cache"; })); await attendre(120); }
+      vrai(!vis.includes("VIEILLE"), "Ouverture du Portail : l'ancienne barre du haut paraît " + vis.join(",")); }
     await p.waitForSelector("#ccAuj:not([hidden]) .aj-c", { timeout: 12000 }); await attendre(2500);
     const r = await p.evaluate(() => ({ t: document.getElementById("ccLTt").textContent, cur: document.querySelector("#ccBar [aria-current]").dataset.cc, txt: document.getElementById("ccAuj").innerText,
       hero: !!document.querySelector("#ccAuj .aj-hero, #ccAuj .videC"), seg: document.getElementById("ccSeg").hidden }));
