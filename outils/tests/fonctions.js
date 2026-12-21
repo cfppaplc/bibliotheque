@@ -6159,5 +6159,5 @@ test("Comptoir : un seul avis de nouvelle commande (bandeau seulement si le gyro
   const p = await page(b, { viewport: { width: 1180, height: 820 } });
   await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(500);
   const src = await p.evaluate(() => [...document.scripts].map(s => s.textContent).join("\n"));
-  vrai(/if \(LS\.get\("magGyroOff", false\)\) bandeauMag\(neufs\)/.test(src), "bandeauMag doit dépendre de magGyroOff");
+  vrai(/if \(LS\.get\("magGyroOff", false\)[^)]*\)\) bandeauMag\(neufs\)/.test(src) || /magGyroOff", false\) && !document\.documentElement\.classList\.contains\("cmptD"\)\) bandeauMag/.test(src), "bandeauMag doit dépendre de magGyroOff");
 });
