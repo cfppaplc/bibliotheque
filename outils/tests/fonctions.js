@@ -266,7 +266,7 @@ test("Portail : se connecter et se déconnecter sans quitter la page", async b =
   vrai(await p.evaluate(() => !document.querySelector("#tSortir").hidden && /déconnecter/.test(document.querySelector("#tSortir").textContent) && /Essai/.test(document.querySelector("#tQui").textContent)), "Connecté : pas de nom ni de « Se déconnecter »");
   /* 4 déc. (Jeremy : « le Portail aussi devrait avoir sa roue de paramètres ») : notifications et son dans la roue; plus de carte Notifications dans Commandes */
   await p.waitForSelector("#ccRegB", { timeout: 8000 }); vrai(!(await p.$("#app #avisZ")), "Portail : la carte Notifications est encore dans Commandes");
-  vrai(await p.evaluate(() => { const b = document.getElementById("ccRegB").getBoundingClientRect(), g = document.querySelector("#ccRegB svg").getBoundingClientRect();
+  vrai(await p.evaluate(() => { const b = document.getElementById("ccRegB").getBoundingClientRect(), g = document.querySelector("#ccRegB svg, #ccRegB .cc-ini").getBoundingClientRect();
     return Math.abs(b.x + b.width / 2 - g.x - g.width / 2) < 1.5 && Math.abs(b.y + b.height / 2 - g.y - g.height / 2) < 1.5; }), "Roue dentée décentrée (5 déc.)");
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-roue.png", clip: { x: 0, y: 0, width: 1440, height: 90 } });
   await p.click("#ccRegB"); await attendre(300); vrai(await p.isVisible("#ccReg #ccrNotif") || await p.isVisible('#ccReg .ccr-o:has(#ccrNotif)'), "Paramètres du Portail : notifications absentes");
@@ -4141,13 +4141,19 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     await p.evaluate(id => { localStorage.dernierId = id; localStorage.setItem("magJeton|" + id, JSON.stringify("j")); }, id);
     await p.goto(BASE + "magasin.html?mode=prof&" + q); await p.waitForSelector("#ccBar", { timeout: 15000 }); await attendre(1500);
     return p; };
-  const pastille = p => p.evaluate(() => { const b = document.querySelector("#ccBar [aria-current]"), x = document.querySelector("#ccBar .cc-pill"); const a = b.getBoundingClientRect(), c = x.getBoundingClientRect(); return Math.abs(a.left - c.left) < 3 && Math.abs(a.width - c.width) < 3 ? b.dataset.cc : "decalee"; });
+  const pastille = p => p.evaluate(() => { const b = document.querySelector("#ccBar [aria-current]"), x = document.querySelector("#ccBar .cc-pill"); if (getComputedStyle(x).display === "none") return b.dataset.cc; /* 20 déc. : barre iOS au cellulaire, sans pastille */ const a = b.getBoundingClientRect(), c = x.getBoundingClientRect(); return Math.abs(a.left - c.left) < 3 && Math.abs(a.width - c.width) < 3 ? b.dataset.cc : "decalee"; });
   for (const [w, h, fonce] of [[390, 844, false], [390, 844, true], [1280, 720, false], [1280, 720, true]]) {
     const tag = w + " px " + (fonce ? "foncé" : "clair"), p = await ouvrir(w, h, fonce, true);
     const e = await p.evaluate(() => ({ t: document.querySelector("#tTitre").textContent, dt: document.title, n: [...document.querySelectorAll("#ccBar [data-cc]")].filter(x => !x.hidden).map(x => x.textContent), app: document.querySelector("#app").innerText, man: document.querySelector('link[rel="manifest"]').href }));
     vrai(e.t === "Portail" && e.dt === "Portail" && /magasin-prof\.webmanifest/.test(e.man), tag + " : titre " + JSON.stringify(e));
     vrai(e.n.join(",") === "Commandes,Horaire,Dossiers", tag + " : onglets " + e.n);
-    vrai(/Commandes à approuver/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
+    vrai(/En attente/.test(e.app) && /Coude 90°/.test(e.app) && /Alexis/.test(e.app) && !/Tremblay/.test(e.app), tag + " : onglet Commandes changé " + e.app.slice(0, 200));
+    { const r = await p.evaluate(() => [!!document.querySelector("#ccLT #ccRegB .cc-ini"), (document.querySelector("#ccRegB") || {}).textContent, getComputedStyle(document.querySelector(".top")).display, (document.getElementById("ccLTt") || {}).textContent]);
+      vrai(r[0] && /^[A-Z]{1,2}$/.test((r[1] || "").trim()) && r[2] === "none" && r[3] === "Commandes", tag + " (20 déc.) : grand titre + pastille du compte, sans barre du haut " + r); }
+    if (w === 390) { await p.evaluate(() => window.scrollTo(0, 300)); await attendre(450);
+      const nv = await p.evaluate(() => [getComputedStyle(document.getElementById("ccNav")).opacity, document.getElementById("ccNavT").textContent, getComputedStyle(document.querySelector("#ccSeg")).getPropertyValue("--n").trim()]);
+      vrai(nv[0] === "1" && nv[1] === "Commandes" && /^[23]$/.test(nv[2]), tag + " (20 déc.) : barre compacte au défilement / pastille du segment " + nv);
+      if (CAP) await p.screenshot({ path: CAP + "/cc-390-replie.png" }); await p.evaluate(() => window.scrollTo(0, 0)); await attendre(300); }
     vrai(await pastille(p) === "cmd", tag + " : pastille pas sous Commandes");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-commandes.png` });
     /* Horaire */
@@ -5301,7 +5307,7 @@ test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en c
   { await p.click('#ccSeg [data-cs="mag"]'); await attendre(600); await p.click('#ccSeg [data-cs="cmd"]'); await attendre(600);
     const T = (type, y) => p.evaluate(([type, y]) => { const t = new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y }); window.dispatchEvent(new TouchEvent(type, { touches: type === "touchend" ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); }, [type, y]);
     await T("touchstart", 200); for (let y = 210; y <= 420; y += 15) { await T("touchmove", y); await attendre(16); }
-    const d = await p.evaluate(() => [document.querySelector("#ccSeg").getBoundingClientRect().bottom, document.querySelector("#app h1, #app h2").getBoundingClientRect().top]);
+    const d = await p.evaluate(() => [document.querySelector("#ccSeg").getBoundingClientRect().bottom, (document.querySelector("#app .sec, #app .cmd, #app .videC")).getBoundingClientRect().top]);
     vrai(d[1] > d[0], "Portail : en tirant pour actualiser, le titre passe sous les boutons du haut " + d);
     await T("touchend", 420); await attendre(2500); }
   vrai(await p.locator('#ccSeg [data-cs="mag"]').count() === 1 && await p.locator('#ccBar [data-cc]').count() <= 6, "Portail : pas de bouton Comptoir (dans Commandes) pour l'administrateur, ou trop d'onglets");

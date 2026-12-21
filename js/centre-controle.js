@@ -55,9 +55,15 @@
      Roue dentée dans la barre du haut → panneau : notifications de cet appareil (abonner() de magasin.html, la carte « Notifications »
      de la page Commandes est retirée), son à l'arrivée d'un panier (magSonOff, bip()), Se former, Se déconnecter. */
   const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  /* 20 déc. (refonte « comme une vraie app iPhone ») : la roue devient la pastille du compte (initiales), à droite du grand titre */
+  function pastilleCompte(){ const lt = $("#ccLT"), b = $("#ccRegB"); if (!lt || !b) return;
+    const nm = (($("#tQui") && $("#tQui").textContent) || (typeof ENS !== "undefined" ? ENS.replace(/[._]/g, " ") : "")).trim();
+    b.innerHTML = `<span class="cc-ini">${esc((nm.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("") || "?").toUpperCase())}</span>`; b.setAttribute("aria-label", "Compte et paramètres"); lt.append(b); }
   function reglages(){
     if ($("#ccRegB")) return; const top = $(".top"), so = $("#tSortir"); if (!top) return;
-    const b = document.createElement("button"); b.id = "ccRegB"; b.type = "button"; b.setAttribute("aria-label", "Paramètres"); b.innerHTML = GEAR; top.insertBefore(b, so || null);
+    const b = document.createElement("button"); b.id = "ccRegB"; b.type = "button"; b.setAttribute("aria-label", "Paramètres");
+    /* 20 déc. (refonte « comme une vraie app iPhone ») : la roue devient la pastille du compte (initiales), à droite du grand titre */
+    b.innerHTML = GEAR; top.insertBefore(b, so || null); pastilleCompte();
     const R = document.createElement("div"); R.id = "ccReg"; R.hidden = true; R.setAttribute("role", "dialog"); R.setAttribute("aria-modal", "true"); R.setAttribute("aria-label", "Paramètres");
     document.body.append(R);
     const ouvert = () => typeof Notification !== "undefined" && Notification.permission === "granted" && LS.get("magAbonne|" + ENS, false);
@@ -86,7 +92,14 @@
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
     app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main><main id="ccRech" class="cc-p" hidden aria-label="Chercher un article"></main>`);
-    reglages();   /* 4 déc. : roue dentée des paramètres */
+    /* 20 déc. (Jeremy : « changement majeur d'interface », « comme une vraie app iPhone »; « l'en-tête prend trop de place », « difficile de trouver les choses ») :
+       plus de barre du haut; un grand titre par onglet (Commandes, Horaire, Dossiers) avec la pastille du compte à droite (paramètres, se déconnecter). */
+    app.insertAdjacentHTML("beforebegin", `<header id="ccLT"><h1 id="ccLTt">Commandes</h1></header>`);
+    reglages();   /* 4 déc. : roue dentée des paramètres */ pastilleCompte();
+    /* 20 déc. (« améliore le visuel, les transitions ») : barre compacte translucide avec le petit titre quand le grand titre sort de l'écran (comme iOS) */
+    document.body.insertAdjacentHTML("beforeend", `<div id="ccNav" aria-hidden="true"><b id="ccNavT">Commandes</b></div>`);
+    { let att = false; const maj = () => { att = false; document.documentElement.classList.toggle("cc-replie", window.scrollY > 44); };
+      addEventListener("scroll", () => { if (!att) { att = true; requestAnimationFrame(maj); } }, { passive:true }); }
     BAR = document.createElement("nav"); BAR.id = "ccBar"; BAR.setAttribute("aria-label", "Portail");
     BAR.innerHTML = `<i class="cc-pill" aria-hidden="true"></i>`
       + `<button data-cc="cmd" aria-current="page">${ico("cmd")}<span>Commandes</span></button>`
@@ -111,7 +124,7 @@
       $("#ccSeg").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); }; }
     $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
     $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
-    document.body.appendChild(BAR);
+    document.body.appendChild(BAR); segPos();
     BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(GRP(ONG) === b.dataset.cc ? ONG : b.dataset.cc === "dos" ? SOUS_DOS : b.dataset.cc); };
     addEventListener("resize", placer);
     requestAnimationFrame(placer);
@@ -119,6 +132,9 @@
       const v = sessionStorage.getItem("ccOnglet"); if (v && v !== "cmd" && (v !== "hor" || ok)) aller(v, true); });
   }
   window.ccAbsN = n => { for (const b of document.querySelectorAll('#ccBar [data-cc="dos"] .cc-n, #ccSeg2 [data-cs="abs"] .cc-n')) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); } };
+  /* 20 déc. : contrôle segmenté : la pastille blanche glisse vers le choix (variables --i / --n lues par le CSS) */
+  function segPos(){ for (const sg of document.querySelectorAll(".cc-seg")) { const bs = [...sg.querySelectorAll("[data-cs]")], i = bs.findIndex(b => b.getAttribute("aria-pressed") === "true");
+    sg.style.setProperty("--n", bs.length); sg.style.setProperty("--i", Math.max(0, i)); sg.classList.toggle("cc-segok", i >= 0); } }
   function placer(saut){
     if (!BAR) return; const b = BAR.querySelector(`[data-cc="${GRP(ONG)}"]`), p = BAR.querySelector(".cc-pill"); if (!b || !b.offsetWidth) return;
     if (saut === true || prem) { p.classList.add("saut"); }
@@ -130,9 +146,10 @@
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
+    { const t = $("#ccLTt"), tt = { cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t) t.textContent = tt; const n = $("#ccNavT"); if (n) n.textContent = tt; }
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
-    for (const [id, ks] of [["ccSeg", ["cmd", "rech", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } }
+    for (const [id, ks] of [["ccSeg", ["cmd", "rech", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } } segPos();
     const P = { cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag"), rech:$("#ccRech") };
     for (const n in P) P[n].hidden = n !== k;
     const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; el.classList.add("cc-in");

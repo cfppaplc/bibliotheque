@@ -171,3 +171,78 @@ dialog.cc-dos [data-tu="fo"],dialog.cc-dos .de-c[style*="--i:11"],dialog.cc-dos 
   #ccHor #hgOv .hg-bd.a-soir{--ham:max(130px,calc((100dvh - 520px) * .38));--hpm:max(130px,calc((100dvh - 520px) * .38));--hso:max(90px,calc((100dvh - 520px) * .24))}
   #app > h1{font-size:1.55rem;margin:2px 0 8px}
 }
+
+/* ===================== 20 déc. : refonte « comme une vraie app iPhone » =====================
+   Jeremy : « changement majeur d'interface, optimisation, beauté, facilité d'utilisation »; « l'en-tête prend trop de place »; « difficile de trouver les choses ».
+   - plus de barre du haut : grand titre de l'onglet + pastille du compte (initiales → paramètres, se déconnecter);
+   - contrôle segmenté gris (style iOS), barre d'onglets pleine largeur collée en bas, translucide, onglet actif en orange (sans pastille pleine);
+   - listes groupées : fond gris, cartes blanches sans ombre, en-têtes de section discrets. */
+html.cc-on{--ios-fond:var(--ec-fond,var(--fond,#f2f4f8));--ios-carte:var(--ec-carte,var(--carte,#fff));--ios-txt:var(--ec-txt,var(--txt,#1E2A44));--ios-doux:var(--ec-doux,var(--doux,#6b7280));--ios-acc:var(--ec-acc,var(--acc,#EB6A22));--ios-bord:var(--ec-bord,rgba(30,42,68,.10))}
+html.cc-on .top{display:none!important}
+html.cc-on :is(#app,.cc-p) > h1{display:none}
+#ccLT{display:flex;align-items:center;gap:12px;width:min(860px,100%);box-sizing:border-box;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 18px) 20px 4px}
+#ccLT h1{flex:1;min-width:0;margin:0;font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.025em;color:var(--ios-txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ccLT #ccRegB{width:38px;height:38px;min-width:38px;max-width:38px;border:0;border-radius:50%;background:color-mix(in srgb,var(--ios-acc) 16%,transparent);color:var(--ios-acc);cursor:pointer;display:grid;place-items:center;padding:0!important}
+#ccLT .cc-ini{font:800 14px var(--ec-police,system-ui,sans-serif);letter-spacing:.02em;line-height:1}
+#ccLT #ccRegB:active{transform:scale(.92)}
+.cc-seg{width:min(820px,calc(100% - 40px));margin:10px auto 6px;padding:2px;gap:0;border-radius:10px;background:color-mix(in srgb,var(--ios-txt) 9%,transparent);box-shadow:none}
+.cc-seg button{min-height:34px;border-radius:8px;font:600 14px var(--ec-police,system-ui,sans-serif);color:var(--ios-txt)}
+.cc-seg button[aria-pressed="true"]{background:var(--ios-carte);color:var(--ios-txt);box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.cc-seg button .cc-n{top:-4px;right:6px}
+html.cc-on .sec{color:var(--ios-doux);font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;margin:22px 4px 7px}
+html.cc-on .sec::before{display:none}
+html.cc-on :is(.cmd,.carte,.videC,details.arch>summary,.cc-nom){box-shadow:none;border-radius:14px}
+html.cc-on .videC svg{width:30px;height:30px;padding:6px}
+@media (max-width:899px){
+  #ccBar{left:0;right:0;bottom:0;transform:none;width:100%;height:calc(54px + env(safe-area-inset-bottom,0px));padding:0 0 env(safe-area-inset-bottom,0px);border-radius:0;
+    align-items:stretch;background:color-mix(in srgb,var(--ios-carte) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    box-shadow:0 -.5px 0 var(--ios-bord)}
+  #ccBar button{height:54px;gap:2px;border-radius:0;font-size:10.5px;font-weight:600;color:var(--ios-doux)}
+  #ccBar button svg{width:25px;height:25px}
+  #ccBar button[aria-current]{color:var(--ios-acc)}
+  #ccBar button[aria-current] svg{transform:none}
+  #ccBar .cc-pill{display:none}
+  #ccBar .cc-n{top:4px;right:calc(50% - 26px)}
+  html.cc-on main{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  html.cc-on body{padding-bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+  html.cc-on .toast,html.ec.cc-on .toast{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+  #ccLT h1{font-size:32px}
+  #ccHor #hgOv .hg-bd,#ccHor #hgOv .hg-bd.multi{--ham:max(150px,calc((100dvh - 440px) / 2));--hpm:max(150px,calc((100dvh - 440px) / 2))}
+}
+/* 20 déc. (suite de la refonte, Jeremy : « continue à pousser ») : Horaire sous le grand titre : « Mon horaire » devient un sous-titre,
+   Jours / Mois en contrôle segmenté iOS, bouton Cacher en lien discret */
+#ccHor #hgOv .hg-tete h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+#ccHor #hgOv .hg-sous{font-size:13px}
+#ccHor #hgOv .hg-seg{display:flex;padding:2px;border-radius:10px;background:color-mix(in srgb,var(--ios-txt) 9%,transparent);box-shadow:none}
+#ccHor #hgOv .hg-seg button{flex:1;min-height:34px;border-radius:8px;font:600 14px var(--ec-police,system-ui,sans-serif);color:var(--ios-txt)}
+#ccHor #hgOv .hg-seg button.on{background:var(--ios-carte);color:var(--ios-txt);box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+#ccSeg2.cc-seg{margin-top:10px}
+/* 20 déc. (Jeremy : « améliore le visuel, les transitions ») */
+/* barre compacte iOS : petit titre centré, flou, apparaît quand le grand titre sort de l'écran */
+#ccNav{position:fixed;z-index:45;left:0;right:0;top:0;height:calc(env(safe-area-inset-top,0px) + 44px);padding-top:env(safe-area-inset-top,0px);box-sizing:border-box;
+  display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--ios-carte) 82%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 .5px 0 var(--ios-bord);opacity:0;pointer-events:none;transition:opacity .22s ease}
+#ccNav b{font:700 17px var(--ec-police,system-ui,sans-serif);color:var(--ios-txt);transform:translateY(6px);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+html.cc-replie #ccNav{opacity:1}html.cc-replie #ccNav b{transform:none}
+#ccLT h1{transition:opacity .2s}html.cc-replie #ccLT h1{opacity:0}
+/* contrôle segmenté : pastille blanche qui glisse */
+.cc-seg{position:relative;isolation:isolate}
+.cc-seg.cc-segok::before{content:"";position:absolute;z-index:-1;top:2px;bottom:2px;left:2px;width:calc((100% - 4px) / var(--n,2));border-radius:8px;background:var(--ios-carte);
+  box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04);transform:translateX(calc(var(--i,0) * 100%));transition:transform .34s cubic-bezier(.3,1.25,.5,1)}
+.cc-seg.cc-segok button[aria-pressed="true"]{background:none;box-shadow:none}
+.cc-seg button{transition:color .2s,opacity .2s}.cc-seg button:active{opacity:.6}
+/* changement d'onglet : fondu + léger glissement, plus court */
+.cc-in{animation:ccIn .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ccIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+/* barre d'onglets : l'icône choisie rebondit */
+@media (max-width:899px){#ccBar button[aria-current] svg{animation:ccRebond .42s cubic-bezier(.3,1.6,.5,1)}}
+@keyframes ccRebond{0%{transform:scale(.82)}60%{transform:scale(1.1)}100%{transform:none}}
+/* réponse au toucher : les cartes et boutons s'enfoncent un peu */
+html.cc-on :is(.cmd .btn,.cmd button,.cc-nom,.videC,details.arch>summary,#ccRegB){transition:transform .15s ease,opacity .15s}
+html.cc-on :is(.cmd .btn,.cmd button,.cc-nom,details.arch>summary):active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){#ccNav,#ccNav b,.cc-seg::before,.cc-in,#ccBar button svg{transition:none!important;animation:none!important}}
+:is(body.leger,html.leger) :is(#ccNav,.cc-seg::before){transition-duration:.12s}
+#ccHor #hgOv .hg-jm{padding:2px;border-radius:10px;background:color-mix(in srgb,var(--ios-txt) 9%,transparent);box-shadow:none}
+#ccHor #hgOv .hg-jm::before{top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:8px;background:var(--ios-carte);box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+#ccHor #hgOv .hg-jm button{min-height:34px;font:600 14px var(--ec-police,system-ui,sans-serif);color:var(--ios-txt)}
+#ccHor #hgOv .hg-tete{margin-bottom:4px}
