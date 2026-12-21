@@ -137,7 +137,7 @@
        seul l'Horaire attend de savoir si ce compte a un horaire */
     const v0 = (() => { try { return sessionStorage.getItem("ccOnglet") || localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })();
     if (v0 !== "cmd" && v0 !== "hor") aller(v0, true);
-    horairePermis().then(ok => { HOR = ok; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
+    horairePermis().then(ok => { HOR = ok; HOR_SU = true; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
       if (v0 === "hor" && ok) aller("hor", true);
       if (ONG === "auj") { aujourdhui(); if (ok && !HOR_FAIT) horaire().then(() => window.ccAujMaj && ccAujMaj()); } });
   }
@@ -297,6 +297,8 @@
   let ABSN = 0;
   function aujourdhui(){
     const z = $("#ccAuj"); if (!z) return; const A = window.__ccAtt || [], R = HOR && window.mpHoraire && mpHoraire.resume ? mpHoraire.resume() : null;
+    /* première image : on attend les commandes et l'horaire (au plus 2,5 s) pour ne pas dessiner deux fois */
+    if (!AJ_X && (window.__ccAtt === undefined || !HOR_SU || (HOR && !R)) && Date.now() - AJ_D0 < 2500) { clearTimeout(AJ_R); AJ_R = setTimeout(() => { if (ONG === "auj") aujourdhui(); }, 150); return; }
     const h = new Date().getHours(), sal = h < 5 ? "Bonne nuit" : h < 12 ? "Bon matin" : h < 18 ? "Bon après-midi" : "Bonsoir", pn = (($("#tQui") && $("#tQui").textContent) || "").trim().split(/\s+/)[0] || "";
     const moment = h < 5 || h >= 20 ? "nuit" : h < 11 ? "matin" : h < 17 ? "jour" : "soir";
     const nb = (A.length ? 1 : 0) + (ABSN ? 1 : 0), pl = (n, a, b) => n > 1 ? b : a, piec = p => (p.items || []).reduce((t, i) => t + (+i.q || 1), 0);
@@ -305,7 +307,7 @@
     if (R && (R.maintenant || R.module)) {
       ciel += `<div class="aj-cours"><p class="aj-ck">${R.maintenant ? "En cours" : R.repos ? esc(R.repos) + " · prochain cours" : "Prochain cours"}</p><p class="aj-cm">${esc(R.module)}</p>
         <p class="aj-cs">${esc(R.heures)}${R.local ? ` · <b>${esc(R.local)}</b>` : ""}${R.groupe ? " · " + esc(R.groupe) : ""}</p>
-        <p class="aj-cd" data-deb="${R.debut - R.decal}" data-fin="${R.fin - R.decal}" data-mt="${R.maintenant ? 1 : 0}"></p>${R.maintenant ? `<span class="aj-pg"><i style="width:${Math.round(R.prog * 100)}%"></i></span>` : ""}</div>`; }
+        <p class="aj-cd"></p>${R.maintenant ? `<span class="aj-pg"><i style="width:${Math.round(R.prog * 100)}%"></i></span>` : ""}</div>`; }
     else if (R && R.repos) ciel += `<div class="aj-cours"><p class="aj-cm">${esc(R.repos)}</p></div>`;
     else if (HOR && !R) ciel += `<div class="aj-cours"><p class="aj-cs">Chargement de l'horaire…</p></div>`;
     let x = `<button type="button" class="aj-ciel m-${moment}"${HOR ? ' data-aj="hor"' : ""}><i class="aj-astre" aria-hidden="true"></i><i class="aj-et" aria-hidden="true"></i>${ciel}</button>`;
@@ -319,17 +321,21 @@
     if (R && R.reste && R.reste.length) R.reste.slice(0, 4).forEach(c => lignes.push(`<li><span class="aj-ic b">${ico("hor")}</span><span>${esc(c.module)}<small>${esc(c.groupe)}${c.local ? " · " + esc(c.local) : ""}</small></span><em>${esc(c.de)}</em></li>`));
     if (lignes.length) x += `<div class="sec">${R && R.reste && R.reste.length ? "Plus tard aujourd'hui" : "Atelier"}</div><ul class="aj-li">${lignes.join("")}</ul>`;
     x += `<div class="sec">Raccourcis</div><div class="aj-rac"><button type="button" data-aj="rech"><span class="aj-ic o"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Chercher une pièce</button><button type="button" data-aj="sig"><span class="aj-ic r">${ico("sig")}</span>Signaler un élève</button><button type="button" data-aj="dos"><span class="aj-ic b">${ico("dos")}</span>Dossiers des élèves</button>${HOR ? `<button type="button" data-aj="hor"><span class="aj-ic v">${ico("hor")}</span>Mon horaire</button>` : ""}</div>`;
-    const prem = !z.children.length; z.innerHTML = x;
+    /* 20 déc. (Jeremy : « quand ça ouvre, les infos réapparaissent deux fois ») : on ne redessine que si le contenu a changé, et la cascade
+       d'entrée ne joue qu'une fois (la classe est retirée après); les mises à jour suivantes changent sans animation */
+    AJ_CD = R ? { deb:R.debut - R.decal, fin:R.fin - R.decal, mt:R.maintenant } : null;   /* hors du HTML : l'heure exacte change à chaque appel */
+    if (x === AJ_X) { ajCompte(); return; } AJ_X = x;
+    const prem = !z.children.length; z.classList.remove("aj-prem"); z.innerHTML = x;
     /* chiffres qui comptent jusqu'à leur valeur (seulement à la première image ou quand la valeur change) */
     z.querySelectorAll(".aj-nb").forEach(b => { const n = +b.dataset.n, av = AJ_N[b.closest("[data-aj]").dataset.aj]; AJ_N[b.closest("[data-aj]").dataset.aj] = n;
       if (av === n || !n || matchMedia("(prefers-reduced-motion:reduce)").matches) { b.textContent = n; return; }
       const t0 = performance.now(), d0 = av || 0, f = t => { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(d0 + (n - d0) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    ajCompte(); if (prem) z.classList.add("aj-prem"); }
-  const AJ_N = {};
+    ajCompte(); if (prem) { z.classList.add("aj-prem"); clearTimeout(AJ_T); AJ_T = setTimeout(() => z.classList.remove("aj-prem"), 1000); } }
+  const AJ_N = {}; let AJ_X = "", AJ_CD = null, AJ_T = 0, AJ_R = 0, HOR_SU = false; const AJ_D0 = Date.now();
   /* compte à rebours du prochain cours (chaque minute) */
-  function ajCompte(){ const c = document.querySelector("#ccAuj .aj-cd"); if (!c) return; const now = Date.now(), deb = +c.dataset.deb, fin = +c.dataset.fin;
+  function ajCompte(){ const c = document.querySelector("#ccAuj .aj-cd"); if (!c || !AJ_CD) return; const now = Date.now(), deb = AJ_CD.deb, fin = AJ_CD.fin;
     const fmt = ms => { const m = Math.max(0, Math.round(ms / 60000)), j = Math.floor(m / 1440), hh = Math.floor(m % 1440 / 60), mm = m % 60; return j ? j + " j " + hh + " h" : hh ? hh + " h " + String(mm).padStart(2, "0") : mm + " min"; };
-    c.textContent = +c.dataset.mt ? "Fin dans " + fmt(fin - now) : deb > now ? "Dans " + fmt(deb - now) : ""; }
+    c.textContent = AJ_CD.mt ? "Fin dans " + fmt(fin - now) : deb > now ? "Dans " + fmt(deb - now) : ""; }
   setInterval(() => { if (ONG === "auj") ajCompte(); }, 30000);
   window.ccAujMaj = () => { if (ONG === "auj") aujourdhui(); };
 

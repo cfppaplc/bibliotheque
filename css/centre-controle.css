@@ -335,7 +335,7 @@ html.cc-on #app .cmd .h .av{cursor:pointer}
 .aj-ciel.m-jour{background:linear-gradient(165deg,#6CC3F5 0%,#3A8DE0 50%,#2B5FBF 100%)}
 .aj-ciel.m-soir{background:linear-gradient(165deg,#F7A05A 0%,#D9567A 42%,#5B3290 100%)}
 .aj-ciel.m-nuit{background:linear-gradient(165deg,#2B3D7A 0%,#1A2558 45%,#0D1233 100%)}
-.aj-astre{position:absolute;z-index:-1;right:-26px;top:-26px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#FFF6C8 0 34%,rgba(255,240,180,.45) 35%,rgba(255,240,180,0) 70%);animation:ajAstre 1.2s cubic-bezier(.2,.8,.2,1) both}
+.aj-astre{position:absolute;z-index:-1;right:-26px;top:-26px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#FFF6C8 0 34%,rgba(255,240,180,.45) 35%,rgba(255,240,180,0) 70%)}#ccAuj.aj-prem .aj-astre{animation:ajAstre 1.2s cubic-bezier(.2,.8,.2,1) both}
 .m-nuit .aj-astre,.m-soir .aj-astre{background:radial-gradient(circle at 42% 42%,#F4F1E6 0 30%,rgba(230,230,255,.28) 31%,rgba(230,230,255,0) 68%)}
 .m-nuit .aj-astre::after{content:"";position:absolute;left:30%;top:24%;width:30%;height:30%;border-radius:50%;background:#1F2C63;opacity:.9;transform:translate(22%,-6%)}
 @keyframes ajAstre{from{transform:translate(30px,-30px) scale(.7);opacity:0}}
@@ -373,3 +373,6 @@ html.cc-on #app .cmd .h .av{cursor:pointer}
 #ccAuj .aj-sal{display:none}
 @media (prefers-reduced-motion:reduce){.aj-astre,.aj-et,.aj-t.chaud::after,#ccAuj.aj-prem>*{animation:none!important}}
 .aj-li span.aj-ic{flex:none;width:32px;display:inline-grid;flex-direction:initial}
+/* 20 déc. (Jeremy : « même effet quand je change d'onglet ») : au changement d'onglet, seul l'onglet entier glisse; les cartes à l'intérieur
+   ne rejouent plus leur propre entrée (double apparition). Les nouvelles commandes (.neuf) gardent la leur. */
+html.cc-on :is(.cc-p,#app) :is(.carte,.cmd:not(.neuf),.cc-nom,.cc-in,.abK,.abR,.mgEtat,h1,h2){animation:none!important}

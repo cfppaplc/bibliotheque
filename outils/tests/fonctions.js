@@ -4220,12 +4220,19 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 20 déc. (« on voit l'ancienne interface à l'ouverture ») : avant la nouvelle interface, la barre du haut et le contenu restent invisibles */
     { const vis = []; for (let i = 0; i < 12; i++) { vis.push(await p.evaluate(() => { const t = document.querySelector(".top"); return document.documentElement.classList.contains("cc-on") ? "on" : t && getComputedStyle(t).visibility === "visible" && t.offsetHeight ? "VIEILLE" : "cache"; })); await attendre(120); }
       vrai(!vis.includes("VIEILLE"), "Ouverture du Portail : l'ancienne barre du haut paraît " + vis.join(",")); }
+    await p.evaluate(() => { window.__ajN = 0; const go = () => { const z = document.getElementById("ccAuj"); if (!z) return setTimeout(go, 20); new MutationObserver(m => { if (m.some(r => r.type === "childList" && r.target === z)) window.__ajN++; }).observe(z, { childList:true }); }; go(); });
     await p.waitForSelector("#ccAuj:not([hidden]) .aj-t", { timeout: 12000 }); await attendre(2500);
+    /* 20 déc. (« quand ça ouvre, les infos réapparaissent deux fois ») : une seule image à l'ouverture */
+    vrai(await p.evaluate(() => window.__ajN) <= 1, "Aujourd'hui : dessiné plusieurs fois à l'ouverture (" + await p.evaluate(() => window.__ajN) + ")");
     const r = await p.evaluate(() => ({ t: document.getElementById("ccLTt").textContent, cur: document.querySelector("#ccBar [aria-current]").dataset.cc, txt: document.getElementById("ccAuj").innerText,
       hero: !!document.querySelector("#ccAuj .aj-ciel"), seg: document.getElementById("ccSeg").hidden }));
     vrai(r.t === "Aujourd'hui" && r.cur === "auj" && r.hero && r.seg, "Aujourd'hui : pas ouvert par défaut " + JSON.stringify(r).slice(0, 200));
     vrai(/Composantes électriques|Prochain cours|En cours/.test(r.txt) && /[Aa]bsence/.test(r.txt) && /Chercher une pièce/.test(r.txt), "Aujourd'hui : cours, absences ou raccourcis manquants " + r.txt.slice(0, 300));
     await p.screenshot({ path: CAP + "/cc-390-aujourdhui.png" });
+    /* 20 déc. (« même effet quand je change d'onglet ») : en revenant à un onglet, rien n'est redessiné et aucune carte ne rejoue d'entrée en plus de l'onglet */
+    { await p.evaluate(() => { window.__ajN = 0; }); await p.click('#ccBar [data-cc="dos"]'); await attendre(900); await p.click('#ccBar [data-cc="auj"]'); await attendre(100);
+      const an = await p.evaluate(() => [window.__ajN, document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".cc-p,#app") && a.effect.target.closest(".cc-p,#app") !== a.effect.target && !/ajScint|ajReflet|ccPre/.test(a.animationName || "")).map(a => a.animationName + ":" + (a.effect.target.className || "").toString().slice(0, 20))]);
+      vrai(an[0] === 0 && !an[1].length, "Changement d'onglet : contenu redessiné ou cartes qui rejouent leur entrée " + JSON.stringify(an)); }
     await p.click('#ccAuj [data-aj="rech"]'); await attendre(500);
     vrai(await p.evaluate(() => document.querySelector("#ccBar [aria-current]").dataset.cc === "cmd" && !document.getElementById("ccRech").hidden), "Aujourd'hui : le raccourci Chercher n'ouvre pas Chercher");
     vrai(!p.errs.length, "Aujourd'hui : " + p.errs.join(" | "));
