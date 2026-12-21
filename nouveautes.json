@@ -1,6 +1,12 @@
 [
  {
   "date": "2026-12-21",
+  "type": "ajout",
+  "titre": "Comptoir : signaler une erreur dans le catalogue",
+  "texte": "Le magasinier touche le drapeau d'un raccord (ou la roue dentée) pour signaler un mauvais nom, une mauvaise photo, une mauvaise case ou une pièce absente. Il retrouve ses envois dans « Mes déclarations ». Les erreurs apparaissent dans le Portail, onglet Comptoir, section « Erreurs du catalogue », avec un bouton « Corrigé »."
+ },
+ {
+  "date": "2026-12-21",
   "type": "maj",
   "titre": "Comptoir du magasin repensé pour l'iPad",
   "texte": "À l'horizontale : liste des commandes à gauche, commande choisie en grand à droite. Écran épuré, halo orange sur une nouvelle commande, remise animée, écran de repos avec l'heure quand tout est préparé, bilan du jour (remises, temps moyen, record de la semaine) et mode nuit dans la roue dentée."

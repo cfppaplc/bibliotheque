@@ -25,6 +25,26 @@ html.cc-pre body::after{content:"";position:fixed;left:50%;top:42%;width:72px;he
   document.title = mo === "prof" ? "Portail" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Portail », même adresse -->
 <script src="vieux-navigateur.js?v=296"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=296"></script>
 <style>/* 21 déc. : comptoir épuré (iPad) */
+/* 21 déc. : interface plus belle (comptoir) */
+html.cmpt body{background:radial-gradient(1200px 600px at 100% -10%,#fde9dc 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#e3ecfa 0%,transparent 60%),#f3f5f9}
+html.cmpt.mgNuit body{background:radial-gradient(1200px 600px at 100% -10%,#2a1f2a 0%,transparent 60%),#0e1524!important}
+html.cmpt .cmd table{border-collapse:separate;border-spacing:0 6px;padding:0 12px 6px}
+html.cmpt .cmd table tr td{border:0!important;padding:8px 6px;vertical-align:middle}
+html.cmpt .cmd table tr{background:#f6f8fb}html.cmpt.mgNuit .cmd table tr{background:#1f2a42!important}
+html.cmpt .cmd table tr td:first-child{border-radius:14px 0 0 14px;padding-left:12px}html.cmpt .cmd table tr td:last-child{border-radius:0 14px 14px 0}
+html.cmpt .cmd td.q .qb{min-width:46px;height:40px;border-radius:12px;font-size:20px;font-weight:800;background:#1E2A44;color:#fff;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;white-space:nowrap}
+html.cmpt .cmd td.q .qb::after{content:"×";font-size:14px;margin-left:2px;opacity:.7}
+html.cmpt .cmd table td:nth-child(4){font-size:17px;font-weight:700}
+html.cmpt .cmd td.rg .rgp{font-weight:800;color:#b44c10;background:#fff1e7;border-radius:10px;padding:6px 10px}
+html.cmpt .cmd .h .av{background:linear-gradient(135deg,#eb6a22,#f39a5b);color:#fff!important;box-shadow:0 6px 16px rgba(235,106,34,.35)}
+html.cmpt .apD .cmd .h .pr{font-size:26px;letter-spacing:-.3px}
+html.cmpt .apD .cmd{border:0!important;outline:2px solid rgba(235,106,34,.55);outline-offset:-2px}
+html.cmpt .apI{box-shadow:0 2px 8px rgba(20,30,50,.07)}
+html.cmpt .apI .av{background:linear-gradient(135deg,#e8eef8,#d9e3f3);color:#1E2A44}
+html.cmpt .apI.on .av{background:linear-gradient(135deg,#eb6a22,#f39a5b);color:#fff}
+html.cmpt .bilan{background:rgba(255,255,255,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+html.cmpt .cmd.fin{opacity:.85}
+
 html.cmpt .etapes, html.cmpt .instZ, html.cmpt #mC, html.cmpt #mTous{display:none!important}
 html.cmpt .mag-code{align-items:center}html.cmpt .mag-code .mgSwL{margin:0 auto 0 0}
 .apI .edm{margin-left:6px;vertical-align:middle}.apI .edm b{display:none!important}
@@ -68,6 +88,44 @@ html.mgNuit .apN{background:#24304b;color:#e6ebf5}html.mgNuit .apI.on{background
 html.mgNuit .cmd :is(tr,td,th,.h){border-color:#2a3654!important;background:transparent!important;color:inherit!important}
 html.mgNuit .bj-c{border-color:#2a3654}html.mgNuit .apH{background:linear-gradient(135deg,#24304b,#1D5FA8)}
 @media (prefers-reduced-motion:reduce){.neuf.apI,.cmd.neuf{animation:none}}
+#mgErr{position:fixed;inset:0;z-index:95;background:rgba(20,27,43,.45);display:flex;align-items:center;justify-content:center;padding:12px}
+#mgErr .rg-f{width:min(560px,100%);max-height:90vh;overflow:auto;background:#f4f6fb;color:#14213d;border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.25)}html.mgNuit #mgErr .rg-f{background:#182238;color:#e6ebf5}
+#mgErr .rg-h{display:flex;align-items:center;justify-content:space-between}#mgErr h2{margin:0;font-size:20px}
+#mgErr .rg-x{width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.06);font-size:24px;cursor:pointer;color:inherit}
+.erP{margin:12px 0 10px}.erP b{display:block;font-size:17px}.erP small{opacity:.7}
+.erT{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.erB{padding:11px 16px;min-height:44px;border-radius:99px;border:1.5px solid #d6dbe4;background:#fff;font:inherit;font-weight:600;color:inherit;cursor:pointer}
+.erB.on{border-color:#eb6a22;background:#fff1e7;color:#b44c10}
+#erN{width:100%;box-sizing:border-box;border-radius:14px;border:1.5px solid #d6dbe4;padding:12px;font:inherit;font-size:16px;resize:vertical;margin-bottom:12px}
+.erE{width:100%;min-height:52px;font-size:17px}
+#mgErr .erF{padding:0;overflow:hidden;width:min(600px,100%)}
+.erHd{display:flex;align-items:center;gap:14px;padding:18px 18px 16px;background:linear-gradient(135deg,#1E2A44,#2b3d63 70%,#1D5FA8 140%);color:#fff}
+.erHd h2{margin:0;font-size:21px;color:#fff}.erHd small{opacity:.75;font-size:13px}.erHd > div{flex:1}
+.erIc{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#eb6a22;box-shadow:0 8px 18px rgba(235,106,34,.45)}
+#mgErr .erHd .rg-x{background:rgba(255,255,255,.14);color:#fff}
+#mgErr .erP{margin:16px 18px 4px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.08);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.erPq{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#eb6a22;width:100%}
+#mgErr .erP b{font-size:18px;display:inline}.erPr{margin-left:auto;font-weight:800;font-size:13px;color:#b44c10;background:#fff1e7;border-radius:10px;padding:5px 10px}
+.erL{margin:14px 18px 8px;font-weight:700;font-size:14px}.erL small{font-weight:500;opacity:.6}
+#mgErr .erT{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 18px}
+#mgErr .erB{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:92px;padding:12px 8px;border-radius:18px;border:2px solid transparent;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.08);font-size:13.5px;line-height:1.2;text-align:center;transition:transform .15s,border-color .15s,background .15s}
+#mgErr .erB svg{color:#6b7280}#mgErr .erB:active{transform:scale(.97)}
+#mgErr .erB.on{border-color:#eb6a22;background:#fff4ec;color:#b44c10}#mgErr .erB.on svg{color:#eb6a22}
+#mgErr #erN{margin:0 18px;width:calc(100% - 36px);border:2px solid #e3e7ef;border-radius:16px;background:#fff}
+#mgErr #erN:focus{outline:none;border-color:#eb6a22}
+#mgErr .erE{display:block;margin:16px 18px 18px;width:calc(100% - 36px);min-height:56px;font-size:18px;border-radius:18px;box-shadow:0 10px 22px rgba(235,106,34,.35)}
+html.mgNuit #mgErr :is(.erP,.erB,#erN){background:#1f2a42!important;color:#e6ebf5}html.mgNuit #mgErr .erB.on{background:#3a2a22!important;color:#ffb98a}
+@media (max-width:560px){#mgErr .erT{grid-template-columns:repeat(2,1fr)}}
+.erLst{margin:14px 18px 0;display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow:auto}
+.erDl{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.08)}
+.erDi{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff1e7;color:#eb6a22}.erDi svg{width:22px;height:22px}
+.erDt b{display:block;font-size:16px}.erDt small{display:block;opacity:.7;margin-top:2px}.erDt em{display:block;margin-top:4px;font-style:normal;font-size:14px}
+.erVide{text-align:center;opacity:.65;padding:24px 0}
+html.mgNuit .erDl{background:#1f2a42}
+td.errT{width:44px;text-align:right}
+.errC{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:#9aa3b2;display:grid;place-items:center;cursor:pointer}
+.errC:active{background:#fff1e7;color:#eb6a22}
+html.mgNuit :is(.erB,#erN){background:#1f2a42;color:#e6ebf5;border-color:#33405f}html.mgNuit .erB.on{background:#3a2a22;color:#ffb98a}
 </style>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
@@ -523,7 +581,7 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 .entree-z{max-width:460px;margin:5vh auto 0;text-align:center}.entree-z .err:empty{display:none}.entree-z .carte{text-align:left;padding:22px}
 .entree-z .carte input.code{display:block;width:100%;box-sizing:border-box;margin:0 auto}.entree-z .btn.p,.entree-z #nBio{display:block;width:100%;min-height:54px;margin:10px 0 0;font-size:17px}
 .ph.bas img,.phz img.bas{clip-path:inset(50% 0 0 0);transform:translateY(-25%) scale(1.5)}.ph.bd img,.phz img.bd{clip-path:inset(50% 0 0 40%);transform:scale(1.6) translate(-14%,-24%)}</style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=30">
+<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=31">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 <link rel="stylesheet" href="css/theme-eleve.css?v=19">
 <script src="js/fete-acces.js?v=9" defer></script>
@@ -1137,7 +1195,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=82"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=83"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
@@ -1594,6 +1652,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
       <label class="rg-o"><span><b>Son</b><small>Un signal fort, même si la page est en arrière-plan</small></span><input type="checkbox" data-rg="magBipOff"></label>
       <label class="rg-o"><span><b>Gyrophare</b><small>L'écran clignote en orange</small></span><input type="checkbox" data-rg="magGyroOff"></label>
       <button type="button" class="rg-l" id="mgRegSon">Essayer le son<span>›</span></button></div>
+    <div class="rg-g"><p>Catalogue</p><button type="button" class="rg-l" id="mgRegErr">Signaler une erreur dans le catalogue<span>›</span></button><button type="button" class="rg-l" id="mgRegDecl">Mes déclarations<span>›</span></button></div>
     <button type="button" class="rg-sortir" id="mgRegOub">Oublier le NIP de ce comptoir</button></div>`;
   document.body.append(R);
   R.querySelectorAll("[data-rg]").forEach(i => { const pos = i.hasAttribute("data-pos"); i.checked = pos ? !!LS.get(i.dataset.rg, false) : !LS.get(i.dataset.rg, false);
@@ -1601,6 +1660,8 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
   R.querySelector(".rg-x").onclick = () => { R.hidden = true; $("#mC") && $("#mC").focus(); };
   R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
   $("#mgRegSon").onclick = () => { sonDebloquer(); const o = LS.get("magBipOff", false); LS.set("magBipOff", false); bipFort(); LS.set("magBipOff", o); };
+  $("#mgRegErr").onclick = () => { R.hidden = true; erreurCatalogue(null); };
+  $("#mgRegDecl").onclick = () => { R.hidden = true; mesDeclarations(); };
   $("#mgRegOub").onclick = () => { if (!confirm("Oublier le NIP sur cet appareil ? Il faudra l'entrer de nouveau pour ouvrir le comptoir.")) return; LS.set("magCle", ""); location.reload(); };
   b.onclick = () => { majSwMag(); R.hidden = false; }; }
 /* avis du comptoir : notification de l'ordinateur ou de la tablette (page ouverte), son et titre qui clignote */
@@ -1673,6 +1734,40 @@ function rassembler(L){ const M = new Map();
   L.forEach(p => (p.items || []).forEach(i => { const k = i.id || i.n, x = M.get(k); if (x) x.q = (+x.q || 1) + (+i.q || 1); else M.set(k, Object.assign({}, i, { q:+i.q || 1 })); }));
   const p0 = L[0]; return Object.assign({}, p0, { id:"multi-" + L.map(p => p.id).join("-"), ids:L.map(p => p.id), items:[...M.values()], note:L.map(p => p.note).filter(Boolean).join(" · ") || null }); }
 
+
+/* 21 déc. (Jeremy : « une option où le magasinier peut déclarer une erreur dans le catalogue ») :
+   drapeau sur chaque raccord + bouton dans la roue dentée; envoyé dans la boîte des signalements (Administration → Signalements). */
+const ERR_TYPES = ["Mauvais nom", "Mauvaise photo", "Mauvaise rangée ou case", "La pièce n'existe plus", "Pièce manquante au catalogue", "Autre"];
+const ERR_IC = { "Mauvais nom":'<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/>', "Mauvaise photo":'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>', "Mauvaise rangée ou case":'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M15 15l5 5M20 15l-5 5"/>', "La pièce n'existe plus":'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>', "Pièce manquante au catalogue":'<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/><path d="M11 8v6M8 11h6"/>', "Autre":'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17h.01"/>' };
+const icE = k => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ERR_IC[k] || ""}</svg>`;
+function erreurCatalogue(it){ let d = $("#mgErr"); if (d) d.remove();
+  d = document.createElement("div"); d.id = "mgErr"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Erreur dans le catalogue");
+  const T = it ? ERR_TYPES.filter(t => t !== "Pièce manquante au catalogue") : ERR_TYPES;
+  d.innerHTML = `<div class="rg-f erF"><div class="erHd"><span class="erIc"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></span><div><h2>Signaler une erreur</h2><small>Catalogue du magasin</small></div><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
+    ${it ? `<div class="erP"><span class="erPq">Raccord</span><b>${esc(it.nom || "Raccord")}</b>${it.r ? `<span class="erPr">Rangée ${esc(it.r)}</span>` : ""}</div>` : `<div class="erP"><span class="erPq">Erreur générale</span><b>Pièce absente ou autre problème</b></div>`}
+    <p class="erL">Quel est le problème ?</p>
+    <div class="erT">${T.map((t, k) => `<button type="button" class="erB${k ? "" : " on"}" data-t="${esc(t)}">${icE(t)}<span>${esc(t)}</span></button>`).join("")}</div>
+    <p class="erL">${it ? "Précision <small>(facultatif)</small>" : "Décris la pièce ou l'erreur"}</p>
+    <textarea id="erN" rows="2" maxlength="400" placeholder="${it ? "Ex. : le bon nom, la bonne case…" : "Ex. : coude 45° PEX ¾ po, absent du catalogue"}"></textarea>
+    <button type="button" class="btn p erE" id="erE">Envoyer à l'enseignant</button></div>`;
+  document.body.append(d);
+  const fermer = () => d.remove(); d.querySelector(".rg-x").onclick = fermer; d.addEventListener("click", e => { if (e.target === d) fermer(); });
+  d.querySelectorAll(".erB").forEach(b => b.onclick = () => { d.querySelectorAll(".erB").forEach(x => x.classList.toggle("on", x === b)); });
+  $("#erE").onclick = async () => { const t = d.querySelector(".erB.on").dataset.t, n = $("#erN").value.trim();
+    if (!it && !n) { $("#erN").focus(); toast("Décris la pièce ou l'erreur."); return; }
+    $("#erE").disabled = true;
+    const corps = "Erreur dans le catalogue du magasin (comptoir)\nType : " + t + (it ? "\nRaccord : " + (it.nom || "?") + (it.id ? " (" + it.id + ")" : "") + (it.r ? "\nRangée : " + it.r : "") : "") + (n ? "\nPrécision : " + n : "");
+    try { if (!window.mpBoite) throw new Error("boîte"); await mpBoite.poster("metierplus-signal-f3ce60fd2f6c0f46", corps, "Catalogue du magasin : " + t, "catalogue,magasin", "default"); try { const D = LS.get("magErrDecl", []); D.unshift({ t:Date.now(), ty:t, nom:it ? it.nom : "", r:it ? it.r : "", n }); LS.set("magErrDecl", D.slice(0, 60)); } catch(e){} fermer(); toast("Merci ! L'erreur est envoyée à l'enseignant."); }
+    catch(e){ $("#erE").disabled = false; toast("Pas envoyé (connexion). Réessaie."); } };
+  setTimeout(() => { const b = d.querySelector(".erB"); b && b.focus(); }, 50); }
+function mesDeclarations(){ let d = $("#mgErr"); if (d) d.remove(); const D = LS.get("magErrDecl", []);
+  d = document.createElement("div"); d.id = "mgErr"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Mes déclarations");
+  d.innerHTML = `<div class="rg-f erF"><div class="erHd"><span class="erIc">${icE("Autre").replace(/width="26" height="26"/, 'width="26" height="26"')}</span><div><h2>Mes déclarations</h2><small>Erreurs envoyées depuis cet appareil</small></div><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
+    <div class="erLst">${D.length ? D.map(x => `<div class="erDl"><span class="erDi">${icE(x.ty)}</span><span class="erDt"><b>${esc(x.nom || "Erreur générale")}</b><small>${esc(x.ty)}${x.r ? " · rangée " + esc(x.r) : ""} · ${new Date(x.t).toLocaleDateString("fr-CA", { day:"numeric", month:"short" })} ${new Date(x.t).getHours()} h ${String(new Date(x.t).getMinutes()).padStart(2, "0")}</small>${x.n ? `<em>${esc(x.n)}</em>` : ""}</span></div>`).join("") : `<p class="erVide">Aucune déclaration pour l'instant.</p>`}</div>
+    <button type="button" class="btn p erE" id="erNv">Signaler une nouvelle erreur</button></div>`;
+  document.body.append(d); const fermer = () => d.remove(); d.querySelector(".rg-x").onclick = fermer; d.addEventListener("click", e => { if (e.target === d) fermer(); });
+  $("#erNv").onclick = () => { fermer(); erreurCatalogue(null); }; }
+document.addEventListener("click", e => { const b = e.target.closest("[data-errc]"); if (!b) return; e.stopPropagation(); erreurCatalogue({ id:b.dataset.errc, nom:b.dataset.errn, r:b.dataset.errr }); }, true);
 /* 21 déc. (Jeremy) : écran de repos et bilan du jour du comptoir */
 function majRepos(){ const h = document.getElementById("rpH"); if (h) { const d = new Date(); h.textContent = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); } }
 setInterval(majRepos, 20000);
@@ -1730,7 +1825,7 @@ const caseTxt = c => /^([A-Z]+)-0+$/.test(c || "") ? c.replace(/-0+$/, "") + " (
 const vigCmd = i => vignette(CAT.find(x => x.id === i.id || x.n === i.n) || { nom: i.nom });
 const aussi = i => { const A = autresCases(i); return A.length ? `<small class="aussi">aussi ${A.map(c => esc(caseTxt(c))).join(", ")}</small>` : ""; };
 const parRangee = L => [...(L || [])].sort((a, b) => rangee(a).localeCompare(rangee(b), "fr", { numeric:true }) || String(a.nom).localeCompare(String(b.nom), "fr"));
-const tableMag = p => `<table>${parRangee(p.items).map(i => `<tr><td class="rg"><span class="rgp">${esc(caseTxt(rangee(i)) || "–")}</span>${aussi(i)}</td><td class="vg">${vigCmd(i)}</td><td class="q"><span class="qb">${+i.q || 1}</span></td><td>${esc(i.nom)}</td></tr>`).join("")}</table>`;   /* 26 nov. : sans n° d'article (inutile au comptoir) */
+const tableMag = p => `<table>${parRangee(p.items).map(i => `<tr><td class="rg"><span class="rgp">${esc(caseTxt(rangee(i)) || "–")}</span>${aussi(i)}</td><td class="vg">${vigCmd(i)}</td><td class="q"><span class="qb">${+i.q || 1}</span></td><td>${esc(i.nom)}</td><td class="errT"><button type="button" class="errC" data-errc="${esc(i.id || "")}" data-errn="${esc(i.nom || "")}" data-errr="${esc(caseTxt(rangee(i)) || "")}" aria-label="Signaler une erreur dans le catalogue" title="Erreur dans le catalogue"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></button></td></tr>`).join("")}</table>`;   /* 26 nov. : sans n° d'article (inutile au comptoir) */
 /* préparation (25 nov., Jeremy : « les rangées pourraient flasher sur son iPad et quand il coche, ça cesse ») */
 /* 26 nov. (Jeremy : « une 2e commande approuvée du même élève n'apparaît jamais ») : la préparation ouverte se met à jour quand une autre commande
    du même élève est approuvée (elle s'ajoute, avec un avis); « Remis » remet alors toutes ses commandes, et les coches restent (clé = code de l'élève) */

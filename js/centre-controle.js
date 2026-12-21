@@ -206,7 +206,7 @@
      18 déc. (Jeremy : « les commandes du magasinier pourraient apparaître dans mon Portail, sur un nouvel onglet, seulement dans mon compte
      administrateur ») : ce que voit le comptoir (à préparer, prêtes), en consultation seulement. Clé « prof:<compte>:<jeton> » acceptée
      par panier_magasin_c (outils/magasin-modifier.sql). Prénoms : la liste des élèves de l'appareil (NOMS), sinon « Élève <code> ». */
-  let MAG_T = 0;
+  let MAG_T = 0; const ERRC = { t:0, L:null };
   const depuis = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : "il y a " + Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
   async function comptoir(){
     const z = $("#ccMag"); clearTimeout(MAG_T);
@@ -239,6 +239,16 @@
       try { const ok = await rpc("magasin_acommander_maj_c", { p_cle:"prof:" + ENS + ":" + JETON, p_id:+bt.dataset.acf, p_fait:true, p_retirer:false }); if (ok !== true) throw 0;
         const l = bt.closest(".cc-acl"); l.classList.add("fait"); setTimeout(() => { l.remove(); }, 350); }
       catch(e){ bt.disabled = false; bt.textContent = "Réessayer"; } });
+    /* 21 déc. (Jeremy : « vont-elles apparaître sur mon portail ? ») : erreurs du catalogue déclarées au comptoir (boîte des signalements, lue aux 2 min);
+       « Corrigé » est retenu sur cet appareil seulement (catErrFaits) */
+    if (window.mpBoite && (!ERRC.t || Date.now() - ERRC.t > 120000)) { try { const r = await mpBoite.lire("metierplus-signal-f3ce60fd2f6c0f46", 720); if (r.ok) { ERRC.L = (await r.text()).split("\n").map(l => { try { return JSON.parse(l); } catch(e){ return null; } }).filter(m => m && m.event === "message" && /^Catalogue du magasin/.test(m.title || "")); ERRC.t = Date.now(); } } catch(e){} }
+    { let F = []; try { F = JSON.parse(localStorage.getItem("catErrFaits") || "[]"); } catch(e){}
+      const E = (ERRC.L || []).filter(m => !F.includes(m.id)).sort((x, y) => y.time - x.time), champ = (m, k) => ((m.message || "").match(new RegExp("^" + k + " : (.*)$", "m")) || [])[1] || "";
+      $("#ccMagL").insertAdjacentHTML("beforeend", `<div class="cc-gt" style="--h:350"><i></i>Erreurs du catalogue<span>${ERRC.L ? E.length : "?"}</span></div>`
+        + (!ERRC.L ? `<p class="sous cc-vide">Liste pas disponible sur cet appareil (clé d'administrateur requise).</p>` : E.length ? `<div class="carte cc-ac">${E.map(m => `<div class="cc-acl"><span class="cc-acq cc-er">!</span><span class="cc-acn"><b>${esc(champ(m, "Raccord") || "Erreur générale")}</b><span class="cc-acc">${esc(champ(m, "Type"))}</span>${champ(m, "Rangée") ? `<small>Rangée ${esc(champ(m, "Rangée"))}</small>` : ""}<small>${esc("déclarée " + depuis(new Date(m.time * 1000).toISOString()))}</small>${champ(m, "Précision") ? `<em>${esc(champ(m, "Précision"))}</em>` : ""}</span><button class="cc-acf" data-erf="${esc(m.id)}">Corrigé</button></div>`).join("")}</div>`
+          : `<p class="sous cc-vide">Aucune erreur signalée.</p>`));
+      $("#ccMagL").querySelectorAll("[data-erf]").forEach(bt => bt.onclick = () => { try { const L = JSON.parse(localStorage.getItem("catErrFaits") || "[]"); L.push(bt.dataset.erf); localStorage.setItem("catErrFaits", JSON.stringify(L.slice(-300))); } catch(e){}
+        const l = bt.closest(".cc-acl"); l.classList.add("fait"); setTimeout(() => l.remove(), 350); }); }
     const b = document.querySelector('#ccSeg [data-cs="mag"] .cc-n'); if (b) { b.hidden = !A.length; b.textContent = A.length > 9 ? "9+" : String(A.length || ""); }
     MAG_T = setTimeout(() => { if (ONG === "mag" && !document.hidden) comptoir(); else if (ONG === "mag") MAG_T = setTimeout(comptoir, 20000); }, 20000); }
 
