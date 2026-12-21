@@ -433,3 +433,62 @@ html:not(.ec) #ccHor #hgOv .hg-gc small{background:rgba(255,255,255,.14);color:#
   #ccHor #hgOv .hg-disc{min-height:32px;padding:0 12px;border-radius:16px;font-size:12.5px;box-shadow:none;background:var(--ios-carte)}
   #ccHor #hgOv .hg-auj:not([hidden]){min-height:32px;padding:0 14px;border-radius:16px;border:0;background:var(--ios-acc);color:#fff;font:700 13px var(--ec-police,system-ui,sans-serif)}
 }
+/* 21 déc. (idées 1, 2, 4 pour l'Horaire) */
+/* 2 : bande des jours */
+.cc-sem{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:2px 0 12px}
+.cc-sem button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 6px;border:0;border-radius:16px;background:var(--ios-carte);color:var(--ios-txt);font:inherit;cursor:pointer;transition:transform .15s,background .25s,box-shadow .25s}
+.cc-sem button:active{transform:scale(.93)}
+.cc-sem span{font-size:11.5px;font-weight:700;color:var(--ios-doux);text-transform:uppercase;letter-spacing:.04em}
+.cc-sem b{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:17px;font-weight:800;transition:background .25s,color .25s}
+.cc-sem em{display:flex;gap:3px;height:6px;align-items:center}.cc-sem em i{width:6px;height:6px;border-radius:50%}
+.cc-sem button.auj b{background:var(--ios-acc);color:#fff;box-shadow:0 4px 12px -2px rgba(235,106,34,.5)}
+.cc-sem button.vu{box-shadow:inset 0 0 0 2px var(--ios-acc)}
+.cc-sem button.hors{opacity:.45}
+/* 1 : ligne « maintenant » vivante, le cours en cours brille */
+@media (max-width:760px){
+  #ccHor #hgOv .hg-ici-l{border-top:2.5px solid var(--ios-acc);z-index:5;filter:drop-shadow(0 0 4px rgba(235,106,34,.55))}
+  #ccHor #hgOv .hg-ici-l::before{left:-5px;top:-7px;width:12px;height:12px;background:var(--ios-acc);box-shadow:0 0 0 4px rgba(235,106,34,.25)}
+  #ccHor #hgOv .hg-ici-l::after{top:-11px;right:6px;padding:1px 8px;border-radius:9px;background:var(--ios-acc);color:#fff;font:800 11px/18px var(--ec-police,system-ui,sans-serif);box-shadow:0 3px 8px rgba(235,106,34,.4)}
+  #ccHor #hgOv .hg-dz:has(.hg-ici-l) .hg-gc{box-shadow:0 0 0 2px color-mix(in srgb,var(--p) 55%,transparent),0 10px 26px -8px color-mix(in srgb,var(--p) 70%,transparent);animation:ccBrille 2.6s ease-in-out infinite alternate}
+  @keyframes ccBrille{from{filter:brightness(1)}to{filter:brightness(1.06) saturate(1.1)}}
+}
+/* 4 : détail d'un cours en fiche qui monte du bas */
+@media (max-width:760px){
+  #ccHor #hgOv .hg-bulle:not([hidden]){position:fixed;z-index:85;left:0;right:0;bottom:0;margin:0;max-height:78vh;overflow:auto;box-sizing:border-box;
+    padding:26px 20px calc(22px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--ios-carte);
+    box-shadow:0 -10px 40px rgba(14,20,34,.22),0 0 0 100vmax rgba(14,20,34,.35);transform:translateY(100%);opacity:1;transition:transform .42s cubic-bezier(.2,.9,.25,1)}
+  #ccHor #hgOv .hg-bulle.vu{transform:none}
+  #ccHor #hgOv .hg-bulle:not([hidden])::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:color-mix(in srgb,var(--ios-txt) 22%,transparent)}
+  #ccHor #hgOv .hg-bulle b,#ccHor #hgOv .hg-bulle h3{font-size:19px}
+  @media (prefers-reduced-motion:reduce){#ccHor #hgOv .hg-dz:has(.hg-ici-l) .hg-gc{animation:none}}
+}
+@media (max-width:760px){#ccHor #hgOv:has(.cc-sem) .hg-semh .hg-seml{display:none}#ccHor #hgOv:has(.cc-sem) .hg-semh{justify-content:flex-end;margin-bottom:4px}}
+/* 21 déc. (« ça commence à faire chargé ») : Horaire au cellulaire : une seule rangée (Mon horaire | Groupes + ⋯), le reste dans la fiche d'options */
+@media (max-width:760px){
+  #ccHor #hgOv:has(.cc-mrow) :is(.hg-tete,.hg-jm,.hg-disc){display:none!important}
+  #ccHor .cc-mrow{display:flex;align-items:center;gap:8px;margin-top:4px}
+  #ccHor .cc-mrow .hg-mgs{flex:1;margin:0}
+  #ccHor .cc-plus{flex:none;width:38px;height:38px;border:0;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ios-txt) 9%,transparent);color:var(--ios-txt);cursor:pointer}
+  #ccHor .cc-plus svg{width:20px;height:20px;fill:currentColor}
+  #ccHor .cc-plus:active{transform:scale(.92)}
+  #ccHor #hgOv:has(.cc-sem) .hg-semh:not(:has(.hg-auj:not([hidden]))){display:none}
+  #ccHor #hgOv .hg-mh{padding-bottom:6px}
+}
+#ccHm{position:fixed;inset:0;z-index:90;display:flex;align-items:flex-end;justify-content:center;background:rgba(14,20,34,0);transition:background .3s}
+#ccHm[hidden]{display:none}#ccHm.vu{background:rgba(14,20,34,.4)}
+#ccHm .hm-f{width:min(560px,100%);box-sizing:border-box;padding:10px 18px calc(16px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--ios-fond);color:var(--ios-txt);transform:translateY(100%);transition:transform .4s cubic-bezier(.2,.9,.25,1)}
+#ccHm.vu .hm-f{transform:none}
+#ccHm .fi-poi{display:block;width:38px;height:5px;border-radius:3px;margin:0 auto 12px;background:color-mix(in srgb,var(--ios-txt) 22%,transparent)}
+#ccHm .hm-k{margin:0 4px 6px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.02em;color:var(--ios-doux)}
+#ccHm .cc-seg{width:100%;margin:0 0 12px}
+#ccHm .hm-o{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:8px 14px;border-radius:14px;background:var(--ios-carte);margin-bottom:12px}
+#ccHm .hm-o span{display:grid}#ccHm .hm-o small{color:var(--ios-doux);font-size:12.5px}
+#ccHm .hm-o input{appearance:none;-webkit-appearance:none;flex:none;width:52px;height:31px;margin:0;border-radius:16px;background:color-mix(in srgb,var(--ios-txt) 18%,transparent);position:relative;cursor:pointer;transition:background .2s}
+#ccHm .hm-o input::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,1.3,.5,1)}
+#ccHm .hm-o input:checked{background:#34C759}#ccHm .hm-o input:checked::after{transform:translateX(21px)}
+#ccHm .hm-l{border-radius:14px;background:var(--ios-carte);overflow:hidden}
+#ccHm .hm-l button{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 14px;border:0;background:none;color:var(--ios-txt);font:600 15px var(--ec-police,system-ui,sans-serif);text-align:left;cursor:pointer}
+#ccHm .hm-l button+button{border-top:.5px solid var(--ios-bord)}#ccHm .hm-l i{margin-left:auto;font-style:normal;font-size:20px;color:var(--ios-doux)}
+#ccHm .hm-l .aj-ic svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#ccHm .hm-l:empty{display:none}
+#ccHm .hm-x{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:14px;background:var(--ios-carte);color:var(--ios-acc);font:700 16px var(--ec-police,system-ui,sans-serif);cursor:pointer}

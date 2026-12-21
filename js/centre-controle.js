@@ -175,7 +175,7 @@
     placer(!!sansAnim);
     if (k === "auj") { aujourdhui(); if (HOR && !HOR_FAIT) horaire().then(() => window.ccAujMaj && ccAujMaj()); } if (k === "hor") horaire(); if (k === "sig") signaler(); if (k === "dos") dossiers(); clearTimeout(MAG_T); if (k === "mag") comptoir(); if (k === "rech") chercherArticle();
     window.scrollTo(0, k === "hor" ? 0 : SCROLL[k] || 0);
-    if (k === "hor" && window.mpHoraire && mpHoraire.revenir && HOR_FAIT) mpHoraire.revenir(); }   /* 21 déc. : l'Horaire s'ouvre toujours à aujourd'hui */
+    if (k === "hor" && window.mpHoraire && mpHoraire.revenir && HOR_FAIT) mpHoraire.revenir(); if (k === "hor") { semObs(); setTimeout(semBande, 120); } }   /* 21 déc. : l'Horaire s'ouvre toujours à aujourd'hui */
 
   /* 3 déc. (Jeremy : « améliore l'interface des dossiers et du signalement, ça fait vide ») : cartes avec initiale de couleur (par groupe), en-tête de groupe avec le nombre */
   const teinte = g => { let h = 7; for (const ch of String(g || "")) h = (h * 131 + ch.charCodeAt(0)) >>> 0; return [210, 25, 150, 275, 345, 45, 185, 0][h % 8]; };   /* 8 teintes bien distinctes */
@@ -293,6 +293,55 @@
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=61"; document.head.appendChild(l);
     const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=60"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
+  /* 21 déc. (Jeremy : idée 2) : bande des jours de la semaine au-dessus de Mon horaire (cellulaire) : Lun à Ven, points de couleur par cours,
+     aujourd'hui dans un rond orange, le jour à l'écran souligné; toucher un jour = y aller. Construite à partir de la bande de l'horaire (rien de neuf chargé). */
+  let SEM_B = null;
+  function semBande(){ horMenu();
+    const z = $("#ccHor"), band = z && z.querySelector(".hg-moi:not(.hg-grs) .hg-band"); let st = z && z.querySelector(".cc-sem");
+    if (!band || window.innerWidth > 760 || z.querySelector(".hg-mois")) { if (st) st.remove(); return; }
+    if (!st || !st.isConnected) { st = document.createElement("div"); st.className = "cc-sem"; st.setAttribute("role", "group"); st.setAttribute("aria-label", "Jours de la semaine");
+      const bd = z.querySelector(".hg-bd"); if (!bd) return; bd.before(st);
+      st.onclick = e => { const b = e.target.closest("[data-d]"), bb = z.querySelector(".hg-moi .hg-band"); if (!b || !bb) return; const c = bb.querySelector('.hg-dc[data-d="' + b.dataset.d + '"]');
+        if (c) { bb.scrollTo({ left:c.offsetLeft - bb.firstElementChild.offsetLeft, behavior:"smooth" }); st.querySelectorAll("button").forEach(x => x.classList.toggle("vu", x === b)); } }; }
+    if (SEM_B !== band) { SEM_B = band; band.addEventListener("scroll", () => { clearTimeout(band.__semT); band.__semT = setTimeout(semMaj, 60); }, { passive:true }); }
+    semMaj(); }
+  /* 21 déc. (Jeremy : « ça commence à faire chargé », « il manque le bouton à repenser ») : au cellulaire, une seule rangée de commandes :
+     « Mon horaire | Groupes » + bouton « ⋯ » qui ouvre une petite fiche (Jours / Mois, rendez-vous et absences affichés ou non, Échanges, PDF).
+     Les boutons d'origine restent dans la page (cachés) : la fiche les actionne, même logique. */
+  function horMenu(){
+    const z = $("#ccHor"), mg = z && z.querySelector(".hg-mgs"); if (!mg || window.innerWidth > 760) return;
+    if (!mg.parentNode.classList.contains("cc-mrow")) { const r = document.createElement("div"); r.className = "cc-mrow"; mg.before(r); r.append(mg);
+      const b = document.createElement("button"); b.type = "button"; b.className = "cc-plus"; b.setAttribute("aria-label", "Options de l'horaire");
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>'; r.append(b); b.onclick = horOptions; } }
+  function horOptions(){
+    const z = $("#ccHor"), q = s2 => z.querySelector(s2), mois = !!q('[data-jm="mois"].on'), disc = q("[data-disc]"), cache = disc && disc.getAttribute("aria-pressed") === "true";
+    let M = $("#ccHm"); if (!M) { M = document.createElement("div"); M.id = "ccHm"; M.hidden = true; M.setAttribute("role", "dialog"); M.setAttribute("aria-label", "Options de l'horaire"); document.body.append(M);
+      M.addEventListener("click", e => { if (e.target === M) fermer(); }); }
+    const fermer = () => { M.classList.remove("vu"); setTimeout(() => { if (!M.classList.contains("vu")) M.hidden = true; }, 300); };
+    M.innerHTML = `<div class="hm-f"><i class="fi-poi" aria-hidden="true"></i><p class="hm-k">Affichage</p>
+      <div class="cc-seg cc-segok" style="--n:2;--i:${mois ? 1 : 0}"><button type="button" data-hm="jours" aria-pressed="${!mois}">Jours</button><button type="button" data-hm="mois" aria-pressed="${mois}">Mois</button></div>
+      ${disc ? `<label class="hm-o"><span><b>Rendez-vous et absences</b><small>${cache ? "Cachés dans l'horaire" : "Affichés dans l'horaire"}</small></span><input type="checkbox" data-hm="disc"${cache ? "" : " checked"}></label>` : ""}
+      <div class="hm-l">${q(".hg-ech") ? `<button type="button" data-hm="ech"><span class="aj-ic b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>Échanges avec mes collègues<i>›</i></button>` : ""}
+      ${q(".hg-pdf:not(.hg-ech)") ? `<button type="button" data-hm="pdf"><span class="aj-ic o"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>Envoyer mon horaire en PDF<i>›</i></button>` : ""}</div>
+      <button type="button" class="hm-x">Fermer</button></div>`;
+    M.querySelector(".hm-x").onclick = fermer;
+    M.querySelectorAll('[data-hm="jours"],[data-hm="mois"]').forEach(b => b.onclick = () => { const o = q('[data-jm="' + b.dataset.hm + '"]'); if (o) o.click(); fermer(); });
+    const cb = M.querySelector('[data-hm="disc"]'); if (cb) cb.onchange = () => { const o = q("[data-disc]"); if (o) o.click(); setTimeout(fermer, 250); };
+    const e1 = M.querySelector('[data-hm="ech"]'); if (e1) e1.onclick = () => { fermer(); setTimeout(() => { const o = q(".hg-ech"); if (o) o.click(); }, 280); };
+    const p1 = M.querySelector('[data-hm="pdf"]'); if (p1) p1.onclick = () => { fermer(); setTimeout(() => { const o = q(".hg-pdf:not(.hg-ech)"); if (o) o.click(); }, 280); };
+    M.hidden = false; requestAnimationFrame(() => M.classList.add("vu")); }
+  function semMaj(){
+    const z = $("#ccHor"), band = z && z.querySelector(".hg-moi .hg-band"), st = z && z.querySelector(".cc-sem"); if (!band || !st) return;
+    const D = [...band.querySelectorAll(".hg-dc[data-d]")]; if (!D.length) return;
+    const x0 = band.scrollLeft + 4, vis = D.find(c => c.offsetLeft - D[0].offsetLeft >= band.scrollLeft - 20) || D[0], dv = vis.dataset.d, aj = (band.querySelector(".hg-dc.auj") || {}).dataset;
+    const dd = new Date(dv + "T12:00:00"), lun = new Date(dd); lun.setDate(dd.getDate() - ((dd.getDay() + 6) % 7)); const J = ["Lun", "Mar", "Mer", "Jeu", "Ven"], iso = x => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+    st.innerHTML = J.map((j, i) => { const x = new Date(lun); x.setDate(lun.getDate() + i); const k = iso(x), col = band.querySelector('.hg-dc[data-d="' + k + '"]');
+      const pts = col ? [...col.querySelectorAll(".hg-gc")].slice(0, 4).map(g => `<i style="background:${(g.style.getPropertyValue("--p") || "#8a97ad").trim()}"></i>`).join("") : "";
+      return `<button type="button" data-d="${k}" class="${aj && aj.d === k ? "auj" : ""}${k === dv ? " vu" : ""}${col ? "" : " hors"}" aria-label="${j} ${x.getDate()}"><span>${j}</span><b>${x.getDate()}</b><em>${pts}</em></button>`; }).join(""); }
+  let SEM_O = null;
+  function semObs(){ const z = $("#ccHor"); if (SEM_O || !z) return; let t = 0;
+    SEM_O = new MutationObserver(R => { if (R.every(r => r.target.closest && r.target.closest(".cc-sem"))) return; clearTimeout(t); t = setTimeout(() => { if (ONG === "hor") semBande(); }, 80); });
+    SEM_O.observe(z, { childList:true, subtree:true }); }
 
   /* ---------- 20 déc. : onglet « Aujourd'hui » (Jeremy : « montre-moi le 1 » → « go ») ----------
      Premier onglet, ouvert par défaut : commandes à approuver (grosse carte orange seulement s'il y en a), cours en cours ou prochain

@@ -4253,7 +4253,24 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 21 déc. (« quand on ouvre l'onglet Horaire, ça devrait ouvrir à la date d'aujourd'hui ») : après être allé à une autre semaine, revenir à l'onglet = aujourd'hui */
     { await p.evaluate(() => mpHoraire.voir("2026-12-14")); await attendre(500); const av = await p.locator("#ccHor").innerText();
       await p.click('#ccBar [data-cc="cmd"]'); await attendre(400); await p.click('#ccBar [data-cc="hor"]'); await attendre(700); const ap = await p.locator("#ccHor").innerText();
-      vrai(/Aujourd'hui/.test(av) && !/Aujourd'hui/.test(ap) && /30 nov\. –/.test(ap), "Horaire : en revenant à l'onglet, pas à la semaine d'aujourd'hui " + av.slice(0, 90).replace(/\n/g, " ") + " → " + ap.slice(0, 160).replace(/\n/g, " ")); }
+      vrai(/Aujourd'hui/.test(av) && !/Aujourd'hui/.test(ap) && /Lun\s*30/i.test(ap), "Horaire : en revenant à l'onglet, pas à la semaine d'aujourd'hui " + av.slice(0, 90).replace(/\n/g, " ") + " → " + ap.slice(0, 160).replace(/\n/g, " ")); }
+    /* 21 déc. (idées 2 et 4) : bande des jours Lun à Ven (aujourd'hui en orange) et détail d'un cours en fiche qui monte du bas */
+    { await attendre(400); const sm = await p.evaluate(() => [...document.querySelectorAll("#ccHor .cc-sem button")].map(b => b.textContent.replace(/\s+/g, "") + (b.classList.contains("auj") ? "*" : "")));
+      vrai(sm.length === 5 && sm[0] === "Lun30*", "Horaire : bande des jours absente ou fausse " + sm.join(","));
+      await p.click('#ccHor .cc-sem [data-d="2026-12-02"]'); await attendre(700);
+      vrai(await p.evaluate(() => document.querySelector('#ccHor .cc-sem [data-d="2026-12-02"]').classList.contains("vu")), "Horaire : toucher Mer 2 dans la bande ne va pas à ce jour");
+      await p.click('#ccHor .cc-sem [data-d="2026-11-30"]'); await attendre(600);
+      const g = p.locator("#ccHor .hg-gc").first(); if (await g.count()) { await g.click(); await attendre(600);
+        const bu = await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle"); return b && !b.hidden ? getComputedStyle(b).position : ""; });
+        vrai(bu === "fixed", "Horaire : le détail du cours n'est pas une fiche du bas " + bu); await p.screenshot({ path: CAP + "/cc-390-horaire-fiche.png" });
+        await p.click("#ccLT h1"); await attendre(400); } }
+    /* 21 déc. (« ça commence à faire chargé ») : une seule rangée (Mon horaire | Groupes + ⋯); Jours / Mois et le reste dans la fiche d'options */
+    { const vis = await p.evaluate(() => [".hg-jm", ".hg-disc", ".hg-tete"].filter(x => { const e = document.querySelector("#ccHor " + x); return e && e.offsetHeight; }));
+      vrai(!vis.length && await p.isVisible("#ccHor .cc-plus"), "Horaire : la rangée de commandes n'est pas simplifiée " + vis);
+      await p.click("#ccHor .cc-plus"); await attendre(500); vrai(await p.isVisible('#ccHm [data-hm="mois"]'), "Horaire : la fiche d'options ne s'ouvre pas");
+      if (CAP) await p.screenshot({ path: CAP + "/cc-390-horaire-options.png" });
+      await p.click('#ccHm [data-hm="mois"]'); await attendre(700); vrai(await p.evaluate(() => !!document.querySelector('#ccHor [data-jm="mois"].on')), "Horaire : Mois dans la fiche ne change pas la vue");
+      await p.click("#ccHor .cc-plus"); await attendre(500); await p.click('#ccHm [data-hm="jours"]'); await attendre(700); }
     vrai(await p.locator("#ccHor .hg-now").count() === 1, "Centre de contrôle : retour à Mon horaire");
     /* 3 déc. : Absences → « Voir dans l'horaire » : bon jour, case en évidence */
     await p.click('#ccHor [data-mode="groupes"]'); await attendre(400);
