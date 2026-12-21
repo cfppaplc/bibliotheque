@@ -25,6 +25,32 @@ html.cc-pre body::after{content:"";position:fixed;left:50%;top:42%;width:72px;he
   document.title = mo === "prof" ? "Portail" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Portail », même adresse -->
 <script src="vieux-navigateur.js?v=296"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=296"></script>
 <style>/* 21 déc. : comptoir épuré (iPad) */
+/* 21 déc. : comptoir D (par défaut; « Ancien affichage » dans la roue dentée = magAncien) */
+html.cmptD .top .mag-code{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;flex-wrap:nowrap}
+html.cmptD .top .mag-code .mgSwL{margin:0 auto 0 10px}
+html.cmptD .top .mag-code .btn{min-height:40px;padding:8px 14px;font-size:14px;box-shadow:none;background:#f3f5f9;border:0}
+html.cmptD #dHr{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;padding:0 6px}
+html.cmptD .top{display:flex;align-items:center}
+html.cmptD .bilan{display:none}
+html.cmptD .sec:not(.secRem):not(:has(+ .etag)){}
+html.cmptD #mL > .sec:first-child:not(.secRem){font-size:11px;opacity:.75}
+html .apH{flex-direction:column;align-items:stretch}.apH1{display:flex;align-items:center;justify-content:flex-start;gap:14px}
+.apH2{display:none;gap:8px;margin-top:12px}html.cmptD .apH2{display:flex}
+.apH2 div{flex:1;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.1)}.apH2 b{display:block;font-size:15px!important;white-space:nowrap}.apH2 small{opacity:.7;font-size:11.5px}
+.apR{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}.apR .apN{margin-left:0}
+.apT{font-size:12px;font-weight:700;color:#1d8a4f}.apT.w{color:#c2600f}.apT.r{color:#c0392b}
+html.cmptD .apD .cmd{display:flex;flex-direction:column;min-height:calc(100vh - 230px)}
+.actD{margin-top:auto;display:flex;align-items:center;gap:12px;padding:14px 18px 16px;border-top:1px solid #eef0f5;position:sticky;bottom:0;background:inherit;border-radius:0 0 24px 24px}
+.actD .psD{margin-right:auto;color:#6b7280;font-size:14px}.actD .psD b{color:#14213d}
+.actD .btn{min-height:58px!important;padding:0 28px!important;font-size:18px!important;border-radius:99px!important}.actD .btn.v{min-width:170px}
+.attD{margin-left:auto;text-align:right;color:#6b7280;font-size:13px}.attD b{display:block;font-size:22px;color:#1d8a4f}.attD.w b{color:#c2600f}.attD.r b{color:#c0392b}
+td.ckD{width:44px;text-align:center}td.ckD span{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2.5px solid #cfd6e2}
+html.cmptD .apD .cmd tr{cursor:pointer}
+html.cmptD .apD .cmd tr.pris{background:#eefaf3!important}html.cmptD .apD tr.pris td:nth-child(4){opacity:.5;text-decoration:line-through}
+tr.pris td.ckD span{background:#1d8a4f;border-color:#1d8a4f;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E");background-size:18px;background-repeat:no-repeat;background-position:center}
+.secRem{cursor:pointer;display:flex;align-items:center}.remV{margin-left:auto;font-weight:700;text-transform:none;letter-spacing:0}
+html.cmptD .remZ:not(.ouv){display:none}html:not(.cmptD) .remV{display:none}
+html.mgNuit .actD{border-color:#2a3654}html.mgNuit.cmptD .top .mag-code .btn{background:#24304b!important}
 /* 21 déc. : interface plus belle (comptoir) */
 html.cmpt body{background:radial-gradient(1200px 600px at 100% -10%,#fde9dc 0%,transparent 60%),radial-gradient(900px 500px at -10% 110%,#e3ecfa 0%,transparent 60%),#f3f5f9}
 html.cmpt.mgNuit body{background:radial-gradient(1200px 600px at 100% -10%,#2a1f2a 0%,transparent 60%),#0e1524!important}
@@ -1527,7 +1553,7 @@ async function magasinier(){ await nipComptoir();
   if (SON_SEUL) return hautParleur();
   $("#tTitre").textContent = "Comptoir du magasin";
   $("#app").innerHTML = `<div class="mgSwL">${etatPill()}</div>${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button><button class="btn" id="mSt">Statistiques</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
-  document.documentElement.classList.add("cmpt"); { const sw = $(".mgSwL"), mc = $(".mag-code"); if (sw && mc) mc.prepend(sw); }   /* 21 déc. (Jeremy) : comptoir épuré sur iPad, deux colonnes */
+  document.documentElement.classList.add("cmpt"); if (!LS.get("magAncien", false)) document.documentElement.classList.add("cmptD"); { const sw = $(".mgSwL"), mc = $(".mag-code"); if (sw && mc) mc.prepend(sw); if (mc && document.documentElement.classList.contains("cmptD")) { const tp = $(".top"); if (tp) { const hr = document.createElement("span"); hr.id = "dHr"; mc.append(hr); const g = $("#mgRegB"); g ? tp.insertBefore(mc, g) : tp.append(mc); majHeureD(); } } }   /* 21 déc. (Jeremy) : comptoir épuré sur iPad, deux colonnes */
   const i = $("#mC"), appl = () => { const c = lireCarte(i.value); FILTRE_CODE = c ? c.code : ""; dessinerMag(); };
   i.onkeydown = e => { if (e.key === "Enter") { appl(); if (FILTRE_CODE) { i.value = ""; i.placeholder = "Élève " + FILTRE_CODE + " · tape un autre code"; } else i.select(); } if (e.key === "Escape") { i.value = ""; appl(); } };
   i.oninput = () => { if (/^\d{5}$/.test(i.value.trim()) || i.value.trim() === "") appl(); };
@@ -1647,7 +1673,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
   R.innerHTML = `<div class="rg-f"><div class="rg-h"><h2>Paramètres du comptoir</h2><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
     <div class="rg-g"><p>Magasin en ligne</p><div class="rg-b rg-sw">${swMag()}<small>Jusqu'au retour à l'horaire (12 h ou 16 h 20).</small></div></div>
     <div class="rg-g"><p>Notifications</p><div class="rg-b" id="mgRegAvis"></div></div>
-    <div class="rg-g"><p>Préparation</p><label class="rg-o"><span><b>Mode nuit</b><small>Écran foncé, plus reposant</small></span><input type="checkbox" data-rg="magNuit" data-pos></label><label class="rg-o"><span><b>Préparer en série</b><small>Plusieurs commandes en une seule tournée, rangées par case</small></span><input type="checkbox" data-rg="magSerie" data-pos></label></div>
+    <div class="rg-g"><p>Préparation</p><label class="rg-o"><span><b>Ancien affichage</b><small>Revenir au comptoir d'avant</small></span><input type="checkbox" data-rg="magAncien" data-pos></label><label class="rg-o"><span><b>Mode nuit</b><small>Écran foncé, plus reposant</small></span><input type="checkbox" data-rg="magNuit" data-pos></label><label class="rg-o"><span><b>Préparer en série</b><small>Plusieurs commandes en une seule tournée, rangées par case</small></span><input type="checkbox" data-rg="magSerie" data-pos></label></div>
     <div class="rg-g"><p>Quand une commande entre</p>
       <label class="rg-o"><span><b>Son</b><small>Un signal fort, même si la page est en arrière-plan</small></span><input type="checkbox" data-rg="magBipOff"></label>
       <label class="rg-o"><span><b>Gyrophare</b><small>L'écran clignote en orange</small></span><input type="checkbox" data-rg="magGyroOff"></label>
@@ -1656,7 +1682,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
     <button type="button" class="rg-sortir" id="mgRegOub">Oublier le NIP de ce comptoir</button></div>`;
   document.body.append(R);
   R.querySelectorAll("[data-rg]").forEach(i => { const pos = i.hasAttribute("data-pos"); i.checked = pos ? !!LS.get(i.dataset.rg, false) : !LS.get(i.dataset.rg, false);
-    i.onchange = () => { LS.set(i.dataset.rg, pos ? i.checked : !i.checked); if (i.dataset.rg === "magNuit") document.documentElement.classList.toggle("mgNuit", i.checked); if (pos) dessinerMag(); }; });
+    i.onchange = () => { LS.set(i.dataset.rg, pos ? i.checked : !i.checked); if (i.dataset.rg === "magNuit") document.documentElement.classList.toggle("mgNuit", i.checked); if (i.dataset.rg === "magAncien") { location.reload(); return; } if (pos) dessinerMag(); }; });
   R.querySelector(".rg-x").onclick = () => { R.hidden = true; $("#mC") && $("#mC").focus(); };
   R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
   $("#mgRegSon").onclick = () => { sonDebloquer(); const o = LS.get("magBipOff", false); LS.set("magBipOff", false); bipFort(); LS.set("magBipOff", o); };
@@ -1771,6 +1797,12 @@ document.addEventListener("click", e => { const b = e.target.closest("[data-errc
 /* 21 déc. (Jeremy) : écran de repos et bilan du jour du comptoir */
 function majRepos(){ const h = document.getElementById("rpH"); if (h) { const d = new Date(); h.textContent = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); } }
 setInterval(majRepos, 20000);
+function bilanVals(rem){ const D = rem.map(p => (new Date(p.t_remis) - new Date(p.t_app)) / 60000).filter(m => m > 0 && m < 600);
+  const moy = D.length ? Math.round(D.reduce((a, b) => a + b, 0) / D.length) : null; const rec = LS.get("magRecord", null); return { n:rem.length, moy, rec:rec && rec.min != null ? rec.min : null }; }
+function majHeureD(){ const h = document.getElementById("dHr"); if (h) { const d = new Date(); h.textContent = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); } }
+setInterval(majHeureD, 20000);
+const attente = p => { const m = Math.max(0, Math.round((Date.now() - new Date(p.t_app)) / 60000)); return isFinite(m) ? m : null; };
+const attC = m => m >= 20 ? " r" : m >= 10 ? " w" : "";
 function bilanJour(rem){ const D = rem.map(p => (new Date(p.t_remis) - new Date(p.t_app)) / 60000).filter(m => m > 0 && m < 600);
   if (!rem.length) return "";
   const moy = D.length ? Math.round(D.reduce((a, b) => a + b, 0) / D.length) : null, vite = D.length ? Math.max(1, Math.round(Math.min(...D))) : null;
@@ -1779,7 +1811,7 @@ function bilanJour(rem){ const D = rem.map(p => (new Date(p.t_remis) - new Date(
   const t = (v, u) => `<div class="bj-c"><b>${v == null ? "–" : v}</b><small>${u}</small></div>`;
   return `<div class="bilan"><div class="bj-l">Bilan du jour</div>${t(rem.length, rem.length > 1 ? "remises" : "remise")}${t(moy == null ? null : moy + " min", "préparation moyenne")}${t(rec.min == null ? null : rec.min + " min", "record de la semaine")}</div>`; }
 if (LS.get("magNuit", false)) document.documentElement.classList.add("mgNuit");
-let SEL_C = null, ANIM_C = false; const NEUFS = new Map(); const DEUX_COL = matchMedia("(min-width: 900px)"); try { DEUX_COL.addEventListener("change", () => dessinerMag()); } catch(e){}
+let SEL_C = null, ANIM_C = false, REM_OUV = false; const PRIS = new Map(); const NEUFS = new Map(); const DEUX_COL = matchMedia("(min-width: 900px)"); try { DEUX_COL.addEventListener("change", () => dessinerMag()); } catch(e){}
 function dessinerMag(){
   const z = $("#mL"); if (!z) return;
   const v = MAG.filter(p => !FILTRE_CODE || p.code === FILTRE_CODE), app = v.filter(p => p.etat === "approuve"), rem = v.filter(p => p.etat === "remis").reverse();
@@ -1797,10 +1829,16 @@ function dessinerMag(){
   z.innerHTML = banNip + (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
 
     + (FILTRE_CODE ? "" : etagere())
-    + (document.documentElement.classList.contains("cmpt") && !FILTRE_CODE ? bilanJour(rem) : "") + `<div class="sec">À préparer (${AP.length})</div>` + (LS.get("magSerie", false) && !FILTRE_CODE && AP.length > 1 ? `<button class="btn p serieB" id="serieB">Préparer en série · ${AP.length} commandes, une seule tournée</button>` : "") + (!AP.length && !FILTRE_CODE && document.documentElement.classList.contains("cmpt") ? `<div class="repos"><div class="rp-h" id="rpH"></div><div class="rp-t">Aucune commande à préparer</div><div class="rp-s">${rem.length ? rem.length + " commande" + (rem.length > 1 ? "s" : "") + " remise" + (rem.length > 1 ? "s" : "") + " aujourd'hui" : "La journée commence"}</div></div>` : "") + (AP.length ? (DEUX_COL.matches && AP.length > 1 ? (() => { if (!AP.some(p => p.id === SEL_C)) SEL_C = AP[0].id; const an = ANIM_C; ANIM_C = false; return `<div class="apG"><div class="apL"><div class="apH"><b>${AP.length}</b><span>commandes<br>à préparer</span></div>${AP.map((p, k) => `<button type="button" class="apI${p.id === SEL_C ? " on" : ""}" style="--k:${k}" data-sel="${esc(p.id)}"><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><span><b>${esc(nomCmd(p))}</b>${p.or ? COUR : ""}<small>${esc(p.code)} · ${esc(p.groupe || "")}</small></span><em class="apN">${(p.items || []).reduce((t, i) => t + (+i.q || 1), 0)}</em></button>`).join("")}</div><div class="apD${an ? " anim" : ""}">${carte(AP.find(p => p.id === SEL_C))}</div></div>`; })() : AP.map(carte).join("")) : `${document.documentElement.classList.contains("cmpt") && !FILTRE_CODE ? "" : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`}`)
-    + (rem.length ? `<div class="sec">Remis aujourd'hui (${rem.length})</div>` + rem.map(carte).join("") : "");
+    + (document.documentElement.classList.contains("cmpt") && !FILTRE_CODE ? bilanJour(rem) : "") + `<div class="sec">À préparer (${AP.length})</div>` + (LS.get("magSerie", false) && !FILTRE_CODE && AP.length > 1 ? `<button class="btn p serieB" id="serieB">Préparer en série · ${AP.length} commandes, une seule tournée</button>` : "") + (!AP.length && !FILTRE_CODE && document.documentElement.classList.contains("cmpt") ? `<div class="repos"><div class="rp-h" id="rpH"></div><div class="rp-t">Aucune commande à préparer</div><div class="rp-s">${rem.length ? rem.length + " commande" + (rem.length > 1 ? "s" : "") + " remise" + (rem.length > 1 ? "s" : "") + " aujourd'hui" : "La journée commence"}</div></div>` : "") + (AP.length ? (DEUX_COL.matches && AP.length > 1 ? (() => { if (!AP.some(p => p.id === SEL_C)) SEL_C = AP[0].id; const an = ANIM_C; ANIM_C = false; return `<div class="apG"><div class="apL"><div class="apH"><div class="apH1"><b>${AP.length}</b><span>commandes<br>à préparer</span></div>${(() => { const v = bilanVals(rem); return `<div class="apH2"><div><b>${v.n}</b><small>remises</small></div><div><b>${v.moy == null ? "–" : v.moy + " min"}</b><small>moyenne</small></div><div><b>${v.rec == null ? "–" : v.rec + " min"}</b><small>record</small></div></div>`; })()}</div>${AP.map((p, k) => `<button type="button" class="apI${p.id === SEL_C ? " on" : ""}" style="--k:${k}" data-sel="${esc(p.id)}"><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><span><b>${esc(nomCmd(p))}</b>${p.or ? COUR : ""}<small>${esc(p.code)} · ${esc(p.groupe || "")}</small></span><span class="apR"><em class="apN">${(p.items || []).reduce((t, i) => t + (+i.q || 1), 0)}</em>${attente(p) != null ? `<span class="apT${attC(attente(p))}">${attente(p)} min</span>` : ""}</span></button>`).join("")}</div><div class="apD${an ? " anim" : ""}">${carte(AP.find(p => p.id === SEL_C))}</div></div>`; })() : AP.map(carte).join("")) : `${document.documentElement.classList.contains("cmpt") && !FILTRE_CODE ? "" : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`}`)
+    + (rem.length ? `<div class="sec secRem${REM_OUV ? " ouv" : ""}" id="secRem">Remis aujourd'hui (${rem.length})<span class="remV">${REM_OUV ? "Masquer" : "Voir"}</span></div><div class="remZ${REM_OUV ? " ouv" : ""}">` + rem.map(carte).join("") + `</div>` : "");
   flM();
   if (document.documentElement.classList.contains("cmpt")) { const mtn = Date.now(); AP.forEach(p => { const ids = p.ids || [p.id]; if (ids.some(i => mtn - (NEUFS.get(i) || 0) < 30000)) z.querySelectorAll(`[data-sel="${p.id}"],.cmd[data-cid="${p.id}"]`).forEach(e => e.classList.add("neuf")); }); majRepos(); }
+  if (document.documentElement.classList.contains("cmptD")) { const sr = $("#secRem"); if (sr) sr.onclick = () => { REM_OUV = !REM_OUV; dessinerMag(); };
+    const d = z.querySelector(".apD .cmd"); if (d) { const id = d.dataset.cid, bts = [...d.querySelectorAll(".h [data-prep], .h [data-rem], .h [data-imp]")], P = PRIS.get(id) || new Set(), p0 = AP.find(p => p.id === id);
+      const bar = document.createElement("div"); bar.className = "actD"; bar.innerHTML = '<span class="psD"></span>'; bar.append(...bts); d.append(bar);
+      if (p0 && attente(p0) != null) { const hh = d.querySelector(".h"); if (hh) hh.insertAdjacentHTML("beforeend", `<div class="attD${attC(attente(p0))}"><b>${attente(p0)} min</b>en attente</div>`); }
+      const rows = [...d.querySelectorAll("table tr")]; const maj = () => { const k = rows.filter(r => r.classList.contains("pris")).length; bar.querySelector(".psD").innerHTML = k ? `<b>${k} sur ${rows.length}</b> pris` : "Touche une ligne pour la cocher"; };
+      rows.forEach((r, k) => { if (P.has(k)) r.classList.add("pris"); r.insertAdjacentHTML("beforeend", '<td class="ckD"><span></span></td>'); r.onclick = e => { if (e.target.closest("button,a")) return; r.classList.toggle("pris"); r.classList.contains("pris") ? P.add(k) : P.delete(k); PRIS.set(id, P); maj(); }; }); maj(); } }
   z.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { if (SEL_C === b.dataset.sel) return; SEL_C = b.dataset.sel; ANIM_C = true; dessinerMag(); });
   const nb = $("#nipRe"); if (nb) nb.onclick = async () => { clearTimeout(magT); LS.set("magCle", ""); if (await nipComptoir()) location.reload(); };
   const trouve = id => MULTI.get(id) || MAG.find(p => p.id === id);

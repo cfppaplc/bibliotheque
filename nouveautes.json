@@ -9,7 +9,7 @@
   "date": "2026-12-21",
   "type": "maj",
   "titre": "Comptoir du magasin repensé pour l'iPad",
-  "texte": "À l'horizontale : liste des commandes à gauche, commande choisie en grand à droite. Écran épuré, halo orange sur une nouvelle commande, remise animée, écran de repos avec l'heure quand tout est préparé, bilan du jour (remises, temps moyen, record de la semaine) et mode nuit dans la roue dentée."
+  "texte": "Nouvel affichage : une barre unique en haut (état, boutons, heure), le bilan du jour dans le bloc des commandes, le temps d'attente de chaque élève, Préparer et Remis en bas de la commande, lignes à cocher (facultatif) et remises du jour repliées. Halo sur une nouvelle commande, remise animée, écran de repos et mode nuit. L'ancien affichage reste disponible dans la roue dentée."
  },
  {
   "date": "2026-12-21",
