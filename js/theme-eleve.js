@@ -21,14 +21,14 @@
   var FETES = ["noel", "halloween", "valentin", "patrick", "paques"];
   /* 1er déc. (Jeremy : « édition Or pour l'élève du mois », débloquée par un code) : localStorage.mpOr = "AAAA-MM" (mois du code). Valide ce mois-là seulement. */
   var mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); window.mpOrOk = false; try { window.mpOrOk = localStorage.getItem("mpOr") === mois; } catch(e){}
-  var T = ["clair", "fonce", "milwaukee", "rose", "or"].concat(FETES), t = "clair";
+  var T = ["clair", "fonce", "milwaukee", "dewalt", "rose", "or"].concat(FETES), t = "clair";
   function horsFete(n){ return (FETES.indexOf(n) >= 0 && n !== window.mpFete) || (n === "or" && !window.mpOrOk); }
   if (/[?&]mode=(prof|magasin|codes)\b/.test(location.search)) { window.mpTheme = function(){ return "clair"; }; window.mpThemeActuel = function(){ return "clair"; }; return; }   /* pages des enseignants et du comptoir : toujours clair */
   try { t = localStorage.getItem("mpTheme") || "clair"; } catch(e){}
   if (T.indexOf(t) < 0 || horsFete(t)) t = "clair";
   try { var ok = JSON.parse(localStorage.getItem("mpThemesOk") || "null"); if (ok && t !== "or" && ok.indexOf(t) < 0) t = "clair"; } catch(e){}   /* thèmes permis par l'enseignant pour le groupe */
   document.documentElement.setAttribute("data-th", t);
-  var m = document.querySelector('meta[name="theme-color"]'); var CM = { clair:"#f2f4f8", fonce:"#0f1522", milwaukee:"#121212", rose:"#fff5f9", noel:"#0d2419", halloween:"#120c1a", valentin:"#1a0a12", patrick:"#071d16", paques:"#fbf8ff", or:"#0d0b07" }; if (m && t !== "clair") m.setAttribute("content", CM[t]);
+  var m = document.querySelector('meta[name="theme-color"]'); var CM = { clair:"#f2f4f8", fonce:"#0f1522", milwaukee:"#121212", dewalt:"#111111", rose:"#fff5f9", noel:"#0d2419", halloween:"#120c1a", valentin:"#1a0a12", patrick:"#071d16", paques:"#fbf8ff", or:"#0d0b07" }; if (m && t !== "clair") m.setAttribute("content", CM[t]);
   window.mpTheme = function(n){ if (T.indexOf(n) < 0 || horsFete(n)) return t; t = n; try { localStorage.setItem("mpTheme", n); } catch(e){}
     document.documentElement.setAttribute("data-th", n); var mm = document.querySelector('meta[name="theme-color"]'); if (mm) mm.setAttribute("content", CM[n]); return n; };
   window.mpThemeActuel = function(){ return t; };
