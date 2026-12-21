@@ -1,6 +1,12 @@
 [
  {
   "date": "2026-12-21",
+  "type": "maj",
+  "titre": "Comptoir du magasin repensé pour l'iPad",
+  "texte": "À l'horizontale : liste des commandes à gauche, commande choisie en grand à droite. Écran épuré, halo orange sur une nouvelle commande, remise animée, écran de repos avec l'heure quand tout est préparé, bilan du jour (remises, temps moyen, record de la semaine) et mode nuit dans la roue dentée."
+ },
+ {
+  "date": "2026-12-21",
   "type": "ajout",
   "titre": "Formatifs : cahiers DEP 1 et DEP 3 en composantes électriques",
   "texte": "Les ateliers et les projets électriques de la compétence 5 sont regroupés dans le nouveau Cahier DEP 1 (56 pages : boîtes électriques, dispositifs et projets, montages au bornier). Le Cahier DEP 3 réunit les montages avancés 120 V / 24 V avec contacteurs. Les deux anciens PDF (Ateliers de montages électriques, Projets électriques) sont retirés des Formatifs."

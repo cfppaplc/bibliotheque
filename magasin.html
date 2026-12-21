@@ -24,6 +24,50 @@ html.cc-pre body::after{content:"";position:fixed;left:50%;top:42%;width:72px;he
   document.write('<link rel="manifest" href="' + v[0] + '"><link rel="apple-touch-icon" href="' + v[1] + '"><meta name="apple-mobile-web-app-title" content="' + v[2] + '"><meta name="apple-mobile-web-app-capable" content="yes">');
   document.title = mo === "prof" ? "Portail" : v[2]; }</script>   <!-- 29 nov. (Jeremy) : raccourci « Contrôle », page « Portail », même adresse -->
 <script src="vieux-navigateur.js?v=296"></script><script src="js/session-dep.js?v=6"></script><script src="signaler.js?v=296"></script>
+<style>/* 21 déc. : comptoir épuré (iPad) */
+html.cmpt .etapes, html.cmpt .instZ, html.cmpt #mC, html.cmpt #mTous{display:none!important}
+html.cmpt .mag-code{align-items:center}html.cmpt .mag-code .mgSwL{margin:0 auto 0 0}
+.apI .edm{margin-left:6px;vertical-align:middle}.apI .edm b{display:none!important}
+.apG{display:grid;grid-template-columns:minmax(230px,32%) 1fr;gap:14px;align-items:start}
+.apL{display:flex;flex-direction:column;gap:8px;position:sticky;top:84px}
+.apI{display:flex;align-items:center;gap:10px;text-align:left;padding:12px 14px;min-height:64px;border-radius:16px;border:2px solid transparent;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.08);font:inherit;color:inherit;cursor:pointer}
+.apI .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#e8f5ee;color:#1d8a4f}
+.apI > span > b:first-child{display:inline;font-size:17px}.apI small{display:block;opacity:.7;font-size:13px;margin-top:2px}
+.apI.on{border-color:#eb6a22;box-shadow:0 4px 14px rgba(235,106,34,.22)}
+.apD .cmd{margin-top:0}
+.apH{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#1E2A44 0%,#2b3d63 60%,#1D5FA8 130%);box-shadow:0 10px 28px rgba(30,42,68,.28);margin-bottom:4px}
+.apH b{font-size:44px;line-height:1;font-weight:800;color:#fff;font-variant-numeric:tabular-nums}.apH span{font-size:14px;line-height:1.2;opacity:.85;font-weight:600}
+.apI{position:relative;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.apI:active{transform:scale(.98)}
+.apI.on{background:linear-gradient(120deg,#fff 0%,#fff4ec 100%);transform:translateX(4px)}
+.apI.on::before{content:"";position:absolute;left:-2px;top:12px;bottom:12px;width:5px;border-radius:4px;background:#eb6a22}
+.apN{margin-left:auto;flex:none;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;background:#f1f3f7;color:#1E2A44}
+.apI.on .apN{background:#eb6a22;color:#fff}
+html.cmpt .sec:has(+ .apG),html.cmpt .sec:has(+ .repos){display:none}
+.apD .cmd{border-radius:24px;box-shadow:0 22px 48px rgba(20,30,50,.13)}
+.apD.anim .cmd{animation:apIn .38s cubic-bezier(.2,.8,.2,1) both}
+@keyframes apIn{from{opacity:0;transform:translateX(18px) scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.apI,.apD.anim .cmd{animation:none}}
+.cmd.envol{animation:envol .7s cubic-bezier(.5,0,.75,0) forwards;position:relative}
+.cmd.envol::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(29,138,79,.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center/90px no-repeat;animation:envolV .25s ease-out both}
+@keyframes envolV{from{opacity:0;background-size:20px}to{opacity:1;background-size:90px}}
+@keyframes envol{0%,45%{transform:none;opacity:1}100%{transform:translate(60px,-40px) scale(.85);opacity:0}}
+.neuf.apI,.cmd.neuf{animation:halo 1.6s ease-in-out infinite}
+@keyframes halo{0%,100%{box-shadow:0 0 0 0 rgba(235,106,34,.0),0 4px 14px rgba(235,106,34,.25)}50%{box-shadow:0 0 0 8px rgba(235,106,34,.28),0 4px 14px rgba(235,106,34,.25)}}
+.repos{text-align:center;padding:70px 20px 80px;border-radius:28px;background:linear-gradient(160deg,#fff 0%,#f3f6fb 100%);box-shadow:0 10px 30px rgba(20,30,50,.07);margin:8px 0 18px}
+.rp-h{font-size:84px;font-weight:800;letter-spacing:-2px;color:#1E2A44;line-height:1;font-variant-numeric:tabular-nums}
+.rp-t{font-size:24px;font-weight:700;color:#1E2A44;margin-top:18px}.rp-s{font-size:16px;opacity:.65;margin-top:6px}
+.bilan{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:18px;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.08);margin:0 0 16px}
+.bj-l{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#eb6a22;margin-right:auto}
+.bj-c{min-width:110px;padding:6px 14px;border-left:1px solid #e6e9f0}.bj-c b{display:block;font-size:22px;color:#1E2A44}.bj-c small{opacity:.65;font-size:12px}
+html.mgNuit body{background:#0e1524!important;color:#e6ebf5}html.mgNuit .top :is(b,h1,span,div){color:#f3f6fb}
+html.mgNuit :is(.top,.apI,.cmd,.bilan,.repos,.mag-code .btn,#mgReg .rg-f){background:#182238!important;color:#e6ebf5!important;border-color:#2a3654}
+html.mgNuit :is(.apI b,.bj-c b,.rp-h,.rp-t,.cmd b,.cmd .pr,h2){color:#f3f6fb!important}
+html.mgNuit .apN{background:#24304b;color:#e6ebf5}html.mgNuit .apI.on{background:linear-gradient(120deg,#182238,#2a2330)!important}
+html.mgNuit .cmd :is(tr,td,th,.h){border-color:#2a3654!important;background:transparent!important;color:inherit!important}
+html.mgNuit .bj-c{border-color:#2a3654}html.mgNuit .apH{background:linear-gradient(135deg,#24304b,#1D5FA8)}
+@media (prefers-reduced-motion:reduce){.neuf.apI,.cmd.neuf{animation:none}}
+</style>
 <style>
 /* © 2026 Jérémy Raymond. Tous droits réservés. Métier+ — Magasin de raccords (25 nov.) */
 :root{--fond:#f2f4f8;--carte:#fff;--carte2:#f8f9fc;--txt:#1E2A44;--doux:#6b7280;--ligne:#dde2ec;--acc:#EB6A22;--vert:#1E8A55;--rouge:#C9362E;color-scheme:light}
@@ -1424,6 +1468,7 @@ async function magasinier(){ await nipComptoir();
   if (SON_SEUL) return hautParleur();
   $("#tTitre").textContent = "Comptoir du magasin";
   $("#app").innerHTML = `<div class="mgSwL">${etatPill()}</div>${instZone("Comptoir")}<div class="mag-code"><input id="mC" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="Tape le numéro de l'élève" aria-label="Code de l'élève"><button class="btn" id="mTous">Tout voir</button><button class="btn" id="mAc">Pièces à commander</button><button class="btn" id="mSt">Statistiques</button></div><div id="mL"><p class="vide">Chargement…</p></div>`;
+  document.documentElement.classList.add("cmpt"); { const sw = $(".mgSwL"), mc = $(".mag-code"); if (sw && mc) mc.prepend(sw); }   /* 21 déc. (Jeremy) : comptoir épuré sur iPad, deux colonnes */
   const i = $("#mC"), appl = () => { const c = lireCarte(i.value); FILTRE_CODE = c ? c.code : ""; dessinerMag(); };
   i.onkeydown = e => { if (e.key === "Enter") { appl(); if (FILTRE_CODE) { i.value = ""; i.placeholder = "Élève " + FILTRE_CODE + " · tape un autre code"; } else i.select(); } if (e.key === "Escape") { i.value = ""; appl(); } };
   i.oninput = () => { if (/^\d{5}$/.test(i.value.trim()) || i.value.trim() === "") appl(); };
@@ -1543,7 +1588,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
   R.innerHTML = `<div class="rg-f"><div class="rg-h"><h2>Paramètres du comptoir</h2><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
     <div class="rg-g"><p>Magasin en ligne</p><div class="rg-b rg-sw">${swMag()}<small>Jusqu'au retour à l'horaire (12 h ou 16 h 20).</small></div></div>
     <div class="rg-g"><p>Notifications</p><div class="rg-b" id="mgRegAvis"></div></div>
-    <div class="rg-g"><p>Préparation</p><label class="rg-o"><span><b>Préparer en série</b><small>Plusieurs commandes en une seule tournée, rangées par case</small></span><input type="checkbox" data-rg="magSerie" data-pos></label></div>
+    <div class="rg-g"><p>Préparation</p><label class="rg-o"><span><b>Mode nuit</b><small>Écran foncé, plus reposant</small></span><input type="checkbox" data-rg="magNuit" data-pos></label><label class="rg-o"><span><b>Préparer en série</b><small>Plusieurs commandes en une seule tournée, rangées par case</small></span><input type="checkbox" data-rg="magSerie" data-pos></label></div>
     <div class="rg-g"><p>Quand une commande entre</p>
       <label class="rg-o"><span><b>Son</b><small>Un signal fort, même si la page est en arrière-plan</small></span><input type="checkbox" data-rg="magBipOff"></label>
       <label class="rg-o"><span><b>Gyrophare</b><small>L'écran clignote en orange</small></span><input type="checkbox" data-rg="magGyroOff"></label>
@@ -1551,7 +1596,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
     <button type="button" class="rg-sortir" id="mgRegOub">Oublier le NIP de ce comptoir</button></div>`;
   document.body.append(R);
   R.querySelectorAll("[data-rg]").forEach(i => { const pos = i.hasAttribute("data-pos"); i.checked = pos ? !!LS.get(i.dataset.rg, false) : !LS.get(i.dataset.rg, false);
-    i.onchange = () => { LS.set(i.dataset.rg, pos ? i.checked : !i.checked); if (pos) dessinerMag(); }; });
+    i.onchange = () => { LS.set(i.dataset.rg, pos ? i.checked : !i.checked); if (i.dataset.rg === "magNuit") document.documentElement.classList.toggle("mgNuit", i.checked); if (pos) dessinerMag(); }; });
   R.querySelector(".rg-x").onclick = () => { R.hidden = true; $("#mC") && $("#mC").focus(); };
   R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
   $("#mgRegSon").onclick = () => { sonDebloquer(); const o = LS.get("magBipOff", false); LS.set("magBipOff", false); bipFort(); LS.set("magBipOff", o); };
@@ -1581,7 +1626,7 @@ async function charger(){ clearTimeout(magT);
   try { MAG = await rpcM("panier_magasin", {}) || []; await prenomsComptoir(MAG);
     try { BOITES = await rpc("panier_boites_c", { p_cle:LS.get("magCle", "") }) || []; } catch(e){ BOITES = null; }   /* 404 : SQL pas encore exécuté → magLieux */
     try { const S2 = new Map(); if (MAG.length) for (const r of await rpcM("panier_signalements", { p_ids:MAG.map(p => p.id) }) || []) { if (!S2.has(r.panier)) S2.set(r.panier, new Set()); S2.get(r.panier).add(r.regle); } SIG = S2; } catch(e){} const ids = MAG.filter(p => p.etat === "approuve").map(p => p.id);
-    { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : [];   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
+    { const neufs = MAG_VUS ? MAG.filter(p => p.etat === "approuve" && !MAG_VUS.has(p.id)) : []; neufs.forEach(p => NEUFS.set(p.id, Date.now()));   /* 25 nov. (Jeremy) : le magasinier est averti d'une commande qui entre */
       if (neufs.length && SON_SEUL) { bipFort(); SON_N += neufs.length; SON_DERN = new Date().toLocaleTimeString("fr-CA", { hour:"numeric", minute:"2-digit" }); }
       else if (neufs.length) { bipFort(); clignoterTitre(neufs.length); bandeauMag(neufs); gyrophare(neufs.length);
         try { if ("Notification" in window && Notification.permission === "granted") neufs.slice(0, 3).forEach(p => { const n = new Notification("Magasin : nouvelle commande", { body:(p.prenom || "Élève") + " (" + p.code + ", " + p.groupe + ") · " + (p.items || []).length + " raccord(s)", tag:"mag-" + p.id, icon:"img/metier-plus.svg" }); n.onclick = () => { focus(); n.close(); }; }); } catch(e){} } } MAG_VUS = MAG_VUS || new Set(); ids.forEach(id => MAG_VUS.add(id)); dessinerMag(); if (PREP_MAJ && !$("#ov").hidden) PREP_MAJ(); }
@@ -1626,6 +1671,19 @@ function regrouper(L){ const G = new Map(); L.forEach(p => { const k = p.code; i
 function rassembler(L){ const M = new Map();
   L.forEach(p => (p.items || []).forEach(i => { const k = i.id || i.n, x = M.get(k); if (x) x.q = (+x.q || 1) + (+i.q || 1); else M.set(k, Object.assign({}, i, { q:+i.q || 1 })); }));
   const p0 = L[0]; return Object.assign({}, p0, { id:"multi-" + L.map(p => p.id).join("-"), ids:L.map(p => p.id), items:[...M.values()], note:L.map(p => p.note).filter(Boolean).join(" · ") || null }); }
+
+/* 21 déc. (Jeremy) : écran de repos et bilan du jour du comptoir */
+function majRepos(){ const h = document.getElementById("rpH"); if (h) { const d = new Date(); h.textContent = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); } }
+setInterval(majRepos, 20000);
+function bilanJour(rem){ const D = rem.map(p => (new Date(p.t_remis) - new Date(p.t_app)) / 60000).filter(m => m > 0 && m < 600);
+  if (!rem.length) return "";
+  const moy = D.length ? Math.round(D.reduce((a, b) => a + b, 0) / D.length) : null, vite = D.length ? Math.max(1, Math.round(Math.min(...D))) : null;
+  let rec = LS.get("magRecord", null); const sem = (d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); })(Date.now());
+  if (!rec || rec.sem !== sem) rec = { sem, min:null }; if (vite != null && (rec.min == null || vite < rec.min)) { rec.min = vite; LS.set("magRecord", rec); }
+  const t = (v, u) => `<div class="bj-c"><b>${v == null ? "–" : v}</b><small>${u}</small></div>`;
+  return `<div class="bilan"><div class="bj-l">Bilan du jour</div>${t(rem.length, rem.length > 1 ? "remises" : "remise")}${t(moy == null ? null : moy + " min", "préparation moyenne")}${t(rec.min == null ? null : rec.min + " min", "record de la semaine")}</div>`; }
+if (LS.get("magNuit", false)) document.documentElement.classList.add("mgNuit");
+let SEL_C = null, ANIM_C = false; const NEUFS = new Map(); const DEUX_COL = matchMedia("(min-width: 900px)"); try { DEUX_COL.addEventListener("change", () => dessinerMag()); } catch(e){}
 function dessinerMag(){
   const z = $("#mL"); if (!z) return;
   const v = MAG.filter(p => !FILTRE_CODE || p.code === FILTRE_CODE), app = v.filter(p => p.etat === "approuve"), rem = v.filter(p => p.etat === "remis").reverse();
@@ -1643,14 +1701,16 @@ function dessinerMag(){
   z.innerHTML = banNip + (FILTRE_CODE ? `<p class="sous">Élève <b>${esc(FILTRE_CODE)}</b> : ${app.length ? app.length + " commande" + (app.length > 1 ? "s" : "") + " à préparer" : "aucune commande approuvée"}.</p>` : "")
 
     + (FILTRE_CODE ? "" : etagere())
-    + `<div class="sec">À préparer (${AP.length})</div>` + (LS.get("magSerie", false) && !FILTRE_CODE && AP.length > 1 ? `<button class="btn p serieB" id="serieB">Préparer en série · ${AP.length} commandes, une seule tournée</button>` : "") + (AP.length ? AP.map(carte).join("") : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`)
+    + (document.documentElement.classList.contains("cmpt") && !FILTRE_CODE ? bilanJour(rem) : "") + `<div class="sec">À préparer (${AP.length})</div>` + (LS.get("magSerie", false) && !FILTRE_CODE && AP.length > 1 ? `<button class="btn p serieB" id="serieB">Préparer en série · ${AP.length} commandes, une seule tournée</button>` : "") + (!AP.length && !FILTRE_CODE && document.documentElement.classList.contains("cmpt") ? `<div class="repos"><div class="rp-h" id="rpH"></div><div class="rp-t">Aucune commande à préparer</div><div class="rp-s">${rem.length ? rem.length + " commande" + (rem.length > 1 ? "s" : "") + " remise" + (rem.length > 1 ? "s" : "") + " aujourd'hui" : "La journée commence"}</div></div>` : "") + (AP.length ? (DEUX_COL.matches && AP.length > 1 ? (() => { if (!AP.some(p => p.id === SEL_C)) SEL_C = AP[0].id; const an = ANIM_C; ANIM_C = false; return `<div class="apG"><div class="apL"><div class="apH"><b>${AP.length}</b><span>commandes<br>à préparer</span></div>${AP.map((p, k) => `<button type="button" class="apI${p.id === SEL_C ? " on" : ""}" style="--k:${k}" data-sel="${esc(p.id)}"><span class="av">${esc((p.prenom || "É").trim().charAt(0).toUpperCase())}</span><span><b>${esc(nomCmd(p))}</b>${p.or ? COUR : ""}<small>${esc(p.code)} · ${esc(p.groupe || "")}</small></span><em class="apN">${(p.items || []).reduce((t, i) => t + (+i.q || 1), 0)}</em></button>`).join("")}</div><div class="apD${an ? " anim" : ""}">${carte(AP.find(p => p.id === SEL_C))}</div></div>`; })() : AP.map(carte).join("")) : `${document.documentElement.classList.contains("cmpt") && !FILTRE_CODE ? "" : `<p class="vide videAP">${FILTRE_CODE ? "Rien pour cet élève. Son enseignant doit d'abord approuver son panier." : "Aucune commande approuvée pour l'instant."}</p>`}`)
     + (rem.length ? `<div class="sec">Remis aujourd'hui (${rem.length})</div>` + rem.map(carte).join("") : "");
   flM();
+  if (document.documentElement.classList.contains("cmpt")) { const mtn = Date.now(); AP.forEach(p => { const ids = p.ids || [p.id]; if (ids.some(i => mtn - (NEUFS.get(i) || 0) < 30000)) z.querySelectorAll(`[data-sel="${p.id}"],.cmd[data-cid="${p.id}"]`).forEach(e => e.classList.add("neuf")); }); majRepos(); }
+  z.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { if (SEL_C === b.dataset.sel) return; SEL_C = b.dataset.sel; ANIM_C = true; dessinerMag(); });
   const nb = $("#nipRe"); if (nb) nb.onclick = async () => { clearTimeout(magT); LS.set("magCle", ""); if (await nipComptoir()) location.reload(); };
   const trouve = id => MULTI.get(id) || MAG.find(p => p.id === id);
   z.querySelectorAll("[data-prep]").forEach(b => b.onclick = () => preparer(trouve(b.dataset.prep)));
   z.querySelectorAll("[data-imp]").forEach(b => b.onclick = () => imprimerBon(trouve(b.dataset.imp)));
-  z.querySelectorAll("[data-rem]").forEach(b => b.onclick = async () => { const m = MULTI.get(b.dataset.rem); if (!m) return remettre(b.dataset.rem, true); for (const id of m.ids) await remettre(id, true); });
+  z.querySelectorAll("[data-rem]").forEach(b => b.onclick = async () => { const cc = b.closest(".cmd"); if (cc && !matchMedia("(prefers-reduced-motion: reduce)").matches) { cc.classList.add("envol"); await new Promise(r => setTimeout(r, 700)); } const m = MULTI.get(b.dataset.rem); if (!m) return remettre(b.dataset.rem, true); for (const id of m.ids) await remettre(id, true); });
   z.querySelectorAll("[data-ann]").forEach(b => b.onclick = () => remettre(b.dataset.ann, false));
   z.querySelectorAll("[data-vider]").forEach(b => b.onclick = () => { b.disabled = true; vider(b.dataset.vider); });
   /* 25 nov. (Jeremy) : la règle est cochée ici, puis envoyée à l'enseignant seulement quand le magasinier confirme « Remis » */
@@ -1732,6 +1792,7 @@ function occBoites(sauf){ const occ = {}, S = sauf || [], nom = id => { const p 
   else { const L = LIEUX(); MAG.filter(x => x.etat === "remis" && /^[1-4]$/.test(L[x.id] || "") && !S.includes(x.id)).forEach(x => { occ[L[x.id]] = { id:x.id, nom:x.prenom || x.code, code:x.code }; }); }
   return occ; }
 function etagere(){ const occ = occBoites();
+  if (!Object.keys(occ).length) return `<div class="sec">Étagère · les 4 boîtes sont libres</div>`;
   return `<div class="sec">Étagère</div><div class="etag">${["1", "2", "3", "4"].map(n => { const o = occ[n];
     return `<div class="${o ? "occ" : ""}"><b>Boîte ${n}</b><small class="sous">${o ? esc(o.nom) + (o.nom !== o.code ? " · " + esc(o.code) : "") : "libre"}</small>${o ? `<button class="btn" data-vider="${esc(o.id)}">Vider</button>` : ""}</div>`; }).join("")}</div>`; }
 async function vider(id){ try { await rpcM("panier_vider", { p_id:id }); } catch(e){ if (BOITES) { toast("Impossible : " + e.message); return; } }
