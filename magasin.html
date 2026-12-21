@@ -32,6 +32,20 @@ html.cmptD .top .mag-code .btn{min-height:40px;padding:8px 14px;font-size:14px;b
 html.cmptD #dHr{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;padding:0 6px}
 html.cmptD .top{display:flex;align-items:center}
 html.cmptD .bilan{display:none}
+html.cmptD .secEtL{display:none}
+html.cmptD .mgEtat{margin:0!important;background:#fff;box-shadow:inset 0 0 0 1px #e3e7ef}
+html.cmptD .mgEtat.on{background:#e7f6ee!important;color:#1d8a4f!important;box-shadow:none}
+html.cmptD .mgEtat.off{background:#fde8e8!important;color:#c0392b!important;box-shadow:none}
+html.cmptD .mgEtat.bientot{background:#fff1e7!important;color:#c2600f!important;box-shadow:none}
+html.cmptD .apD .cmd{border-left:0!important;box-shadow:0 22px 48px rgba(20,30,50,.12)!important}
+html.cmptD .apD .cmd .h{background:transparent!important;border-bottom:0!important}
+html.cmptD .apD .cmd > p{margin:4px 18px 4px!important;padding:10px 14px;border-radius:14px;background:#f6f8fb;font-size:14px}html.cmptD .apD .cmd > p b{color:#eb6a22}
+html.cmptD .apD .cmd details.regl{margin:6px 18px 0;opacity:.75;font-size:13px}
+html.cmptD .apL .secRem.dans{margin:auto 0 0;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.75);color:#6b7280;font-size:14px;text-transform:none;letter-spacing:0;font-weight:600}
+html.cmptD .apL .secRem.dans::before{display:none}html.cmptD .apL .secRem.dans .remV{color:#14213d;font-weight:800}
+html.cmptD .apL{min-height:calc(100vh - 118px)}
+html.mgNuit.cmptD .apD .cmd > p{background:#1f2a42}html.mgNuit.cmptD .apL .secRem.dans{background:#182238}
+
 html.cmptD .sec:not(.secRem):not(:has(+ .etag)){}
 html.cmptD #mL > .sec:first-child:not(.secRem){font-size:11px;opacity:.75}
 html .apH{flex-direction:column;align-items:stretch}.apH1{display:flex;align-items:center;justify-content:flex-start;gap:14px}
@@ -39,7 +53,7 @@ html .apH{flex-direction:column;align-items:stretch}.apH1{display:flex;align-ite
 .apH2 div{flex:1;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.1)}.apH2 b{display:block;font-size:15px!important;white-space:nowrap}.apH2 small{opacity:.7;font-size:11.5px}
 .apR{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px}.apR .apN{margin-left:0}
 .apT{font-size:12px;font-weight:700;color:#1d8a4f}.apT.w{color:#c2600f}.apT.r{color:#c0392b}
-html.cmptD .apD .cmd{display:flex;flex-direction:column;min-height:calc(100vh - 230px)}
+html.cmptD .apD .cmd{display:flex;flex-direction:column;min-height:calc(100vh - 118px)}
 .actD{margin-top:auto;display:flex;align-items:center;gap:12px;padding:14px 18px 16px;border-top:1px solid #eef0f5;position:sticky;bottom:0;background:inherit;border-radius:0 0 24px 24px}
 .actD .psD{margin-right:auto;color:#6b7280;font-size:14px}.actD .psD b{color:#14213d}
 .actD .btn{min-height:58px!important;padding:0 28px!important;font-size:18px!important;border-radius:99px!important}.actD .btn.v{min-width:170px}
@@ -1833,7 +1847,7 @@ function dessinerMag(){
     + (rem.length ? `<div class="sec secRem${REM_OUV ? " ouv" : ""}" id="secRem">Remis aujourd'hui (${rem.length})<span class="remV">${REM_OUV ? "Masquer" : "Voir"}</span></div><div class="remZ${REM_OUV ? " ouv" : ""}">` + rem.map(carte).join("") + `</div>` : "");
   flM();
   if (document.documentElement.classList.contains("cmpt")) { const mtn = Date.now(); AP.forEach(p => { const ids = p.ids || [p.id]; if (ids.some(i => mtn - (NEUFS.get(i) || 0) < 30000)) z.querySelectorAll(`[data-sel="${p.id}"],.cmd[data-cid="${p.id}"]`).forEach(e => e.classList.add("neuf")); }); majRepos(); }
-  if (document.documentElement.classList.contains("cmptD")) { const sr = $("#secRem"); if (sr) sr.onclick = () => { REM_OUV = !REM_OUV; dessinerMag(); };
+  if (document.documentElement.classList.contains("cmptD")) { const sr = $("#secRem"), al = z.querySelector(".apL"); if (sr && al) { al.append(sr); sr.classList.add("dans"); } if (sr) sr.onclick = () => { REM_OUV = !REM_OUV; dessinerMag(); };
     const d = z.querySelector(".apD .cmd"); if (d) { const id = d.dataset.cid, bts = [...d.querySelectorAll(".h [data-prep], .h [data-rem], .h [data-imp]")], P = PRIS.get(id) || new Set(), p0 = AP.find(p => p.id === id);
       const bar = document.createElement("div"); bar.className = "actD"; bar.innerHTML = '<span class="psD"></span>'; bar.append(...bts); d.append(bar);
       if (p0 && attente(p0) != null) { const hh = d.querySelector(".h"); if (hh) hh.insertAdjacentHTML("beforeend", `<div class="attD${attC(attente(p0))}"><b>${attente(p0)} min</b>en attente</div>`); }
@@ -1926,7 +1940,7 @@ function occBoites(sauf){ const occ = {}, S = sauf || [], nom = id => { const p 
   else { const L = LIEUX(); MAG.filter(x => x.etat === "remis" && /^[1-4]$/.test(L[x.id] || "") && !S.includes(x.id)).forEach(x => { occ[L[x.id]] = { id:x.id, nom:x.prenom || x.code, code:x.code }; }); }
   return occ; }
 function etagere(){ const occ = occBoites();
-  if (!Object.keys(occ).length) return `<div class="sec">Étagère · les 4 boîtes sont libres</div>`;
+  if (!Object.keys(occ).length) return `<div class="sec secEtL">Étagère · les 4 boîtes sont libres</div>`;
   return `<div class="sec">Étagère</div><div class="etag">${["1", "2", "3", "4"].map(n => { const o = occ[n];
     return `<div class="${o ? "occ" : ""}"><b>Boîte ${n}</b><small class="sous">${o ? esc(o.nom) + (o.nom !== o.code ? " · " + esc(o.code) : "") : "libre"}</small>${o ? `<button class="btn" data-vider="${esc(o.id)}">Vider</button>` : ""}</div>`; }).join("")}</div>`; }
 async function vider(id){ try { await rpcM("panier_vider", { p_id:id }); } catch(e){ if (BOITES) { toast("Impossible : " + e.message); return; } }
