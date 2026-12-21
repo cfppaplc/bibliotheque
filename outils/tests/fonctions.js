@@ -4218,8 +4218,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
     await p.evaluate(() => { sessionStorage.__aujTest = "1"; localStorage.removeItem("mpPortailDefaut"); sessionStorage.removeItem("ccOnglet"); }); await p.reload();
     /* 20 déc. (« on voit l'ancienne interface à l'ouverture ») : avant la nouvelle interface, la barre du haut et le contenu restent invisibles */
-    { const vis = []; for (let i = 0; i < 12; i++) { vis.push(await p.evaluate(() => { const t = document.querySelector(".top"); return document.documentElement.classList.contains("cc-on") ? "on" : t && getComputedStyle(t).visibility === "visible" && t.offsetHeight ? "VIEILLE" : "cache"; })); await attendre(120); }
-      vrai(!vis.includes("VIEILLE"), "Ouverture du Portail : l'ancienne barre du haut paraît " + vis.join(",")); }
+    { const vis = []; for (let i = 0; i < 12; i++) { vis.push(await p.evaluate(() => { const t = document.querySelector(".top"); const lt = document.getElementById("ccLT"), az = document.getElementById("ccAuj"); if (lt && getComputedStyle(lt).visibility === "visible" && az && !az.children.length) return "VIDE"; return document.documentElement.classList.contains("cc-on") ? "on" : t && getComputedStyle(t).visibility === "visible" && t.offsetHeight ? "VIEILLE" : "cache"; })); await attendre(120); }
+      vrai(!vis.includes("VIEILLE") && !vis.includes("VIDE"), "Ouverture du Portail : l'ancienne barre du haut ou un écran vide paraît " + vis.join(",")); }
     await p.evaluate(() => { window.__ajN = 0; const go = () => { const z = document.getElementById("ccAuj"); if (!z) return setTimeout(go, 20); new MutationObserver(m => { if (m.some(r => r.type === "childList" && r.target === z)) window.__ajN++; }).observe(z, { childList:true }); }; go(); });
     await p.waitForSelector("#ccAuj:not([hidden]) .aj-t", { timeout: 12000 }); await attendre(2500);
     /* 20 déc. (« quand ça ouvre, les infos réapparaissent deux fois ») : une seule image à l'ouverture */

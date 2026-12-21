@@ -137,6 +137,8 @@
        seul l'Horaire attend de savoir si ce compte a un horaire */
     const v0 = (() => { try { return sessionStorage.getItem("ccOnglet") || localStorage.getItem("mpPortailDefaut") || "auj"; } catch(e){ return "auj"; } })();
     if (v0 !== "cmd" && v0 !== "hor") aller(v0, true);
+    /* 20 déc. (« à l'ouverture de l'app, ça continue ») : le logo reste jusqu'à ce que l'écran de départ soit prêt, puis tout paraît d'un coup (une seule entrée) */
+    if (v0 !== "auj") setTimeout(devoiler, 60);
     horairePermis().then(ok => { HOR = ok; HOR_SU = true; BAR.querySelector('[data-cc="hor"]').hidden = !ok; placer(true);
       if (v0 === "hor" && ok) aller("hor", true);
       if (ONG === "auj") { aujourdhui(); if (ok && !HOR_FAIT) horaire().then(() => window.ccAujMaj && ccAujMaj()); } });
@@ -163,9 +165,9 @@
     for (const [id, ks] of [["ccSeg", ["cmd", "rech", "mag"]], ["ccSeg2", ["abs", "dos", "sig"]]]) { const sg = document.getElementById(id); if (sg) { sg.hidden = !ks.includes(k); sg.querySelectorAll("[data-cs]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.cs === k))); } } segPos();
     const P = { auj:$("#ccAuj"), cmd:$("#app"), abs:$("#ccAbs"), hor:$("#ccHor"), sig:$("#ccSig"), dos:$("#ccDos"), mag:$("#ccMag"), rech:$("#ccRech") };
     for (const n in P) P[n].hidden = n !== k;
-    const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth;
-    { const O = ["auj", "cmd", "rech", "mag", "hor", "abs", "dos", "sig"], d = O.indexOf(k) - O.indexOf(PREC); el.style.setProperty("--cc-dx", (d > 0 ? 28 : d < 0 ? -28 : 0) + "px"); PREC = k; }   /* 20 déc. : le contenu arrive du côté de l'onglet touché */
-    el.classList.add("cc-in");
+    const el = P[k]; el.classList.remove("cc-in"); void el.offsetWidth; if (sansAnim) { el.style.removeProperty("--cc-dx"); PREC = k; } else
+    { const O = ["auj", "cmd", "rech", "mag", "hor", "abs", "dos", "sig"], d = O.indexOf(k) - O.indexOf(PREC); el.style.setProperty("--cc-dx", (d > 0 ? 28 : d < 0 ? -28 : 0) + "px"); PREC = k;   /* 20 déc. : le contenu arrive du côté de l'onglet touché */
+      el.classList.add("cc-in"); }
     /* 18 déc. (Jeremy : « quand je glisse vers le haut, ça bogue ») : l'animation d'entrée (fill both) bloquait le transform du « tirer pour actualiser »
        sur la page, pas sur les boutons du haut → chevauchement. On retire la classe une fois l'animation finie. */
     el.addEventListener("animationend", () => el.classList.remove("cc-in"), { once:true });
@@ -330,7 +332,8 @@
     z.querySelectorAll(".aj-nb").forEach(b => { const n = +b.dataset.n, av = AJ_N[b.closest("[data-aj]").dataset.aj]; AJ_N[b.closest("[data-aj]").dataset.aj] = n;
       if (av === n || !n || matchMedia("(prefers-reduced-motion:reduce)").matches) { b.textContent = n; return; }
       const t0 = performance.now(), d0 = av || 0, f = t => { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(d0 + (n - d0) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    ajCompte(); if (prem) { z.classList.add("aj-prem"); clearTimeout(AJ_T); AJ_T = setTimeout(() => z.classList.remove("aj-prem"), 1000); } }
+    ajCompte(); devoiler(); if (prem) { z.classList.add("aj-prem"); clearTimeout(AJ_T); AJ_T = setTimeout(() => z.classList.remove("aj-prem"), 1000); } }
+  function devoiler(){ document.documentElement.classList.remove("cc-pre"); }
   const AJ_N = {}; let AJ_X = "", AJ_CD = null, AJ_T = 0, AJ_R = 0, HOR_SU = false; const AJ_D0 = Date.now();
   /* compte à rebours du prochain cours (chaque minute) */
   function ajCompte(){ const c = document.querySelector("#ccAuj .aj-cd"); if (!c || !AJ_CD) return; const now = Date.now(), deb = AJ_CD.deb, fin = AJ_CD.fin;
