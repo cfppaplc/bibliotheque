@@ -4220,11 +4220,11 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 20 déc. (« on voit l'ancienne interface à l'ouverture ») : avant la nouvelle interface, la barre du haut et le contenu restent invisibles */
     { const vis = []; for (let i = 0; i < 12; i++) { vis.push(await p.evaluate(() => { const t = document.querySelector(".top"); return document.documentElement.classList.contains("cc-on") ? "on" : t && getComputedStyle(t).visibility === "visible" && t.offsetHeight ? "VIEILLE" : "cache"; })); await attendre(120); }
       vrai(!vis.includes("VIEILLE"), "Ouverture du Portail : l'ancienne barre du haut paraît " + vis.join(",")); }
-    await p.waitForSelector("#ccAuj:not([hidden]) .aj-c", { timeout: 12000 }); await attendre(2500);
+    await p.waitForSelector("#ccAuj:not([hidden]) .aj-t", { timeout: 12000 }); await attendre(2500);
     const r = await p.evaluate(() => ({ t: document.getElementById("ccLTt").textContent, cur: document.querySelector("#ccBar [aria-current]").dataset.cc, txt: document.getElementById("ccAuj").innerText,
-      hero: !!document.querySelector("#ccAuj .aj-hero, #ccAuj .videC"), seg: document.getElementById("ccSeg").hidden }));
+      hero: !!document.querySelector("#ccAuj .aj-ciel"), seg: document.getElementById("ccSeg").hidden }));
     vrai(r.t === "Aujourd'hui" && r.cur === "auj" && r.hero && r.seg, "Aujourd'hui : pas ouvert par défaut " + JSON.stringify(r).slice(0, 200));
-    vrai(/Composantes électriques|Prochain cours|Maintenant/.test(r.txt) && /Absences à juger/.test(r.txt) && /Chercher une pièce/.test(r.txt), "Aujourd'hui : cours, absences ou raccourcis manquants " + r.txt.slice(0, 300));
+    vrai(/Composantes électriques|Prochain cours|En cours/.test(r.txt) && /[Aa]bsence/.test(r.txt) && /Chercher une pièce/.test(r.txt), "Aujourd'hui : cours, absences ou raccourcis manquants " + r.txt.slice(0, 300));
     await p.screenshot({ path: CAP + "/cc-390-aujourdhui.png" });
     await p.click('#ccAuj [data-aj="rech"]'); await attendre(500);
     vrai(await p.evaluate(() => document.querySelector("#ccBar [aria-current]").dataset.cc === "cmd" && !document.getElementById("ccRech").hidden), "Aujourd'hui : le raccourci Chercher n'ouvre pas Chercher");

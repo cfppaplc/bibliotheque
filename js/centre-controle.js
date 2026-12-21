@@ -287,7 +287,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=60"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=57"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=58"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
 
   /* ---------- 20 déc. : onglet « Aujourd'hui » (Jeremy : « montre-moi le 1 » → « go ») ----------
@@ -297,25 +297,40 @@
   let ABSN = 0;
   function aujourdhui(){
     const z = $("#ccAuj"); if (!z) return; const A = window.__ccAtt || [], R = HOR && window.mpHoraire && mpHoraire.resume ? mpHoraire.resume() : null;
-    const h = new Date().getHours(), sal = h < 12 ? "Bon matin" : h < 18 ? "Bon après-midi" : "Bonsoir", pn = (($("#tQui") && $("#tQui").textContent) || "").trim().split(/\s+/)[0] || "";
-    const nb = (A.length ? 1 : 0) + (ABSN ? 1 : 0), pl = (n, a, b) => n > 1 ? b : a;
-    const piec = p => (p.items || []).reduce((t, i) => t + (+i.q || 1), 0);
-    let x = `<p class="aj-sal">${esc(sal)}${pn ? " " + esc(pn) : ""}. ${nb ? nb + " " + pl(nb, "chose t'attend.", "choses t'attendent.") : "Tout est à jour."}</p>`;
-    x += A.length ? `<button type="button" class="aj-hero" data-aj="cmd"><span class="aj-l">${ico("cmd")}Commandes à approuver<i>›</i></span><b class="aj-n">${A.length}</b>
-        <span class="aj-ch">${A.slice(0, 3).map(p => `<em>${esc(p.prenom || "Élève " + (p.code || ""))} · ${piec(p)} ${pl(piec(p), "pièce", "pièces")}</em>`).join("")}${A.length > 3 ? `<em>+${A.length - 3}</em>` : ""}</span>
-        <span class="aj-go">Voir et approuver</span></button>`
-      : `<div class="videC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Rien à approuver</b><small>Les nouveaux paniers arrivent ici.</small></span></div>`;
-    const cours = !HOR ? "" : !R ? `<div class="aj-c"><p class="aj-k">${ico("hor")}Horaire</p><p class="aj-m sous">Chargement…</p></div>`
-      : R.module && !R.repos || R.maintenant ? `<button type="button" class="aj-c" data-aj="hor"><p class="aj-k">${ico("hor")}${R.maintenant ? "Maintenant" : "Prochain cours"}</p><p class="aj-m">${esc(R.module)}</p>
-          <p class="aj-s">${esc(R.maintenant ? R.quand : R.quand || R.heures)}${R.local ? " · " + esc(R.local) : ""}</p>${R.maintenant ? `<span class="aj-pg"><i style="width:${Math.round(R.prog * 100)}%"></i></span>` : `<p class="aj-s">${esc(R.groupe)}</p>`}</button>`
-      : `<button type="button" class="aj-c" data-aj="hor"><p class="aj-k">${ico("hor")}Horaire</p><p class="aj-m">${esc(R.repos || "Rien de prévu")}</p>${R.module ? `<p class="aj-s">Prochain : ${esc(R.module)}, ${esc(R.quand)}</p>` : ""}</button>`;
-    x += `<div class="aj-g">${cours}<button type="button" class="aj-c" data-aj="abs"><p class="aj-k">${ico("abs")}Absences à juger</p><p class="aj-big${ABSN ? " r" : ""}">${ABSN}</p><p class="aj-s">${ABSN ? "Touche pour décider" : "Aucune"}</p></button></div>`;
+    const h = new Date().getHours(), sal = h < 5 ? "Bonne nuit" : h < 12 ? "Bon matin" : h < 18 ? "Bon après-midi" : "Bonsoir", pn = (($("#tQui") && $("#tQui").textContent) || "").trim().split(/\s+/)[0] || "";
+    const moment = h < 5 || h >= 20 ? "nuit" : h < 11 ? "matin" : h < 17 ? "jour" : "soir";
+    const nb = (A.length ? 1 : 0) + (ABSN ? 1 : 0), pl = (n, a, b) => n > 1 ? b : a, piec = p => (p.items || []).reduce((t, i) => t + (+i.q || 1), 0);
+    /* 20 déc. (« c'est pas encore wow ») : grande carte « ciel » qui change avec l'heure (matin, jour, soir, nuit étoilée), salutation et prochain cours avec compte à rebours */
+    let ciel = `<p class="aj-sal2">${esc(sal)}${pn ? ", " + esc(pn) : ""}</p><p class="aj-res">${nb ? nb + " " + pl(nb, "chose t'attend", "choses t'attendent") : "Tout est à jour"}</p>`;
+    if (R && (R.maintenant || R.module)) {
+      ciel += `<div class="aj-cours"><p class="aj-ck">${R.maintenant ? "En cours" : R.repos ? esc(R.repos) + " · prochain cours" : "Prochain cours"}</p><p class="aj-cm">${esc(R.module)}</p>
+        <p class="aj-cs">${esc(R.heures)}${R.local ? ` · <b>${esc(R.local)}</b>` : ""}${R.groupe ? " · " + esc(R.groupe) : ""}</p>
+        <p class="aj-cd" data-deb="${R.debut - R.decal}" data-fin="${R.fin - R.decal}" data-mt="${R.maintenant ? 1 : 0}"></p>${R.maintenant ? `<span class="aj-pg"><i style="width:${Math.round(R.prog * 100)}%"></i></span>` : ""}</div>`; }
+    else if (R && R.repos) ciel += `<div class="aj-cours"><p class="aj-cm">${esc(R.repos)}</p></div>`;
+    else if (HOR && !R) ciel += `<div class="aj-cours"><p class="aj-cs">Chargement de l'horaire…</p></div>`;
+    let x = `<button type="button" class="aj-ciel m-${moment}"${HOR ? ' data-aj="hor"' : ""}><i class="aj-astre" aria-hidden="true"></i><i class="aj-et" aria-hidden="true"></i>${ciel}</button>`;
+    /* tuiles : commandes (orange si des paniers attendent) et absences, avec pastille d'icône de couleur, chiffre qui compte */
+    x += `<div class="aj-g">
+      <button type="button" class="aj-t${A.length ? " chaud" : ""}" data-aj="cmd"><span class="aj-ic o">${ico("cmd")}</span><b class="aj-nb" data-n="${A.length}">0</b><span class="aj-tl">${A.length ? pl(A.length, "Commande à approuver", "Commandes à approuver") : "Rien à approuver"}</span>
+        <span class="aj-ts">${A.length ? A.slice(0, 2).map(p => esc(p.prenom || "Élève " + (p.code || "")) + " · " + piec(p)).join(", ") + (A.length > 2 ? "…" : "") : "Les paniers arrivent ici"}</span></button>
+      <button type="button" class="aj-t" data-aj="abs"><span class="aj-ic r">${ico("abs")}</span><b class="aj-nb${ABSN ? " r" : ""}" data-n="${ABSN}">0</b><span class="aj-tl">${ABSN ? pl(ABSN, "Absence à juger", "Absences à juger") : "Aucune absence"}</span><span class="aj-ts">${ABSN ? "Touche pour décider" : "Rien à juger"}</span></button></div>`;
     const lignes = [];
-    if (R && R.reste && R.reste.length) R.reste.slice(0, 4).forEach(c => lignes.push(`<li><i class="p b"></i><span>${esc(c.module)}<small>${esc(c.groupe)}${c.local ? " · " + esc(c.local) : ""}</small></span><em>${esc(c.de)}</em></li>`));
-    if (typeof etatMag === "function") { const e = etatMag(); lignes.push(`<li><i class="p ${e.ouvert ? "v" : "r"}"></i><span>${esc(typeof etatTxt === "function" ? etatTxt(e) : e.ouvert ? "Magasin ouvert" : "Magasin fermé")}</span><em></em></li>`); }
-    if (lignes.length) x += `<div class="sec">Plus tard aujourd'hui</div><ul class="aj-li">${lignes.join("")}</ul>`;
-    x += `<div class="aj-rac"><button type="button" data-aj="rech"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Chercher une pièce</button><button type="button" data-aj="sig">${ico("sig")}Signaler un élève</button></div>`;
-    z.innerHTML = x; }
+    if (typeof etatMag === "function") { const e = etatMag(); lignes.push(`<li><span class="aj-ic ${e.ouvert ? "v" : "g"}">${ico("mag")}</span><span>${e.ouvert ? "Magasin ouvert" : "Magasin fermé"}<small>${esc((typeof etatTxt === "function" ? etatTxt(e) : "").replace(/^Magasin (ouvert|fermé)\s*·?\s*/i, "") || (e.ouvert ? "Les élèves peuvent commander" : ""))}</small></span><i class="aj-dot ${e.ouvert ? "v" : "r"}"></i></li>`); }
+    if (R && R.reste && R.reste.length) R.reste.slice(0, 4).forEach(c => lignes.push(`<li><span class="aj-ic b">${ico("hor")}</span><span>${esc(c.module)}<small>${esc(c.groupe)}${c.local ? " · " + esc(c.local) : ""}</small></span><em>${esc(c.de)}</em></li>`));
+    if (lignes.length) x += `<div class="sec">${R && R.reste && R.reste.length ? "Plus tard aujourd'hui" : "Atelier"}</div><ul class="aj-li">${lignes.join("")}</ul>`;
+    x += `<div class="sec">Raccourcis</div><div class="aj-rac"><button type="button" data-aj="rech"><span class="aj-ic o"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Chercher une pièce</button><button type="button" data-aj="sig"><span class="aj-ic r">${ico("sig")}</span>Signaler un élève</button><button type="button" data-aj="dos"><span class="aj-ic b">${ico("dos")}</span>Dossiers des élèves</button>${HOR ? `<button type="button" data-aj="hor"><span class="aj-ic v">${ico("hor")}</span>Mon horaire</button>` : ""}</div>`;
+    const prem = !z.children.length; z.innerHTML = x;
+    /* chiffres qui comptent jusqu'à leur valeur (seulement à la première image ou quand la valeur change) */
+    z.querySelectorAll(".aj-nb").forEach(b => { const n = +b.dataset.n, av = AJ_N[b.closest("[data-aj]").dataset.aj]; AJ_N[b.closest("[data-aj]").dataset.aj] = n;
+      if (av === n || !n || matchMedia("(prefers-reduced-motion:reduce)").matches) { b.textContent = n; return; }
+      const t0 = performance.now(), d0 = av || 0, f = t => { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3); b.textContent = Math.round(d0 + (n - d0) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    ajCompte(); if (prem) z.classList.add("aj-prem"); }
+  const AJ_N = {};
+  /* compte à rebours du prochain cours (chaque minute) */
+  function ajCompte(){ const c = document.querySelector("#ccAuj .aj-cd"); if (!c) return; const now = Date.now(), deb = +c.dataset.deb, fin = +c.dataset.fin;
+    const fmt = ms => { const m = Math.max(0, Math.round(ms / 60000)), j = Math.floor(m / 1440), hh = Math.floor(m % 1440 / 60), mm = m % 60; return j ? j + " j " + hh + " h" : hh ? hh + " h " + String(mm).padStart(2, "0") : mm + " min"; };
+    c.textContent = +c.dataset.mt ? "Fin dans " + fmt(fin - now) : deb > now ? "Dans " + fmt(deb - now) : ""; }
+  setInterval(() => { if (ONG === "auj") ajCompte(); }, 30000);
   window.ccAujMaj = () => { if (ONG === "auj") aujourdhui(); };
 
   /* ---------- 20 déc. : fiche de commande qui monte du bas (Jeremy : « fais aussi le 2 et le 7 ») ----------

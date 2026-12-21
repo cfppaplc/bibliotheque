@@ -1144,7 +1144,7 @@
     const n = maintenant(), d = iso(n), h = hm(n), L = mesDuJour(d), off = offDe(L), cours = L.filter(([, e]) => estC(e));
     const enC = !off ? cours.find(([, e]) => e.de <= h && h < e.a) : null, pr = enC || prochain(n), m = x => x ? Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5)) : 0;
     return { maintenant:!!enC, quand:pr ? (enC ? "jusqu'à " + heure(enC[1].a) : quandDe(n, pr)) : "", module:pr ? pr[1].module : "", local:pr ? pr[1].local || "" : "", groupe:pr ? nomG(pr[0]) : "",
-      heures:pr ? heure(pr[1].de) + " – " + heure(pr[1].a) : "", prog:enC ? Math.max(0, Math.min(1, (m(h) - m(enC[1].de)) / Math.max(1, m(enC[1].a) - m(enC[1].de)))) : 0,
+      heures:pr ? heure(pr[1].de) + " – " + heure(pr[1].a) : "", debut:pr ? new Date((enC ? d : pr[2]) + "T" + pr[1].de + ":00").getTime() : 0, fin:pr ? new Date((enC ? d : pr[2]) + "T" + pr[1].a + ":00").getTime() : 0, decal:n.getTime() - Date.now(), prog:enC ? Math.max(0, Math.min(1, (m(h) - m(enC[1].de)) / Math.max(1, m(enC[1].a) - m(enC[1].de)))) : 0,
       reste:cours.filter(([, e]) => e.de > h && (!pr || e !== pr[1])).map(([g, e]) => ({ module:e.module, groupe:nomG(g), de:heure(e.de), local:e.local || "" })),
       repos:estFete(d) ? "Joyeuses fêtes" : off ? (off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique") : (n.getDay() === 0 || n.getDay() === 6 || !cours.length) ? "Pas de cours aujourd'hui" : "" }; }
     catch(e){ return null; } }

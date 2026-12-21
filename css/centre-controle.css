@@ -327,3 +327,49 @@ html.cc-on #app .cmd:has([data-ok]){cursor:pointer}
 #ccFi .fi-dos:active{transform:scale(.98)}
 #ccAbs [data-el]{cursor:pointer}#ccAbs [data-el] .abK-q b::after{content:" ›";color:var(--ios-doux);font-weight:600}
 html.cc-on #app .cmd .h .av{cursor:pointer}
+/* 20 déc. (Jeremy : « c'est pas encore wow ») : Aujourd'hui v2 : carte « ciel » selon l'heure, tuiles à pastilles de couleur, chiffres qui comptent */
+.aj-ciel{position:relative;display:block;width:100%;min-height:190px;overflow:hidden;isolation:isolate;text-align:left;border:0;border-radius:24px;padding:20px 20px 18px;color:#fff;font:inherit;cursor:pointer;
+  box-shadow:0 14px 34px -10px rgba(30,30,80,.45);transition:transform .2s}
+.aj-ciel:active{transform:scale(.985)}
+.aj-ciel.m-matin{background:linear-gradient(165deg,#FFC37A 0%,#FF8A6B 45%,#D45F8E 100%)}
+.aj-ciel.m-jour{background:linear-gradient(165deg,#6CC3F5 0%,#3A8DE0 50%,#2B5FBF 100%)}
+.aj-ciel.m-soir{background:linear-gradient(165deg,#F7A05A 0%,#D9567A 42%,#5B3290 100%)}
+.aj-ciel.m-nuit{background:linear-gradient(165deg,#2B3D7A 0%,#1A2558 45%,#0D1233 100%)}
+.aj-astre{position:absolute;z-index:-1;right:-26px;top:-26px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,#FFF6C8 0 34%,rgba(255,240,180,.45) 35%,rgba(255,240,180,0) 70%);animation:ajAstre 1.2s cubic-bezier(.2,.8,.2,1) both}
+.m-nuit .aj-astre,.m-soir .aj-astre{background:radial-gradient(circle at 42% 42%,#F4F1E6 0 30%,rgba(230,230,255,.28) 31%,rgba(230,230,255,0) 68%)}
+.m-nuit .aj-astre::after{content:"";position:absolute;left:30%;top:24%;width:30%;height:30%;border-radius:50%;background:#1F2C63;opacity:.9;transform:translate(22%,-6%)}
+@keyframes ajAstre{from{transform:translate(30px,-30px) scale(.7);opacity:0}}
+.aj-et{position:absolute;z-index:-1;inset:0;opacity:0;pointer-events:none}
+.m-nuit .aj-et,.m-soir .aj-et{opacity:1;background:radial-gradient(1.4px 1.4px at 12% 22%,#fff 99%,transparent),radial-gradient(1px 1px at 28% 62%,#fff 99%,transparent),radial-gradient(1.6px 1.6px at 46% 14%,#fff 99%,transparent),
+  radial-gradient(1px 1px at 58% 46%,#fff 99%,transparent),radial-gradient(1.2px 1.2px at 70% 78%,#fff 99%,transparent),radial-gradient(1px 1px at 84% 58%,#fff 99%,transparent),radial-gradient(1.3px 1.3px at 36% 86%,#fff 99%,transparent),radial-gradient(1px 1px at 92% 30%,#fff 99%,transparent);
+  animation:ajScint 3.2s ease-in-out infinite alternate}
+.m-soir .aj-et{opacity:.5}
+@keyframes ajScint{from{opacity:.45}to{opacity:1}}
+.aj-sal2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15;text-shadow:0 1px 8px rgba(0,0,0,.15)}
+.aj-res{margin:2px 0 0;font-size:14.5px;opacity:.9}
+.aj-cours{margin-top:16px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.3)}
+.aj-cours p{margin:0}.aj-ck{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.aj-cm{font-size:19px;font-weight:800;letter-spacing:-.01em;margin-top:3px!important;line-height:1.2}.aj-cs{font-size:13.5px;opacity:.92;margin-top:2px!important}.aj-cs b{font-weight:800}
+.aj-cd{display:inline-block;margin-top:9px!important;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.95);color:#1d2340;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}.aj-cd:empty{display:none}
+.aj-ciel .aj-pg{margin-top:10px;background:rgba(255,255,255,.25)}.aj-ciel .aj-pg i{background:#fff}
+.aj-g{margin-top:12px}
+.aj-t{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:150px;padding:14px;border:0;border-radius:20px;background:var(--ios-carte);color:var(--ios-txt);font:inherit;cursor:pointer;transition:transform .15s;overflow:hidden}
+.aj-t:active{transform:scale(.97)}
+.aj-ic{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;flex:none;color:#fff}.aj-ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.aj-ic.o{background:linear-gradient(150deg,#F7A35C,#E8641F)}.aj-ic.r{background:linear-gradient(150deg,#F07A6E,#D23C30)}.aj-ic.b{background:linear-gradient(150deg,#5FA8F2,#2F72D6)}.aj-ic.v{background:linear-gradient(150deg,#4CC38A,#1E8A55)}.aj-ic.g{background:linear-gradient(150deg,#9AA3B5,#6B7488)}
+.aj-nb{display:block;margin-top:auto;padding-top:10px;font-size:42px;line-height:1;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.aj-nb.r{color:#C9362E}
+.aj-tl{font-size:14px;font-weight:700;margin-top:4px}.aj-ts{font-size:12px;color:var(--ios-doux);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.aj-t.chaud{background:linear-gradient(150deg,#F7A35C,var(--ios-acc) 55%,#C94E16);color:#fff;box-shadow:0 12px 26px -8px rgba(235,106,34,.55)}
+.aj-t.chaud .aj-ts{color:rgba(255,255,255,.85)}.aj-t.chaud .aj-ic{background:rgba(255,255,255,.25)}
+.aj-t.chaud::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-100%);animation:ajReflet 2.8s 1s ease-in-out infinite}
+@keyframes ajReflet{0%{transform:translateX(-100%)}40%,100%{transform:translateX(100%)}}
+.aj-li li{gap:12px;padding:10px 14px}.aj-li .aj-dot{width:9px;height:9px;border-radius:50%;flex:none}.aj-dot.v{background:#1E8A55;box-shadow:0 0 0 4px rgba(30,138,85,.15)}.aj-dot.r{background:#C9362E;box-shadow:0 0 0 4px rgba(201,54,46,.12)}
+.aj-rac{grid-template-columns:1fr 1fr;margin-top:0}
+.aj-rac button{justify-content:flex-start;gap:10px;padding:0 12px;min-height:56px;border-radius:16px;font-size:13.5px;text-align:left}
+.aj-rac .aj-ic svg{stroke:#fff}
+#ccAuj.aj-prem>*{animation:ajEntre .55s cubic-bezier(.2,.9,.25,1.05) both}
+#ccAuj.aj-prem>*:nth-child(2){animation-delay:.07s}#ccAuj.aj-prem>*:nth-child(3){animation-delay:.12s}#ccAuj.aj-prem>*:nth-child(4){animation-delay:.16s}#ccAuj.aj-prem>*:nth-child(5){animation-delay:.2s}#ccAuj.aj-prem>*:nth-child(n+6){animation-delay:.24s}
+@keyframes ajEntre{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+#ccAuj .aj-sal{display:none}
+@media (prefers-reduced-motion:reduce){.aj-astre,.aj-et,.aj-t.chaud::after,#ccAuj.aj-prem>*{animation:none!important}}
+.aj-li span.aj-ic{flex:none;width:32px;display:inline-grid;flex-direction:initial}
