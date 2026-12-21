@@ -6154,3 +6154,10 @@ test("Accueil de classe : le navigateur ne grossit pas les textes (text-size-adj
   const v = await p.evaluate(() => getComputedStyle(document.documentElement).webkitTextSizeAdjust || getComputedStyle(document.documentElement).textSizeAdjust);
   vrai(v === "100%", "Accueil : text-size-adjust = " + v);
 });
+
+test("Comptoir : un seul avis de nouvelle commande (bandeau seulement si le gyrophare est coupé)", async b => {
+  const p = await page(b, { viewport: { width: 1180, height: 820 } });
+  await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(500);
+  const src = await p.evaluate(() => [...document.scripts].map(s => s.textContent).join("\n"));
+  vrai(/if \(LS\.get\("magGyroOff", false\)\) bandeauMag\(neufs\)/.test(src), "bandeauMag doit dépendre de magGyroOff");
+});
