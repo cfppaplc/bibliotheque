@@ -2593,29 +2593,13 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
 });
 
 /* 2 déc. (Jeremy : « carte qui se retourne ») : verso = mon parcours (début, outils autorisés publiés par numéro, badges élève du mois) */
-test("Mon accès : la carte se retourne (verso = parcours, badges de compétence terminées, élève du mois) et revient au recto", async b => {
-  const d = new Date(), mois = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), j = n => { const x = new Date(Date.now() + n * 864e5); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0"); };
-  const M = [{ c: "C1", n: "Métier et formation", f: j(-60) }, { c: "C2", n: "Santé et sécurité", f: j(-20) }, { c: "C9", n: "Dispositifs électriques", f: j(0) }, { c: "C7", n: "Réseaux d'évacuation", f: j(30) }];
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = [];
-  await ctx.route(/horaires\/eleves\.json/, r => r.fulfill({ contentType: "application/json", body: JSON.stringify({ v: 1, groupes: { "2608PLC1": { nom: "DEP 1", f: "horaires/groupe-2608PLC1.chiffre.json", m: M } } }) }));
-  await ctx.addInitScript(m => { localStorage.setItem("bienvenueVu", "1"); localStorage.setItem("mpOr", m); localStorage.setItem("mpOrRevele", m); }, mois);
-  /* 3 déc. : mentions d'implication et assiduité (outils/mentions.sql) */
-  let depuis = ""; await ctx.route(/rpc\/mention_lire_eleve/, r => { depuis = JSON.parse(r.request().postData()).p_depuis; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ mentions: [{ type: "pairs", t: "2026-11-20" }], sans_assid: false, abs: 1, nonm: 0 }) }); });
-  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(1500);
-  const h0 = await p.$eval("#vue .carte", x => x.offsetHeight);
-  /* 3 déc. : une distinction jamais vue = révélation (grande médaille); « Voir ma carte » retourne la carte */
-  await p.waitForSelector("#orRev.mrev", { timeout: 8000 }); const rv = await p.textContent("#orRev.mrev h2");
-  vrai(/Assiduité exemplaire|Aide aux pairs/.test(rv), "Révélation de la distinction : " + rv);
-  if (process.env.CAPTURES) { await attendre(1200); await p.screenshot({ path: process.env.CAPTURES + "/mention-revelation.png" }); }
-  await p.click("#orRev.mrev .btn"); await p.waitForFunction(() => /sur 4/.test((document.getElementById("vs") || {}).textContent || ""), null, { timeout: 8000 }); await attendre(600);
-  vrai(!(await p.$("#orRev")), "Révélation : pas fermée");
-  const V = await p.evaluate(() => ({ v: document.querySelector("#vue .carte").classList.contains("verso"), t: document.getElementById("vs").textContent, h: document.querySelector("#vue .carte").offsetHeight }));
-  vrai(V.v && /Août 2026/.test(V.t) && /2 sur 4/.test(V.t) && /Santé et sécurité/.test(V.t) && !/Dispositifs|évacuation/.test(V.t) && /Élève du mois/.test(V.t), "Verso : " + V.t);
-  vrai(V.h === h0, "La carte change de taille en se retournant (" + h0 + " → " + V.h + ")");
-  if (process.env.CAPTURES) { await attendre(900); await p.screenshot({ path: process.env.CAPTURES + "/verso-mentions.png" }); }
-  vrai(/Aide aux pairs/.test(V.t) && /Assiduité exemplaire/.test(V.t) && /Élève du mois/.test(V.t) && depuis === "2026-08-01", "Verso : mentions " + depuis + " " + V.t.slice(0, 300));
-  await p.click("#vue .carte"); await attendre(700);
-  vrai(await p.evaluate(() => { const c = document.querySelector("#vue .carte"); return !c.classList.contains("verso") && c.classList.contains("cachee"); }), "Toucher le verso : ne revient pas au recto (ou montre le code)");
+test("Mon accès : plus de médailles ni de badges de compétence (21 déc., Jeremy : « ça fait enfantin »)", async b => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; let appel = false;
+  await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
+  await ctx.route(/rpc\/mention_lire_eleve/, r => { appel = true; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ mentions: [{ type: "pairs", t: new Date().toISOString() }], nonm: 0, abs: 0 }) }); });
+  const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "carte.html#c=MP-20221-K7Q9X2&g=2608PLC1&p=Zach"); await attendre(3500);
+  vrai(!(await p.$("#orRev.mrev")) && !appel, "Une médaille (mention) est encore chargée ou révélée");
+  vrai(await p.$eval(".mag2", x => x.offsetHeight > 100), "Carte Magasin absente");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 
@@ -5448,10 +5432,7 @@ test("Portail : absence signalée = Motivée / Non motivée / En attente de bill
   await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdv]").click()); await attendre(400);
   const z = await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return { m: d.querySelector("[data-msgz]").hidden, r: d.querySelector("[data-rdvz]").hidden, w: Math.round(d.querySelector("[data-rdvz] [data-ra]").getBoundingClientRect().width), W: Math.round(d.querySelector("[data-rdvz]").getBoundingClientRect().width) }; });
     vrai(z.m && !z.r && z.w > z.W * .8, "Portail, dossier : zones " + JSON.stringify(z));
-  await p.evaluate(() => document.querySelector("dialog.cc-dos [data-men]").click()); await attendre(600);
-  const mz = await p.evaluate(() => { const d = document.querySelector("dialog.cc-dos"); return { r: d.querySelector("[data-rdvz]").hidden, n: d.querySelectorAll("[data-menz] [data-mk]").length, a: /Badge d.assiduité/.test(d.querySelector("[data-menz]").textContent) }; });
-  vrai(mz.r && mz.n === 4 && mz.a, "Portail, dossier : Mention " + JSON.stringify(mz));
-  if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-menz]").scrollIntoView({ block: "center" })); await attendre(300); await p.screenshot({ path: process.env.CAPTURES + "/dossier-mention.png" }); }
+  vrai(!(await p.$("dialog.cc-dos [data-men]")), "Portail, dossier : la tuile Mention devait être retirée (21 déc.)");
   if (process.env.CAPTURES) { await p.setViewportSize({ width: 390, height: 844 }); await attendre(300); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdv]").click()); await attendre(400); await p.evaluate(() => document.querySelector("dialog.cc-dos [data-rdvz]").scrollIntoView({ block: "start" })); await attendre(200); await p.screenshot({ path: process.env.CAPTURES + "/dossier-rdv-390.png" });
     vrai(await p.evaluate(() => { const b = [...document.querySelectorAll("dialog.cc-dos [data-cj]")]; return b.length === 21 && b.filter(x => x.classList.contains("we")).every(x => x.disabled) && b.filter(x => x.classList.contains("we")).length === 6; }), "Rendez-vous : fins de semaine pas barrées"); }
   /* 30 nov. (capture de Jeremy : la frise « Récemment » se chevauchait au Portail : la classe « av » du magasin s'appliquait aux avis) */

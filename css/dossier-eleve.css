@@ -196,8 +196,8 @@ html.mc .de-axb{background:var(--mc-carte)}
 @media (max-width:560px){.de-axz{padding:14px}.de-axz .cl-pied .ad-prim{width:100%}}
 .de-axz .cl-vo-dd:has([data-rd]){grid-template-columns:1fr;gap:0}
 /* 3 déc. : 3e tuile « Mention » (implication, assiduité) */
-.de-ax.de-ax3{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (max-width:560px){.de-ax.de-ax3{grid-template-columns:1fr}}
+.de-ax.de-ax3{grid-template-columns:repeat(3,minmax(0,1fr))}.de-ax.de-ax2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:560px){.de-ax:is(.de-ax3,.de-ax2){grid-template-columns:1fr}}
 .de-axz .de-men-t{margin:0 0 12px;font-size:14px;color:var(--gris,#6c7790)}
 .de-axz .de-men-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .de-axz .de-men-b button{min-height:50px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--ligne,#dde2ec);background:var(--fond,#f6f7fa);color:inherit;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;transition:border-color .15s,transform .1s}

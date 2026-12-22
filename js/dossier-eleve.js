@@ -327,9 +327,9 @@
   /* 3 déc. (Jeremy : « déléguer aux enseignants du groupe : message et rendez-vous ») : Message et Rendez-vous d'un élève, pour tout enseignant
      qui ouvre son dossier (Administration, Gestion d'atelier, Portail). Le serveur exige la clé d'approbation du magasin (outils/messages-eleve.sql, rdv-eleve.sql). */
   const SUPA_C = "https://nhxhfiaznuifcbobjuuv.supabase.co", CLEP_C = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
-  function comHTML(){ return '<div class="de-ax de-ax3"><button type="button" class="de-axb" data-msg><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span><b>Message</b><small>Sur son cellulaire et dans Mon accès</small></button>'
+  function comHTML(){ return '<div class="de-ax de-ax2"><button type="button" class="de-axb" data-msg><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/><path d="M8 9h8M8 12h5"/></svg></span><b>Message</b><small>Sur son cellulaire et dans Mon accès</small></button>'
     + '<button type="button" class="de-axb" data-rdv><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v4M10 15h4"/></svg></span><b>Rendez-vous</b><small>Récup, rencontre, reprise : dans son horaire</small></button>'
-    + '<button type="button" class="de-axb" data-men><span class="de-axi"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M8.5 13.5 7 22l5-3 5 3-1.5-8.5"/></svg></span><b>Mention</b><small>Aide aux pairs, atelier, sécurité : sur sa carte</small></button></div>'
+    + '</div>'   /* 21 déc. (Jeremy : « on supprime les badges de compétence et les médailles, ça fait enfantin ») : tuile Mention retirée */
     + '<div data-msgz class="de-axz" hidden></div><div data-rdvz class="de-axz" hidden></div><div data-menz class="de-axz" hidden></div>'; }
   /* 3 déc. (Jeremy : « un badge d'assiduité exemplaire ou d'implication, très recherché par les employeurs ») : mentions (outils/mentions.sql) */
   const MENTIONS = { pairs:"Aide aux pairs", atelier:"Entretien de l'atelier", securite:"Sécurité exemplaire", initiative:"Initiative" };

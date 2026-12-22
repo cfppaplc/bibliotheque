@@ -541,7 +541,7 @@ const ICOS = { or:'<path d="M5 17h14l1-8-4.2 3.2L12 6l-3.8 6.2L4 9z"/><path d="M
   securite:'<path d="M12 4l7 2.6v5c0 4.2-3 7.3-7 8.4-4-1.1-7-4.2-7-8.4v-5z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
   initiative:'<path d="M9 17h6M10 20h4M12 4a5 5 0 0 0-3 9c.6.5 1 1.2 1 2h4c0-.8.4-1.5 1-2a5 5 0 0 0-3-9z"/>' };
 const MEDAILLE = (k, t, s2, esc = escM) => '<div class="vs-med m-' + k + '" title="' + esc(t) + '"><div class="vs-mr"><i class="vs-rub"></i><div class="vs-mo"><svg viewBox="0 0 24 24" aria-hidden="true">' + (ICOS[k] || ICOS.initiative) + '</svg><b class="vs-shine"></b></div></div><strong>' + esc(t) + '</strong>' + (s2 ? '<span class="vs-ms">' + esc(s2) + '</span>' : '') + '</div>';
-function mentionsCharger(K, apres){
+function mentionsCharger(K, apres){ return;   /* 21 déc. (Jeremy : « on supprime les badges de compétence et les médailles, ça fait enfantin ») : plus de médailles ni de révélation */
   const g = String(K.g || ""), m = /^(\d\d)(\d\d)/.exec(g); if (!m || VS_M !== null) return; VS_M = {};
   const dep = window.sessionDEP ? sessionDEP(g) : 1, d0 = new Date(2000 + +m[1], +m[2] - 1 + (Math.max(1, dep) - 1) * 6, 1);
   const depuis = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0") + "-01", cc = String(K.c || "").split("-");
@@ -609,7 +609,7 @@ function afficher(){
   /* 26 nov. (Jeremy : « caché pour tous; quand on clique, ça le montre 10 s ») : numéro, code-barres et QR masqués; un toucher les montre 10 secondes */
   cacher(code);
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1), installe = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  $("#aide").innerHTML = installe ? `<b>Au magasin :</b> donne ton numéro d'élève (5 chiffres) au magasinier.`
+  $("#aide").hidden = !!installe; $("#aide").innerHTML = installe ? ``
     : `<b>Garde ton accès sur ton cellulaire</b> : il s'ouvrira d'un toucher, même sans Internet.<button class="btn" id="inst" style="margin-top:12px;width:100%;font-size:1.1rem">Ajouter à l'écran d'accueil</button>`;
   const ib = $("#inst"); if (ib) ib.onclick = async () => {
     if (INSTALLER) { const ev = INSTALLER; INSTALLER = null; ev.prompt(); try { await ev.userChoice; } catch(e){} afficher(); return; }
