@@ -493,3 +493,9 @@ html:not(.ec) #ccHor #hgOv .hg-gc small{background:rgba(255,255,255,.14);color:#
 #ccHm .hm-l:empty{display:none}
 #ccHm .hm-x{display:block;width:100%;min-height:50px;margin-top:12px;border:0;border-radius:14px;background:var(--ios-carte);color:var(--ios-acc);font:700 16px var(--ec-police,system-ui,sans-serif);cursor:pointer}
 .cc-acq.cc-er{min-width:32px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#fff1e7;color:#eb6a22}
+
+/* 21 déc. : onglet Comptoir au style du nouveau comptoir */
+.cc-res{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 20px;margin:4px 0 16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#1E2A44,#2b3d63 60%,#1D5FA8 130%);box-shadow:0 12px 28px rgba(30,42,68,.25)}
+.cc-r1{display:flex;align-items:center;gap:12px}.cc-r1 b{font-size:42px;line-height:1}.cc-r1 span{font-weight:600;opacity:.85;line-height:1.2}
+.cc-r2{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}.cc-r2 div{min-width:110px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.1)}.cc-r2 b{display:block;font-size:18px}.cc-r2 small{opacity:.75;font-size:12px}
+#ccMagL .carte{border-radius:22px;box-shadow:0 8px 24px rgba(20,30,50,.07)}

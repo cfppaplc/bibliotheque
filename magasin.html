@@ -163,6 +163,17 @@ html.cmptD .acm-li .acm-h *{color:#fff!important}html.cmptD main.acm .acm-li h2.
 html.cmptD .acm-li > div:not(.acm-h){padding:0 12px}
 html.cmptD .acm-li .ac-c,html.cmptD .acm-li [class*="ac-l"]{margin:8px 0;border-radius:16px;background:#f6f8fb;border:0!important}
 html.cmptD .acm-li .ac-q{background:#1E2A44!important;color:#fff!important;border-radius:12px!important;font-weight:800}
+/* 21 déc. : Paramètres du comptoir au style D */
+html.cmptD #mgReg label:has([data-rg="magGyroOff"]){display:none!important}
+html.cmptD #mgReg{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+html.cmptD #mgReg .rg-f{padding:0!important;overflow:auto;border-radius:26px!important;box-shadow:0 30px 70px rgba(0,0,0,.28)}
+html.cmptD #mgReg .rg-h{position:sticky;top:0;z-index:2;display:flex;align-items:center;padding:18px 20px!important;margin:0!important;color:#fff;background:linear-gradient(135deg,#1E2A44,#2b3d63 60%,#1D5FA8 130%)}
+html.cmptD #mgReg .rg-h h2{color:#fff!important;margin:0;font-size:20px}html.cmptD #mgReg .rg-x{background:rgba(255,255,255,.15)!important;color:#fff!important;border:0!important;width:40px;height:40px;border-radius:50%;margin-left:auto}
+html.cmptD #mgReg .rg-g{margin:14px 16px 0!important}html.cmptD #mgReg .rg-g > p{font-size:11px!important;font-weight:900!important;letter-spacing:.07em;text-transform:uppercase;color:#eb6a22!important;margin:0 4px 8px!important}
+html.cmptD #mgReg .rg-o,html.cmptD #mgReg .rg-l,html.cmptD #mgReg .rg-b{background:#fff!important;border:0!important;border-radius:16px!important;box-shadow:0 1px 4px rgba(20,30,50,.07);margin-bottom:8px!important;min-height:58px}
+html.cmptD #mgReg .rg-o input[type=checkbox]{accent-color:#1d8a4f;width:22px;height:22px}
+html.cmptD #mgReg .rg-sortir{margin:16px!important;border-radius:16px!important}
+html.mgNuit.cmptD #mgReg :is(.rg-o,.rg-l,.rg-b){background:#1f2a42!important}
 /* 21 déc. : comptoir D (par défaut; « Ancien affichage » dans la roue dentée = magAncien) */
 html.cmptD .top .mag-code{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;flex-wrap:nowrap}
 html.cmptD .top .mag-code .mgSwL{margin:0 auto 0 10px}
@@ -759,7 +770,7 @@ body:has(#sonOff) #gyro .gy-b{bottom:calc(env(safe-area-inset-bottom,0px) + 84px
 .entree-z{max-width:460px;margin:5vh auto 0;text-align:center}.entree-z .err:empty{display:none}.entree-z .carte{text-align:left;padding:22px}
 .entree-z .carte input.code{display:block;width:100%;box-sizing:border-box;margin:0 auto}.entree-z .btn.p,.entree-z #nBio{display:block;width:100%;min-height:54px;margin:10px 0 0;font-size:17px}
 .ph.bas img,.phz img.bas{clip-path:inset(50% 0 0 0);transform:translateY(-25%) scale(1.5)}.ph.bd img,.phz img.bd{clip-path:inset(50% 0 0 40%);transform:scale(1.6) translate(-14%,-24%)}</style>
-<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=31">
+<link rel="stylesheet" href="css/eleve-clair.css?v=9"><link rel="stylesheet" href="css/centre-controle.css?v=32">
 <link rel="stylesheet" href="css/premium.css?v=9"><script src="js/premium.js?v=7" defer></script><script src="js/tirer.js?v=1" data-actualiser="magasin" defer></script>
 <link rel="stylesheet" href="css/theme-eleve.css?v=19">
 <script src="js/fete-acces.js?v=9" defer></script>
@@ -1373,7 +1384,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=83"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=84"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
@@ -2024,11 +2035,11 @@ function dessinerMag(){ if (ANIM_REM) { setTimeout(dessinerMag, 400); return; } 
   if (document.documentElement.classList.contains("cmpt")) { const mtn = Date.now(); AP.forEach(p => { const ids = p.ids || [p.id]; if (ids.some(i => mtn - (NEUFS.get(i) || 0) < 30000)) z.querySelectorAll(`[data-sel="${p.id}"],.cmd[data-cid="${p.id}"]`).forEach(e => { e.classList.add("neuf"); if (e.classList.contains("apI") && !e.querySelector(".nvT")) e.insertAdjacentHTML("beforeend", '<span class="nvT">Nouvelle</span>'); if (!ARRIVE.has(p.id)) { ARRIVE.add(p.id); e.classList.add("arrive"); const hh = z.querySelector(".apH"); if (hh) { hh.classList.remove("flash"); void hh.offsetWidth; hh.classList.add("flash"); } } }); }); if (z.querySelector(".apD.anim")) z.querySelectorAll(".apD tr").forEach((r, k) => { r.style.setProperty("--k", k); r.classList.add("casc"); }); majRepos(); }
   if (document.documentElement.classList.contains("cmptD")) { const sr = $("#secRem"), al = z.querySelector(".apL"); if (sr && al) { al.append(sr); sr.classList.add("dans"); if (REM_BUMP) { REM_BUMP = false; sr.classList.add("recu2"); } } if (sr) sr.onclick = () => { REM_OUV = !REM_OUV; dessinerMag(); };
     if (z.querySelector(".reposD")) { majMeteo(); majAc(); majHorloge(); }
-    const d = z.querySelector(".apD .cmd:not(.reposD)"); if (d) { const id = d.dataset.cid, bts = [...d.querySelectorAll(".h [data-prep], .h [data-rem], .h [data-imp]")], P = PRIS.get(id) || new Set(), p0 = AP.find(p => p.id === id);
+    const d = z.querySelector(".apD .cmd:not(.reposD)"); if (d) { const id = d.dataset.cid, bts = [...d.querySelectorAll(".h [data-prep], .h [data-rem], .h [data-imp]")], p0 = AP.find(p => p.id === id), cleP = "magPrep|" + (p0 ? p0.code : id), P = new Set(LS.get(cleP, []));   /* 21 déc. : mêmes coches que « Préparer » */
       const bar = document.createElement("div"); bar.className = "actD"; bar.innerHTML = '<span class="psD"></span>'; bar.append(...bts); d.append(bar);
       if (p0 && attente(p0) != null) { const hh = d.querySelector(".h"); if (hh) hh.insertAdjacentHTML("beforeend", `<div class="attD${attC(attente(p0))}"><b>${attente(p0)} min</b>en attente</div>`); }
       const rows = [...d.querySelectorAll("table tr")]; const maj = () => { const k = rows.filter(r => r.classList.contains("pris")).length; bar.querySelector(".psD").innerHTML = k ? `<b>${k} sur ${rows.length}</b> pris` : "Touche une ligne pour la cocher"; };
-      rows.forEach((r, k) => { if (P.has(k)) r.classList.add("pris"); r.insertAdjacentHTML("beforeend", '<td class="ckD"><span></span></td>'); r.onclick = e => { if (e.target.closest("button,a")) return; r.classList.remove("pop"); void r.offsetWidth; r.classList.add("pop"); r.classList.toggle("pris"); r.classList.contains("pris") ? P.add(k) : P.delete(k); PRIS.set(id, P); maj(); }; }); maj(); } }
+      rows.forEach((r, k) => { const kk = r.dataset.k; if (kk && P.has(kk)) r.classList.add("pris"); r.insertAdjacentHTML("beforeend", '<td class="ckD"><span></span></td>'); r.onclick = e => { if (e.target.closest("button,a")) return; r.classList.remove("pop"); void r.offsetWidth; r.classList.add("pop"); r.classList.toggle("pris"); if (kk) { r.classList.contains("pris") ? P.add(kk) : P.delete(kk); LS.set(cleP, [...P]); } maj(); }; }); maj(); } }
   z.querySelectorAll("[data-sel]").forEach(b => b.onclick = () => { if (SEL_C === b.dataset.sel) return; SEL_C = b.dataset.sel; ANIM_C = true; dessinerMag(); });
   const nb = $("#nipRe"); if (nb) nb.onclick = async () => { clearTimeout(magT); LS.set("magCle", ""); if (await nipComptoir()) location.reload(); };
   const trouve = id => MULTI.get(id) || MAG.find(p => p.id === id);
@@ -2058,7 +2069,7 @@ const caseTxt = c => /^([A-Z]+)-0+$/.test(c || "") ? c.replace(/-0+$/, "") + " (
 const vigCmd = i => vignette(CAT.find(x => x.id === i.id || x.n === i.n) || { nom: i.nom });
 const aussi = i => { const A = autresCases(i); return A.length ? `<small class="aussi">aussi ${A.map(c => esc(caseTxt(c))).join(", ")}</small>` : ""; };
 const parRangee = L => [...(L || [])].sort((a, b) => rangee(a).localeCompare(rangee(b), "fr", { numeric:true }) || String(a.nom).localeCompare(String(b.nom), "fr"));
-const tableMag = p => `<table>${parRangee(p.items).map(i => `<tr><td class="rg"><span class="rgp">${esc(caseTxt(rangee(i)) || "–")}</span>${aussi(i)}</td><td class="vg">${vigCmd(i)}</td><td class="q"><span class="qb">${+i.q || 1}</span></td><td>${esc(i.nom)}</td><td class="errT"><button type="button" class="errC" data-errc="${esc(i.id || "")}" data-errn="${esc(i.nom || "")}" data-errr="${esc(caseTxt(rangee(i)) || "")}" aria-label="Signaler une erreur dans le catalogue" title="Erreur dans le catalogue"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></button></td></tr>`).join("")}</table>`;   /* 26 nov. : sans n° d'article (inutile au comptoir) */
+const tableMag = p => `<table>${parRangee(p.items).map(i => `<tr data-k="${esc(i.id || i.n || "")}"><td class="rg"><span class="rgp">${esc(caseTxt(rangee(i)) || "–")}</span>${aussi(i)}</td><td class="vg">${vigCmd(i)}</td><td class="q"><span class="qb">${+i.q || 1}</span></td><td>${esc(i.nom)}</td><td class="errT"><button type="button" class="errC" data-errc="${esc(i.id || "")}" data-errn="${esc(i.nom || "")}" data-errr="${esc(caseTxt(rangee(i)) || "")}" aria-label="Signaler une erreur dans le catalogue" title="Erreur dans le catalogue"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg></button></td></tr>`).join("")}</table>`;   /* 26 nov. : sans n° d'article (inutile au comptoir) */
 /* préparation (25 nov., Jeremy : « les rangées pourraient flasher sur son iPad et quand il coche, ça cesse ») */
 /* 26 nov. (Jeremy : « une 2e commande approuvée du même élève n'apparaît jamais ») : la préparation ouverte se met à jour quand une autre commande
    du même élève est approuvée (elle s'ajoute, avec un avis); « Remis » remet alors toutes ses commandes, et les coches restent (clé = code de l'élève) */

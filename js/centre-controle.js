@@ -249,6 +249,9 @@
           : `<p class="sous cc-vide">Aucune erreur signalée.</p>`));
       $("#ccMagL").querySelectorAll("[data-erf]").forEach(bt => bt.onclick = () => { try { const L = JSON.parse(localStorage.getItem("catErrFaits") || "[]"); L.push(bt.dataset.erf); localStorage.setItem("catErrFaits", JSON.stringify(L.slice(-300))); } catch(e){}
         const l = bt.closest(".cc-acl"); l.classList.add("fait"); setTimeout(() => l.remove(), 350); }); }
+    /* 21 déc. (Jeremy) : onglet Comptoir au style du nouveau comptoir : bandeau résumé marine */
+    { const nE = (() => { try { const F = JSON.parse(localStorage.getItem("catErrFaits") || "[]"); return (ERRC.L || []).filter(m => !F.includes(m.id)).length; } catch(e){ return 0; } })();
+      $("#ccMagL").insertAdjacentHTML("afterbegin", `<div class="cc-res"><div class="cc-r1"><b>${A.length}</b><span>commande${A.length > 1 ? "s" : ""}<br>à préparer</span></div><div class="cc-r2"><div><b>${R.length}</b><small>prêtes aujourd'hui</small></div><div><b>${C ? C.length : "–"}</b><small>à commander</small></div><div><b>${ERRC.L ? nE : "–"}</b><small>erreurs catalogue</small></div></div></div>`); }
     const b = document.querySelector('#ccSeg [data-cs="mag"] .cc-n'); if (b) { b.hidden = !A.length; b.textContent = A.length > 9 ? "9+" : String(A.length || ""); }
     MAG_T = setTimeout(() => { if (ONG === "mag" && !document.hidden) comptoir(); else if (ONG === "mag") MAG_T = setTimeout(comptoir, 20000); }, 20000); }
 
