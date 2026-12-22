@@ -424,3 +424,4 @@
 - 2026-12-21 : horaire du magasin dans le Portail ANNULÉ (malentendu : Jeremy voulait l'horaire des élèves); commits 151cc33 et 074b8a9 annulés.
 - 2026-12-21 : Mon accès (carte.html) : carte QR/numéro remplacée par une carte « Magasin » (.mag2 : ouvert/fermé selon reglages.json magasinHeures ou défaut + magasin_fermeture_etat, anneau du temps restant, commande en cours #vCmd déplacée dans #m2cmd, bouton Commander); code QR (livres sur un iPad de la classe) gardé derrière « Mon code QR » (body.qrOn); tuile Magasin cachée. sw biblio-v358.
 - 2026-12-21 : plan pour l'horaire des élèves sans « Publier » : notes/plan-horaire-base.md (à valider avec Jeremy dans une session à part).
+- 2026-12-21 : Mon accès : carte Magasin aux couleurs du thème (--ec-acc, --ec-acc-txt, --ec-fond2); bouton « Mon code QR » retiré (Jeremy : le QR et le numéro ne servent plus); sw v359.
