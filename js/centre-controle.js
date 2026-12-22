@@ -341,12 +341,12 @@
     if (window.mpHoraire && mpHoraire.recharger && await mpHoraire.recharger().catch(() => false)) return;   /* 22 déc. : sur place, sans tout refaire */
     HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
-    if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); }
+    if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); const t = document.getElementById("ccHtoast"); if (t && t.classList.contains("att")) t.classList.remove("on", "att"); }
     if (m.mp === "horaire-tiroir" && !m.ouvert && document.querySelector("#ccEdH.tir")) edhMode(false);
     if (m.mp === "horaire-fait") { EDH_CLIP = !!m.clip; if (!m.ok) toastH("Ce cours n'a pas été trouvé dans l'horaire. Rafraîchis la page."); else if (m.a === "copier") toastH("Cours copié : garde le doigt sur une case vide pour le coller."); }
     if (m.mp === "horaire-enregistre") { toastH("Horaire enregistré : les élèves le voient tout de suite."); edhRafraichir(); } });
-  function toastH(t){ let e = document.getElementById("ccHtoast"); if (!e) { e = document.createElement("div"); e.id = "ccHtoast"; e.className = "cc-htoast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
-    e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 3200); }
+  function toastH(t, att){ let e = document.getElementById("ccHtoast"); if (!e) { e = document.createElement("div"); e.id = "ccHtoast"; e.className = "cc-htoast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
+    e.textContent = t; e.classList.remove("on"); e.classList.toggle("att", !!att); void e.offsetWidth; e.classList.add("on"); clearTimeout(e._t); if (!att) e._t = setTimeout(() => e.classList.remove("on"), 3200); }
   function menuH(c, el){ document.querySelectorAll(".cc-hmenu").forEach(x => x.remove());
     const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"], ["dupliquer", "Dupliquer sur d'autres jours"], ["supprimer", "Supprimer"]];
     const m = document.createElement("div"); m.className = "cc-hmenu"; m.setAttribute("role", "menu");
@@ -356,7 +356,7 @@
     if (el) { el.classList.add("cc-hsel"); }
     const fermer = () => { m.remove(); if (el) el.classList.remove("cc-hsel"); removeEventListener("pointerdown", dehors, true); };
     const dehors = ev => { if (!m.contains(ev.target)) fermer(); }; setTimeout(() => addEventListener("pointerdown", dehors, true), 50);
-    m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; fermer();
+    m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; fermer(); if (!EDH_PRET) toastH("Un instant : ouverture de l'éditeur…", true);
       if (a === "modifier" || a === "dupliquer" || a === "ajouter") edhMode(true);
       edhEnvoyer(Object.assign({ mp:"horaire-action", a }, c)); }); }
   function ouvrirEditeurH(c, el){ if (c && c.g && c.d) return menuH(c, el);
