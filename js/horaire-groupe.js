@@ -780,6 +780,9 @@
     const [t1, t2] = titreNav();
     B.querySelector(".hg-sous").textContent = ST.groupes.map(k => H.groupes[k].nom + " · " + k).join(" + ");
     B.querySelector(".hg-nt b").textContent = t1; B.querySelector(".hg-nt span").textContent = t2;
+    /* 21 déc. (Jeremy : « oui ») : à l'ordinateur, la fête d'aujourd'hui (Halloween, Saint-Valentin…) en étiquette à côté du titre de la semaine courante (le cellulaire l'a déjà) */
+    { const NT = B.querySelector(".hg-nt"), r = !M && ST.vue === "semaine" && ST.dec === 0 ? feteDe(iso(aujourdhui())) : null; let tg = NT.querySelector(".hg-ftag");
+      if (r && r.f.id !== "noel") { if (!tg) { NT.insertAdjacentHTML("beforeend", etiquette(r.f)); } else if (tg.textContent !== r.f.msg) tg.outerHTML = etiquette(r.f); } else if (tg) tg.remove(); }
     B.querySelectorAll("[data-vue]").forEach(b => b.classList.toggle("on", b.dataset.vue === ST.vue));
     if (!ST.el) B.querySelector(".hg-grp").innerHTML = G.map(k => '<button class="' + (ST.groupes.includes(k) ? 'on' : '') + '" aria-pressed="' + ST.groupes.includes(k) + '" data-grp="' + k + '">' + esc(H.groupes[k].nom) + '</button>').join("");
     { const F = B.querySelector(".hg-flt"); if (F) { F.innerHTML = ""; F.hidden = true; } }

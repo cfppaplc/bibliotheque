@@ -3628,8 +3628,8 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
   }
   { const p = await ouvrir(1280, 720, "michel", false, "jour=2026-11-30&heure=09:15");
     await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(500);
-    const t = await p.locator("#hgOv .hg-nowd").innerText();
-    vrai(/Maintenant/i.test(t) && /R-1025/.test(t) && await p.locator("#hgOv .hg-sem").count() === 1, "Ordinateur : carte Maintenant au-dessus de la grille : " + t);
+    /* 18 déc. (Jeremy) : à l'ordinateur, plus d'encadré « Maintenant » au-dessus de la grille */
+    vrai(!(await p.locator("#hgOv .hg-nowd").count()) && await p.locator("#hgOv .hg-sem").count() === 1, "Ordinateur : encadré Maintenant revenu au-dessus de la grille");
     if (CAP) await p.screenshot({ path: CAP + "/v7-ordi.png" });
     await p.click('#hgOv .hg-grp [data-grp="2508PLC1"]'); await attendre(500);
     const sup = await p.evaluate(() => { const c = [...document.querySelectorAll("#hgOv .hg-cel")].filter(x => getComputedStyle(x).gridColumnStart === "2" && getComputedStyle(x).gridRowStart === "2")[0], m = [...document.querySelectorAll("#hgOv .hg-cel")].filter(x => getComputedStyle(x).gridColumnStart === "3" && getComputedStyle(x).gridRowStart === "2")[0];
