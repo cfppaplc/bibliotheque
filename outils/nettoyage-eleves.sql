@@ -1,5 +1,5 @@
 -- © 2026 Jérémy Raymond. Métier+ — nettoyage de l'ancien système de connexion des élèves + carte obligatoire sur un nouvel appareil (29 nov. 2026)
--- PAS ENCORE EXÉCUTÉ. À lancer dans Supabase (SQL Editor) APRÈS outils/carte-connexion.sql. Idempotent (on peut le relancer).
+-- EXÉCUTÉ le 22 déc. 2026. Se lance dans Supabase (SQL Editor) APRÈS outils/carte-connexion.sql. Idempotent (on peut le relancer).
 -- Jeremy : « je veux ça simple » (un seul chemin : carte + NIP) et « le code d'élève n'est pas secret » (carte obligatoire sur un nouvel appareil).
 -- AUCUNE donnée d'élève n'est effacée : ni listes, ni codes, ni dossiers, absences, commandes, registres, ni la table carte_code
 -- (Mon accès s'en sert encore). On coupe seulement les anciennes façons d'entrer.

@@ -434,3 +434,4 @@
 - 2026-12-21 : Horaire à l'ordinateur : étiquette de la fête d'aujourd'hui (Halloween, Saint-Valentin…) à côté du titre « Cette semaine » (horaire-groupe v63/css v65). Test « Horaire du groupe » remis au vert (encadré Maintenant retiré à l'ordinateur le 18 déc.).
 - 2026-12-22 : outils/horaire-base.sql exécuté dans Supabase (Success); horaire_fichiers_lire répond 200 {} (vide jusqu'au premier Enregistrer).
 - 2026-12-22 : exécutés dans Supabase (vérification pg_proc : manquaient) : carte-nip.sql, carte-retirer.sql, loi25.sql → « trois fichiers ok ». Reste PAS exécuté : nettoyage-eleves.sql (coupe les anciennes connexions élèves; attendre l'accord de Jeremy).
+- 2026-12-22 : nettoyage-eleves.sql exécuté (Jeremy : « go ») → « nettoyage ok » : carte obligatoire sur un nouvel appareil (table carte_appareil), mot de passe de groupe coupé. Tous les fichiers SQL du dossier outils sont maintenant exécutés.
