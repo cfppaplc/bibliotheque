@@ -804,7 +804,7 @@ function bipFort(force){ if (!force && /[?&]mode=magasin/.test(location.search) 
    (pas besoin de viser la pastille). Au retour à l'écran (ordinateur réveillé), on relance. */
 function sonAuto(){ const a = sonCtx(); return new Promise(ok => setTimeout(() => ok(!!(a && a.state === "running")), 250)); }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && MODE === "magasin") sonAuto().then(on => { if (on) { const c = document.getElementById("sonOff"); if (c) c.remove(); } else sonPastille(); }); });
-async function sonPastille(){ if (await sonAuto()) return; if (document.getElementById("sonOff") || (SON && SON.state === "running")) return;
+async function sonPastille(){ if (document.documentElement.classList.contains("cmptD")) return;   /* 21 déc. (Jeremy : « enlève Touche n'importe où pour activer le son ») : le premier toucher active le son quand même (écouteurs pointerdown/keydown/touchend) */ if (await sonAuto()) return; if (document.getElementById("sonOff") || (SON && SON.state === "running")) return;
   const c = document.createElement("button"); c.id = "sonOff"; c.type = "button"; c.textContent = "Touche n'importe où pour activer le son";
   c.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:#1E2A44;color:#fff;border:0;border-radius:999px;padding:12px 20px;font:600 15px/1.2 inherit;box-shadow:0 6px 20px rgba(0,0,0,.25)";
   c.onclick = () => { sonDebloquer(); bipFort(); }; document.body.appendChild(c); }

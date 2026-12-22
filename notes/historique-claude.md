@@ -415,3 +415,4 @@
 - 2026-12-21 : widget Étagère retiré de l'écran de repos (Jeremy : on n'utilise pas l'étagère).
 - 2026-12-21 : écran de repos : widget « Pièces à commander » pleine largeur (magasin_acommander_liste, cache 60 s AC_W; + Ajouter = bouton #mAc).
 - 2026-12-21 : comptoir D : transition repos → commande (.apD.sortRepos, AP_N0/ARRIV_REPOS); widget Magasin remplacé par une horloge à aiguilles (.wHor, majHorloge chaque seconde) avec date et état du magasin.
+- 2026-12-21 : comptoir D : bulle « Touche n'importe où pour activer le son » retirée (sonPastille sort en cmptD); le son s'active au premier toucher.
