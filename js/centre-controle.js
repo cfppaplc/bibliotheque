@@ -304,7 +304,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=65"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=64"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=65"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
@@ -313,7 +313,7 @@
       setTimeout(edhPreparer, 1500);   /* préparé d'avance, caché */
       const a = document.createElement("button"); a.type = "button"; a.className = "btn cc-hmod"; a.onclick = () => ouvrirEditeurH();
       a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Modifier l\'horaire</span>'; z.prepend(a);
-      const h = document.createElement("p"); h.className = "cc-hmodA"; h.textContent = "Ou garde le doigt sur un cours pour le modifier, le copier ou le supprimer."; a.after(h); }).catch(() => {}); }
+      const h = document.createElement("p"); h.className = "cc-hmodA"; h.textContent = "Ou garde le doigt sur un cours (ou une case vide) pour le modifier, le copier, le coller ou le supprimer."; a.after(h); }).catch(() => {}); }
   /* 22 déc. (Jeremy : « ça me ramène à la page administration; un appui long sur la plage devrait faire apparaître Modifier, Copier, Coller ») :
      l'éditeur d'horaire s'ouvre ici, en plein écran, sans quitter le Portail (index.html?seul=horaire). « Enregistrer » = en ligne tout de suite, sans publier. */
   let EDH_PRET = false, EDH_C = null;
@@ -326,12 +326,39 @@
       FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) { z.innerHTML = ""; horaire(); } };
     return d; }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || ev.data.mp !== "horaire-pret") return; EDH_PRET = true;
-    const d = document.getElementById("ccEdH"); if (d) d.classList.add("pret"); if (EDH_C) { edhCibler(EDH_C); EDH_C = null; } });
+    const d = document.getElementById("ccEdH"); if (d) d.classList.add("pret"); });
   function edhCibler(c){ const f = document.querySelector("#ccEdH iframe"); try { f.contentWindow.postMessage(Object.assign({ mp:"horaire-cibler" }, c), location.origin); } catch(e){} }
   /* 22 déc. (Jeremy : « je veux que ça reste sur l'app sans rien quitter », « ça prend une éternité ») : l'éditeur est préparé d'avance, caché, dès que
      l'onglet Horaire s'ouvre (administrateur); toucher longtemps un cours ou « Modifier l'horaire » le montre tout de suite, au bon cours. */
-  function ouvrirEditeurH(c){ const d = edhPreparer(); d.classList.add("on"); d.removeAttribute("aria-hidden"); document.documentElement.classList.add("cc-edhOn");
-    if (c && c.g && c.d) { if (EDH_PRET) edhCibler(c); else EDH_C = c; } }
+  /* 22 déc. (Jeremy : « ça ouvre pas directement modifié, ça m'amène à un deuxième horaire ») : garder le doigt sur un cours de SON horaire
+     → petit menu ici (Modifier, Copier, Dupliquer, Supprimer; case vide : Ajouter, Coller). L'éditeur caché fait le travail; seule la fenêtre
+     de modification paraît, par-dessus. Tout s'enregistre seul et l'horaire du Portail se met à jour. */
+  let EDH_CLIP = false, EDH_Q = [];
+  function edhEnvoyer(m){ const d = edhPreparer(); if (!EDH_PRET) { EDH_Q.push(m); return; } try { d.querySelector("iframe").contentWindow.postMessage(m, location.origin); } catch(e){} }
+  function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); d.classList.toggle("on", tir); if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.toggle("cc-edhOn", tir); edhEnvoyer({ mp:"horaire-mode", tir }); }
+  function edhRafraichir(){ FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
+  addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
+    if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); }
+    if (m.mp === "horaire-tiroir" && !m.ouvert && document.querySelector("#ccEdH.tir")) edhMode(false);
+    if (m.mp === "horaire-fait") { EDH_CLIP = !!m.clip; if (!m.ok) toastH("Ce cours n'a pas été trouvé dans l'horaire. Rafraîchis la page."); else if (m.a === "copier") toastH("Cours copié : garde le doigt sur une case vide pour le coller."); }
+    if (m.mp === "horaire-enregistre") { toastH("Horaire enregistré : les élèves le voient tout de suite."); edhRafraichir(); } });
+  function toastH(t){ let e = document.getElementById("ccHtoast"); if (!e) { e = document.createElement("div"); e.id = "ccHtoast"; e.className = "cc-htoast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
+    e.textContent = t; e.classList.remove("on"); void e.offsetWidth; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 3200); }
+  function menuH(c, el){ document.querySelectorAll(".cc-hmenu").forEach(x => x.remove());
+    const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"], ["dupliquer", "Dupliquer sur d'autres jours"], ["supprimer", "Supprimer"]];
+    const m = document.createElement("div"); m.className = "cc-hmenu"; m.setAttribute("role", "menu");
+    m.innerHTML = L.map(([a, t]) => '<button type="button" role="menuitem" data-a="' + a + '"' + (a === "supprimer" ? ' class="dang"' : '') + '>' + t + '</button>').join("");
+    document.body.appendChild(m); const r = (el || document.body).getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; m.style.top = (r.bottom + h + 8 < innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+    if (el) { el.classList.add("cc-hsel"); }
+    const fermer = () => { m.remove(); if (el) el.classList.remove("cc-hsel"); removeEventListener("pointerdown", dehors, true); };
+    const dehors = ev => { if (!m.contains(ev.target)) fermer(); }; setTimeout(() => addEventListener("pointerdown", dehors, true), 50);
+    m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; fermer();
+      if (a === "modifier" || a === "dupliquer" || a === "ajouter") edhMode(true);
+      edhEnvoyer(Object.assign({ mp:"horaire-action", a }, c)); }); }
+  function ouvrirEditeurH(c, el){ if (c && c.g && c.d) return menuH(c, el);
+    const d = edhPreparer(); d.classList.remove("tir"); edhEnvoyer({ mp:"horaire-mode", tir:false }); d.classList.add("on"); d.removeAttribute("aria-hidden"); document.documentElement.classList.add("cc-edhOn"); }
   /* 21 déc. (Jeremy : idée 2) : bande des jours de la semaine au-dessus de Mon horaire (cellulaire) : Lun à Ven, points de couleur par cours,
      aujourd'hui dans un rond orange, le jour à l'écran souligné; toucher un jour = y aller. Construite à partir de la bande de l'horaire (rien de neuf chargé). */
   let SEM_B = null;

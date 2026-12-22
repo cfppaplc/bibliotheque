@@ -121,7 +121,7 @@ window.ACCES = (function(){
     const go = () => (el && hgElPermis() ? window.mpHoraire.ouvrir({ eleve:true, groupe:HG_EL.g, fichier:HG_EL.f }) : window.mpHoraire.ouvrir({ enseignant:true })).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=65"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=64"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=65"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
@@ -1342,8 +1342,11 @@ window.ACCES = (function(){
     for (let i = 0; i < 200 && !pret2; i++) { const H = window.ADMIN_HORAIRE; if (H && H._etat && H._etat().D && document.querySelector("#gPlus_horaire .hs-sem")) pret2 = true; else await new Promise(r => setTimeout(r, 100)); }
     const H = window.ADMIN_HORAIRE, g = Q0.get("g"), d = Q0.get("d"); if (pret2 && g && d) try { H.cibler(g, d, Q0.get("de")); } catch(e){}
     /* Portail : fenêtre préparée d'avance (cachée), puis montrée; il envoie le cours touché longtemps */
-    addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || ev.data.mp !== "horaire-cibler") return; const m = ev.data;
-      try { if (m.g && m.d) H.cibler(m.g, m.d, m.de); } catch(e){} });
+    addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
+      if (m.mp === "horaire-cibler") { try { if (m.g && m.d) H.cibler(m.g, m.d, m.de); } catch(e){} }
+      if (m.mp === "horaire-mode") document.documentElement.classList.toggle("seulT", !!m.tir);   /* seulement la fenêtre de modification, par-dessus l'horaire du Portail */
+      if (m.mp === "horaire-action") { let ok = false; try { ok = H.action(m.a, m); } catch(e){} try { parent.postMessage({ mp:"horaire-fait", a:m.a, ok, clip:H.aClip() }, location.origin); } catch(e){} } });
+    try { const AB = document.getElementById("accesBox"); let t0 = null; if (AB) new MutationObserver(() => { const t = !!AB.querySelector(":scope>.ad-tiroir"); if (t !== t0) { t0 = t; parent.postMessage({ mp:"horaire-tiroir", ouvert:t }, location.origin); } }).observe(AB, { childList:true }); } catch(e){}
     try { if (parent !== window) parent.postMessage({ mp:"horaire-pret", ok:pret2 }, location.origin); } catch(e){} })();
   (async () => { if (location.hash !== "#horaire-modifier") return; await pret; history.replaceState(null, "", location.pathname + location.search);
     if (!SESSION || !SESSION.admin) return; await dlgGerer(); try { window.ACCES_ADMIN && ACCES_ADMIN.aller("horaire"); } catch(e){} })();

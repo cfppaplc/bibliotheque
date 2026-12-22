@@ -211,6 +211,7 @@ window.ADMIN_HORAIRE = (function(){
       BAN = { t:r && r.absent ? "Pas encore installé dans Supabase : exécute outils/horaire-base.sql une fois, puis réessaie. Rien n'a changé en ligne." : r === -1 ? "Refusé : réservé à un administrateur (ouvre « Portail » sur cet appareil)." : "Pas enregistré" + (r && r.err ? " : " + r.err : "") + ". Rien n'a changé en ligne.", c:"err" }; return dessiner(); }
     const OK = "Horaire enregistré : les élèves et les enseignants le voient maintenant, sans publier";
     window.mpHoraireBase && mpHoraireBase.oublier(); VIA_BASE = true; const pf = fait(); ENR = false; BAN = { t:OK + ".", c:"ok" }; dessiner();   /* fait() : point de départ tout de suite, puis les avis (réseau) */
+    try { if (parent !== window) parent.postMessage({ mp:"horaire-enregistre" }, location.origin); } catch(e){}
     try { await pf; } catch(e){} VIA_BASE = false;
     if (BAN && BAN.t) BAN.t = BAN.t.replace(/^Horaire publié/, OK); dessiner(); }
   let LISTE_PUB = null;
@@ -912,5 +913,10 @@ window.ADMIN_HORAIRE = (function(){
     const e = (D.horaire[G] || []).find(x => x.d === d && (!de || x.de === de)); if (!e) return false;
     const c = Z && Z.querySelector('.hs-c[data-k="' + kDe(e) + '"]'); if (!c) return false;
     SEL = new Set([e._k]); c.classList.add("sel"); try { c.scrollIntoView({ block:"center" }); } catch(x){} setTimeout(() => menuCours(c, e), 250); return true; }
-  return { vue, assurer:charger, cibler, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
+  /* 22 déc. (Jeremy : « ça m'amène à un deuxième horaire ») : actions demandées par le Portail (appui long sur SON horaire) */
+  function action(a, m){ if (!D) return false; if (m.g && D.groupes && D.groupes[m.g]) G = m.g; if (m.d) BASE = lundi(dt(m.d)); dessiner();
+    const e = m.de ? (D.horaire[G] || []).find(x => x.d === m.d && x.de === m.de) : null;
+    if (a === "modifier" && e) editer(e); else if (a === "dupliquer" && e) editer(e, null, true); else if (a === "copier" && e) copier([e]); else if (a === "supprimer" && e) supprimer([e]);
+    else if (a === "ajouter" && m.d) editer(null, { d:m.d, p:m.p || "am" }); else if (a === "coller" && m.d && CLIP.length) coller({ d:m.d, p:m.p || "am" }); else return false; return true; }
+  return { vue, assurer:charger, cibler, action, aClip:() => CLIP.length > 0, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

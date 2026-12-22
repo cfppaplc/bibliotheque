@@ -342,7 +342,7 @@
         if (jr && r === "pm") return;   /* journée « autre » (Mathématiques) : une seule case sur AM et PM */
         const E = L1.filter(e => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
         const A = autreG.flatMap(x => duJour(x, d).filter(e => e.prof === ST.prof && plageDe(e) === r).map(e => [x, e]));
-        h += '<div data-r="' + r + '" class="hg-cel' + (d === auj ? ' auj' : d < auj ? ' passe' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
+        h += '<div data-r="' + r + '" data-d="' + d + '" class="hg-cel' + (d === auj ? ' auj' : d < auj ? ' passe' : '') + (jr && r !== "soir" ? ' hg-jour' : '') + (r === "soir" && !E.length && !A.length ? ' hg-sv' : '') + '" style="--c:' + (i + 2) + ';--r:' + (k + 2) + (jr && r === "am" ? ';--rs:2' : '') + '"><span class="hg-rm">' + (jr && r === "am" ? "Journée" : NOM[r]) + '</span>'
           + (absEleve(d, r) ? absCarte(d, r, E) : (E.length || A.length ? E.map(e => cas(e, GO.get(e), { autre:multi && e.type !== "plage", conf:cf.has(e), auj:d === auj })).join("") + (E.some(e => cf.has(e)) ? CONF : '') + A.map(([x, e]) => cas(e, x, { autre:true })).join("") : '<span class="hg-vide">—</span>') + absCase(d, r, GA)) + '</div>';
       });
     });
@@ -921,14 +921,16 @@
     { let lp = null; const lpFin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
       const cibleDe = el => { const ce = el.closest("[data-ce]"), cc = el.closest(".hg-c[data-ci]");
         if (ce) { const [g, d, k] = ce.dataset.ce.split("|"), x = duJour(g, d)[+k]; return x ? { g, d, de:x.de } : null; }
-        if (cc) { const o = CI[+cc.dataset.ci]; return o ? { g:o.g, d:o.e.d, de:o.e.de } : null; } return null; };
-      const lancer = c => { ST.glisse = Date.now(); ST.lpT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} window.mpHoraireModifier(c); };
+        if (cc) { const o = CI[+cc.dataset.ci]; return o ? { g:o.g, d:o.e.d, de:o.e.de } : null; }
+        const ca = el.closest(".hg-cel[data-d]"); if (ca && grs() && ST.groupe && ca.querySelector(".hg-vide")) return { g:ST.groupe, d:ca.dataset.d, p:ca.dataset.r, vide:true };   /* 22 déc. : case vide → Ajouter / Coller */
+        return null; };
+      let LP_EL = null; const lancer = c => { ST.glisse = Date.now(); ST.lpT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} window.mpHoraireModifier(c, LP_EL); };
       OV.addEventListener("pointerdown", ev => { if (!ST.ens || typeof window.mpHoraireModifier !== "function" || (ev.pointerType === "mouse")) return;
-        const c = cibleDe(ev.target); if (!c) return; lpFin(); lp = { x:ev.clientX, y:ev.clientY, t:setTimeout(() => { lp = null; lancer(c); }, 550) }; });
+        const c = cibleDe(ev.target); if (!c) return; LP_EL = ev.target.closest("[data-ce], .hg-c[data-ci], .hg-cel"); lpFin(); lp = { x:ev.clientX, y:ev.clientY, t:setTimeout(() => { lp = null; lancer(c); }, 550) }; });
       OV.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) lpFin(); });
       ["pointerup", "pointercancel", "scroll"].forEach(t => OV.addEventListener(t, lpFin, true));
       OV.addEventListener("contextmenu", ev => { if (!ST.ens || typeof window.mpHoraireModifier !== "function") return; const c = cibleDe(ev.target); if (!c) return;
-        ev.preventDefault(); if (Date.now() - (ST.lpT || 0) > 1200) lancer(c); }); }
+        ev.preventDefault(); LP_EL = ev.target.closest("[data-ce], .hg-c[data-ci], .hg-cel"); if (Date.now() - (ST.lpT || 0) > 1200) lancer(c); }); }
     OV.addEventListener("click", e => {
       if (!OV) return;   /* fenêtre déjà fermée (clic qui suit le glisser de la poignée) */
       const t = e.target, M = mobile();
