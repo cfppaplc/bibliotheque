@@ -310,18 +310,28 @@
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
     fetch("comptes.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { const c = o && o.comptes && o.comptes[id]; if (!c || !c.admin || z.querySelector(".cc-hmod")) return;
       window.mpHoraireModifier = ouvrirEditeurH;   /* 22 déc. : appui long sur un cours (js/horaire-groupe.js) */
+      setTimeout(edhPreparer, 1500);   /* préparé d'avance, caché */
       const a = document.createElement("button"); a.type = "button"; a.className = "btn cc-hmod"; a.onclick = () => ouvrirEditeurH();
       a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Modifier l\'horaire</span>'; z.prepend(a);
       const h = document.createElement("p"); h.className = "cc-hmodA"; h.textContent = "Ou garde le doigt sur un cours pour le modifier, le copier ou le supprimer."; a.after(h); }).catch(() => {}); }
   /* 22 déc. (Jeremy : « ça me ramène à la page administration; un appui long sur la plage devrait faire apparaître Modifier, Copier, Coller ») :
      l'éditeur d'horaire s'ouvre ici, en plein écran, sans quitter le Portail (index.html?seul=horaire). « Enregistrer » = en ligne tout de suite, sans publier. */
-  function ouvrirEditeurH(c){ let d = document.getElementById("ccEdH"); if (d) d.remove();
-    const q = new URLSearchParams({ seul:"horaire" }); if (c && c.g && c.d) { q.set("g", c.g); q.set("d", c.d); if (c.de) q.set("de", c.de); }
-    d = document.createElement("div"); d.id = "ccEdH"; d.className = "cc-edh"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Modifier l'horaire");
-    d.innerHTML = '<div class="cc-edhB"><div><b>Modifier l\'horaire</b><small>Touche « Enregistrer » : les élèves le voient tout de suite.</small></div><button type="button" class="btn">Terminé</button></div><iframe src="index.html?' + q + '" title="Modifier l\'horaire"></iframe>';
-    document.body.appendChild(d); document.documentElement.classList.add("cc-edhOn");
-    d.querySelector(".cc-edhB button").onclick = () => { d.remove(); document.documentElement.classList.remove("cc-edhOn");
-      FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) z.innerHTML = ""; horaire(); }; }
+  let EDH_PRET = false, EDH_C = null;
+  function edhPreparer(){ let d = document.getElementById("ccEdH"); if (d) return d;
+    d = document.createElement("div"); d.id = "ccEdH"; d.className = "cc-edh"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Modifier l'horaire"); d.setAttribute("aria-hidden", "true");
+    d.innerHTML = '<div class="cc-edhB"><div><b>Modifier l\'horaire</b><small>Touche « Enregistrer » : les élèves le voient tout de suite.</small></div><button type="button" class="btn">Terminé</button></div>'
+      + '<div class="cc-edhZ"><iframe src="index.html?seul=horaire" title="Modifier l\'horaire"></iframe><div class="cc-edhL"><i></i><span>Ouverture de l\'éditeur…</span></div></div>';
+    document.body.appendChild(d);
+    d.querySelector(".cc-edhB button").onclick = () => { d.classList.remove("on"); d.setAttribute("aria-hidden", "true"); document.documentElement.classList.remove("cc-edhOn");
+      FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) { z.innerHTML = ""; horaire(); } };
+    return d; }
+  addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || ev.data.mp !== "horaire-pret") return; EDH_PRET = true;
+    const d = document.getElementById("ccEdH"); if (d) d.classList.add("pret"); if (EDH_C) { edhCibler(EDH_C); EDH_C = null; } });
+  function edhCibler(c){ const f = document.querySelector("#ccEdH iframe"); try { f.contentWindow.postMessage(Object.assign({ mp:"horaire-cibler" }, c), location.origin); } catch(e){} }
+  /* 22 déc. (Jeremy : « je veux que ça reste sur l'app sans rien quitter », « ça prend une éternité ») : l'éditeur est préparé d'avance, caché, dès que
+     l'onglet Horaire s'ouvre (administrateur); toucher longtemps un cours ou « Modifier l'horaire » le montre tout de suite, au bon cours. */
+  function ouvrirEditeurH(c){ const d = edhPreparer(); d.classList.add("on"); d.removeAttribute("aria-hidden"); document.documentElement.classList.add("cc-edhOn");
+    if (c && c.g && c.d) { if (EDH_PRET) edhCibler(c); else EDH_C = c; } }
   /* 21 déc. (Jeremy : idée 2) : bande des jours de la semaine au-dessus de Mon horaire (cellulaire) : Lun à Ven, points de couleur par cours,
      aujourd'hui dans un rond orange, le jour à l'écran souligné; toucher un jour = y aller. Construite à partir de la bande de l'horaire (rien de neuf chargé). */
   let SEM_B = null;

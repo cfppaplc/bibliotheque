@@ -1338,8 +1338,13 @@ window.ACCES = (function(){
   (async () => { const Q0 = new URLSearchParams(location.search); if (Q0.get("seul") !== "horaire") return; document.documentElement.classList.add("seulH"); await pret;
     if (!SESSION || !SESSION.admin) { document.body.insertAdjacentHTML("beforeend", '<p class="seulH-msg">Réservé aux administrateurs. Connecte-toi d\'abord dans Métier+ sur cet appareil.</p>'); return; }
     await dlgGerer(); try { window.ACCES_ADMIN && ACCES_ADMIN.aller("horaire"); } catch(e){}
-    const g = Q0.get("g"), d = Q0.get("d"); if (!g || !d) return;
-    for (let i = 0; i < 80; i++) { const H = window.ADMIN_HORAIRE; if (H && H._etat && H._etat().D && document.querySelector("#gPlus_horaire .hs-sem")) { try { H.cibler(g, d, Q0.get("de")); } catch(e){} return; } await new Promise(r => setTimeout(r, 150)); } })();
+    let pret2 = false;
+    for (let i = 0; i < 200 && !pret2; i++) { const H = window.ADMIN_HORAIRE; if (H && H._etat && H._etat().D && document.querySelector("#gPlus_horaire .hs-sem")) pret2 = true; else await new Promise(r => setTimeout(r, 100)); }
+    const H = window.ADMIN_HORAIRE, g = Q0.get("g"), d = Q0.get("d"); if (pret2 && g && d) try { H.cibler(g, d, Q0.get("de")); } catch(e){}
+    /* Portail : fenêtre préparée d'avance (cachée), puis montrée; il envoie le cours touché longtemps */
+    addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || ev.data.mp !== "horaire-cibler") return; const m = ev.data;
+      try { if (m.g && m.d) H.cibler(m.g, m.d, m.de); } catch(e){} });
+    try { if (parent !== window) parent.postMessage({ mp:"horaire-pret", ok:pret2 }, location.origin); } catch(e){} })();
   (async () => { if (location.hash !== "#horaire-modifier") return; await pret; history.replaceState(null, "", location.pathname + location.search);
     if (!SESSION || !SESSION.admin) return; await dlgGerer(); try { window.ACCES_ADMIN && ACCES_ADMIN.aller("horaire"); } catch(e){} })();
   return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, original, pdfLire, pdfListe, recherche, connexion, changerMdp, dlgMdp, connexionCarte, _cx:CX, _bio:{ pk8Mdp:(id, mdp) => pk8Mdp(id, DATA.comptes[id], mdp), ouvrirPk8, comptes:() => (DATA && DATA.comptes) || {}, dlg:(t, sous, h) => { box().classList.remove("co2", "large", "gestion"); box().innerHTML = marque(t, sous) + h; ov().hidden = false; return box(); }, fermer:() => fermer() }, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),
