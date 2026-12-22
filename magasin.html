@@ -131,6 +131,28 @@ html.mgNuit .wAcI span{background:#24304b}html.mgNuit .wAcB{background:#eb6a22}
 .hzA{stroke-linecap:round}.hzA.h{stroke:#1E2A44;stroke-width:4.5}.hzA.m{stroke:#1E2A44;stroke-width:3}.hzA.s{stroke:#eb6a22;stroke-width:1.6;transition:transform .2s cubic-bezier(.4,2.2,.5,1)}.hzP{fill:#eb6a22}
 .hzD{display:flex;flex-direction:column;gap:2px;min-width:0}.hzD b{font-size:30px;line-height:1;color:#1E2A44;font-variant-numeric:tabular-nums}.hzD span{font-weight:700;font-size:14px;color:#1E2A44}.hzD small{color:#6b7280;font-size:12.5px}
 html.mgNuit .hzF{fill:#24304b;stroke:#c9d2e3}html.mgNuit .hzA.h,html.mgNuit .hzA.m{stroke:#f3f6fb}html.mgNuit .hzT.g{stroke:#f3f6fb}html.mgNuit .hzD b,html.mgNuit .hzD span{color:#f3f6fb}
+.wSemB{flex:1;display:flex}.wSem .wBars span b{font-size:11px;color:#1E2A44;min-height:13px}.wSem .wBars span.rec i{background:#1d8a4f}.wSem .wBars span.now i{background:#eb6a22}
+.wCrB{display:flex;align-items:center;gap:14px}.crR{width:84px;height:84px;flex:none;transform:rotate(-90deg)}.crF{fill:none;stroke:#eef1f6;stroke-width:8}
+.crA{fill:none;stroke:#1d8a4f;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s ease}.crA.bas{stroke:#eb6a22}
+.crT b{display:block;font-size:28px;line-height:1;color:#1E2A44}.crT small{color:#6b7280;font-size:13px}
+html.mgNuit .crF{stroke:#2a3654}html.mgNuit .crT b,html.mgNuit .wSem .wBars span b{color:#f3f6fb}
+/* 21 déc. : banque de widgets */
+.wDec .wDecL{display:flex;flex-direction:column;gap:6px}.wDecL span{padding:8px 10px;border-radius:12px;background:#f6f8fb}.wDecL b{display:block;font-size:14px}.wDecL small{color:#6b7280;font-size:12px}
+.wAst p{margin:4px 0 0;font-size:16px;line-height:1.35;font-weight:600;color:#1E2A44}.wAst{background:linear-gradient(150deg,#fff7f1,#fff)!important}
+.wObjB{display:flex;align-items:baseline;gap:8px}.wObjB b{font-size:34px;color:#1E2A44}.wObjB b small{font-size:16px;color:#7a8394}.wObjB span{color:#6b7280;font-size:13px}
+.wObjJ{height:12px;border-radius:6px;background:#eef1f6;overflow:hidden}.wObjJ i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2fc27a,#1d8a4f);transition:width .6s ease}
+.wdE{margin:0 18px;display:flex;flex-direction:column;gap:8px}
+.wdI{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:0 1px 4px rgba(20,30,50,.07);transition:transform .15s,box-shadow .15s;touch-action:none}
+.wdI.libre{background:#f6f8fb;box-shadow:none;border:1.5px dashed #d6dbe4}
+.wdP{font-size:22px;color:#9aa3b2;cursor:grab;padding:4px 6px;touch-action:none;user-select:none}
+.wdT{flex:1;min-width:0}.wdT b{display:block;font-size:16px}.wdT small{color:#6b7280;font-size:13px}
+.wdX{border:0;background:#fde8e8;color:#c0392b;font:inherit;font-weight:700;font-size:13px;border-radius:99px;padding:8px 12px}
+.wdAj{border:0;background:#1E2A44;color:#fff;font:inherit;font-weight:800;font-size:13px;border-radius:99px;padding:8px 14px}
+.wdI.tire{position:relative;z-index:3;box-shadow:0 16px 36px rgba(20,30,50,.25);transition:none}
+.wdI.cible{box-shadow:0 -4px 0 #eb6a22}
+.wdObj{margin:0 18px;display:flex;align-items:center;gap:12px}.wdObj button{width:44px;height:44px;border-radius:50%;border:0;background:#1E2A44;color:#fff;font-size:22px}.wdObj b{font-size:26px;min-width:44px;text-align:center}.wdObj small{color:#6b7280}
+.wdBas{display:flex;align-items:center;gap:12px;margin:16px 18px 18px}.wdBas .btn{margin-left:auto;min-height:52px;padding:0 28px;border-radius:16px}
+html.mgNuit .wdI{background:#1f2a42}html.mgNuit .wdI.libre{background:transparent;border-color:#33405f}html.mgNuit .wAst{background:#1f2a42!important}html.mgNuit .wAst p,html.mgNuit .wObjB b{color:#f3f6fb}html.mgNuit .wDecL span{background:#24304b}
 html.mgNuit .w:not(.wMet){background:#1f2a42}html.mgNuit .wFer b,html.mgNuit .wTop li b{color:#f3f6fb}html.mgNuit .wBars i{background:#33405f}
 @media (prefers-reduced-motion:reduce){.w{animation:none}}
 .apD.sortRepos .cmd{animation:sortRepos .7s cubic-bezier(.2,1.1,.3,1) both!important}
@@ -1841,6 +1863,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
       <label class="rg-o"><span><b>Son</b><small>Un signal fort, même si la page est en arrière-plan</small></span><input type="checkbox" data-rg="magBipOff"></label>
       <label class="rg-o"><span><b>Gyrophare</b><small>L'écran clignote en orange</small></span><input type="checkbox" data-rg="magGyroOff"></label>
       <button type="button" class="rg-l" id="mgRegSon">Essayer le son<span>›</span></button></div>
+    <div class="rg-g"><p>Écran de repos</p><button type="button" class="rg-l" id="mgRegWid">Widgets : choisir et réorganiser<span>›</span></button></div>
     <div class="rg-g"><p>Catalogue</p><button type="button" class="rg-l" id="mgRegErr">Signaler une erreur dans le catalogue<span>›</span></button><button type="button" class="rg-l" id="mgRegDecl">Mes déclarations<span>›</span></button></div>
     <button type="button" class="rg-sortir" id="mgRegOub">Oublier le NIP de ce comptoir</button></div>`;
   document.body.append(R);
@@ -1850,6 +1873,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
   R.addEventListener("click", e => { if (e.target === R) R.hidden = true; });
   $("#mgRegSon").onclick = () => { sonDebloquer(); const o = LS.get("magBipOff", false); LS.set("magBipOff", false); bipFort(); LS.set("magBipOff", o); };
   $("#mgRegErr").onclick = () => { R.hidden = true; erreurCatalogue(null); };
+  $("#mgRegWid").onclick = () => { R.hidden = true; editerWidgets(); };
   $("#mgRegDecl").onclick = () => { R.hidden = true; mesDeclarations(); };
   $("#mgRegOub").onclick = () => { if (!confirm("Oublier le NIP sur cet appareil ? Il faudra l'entrer de nouveau pour ouvrir le comptoir.")) return; LS.set("magCle", ""); location.reload(); };
   b.onclick = () => { majSwMag(); R.hidden = false; }; }
@@ -1969,19 +1993,65 @@ function widgetsRepos(rem){ const e = etatMag(), auj = new Date().toDateString()
   const H = {}; MAG.filter(p => p.t_app && new Date(p.t_app).toDateString() === auj).forEach(p => { const h = new Date(p.t_app).getHours(); H[h] = (H[h] || 0) + 1; }); const hs = [8, 9, 10, 11, 12, 13, 14, 15, 16], mx = Math.max(1, ...hs.map(h => H[h] || 0)), hn = new Date().getHours();
   const occ = occBoites();
   const an = !REPOS_VU; REPOS_VU = true; const m0 = LS.get("magMeteo", null), metH = m0 ? metBloc(m0.d) : `<span class="wMetI">${MET_IC(3)}</span><span><b>–</b><small>Chargement…</small></span>`;
-  return `<div class="wdg${an ? " wAnim" : ""}">
-    <div class="w wMet" id="wMet"><span class="wL">Météo · Rivière-du-Loup</span><div class="wMetB">${metH}</div></div>
-    <div class="w wHor"><svg class="hzC" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="hzF"/>${Array.from({ length:12 }, (_, k) => `<line x1="50" y1="${k % 3 ? 9 : 7}" x2="50" y2="${k % 3 ? 13 : 16}" transform="rotate(${k * 30} 50 50)" class="hzT${k % 3 ? "" : " g"}"/>`).join("")}<line id="hzH" x1="50" y1="50" x2="50" y2="28" class="hzA h"/><line id="hzM" x1="50" y1="50" x2="50" y2="17" class="hzA m"/><line id="hzS" x1="50" y1="58" x2="50" y2="14" class="hzA s"/><circle cx="50" cy="50" r="3.2" class="hzP"/></svg><div class="hzD"><b id="hzN"></b><span id="hzJ"></span><small>${esc(e.ouvert ? (e.fin ? "Magasin ouvert · ferme à " + hTxt(e.fin) + (e.reste != null ? " (dans " + e.reste + " min)" : "") : "Magasin ouvert") : etatTxt(e))}</small></div></div>
-    <div class="w wTop"><span class="wL">Pièces les plus sorties aujourd'hui</span>${top.length ? `<ol>${top.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q}</b></li>`).join("")}</ol>` : `<small>Rien encore aujourd'hui.</small>`}</div>
-    <div class="w wHr"><span class="wL">Commandes par heure</span><div class="wBars">${hs.map(h => `<span class="${h === hn ? "now" : ""}"><i style="height:${Math.round(100 * (H[h] || 0) / mx)}%"></i><em>${h}</em></span>`).join("")}</div></div>
-    <div class="w wAc" id="wAc"><div class="wAcH"><span class="wL">Pièces à commander</span><button type="button" class="wAcB" id="wAcB">+ Ajouter</button></div><div class="wAcL">${acHtml()}</div></div>
-  </div>`; }
+  const B = {
+    meteo:() => `<div class="w wMet" id="wMet"><span class="wL">Météo · Rivière-du-Loup</span><div class="wMetB">${metH}</div></div>`,
+    horloge:() => `<div class="w wHor"><svg class="hzC" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" class="hzF"/>${Array.from({ length:12 }, (_, k) => `<line x1="50" y1="${k % 3 ? 9 : 7}" x2="50" y2="${k % 3 ? 13 : 16}" transform="rotate(${k * 30} 50 50)" class="hzT${k % 3 ? "" : " g"}"/>`).join("")}<line id="hzH" x1="50" y1="50" x2="50" y2="28" class="hzA h"/><line id="hzM" x1="50" y1="50" x2="50" y2="17" class="hzA m"/><line id="hzS" x1="50" y1="58" x2="50" y2="14" class="hzA s"/><circle cx="50" cy="50" r="3.2" class="hzP"/></svg><div class="hzD"><b id="hzN"></b><span id="hzJ"></span><small>${esc(e.ouvert ? (e.fin ? "Magasin ouvert · ferme à " + hTxt(e.fin) + (e.reste != null ? " (dans " + e.reste + " min)" : "") : "Magasin ouvert") : etatTxt(e))}</small></div></div>`,
+    populaires:() => `<div class="w wTop"><span class="wL">Pièces les plus sorties aujourd'hui</span>${top.length ? `<ol>${top.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q}</b></li>`).join("")}</ol>` : `<small>Rien encore aujourd'hui.</small>`}</div>`,
+    heures:() => `<div class="w wHr"><span class="wL">Commandes par heure</span><div class="wBars">${hs.map(h => `<span class="${h === hn ? "now" : ""}"><i style="height:${Math.round(100 * (H[h] || 0) / mx)}%"></i><em>${h}</em></span>`).join("")}</div></div>`,
+    semaine:() => `<div class="w wSem" id="wSem"><span class="wL">5 derniers jours d'école</span><div class="wSemB">${semHtml()}</div></div>`,
+    rebours:() => `<div class="w wCr"><span class="wL">${e.ouvert ? "Avant la fermeture" : "Magasin fermé"}</span>${(() => { const tot = 180, r = e.ouvert && e.reste != null ? e.reste : null, f = r == null ? (e.ouvert ? 1 : 0) : Math.max(0, Math.min(1, r / tot)), C = 2 * Math.PI * 34; return `<div class="wCrB"><svg viewBox="0 0 80 80" class="crR"><circle cx="40" cy="40" r="34" class="crF"/><circle cx="40" cy="40" r="34" class="crA${r != null && r <= 15 ? " bas" : ""}" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - f)}"/></svg><div class="crT"><b>${r == null ? (e.ouvert ? "Ouvert" : "Fermé") : r >= 60 ? Math.floor(r / 60) + " h " + String(r % 60).padStart(2, "0") : r + " min"}</b><small>${e.ouvert && e.fin ? "ferme à " + hTxt(e.fin) : e.ouvert ? "hors des heures prévues" : esc(etatTxt(e).replace(/^Magasin fermé ?·? ?/, "") || "")}</small></div></div>`; })()}</div>`,
+    acommander:() => `<div class="w wAc" id="wAc"><div class="wAcH"><span class="wL">Pièces à commander</span><button type="button" class="wAcB" id="wAcB">+ Ajouter</button></div><div class="wAcL">${acHtml()}</div></div>`,
+    declarations:() => { const D = LS.get("magErrDecl", []).slice(0, 3); return `<div class="w wDec"><span class="wL">Mes déclarations</span>${D.length ? `<div class="wDecL">${D.map(x => `<span><b>${esc(x.nom || "Erreur générale")}</b><small>${esc(x.ty)} · ${new Date(x.t).toLocaleDateString("fr-CA", { day:"numeric", month:"short" })}</small></span>`).join("")}</div>` : `<small class="wAcV">Aucune erreur signalée.</small>`}</div>`; },
+    astuce:() => { const A = ASTUCES[Math.floor(Date.now() / 864e5) % ASTUCES.length]; return `<div class="w wAst"><span class="wL">Astuce du jour</span><p>${esc(A)}</p></div>`; },
+    objectif:() => { const o = Math.max(1, +LS.get("magObjectif", 15) || 15), n = rem.length, f = Math.min(1, n / o); return `<div class="w wObj"><span class="wL">Objectif du jour</span><div class="wObjB"><b>${n}<small> / ${o}</small></b><span>commandes remises</span></div><div class="wObjJ"><i style="width:${Math.round(f * 100)}%"></i></div><small class="wAcV">${n >= o ? "Objectif atteint, bravo !" : "Encore " + (o - n) + " pour l'atteindre."}</small></div>`; }
+  };
+  const ordre = LS.get("magWidgets", null) || WID_DEF;
+  return `<div class="wdg${an ? " wAnim" : ""}">${ordre.filter(k => B[k]).map(k => B[k]()).join("")}</div>`; }
 async function majMeteo(){ if (!document.getElementById("wMet")) return;
   let m = LS.get("magMeteo", null);
   if (!m || Date.now() - m.t > 30 * 60000) { try { const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=47.83&longitude=-69.54&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FToronto&forecast_days=1", { cache:"no-store" }); if (!r.ok) throw 0; const d = await r.json(); m = { t:Date.now(), d }; LS.set("magMeteo", m); } catch(e){ const w0 = document.getElementById("wMet"); if (!m) { if (w0) w0.querySelector("small").textContent = "Pas disponible"; return; } } }
   const w = document.getElementById("wMet"); if (w) w.querySelector(".wMetB").innerHTML = metBloc(m.d); }
 function metBloc(d){ const c = d.current || {}, dy = d.daily || {}; return `<span class="wMetI">${MET_IC(c.weather_code)}</span><span><b>${Math.round(c.temperature_2m)}°</b><small>${MET_TXT(c.weather_code)} · ressenti ${Math.round(c.apparent_temperature)}°</small><small>Max ${Math.round((dy.temperature_2m_max || [0])[0])}° · min ${Math.round((dy.temperature_2m_min || [0])[0])}° · vent ${Math.round(c.wind_speed_10m)} km/h</small></span>`; }
 let REPOS_VU = false;
+/* 21 déc. (Jeremy : « en option dans Paramètres : réorganiser les widgets (glisser-déposer), en ajouter, en supprimer; une banque assez complète ») */
+const WID_DEF = ["meteo", "horloge", "populaires", "heures", "semaine", "rebours", "acommander"];
+const WID_BANQUE = { meteo:["Météo", "Rivière-du-Loup, mise à jour aux 30 min"], horloge:["Horloge", "Aiguilles, date et état du magasin"], rebours:["Avant la fermeture", "Anneau qui se vide jusqu'à la fermeture"], populaires:["Pièces les plus sorties", "Top 3 d'aujourd'hui"], heures:["Commandes par heure", "Barres de 8 h à 16 h"], semaine:["5 derniers jours", "Commandes par jour d'école"], acommander:["Pièces à commander", "Ta liste, avec « + Ajouter »"], objectif:["Objectif du jour", "Jauge de commandes remises"], declarations:["Mes déclarations", "Dernières erreurs du catalogue envoyées"], astuce:["Astuce du jour", "Un conseil qui change chaque jour"] };
+const ASTUCES = ["Range les raccords PEX par diamètre : ½, ¾, 1 po.", "Un bac presque vide ? Note-le tout de suite dans « Pièces à commander ».", "Remets les raccords retournés dans leur case avant la prochaine commande.", "Vérifie le diamètre deux fois : ½ po et ¾ po se ressemblent.", "Garde le comptoir dégagé : une commande prête se repère plus vite.", "Les raccords ABS et PVC ne se mélangent pas : une case chacun.", "Un raccord sale revient ? Signale-le avec « Règlement non respecté ».", "Commence par la rangée la plus loin, puis reviens vers le comptoir.", "Range les coudes 45° et 90° dans des cases voisines, bien identifiées.", "Fin de journée : un coup d'œil aux cases les plus utilisées."];
+function editerWidgets(){ let d = $("#mgErr"); if (d) d.remove();
+  d = document.createElement("div"); d.id = "mgErr"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Widgets de l'écran de repos");
+  let A = (LS.get("magWidgets", null) || WID_DEF).filter(k => WID_BANQUE[k]);
+  const sauver = () => { LS.set("magWidgets", A); REPOS_VU = true; try { dessinerMag(); } catch(e){} };
+  const dessiner = () => { const libres = Object.keys(WID_BANQUE).filter(k => !A.includes(k));
+    d.innerHTML = `<div class="rg-f erF"><div class="erHd"><span class="erIc"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></span><div><h2>Widgets</h2><small>Écran de repos du comptoir</small></div><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
+      <p class="erL">Affichés <small>(glisse ⠿ pour changer l'ordre)</small></p><div class="wdE" id="wdA">${A.map(k => `<div class="wdI" data-w="${k}"><span class="wdP" aria-label="Déplacer">⠿</span><span class="wdT"><b>${esc(WID_BANQUE[k][0])}</b><small>${esc(WID_BANQUE[k][1])}</small></span><button type="button" class="wdX" data-x="${k}" aria-label="Retirer">Retirer</button></div>`).join("") || `<p class="erVide">Aucun widget : l'écran de repos sera simple.</p>`}</div>
+      <p class="erL">Banque de widgets</p><div class="wdE">${libres.map(k => `<div class="wdI libre"><span class="wdT"><b>${esc(WID_BANQUE[k][0])}</b><small>${esc(WID_BANQUE[k][1])}</small></span><button type="button" class="wdAj" data-a="${k}">+ Ajouter</button></div>`).join("") || `<p class="erVide">Tous les widgets sont affichés.</p>`}</div>
+      ${A.includes("objectif") ? `<p class="erL">Objectif du jour</p><div class="wdObj"><button type="button" data-o="-1">−</button><b id="wdOv">${+LS.get("magObjectif", 15) || 15}</b><button type="button" data-o="1">+</button><small>commandes remises</small></div>` : ""}
+      <div class="wdBas"><button type="button" class="lien" id="wdDef">Remettre par défaut</button><button type="button" class="btn p" id="wdOk">Terminé</button></div></div>`;
+    d.querySelector(".rg-x").onclick = fermer; $("#wdOk").onclick = fermer;
+    $("#wdDef").onclick = () => { A = WID_DEF.slice(); sauver(); dessiner(); };
+    d.querySelectorAll("[data-x]").forEach(b => b.onclick = () => { A = A.filter(k => k !== b.dataset.x); sauver(); dessiner(); });
+    d.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { A.push(b.dataset.a); sauver(); dessiner(); });
+    d.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { const v = Math.max(1, Math.min(200, (+LS.get("magObjectif", 15) || 15) + +b.dataset.o)); LS.set("magObjectif", v); $("#wdOv").textContent = v; sauver(); });
+    /* glisser-déposer au doigt ou à la souris (poignée ⠿) */
+    const zone = $("#wdA");
+    zone.querySelectorAll(".wdP").forEach(h => h.onpointerdown = ev => { ev.preventDefault(); const it = h.closest(".wdI"), r0 = it.getBoundingClientRect(), y0 = ev.clientY; it.classList.add("tire"); h.setPointerCapture(ev.pointerId);
+      const bouge = e => { it.style.transform = `translateY(${e.clientY - y0}px)`; const L = [...zone.querySelectorAll(".wdI:not(.tire)")]; const apres = L.find(x => { const r = x.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; }); L.forEach(x => x.classList.toggle("cible", x === apres)); };
+      const lache = e => { h.removeEventListener("pointermove", bouge); h.removeEventListener("pointerup", lache); h.removeEventListener("pointercancel", lache);
+        const L = [...zone.querySelectorAll(".wdI:not(.tire)")], apres = L.find(x => x.classList.contains("cible")); const k = it.dataset.w; A = A.filter(x => x !== k); const i = apres ? A.indexOf(apres.dataset.w) : A.length; A.splice(i, 0, k); sauver(); dessiner(); };
+      h.addEventListener("pointermove", bouge); h.addEventListener("pointerup", lache); h.addEventListener("pointercancel", lache); });
+  };
+  const fermer = () => d.remove();
+  document.body.append(d); d.addEventListener("click", e => { if (e.target === d) fermer(); }); dessiner(); }
+
+/* 21 déc. : widgets « Cette semaine » (magasin_stats_c, 7 jours, gardé 10 min) et compte à rebours avant la fermeture */
+let SEM_W = { t:0, L:null };
+const JSEM = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."]; const isoLoc = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function semHtml(){ if (!SEM_W.L) return `<small class="wAcV">Chargement…</small>`; const L = SEM_W.L, mx = Math.max(1, ...L.map(x => x.n)), rec = L.reduce((a, x) => x.n > a.n ? x : a, { n:-1 }), auj = isoLoc(new Date());
+  return `<div class="wBars">${L.map(x => `<span class="${x.d === auj ? "now" : ""}${x === rec && x.n > 0 ? " rec" : ""}"><b>${x.n || ""}</b><i style="height:${Math.round(100 * x.n / mx)}%"></i><em>${JSEM[new Date(x.d + "T12:00").getDay()]}</em></span>`).join("")}</div>`; }
+async function majSem(){ if (!document.getElementById("wSem")) return;
+  if (!SEM_W.L || Date.now() - SEM_W.t > 600000) { try { const S = await rpc("magasin_stats_c", { p_cle:LS.get("magCle", ""), p_jours:7 }); const D = []; for (let k = 0; D.length < 5 && k < 10; k++) { const d = new Date(Date.now() - k * 864e5), j = d.getDay(); if (j === 0 || j === 6) continue; const iso = isoLoc(d), x = (S && S.par_jour || []).find(y => String(y.d).slice(0, 10) === iso); D.unshift({ d:iso, n:x ? +x.n : 0 }); } SEM_W = { t:Date.now(), L:D }; } catch(e){ if (!SEM_W.L) SEM_W = { t:Date.now(), L:[] }; } }
+  const z = document.querySelector("#wSem .wSemB"); if (z) z.innerHTML = SEM_W.L.length ? semHtml() : `<small class="wAcV">Pas disponible.</small>`; }
+
 function majHorloge(){ const H = document.getElementById("hzH"); if (!H) return; const d = new Date(), h = d.getHours(), m = d.getMinutes(), sec = d.getSeconds();
   H.setAttribute("transform", `rotate(${(h % 12) * 30 + m / 2} 50 50)`); document.getElementById("hzM").setAttribute("transform", `rotate(${m * 6 + sec / 10} 50 50)`); document.getElementById("hzS").setAttribute("transform", `rotate(${sec * 6} 50 50)`);
   document.getElementById("hzN").textContent = h + " h " + String(m).padStart(2, "0"); const j = d.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }); document.getElementById("hzJ").textContent = j.charAt(0).toUpperCase() + j.slice(1); }
@@ -2034,7 +2104,7 @@ function dessinerMag(){ if (ANIM_REM) { setTimeout(dessinerMag, 400); return; } 
   if (!z.querySelector(".apG")) flM();   /* 21 déc. : pas d'animation de liste en deux colonnes (la carte de droite a la sienne) */
   if (document.documentElement.classList.contains("cmpt")) { const mtn = Date.now(); AP.forEach(p => { const ids = p.ids || [p.id]; if (ids.some(i => mtn - (NEUFS.get(i) || 0) < 30000)) z.querySelectorAll(`[data-sel="${p.id}"],.cmd[data-cid="${p.id}"]`).forEach(e => { e.classList.add("neuf"); if (e.classList.contains("apI") && !e.querySelector(".nvT")) e.insertAdjacentHTML("beforeend", '<span class="nvT">Nouvelle</span>'); if (!ARRIVE.has(p.id)) { ARRIVE.add(p.id); e.classList.add("arrive"); const hh = z.querySelector(".apH"); if (hh) { hh.classList.remove("flash"); void hh.offsetWidth; hh.classList.add("flash"); } } }); }); if (z.querySelector(".apD.anim")) z.querySelectorAll(".apD tr").forEach((r, k) => { r.style.setProperty("--k", k); r.classList.add("casc"); }); majRepos(); }
   if (document.documentElement.classList.contains("cmptD")) { const sr = $("#secRem"), al = z.querySelector(".apL"); if (sr && al) { al.append(sr); sr.classList.add("dans"); if (REM_BUMP) { REM_BUMP = false; sr.classList.add("recu2"); } } if (sr) sr.onclick = () => { REM_OUV = !REM_OUV; dessinerMag(); };
-    if (z.querySelector(".reposD")) { majMeteo(); majAc(); majHorloge(); }
+    if (z.querySelector(".reposD")) { majMeteo(); majAc(); majHorloge(); majSem(); }
     const d = z.querySelector(".apD .cmd:not(.reposD)"); if (d) { const id = d.dataset.cid, bts = [...d.querySelectorAll(".h [data-prep], .h [data-rem], .h [data-imp]")], p0 = AP.find(p => p.id === id), cleP = "magPrep|" + (p0 ? p0.code : id), P = new Set(LS.get(cleP, []));   /* 21 déc. : mêmes coches que « Préparer » */
       const bar = document.createElement("div"); bar.className = "actD"; bar.innerHTML = '<span class="psD"></span>'; bar.append(...bts); d.append(bar);
       if (p0 && attente(p0) != null) { const hh = d.querySelector(".h"); if (hh) hh.insertAdjacentHTML("beforeend", `<div class="attD${attC(attente(p0))}"><b>${attente(p0)} min</b>en attente</div>`); }
