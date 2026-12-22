@@ -444,3 +444,4 @@
 - 2026-12-22 : iframe de l'éditeur du Portail : index.html?seul=horaire&v=<version de centre-controle.js> (le navigateur gardait une vieille page).
 - 2026-12-22 : éditeur caché du Portail plus léger (pas de couvertures en seulH : −3 Mo; préparé après l'affichage du Portail, requestIdleCallback); retour à l'horaire sur place (mpHoraire.recharger : même groupe/semaine/défilement, fondu orange sur les cases changées) au lieu de tout refaire.
 - 2026-12-22 : Portail : « Un instant : ouverture de l'éditeur… » si l'éditeur caché n'est pas encore prêt (3,3 s à l'ordi, surtout des lectures de coffres).
+- 22 déc. : Défi+ « Quiz GTA : de Liberty City à Leonida » (id gta-franchise-2026, 30 questions, exemple prêt à jouer) dans quiz-livres.js (v1796694705), demande de Jeremy; faits GTA VI vérifiés sur le Web (sortie 19 nov. 2026, 3,79 G$ le 1er jour, 32,5 M avant la sortie). Aucune image ni logo du jeu.

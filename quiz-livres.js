@@ -746,6 +746,387 @@ window.QUIZ_LIVRES = [
 ]
 },
 {
+"id": "gta-franchise-2026",
+"exemple": true,
+"titre": "Quiz GTA : de Liberty City à Leonida",
+"sujet": "La série Grand Theft Auto, de 1997 à GTA VI (2026)",
+"coul": "#D9467E",
+"reg": {
+"nb": "30",
+"melange": "oui",
+"mode": "ind",
+"points": "vitesse",
+"classement": "oui",
+"temps": "normal",
+"penalite": "non",
+"cache": "non",
+"lettres": "non",
+"double": "non"
+},
+"qs": [
+{
+"q": "SORTIE · À quelle date GTA VI est-il sorti ?",
+"ch": [
+"19 novembre 2026",
+"26 mai 2026",
+"17 septembre 2025",
+"4 décembre 2026"
+],
+"bon": 0,
+"s": 20,
+"expl": "Le 19 novembre 2026, après deux reports (automne 2025, puis 26 mai 2026)."
+},
+{
+"q": "GTA VI · Comment s'appellent les deux personnages principaux ?",
+"ch": [
+"Jason et Lucia",
+"Michael et Franklin",
+"Tommy et Lance",
+"Niko et Roman"
+],
+"bon": 0,
+"s": 20,
+"expl": "Jason et Lucia, un couple dont le plan facile tourne mal."
+},
+{
+"q": "GTA VI · Dans quel État fictif se passe le jeu ?",
+"ch": [
+"Leonida",
+"San Andreas",
+"Liberty",
+"Vice State"
+],
+"bon": 0,
+"s": 20,
+"expl": "Leonida, inspiré de la Floride."
+},
+{
+"q": "GTA VI · Quelle ville culte fait son retour dans GTA VI ?",
+"ch": [
+"Vice City",
+"Liberty City",
+"Los Santos",
+"San Fierro"
+],
+"bon": 0,
+"s": 20,
+"expl": "Vice City, la version GTA de Miami."
+},
+{
+"q": "GTA VI · Sur quelles consoles est-il sorti au lancement ?",
+"ch": [
+"PS5 et Xbox Series X|S",
+"PS4 et Xbox One",
+"PC seulement",
+"Nintendo Switch 2"
+],
+"bon": 0,
+"s": 20,
+"expl": "PS5 et Xbox Series X|S. La version PC viendra plus tard."
+},
+{
+"q": "RECORD · Combien GTA VI a-t-il rapporté en ventes le jour de sa sortie (estimation de Take-Two) ?",
+"ch": [
+"800 millions $",
+"1,5 milliard $",
+"3,79 milliards $",
+"10 milliards $"
+],
+"bon": 2,
+"s": 20,
+"expl": "3,79 milliards $ : le plus gros lancement de l'histoire du divertissement, tous médias confondus."
+},
+{
+"q": "RECORD · Combien de copies se sont vendues AVANT la sortie ?",
+"ch": [
+"5 millions",
+"12 millions",
+"32,5 millions",
+"100 millions"
+],
+"bon": 2,
+"s": 20,
+"expl": "32,5 millions de copies en précommande."
+},
+{
+"q": "RECORD · Quel jeu détenait le record avant, avec 800 millions $ le premier jour ?",
+"ch": [
+"GTA V",
+"Call of Duty",
+"Minecraft",
+"Red Dead Redemption 2"
+],
+"bon": 0,
+"s": 20,
+"expl": "GTA V, en 2013. GTA VI a plus que quadruplé ce montant."
+},
+{
+"q": "PRIX · Combien coûtait l'édition standard aux États-Unis ?",
+"ch": [
+"60 $",
+"70 $",
+"80 $",
+"120 $"
+],
+"bon": 2,
+"s": 20,
+"expl": "80 $ US (100 $ pour l'édition Ultimate)."
+},
+{
+"q": "STUDIO · Quel studio crée les jeux GTA ?",
+"ch": [
+"Rockstar Games",
+"Ubisoft",
+"EA Games",
+"Bethesda"
+],
+"bon": 0,
+"s": 20,
+"expl": "Rockstar Games, qui appartient à Take-Two Interactive."
+},
+{
+"q": "HISTOIRE · En quelle année est sorti le tout premier GTA ?",
+"ch": [
+"1993",
+"1997",
+"2001",
+"2004"
+],
+"bon": 1,
+"s": 20,
+"expl": "1997, vu du dessus, en 2D."
+},
+{
+"q": "HISTOIRE · Quel GTA a été le premier en 3D ?",
+"ch": [
+"GTA III",
+"GTA 2",
+"GTA Vice City",
+"GTA IV"
+],
+"bon": 0,
+"s": 20,
+"expl": "GTA III, en 2001, à Liberty City."
+},
+{
+"q": "HISTOIRE · De quelle vraie ville Liberty City s'inspire-t-elle ?",
+"ch": [
+"New York",
+"Chicago",
+"Boston",
+"Toronto"
+],
+"bon": 0,
+"s": 20,
+"expl": "New York. Même la statue de la Liberté a sa version."
+},
+{
+"q": "GTA V · Qui sont les trois personnages jouables de GTA V ?",
+"ch": [
+"Michael, Franklin et Trevor",
+"CJ, Sweet et Ryder",
+"Niko, Luis et Johnny",
+"Claude, Tommy et Victor"
+],
+"bon": 0,
+"s": 20,
+"expl": "Michael, Franklin et Trevor, en 2013."
+},
+{
+"q": "GTA V · Los Santos est la version GTA de quelle ville ?",
+"ch": [
+"Los Angeles",
+"Las Vegas",
+"San Diego",
+"Houston"
+],
+"bon": 0,
+"s": 20,
+"expl": "Los Angeles, avec Hollywood devenu Vinewood."
+},
+{
+"q": "SAN ANDREAS · Comment surnomme-t-on Carl Johnson, le héros de San Andreas ?",
+"ch": [
+"CJ",
+"Big Smoke",
+"Tommy",
+"Cesar"
+],
+"bon": 0,
+"s": 20,
+"expl": "CJ. « Ah shit, here we go again » est devenu un mème mondial."
+},
+{
+"q": "VICE CITY · Dans quelle décennie se passe GTA Vice City (2002) ?",
+"ch": [
+"Les années 1960",
+"Les années 1980",
+"Les années 1990",
+"Les années 2000"
+],
+"bon": 1,
+"s": 20,
+"expl": "Les années 1980 : néons, voitures de sport et musique synthé."
+},
+{
+"q": "GTA IV · Comment s'appelle le héros de GTA IV (2008) ?",
+"ch": [
+"Niko Bellic",
+"Tommy Vercetti",
+"Franklin Clinton",
+"Claude"
+],
+"bon": 0,
+"s": 20,
+"expl": "Niko Bellic, un immigrant qui arrive à Liberty City."
+},
+{
+"q": "ATTENTE · Combien d'années se sont écoulées entre GTA V et GTA VI ?",
+"ch": [
+"Environ 5 ans",
+"Environ 8 ans",
+"Environ 13 ans",
+"Environ 20 ans"
+],
+"bon": 2,
+"s": 20,
+"expl": "Environ 13 ans : de septembre 2013 à novembre 2026."
+},
+{
+"q": "ATTENTE · En quelle année est sortie la première bande-annonce de GTA VI ?",
+"ch": [
+"2021",
+"2023",
+"2025",
+"2026"
+],
+"bon": 1,
+"s": 20,
+"expl": "En décembre 2023. Elle a battu des records de vues sur YouTube en 24 heures."
+},
+{
+"q": "EN LIGNE · En quelle année GTA Online a-t-il été lancé ?",
+"ch": [
+"2008",
+"2013",
+"2018",
+"2026"
+],
+"bon": 1,
+"s": 20,
+"expl": "En 2013, quelques semaines après GTA V. Il roule encore aujourd'hui."
+},
+{
+"q": "STUDIO · Quel autre grand jeu vient aussi de Rockstar Games ?",
+"ch": [
+"Red Dead Redemption",
+"The Witcher",
+"Fortnite",
+"Halo"
+],
+"bon": 0,
+"s": 20,
+"expl": "Red Dead Redemption, le western de Rockstar (2010 et 2018)."
+},
+{
+"q": "STUDIO · Dans quelle ville se trouve Rockstar North, le studio principal de GTA ?",
+"ch": [
+"Édimbourg (Écosse)",
+"Montréal",
+"Los Angeles",
+"Tokyo"
+],
+"bon": 0,
+"s": 20,
+"expl": "Édimbourg, en Écosse. Le studio s'appelait DMA Design au départ."
+},
+{
+"q": "GTA V · Sur combien de générations de consoles GTA V est-il sorti ?",
+"ch": [
+"Une",
+"Deux",
+"Trois",
+"Quatre"
+],
+"bon": 2,
+"s": 20,
+"expl": "Trois : PS3 et Xbox 360, puis PS4 et Xbox One, puis PS5 et Xbox Series."
+},
+{
+"q": "SAN ANDREAS · Las Venturas est la version GTA de quelle ville ?",
+"ch": [
+"Las Vegas",
+"Los Angeles",
+"San Francisco",
+"Phoenix"
+],
+"bon": 0,
+"s": 20,
+"expl": "Las Vegas. San Andreas avait aussi Los Santos (L.A.) et San Fierro (San Francisco)."
+},
+{
+"q": "GTA V · Combien d'étoiles de recherche au maximum dans GTA V ?",
+"ch": [
+"3",
+"5",
+"6",
+"10"
+],
+"bon": 1,
+"s": 20,
+"expl": "Cinq étoiles. Les anciens GTA (III à San Andreas) allaient jusqu'à six."
+},
+{
+"q": "VICE CITY · Comment s'appelle le héros de GTA Vice City ?",
+"ch": [
+"Tommy Vercetti",
+"Niko Bellic",
+"Carl Johnson",
+"Trevor Philips"
+],
+"bon": 0,
+"s": 20,
+"expl": "Tommy Vercetti, dans le Vice City des années 80."
+},
+{
+"q": "GTA V · GTA V a dépassé combien de copies vendues ?",
+"ch": [
+"Plus de 20 millions",
+"Plus de 50 millions",
+"Plus de 200 millions",
+"Plus d'un milliard"
+],
+"bon": 2,
+"s": 20,
+"expl": "Plus de 200 millions : un des jeux les plus vendus de l'histoire."
+},
+{
+"q": "HISTOIRE · Sur quelle console portable est sorti GTA Chinatown Wars (2009) ?",
+"ch": [
+"Nintendo DS",
+"Game Boy Color",
+"Nintendo Switch",
+"Téléphone cellulaire seulement"
+],
+"bon": 0,
+"s": 20,
+"expl": "La Nintendo DS, avec des mini-jeux à l'écran tactile."
+},
+{
+"q": "GTA VI · Quelle chanson accompagne la première bande-annonce de GTA VI ?",
+"ch": [
+"Love Is a Long Road (Tom Petty)",
+"Africa (Toto)",
+"Billie Jean (Michael Jackson)",
+"Bohemian Rhapsody (Queen)"
+],
+"bon": 0,
+"s": 20,
+"expl": "Love Is a Long Road, de Tom Petty (1989). Ses écoutes ont explosé après la bande-annonce."
+}
+]
+},
+{
 "id": "party-noel-culture-2026",
 "exemple": true,
 "titre": "Culture générale du party 2026",
