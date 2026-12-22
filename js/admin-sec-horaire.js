@@ -195,6 +195,12 @@ window.ADMIN_HORAIRE = (function(){
      écrits dans Supabase (outils/horaire-base.sql); js/horaire-base.js les lit partout avant ceux du site. « Publier » les y écrit aussi (base toujours à jour). */
   let F_HOR = null, VIA_BASE = false, ENR = false;
   const versBase = (f, c) => { const h = {}; for (const k in f) if (/^horaires\//.test(k)) h[k] = f[k]; return haRpc("horaire_fichiers_ecrire", Object.assign({}, c, { p_fichiers:h })); };
+  /* 22 déc. (Jeremy : « la modification d'horaire c'est pas encore direct ») : dans le Portail (index.html?seul=horaire), chaque changement
+     s'enregistre tout seul après 1,5 s sans autre changement : pas de bouton à penser. */
+  let AUTO_N = -1, AUTO_T = 0;
+  if (document.documentElement.classList.contains("seulH")) setInterval(() => { if (ENR || !D) return; let n = 0; try { n = nChang(); } catch(e){ return; }
+    if (!n) { AUTO_N = -1; return; } if (n !== AUTO_N) { AUTO_N = n; AUTO_T = Date.now(); return; }
+    if (Date.now() - AUTO_T >= 1500 && !document.querySelector("#accesBox>.ad-tiroir")) { AUTO_N = -1; enregistrer(); } }, 500);
   async function enregistrer(){
     if (ENR) return; const c = haCle(), A = window.ACCES_ADMIN, C = A && A.brouillon && (A.brouillon() || {}).comptes;
     if (!c.p_ens || !c.p_jeton) { BAN = { t:"Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens enregistrer.", c:"en" }; return dessiner(); }

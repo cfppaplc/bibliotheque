@@ -5890,6 +5890,11 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     const r = await q.evaluate(() => ({ seul: document.documentElement.classList.contains("seulH"), vis: getComputedStyle(document.querySelector("#gPlus_horaire")).visibility, menu: [...document.querySelectorAll("#accesBox>.hs-menu button")].map(b => b.textContent), x: Math.round(document.querySelector("#gPlus_horaire").getBoundingClientRect().left) }));
     if (process.env.CAPTURES) await q.screenshot({ path: process.env.CAPTURES + "/horaire-seul.png" });
     vrai(r.seul && r.vis === "visible" && r.x === 0 && r.menu.includes("Modifier") && r.menu.includes("Copier") && r.menu.includes("Supprimer"), "Éditeur seul (Portail) : " + JSON.stringify(r));
+    /* 22 déc. (Jeremy : « pas encore direct ») : dans le Portail, un changement s'enregistre tout seul */
+    let ecr2 = null; await q.route(/rpc\/horaire_fichiers_ecrire/, r => { ecr2 = JSON.parse(r.request().postData() || "{}"); r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "3" }); });
+    await q.keyboard.press("Escape"); await q.evaluate(() => { const e = ADMIN_HORAIRE._etat(); e.D.horaire["2608PLC1"].push({ d: "2026-12-03", de: "13:00", a: "14:00", type: "cours", module: "Essai auto", prof: "jeremy" }); ADMIN_HORAIRE.vue(document.querySelector("#gPlus_horaire")); });
+    await q.waitForFunction(() => ADMIN_HORAIRE._etat().n === 0, null, { timeout: 8000 }).catch(() => {});
+    vrai(ecr2 && Object.keys(ecr2.p_fichiers || {}).includes("horaires/eleves.json"), "Éditeur seul : changement pas enregistré tout seul");
     vrai(!q.errs.length, "Éditeur seul : " + q.errs.join(" | ")); await q.close(); }
   vrai(!p.errs.length, p.errs.join(" | "));
   await p.context().close();

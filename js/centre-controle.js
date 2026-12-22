@@ -319,7 +319,7 @@
   let EDH_PRET = false, EDH_C = null;
   function edhPreparer(){ let d = document.getElementById("ccEdH"); if (d) return d;
     d = document.createElement("div"); d.id = "ccEdH"; d.className = "cc-edh"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Modifier l'horaire"); d.setAttribute("aria-hidden", "true");
-    d.innerHTML = '<div class="cc-edhB"><div><b>Modifier l\'horaire</b><small>Touche « Enregistrer » : les élèves le voient tout de suite.</small></div><button type="button" class="btn">Terminé</button></div>'
+    d.innerHTML = '<div class="cc-edhB"><div><b>Modifier l\'horaire</b><small>Chaque changement s\'enregistre tout seul : les élèves le voient tout de suite.</small></div><button type="button" class="btn">Terminé</button></div>'
       + '<div class="cc-edhZ"><iframe src="index.html?seul=horaire" title="Modifier l\'horaire"></iframe><div class="cc-edhL"><i></i><span>Ouverture de l\'éditeur…</span></div></div>';
     document.body.appendChild(d);
     d.querySelector(".cc-edhB button").onclick = () => { d.classList.remove("on"); d.setAttribute("aria-hidden", "true"); document.documentElement.classList.remove("cc-edhOn");
