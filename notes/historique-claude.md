@@ -413,3 +413,4 @@
 - 2026-12-21 : comptoir D au repos : même gabarit que avec commandes (colonne gauche : bloc marine 0 + bilan, « Les nouvelles commandes apparaîtront ici », Remis aujourd'hui; carte de droite .reposD avec icône qui respire).
 - 2026-12-21 : comptoir D au repos : widgets (météo Rivière-du-Loup via Open-Meteo, cache 30 min LS magMeteo; magasin ouvert/fermé; pièces les plus sorties; commandes par heure; étagère); animation d'entrée une seule fois (REPOS_VU).
 - 2026-12-21 : widget Étagère retiré de l'écran de repos (Jeremy : on n'utilise pas l'étagère).
+- 2026-12-21 : écran de repos : widget « Pièces à commander » pleine largeur (magasin_acommander_liste, cache 60 s AC_W; + Ajouter = bouton #mAc).

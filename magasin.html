@@ -122,6 +122,10 @@ html.cmptD .apD .cmd.reposD{justify-content:flex-start!important;align-items:str
 .wBx span{border-radius:14px;padding:10px 12px;background:#e7f6ee;color:#1d8a4f}.wBx span.oc{background:#fff1e7;color:#b44c10}.wBx b{display:block;font-size:15px}.wBx small{font-size:12px;opacity:.85}
 .wAnim .w{animation:wIn .45s cubic-bezier(.2,.8,.2,1) both}.wAnim .w:nth-child(2){animation-delay:.05s}.wAnim .w:nth-child(3){animation-delay:.1s}.wAnim .w:nth-child(4){animation-delay:.15s}.wAnim .w:nth-child(5){animation-delay:.2s}
 @keyframes wIn{from{opacity:0;transform:translateY(8px)}}
+.wAc{grid-column:1 / -1}.wAcH{display:flex;align-items:center}.wAcB{margin-left:auto;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:800;font-size:14px;background:#1E2A44;color:#fff;cursor:pointer}
+.wAcI{display:flex;flex-wrap:wrap;gap:8px}.wAcI span{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:#f3f5f9;font-size:14px;max-width:100%}.wAcI b{color:#b44c10}
+.wAcI .plus{background:transparent;color:#6b7280}.wAcV{color:#6b7280}
+html.mgNuit .wAcI span{background:#24304b}html.mgNuit .wAcB{background:#eb6a22}
 html.mgNuit .w:not(.wMet){background:#1f2a42}html.mgNuit .wFer b,html.mgNuit .wTop li b{color:#f3f6fb}html.mgNuit .wBars i{background:#33405f}
 @media (prefers-reduced-motion:reduce){.w{animation:none}}
 /* 21 déc. : comptoir D (par défaut; « Ancien affichage » dans la roue dentée = magAncien) */
@@ -1924,6 +1928,7 @@ function widgetsRepos(rem){ const e = etatMag(), auj = new Date().toDateString()
     <div class="w wFer"><span class="wL">Magasin</span><b>${esc(e.ouvert ? (e.fin ? "Ferme à " + hTxt(e.fin) : "Ouvert") : "Fermé")}</b><small>${e.ouvert && e.reste != null ? "dans " + e.reste + " min" : e.ouvert ? "Bonne période !" : esc(etatTxt(e).replace(/^Magasin fermé ?·? ?/, ""))}</small></div>
     <div class="w wTop"><span class="wL">Pièces les plus sorties aujourd'hui</span>${top.length ? `<ol>${top.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q}</b></li>`).join("")}</ol>` : `<small>Rien encore aujourd'hui.</small>`}</div>
     <div class="w wHr"><span class="wL">Commandes par heure</span><div class="wBars">${hs.map(h => `<span class="${h === hn ? "now" : ""}"><i style="height:${Math.round(100 * (H[h] || 0) / mx)}%"></i><em>${h}</em></span>`).join("")}</div></div>
+    <div class="w wAc" id="wAc"><div class="wAcH"><span class="wL">Pièces à commander</span><button type="button" class="wAcB" id="wAcB">+ Ajouter</button></div><div class="wAcL">${acHtml()}</div></div>
   </div>`; }
 async function majMeteo(){ if (!document.getElementById("wMet")) return;
   let m = LS.get("magMeteo", null);
@@ -1931,6 +1936,13 @@ async function majMeteo(){ if (!document.getElementById("wMet")) return;
   const w = document.getElementById("wMet"); if (w) w.querySelector(".wMetB").innerHTML = metBloc(m.d); }
 function metBloc(d){ const c = d.current || {}, dy = d.daily || {}; return `<span class="wMetI">${MET_IC(c.weather_code)}</span><span><b>${Math.round(c.temperature_2m)}°</b><small>${MET_TXT(c.weather_code)} · ressenti ${Math.round(c.apparent_temperature)}°</small><small>Max ${Math.round((dy.temperature_2m_max || [0])[0])}° · min ${Math.round((dy.temperature_2m_min || [0])[0])}° · vent ${Math.round(c.wind_speed_10m)} km/h</small></span>`; }
 let REPOS_VU = false;
+/* 21 déc. (Jeremy : widget « Pièces à commander » à la place de l'étagère) : liste du magasinier (magasin_acommander_liste), gardée 60 s */
+let AC_W = { t:0, L:null };
+const acHtml = () => !AC_W.L ? `<small class="wAcV">Chargement…</small>` : AC_W.L.length ? `<div class="wAcI">${AC_W.L.slice(0, 6).map(x => `<span><b>× ${+x.q || 1}</b>${esc(x.nom || "")}</span>`).join("")}${AC_W.L.length > 6 ? `<span class="plus">+ ${AC_W.L.length - 6} autre${AC_W.L.length > 7 ? "s" : ""}</span>` : ""}</div>` : `<small class="wAcV">Rien à commander pour l'instant.</small>`;
+async function majAc(){ const z = document.getElementById("wAc"); if (!z) return; const b = document.getElementById("wAcB"); if (b) b.onclick = () => { const m = $("#mAc"); if (m) m.click(); };
+  if (!AC_W.L || Date.now() - AC_W.t > 60000) { try { AC_W = { t:Date.now(), L:(await rpcM("magasin_acommander_liste", {}) || []).filter(x => !x.fait) }; } catch(e){ if (!AC_W.L) AC_W = { t:Date.now(), L:[] }; } }
+  const l = document.querySelector("#wAc .wAcL"); if (l) l.innerHTML = acHtml(); }
+
 /* 21 déc. (Jeremy) : écran de repos et bilan du jour du comptoir */
 function majRepos(){ const h = document.getElementById("rpH"); if (h) { const d = new Date(); h.textContent = d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); } }
 setInterval(majRepos, 20000);
@@ -1971,7 +1983,7 @@ function dessinerMag(){ if (ANIM_REM) { setTimeout(dessinerMag, 400); return; } 
   if (!z.querySelector(".apG")) flM();   /* 21 déc. : pas d'animation de liste en deux colonnes (la carte de droite a la sienne) */
   if (document.documentElement.classList.contains("cmpt")) { const mtn = Date.now(); AP.forEach(p => { const ids = p.ids || [p.id]; if (ids.some(i => mtn - (NEUFS.get(i) || 0) < 30000)) z.querySelectorAll(`[data-sel="${p.id}"],.cmd[data-cid="${p.id}"]`).forEach(e => { e.classList.add("neuf"); if (e.classList.contains("apI") && !e.querySelector(".nvT")) e.insertAdjacentHTML("beforeend", '<span class="nvT">Nouvelle</span>'); if (!ARRIVE.has(p.id)) { ARRIVE.add(p.id); e.classList.add("arrive"); const hh = z.querySelector(".apH"); if (hh) { hh.classList.remove("flash"); void hh.offsetWidth; hh.classList.add("flash"); } } }); }); if (z.querySelector(".apD.anim")) z.querySelectorAll(".apD tr").forEach((r, k) => { r.style.setProperty("--k", k); r.classList.add("casc"); }); majRepos(); }
   if (document.documentElement.classList.contains("cmptD")) { const sr = $("#secRem"), al = z.querySelector(".apL"); if (sr && al) { al.append(sr); sr.classList.add("dans"); if (REM_BUMP) { REM_BUMP = false; sr.classList.add("recu2"); } } if (sr) sr.onclick = () => { REM_OUV = !REM_OUV; dessinerMag(); };
-    if (z.querySelector(".reposD")) majMeteo();
+    if (z.querySelector(".reposD")) { majMeteo(); majAc(); }
     const d = z.querySelector(".apD .cmd:not(.reposD)"); if (d) { const id = d.dataset.cid, bts = [...d.querySelectorAll(".h [data-prep], .h [data-rem], .h [data-imp]")], P = PRIS.get(id) || new Set(), p0 = AP.find(p => p.id === id);
       const bar = document.createElement("div"); bar.className = "actD"; bar.innerHTML = '<span class="psD"></span>'; bar.append(...bts); d.append(bar);
       if (p0 && attente(p0) != null) { const hh = d.querySelector(".h"); if (hh) hh.insertAdjacentHTML("beforeend", `<div class="attD${attC(attente(p0))}"><b>${attente(p0)} min</b>en attente</div>`); }
