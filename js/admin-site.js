@@ -1,10 +1,4 @@
 /* heures du magasin par défaut (Jeremy, 26 nov.) : 8 h – 11 h 50 et 13 h – 16 h 20, fermé aux pauses */
-/* 21 déc. : horaire du magasin dans la base (lu au chargement, enregistré 0,8 s après chaque changement; sans le SQL : 404, on garde reglages.json) */
-const HSRV_U = "https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/", HSRV_K = "sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh";
-let HSRV_L = null, HSRV_T = 0;
-try { fetch(HSRV_U + "magasin_horaire_lire", { method:"POST", headers:{ apikey:HSRV_K, "Content-Type":"application/json" }, body:"{}" }).then(r => r.ok ? r.json() : null).then(h => { if (h && Array.isArray(h.plages)) HSRV_L = h; }).catch(() => {}); } catch(e){}
-function horaireSrv(h){ clearTimeout(HSRV_T); HSRV_T = setTimeout(() => { try { const ens = localStorage.getItem("dernierId") || "", j = JSON.parse(localStorage.getItem("magJeton|" + ens) || '""') || "";
-  fetch(HSRV_U + "magasin_horaire_regler", { method:"POST", headers:{ apikey:HSRV_K, "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:ens, p_jeton:j, p_h:h }) }).catch(() => {}); } catch(e){} }, 800); }
 const HEURES_MAG_DEF = { jours:[1, 2, 3, 4, 5], plages:[["08:30", "09:30"], ["09:35", "10:35"], ["10:50", "11:50"], ["13:00", "14:00"], ["14:05", "15:05"], ["15:20", "16:20"]], fermes:[], coupures:[{ j:[1, 3], de:"09:30", a:"10:15" }, { j:[2, 5], de:"09:30", a:"11:30" }] };
 /* © 2026 Jérémy Raymond. Tous droits réservés.
    Administration → onglet « Site » (15 nov.) : état du site, signalements reçus, réglages du site.
@@ -78,7 +72,7 @@ window.ADMIN_SITE = (function(){
       + '<button class="as-lien" data-ong-go="livres">Réglages des livres<small>Onglet Livres</small></button></div></div>'
       /* 4 déc. (Jeremy : « l'onglet Réglages du site est encore très laid ») : heures du magasin dans leur propre carte, pleine largeur */
       + '<div class="as-carte as-mag"><div class="as-th"><h3>Heures du magasin en ligne</h3><span class="sous">Hors des heures, l\'élève remplit son panier mais ne peut pas l\'envoyer. Ouvrir / fermer tout de suite : Magasin ou comptoir.</span></div>'
-      + (() => { if (HSRV_L && JSON.stringify(HSRV_L) !== JSON.stringify(REGL.magasinHeures)) REGL.magasinHeures = JSON.parse(JSON.stringify(HSRV_L)); HSRV_L = null; const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
+      + (() => { const H = REGL.magasinHeures || HEURES_MAG_DEF, auj = new Date(), cle = auj.getFullYear() + "-" + String(auj.getMonth() + 1).padStart(2, "0") + "-" + String(auj.getDate()).padStart(2, "0"), fa = (H.fermes || []).includes(cle);
           return '<div class="as-hm"><div class="as-reg"><span>Jours d\'ouverture</span><div class="as-seg">' + ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"].map((j, k) => '<button class="abtn' + (H.jours.includes(k) ? ' prim' : '') + '" data-hj="' + k + '">' + j + '</button>').join("") + '</div></div>'
             + '<div class="as-hp">' + H.plages.map((p, i) => '<span class="as-hpl"><input type="time" value="' + p[0] + '" data-hp="' + i + '|0" aria-label="Ouverture"> à <input type="time" value="' + p[1] + '" data-hp="' + i + '|1" aria-label="Fermeture"><button class="abtn" data-hx="' + i + '" aria-label="Retirer cette période">×</button></span>').join("") + '<button class="abtn" id="hpPlus">+ Période</button></div>'
             /* 27 nov. : fermetures fixes chaque semaine (photo de l'horaire du magasin) */
@@ -104,8 +98,7 @@ window.ADMIN_SITE = (function(){
     z.querySelectorAll("[data-etq]").forEach(b => b.onclick = () => { REGL.etiquette = b.dataset.etq; redessiner(); });
     z.querySelectorAll("[data-alg]").forEach(b => b.onclick = () => { if (b.dataset.alg) REGL.allege = b.dataset.alg; else delete REGL.allege; redessiner(); });
     /* 26 nov. (Jeremy : « les factures pour le moment seulement en DEP 2 ») : session calculée du code du groupe (2608 = août 2026) */
-    /* 21 déc. : l'horaire est aussi enregistré dans la base (outils/magasin-horaire.sql), comme dans le Portail : effet immédiat, sans attendre « Publier » */
-    { const H = () => { const h = (REGL.magasinHeures = REGL.magasinHeures || JSON.parse(JSON.stringify(HEURES_MAG_DEF))); horaireSrv(h); return h; };
+    { const H = () => (REGL.magasinHeures = REGL.magasinHeures || JSON.parse(JSON.stringify(HEURES_MAG_DEF)));
       z.querySelectorAll("[data-hj]").forEach(b => b.onclick = () => { const h = H(), k = +b.dataset.hj; h.jours = h.jours.includes(k) ? h.jours.filter(x => x !== k) : h.jours.concat(k).sort(); redessiner(); });
       z.querySelectorAll("[data-hp]").forEach(i => i.onchange = () => { const h = H(), [n, k] = i.dataset.hp.split("|"); if (i.value) h.plages[+n][+k] = i.value; h.plages.sort((a, b) => a[0].localeCompare(b[0])); redessiner(); });
       z.querySelectorAll("[data-hx]").forEach(b => b.onclick = () => { H().plages.splice(+b.dataset.hx, 1); redessiner(); });
