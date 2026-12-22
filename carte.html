@@ -960,17 +960,24 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   const hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); }, ht = t => { const v = hm(t); return Math.floor(v / 60) + " h " + String(v % 60).padStart(2, "0"); };
   const HDEF = { jours:[1, 2, 3, 4, 5], plages:[["08:30", "09:30"], ["09:35", "10:35"], ["10:50", "11:50"], ["13:00", "14:00"], ["14:05", "15:05"], ["15:20", "16:20"]], fermes:[], coupures:[{ j:[1, 3], de:"09:30", a:"10:15" }, { j:[2, 5], de:"09:30", a:"11:30" }] };   /* mêmes heures par défaut que magasin.html */
   let H = HDEF, F = false;
-  function etat(){ const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    if (F) return { o:false, t:"Fermé pour l'instant" }; if (!H) return null;
-    if (!(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(iso)) return { o:false, t:"Fermé aujourd'hui" };
-    const cp = (H.coupures || []).find(c => (c.j || []).includes(d.getDay()) && n >= hm(c.de) && n < hm(c.a)); if (cp) return { o:false, t:"Pause jusqu'à " + ht(cp.a) };
-    const p = (H.plages || []).find(x => n >= hm(x[0]) && n < hm(x[1])); if (p) { let fin = hm(p[1]); const cps = (H.coupures || []).filter(c => (c.j || []).includes(d.getDay()) && hm(c.de) > n).map(c => hm(c.de)); if (cps.length) fin = Math.min(fin, ...cps); return { o:true, reste:fin - n, fin, debut:hm(p[0]) }; }
-    const nx = (H.plages || []).map(x => hm(x[0])).filter(v => v > n).sort((a, b) => a - b)[0]; return { o:false, t:nx != null ? "Rouvre à " + Math.floor(nx / 60) + " h " + String(nx % 60).padStart(2, "0") : "Fermé pour aujourd'hui" }; }
+  /* 21 déc. (Jeremy : « devrait dire par exemple Ouvre à 11 h 30 ») : prochaine ouverture, aujourd'hui ou un autre jour */
+  const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], hh = v => Math.floor(v / 60) + " h " + String(v % 60).padStart(2, "0");
+  const isoD = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const ouvertA = (d, n) => { if (!(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(isoD(d))) return false; if ((H.coupures || []).some(c => (c.j || []).includes(d.getDay()) && n >= hm(c.de) && n < hm(c.a))) return false; return (H.plages || []).some(x => n >= hm(x[0]) && n < hm(x[1])); };
+  function prochaine(d0){ for (let k = 0; k < 8; k++) { const d = new Date(d0); d.setDate(d.getDate() + k); const n0 = k ? 0 : d0.getHours() * 60 + d0.getMinutes() + 1;
+      const C = [...(H.plages || []).map(x => hm(x[0])), ...(H.coupures || []).filter(c => (c.j || []).includes(d.getDay())).map(c => hm(c.a))].filter(v => v >= n0).sort((a, b) => a - b);
+      const t = C.find(v => ouvertA(d, v)); if (t != null) return { k, t, j:d.getDay() }; } return null; }
+  function etat(){ const d = new Date(), n = d.getHours() * 60 + d.getMinutes();
+    if (F) return { o:false, t:"Fermé pour l'instant" };
+    if (ouvertA(d, n)) { let fin = n; while (fin < 24 * 60 && ouvertA(d, fin)) fin++; const deb = (H.plages || []).map(x => [hm(x[0]), hm(x[1])]).find(x => n >= x[0] && n < x[1]); return { o:true, reste:fin - n, fin, debut:deb ? deb[0] : n }; }
+    const p = prochaine(d); if (!p) return { o:false, t:"Fermé" };
+    const quand = p.k === 0 ? "" : p.k === 1 ? "demain " : JN[p.j] + " ";
+    return { o:false, t:"Ouvre " + quand + "à " + hh(p.t), dans:p.k === 0 ? p.t - n : null }; }
   function dessiner(){ const e = etat(), C = 2 * Math.PI * 34, a = $q("m2ra"); if (!e) return; $q("mag2").classList.toggle("ferme", !e.o);
     $q("m2e").textContent = e.o ? "Ouvert · ferme à " + Math.floor(e.fin / 60) + " h " + String(e.fin % 60).padStart(2, "0") : e.t; $q("m2d").className = "m2d " + (e.o ? "v" : "r");
     const tot = e.o ? Math.max(1, e.fin - e.debut) : 1, f = e.o ? Math.max(0, Math.min(1, e.reste / tot)) : 0; a.style.strokeDasharray = C; a.style.strokeDashoffset = C * (1 - f); a.classList.toggle("bas", e.o && e.reste <= 10);
-    $q("m2rt").textContent = e.o ? (e.reste >= 60 ? Math.floor(e.reste / 60) + " h " + String(e.reste % 60).padStart(2, "0") : e.reste + " min") : "Fermé";
-    $q("m2rs").textContent = e.o ? "pour commander" : "Ton panier se garde : tu l'enverras à l'ouverture."; }
+    $q("m2rt").textContent = e.o ? (e.reste >= 60 ? Math.floor(e.reste / 60) + " h " + String(e.reste % 60).padStart(2, "0") : e.reste + " min") : e.dans != null ? (e.dans >= 60 ? "dans " + Math.floor(e.dans / 60) + " h " + String(e.dans % 60).padStart(2, "0") : "dans " + e.dans + " min") : "Fermé";
+    $q("m2rs").textContent = e.o ? "pour commander" : (e.dans != null ? e.t + ". " : "") + "Ton panier se garde : tu l'enverras à l'ouverture."; }
   fetch("reglages.json", { cache:"no-cache" }).then(r => r.json()).then(r => { H = r.magasinHeures || HDEF; F = !!r.magasinFerme; dessiner(); }).catch(() => {});
   try { fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/magasin_fermeture_etat", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:"{}" }).then(r => r.ok ? r.json() : null).then(o => { if (o && typeof o.ferme === "boolean") { F = o.ferme; dessiner(); } }).catch(() => {}); } catch(e){}
   dessiner(); setInterval(dessiner, 30000);
