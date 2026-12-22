@@ -157,6 +157,7 @@
   let SOUS_DOS = (() => { try { return sessionStorage.getItem("ccSousDos") || "abs"; } catch(e){ return "abs"; } })();
   let PREC = "cmd";
   function aller(k, sansAnim){
+    if (k === "hmag") { if (typeof horaireMag === "function") horaireMag(); return; }   /* 21 déc. : horaire du magasin dans le Portail (administrateur) */
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
@@ -386,7 +387,7 @@
     if (typeof etatMag === "function") { const e = etatMag(); lignes.push(`<li><span class="aj-ic ${e.ouvert ? "v" : "g"}">${ico("mag")}</span><span>${e.ouvert ? "Magasin ouvert" : "Magasin fermé"}<small>${esc((typeof etatTxt === "function" ? etatTxt(e) : "").replace(/^Magasin (ouvert|fermé)\s*·?\s*/i, "") || (e.ouvert ? "Les élèves peuvent commander" : ""))}</small></span><i class="aj-dot ${e.ouvert ? "v" : "r"}"></i></li>`); }
     if (R && R.reste && R.reste.length) R.reste.slice(0, 4).forEach(c => lignes.push(`<li><span class="aj-ic b">${ico("hor")}</span><span>${esc(c.module)}<small>${esc(c.groupe)}${c.local ? " · " + esc(c.local) : ""}</small></span><em>${esc(c.de)}</em></li>`));
     if (lignes.length) x += `<div class="sec">${R && R.reste && R.reste.length ? "Plus tard aujourd'hui" : "Atelier"}</div><ul class="aj-li">${lignes.join("")}</ul>`;
-    x += `<div class="sec">Raccourcis</div><div class="aj-rac"><button type="button" data-aj="rech"><span class="aj-ic o"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Chercher une pièce</button><button type="button" data-aj="sig"><span class="aj-ic r">${ico("sig")}</span>Signaler un élève</button><button type="button" data-aj="dos"><span class="aj-ic b">${ico("dos")}</span>Dossiers des élèves</button>${HOR ? `<button type="button" data-aj="hor"><span class="aj-ic v">${ico("hor")}</span>Mon horaire</button>` : ""}</div>`;
+    x += `<div class="sec">Raccourcis</div><div class="aj-rac"><button type="button" data-aj="rech"><span class="aj-ic o"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>Chercher une pièce</button><button type="button" data-aj="sig"><span class="aj-ic r">${ico("sig")}</span>Signaler un élève</button><button type="button" data-aj="dos"><span class="aj-ic b">${ico("dos")}</span>Dossiers des élèves</button>${(typeof COMPTES !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin) ? `<button type="button" data-aj="hmag"><span class="aj-ic v">${ico("mag")}</span>Horaire du magasin</button>` : ""}${HOR ? `<button type="button" data-aj="hor"><span class="aj-ic v">${ico("hor")}</span>Mon horaire</button>` : ""}</div>`;
     /* 20 déc. (Jeremy : « quand ça ouvre, les infos réapparaissent deux fois ») : on ne redessine que si le contenu a changé, et la cascade
        d'entrée ne joue qu'une fois (la classe est retirée après); les mises à jour suivantes changent sans animation */
     AJ_CD = R ? { deb:R.debut - R.decal, fin:R.fin - R.decal, mt:R.maintenant } : null;   /* hors du HTML : l'heure exacte change à chaque appel */

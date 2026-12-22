@@ -155,6 +155,19 @@ html.mgNuit .crF{stroke:#2a3654}html.mgNuit .crT b,html.mgNuit .wSem .wBars span
 .wEdP .w.ajoute{animation:wAj .5s cubic-bezier(.2,1.4,.4,1)}@keyframes wAj{from{opacity:0;transform:scale(.85)}}
 @media (max-width:900px){.wEdC{grid-template-columns:1fr}.wEdB{border-left:0;border-top:1px solid #e3e7ef;max-height:38vh}}
 html.mgNuit .wEdF{background:#0e1524}html.mgNuit .wEdCarte{background:#182238}html.mgNuit .wEdB{background:#141c2e;border-color:#2a3654}html.mgNuit .wbT{background:#1f2a42;border-color:#33405f}
+/* 21 déc. : horaire du magasin (Portail) */
+#mgErr .hmF{width:min(640px,100%)}.hmC{max-height:62vh;overflow:auto;padding-bottom:4px}
+.hmAuj{margin:0 18px;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:#e7f6ee;color:#1d8a4f;font-weight:700}.hmAuj.f{background:#fde8e8;color:#c0392b}
+.hmB{margin-left:auto;border:0;border-radius:99px;padding:10px 14px;font:inherit;font-weight:800;background:#fff;color:#1E2A44;box-shadow:0 1px 4px rgba(20,30,50,.1)}
+.hmSeg{margin:0 18px;display:flex;gap:6px;flex-wrap:wrap}.hmSeg.p{margin:0}.hmSeg button{min-width:52px;min-height:44px;border-radius:12px;border:1.5px solid #d6dbe4;background:#fff;font:inherit;font-weight:700;color:#1E2A44}
+.hmSeg button.on{background:#1E2A44;border-color:#1E2A44;color:#fff}
+.hmL{margin:0 18px;display:flex;flex-direction:column;gap:8px}.hmR{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;background:#fff;box-shadow:0 1px 3px rgba(20,30,50,.07)}
+.hmR input{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid #d6dbe4;background:#fff}
+.hmX{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:#fde8e8;color:#c0392b;font-size:18px}
+.hmPlus{align-self:flex-start;border:0;border-radius:99px;padding:10px 16px;font:inherit;font-weight:800;background:#1E2A44;color:#fff}
+.hmTags{display:flex;flex-wrap:wrap;gap:6px}.hmTags span{display:inline-flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:99px;background:#fff1e7;color:#b44c10;font-weight:700;font-size:14px}.hmTags button{width:26px;height:26px;border-radius:50%;border:0;background:#fff;color:#b44c10}
+.hmEt{color:#c0392b;font-size:13px;max-width:60%}
+html.mgNuit :is(.hmR,.hmSeg button,.hmR input,.hmB){background:#1f2a42;color:#e6ebf5;border-color:#33405f}html.mgNuit .hmSeg button.on{background:#eb6a22;border-color:#eb6a22}
 /* 21 déc. : banque de widgets */
 .wDec .wDecL{display:flex;flex-direction:column;gap:6px}.wDecL span{padding:8px 10px;border-radius:12px;background:#f6f8fb}.wDecL b{display:block;font-size:14px}.wDecL small{color:#6b7280;font-size:12px}
 .wAst p{margin:4px 0 0;font-size:16px;line-height:1.35;font-weight:600;color:#1E2A44}.wAst{background:linear-gradient(150deg,#fff7f1,#fff)!important}
@@ -1014,9 +1027,46 @@ function enTete(){ $("#tQui").innerHTML = MOI.prenom ? `<b>Bonjour ${esc(MOI.pre
 const HEURES_DEF = { jours:[1, 2, 3, 4, 5], plages:[["08:30", "09:30"], ["09:35", "10:35"], ["10:50", "11:50"], ["13:00", "14:00"], ["14:05", "15:05"], ["15:20", "16:20"]], fermes:[], coupures:[{ j:[1, 3], de:"09:30", a:"10:15" }, { j:[2, 5], de:"09:30", a:"11:30" }] };   /* 27 nov. : fermetures de la photo de Jeremy */
 let HEURES = HEURES_DEF;
 let MAG_PUBLIC = false;
-async function chargerHeures(){ try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} await chargerFermeture(); }
+async function chargerHeures(){ try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){}
+  try { const h = await rpc("magasin_horaire_lire", {}); if (h && typeof h === "object" && Array.isArray(h.plages)) HEURES = h; } catch(e){}   /* 21 déc. : la base d'abord (outils/magasin-horaire.sql), sinon reglages.json */
+  await chargerFermeture(); }
 /* 30 nov. (Jeremy : « un switch dans l'onglet Magasin qui permet de le fermer manuellement ») : Administration → Magasin.
    D'abord le serveur (outils/magasin-fermeture.sql : instantané, sans publication), sinon reglages.json (magasinFerme, magasinFermeMsg, après « Publier »). */
+
+/* 21 déc. (Jeremy : « sur mon Portail, modifier l'horaire directement, avec les mêmes options que dans Administration ») :
+   enregistré dans la base (magasin_horaire_regler, administrateur), en direct, sans « Publier ». */
+function horaireMag(){ let d = $("#mgErr"); if (d) d.remove();
+  const H = JSON.parse(JSON.stringify(HEURES || HEURES_DEF)); H.coupures = H.coupures || []; H.fermes = H.fermes || [];
+  d = document.createElement("div"); d.id = "mgErr"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", "Horaire du magasin");
+  const iso = t => t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"), auj = iso(new Date());
+  const J7 = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+  const dessiner = () => { const fa = H.fermes.includes(auj);
+    d.innerHTML = `<div class="rg-f erF hmF"><div class="erHd"><span class="erIc"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><div><h2>Horaire du magasin</h2><small>Hors des heures, l'élève ne peut pas envoyer son panier</small></div><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
+      <div class="hmC">
+      <p class="erL">Aujourd'hui</p><div class="hmAuj ${fa ? "f" : ""}"><span>${fa ? "Fermé aujourd'hui (pédago, congé)" : "Ouvert aujourd'hui selon l'horaire"}</span><button type="button" class="hmB${fa ? " on" : ""}" id="hmFa">${fa ? "Rouvrir aujourd'hui" : "Fermer aujourd'hui"}</button></div>
+      <p class="erL">Jours d'ouverture</p><div class="hmSeg">${J7.map((j, k) => `<button type="button" class="${H.jours.includes(k) ? "on" : ""}" data-hj="${k}">${j}</button>`).join("")}</div>
+      <p class="erL">Périodes d'ouverture</p><div class="hmL">${H.plages.map((p, i) => `<div class="hmR"><input type="time" value="${p[0]}" data-hp="${i}|0" aria-label="Ouverture"><span>à</span><input type="time" value="${p[1]}" data-hp="${i}|1" aria-label="Fermeture"><button type="button" class="hmX" data-hx="${i}" aria-label="Retirer">×</button></div>`).join("")}<button type="button" class="hmPlus" id="hmP">+ Période</button></div>
+      <p class="erL">Fermetures chaque semaine</p><div class="hmL">${H.coupures.map((c, i) => `<div class="hmR hmC2"><span class="hmSeg p">${["Lun", "Mar", "Mer", "Jeu", "Ven"].map((j, k) => `<button type="button" class="${(c.j || []).includes(k + 1) ? "on" : ""}" data-cj="${i}|${k + 1}">${j}</button>`).join("")}</span><input type="time" value="${c.de}" data-cp="${i}|de" aria-label="Fermé de"><span>à</span><input type="time" value="${c.a}" data-cp="${i}|a" aria-label="Fermé jusqu'à"><button type="button" class="hmX" data-cx="${i}" aria-label="Retirer">×</button></div>`).join("")}<button type="button" class="hmPlus" id="hmCp">+ Fermeture</button></div>
+      <p class="erL">Journées fermées (pédago, congés)</p><div class="hmL"><div class="hmR"><input type="date" id="hmFd" min="${auj}"><button type="button" class="hmPlus" id="hmFdOk">Ajouter</button></div><div class="hmTags">${H.fermes.filter(x => x >= auj).map(x => `<span>${new Date(x + "T12:00").toLocaleDateString("fr-CA", { weekday:"short", day:"numeric", month:"short" })}<button type="button" data-fx="${x}" aria-label="Retirer">×</button></span>`).join("") || `<small class="wAcV">Aucune journée fermée à venir.</small>`}</div></div>
+      </div><div class="wdBas"><small class="hmEt" id="hmEt"></small><button type="button" class="btn p" id="hmOk">Enregistrer</button></div></div>`;
+    d.querySelector(".rg-x").onclick = () => d.remove();
+    d.querySelectorAll("[data-hj]").forEach(b => b.onclick = () => { const k = +b.dataset.hj; H.jours = H.jours.includes(k) ? H.jours.filter(x => x !== k) : H.jours.concat(k).sort(); dessiner(); });
+    d.querySelectorAll("[data-hp]").forEach(i => i.onchange = () => { const [n, k] = i.dataset.hp.split("|"); if (i.value) H.plages[+n][+k] = i.value; H.plages.sort((a, b) => a[0].localeCompare(b[0])); dessiner(); });
+    d.querySelectorAll("[data-hx]").forEach(b => b.onclick = () => { H.plages.splice(+b.dataset.hx, 1); dessiner(); });
+    $("#hmP").onclick = () => { const l = H.plages[H.plages.length - 1]; H.plages.push([l ? l[1] : "08:00", "16:20"]); dessiner(); };
+    d.querySelectorAll("[data-cj]").forEach(b => b.onclick = () => { const [n, k] = b.dataset.cj.split("|").map(Number), c = H.coupures[n]; c.j = (c.j || []).includes(k) ? c.j.filter(x => x !== k) : (c.j || []).concat(k).sort(); dessiner(); });
+    d.querySelectorAll("[data-cp]").forEach(i => i.onchange = () => { const [n, k] = i.dataset.cp.split("|"); if (i.value) H.coupures[+n][k] = i.value; dessiner(); });
+    d.querySelectorAll("[data-cx]").forEach(b => b.onclick = () => { H.coupures.splice(+b.dataset.cx, 1); dessiner(); });
+    $("#hmCp").onclick = () => { H.coupures.push({ j:[1], de:"09:30", a:"10:15" }); dessiner(); };
+    $("#hmFdOk").onclick = () => { const v = $("#hmFd").value; if (!v) return; H.fermes = [...new Set(H.fermes.concat(v))].sort(); dessiner(); };
+    d.querySelectorAll("[data-fx]").forEach(b => b.onclick = () => { H.fermes = H.fermes.filter(x => x !== b.dataset.fx); dessiner(); });
+    $("#hmFa").onclick = () => { H.fermes = H.fermes.filter(x => x >= auj.slice(0, 8) + "01"); H.fermes = H.fermes.includes(auj) ? H.fermes.filter(x => x !== auj) : H.fermes.concat(auj); dessiner(); };
+    $("#hmOk").onclick = async () => { const b = $("#hmOk"), et = $("#hmEt"); b.disabled = true; et.textContent = "Enregistrement…"; let ok = false, pasSql = false;
+      try { const r = await rpc("magasin_horaire_regler", { p_ens:ENS, p_jeton:JETON, p_h:H }); ok = r === true; } catch(e){ pasSql = / 404$/.test(e.message); }
+      if (ok) { HEURES = JSON.parse(JSON.stringify(H)); toast("Horaire enregistré. Il s'applique tout de suite.", true); d.remove(); try { if (typeof dessinerMag === "function") dessinerMag(); } catch(e){} try { if (window.CC && CC.rafraichir) CC.rafraichir(); } catch(e){} }
+      else { b.disabled = false; et.textContent = pasSql ? "Le fichier outils/magasin-horaire.sql doit d'abord être exécuté dans Supabase." : "Pas enregistré : ta clé d'administrateur est requise sur cet appareil."; } };
+  };
+  document.body.append(d); d.addEventListener("click", e => { if (e.target === d) d.remove(); }); dessiner(); }
 const FERME_MSG = "Utilise les ordinateurs et fais signer les feuilles par ton enseignant.";
 let FERME = { ferme:false, message:"" }, FERME_SRV = false;
 async function chargerFermeture(){ try { const r = await fetch(SUPA + "/rest/v1/rpc/magasin_fermeture_etat", { method:"POST", headers:{ apikey:CLE, "Content-Type":"application/json" }, body:"{}", cache:"no-store" });
@@ -1437,7 +1487,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=84"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=85"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
