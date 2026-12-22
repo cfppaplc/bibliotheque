@@ -1,5 +1,7 @@
 # Plan : horaire des élèves modifiable sans « Publier » (21 déc. 2026)
 
+> 21 déc. : FAIT (version simple) : fichiers chiffrés dans la base (outils/horaire-base.sql), pas de nouvelle vérification de lecture. Voir notes/historique-claude.md.
+
 Demande de Jeremy : « je veux une façon de modifier l'horaire sans publier ». À faire dans une session à part, en commençant par valider ce plan avec lui.
 
 ## Aujourd'hui

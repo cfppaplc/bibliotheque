@@ -189,12 +189,30 @@ window.ADMIN_HORAIRE = (function(){
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste }); LISTE_PUB = liste;
     { const a0 = iso(plus(aujd(), -1)); f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })) }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
-    return f; }
+    F_HOR = f; return f; }
   let IDS_PUB = null;
+  /* 21 déc. (Jeremy : « modifier l'horaire sans publier »; administrateurs seulement) : « Enregistrer » = mêmes fichiers chiffrés qu'à « Publier »,
+     écrits dans Supabase (outils/horaire-base.sql); js/horaire-base.js les lit partout avant ceux du site. « Publier » les y écrit aussi (base toujours à jour). */
+  let F_HOR = null, VIA_BASE = false, ENR = false;
+  const versBase = (f, c) => { const h = {}; for (const k in f) if (/^horaires\//.test(k)) h[k] = f[k]; return haRpc("horaire_fichiers_ecrire", Object.assign({}, c, { p_fichiers:h })); };
+  async function enregistrer(){
+    if (ENR) return; const c = haCle(), A = window.ACCES_ADMIN, C = A && A.brouillon && (A.brouillon() || {}).comptes;
+    if (!c.p_ens || !c.p_jeton) { BAN = { t:"Ouvre d'abord « Portail » sur cet appareil (clé d'approbation), puis reviens enregistrer.", c:"en" }; return dessiner(); }
+    if (!C) { BAN = { t:"Les comptes ne sont pas encore chargés : réessaie dans un instant.", c:"en" }; return dessiner(); }
+    ENR = true; dessiner(); const av0 = JSON.stringify(D.avisEl || null), m0 = D.maj, s0 = D.source; let r;
+    try { const f = await preparer(C, A.regl ? A.regl() : null); r = await versBase(f, c); } catch(e){ r = { err:e.message }; }
+    if (typeof r !== "number" || r < 1) { D.avisEl = JSON.parse(av0) || undefined; if (!D.avisEl) delete D.avisEl; D.maj = m0; D.source = s0; F_HOR = null; LIGNES = null; IDS_PUB = null; LISTE_PUB = null; ENR = false;
+      BAN = { t:r && r.absent ? "Pas encore installé dans Supabase : exécute outils/horaire-base.sql une fois, puis réessaie. Rien n'a changé en ligne." : r === -1 ? "Refusé : réservé à un administrateur (ouvre « Portail » sur cet appareil)." : "Pas enregistré" + (r && r.err ? " : " + r.err : "") + ". Rien n'a changé en ligne.", c:"err" }; return dessiner(); }
+    const OK = "Horaire enregistré : les élèves et les enseignants le voient maintenant, sans publier";
+    window.mpHoraireBase && mpHoraireBase.oublier(); VIA_BASE = true; const pf = fait(); ENR = false; BAN = { t:OK + ".", c:"ok" }; dessiner();   /* fait() : point de départ tout de suite, puis les avis (réseau) */
+    try { await pf; } catch(e){} VIA_BASE = false;
+    if (BAN && BAN.t) BAN.t = BAN.t.replace(/^Horaire publié/, OK); dessiner(); }
   let LISTE_PUB = null;
   async function fait(){ if (IDS_PUB != null) CLES0 = IDS_PUB; if (LISTE_PUB) { PUBL = Object.assign(PUBL || {}, { groupes:LISTE_PUB }); LISTE_PUB = null; }   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
     B0 = signature(); if (PUBL && LIGNES) PUBL.maj = LIGNES.maj; Object.keys(D.groupes).forEach(g => { try { cx().oublierProtege("horaires/groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json"); } catch(e){} });
     try { cx().oublierProtege(F_ENS); } catch(e){}
+    if (!VIA_BASE && F_HOR) { const c0 = haCle(); if (c0.p_ens && c0.p_jeton) try { await versBase(F_HOR, c0); window.mpHoraireBase && mpHoraireBase.oublier(); } catch(e){} }   /* 21 déc. */
+    F_HOR = null;
     if (LIGNES) { const c = haCle(); if (c.p_ens && c.p_jeton) {
       try { const r = await haRpc("horaire_prof_remplacer", Object.assign(c, { p_maj:LIGNES.maj, p_lignes:LIGNES.L }));
         BAN = r && r.absent ? { t:"Horaire publié. Avis au prof : installe outils/horaire-prof-charger.sql dans Supabase pour qu'ils suivent ce nouvel horaire.", c:"en" }
@@ -580,7 +598,7 @@ window.ADMIN_HORAIRE = (function(){
         + '<button type="button" class="hs-ic" data-a="suiv" aria-label="Semaine suivante">' + SVG(ICO.d) + '</button><button type="button" class="cl-b hs-auj" data-a="auj">Aujourd\'hui</button></div>'
         + '<div class="hs-act"><button type="button" class="hs-ic" data-a="annuler" aria-label="Annuler (Ctrl+Z)" title="Annuler (Ctrl+Z)"' + (UNDO.length ? '' : ' disabled') + '>' + SVG(ICO.an) + '</button>'
         + '<button type="button" class="hs-ic" data-a="retablir" aria-label="Rétablir (Ctrl+Maj+Z)" title="Rétablir (Ctrl+Maj+Z)"' + (REDO.length ? '' : ' disabled') + '>' + SVG(ICO.re) + '</button>'
-        + '<button type="button" class="cl-b" data-a="semaine" aria-haspopup="menu">' + SVG(ICO.sem) + '<span>Semaine</span></button></div></div>'
+        + '<button type="button" class="cl-b" data-a="semaine" aria-haspopup="menu">' + SVG(ICO.sem) + '<span>Semaine</span></button>' + (() => { const n = nChang(); return '<button type="button" class="cl-b hs-enrb' + (n || ENR ? ' on' : '') + '" data-a="enreg" title="' + (n ? 'Les élèves et les enseignants le voient tout de suite, sans publier' : 'L\'horaire en ligne est à jour') + '"' + (ENR || !n ? ' disabled' : '') + '>' + (ENR ? 'Enregistrement…' : n ? 'Enregistrer <i>' + n + '</i>' : 'Enregistré') + '</button>'; })() + '</div></div>'
         + semaine() + '<p class="hs-aide">Touche une case pour ajouter un cours, un cours pour le modifier. Glisse un cours pour le déplacer (Maj ou Alt en lâchant : le copier; au doigt : appui long). Tire le bas d\'un cours pour changer sa fin. Ctrl+C, Ctrl+V, Suppr, Ctrl+Z.</p></div>' : '')
       + reglages() + '</div>';
     lier(); }
@@ -639,7 +657,7 @@ window.ADMIN_HORAIRE = (function(){
     const q = s => Z.querySelector(s);
     Z.querySelectorAll(".hs-seg [data-g]").forEach(b => b.onclick = () => choisir(b.dataset.g));
     if (q(".hs-sel")) q(".hs-sel").onchange = e => choisir(e.target.value);
-    const ACT = { nvg:nouveauGroupe, ban:() => { BAN = null; dessiner(); }, prec:() => { BASE = plus(BASE, -7); dessiner(); }, suiv:() => { BASE = plus(BASE, 7); dessiner(); },
+    const ACT = { enreg:enregistrer, nvg:nouveauGroupe, ban:() => { BAN = null; dessiner(); }, prec:() => { BASE = plus(BASE, -7); dessiner(); }, suiv:() => { BASE = plus(BASE, 7); dessiner(); },
       auj:() => { BASE = lundi(new Date()); dessiner(); }, annuler:() => annuler(false), retablir:() => annuler(true),
       hcraz:() => { const R = regl(); if (R){ delete R.horaireCouleurs; marquer(); redess(); } }, planif:() => window.open("horaire.html", "_blank", "noopener"),
       hel1:() => { const R = regl(); if (R){ delete R.horaireEleves; marquer(); redess(); } }, hel0:() => { const R = regl(); if (R){ R.horaireEleves = false; marquer(); redess(); } },

@@ -1883,17 +1883,19 @@ test("Comptoir : interrupteur Ouvert / Fermé du magasinier (jusqu’au retour �
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
   await p.evaluate(() => { HEURES = { jours: [0, 1, 2, 3, 4, 5, 6], plages: [["00:00", "23:59"]], fermes: [] }; majEtat(); majSwMag(); });
   vrai(!(await p.$("#app .mgSw")), "Comptoir : l'interrupteur doit être dans la roue dentée (5 déc.)"); await p.click("#mgRegB"); await attendre(300);
-  vrai(await p.$('.mgSw [data-sw="1"][aria-pressed="true"]'), "Comptoir : l'interrupteur ne montre pas « Ouvert »");
+  vrai(await p.$('.mgSw [data-sw="a"][aria-pressed="true"]'), "Comptoir : l'interrupteur ne montre pas « Par défaut » (21 déc.)");
   await p.click('.mgSw [data-sw="0"]'); await attendre(800);
   vrai(REG.length === 1 && REG[0].p_ferme === true && REG[0].p_force === false && REG[0].p_cle === "k" && await p.$('.mgSw [data-sw="0"][aria-pressed="true"]'), "Comptoir : « Fermé » pas enregistré " + JSON.stringify(REG));
   await p.evaluate(() => { HEURES = { jours: [], plages: [["08:00", "08:01"]], fermes: [] }; });   /* hors des heures */
   await p.click('.mgSw [data-sw="1"]'); await attendre(800);
   vrai(REG.length === 2 && REG[1].p_ferme === false && REG[1].p_force === true && await p.evaluate(() => etatMag().ouvert), "Comptoir : « Ouvert » hors des heures ne force pas l'ouverture " + JSON.stringify(REG));
+  await p.click('.mgSw [data-sw="a"]'); await attendre(800);
+  vrai(REG.length === 3 && REG[2].p_ferme === false && REG[2].p_force === false && await p.$('.mgSw [data-sw="a"][aria-pressed="true"]'), "Comptoir : « Par défaut » pas enregistré (21 déc.) " + JSON.stringify(REG));
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/comptoir-sw.png", clip: { x: 0, y: 0, width: 1280, height: 260 } });
   /* 5 déc. (Jeremy : « une roue dentée de paramètres pour le magasinier aussi ») */
   vrai(!(await p.$("#app .cloche")), "Comptoir : la cloche des notifications doit être dans la roue dentée");
   vrai(await p.isVisible("#mgReg") && await p.isVisible("#mgReg [data-rg=magBipOff]") === false || await p.isVisible('#mgReg .rg-o:has([data-rg="magBipOff"])'), "Comptoir : paramètres absents");
-  await p.click('#mgReg .rg-o:has([data-rg="magGyroOff"])'); vrai(await p.evaluate(() => JSON.parse(localStorage.magGyroOff) === true), "Gyrophare : pas retenu");
+  if (await p.isVisible('#mgReg .rg-o:has([data-rg="magGyroOff"])')) { await p.click('#mgReg .rg-o:has([data-rg="magGyroOff"])'); vrai(await p.evaluate(() => JSON.parse(localStorage.magGyroOff) === true), "Gyrophare : pas retenu"); }   /* 21 déc. : option cachée à l'affichage D */
   await p.evaluate(() => { gyrophare(1); }); vrai(!(await p.$("#gyro:not([hidden])")), "Gyrophare coupé : il s'allume quand même");
   vrai(await p.evaluate(() => { const b = document.getElementById("mgRegB").getBoundingClientRect(), g = document.querySelector("#mgRegB svg").getBoundingClientRect(); return Math.abs(b.x + b.width / 2 - g.x - g.width / 2) < 1.5; }), "Roue du comptoir décentrée");
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/comptoir-param.png" });
@@ -2593,6 +2595,18 @@ test("Mon accès : un nouveau message arrive au retour à l'écran (icône d'éc
 });
 
 /* 2 déc. (Jeremy : « carte qui se retourne ») : verso = mon parcours (début, outils autorisés publiés par numéro, badges élève du mois) */
+test("Horaire dans la base : horaires/… est lu dans Supabase s'il y est, sinon le fichier du site (21 déc.)", async b => {
+  const ctx = await b.newContext({ serviceWorkers: "block" }), p = await ctx.newPage(), errs = []; p.on("pageerror", e => errs.push(e.message));
+  let n = 0; await p.route(/rpc\/horaire_fichiers_lire/, r => { n++; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ "horaires/eleves.json": JSON.stringify({ v: 1, maj: "base", groupes: {} }) }) }); });
+  await p.goto(BASE + "carte.html"); await attendre(800);
+  const r = await p.evaluate(async () => { const a = await (await fetch("horaires/eleves.json", { cache: "no-cache" })).json(), f = await (await fetch("horaires/fermetures.json")).json(), c = await (await fetch("reglages.json")).json(); return { a: a.maj, f: !!f, c: !!c }; });
+  vrai(r.a === "base" && r.f && r.c && n === 1, "Lecture : " + JSON.stringify(r) + " appels " + n);
+  await p.unroute(/rpc\/horaire_fichiers_lire/); await p.route(/rpc\/horaire_fichiers_lire/, r => r.fulfill({ status: 404, body: "" }));
+  const r2 = await p.evaluate(async () => { mpHoraireBase.oublier(); return (await (await fetch("horaires/eleves.json")).json()).maj; });
+  vrai(r2 && r2 !== "base", "Base absente : le fichier du site n'est pas lu (" + r2 + ")");
+  vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
+});
+
 test("Mon accès : plus de médailles ni de badges de compétence (21 déc., Jeremy : « ça fait enfantin »)", async b => {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" }), errs = []; let appel = false;
   await ctx.addInitScript(() => localStorage.setItem("bienvenueVu", "1"));
@@ -5857,6 +5871,16 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   /* Site : plus de réglages de l'horaire en double */
   await p.evaluate(() => ACCES_ADMIN.aller("site")); await attendre(800);
   vrai(!(await p.locator('#gSite [data-hc], #gSite [data-ici="horaire.html"], #gSite #asHor').count()), "Site : réglages de l'horaire encore là");
+  /* 21 déc. (Jeremy : « modifier l'horaire sans publier », administrateurs seulement) : bandeau « Enregistrer » → fichiers chiffrés dans Supabase (horaire_fichiers_ecrire) */
+  { let ecr = null; await p.route(/rpc\/horaire_fichiers_ecrire/, r => { ecr = JSON.parse(r.request().postData() || "{}"); r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: String(Object.keys(ecr.p_fichiers || {}).length) }); });
+    await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); e.D.horaire["2608PLC1"].push({ d: "2026-12-04", de: "08:00", a: "09:00", type: "cours", module: "Essai enregistrer", prof: "jeremy" }); ADMIN_HORAIRE.vue(document.querySelector("#gPlus_horaire")); }); await attendre(600);
+    vrai(await p.locator(Z + ".hs-enrb.on:not([disabled])").count() === 1, "Enregistrer : bouton absent après un changement"); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/horaire-enregistrer.png" });
+    await p.evaluate(() => document.querySelector("#gPlus_horaire .hs-enrb").click()); await p.waitForFunction(() => ADMIN_HORAIRE._etat().n === 0, null, { timeout: 10000 }).catch(() => {}); await attendre(500);
+    const F = Object.keys((ecr && ecr.p_fichiers) || {});
+    vrai(ecr && ecr.p_ens === "essai.admin" && ecr.p_jeton === "JETON-ESSAI" && F.includes("horaires/eleves.json") && F.includes("horaires/groupes.chiffre.json") && F.some(k => /groupe-2608PLC1/.test(k)) && !F.some(k => !/^horaires\//.test(k)), "Enregistrer : fichiers envoyés " + F.join());
+    vrai(!/Essai enregistrer/.test(ecr.p_fichiers["horaires/groupes.chiffre.json"] + ecr.p_fichiers[F.find(k => /groupe-2608PLC1/.test(k))]), "Enregistrer : horaire envoyé en clair");
+    vrai(await p.evaluate(() => ADMIN_HORAIRE._etat().n) === 0 && await p.locator(Z + ".hs-enrb[disabled]:not(.on)").count() === 1 && /enregistré/i.test(await p.locator(Z + ".cl-ban").innerText()), "Enregistrer : changement encore en attente ou pas de confirmation " + JSON.stringify(await p.evaluate(() => ({ n: ADMIN_HORAIRE._etat().n, b: (document.querySelector("#gPlus_horaire .cl-ban") || {}).textContent, k: (document.querySelector("#gPlus_horaire .hs-enrb") || {}).outerHTML }))));
+    await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); e.D.horaire["2608PLC1"] = e.D.horaire["2608PLC1"].filter(x => x.module !== "Essai enregistrer"); }); }
   vrai(!p.errs.length, p.errs.join(" | "));
   await p.context().close();
   /* cellulaire 390 (clair) et 1280 clair : captures; appui long au doigt = menu */

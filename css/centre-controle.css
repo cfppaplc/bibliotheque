@@ -499,3 +499,7 @@ html:not(.ec) #ccHor #hgOv .hg-gc small{background:rgba(255,255,255,.14);color:#
 .cc-r1{display:flex;align-items:center;gap:12px}.cc-r1 b{font-size:42px;line-height:1}.cc-r1 span{font-weight:600;opacity:.85;line-height:1.2}
 .cc-r2{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}.cc-r2 div{min-width:110px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.1)}.cc-r2 b{display:block;font-size:18px}.cc-r2 small{opacity:.75;font-size:12px}
 #ccMagL .carte{border-radius:22px;box-shadow:0 8px 24px rgba(20,30,50,.07)}
+
+/* 21 déc. : Portail → Horaire → « Modifier l'horaire » (administrateurs) */
+.cc-hmod{display:inline-flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:44px;padding:0 18px;border-radius:14px;font-weight:800;text-decoration:none}
+.cc-hmod svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

@@ -266,3 +266,7 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 .hs-etb .hs-sw{width:32px;padding:0;border-radius:8px}
 mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{background:#B8F0C2}mark.etx-frose,.etx-frose{background:#FFC2DC}mark.etx-fbleu,.etx-fbleu{background:#BFE0FF}
 :is(.hs-et,.hs-etp) mark[class]{color:inherit;padding:0 2px;border-radius:3px}
+/* 21 déc. (Jeremy : « modifier l'horaire sans publier ») : bouton Enregistrer dans la barre de la semaine */
+.hs-enrb{font-weight:800}.hs-enrb:disabled{opacity:.55}
+.hs-enrb.on{background:var(--ad-acc);border-color:var(--ad-acc);color:#fff}.hs-enrb.on:disabled{opacity:.75}
+.hs-enrb i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:11px;background:rgba(255,255,255,.25);font-size:13px}
