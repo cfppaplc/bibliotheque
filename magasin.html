@@ -1924,7 +1924,6 @@ function widgetsRepos(rem){ const e = etatMag(), auj = new Date().toDateString()
     <div class="w wFer"><span class="wL">Magasin</span><b>${esc(e.ouvert ? (e.fin ? "Ferme à " + hTxt(e.fin) : "Ouvert") : "Fermé")}</b><small>${e.ouvert && e.reste != null ? "dans " + e.reste + " min" : e.ouvert ? "Bonne période !" : esc(etatTxt(e).replace(/^Magasin fermé ?·? ?/, ""))}</small></div>
     <div class="w wTop"><span class="wL">Pièces les plus sorties aujourd'hui</span>${top.length ? `<ol>${top.map(([n, q]) => `<li><span>${esc(n)}</span><b>${q}</b></li>`).join("")}</ol>` : `<small>Rien encore aujourd'hui.</small>`}</div>
     <div class="w wHr"><span class="wL">Commandes par heure</span><div class="wBars">${hs.map(h => `<span class="${h === hn ? "now" : ""}"><i style="height:${Math.round(100 * (H[h] || 0) / mx)}%"></i><em>${h}</em></span>`).join("")}</div></div>
-    <div class="w wEt"><span class="wL">Étagère</span><div class="wBx">${["1", "2", "3", "4"].map(n => `<span class="${occ[n] ? "oc" : ""}"><b>Boîte ${n}</b><small>${occ[n] ? esc(occ[n].nom) : "libre"}</small></span>`).join("")}</div></div>
   </div>`; }
 async function majMeteo(){ if (!document.getElementById("wMet")) return;
   let m = LS.get("magMeteo", null);
