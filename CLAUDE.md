@@ -22,7 +22,7 @@
 10. Commits : finir par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (et la ligne Claude-Session si fournie). Une autre session peut pousser : `git pull` avant.
 11. **Tests automatiques** (25 nov.) : chaque bogue corrigé = un test ajouté dans `outils/tests/fonctions.js` (et toute nouvelle page dans `PAGES` de `outils/tests/pages.js`). GitHub les relance chaque nuit à 2 h 23 (`test-pages.yml`, plus à chaque envoi depuis le 4 déc. à la demande de Jeremy); les lancer localement avant de publier (`gh api repos/cfppaplc/bibliotheque/actions/runs?per_page=3`). Surveillance du site aux 30 min (`surveillance.yml`), sauvegarde Supabase le dimanche (`sauvegarde-supabase.yml`).
 
-12. **Toute la gestion se fait dans le panneau d'administration** (25 nov., Jeremy : « on a dédoublé des fonctionnalités admin sur des pages; à partir de maintenant tout est géré par la page admin »). Les pages du site restent légères (utilisation); un nouveau réglage ou outil de gestion va dans Administration, jamais dans une page. Exception (21 déc., demandée par Jeremy) : l'horaire du magasin se modifie aussi dans le Portail (même source : la base, outils/magasin-horaire.sql).
+12. **Toute la gestion se fait dans le panneau d'administration** (25 nov., Jeremy : « on a dédoublé des fonctionnalités admin sur des pages; à partir de maintenant tout est géré par la page admin »). Les pages du site restent légères (utilisation); un nouveau réglage ou outil de gestion va dans Administration, jamais dans une page.
 
 ## Livres
 - Normes : `NORMES_LIVRES.md` (à relire pour tout livre). Source de chaque livre = original clair `/home/claude/originaux/livres/<f>.html`.
