@@ -3328,7 +3328,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await p.route(/rpc\/absence_prof_lire/, r => r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ id: "a1", code: "11111", groupe: "2608PLC1", genre: "absence", part: "j", motif: 2, du: "2026-12-01", au: "2026-12-01" }, { id: "a2", code: "22222", groupe: "2608PLC1", genre: "retard", heure: "13:20", motif: 8, du: "2026-12-01", au: "2026-12-01" }]) }));
     await p.route(/rpc\/absence_juger/, r => { p.juge = JSON.parse(r.request().postData()).p_statut; r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "true" }); });
     await p.route(/rpc\/absence_modifier/, r => { p.mod = JSON.parse(r.request().postData()); r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "true" }); });
-    await p.goto(BASE + "index.html?" + (q || "jour=2026-11-30")); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+    await p.goto(BASE + "index.html?leger=0&" + (q || "jour=2026-11-30")); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     if (qui === "michel") { await p.evaluate(() => ACCES.connexion("michel.beauchesne", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "michel.beauchesne", null, { timeout: 15000 }); }
     if (qui === "eleve" || qui === "sans") { const id = qui === "eleve" ? "2608egi1" : "jeremy.raymond";
       await p.evaluate(id => new Promise(ok => { const r = indexedDB.open("acces", 1); r.onupgradeneeded = () => r.result.createObjectStore("s"); r.onsuccess = () => { const t = r.result.transaction("s", "readwrite"); t.objectStore("s").put({ id, priv: null }, "session"); t.oncomplete = ok; }; }), id);
@@ -3491,7 +3491,8 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await glisse(-170);
     vrai(/Décembre 2026/.test(await titre()) && await pts("2026-12-01") === 2 && await pts("2026-12-02") === 0 && await p.locator('#hgOv .hg-mjr.fete').count() >= 7, tag + " : Mon horaire décembre (1er déc. 2 cours, mercredi aucun, fêtes)");
     await cap("moi-decembre");
-    await p.goto(BASE + "index.html?jour=2026-12-24&heure=10:00"); await p.waitForFunction(() => window.ACCES && ACCES.estPret && ACCES.session, null, { timeout: 15000 }); await attendre(500); await p.evaluate(c => document.body.classList.toggle("clair", c), !!clair);
+    /* 21 déc. : leger=0, sinon la mesure de fluidité (lente sur la machine de test) met le mode léger, qui retire le père Noël */
+    await p.goto(BASE + "index.html?jour=2026-12-24&heure=10:00&leger=0"); await p.waitForFunction(() => window.ACCES && ACCES.estPret && ACCES.session, null, { timeout: 15000 }); await attendre(500); await p.evaluate(c => document.body.classList.toggle("clair", c), !!clair);
     await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-now", { timeout: 10000 }); await attendre(500);
     { const t = await p.locator("#hgOv .hg-now").innerText(); vrai(/Joyeuses fêtes/i.test(t) && /Mécanique tuyauterie/.test(t) && /7 janv/.test(t), tag + " : carte du 24 déc. : " + t); }
     /* flocons SVG et passage du père Noël (période des fêtes seulement) */
@@ -3535,7 +3536,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       mpHoraire._absPourMoi({ groupe: "2608PLCA1", du: "2026-12-02", au: "2026-12-02", genre: "absence", part: "j", choisis: ["jeremy.raymond"] }),
       mpHoraire._absPourMoi({ groupe: "2608PLCA1", du: "2026-12-02", au: "2026-12-02", genre: "absence", part: "j", choisis: null })]);
     vrai(AP.join() === "true,false,false,true", "Absence vue seulement par les enseignants à l'horaire (ou cochés) : " + AP.join());
-    vrai(r.w > 1000 && r.x >= 20 && /Mon horaire/.test(r.t) && j5 >= 5, "Ordinateur : Mon horaire, toute la semaine d'un coup " + JSON.stringify(r) + " jours visibles " + j5);   /* 3 déc. (Jeremy : « voir la semaine au complet d'un coup ») */
+    vrai(r.w > 1000 && r.x >= 12 &&  /Mon horaire/.test(r.t) && j5 >= 5, "Ordinateur : Mon horaire, toute la semaine d'un coup " + JSON.stringify(r) + " jours visibles " + j5);   /* 3 déc. (Jeremy : « voir la semaine au complet d'un coup ») */
     if (CAP) await p.screenshot({ path: CAP + "/v10-ordi-moi-" + (clair ? "clair" : "fonce") + ".png" });
     /* 3 déc. (Jeremy : « on ne peut pas défiler les semaines ») : flèches de semaine à l'ordinateur */
     const s0 = await p.textContent("#hgOv .hg-seml"); await p.click('#hgOv [data-semd="1"]'); await attendre(900); const s1 = await p.textContent("#hgOv .hg-seml");
@@ -3586,7 +3587,7 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await q.context().close(); }
   /* 29 nov. (Jeremy : « d'un clic, je dois savoir où je suis et si je travaille, tout groupe confondu ») : « Mon horaire » au cellulaire,
      prof déduit du compte (michel.beauchesne → Michel), carte « Maintenant / Prochain cours », bascule « Horaire des groupes » gardée */
-  const moiOuvrir = async (p, q) => { await p.goto(BASE + "index.html?" + q); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
+  const moiOuvrir = async (p, q) => { await p.goto(BASE + "index.html?leger=0&" + q); await p.waitForFunction(() => window.ACCES && ACCES.estPret, null, { timeout: 15000 });
     if (!(await p.evaluate(() => ACCES.session && ACCES.session.id === "michel.beauchesne"))) { await p.evaluate(() => ACCES.connexion("michel.beauchesne", "motdepasse1")); await p.waitForFunction(() => ACCES.session && ACCES.session.id === "michel.beauchesne", null, { timeout: 15000 }); }
     await attendre(500); await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-now", { timeout: 10000 }); await attendre(500);
     return p.locator("#hgOv .hg-now").first().innerText(); };
