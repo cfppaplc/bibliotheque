@@ -416,3 +416,4 @@
 - 2026-12-21 : écran de repos : widget « Pièces à commander » pleine largeur (magasin_acommander_liste, cache 60 s AC_W; + Ajouter = bouton #mAc).
 - 2026-12-21 : comptoir D : transition repos → commande (.apD.sortRepos, AP_N0/ARRIV_REPOS); widget Magasin remplacé par une horloge à aiguilles (.wHor, majHorloge chaque seconde) avec date et état du magasin.
 - 2026-12-21 : comptoir D : bulle « Touche n'importe où pour activer le son » retirée (sonPastille sort en cmptD); le son s'active au premier toucher.
+- 2026-12-21 : Statistiques et Pièces à commander du comptoir restylées en affichage D (CSS html.cmptD main.acm : pastille de périodes, 1er chiffre clé marine, cartes arrondies, en-tête marine de la liste à commander).

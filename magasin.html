@@ -138,6 +138,31 @@ html.mgNuit .w:not(.wMet){background:#1f2a42}html.mgNuit .wFer b,html.mgNuit .wT
 .apD.sortRepos .cmd::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 3px rgba(235,106,34,.7);animation:sortCadre 1.4s ease-out forwards}
 @keyframes sortCadre{0%{opacity:1}100%{opacity:0}}
 html.cmptD .apD .cmd{position:relative}
+/* 21 déc. : Statistiques et Pièces à commander au style du comptoir D */
+html.cmptD main.acm{max-width:1160px;margin:0 auto;padding:14px 12px 24px}
+html.cmptD main.acm .carte{border-radius:24px!important;box-shadow:0 10px 30px rgba(20,30,50,.08)!important;border:0!important;background:#fff}
+html.cmptD main.acm h2{font-size:12px!important;font-weight:900!important;letter-spacing:.07em;text-transform:uppercase;color:#eb6a22!important}
+/* statistiques */
+html.cmptD .st-per{display:flex;justify-content:center;gap:6px;padding:6px;border-radius:99px;background:#fff;box-shadow:0 2px 10px rgba(20,30,50,.06);width:max-content;margin:0 auto 6px}
+html.cmptD .st-per .btn{border:0!important;box-shadow:none!important;background:transparent;min-height:40px;padding:8px 16px;border-radius:99px!important}html.cmptD .st-per .btn.p,html.cmptD .st-per .btn.on{background:#eb6a22!important;color:#fff!important}
+html.cmptD .st-kpi{display:grid!important;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:12px}
+html.cmptD .st-kpi > div{border-radius:22px!important;padding:16px 18px!important;background:#fff!important;box-shadow:0 2px 10px rgba(20,30,50,.06)!important;border:0!important}
+html.cmptD .st-kpi > div:first-child{background:linear-gradient(135deg,#1E2A44,#2b3d63 60%,#1D5FA8 130%)!important;color:#fff;box-shadow:0 12px 28px rgba(30,42,68,.28)!important}
+html.cmptD .st-kpi > div:first-child *{color:#fff!important}html.cmptD .st-kpi b{font-size:34px!important;letter-spacing:-.5px}
+html.cmptD main.acm.st{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-content:start}
+html.cmptD main.acm.st > *:not(.carte){grid-column:1 / -1}html.cmptD main.acm.st > .carte{margin:0!important}
+html.cmptD main.acm.st > .carte:has(.st-del){grid-column:1 / -1}
+html.cmptD .st-del > div{border-radius:16px!important;background:#f6f8fb!important;border:0!important}
+html.cmptD .st-top i{border-radius:99px!important}
+/* pièces à commander */
+html.cmptD .acm-g{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+html.cmptD .acm-aj .cherche,html.cmptD .acm-aj input{border-radius:16px!important}
+html.cmptD .acm-li{padding:0!important;overflow:hidden}
+html.cmptD .acm-li .acm-h{margin:0!important;padding:16px 18px!important;color:#fff;background:linear-gradient(135deg,#1E2A44,#2b3d63 60%,#1D5FA8 130%)}
+html.cmptD .acm-li .acm-h *{color:#fff!important}html.cmptD main.acm .acm-li h2.acm-h{color:#fff!important;font-size:20px!important;text-transform:none!important;letter-spacing:0!important}html.cmptD .acm-li .acm-n{background:#eb6a22!important;color:#fff!important}
+html.cmptD .acm-li > div:not(.acm-h){padding:0 12px}
+html.cmptD .acm-li .ac-c,html.cmptD .acm-li [class*="ac-l"]{margin:8px 0;border-radius:16px;background:#f6f8fb;border:0!important}
+html.cmptD .acm-li .ac-q{background:#1E2A44!important;color:#fff!important;border-radius:12px!important;font-weight:800}
 /* 21 déc. : comptoir D (par défaut; « Ancien affichage » dans la roue dentée = magAncien) */
 html.cmptD .top .mag-code{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;flex-wrap:nowrap}
 html.cmptD .top .mag-code .mgSwL{margin:0 auto 0 10px}
