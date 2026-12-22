@@ -24,7 +24,8 @@ function palette(titre){
   let h = 0; for (const c of titre) h = (h*31 + c.charCodeAt(0)) >>> 0;
   return PALETTES[h % PALETTES.length];
 }
-function couv(l){ return l.couverture || (window.COUVERTURES && (COUVERTURES[l.fichier] || (l.couvDe && COUVERTURES[l.couvDe]))) || ""; }
+function couv(l){ if (document.documentElement.classList.contains("seulH")) return "";   /* 22 déc. : éditeur d'horaire du Portail : pas de couvertures (3 Mo) */
+  return l.couverture || (window.COUVERTURES && (COUVERTURES[l.fichier] || (l.couvDe && COUVERTURES[l.couvDe]))) || ""; }
 function fond(l){ const [a,b] = l.couleurs || palette(l.titre); return `linear-gradient(160deg,${a},${b})`; }
 function coverStyle(l){
   if (couv(l)) return `background-image:url('${esc(couv(l))}')`;

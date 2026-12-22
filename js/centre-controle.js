@@ -303,14 +303,14 @@
     const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); horModif(z); fin(true); })
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=65"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=65"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=66"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=66"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
     fetch("comptes.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { const c = o && o.comptes && o.comptes[id]; if (!c || !c.admin || z.querySelector(".cc-hmod")) return;
       window.mpHoraireModifier = ouvrirEditeurH;   /* 22 déc. : appui long sur un cours (js/horaire-groupe.js) */
-      setTimeout(edhPreparer, 1500);   /* préparé d'avance, caché */
+      setTimeout(() => (window.requestIdleCallback || setTimeout)(edhPreparer, { timeout:4000 }), 2500);   /* préparé d'avance, caché, une fois le Portail affiché */
       const a = document.createElement("button"); a.type = "button"; a.className = "btn cc-hmod"; a.onclick = () => ouvrirEditeurH();
       a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Modifier l\'horaire</span>'; z.prepend(a);
       const h = document.createElement("p"); h.className = "cc-hmodA"; h.textContent = "Ou garde le doigt sur un cours (ou une case vide) pour le modifier, le copier, le coller ou le supprimer."; a.after(h); }).catch(() => {}); }
@@ -323,7 +323,7 @@
       + '<div class="cc-edhZ"><iframe src="index.html?seul=horaire&v=' + (((document.querySelector('script[src*="centre-controle.js"]') || {}).src || '').match(/v=(\d+)/) || [0, 0])[1] + '" title="Modifier l\'horaire"></iframe><div class="cc-edhL"><i></i><span>Ouverture de l\'éditeur…</span></div></div>';
     document.body.appendChild(d);
     d.querySelector(".cc-edhB button").onclick = () => { d.classList.remove("on"); d.setAttribute("aria-hidden", "true"); document.documentElement.classList.remove("cc-edhOn");
-      FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) { z.innerHTML = ""; horaire(); } };
+      edhRafraichir(); };
     return d; }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || ev.data.mp !== "horaire-pret") return; EDH_PRET = true;
     const d = document.getElementById("ccEdH"); if (d) d.classList.add("pret"); });
@@ -337,7 +337,9 @@
   function edhEnvoyer(m){ const d = edhPreparer(); if (!EDH_PRET) { EDH_Q.push(m); return; } try { d.querySelector("iframe").contentWindow.postMessage(m, location.origin); } catch(e){} }
   function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); d.classList.toggle("on", tir); if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
     document.documentElement.classList.toggle("cc-edhOn", tir); edhEnvoyer({ mp:"horaire-mode", tir }); }
-  function edhRafraichir(){ FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
+  async function edhRafraichir(){ FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier();
+    if (window.mpHoraire && mpHoraire.recharger && await mpHoraire.recharger().catch(() => false)) return;   /* 22 déc. : sur place, sans tout refaire */
+    HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); }
     if (m.mp === "horaire-tiroir" && !m.ouvert && document.querySelector("#ccEdH.tir")) edhMode(false);

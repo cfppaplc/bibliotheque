@@ -1173,5 +1173,12 @@
       reste:cours.filter(([, e]) => e.de > h && (!pr || e !== pr[1])).map(([g, e]) => ({ module:e.module, groupe:nomG(g), de:heure(e.de), local:e.local || "" })),
       repos:estFete(d) ? "Joyeuses fêtes" : off ? (off[1].type === "conge" ? "Congé aujourd'hui" : "Journée pédagogique") : (n.getDay() === 0 || n.getDay() === 6 || !cours.length) ? "Pas de cours aujourd'hui" : "" }; }
     catch(e){ return null; } }
-  window.mpHoraire = { _ech:() => EX, ouvrir, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  /* 22 déc. (Jeremy : « les transitions… surtout le retour à l'horaire ») : relire l'horaire après un changement SANS le refaire :
+     même groupe, même semaine, même défilement; les cases changées font un petit fondu. */
+  async function recharger(){ if (!ST || !OV || !AC) return false; const s = ST, f = H && H._f, av = new Map([...OV.querySelectorAll(".hg-cel[data-d]")].map(c => [c.dataset.d + "|" + c.dataset.r, c.textContent]));
+    try { H = null; await donnees(f && f !== "horaires/groupes.chiffre.json" ? f : null); } catch(e){ return false; }
+    if (!H || !H.groupes || !H.groupes[s.groupe]) return false; ST = s; dessiner();
+    OV.querySelectorAll(".hg-cel[data-d]").forEach(c => { const k = c.dataset.d + "|" + c.dataset.r; if (av.has(k) && av.get(k) !== c.textContent) { c.classList.remove("hg-maj"); void c.offsetWidth; c.classList.add("hg-maj"); } });
+    return true; }
+  window.mpHoraire = { _ech:() => EX, ouvrir, recharger, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();
