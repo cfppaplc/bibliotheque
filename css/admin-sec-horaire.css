@@ -270,3 +270,10 @@ mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{backgro
 .hs-enrb{font-weight:800}.hs-enrb:disabled{opacity:.55}
 .hs-enrb.on{background:var(--ad-acc);border-color:var(--ad-acc);color:#fff}.hs-enrb.on:disabled{opacity:.75}
 .hs-enrb i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:11px;background:rgba(255,255,255,.25);font-size:13px}
+
+/* 22 déc. (Jeremy : « modifier l'horaire dans mon portail ») : index.html?seul=horaire dans une fenêtre du Portail = l'éditeur seul */
+html.seulH body{visibility:hidden;overflow:hidden}
+html.seulH #gPlus_horaire,html.seulH #accesBox>.ad-voile,html.seulH #accesBox>.ad-tiroir,html.seulH #accesBox>.hs-menu,html.seulH #accesBox>.cl-toast,html.seulH .seulH-msg{visibility:visible}
+html.seulH #gPlus_horaire{position:fixed;inset:0;z-index:2147480000;overflow:auto;-webkit-overflow-scrolling:touch;margin:0;padding:12px 16px 48px;background:var(--ad-fond,#f3f5f9);border-radius:0}
+html.seulH #accesBox>.ad-voile{z-index:2147480001}html.seulH #accesBox>.ad-tiroir{z-index:2147480002}html.seulH #accesBox>.hs-menu{z-index:2147480003}html.seulH #accesBox>.cl-toast{z-index:2147480004}
+.seulH-msg{position:fixed;inset:40% 20px auto;text-align:center;font:700 17px system-ui;color:#1E2A44}

@@ -5882,6 +5882,15 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     vrai(!/Essai enregistrer/.test(ecr.p_fichiers["horaires/groupes.chiffre.json"] + ecr.p_fichiers[F.find(k => /groupe-2608PLC1/.test(k))]), "Enregistrer : horaire envoyé en clair");
     vrai(await p.evaluate(() => ADMIN_HORAIRE._etat().n) === 0 && await p.locator(Z + ".hs-enrb[disabled]:not(.on)").count() === 1 && /enregistré/i.test(await p.locator(Z + ".cl-ban").innerText()), "Enregistrer : changement encore en attente ou pas de confirmation " + JSON.stringify(await p.evaluate(() => ({ n: ADMIN_HORAIRE._etat().n, b: (document.querySelector("#gPlus_horaire .cl-ban") || {}).textContent, k: (document.querySelector("#gPlus_horaire .hs-enrb") || {}).outerHTML }))));
     await p.evaluate(() => { const e = ADMIN_HORAIRE._etat(); e.D.horaire["2608PLC1"] = e.D.horaire["2608PLC1"].filter(x => x.module !== "Essai enregistrer"); }); }
+  /* 22 déc. (Jeremy : « modifier l'horaire dans mon portail; appui long → Modifier, Copier… ») : index.html?seul=horaire (fenêtre du Portail) = éditeur seul, menu du cours ciblé ouvert */
+  { const e0 = await p.evaluate(() => { const x = ADMIN_HORAIRE._etat().D.horaire["2608PLC1"].find(y => y.type === "cours"); return { d: x.d, de: x.de }; });
+    const q = await p.context().newPage(); q.errs = []; q.on("pageerror", e => q.errs.push(e.message));
+    await q.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(C), contentType: "application/json" })); await q.route(/horaires\/groupes\.chiffre\.json/, r => r.fulfill({ body: JSON.stringify(P0), contentType: "application/json" }));
+    await q.goto(BASE + "index.html?seul=horaire&g=2608PLC1&d=" + e0.d + "&de=" + e0.de); await q.waitForSelector("#gPlus_horaire .hs-sem", { timeout: 15000 }); await attendre(900);
+    const r = await q.evaluate(() => ({ seul: document.documentElement.classList.contains("seulH"), vis: getComputedStyle(document.querySelector("#gPlus_horaire")).visibility, menu: [...document.querySelectorAll("#accesBox>.hs-menu button")].map(b => b.textContent), x: Math.round(document.querySelector("#gPlus_horaire").getBoundingClientRect().left) }));
+    if (process.env.CAPTURES) await q.screenshot({ path: process.env.CAPTURES + "/horaire-seul.png" });
+    vrai(r.seul && r.vis === "visible" && r.x === 0 && r.menu.includes("Modifier") && r.menu.includes("Copier") && r.menu.includes("Supprimer"), "Éditeur seul (Portail) : " + JSON.stringify(r));
+    vrai(!q.errs.length, "Éditeur seul : " + q.errs.join(" | ")); await q.close(); }
   vrai(!p.errs.length, p.errs.join(" | "));
   await p.context().close();
   /* cellulaire 390 (clair) et 1280 clair : captures; appui long au doigt = menu */

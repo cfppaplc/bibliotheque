@@ -916,6 +916,19 @@
     construire();
     if (!o.dans) try { document.documentElement.classList.add("hg-ouvert"); } catch(e){}
     dessiner(); requestAnimationFrame(() => requestAnimationFrame(() => OV && OV.classList.add("vu")));
+    /* 22 déc. (Jeremy : « un appui long sur la plage horaire à modifier devrait faire apparaître Modifier, Copier, Coller ») :
+       administrateur dans le Portail (window.mpHoraireModifier, js/centre-controle.js) : garder le doigt sur un cours (ou clic droit) → éditeur sur ce cours */
+    { let lp = null; const lpFin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
+      const cibleDe = el => { const ce = el.closest("[data-ce]"), cc = el.closest(".hg-c[data-ci]");
+        if (ce) { const [g, d, k] = ce.dataset.ce.split("|"), x = duJour(g, d)[+k]; return x ? { g, d, de:x.de } : null; }
+        if (cc) { const o = CI[+cc.dataset.ci]; return o ? { g:o.g, d:o.e.d, de:o.e.de } : null; } return null; };
+      const lancer = c => { ST.glisse = Date.now(); ST.lpT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} window.mpHoraireModifier(c); };
+      OV.addEventListener("pointerdown", ev => { if (!ST.ens || typeof window.mpHoraireModifier !== "function" || (ev.pointerType === "mouse")) return;
+        const c = cibleDe(ev.target); if (!c) return; lpFin(); lp = { x:ev.clientX, y:ev.clientY, t:setTimeout(() => { lp = null; lancer(c); }, 550) }; });
+      OV.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) lpFin(); });
+      ["pointerup", "pointercancel", "scroll"].forEach(t => OV.addEventListener(t, lpFin, true));
+      OV.addEventListener("contextmenu", ev => { if (!ST.ens || typeof window.mpHoraireModifier !== "function") return; const c = cibleDe(ev.target); if (!c) return;
+        ev.preventDefault(); if (Date.now() - (ST.lpT || 0) > 1200) lancer(c); }); }
     OV.addEventListener("click", e => {
       if (!OV) return;   /* fenêtre déjà fermée (clic qui suit le glisser de la poignée) */
       const t = e.target, M = mobile();

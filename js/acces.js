@@ -121,7 +121,7 @@ window.ACCES = (function(){
     const go = () => (el && hgElPermis() ? window.mpHoraire.ouvrir({ eleve:true, groupe:HG_EL.g, fichier:HG_EL.f }) : window.mpHoraire.ouvrir({ enseignant:true })).catch(e => aviser("Horaire introuvable : " + e.message));
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=65"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=63"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=64"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); }
   async function dechiffrer(url, f, frais){
     const r = await fetch(frais ? url + "?frais=" + Date.now() : url, { cache:"no-cache" }); if (!r.ok) throw new Error("fichier introuvable (" + r.status + ")");
     const u = new Uint8Array(await r.arrayBuffer()), k = await cleLivre(f);
@@ -1333,6 +1333,13 @@ window.ACCES = (function(){
     if (!SESSION.admin){ if (!(((DATA && DATA.comptes) || {})[SESSION.id] || {}).chef) return; await chargerAdmin(); if (window.ADMIN_CLASSE) ADMIN_CLASSE.seul(m[1] ? "#" + m[1] : ""); return; }
     try { sessionStorage.setItem("mpClasse", m[1] ? "#" + m[1] : ""); } catch(e){} ONGLET = "groupes"; await dlgGerer(); })();
   /* 21 déc. (Jeremy : « modifier l'horaire sur mon portail ») : index.html#horaire-modifier (bouton du Portail) → Administration → Horaire */
+  /* 22 déc. (Jeremy : « modifier l'horaire dans mon portail, pas sur la page administration ») : index.html?seul=horaire = l'éditeur d'horaire seul,
+     ouvert dans une fenêtre du Portail (iframe); &g=&d=&de= = un cours touché longtemps dans le Portail : son menu (Modifier, Copier, Dupliquer, Supprimer) s'ouvre */
+  (async () => { const Q0 = new URLSearchParams(location.search); if (Q0.get("seul") !== "horaire") return; document.documentElement.classList.add("seulH"); await pret;
+    if (!SESSION || !SESSION.admin) { document.body.insertAdjacentHTML("beforeend", '<p class="seulH-msg">Réservé aux administrateurs. Connecte-toi d\'abord dans Métier+ sur cet appareil.</p>'); return; }
+    await dlgGerer(); try { window.ACCES_ADMIN && ACCES_ADMIN.aller("horaire"); } catch(e){}
+    const g = Q0.get("g"), d = Q0.get("d"); if (!g || !d) return;
+    for (let i = 0; i < 80; i++) { const H = window.ADMIN_HORAIRE; if (H && H._etat && H._etat().D && document.querySelector("#gPlus_horaire .hs-sem")) { try { H.cibler(g, d, Q0.get("de")); } catch(e){} return; } await new Promise(r => setTimeout(r, 150)); } })();
   (async () => { if (location.hash !== "#horaire-modifier") return; await pret; history.replaceState(null, "", location.pathname + location.search);
     if (!SESSION || !SESSION.admin) return; await dlgGerer(); try { window.ACCES_ADMIN && ACCES_ADMIN.aller("horaire"); } catch(e){} })();
   return { pret, get estPret(){ return estPret; }, lireProtege, ouvrirHoraire, protege, permis, verrouille, ouvrir, pdfDispo, pdfTelecharger, original, pdfLire, pdfListe, recherche, connexion, changerMdp, dlgMdp, connexionCarte, _cx:CX, _bio:{ pk8Mdp:(id, mdp) => pk8Mdp(id, DATA.comptes[id], mdp), ouvrirPk8, comptes:() => (DATA && DATA.comptes) || {}, dlg:(t, sous, h) => { box().classList.remove("co2", "large", "gestion"); box().innerHTML = marque(t, sous) + h; ov().hidden = false; return box(); }, fermer:() => fermer() }, deconnexion, demande, lireDemande, dlgConnexion, dlgDemande, menu, get session(){ return VOIR && SESSION && DATA.comptes[VOIR] ? Object.assign({}, SESSION, { id:VOIR, nom:DATA.comptes[VOIR].nom, admin:false, eleve:!!DATA.comptes[VOIR].eleve, voir:true }) : SESSION; }, get eleve(){ return VOIR && DATA.comptes[VOIR] ? !!DATA.comptes[VOIR].eleve : !!(SESSION && SESSION.eleve); }, get data(){ return DATA; }, charger, outils:{ enLigne:() => enLigne(), commitGitHub:(...a) => commitGitHub(...a), envelopperPour:(...a) => envelopperPour(...a), BOITE, sansAcc:t => sansAcc(t),

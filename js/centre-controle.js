@@ -304,13 +304,24 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=65"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=63"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=64"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
     fetch("comptes.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : null).then(o => { const c = o && o.comptes && o.comptes[id]; if (!c || !c.admin || z.querySelector(".cc-hmod")) return;
-      const a = document.createElement("a"); a.className = "btn cc-hmod"; a.href = "index.html#horaire-modifier";
-      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Modifier l\'horaire</span>'; z.prepend(a); }).catch(() => {}); }
+      window.mpHoraireModifier = ouvrirEditeurH;   /* 22 déc. : appui long sur un cours (js/horaire-groupe.js) */
+      const a = document.createElement("button"); a.type = "button"; a.className = "btn cc-hmod"; a.onclick = () => ouvrirEditeurH();
+      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>Modifier l\'horaire</span>'; z.prepend(a);
+      const h = document.createElement("p"); h.className = "cc-hmodA"; h.textContent = "Ou garde le doigt sur un cours pour le modifier, le copier ou le supprimer."; a.after(h); }).catch(() => {}); }
+  /* 22 déc. (Jeremy : « ça me ramène à la page administration; un appui long sur la plage devrait faire apparaître Modifier, Copier, Coller ») :
+     l'éditeur d'horaire s'ouvre ici, en plein écran, sans quitter le Portail (index.html?seul=horaire). « Enregistrer » = en ligne tout de suite, sans publier. */
+  function ouvrirEditeurH(c){ let d = document.getElementById("ccEdH"); if (d) d.remove();
+    const q = new URLSearchParams({ seul:"horaire" }); if (c && c.g && c.d) { q.set("g", c.g); q.set("d", c.d); if (c.de) q.set("de", c.de); }
+    d = document.createElement("div"); d.id = "ccEdH"; d.className = "cc-edh"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Modifier l'horaire");
+    d.innerHTML = '<div class="cc-edhB"><div><b>Modifier l\'horaire</b><small>Touche « Enregistrer » : les élèves le voient tout de suite.</small></div><button type="button" class="btn">Terminé</button></div><iframe src="index.html?' + q + '" title="Modifier l\'horaire"></iframe>';
+    document.body.appendChild(d); document.documentElement.classList.add("cc-edhOn");
+    d.querySelector(".cc-edhB button").onclick = () => { d.remove(); document.documentElement.classList.remove("cc-edhOn");
+      FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier(); HOR_FAIT = false; const z = $("#ccHor"); if (z) z.innerHTML = ""; horaire(); }; }
   /* 21 déc. (Jeremy : idée 2) : bande des jours de la semaine au-dessus de Mon horaire (cellulaire) : Lun à Ven, points de couleur par cours,
      aujourd'hui dans un rond orange, le jour à l'écran souligné; toucher un jour = y aller. Construite à partir de la bande de l'horaire (rien de neuf chargé). */
   let SEM_B = null;

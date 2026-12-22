@@ -901,5 +901,10 @@ window.ADMIN_HORAIRE = (function(){
         avant(); D.groupes[g] = { nom }; D.horaire[g] = []; G = g; fermer(); apres("Groupe « " + nom + " » créé : ajoute ses cours."); };
     }); }
 
-  return { vue, assurer:charger, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
+  /* 22 déc. : appel du Portail (cours touché longtemps) : bon groupe, bonne semaine, menu du cours ouvert */
+  function cibler(g, d, de){ if (!D) return false; if (D.groupes && D.groupes[g]) G = g; BASE = lundi(dt(d)); dessiner();
+    const e = (D.horaire[G] || []).find(x => x.d === d && (!de || x.de === de)); if (!e) return false;
+    const c = Z && Z.querySelector('.hs-c[data-k="' + kDe(e) + '"]'); if (!c) return false;
+    SEL = new Set([e._k]); c.classList.add("sel"); try { c.scrollIntoView({ block:"center" }); } catch(x){} setTimeout(() => menuCours(c, e), 250); return true; }
+  return { vue, assurer:charger, cibler, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();
