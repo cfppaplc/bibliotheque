@@ -427,3 +427,4 @@
 - 2026-12-21 : Mon accès : carte Magasin aux couleurs du thème (--ec-acc, --ec-acc-txt, --ec-fond2); bouton « Mon code QR » retiré (Jeremy : le QR et le numéro ne servent plus); sw v359.
 - 2026-12-21 : Mon accès : carte Magasin fermée = « Ouvre à 11 h 30 » / « Ouvre demain à 8 h 30 » (prochaine ouverture, coupures et jours fermés compris) + « dans 1 h 25 »; sw v360.
 - 2026-12-21 : Mon accès : thème rose = carte Magasin rose et blanc (claire); sw v361.
+- 2026-12-21 : Comptoir : interrupteur du magasin en 3 choix (Par défaut = selon l'horaire, Ouvert, Fermé); Par défaut = magasin_comptoir_regler(ferme:false, force:false), aucun changement SQL.

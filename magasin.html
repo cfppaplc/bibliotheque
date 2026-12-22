@@ -620,6 +620,7 @@ body:not(.anim-ok) .etapes .bar.ok{animation:mpBar .7s .25s ease both;transform-
 .mgSwL{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 10px}.mgSwL .mgEtat{margin:0}
 .mgSw{display:inline-flex;padding:4px;border-radius:999px;background:#eef1f6;gap:2px}.mgSw button{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:none;font:inherit;font-weight:800;color:#5b6680;cursor:pointer}
 .mgSw button[aria-pressed=true][data-sw="1"]{background:var(--vert);color:#fff}.mgSw button[aria-pressed=true][data-sw="0"]{background:var(--rouge);color:#fff}   /* 4 déc. : interrupteur du magasinier */
+.mgSw button[aria-pressed=true][data-sw="a"]{background:#1E2A44;color:#fff}.mgSw3 button{padding:0 16px}   /* 21 déc. : Par défaut (selon l'horaire) */
 .mgEtat{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 14px;font:inherit;font-size:.92rem;margin:2px 0 10px;font-weight:700;border:0;cursor:pointer;text-align:left}.mgEtat .mgH{font-weight:600;opacity:.75;font-size:.82rem;margin-left:4px}
 .hOv{position:fixed;inset:0;z-index:60;background:rgba(22,35,63,.5);display:flex;align-items:center;justify-content:center;padding:16px;animation:mpIn .25s ease both}.hBo{background:#fff;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);padding:18px;width:100%;max-width:420px;max-height:90vh;overflow:auto}.hT{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.hT b{font-size:1.2rem}
 .hSem{max-width:560px}.hNav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 0 8px}.hNav span{font-weight:800}.hNav .btn{min-height:40px;min-width:44px;padding:0 12px}
@@ -1782,14 +1783,17 @@ async function magasinier(){ await nipComptoir();
 const retourTxt = () => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m < 720 ? "midi" : m < 980 ? "16 h 20" : "demain midi"; };
 const etatHeures = () => { const f = FERME.force; FERME.force = false; try { return etatMag(); } finally { FERME.force = f; } };
 const magOuvert = () => !FERME.ferme && etatMag().ouvert;
-const swMag = () => `<div class="mgSw" role="group" aria-label="Ouvrir ou fermer le magasin en ligne"><button type="button" data-sw="1" aria-pressed="${magOuvert()}">Ouvert</button><button type="button" data-sw="0" aria-pressed="${!magOuvert()}">Fermé</button></div>`;
-function brancherSwMag(){ document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.onclick = async () => { const ouvrir = b.dataset.sw === "1"; if (ouvrir === magOuvert()) return;
-    const force = ouvrir && !etatHeures().ouvert; b.disabled = true; let ok = false;
-    try { ok = (await rpc("magasin_comptoir_regler", { p_cle:LS.get("magCle", ""), p_ferme:!ouvrir, p_force:force })) === true; } catch(e){}
+/* 21 déc. (Jeremy : « on devrait avoir l'option par défaut aussi ») : 3 choix. Par défaut = suit l'horaire (aucun ajustement manuel),
+   Ouvert = ouvert même hors des heures, Fermé = fermé; les deux derniers durent jusqu'au retour à l'horaire (12 h ou 16 h 20). */
+const modeMag = () => FERME.ferme ? "0" : FERME.force ? "1" : "a";
+const swMag = () => { const m = modeMag(); return `<div class="mgSw mgSw3" role="group" aria-label="Magasin en ligne : par défaut, ouvert ou fermé">${[["a", "Par défaut"], ["1", "Ouvert"], ["0", "Fermé"]].map(([k, t]) => `<button type="button" data-sw="${k}" aria-pressed="${m === k}">${t}</button>`).join("")}</div>`; };
+function brancherSwMag(){ document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.onclick = async () => { const k = b.dataset.sw; if (k === modeMag()) return;
+    const ferme = k === "0", force = k === "1"; b.disabled = true; let ok = false;
+    try { ok = (await rpc("magasin_comptoir_regler", { p_cle:LS.get("magCle", ""), p_ferme:ferme, p_force:force })) === true; } catch(e){}
     b.disabled = false; if (!ok) return toast("Pas enregistré. Vérifie la connexion, ou demande à un administrateur.", false);
-    FERME.ferme = !ouvrir; FERME.force = force; bandeauFerme(); majEtat(); majSwMag();
-    toast(ouvrir ? (force ? "Magasin ouvert hors des heures jusqu'à " + retourTxt() + "." : "Magasin ouvert.") : "Magasin fermé jusqu'à " + retourTxt() + " : les élèves ne peuvent plus envoyer de panier.", true); }); }
-function majSwMag(){ const o = magOuvert(); document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.sw === "1") === o))); }
+    FERME.ferme = ferme; FERME.force = force; bandeauFerme(); majEtat(); majSwMag();
+    toast(k === "a" ? "Retour à l'horaire : le magasin ouvre et ferme selon les heures prévues." : force ? "Magasin ouvert jusqu'à " + retourTxt() + ", même hors des heures." : "Magasin fermé jusqu'à " + retourTxt() + " : les élèves ne peuvent plus envoyer de panier.", true); }); }
+function majSwMag(){ const m = modeMag(); document.querySelectorAll(".mgSw [data-sw]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sw === m))); }
 /* 25 nov. (Jeremy : « le magasinier déclare les pièces à commander ») : liste d'achats; l'administration l'imprime en feuille de soumission */
 /* 26 nov. (Jeremy : « pièces à commander : améliore ça, ça doit être facile et on veut voir les photos ») */
 /* 2 déc. (Jeremy : « le magasinier voudrait voir les statistiques », « aussi le temps de traitement des commandes ») : outils/magasin-stats.sql.
@@ -1887,7 +1891,7 @@ function regComptoir(){ if ($("#mgRegB")) return; const top = $(".top"); if (!to
   top.append(b);
   const R = document.createElement("div"); R.id = "mgReg"; R.hidden = true; R.setAttribute("role", "dialog"); R.setAttribute("aria-modal", "true"); R.setAttribute("aria-label", "Paramètres du comptoir");
   R.innerHTML = `<div class="rg-f"><div class="rg-h"><h2>Paramètres du comptoir</h2><button type="button" class="rg-x" aria-label="Fermer">×</button></div>
-    <div class="rg-g"><p>Magasin en ligne</p><div class="rg-b rg-sw">${swMag()}<small>Jusqu'au retour à l'horaire (12 h ou 16 h 20).</small></div></div>
+    <div class="rg-g"><p>Magasin en ligne</p><div class="rg-b rg-sw">${swMag()}<small>Par défaut = selon l'horaire. Ouvert ou Fermé : jusqu'au retour à l'horaire (12 h ou 16 h 20).</small></div></div>
     <div class="rg-g"><p>Notifications</p><div class="rg-b" id="mgRegAvis"></div></div>
     <div class="rg-g"><p>Préparation</p><label class="rg-o"><span><b>Ancien affichage</b><small>Revenir au comptoir d'avant</small></span><input type="checkbox" data-rg="magAncien" data-pos></label><label class="rg-o"><span><b>Mode nuit</b><small>Écran foncé, plus reposant</small></span><input type="checkbox" data-rg="magNuit" data-pos></label><label class="rg-o"><span><b>Préparer en série</b><small>Plusieurs commandes en une seule tournée, rangées par case</small></span><input type="checkbox" data-rg="magSerie" data-pos></label></div>
     <div class="rg-g"><p>Quand une commande entre</p>
