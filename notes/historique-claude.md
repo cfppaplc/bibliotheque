@@ -423,3 +423,4 @@
 - 2026-12-21 : animations allégées : halo = calque .haloR (transform/opacity), respire/invite sans ombre, éclair du bloc marine en calque ::after, plus de flou (arrive2, sortRepos), départ de la liste sans max-height (glisse et s'efface).
 - 2026-12-21 : horaire du magasin dans le Portail ANNULÉ (malentendu : Jeremy voulait l'horaire des élèves); commits 151cc33 et 074b8a9 annulés.
 - 2026-12-21 : Mon accès (carte.html) : carte QR/numéro remplacée par une carte « Magasin » (.mag2 : ouvert/fermé selon reglages.json magasinHeures ou défaut + magasin_fermeture_etat, anneau du temps restant, commande en cours #vCmd déplacée dans #m2cmd, bouton Commander); code QR (livres sur un iPad de la classe) gardé derrière « Mon code QR » (body.qrOn); tuile Magasin cachée. sw biblio-v358.
+- 2026-12-21 : plan pour l'horaire des élèves sans « Publier » : notes/plan-horaire-base.md (à valider avec Jeremy dans une session à part).
