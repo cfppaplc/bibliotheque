@@ -426,3 +426,4 @@
 - 2026-12-21 : plan pour l'horaire des élèves sans « Publier » : notes/plan-horaire-base.md (à valider avec Jeremy dans une session à part).
 - 2026-12-21 : Mon accès : carte Magasin aux couleurs du thème (--ec-acc, --ec-acc-txt, --ec-fond2); bouton « Mon code QR » retiré (Jeremy : le QR et le numéro ne servent plus); sw v359.
 - 2026-12-21 : Mon accès : carte Magasin fermée = « Ouvre à 11 h 30 » / « Ouvre demain à 8 h 30 » (prochaine ouverture, coupures et jours fermés compris) + « dans 1 h 25 »; sw v360.
+- 2026-12-21 : Mon accès : thème rose = carte Magasin rose et blanc (claire); sw v361.

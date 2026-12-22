@@ -1003,6 +1003,14 @@ html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="dewalt"],[data-th="
 .m2qr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 10px;padding:10px;border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.m2qr{color:var(--ec-txt,inherit)}.m2qr.on{opacity:1;color:var(--ec-acc,#EB6A22)}
 .m2t b,.m2r b{font-family:var(--ec-police,inherit)}
 @media (prefers-reduced-motion:reduce){.mag2{animation:none}}
+
+/* 21 déc. (Jeremy : « le thème rose utilise plus rose et blanc ») : carte Magasin claire, rose et blanc */
+html.ec[data-th="rose"] .mag2{color:#5a1235;background:radial-gradient(circle at 100% 0%,rgba(226,70,140,.28),transparent 60%),linear-gradient(160deg,#fff,#ffe6f1);border:1px solid #f6c3da;box-shadow:0 16px 34px rgba(217,58,130,.18)}
+html.ec[data-th="rose"] .mag2 :is(.m2t,.m2r) :not(b){color:#9a4a72!important}html.ec[data-th="rose"] .mag2 :is(b,#m2rt){color:#5a1235!important}
+html.ec[data-th="rose"] .mag2 .m2i{background:#ffd9ea;color:#d93a82}
+html.ec[data-th="rose"] .mag2 .m2rf{stroke:#f8cfe1}
+html.ec[data-th="rose"] .mag2 .m2ra{stroke:#d93a82}
+html.ec[data-th="rose"] .mag2 .m2b{background:#d93a82;color:#fff!important}
 </style>
 </body>
 </html>
