@@ -294,6 +294,12 @@ html.ec:is([data-th="fonce"],[data-th="milwaukee"],[data-th="dewalt"],[data-th="
   </div>
   <div id="vue" hidden>
     <div class="salut"><div class="sal-l"><h1 id="vSal"></h1><button type="button" class="b-reg" id="bReg" aria-label="Paramètres"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div><p id="vSub"></p></div>
+    <!-- 21 déc. (Jeremy : « la carte dans Mon accès n'est plus utile (le QR et le numéro); fais de quoi de beau ») : carte « Magasin » (état, commande en cours, Commander); le code QR reste sur demande (iPad de la classe) -->
+    <div class="mag2" id="mag2"><div class="m2h"><span class="m2i"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/><path d="M10 20v-4h4v4"/></svg></span><div class="m2t"><b>Magasin de raccords</b><span id="m2e">…</span></div><span class="m2d" id="m2d"></span></div>
+      <div class="m2r" id="m2r"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="34" class="m2rf"/><circle cx="40" cy="40" r="34" class="m2ra" id="m2ra"/></svg><div><b id="m2rt">–</b><small id="m2rs"></small></div></div>
+      <div id="m2cmd"></div>
+      <a class="m2b" href="magasin.html">Commander des raccords<span aria-hidden="true">›</span></a></div>
+    <button type="button" class="m2qr" id="m2qr"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7"/></svg>Mon code QR (iPad de la classe)</button>
     <div class="carte"><div class="g" id="vG"></div><div class="p" id="vP"></div><div class="n" id="vN"></div><div class="qr" id="vQr"></div><small>Sur un iPad de la classe : scanne ce code avec l'appareil photo de l'iPad pour ouvrir tes livres.</small><button type="button" class="vsB" id="vsB" aria-label="Retourner la carte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="vs" id="vs" aria-live="polite"></div></div>
     <div class="aide" id="aide"></div>
     <button class="btn" id="bVote" hidden>Voter pour l'élève du mois</button>
@@ -721,7 +727,7 @@ async function cmdSuivi(K){ const code = String((K && K.c) || "").split("-")[1];
   const sig = e.etat + "|" + (e.lieu || "") + "|" + (e.t_recupere ? 1 : 0); if (z && z.dataset.sig === sig) return;
   if ((LS.get("mpCmdCache") || {})[x.id] === sig) { if (z) z.remove(); return; }   /* 5 déc. : glissée de côté par l'élève; revient si l'état change */
   const n = { attente:1, approuve:2, refuse:2, remis:3 }[e.etat] || 1, T = ["Envoyée", e.etat === "refuse" ? "Refusée" : "Acceptée", "Prête"];
-  if (!z) { z = document.createElement("a"); z.id = "vCmd"; z.href = "magasin.html"; (document.getElementById("vMsg") || $("#vSub")).after(z); glisserCacher(z, () => { const C = LS.get("mpCmdCache") || {}; C[x.id] = z.dataset.sig; LS.set("mpCmdCache", C); }); }
+  if (!z) { z = document.createElement("a"); z.id = "vCmd"; z.href = "magasin.html"; (document.getElementById("m2cmd") ? document.getElementById("m2cmd").append(z) : (document.getElementById("vMsg") || $("#vSub")).after(z)); glisserCacher(z, () => { const C = LS.get("mpCmdCache") || {}; C[x.id] = z.dataset.sig; LS.set("mpCmdCache", C); }); }
   z.dataset.sig = sig; z.className = "cmdS " + e.etat;
   z.innerHTML = '<span class="msgI cmd" aria-hidden="true">' + ICO_CMD + '</span><span class="cmdT"><small>Ma commande au magasin · ' + (x.n || 0) + ' article' + ((x.n || 0) > 1 ? "s" : "") + '</small><b>' + escH(lieu) + '</b>'
     + '<span class="cmdE">' + T.map((t, k) => '<span class="' + (k < n ? "ok" : "") + (k === n - 1 && e.etat === "refuse" ? " non" : "") + (k === n && e.etat !== "refuse" ? " cours" : "") + '">' + t + '</span>').join("") + '</span>' + (e.motif ? '<em>' + escH(e.motif) + '</em>' : '') + '</span>';
@@ -948,5 +954,48 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
 <script src="js/tempete.js?v=2"></script>
 <script src="js/fete.js?v=11" defer></script>
 <script src="js/avis-eleve.js?v=2" defer></script>
+
+<script>
+/* 21 déc. : carte « Magasin » de Mon accès : ouvert / fermé (horaire de reglages.json + fermeture manuelle de la base), temps avant la fermeture */
+(function(){ const $q = id => document.getElementById(id); if (!$q("mag2")) return;
+  const hm = t => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); }, ht = t => { const v = hm(t); return Math.floor(v / 60) + " h " + String(v % 60).padStart(2, "0"); };
+  const HDEF = { jours:[1, 2, 3, 4, 5], plages:[["08:30", "09:30"], ["09:35", "10:35"], ["10:50", "11:50"], ["13:00", "14:00"], ["14:05", "15:05"], ["15:20", "16:20"]], fermes:[], coupures:[{ j:[1, 3], de:"09:30", a:"10:15" }, { j:[2, 5], de:"09:30", a:"11:30" }] };   /* mêmes heures par défaut que magasin.html */
+  let H = HDEF, F = false;
+  function etat(){ const d = new Date(), n = d.getHours() * 60 + d.getMinutes(), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    if (F) return { o:false, t:"Fermé pour l'instant" }; if (!H) return null;
+    if (!(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(iso)) return { o:false, t:"Fermé aujourd'hui" };
+    const cp = (H.coupures || []).find(c => (c.j || []).includes(d.getDay()) && n >= hm(c.de) && n < hm(c.a)); if (cp) return { o:false, t:"Pause jusqu'à " + ht(cp.a) };
+    const p = (H.plages || []).find(x => n >= hm(x[0]) && n < hm(x[1])); if (p) { let fin = hm(p[1]); const cps = (H.coupures || []).filter(c => (c.j || []).includes(d.getDay()) && hm(c.de) > n).map(c => hm(c.de)); if (cps.length) fin = Math.min(fin, ...cps); return { o:true, reste:fin - n, fin, debut:hm(p[0]) }; }
+    const nx = (H.plages || []).map(x => hm(x[0])).filter(v => v > n).sort((a, b) => a - b)[0]; return { o:false, t:nx != null ? "Rouvre à " + Math.floor(nx / 60) + " h " + String(nx % 60).padStart(2, "0") : "Fermé pour aujourd'hui" }; }
+  function dessiner(){ const e = etat(), C = 2 * Math.PI * 34, a = $q("m2ra"); if (!e) return; $q("mag2").classList.toggle("ferme", !e.o);
+    $q("m2e").textContent = e.o ? "Ouvert · ferme à " + Math.floor(e.fin / 60) + " h " + String(e.fin % 60).padStart(2, "0") : e.t; $q("m2d").className = "m2d " + (e.o ? "v" : "r");
+    const tot = e.o ? Math.max(1, e.fin - e.debut) : 1, f = e.o ? Math.max(0, Math.min(1, e.reste / tot)) : 0; a.style.strokeDasharray = C; a.style.strokeDashoffset = C * (1 - f); a.classList.toggle("bas", e.o && e.reste <= 10);
+    $q("m2rt").textContent = e.o ? (e.reste >= 60 ? Math.floor(e.reste / 60) + " h " + String(e.reste % 60).padStart(2, "0") : e.reste + " min") : "Fermé";
+    $q("m2rs").textContent = e.o ? "pour commander" : "Ton panier se garde : tu l'enverras à l'ouverture."; }
+  fetch("reglages.json", { cache:"no-cache" }).then(r => r.json()).then(r => { H = r.magasinHeures || HDEF; F = !!r.magasinFerme; dessiner(); }).catch(() => {});
+  try { fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/magasin_fermeture_etat", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:"{}" }).then(r => r.ok ? r.json() : null).then(o => { if (o && typeof o.ferme === "boolean") { F = o.ferme; dessiner(); } }).catch(() => {}); } catch(e){}
+  dessiner(); setInterval(dessiner, 30000);
+  $q("m2qr").onclick = () => { document.body.classList.toggle("qrOn"); $q("m2qr").classList.toggle("on"); if (document.body.classList.contains("qrOn")) { const c = document.querySelector(".carte"); if (c) c.scrollIntoView({ behavior:"smooth", block:"center" }); } };
+})();
+</script>
+<style>
+/* 21 déc. : carte Magasin */
+body:not(.qrOn) .carte{display:none!important}
+#bBoutons a[href="magasin.html"],.tuiles a[href="magasin.html"]{display:none!important}
+.mag2{position:relative;margin:6px 0 10px;padding:18px;border-radius:28px;color:#fff;background:radial-gradient(circle at 100% 0%,rgba(235,106,34,.55),transparent 55%),linear-gradient(160deg,#1E2A44,#22335a 60%,#1D5FA8 140%);box-shadow:0 18px 40px rgba(30,42,68,.3);overflow:hidden;animation:m2in .5s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes m2in{from{opacity:0;transform:translateY(12px) scale(.98)}}
+.mag2.ferme{background:radial-gradient(circle at 100% 0%,rgba(122,131,148,.45),transparent 55%),linear-gradient(160deg,#1E2A44,#2a3550)}
+.m2h{display:flex;align-items:center;gap:12px}.m2i{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+.m2t b{display:block;font-size:18px}.m2t span{font-size:14px;opacity:.85}
+.m2d{margin-left:auto;width:12px;height:12px;border-radius:50%;background:#7a8394}.m2d.v{background:#3ee08a;box-shadow:0 0 0 5px rgba(62,224,138,.2)}.m2d.r{background:#ff6b6b;box-shadow:0 0 0 5px rgba(255,107,107,.2)}
+.m2r{display:flex;align-items:center;gap:16px;margin:16px 0 4px}.m2r svg{width:86px;height:86px;flex:none;transform:rotate(-90deg)}
+.m2rf{fill:none;stroke:rgba(255,255,255,.14);stroke-width:8}.m2ra{stroke-dasharray:214;stroke-dashoffset:214;fill:none;stroke:#3ee08a;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset 1s ease}.m2ra.bas{stroke:#EB6A22}
+.m2r b{display:block;font-size:32px;line-height:1;font-weight:800}.m2r small{display:block;margin-top:4px;opacity:.8;font-size:14px;line-height:1.3}
+#m2cmd #vCmd{margin:12px 0 0;color:var(--ec-texte,#14213d)}
+.m2b{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;min-height:56px;border-radius:18px;background:#EB6A22;color:#fff!important;text-decoration:none;font-weight:800;font-size:17px;box-shadow:0 10px 24px rgba(235,106,34,.4)}
+.m2b span{font-size:22px;line-height:1}.mag2.ferme .m2b{background:rgba(255,255,255,.14);box-shadow:none}
+.m2qr{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0 0 10px;padding:10px;border:0;background:none;color:inherit;opacity:.7;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.m2qr.on{opacity:1;color:#EB6A22}
+@media (prefers-reduced-motion:reduce){.mag2{animation:none}}
+</style>
 </body>
 </html>
