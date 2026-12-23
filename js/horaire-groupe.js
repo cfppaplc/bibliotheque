@@ -531,7 +531,7 @@
     return (fete ? '<div class="hg-dz hg-dfete' + fcl(fete) + '"><b>' + esc(fete.msg) + '</b>' + deco(fete) + '</div>' : '') + R.filter(r => !fete || r === "soir").map(r => { if (jr && !fete && r === "pm") return "";
       const E = L1.filter(([, e]) => (plageDe(e) === r || (plageDe(e) === "jour" && r === "am")) && e.type !== "conge" && e.type !== "pedago");
       if (absEleve(d, r)) return '<div class="hg-dz z-' + r + '">' + absCarte(d, r, E.map(y => y[1])) + '</div>';
-      return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
+      return '<div class="hg-dz z-' + r + (jr && r === "am" ? ' z-jour' : '') + '" data-d="' + d + '" data-r="' + r + '">' + E.map(([g, e, k]) => { const p = H.profs[e.prof], na = e.type === "cours" && !p, key = g + "|" + d + "|" + k;
         /* 4 déc. (Jeremy, choix 2) : mon cours donné par un collègue (remplacement, heures créditées) : gris, « Remplacé par X », dans MON horaire */
         const rm = !!(ST.moi && e.echDe && e.echP0 === ST.moi && e.prof !== ST.moi), sty = p && !rm ? ' style="--p:' + p.c + ';--pa:' + p.c + '30"' : '', qui = rm ? 'Remplacé par ' + esc(p ? String(p.nom).split(/\s+/)[0] : "un collègue") : (p ? esc(p.nom) : 'Non assigné');
         if (e.type === "plage") return '<button class="hg-gp" data-ce="' + key + '">' + esc(e.module) + '</button>';
@@ -922,15 +922,15 @@
       const cibleDe = el => { const ce = el.closest("[data-ce]"), cc = el.closest(".hg-c[data-ci]");
         if (ce) { const [g, d, k] = ce.dataset.ce.split("|"), x = duJour(g, d)[+k]; return x ? { g, d, de:x.de } : null; }
         if (cc) { const o = CI[+cc.dataset.ci]; return o ? { g:o.g, d:o.e.d, de:o.e.de } : null; }
-        const ca = el.closest(".hg-cel[data-d]"); if (ca && grs() && ST.groupe && ca.querySelector(".hg-vide")) return { g:ST.groupe, d:ca.dataset.d, p:ca.dataset.r, vide:true };   /* 22 déc. : case vide → Ajouter / Coller */
+        const ca = el.closest(".hg-cel[data-d], .hg-dz[data-d]"); if (ca && !ca.querySelector("[data-ce], .hg-c[data-ci]")) return { g:grs() ? ST.groupe : null, d:ca.dataset.d, p:ca.dataset.r === "jour" ? "am" : ca.dataset.r, vide:true };   /* 22 déc. : case vide (grille ou cellulaire) → Ajouter / Coller */
         return null; };
       let LP_EL = null; const lancer = c => { ST.glisse = Date.now(); ST.lpT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} window.mpHoraireModifier(c, LP_EL); };
       OV.addEventListener("pointerdown", ev => { if (!ST.ens || typeof window.mpHoraireModifier !== "function" || (ev.pointerType === "mouse")) return;
-        const c = cibleDe(ev.target); if (!c) return; LP_EL = ev.target.closest("[data-ce], .hg-c[data-ci], .hg-cel"); lpFin(); lp = { x:ev.clientX, y:ev.clientY, t:setTimeout(() => { lp = null; lancer(c); }, 550) }; });
+        const c = cibleDe(ev.target); if (!c) return; LP_EL = ev.target.closest("[data-ce], .hg-c[data-ci], .hg-cel, .hg-dz"); lpFin(); lp = { x:ev.clientX, y:ev.clientY, t:setTimeout(() => { lp = null; lancer(c); }, 550) }; });
       OV.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) lpFin(); });
       ["pointerup", "pointercancel", "scroll"].forEach(t => OV.addEventListener(t, lpFin, true));
       OV.addEventListener("contextmenu", ev => { if (!ST.ens || typeof window.mpHoraireModifier !== "function") return; const c = cibleDe(ev.target); if (!c) return;
-        ev.preventDefault(); LP_EL = ev.target.closest("[data-ce], .hg-c[data-ci], .hg-cel"); if (Date.now() - (ST.lpT || 0) > 1200) lancer(c); }); }
+        ev.preventDefault(); LP_EL = ev.target.closest("[data-ce], .hg-c[data-ci], .hg-cel, .hg-dz"); if (Date.now() - (ST.lpT || 0) > 1200) lancer(c); }); }
     OV.addEventListener("click", e => {
       if (!OV) return;   /* fenêtre déjà fermée (clic qui suit le glisser de la poignée) */
       const t = e.target, M = mobile();

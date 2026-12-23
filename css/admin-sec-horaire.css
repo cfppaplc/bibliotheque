@@ -272,3 +272,6 @@ mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{backgro
 .hs-enrb.on{background:var(--ad-acc);border-color:var(--ad-acc);color:#fff}.hs-enrb.on:disabled{opacity:.75}
 .hs-enrb i{font-style:normal;display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;padding:0 6px;border-radius:11px;background:rgba(255,255,255,.25);font-size:13px}
 
+/* 22 déc. : dupliquer à des dates précises */
+.hs-dtl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.hs-dtl:empty{display:none}
+.hs-dt{min-height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--ad-acc,#EB6A22);color:#fff;font:700 13.5px inherit;cursor:pointer}

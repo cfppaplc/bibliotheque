@@ -818,7 +818,8 @@ window.ADMIN_HORAIRE = (function(){
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
         + '<details class="hs-rep"' + (dupl ? ' open' : '') + '><summary>Copier sur d\'autres jours, répéter chaque semaine</summary>'
         + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
-        + '<label class="cl-chp"><span>Répéter chaque semaine jusqu\'au</span><input type="date" id="hsJusq" min="' + esc(d) + '"></label></details>'
+        + '<label class="cl-chp"><span>Répéter chaque semaine jusqu\'au</span><input type="date" id="hsJusq" min="' + esc(d) + '"></label>'
+        + '<div class="cl-chp"><span>Ou à des dates précises (une ou plusieurs)</span><input type="date" id="hsAj"><span class="hs-dtl"></span></div></details>'   /* 22 déc. (Jeremy : « dans dupliquer aucun moyen de changer la date ») */
         + '<p class="cl-err" hidden></p><div class="cl-pied">' + (neuf || dupl ? '' : '<button type="button" class="cl-b hs-sup" data-sup>Supprimer</button>') + '<span class="hs-esp"></span><button type="button" class="cl-b" data-x>Annuler</button><button type="button" class="cl-b prim" data-ok>' + (dupl ? 'Dupliquer' : neuf ? 'Ajouter' : 'Enregistrer') + '</button></div>';
       const q = s => z.querySelector(s), err = t => { const p0 = q(".cl-err"); p0.textContent = t; p0.hidden = !t; };
       const typ = () => (z.querySelector('input[name=hsT]:checked') || {}).value || "cours";
@@ -835,6 +836,8 @@ window.ADMIN_HORAIRE = (function(){
             if (f === "x") { ta.value = v.replace(/\*\*|==|\[\/?(?:rouge|bleu|vert|orange|fjaune|fvert|frose|fbleu)\]/g, ""); maj(); ta.focus(); return; }
             const sel = v.slice(a0, a1) || "texte", [o, c] = f === "==" || f === "**" ? [f, f] : ["[" + f + "]", "[/" + f + "]"];
             ta.value = v.slice(0, a0) + o + sel + c + v.slice(a1); ta.focus(); ta.setSelectionRange(a0 + o.length, a0 + o.length + sel.length); maj(); }; } }
+      { const aj = z.querySelector("#hsAj"), tl = z.querySelector(".hs-dtl"); if (aj && tl) aj.onchange = () => { const v = aj.value; if (!v || tl.querySelector('[data-dt="' + v + '"]')) return;
+          const b = document.createElement("button"); b.type = "button"; b.className = "hs-dt"; b.dataset.dt = v; b.title = "Retirer"; b.textContent = dt(v).toLocaleDateString("fr-CA", { weekday:"short", day:"numeric", month:"short" }) + " ×"; b.onclick = () => b.remove(); tl.appendChild(b); aj.value = ""; }; }
       if (dupl) z.querySelectorAll(".hs-types input, #hsMod, #hsD, #hsDe, #hsA, #hsCode, #hsLoc, #hsProf, #hsNote, .hs-ets input, #hsEtx, #hsAv, .hs-etb button").forEach(n => n.disabled = true);
       q("[data-x]").onclick = fermer;
       z.querySelectorAll("[data-mch]").forEach(b => b.onclick = () => { const i = q("#hsMod"); i.value = b.dataset.mch; z.querySelectorAll("[data-mch]").forEach(y => y.classList.toggle("on", y === b));
@@ -855,8 +858,9 @@ window.ADMIN_HORAIRE = (function(){
           n.prof = pr || null; const co = q("#hsCode").value.replace(/\D/g, ""); if (co){ if (co.length !== 6) return err("Le code a 6 chiffres (ex. 307 538)."); n.code = co.slice(0, 3) + " " + co.slice(3); }
           const lo = q("#hsLoc").value.trim().toUpperCase().replace(/^R\s*-?\s*/, "R-"); if (lo) n.local = lo; }
         if (n.de >= "17:00") n.soir = true;
-        const jrs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => +i.value), jusq = q("#hsJusq").value;
-        if (dupl && !jrs.length && !jusq) return err("Choisis des jours ou une date de fin.");
+        const jrs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => +i.value), jusq = q("#hsJusq").value, DTS = [...z.querySelectorAll(".hs-dtl [data-dt]")].map(b => b.dataset.dt);
+        if (q("#hsAj").value && !DTS.includes(q("#hsAj").value)) DTS.push(q("#hsAj").value);
+        if (dupl && !jrs.length && !jusq && !DTS.length) return err("Choisis des jours, une date précise ou une date de fin.");
         if (!neuf && !dupl && n.module !== x.module && q("#hsMuet") && q("#hsMuet").checked) { MUETS.add(G + "|" + x.d + "|" + x.de); MUETS.add(G + "|" + n.d + "|" + n.de); }
         avant();
         if (n._np){ D.profs[n._np.k] = n._np.p; delete n._np; }
@@ -867,6 +871,7 @@ window.ADMIN_HORAIRE = (function(){
         for (let w = 0; w < 60; w++){ const L2 = lundi(plus(lun, 7 * w)); if (w && (!jusq || iso(L2) > jusq)) break;
           for (const j of jours){ const dd = iso(plus(L2, j)); if (dd === ref.d || (jusq && w && dd > jusq)) continue;
             if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); nc++; } }
+        for (const dd of DTS){ if (!/^\d{4}-\d\d-\d\d$/.test(dd) || dd === ref.d) continue; if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); nc++; }
         SEL = new Set([base._k]); fermer();
         apres((dupl ? "" : neuf ? "Cours ajouté" : "Cours modifié") + (nc ? (dupl ? "" : " + ") + pl(nc, "copie") : (dupl ? "Aucune copie" : "")) + (saut ? " · " + saut + " jour" + (saut > 1 ? "s" : "") + " déjà pris à cette heure (gardés)" : "") + "."); };
     }); }

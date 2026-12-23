@@ -304,7 +304,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=66"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=66"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=67"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
@@ -333,7 +333,7 @@
   /* 22 déc. (Jeremy : « ça ouvre pas directement modifié, ça m'amène à un deuxième horaire ») : garder le doigt sur un cours de SON horaire
      → petit menu ici (Modifier, Copier, Dupliquer, Supprimer; case vide : Ajouter, Coller). L'éditeur caché fait le travail; seule la fenêtre
      de modification paraît, par-dessus. Tout s'enregistre seul et l'horaire du Portail se met à jour. */
-  let EDH_CLIP = false, EDH_Q = [];
+  let EDH_CLIP = false, EDH_Q = [], EDH_CLIPG = null;
   function edhEnvoyer(m){ const d = edhPreparer(); if (!EDH_PRET) { EDH_Q.push(m); return; } try { d.querySelector("iframe").contentWindow.postMessage(m, location.origin); } catch(e){} }
   function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); d.classList.toggle("on", tir); if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
     document.documentElement.classList.toggle("cc-edhOn", tir); edhEnvoyer({ mp:"horaire-mode", tir }); }
@@ -343,11 +343,15 @@
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); const t = document.getElementById("ccHtoast"); if (t && t.classList.contains("att")) t.classList.remove("on", "att"); }
     if (m.mp === "horaire-tiroir" && !m.ouvert && document.querySelector("#ccEdH.tir")) edhMode(false);
-    if (m.mp === "horaire-fait") { EDH_CLIP = !!m.clip; if (!m.ok) toastH("Ce cours n'a pas été trouvé dans l'horaire. Rafraîchis la page."); else if (m.a === "copier") toastH("Cours copié : garde le doigt sur une case vide pour le coller."); }
+    if (m.mp === "horaire-fait") { EDH_CLIP = !!m.clip; if (!m.ok) toastH("Ce cours n'a pas été trouvé dans l'horaire. Rafraîchis la page."); else if (m.a === "copier") { toastH("Cours copié."); clipBande(true); } else if (m.a === "coller") clipBande(false); }
     if (m.mp === "horaire-enregistre") { toastH("Horaire enregistré : les élèves le voient tout de suite."); edhRafraichir(); } });
   function toastH(t, att){ let e = document.getElementById("ccHtoast"); if (!e) { e = document.createElement("div"); e.id = "ccHtoast"; e.className = "cc-htoast"; e.setAttribute("role", "status"); document.body.appendChild(e); }
     e.textContent = t; e.classList.remove("on"); e.classList.toggle("att", !!att); void e.offsetWidth; e.classList.add("on"); clearTimeout(e._t); if (!att) e._t = setTimeout(() => e.classList.remove("on"), 3200); }
-  function menuH(c, el){ document.querySelectorAll(".cc-hmenu").forEach(x => x.remove());
+  function clipBande(on){ let b = document.getElementById("ccClip"); if (!on) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("div"); b.id = "ccClip"; b.className = "cc-clip"; b.setAttribute("role", "status");
+      b.innerHTML = '<span><b>1 cours copié</b> Garde le doigt sur une case libre pour le coller.</span><button type="button">Annuler</button>'; document.body.appendChild(b);
+      b.querySelector("button").onclick = () => { EDH_CLIP = false; clipBande(false); }; } }
+  function menuH(c, el){ if (c.vide && !c.g) c.g = EDH_CLIPG || (window.mpHoraire && mpHoraire.etat && mpHoraire.etat.groupe) || null; document.querySelectorAll(".cc-hmenu").forEach(x => x.remove());
     const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"], ["dupliquer", "Dupliquer sur d'autres jours"], ["supprimer", "Supprimer"]];
     const m = document.createElement("div"); m.className = "cc-hmenu"; m.setAttribute("role", "menu");
     m.innerHTML = L.map(([a, t]) => '<button type="button" role="menuitem" data-a="' + a + '"' + (a === "supprimer" ? ' class="dang"' : '') + '>' + t + '</button>').join("");
@@ -358,7 +362,7 @@
     const dehors = ev => { if (!m.contains(ev.target)) fermer(); }; setTimeout(() => addEventListener("pointerdown", dehors, true), 50);
     m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; fermer(); if (!EDH_PRET) toastH("Un instant : ouverture de l'éditeur…", true);
       if (a === "modifier" || a === "dupliquer" || a === "ajouter") edhMode(true);
-      edhEnvoyer(Object.assign({ mp:"horaire-action", a }, c)); }); }
+      if (a === "copier") EDH_CLIPG = c.g; edhEnvoyer(Object.assign({ mp:"horaire-action", a }, c)); }); }
   function ouvrirEditeurH(c, el){ if (c && c.g && c.d) return menuH(c, el);
     const d = edhPreparer(); d.classList.remove("tir"); edhEnvoyer({ mp:"horaire-mode", tir:false }); d.classList.add("on"); d.removeAttribute("aria-hidden"); document.documentElement.classList.add("cc-edhOn"); }
   /* 21 déc. (Jeremy : idée 2) : bande des jours de la semaine au-dessus de Mon horaire (cellulaire) : Lun à Ven, points de couleur par cours,
