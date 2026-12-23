@@ -186,3 +186,17 @@
 .hm .hm-t em{display:block;padding:0;background:none;color:#fff;border-radius:0;opacity:.95!important}
 .hm .hm-t em .etx-rouge{color:#FFB8B1}.hm .hm-t em .etx-bleu{color:#C9DEFF}.hm .hm-t em .etx-vert{color:#BDF2CB}.hm .hm-t em .etx-orange{color:#FFD3AE}
 .hm .hm-t em mark{color:#1d2340}
+/* 22 déc. : fiche d'un cours et panneau des échanges en feuille par-dessus la vue cellulaire */
+@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+  html.hm-on #ccHor #hgOv.hm-bul{display:block!important;position:fixed;inset:0;z-index:9250;background:rgba(10,16,30,.42);overflow:hidden}
+  html.hm-on #ccHor #hgOv.hm-bul *{visibility:hidden}
+  html.hm-on #ccHor #hgOv.hm-bul .hg-bulle,html.hm-on #ccHor #hgOv.hm-bul .hg-bulle *{visibility:visible}
+  html.hm-on #ccHor #hgOv.hm-bul .hg-bulle{position:fixed;left:0;right:0;bottom:0;margin:0;max-height:82vh;overflow:auto;padding:6px 6px calc(16px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:#fff;box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(100%);opacity:1;transition:transform .32s cubic-bezier(.16,1,.3,1)}
+  html.hm-on #ccHor #hgOv.hm-bul .hg-bulle.vu{transform:none}
+  .hm-ex{position:relative}.hm-ex i{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#EB6A22;color:#fff;font:800 11px/20px system-ui;font-style:normal;text-align:center;padding:0 5px}
+}
+/* 22 déc. (Jeremy) : espace entre vendredi et lundi pour voir qu'on change de semaine */
+@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+  .hm .hm-j.hm-lun{margin-left:30px;position:relative;overflow:visible}
+  .hm .hm-j.hm-lun::before{content:attr(data-sem);position:absolute;left:-15px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:center;white-space:nowrap;width:0;display:flex;justify-content:center;font:800 10.5px/1 system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--hm-sem,#8A93A6);pointer-events:none}
+}

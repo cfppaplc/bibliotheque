@@ -1182,5 +1182,14 @@
     return true; }
   /* 22 déc. : données pour la vue cellulaire du Portail (js/horaire-mobile.js) */
   const mob = () => (H && ST) ? { H, ST, duJour, plageDe, nomG, feteDe, aujourdhui, iso, dt, lundi, plus, etqVis, etxH, annule, profDuCompte } : null;
-  window.mpHoraire = { _ech:() => EX, ouvrir, recharger, mob, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  /* 22 déc. (Jeremy : « l'échange oui ») : vue cellulaire du Portail : fiche d'un cours (avec Remplacement / Échange) et panneau des échanges,
+     montrés en feuille par-dessus la nouvelle vue (#hgOv.hm-bul) */
+  function bulMob(){ if (!OV) return null; const bu = OV.querySelector(".hg-bulle"); if (!bu) return null; OV.classList.add("hm-bul");
+    if (!bu._obs) { bu._obs = new MutationObserver(() => { if (bu.hidden || !bu.classList.contains("vu")) setTimeout(() => { if (bu.hidden || !bu.classList.contains("vu")) OV.classList.remove("hm-bul"); }, 250); }); bu._obs.observe(bu, { attributes:true, attributeFilter:["hidden", "class"] }); }
+    return bu; }
+  function mobFiche(g, d, de){ const L = duJour(g, d), k = L.findIndex(e => e.de === de); if (k < 0) return false; const key = g + "|" + d + "|" + k, bu = bulMob(); if (!bu) return false;
+    bu.innerHTML = detailCase(key); bu.hidden = false; brancherRdv(bu, key); brancherEch(bu, key); requestAnimationFrame(() => bu.classList.add("vu")); return true; }
+  function mobEch(){ if (!bulMob()) return false; echPanneau(); return true; }
+  const echAtt = () => { const E = absEns(); return E ? EX.filter(x => x.statut === "propose" && x.a_ens === E.ens).length : 0; };
+  window.mpHoraire = { _ech:() => EX, ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();

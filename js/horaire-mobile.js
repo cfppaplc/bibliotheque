@@ -14,7 +14,7 @@
   const PD = { jours:2, couleur:"prof", local:true, prec:true, soir:true, ouvrir:"moi" };
   let P = PD; try { P = Object.assign({}, PD, JSON.parse(LS.get("hmP", "{}"))); } catch(e){}
   const garderP = () => LS.set("hmP", JSON.stringify(P));
-  let Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
+  let LPT = 0, Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
 
   function entrees(d){   /* [{g, e}] du jour pour la sélection */
     const { H, ST, duJour } = M; const out = [];
@@ -37,7 +37,7 @@
 
   function carte(d0){ const { iso, plageDe, feteDe } = M, d = iso(d0), i = (d0.getDay() + 6) % 7, auj = iso(M.aujourdhui()), L = entrees(d);
     const off = L.find(x => x.e.type === "conge" || x.e.type === "pedago"), fete = feteDe(d), dd = M.dt(d);
-    let h = '<section class="hm-j' + (d === auj ? ' auj' : '') + '" data-i="' + i + '" data-d="' + d + '"><header><b>' + JN[i] + '</b><span>' + dd.getDate() + ' ' + dd.toLocaleDateString("fr-CA", { month:"short" }) + '</span></header><div class="hm-z">';
+    let h = '<section class="hm-j' + (d === auj ? ' auj' : '') + (i === 0 ? ' hm-lun' : '') + '" data-i="' + i + '" data-d="' + d + '"' + (i === 0 ? ' data-sem="Sem. du ' + dd.getDate() + ' ' + dd.toLocaleDateString("fr-CA", { month:"short" }).replace(".", "") + '"' : '') + '><header><b>' + JN[i] + '</b><span>' + dd.getDate() + ' ' + dd.toLocaleDateString("fr-CA", { month:"short" }) + '</span></header><div class="hm-z">';
     const noel = fete && fete.f && fete.f.id === "noel";
     if (off && !noel) h += '<div class="hm-off" data-g="' + esc(off.g) + '" data-d="' + esc(off.e.d) + '" data-de="' + esc(off.e.de) + '"><b>' + esc(off.e.module) + '</b><span>' + (off.e.type === "pedago" ? "Journée pédagogique" : "Pas de cours") + '</span></div>';   /* 22 déc. : appui long = Modifier / Supprimer */
     else if (noel) h += '<div class="hm-fete" data-d="' + d + '" data-p="am"><b>' + esc(fete.f.msg) + '</b><span>Bon congé!</span></div>';
@@ -62,7 +62,7 @@
     /* 22 déc. (Jeremy : « la transition entre les semaines est lente et pas belle ») : une seule bande continue (semaine d'avant, cette semaine,
        semaine d'après); on glisse d'une semaine à l'autre sans rien recharger; la bande s'allonge toute seule aux deux bouts. */
     const semaine = l => [0, 1, 2, 3, 4].map(k => carte(plus(l, k))).join("");
-    Z.innerHTML = '<div class="hm-h"><div class="hm-r1"><h2>Horaire</h2><button type="button" class="hm-mod hm-cal" aria-label="Aller à une date" title="Aller à une date"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><button type="button" class="hm-mod" aria-label="Modifier l\'horaire" title="Modifier l\'horaire"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'
+    Z.innerHTML = '<div class="hm-h"><div class="hm-r1"><h2>Horaire</h2><button type="button" class="hm-mod hm-ex" aria-label="Échanges avec mes collègues" title="Échanges"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><i hidden></i></button><button type="button" class="hm-mod hm-cal" aria-label="Aller à une date" title="Aller à une date"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button><button type="button" class="hm-mod" aria-label="Modifier l\'horaire" title="Modifier l\'horaire"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'
       + '<div class="hm-seg" role="tablist">' + (ST.moi ? '<button type="button" data-s="moi"' + (SEL === "moi" ? ' class="on"' : '') + '>Moi</button>' : '') + G.map(g => '<button type="button" data-s="' + esc(g) + '"' + (SEL === g ? ' class="on"' : '') + '>' + esc(M.nomG(g)) + '</button>').join("") + '</div>'
       + '<div class="hm-wk"></div></div>'
       + '<div class="hm-car">' + [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(k => semaine(plus(BASE, 7 * k))).join("") + '</div>';   /* 22 déc. : 9 semaines prêtes à l'ouverture (glisser sans attente) */
@@ -84,7 +84,8 @@
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
     Z.className = "hm hm-n" + P.jours; Z.style.setProperty("--hm-n", P.jours);
     Z.querySelector(".hm-cal").onclick = allerA;
-    const md = Z.querySelector(".hm-mod:not(.hm-cal)"); md.setAttribute("aria-label", "Réglages de l'horaire"); md.title = "Réglages"; md.onclick = reglages;
+    { const ex = Z.querySelector(".hm-ex"), n = mpHoraire.echAtt ? mpHoraire.echAtt() : 0; ex.querySelector("i").hidden = !n; ex.querySelector("i").textContent = n; ex.onclick = () => mpHoraire.mobEch && mpHoraire.mobEch(); }
+    const md = Z.querySelector(".hm-mod:not(.hm-cal):not(.hm-ex)"); md.setAttribute("aria-label", "Réglages de l'horaire"); md.title = "Réglages"; md.onclick = reglages;
     appuiLong(car); }
     /* 22 déc. (Jeremy : « un bouton pour changer de place dans l'horaire rapidement ») : petit calendrier du mois; toucher un jour = y aller */
   function allerA(){ document.querySelectorAll(".hm-set").forEach(x => x.remove()); const { iso, plus, lundi } = M, auj = M.aujourdhui(); let mo = new Date(plus(BASE, IDX)); mo.setDate(1);
@@ -129,12 +130,13 @@
       const f = el.closest(".hm-fete[data-d]"); if (f) { const off = f.closest(".hm-j") && null; return [{ g:SEL === "moi" ? null : SEL, d:f.dataset.d, p:"am", vide:true }, f]; }
       const l = el.closest(".hm-lib"); if (l) return [{ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p, vide:true }, l]; return null; };
     car.addEventListener("pointerdown", ev => { if (typeof window.mpHoraireModifier !== "function") return; const c = cible(ev.target); if (!c) return; fin();
-      c[1].classList.add("hm-press"); lp = { x:ev.clientX, y:ev.clientY, el:c[1], t:setTimeout(() => { c[1].classList.remove("hm-press"); lp = null; try { navigator.vibrate && navigator.vibrate(15); } catch(x){} mpHoraireModifier(c[0], c[1]); }, 500) }; });
+      c[1].classList.add("hm-press"); lp = { x:ev.clientX, y:ev.clientY, el:c[1], t:setTimeout(() => { c[1].classList.remove("hm-press"); lp = null; LPT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} mpHoraireModifier(c[0], c[1]); }, 500) }; });
     const annuler = () => { if (lp) lp.el.classList.remove("hm-press"); fin(); };
     car.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) annuler(); }, { passive:true });
     ["pointerup", "pointercancel", "scroll"].forEach(t => car.addEventListener(t, annuler, true));
     car.addEventListener("contextmenu", ev => { if (cible(ev.target)) ev.preventDefault(); });
-    car.addEventListener("click", ev => { const l = ev.target.closest(".hm-lib"); if (!l || typeof window.mpHoraireColler !== "function") return;   /* 22 déc. : cours copié → toucher une case libre le colle */
+    car.addEventListener("click", ev => { const b = ev.target.closest(".hm-b"); if (b && Date.now() - (LPT || 0) > 700 && mpHoraire.mobFiche) { mpHoraire.mobFiche(b.dataset.g, b.dataset.d, b.dataset.de); return; }   /* 22 déc. : toucher un cours = sa fiche (remplacement, échange) */
+      const l = ev.target.closest(".hm-lib"); if (!l || typeof window.mpHoraireColler !== "function") return;   /* 22 déc. : cours copié → toucher une case libre le colle */
       if (mpHoraireColler({ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p })) { l.classList.add("hm-press"); l.textContent = "Collage…"; } }); }
 
   /* branchement : #ccHor (onglet Horaire du Portail) */

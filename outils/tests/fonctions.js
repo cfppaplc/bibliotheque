@@ -3490,6 +3490,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
         return { j: document.querySelectorAll("#ccHor .hm-j").length, b: document.querySelectorAll("#ccHor .hm-b").length, seg: [...document.querySelectorAll("#ccHor .hm-seg button")].map(b => b.textContent).join(",") }; });
       await attendre(500); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/hm-" + w + "-" + (clair ? "c" : "f") + ".png" });
       vrai(r.j === 45 && r.b > 0, tag + " : vue cellulaire du Portail : " + JSON.stringify(r));
+      /* 22 déc. : toucher un cours = sa fiche (remplacement, échange) en feuille */
+      { const f = await p.evaluate(async () => { const b = document.querySelector("#ccHor .hm-b"); const r0 = mpHoraire.mobFiche(b.dataset.g, b.dataset.d, b.dataset.de); await new Promise(o => setTimeout(o, 400)); const bu = document.querySelector("#hgOv .hg-bulle");
+          const out = { r0, cl: document.getElementById("hgOv").classList.contains("hm-bul"), vu: bu && bu.classList.contains("vu"), t: bu ? bu.innerText.slice(0, 40) : "" }; document.getElementById("hgOv").classList.remove("hm-bul"); if (bu) { bu.classList.remove("vu"); bu.hidden = true; } return out; });
+        vrai(f.r0 && f.cl && f.vu && f.t, tag + " : fiche d'un cours au cellulaire : " + JSON.stringify(f)); }
       await p.evaluate(() => document.querySelectorAll("#ccHor .hm-wk button")[3].click()); await attendre(900);
       if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/hm2-" + w + "-" + (clair ? "c" : "f") + ".png" });
       { const avant = await p.locator("#ccHor .hm-wk button b").first().innerText(); await p.evaluate(() => { const c = document.querySelector("#ccHor .hm-car"); c.scrollLeft = c.scrollWidth; }); await attendre(1200);
