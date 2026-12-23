@@ -303,8 +303,8 @@
     const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); horModif(z); try { window.mpHoraireMobile && mpHoraireMobile.monter(); } catch(e){} fin(true); })
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
-    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=70"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=75"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=71"; document.head.appendChild(l);
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=76"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;

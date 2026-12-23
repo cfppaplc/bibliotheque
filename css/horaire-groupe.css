@@ -936,3 +936,8 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-bqps button.on{background:#1E2A44;color:#fff}#hgOv .hg-bqps button.on i{background:#EB6A22;color:#fff}
 #hgOv .hg-bqps u{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#EB6A22;color:#fff;font:800 11px/18px system-ui;text-decoration:none;text-align:center}
 #hgOv .hg-bqps button.on u{background:#fff;color:#1E2A44}
+/* 23 déc. : ma banque d'heures (enseignant) */
+#hgOv .hg-bqtot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;margin-bottom:8px;border-radius:16px;background:#f5f6fa;color:#141b2b}
+#hgOv .hg-bqtot small{font-size:14px;font-weight:700;color:#6b7280}#hgOv .hg-bqtot b{font:800 24px system-ui}
+#hgOv .hg-bqtot.moins{background:rgba(214,69,53,.09)}#hgOv .hg-bqtot.moins b{color:#b3261e}#hgOv .hg-bqtot.plus{background:rgba(31,157,88,.09)}#hgOv .hg-bqtot.plus b{color:#1d7a45}
+#hgOv div.hg-bqk{cursor:default}

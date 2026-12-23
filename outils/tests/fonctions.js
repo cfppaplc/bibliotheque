@@ -4307,8 +4307,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 3 déc. : échanges d'horaire (outils/echanges.sql) : bouton « Échanges » (1 demande reçue), solde « Tu dois 3,5 h à Michel » */
     vrai(await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-ech i"); return !!b && b.hidden; }), "Échanges : bouton absent ou pastille sans demande " + JSON.stringify(await p.evaluate(() => [mpHoraire._ech().length, !!document.querySelector("#ccHor .hg-tete"), !!document.querySelector("#ccHor .hg-tete .hg-x"), !!document.querySelector("#ccHor .hg-pdf"), p => 0])));
     await p.evaluate(() => document.querySelector("#ccHor .hg-ech").click()); await attendre(500);
-    { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 1 h à Michel/.test(tx) && /Changements à venir/.test(tx) && /Jeremy\s*remplace\s*Michel/.test(tx) && /Annuler/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
-    if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echanges.png" }); }
+    { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Michel[\s\S]*Tu lui dois 1 h/.test(tx) && /Changements à venir/.test(tx) && /Jeremy\s*remplace\s*Michel/.test(tx) && /Annuler/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
+    if (CAP) { await p.evaluate(() => mpHoraire.mobEch()); await attendre(500); await p.screenshot({ path: CAP + "/echanges.png" }); }
     /* 22 déc. : banque d'heures (administrateur) : changer le solde Jeremy–Michel à 0 */
     { await p.evaluate(() => mpHoraire.banque()); await attendre(300); if (CAP) { await attendre(500); await p.screenshot({ path: CAP + "/banque.png" }); await p.evaluate(() => document.querySelector('#ccHor .hg-bulle [data-bqk="michel.beauchesne"]').click()); await attendre(300); await p.screenshot({ path: CAP + "/banque2.png" });  }
       const t1 = await p.locator("#ccHor .hg-bulle").innerText();
