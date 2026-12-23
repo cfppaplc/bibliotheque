@@ -146,8 +146,11 @@ window.ADMIN_HORAIRE = (function(){
   /* 4 déc. (Jeremy : « dans l'horaire des groupes, changer la matière sans aviser les autres, mais que ça change pour eux aussi ») :
      « Modifier » → « Changement discret » (coché) : la case modifiée (avant et après) ne donne aucun avis aux élèves à « Publier ». */
   const MUETS = new Set();
+  /* 22 déc. (Jeremy : « qu'ils ne soient pas avisés svp, à part si on coche Aviser ») : par défaut, AUCUN avis aux élèves; seule une case cochée
+     « Aviser les élèves » (fenêtre Ajouter / Modifier / Dupliquer) avise, pour ces cours-là. Copier-coller, glisser, supprimer : pas d'avis. */
+  const AVIS = new Set();
   function avisChangements(B, out, g){
-    const a0 = iso(aujd()), a7 = iso(plus(aujd(), 7)), fen = x => x.d >= a0 && x.d <= a7 && x.type !== "libre" && !MUETS.has(g + "|" + x.d + "|" + x.de), E = out.etiquettes || {}, vis = k => !!(E[k] && E[k].el === true);
+    const a0 = iso(aujd()), a7 = iso(plus(aujd(), 7)), fen = x => x.d >= a0 && x.d <= a7 && x.type !== "libre" && AVIS.has(g + "|" + x.d + "|" + x.de), E = out.etiquettes || {}, vis = k => !!(E[k] && E[k].el === true);
     const O = (((B.horaire || {})[g]) || []).concat(calDeploie(g, B.calendrier || []).map(propre)).filter(fen), N = out.horaire[g].filter(fen);
     const jr = d => { const x = dt(d); return JL[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MC[x.getMonth()]; }, ann = x => (x.et || []).includes("annule");
     const T = [], vuO = new Set(), resteN = [];
@@ -216,7 +219,7 @@ window.ADMIN_HORAIRE = (function(){
     if (BAN && BAN.t) BAN.t = BAN.t.replace(/^Horaire publié/, OK); dessiner(); }
   let LISTE_PUB = null;
   async function fait(){ if (IDS_PUB != null) CLES0 = IDS_PUB; if (LISTE_PUB) { PUBL = Object.assign(PUBL || {}, { groupes:LISTE_PUB }); LISTE_PUB = null; }   /* après la publication : nouveau point de départ, puis l'horaire des avis au serveur */
-    B0 = signature(); if (PUBL && LIGNES) PUBL.maj = LIGNES.maj; Object.keys(D.groupes).forEach(g => { try { cx().oublierProtege("horaires/groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json"); } catch(e){} });
+    B0 = signature(); AVIS.clear(); if (PUBL && LIGNES) PUBL.maj = LIGNES.maj; Object.keys(D.groupes).forEach(g => { try { cx().oublierProtege("horaires/groupe-" + g.replace(/[^A-Za-z0-9]/g, "") + ".chiffre.json"); } catch(e){} });
     try { cx().oublierProtege(F_ENS); } catch(e){}
     if (!VIA_BASE && F_HOR) { const c0 = haCle(); if (c0.p_ens && c0.p_jeton) try { await versBase(F_HOR, c0); window.mpHoraireBase && mpHoraireBase.oublier(); } catch(e){} }   /* 21 déc. */
     F_HOR = null;
@@ -814,7 +817,7 @@ window.ADMIN_HORAIRE = (function(){
             return '<label><input type="checkbox" value="' + esc(k) + '"' + ((x.et || []).includes(k) ? ' checked' : '') + '><span style="--e:' + esc(t.c) + '"><i></i>' + esc(t.nom) + (t.el ? '' : SVG(ICO.oeil)) + '</span></label>'; }).join("") + '</div></div>'
         + '<label class="cl-chp"><span>Précision (facultatif)</span><span class="hs-etb" role="toolbar" aria-label="Mise en forme de la précision"><span class="hs-etg">Surligner</span><button type="button" data-f="fjaune" class="hs-sw etx-fjaune" aria-label="Surligner en jaune"></button><button type="button" data-f="fvert" class="hs-sw etx-fvert" aria-label="Surligner en vert"></button><button type="button" data-f="frose" class="hs-sw etx-frose" aria-label="Surligner en rose"></button><button type="button" data-f="fbleu" class="hs-sw etx-fbleu" aria-label="Surligner en bleu"></button><span class="hs-etg">Texte</span><button type="button" data-f="**" title="Gras"><b>Gras</b></button><button type="button" data-f="rouge" class="etx-rouge" aria-label="Rouge">●</button><button type="button" data-f="orange" class="etx-orange" aria-label="Orange">●</button><button type="button" data-f="vert" class="etx-vert" aria-label="Vert">●</button><button type="button" data-f="bleu" class="etx-bleu" aria-label="Bleu">●</button><button type="button" data-f="x" title="Enlever la mise en forme">Effacer</button></span><textarea id="hsEtx" rows="2" autocomplete="off" placeholder="ex. Apporter : calculatrice">' + esc(x.etx || "") + '</textarea><span class="hs-etp" aria-live="polite"></span></label>'
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAv"' + (x.av ? ' checked' : '') + '><span>Aviser les élèves sur leur cellulaire <small>(à « Publier », une seule fois; il faut une précision)</small></span></label></div>'
-        + (!neuf && !dupl ? '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsMuet" checked><span>Changement de matière discret : aucun avis aux élèves <small>(l\'horaire change quand même pour tous à « Publier »; une annulation ou un changement d\'heure avise toujours)</small></span></label></div>' : '')
+        + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAvis"><span>Aviser les élèves <small>(sinon l\'horaire change sans avis; seulement pour les 7 prochains jours)</small></span></label></div>'
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
         + '<details class="hs-rep' + (dupl ? ' hs-dupl' : '') + '"' + (dupl ? ' open' : '') + '><summary>' + (dupl ? 'Dupliquer aux dates' : 'Copier sur d\'autres jours, répéter chaque semaine') + '</summary>'
         + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
@@ -861,7 +864,8 @@ window.ADMIN_HORAIRE = (function(){
         const jrs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => +i.value), jusq = q("#hsJusq").value, DTS = [...z.querySelectorAll(".hs-dtl [data-dt]")].map(b => b.dataset.dt);
         if (q("#hsAj").value && !DTS.includes(q("#hsAj").value)) DTS.push(q("#hsAj").value);
         if (dupl && !jrs.length && !jusq && !DTS.length) return err(dupl ? "Choisis au moins une date." : "Choisis des jours, une date précise ou une date de fin.");
-        if (!neuf && !dupl && n.module !== x.module && q("#hsMuet") && q("#hsMuet").checked) { MUETS.add(G + "|" + x.d + "|" + x.de); MUETS.add(G + "|" + n.d + "|" + n.de); }
+        const AV = !!(q("#hsAvis") && q("#hsAvis").checked), avk = y => { if (AV && y) AVIS.add(G + "|" + y.d + "|" + y.de); };
+        if (!neuf && !dupl) { avk(x); avk(n); } if (neuf) avk(n);
         avant();
         if (n._np){ D.profs[n._np.k] = n._np.p; delete n._np; }
         const L = liste(); let base;
@@ -870,8 +874,8 @@ window.ADMIN_HORAIRE = (function(){
         let nc = 0, saut = 0;
         for (let w = 0; w < 60; w++){ const L2 = lundi(plus(lun, 7 * w)); if (w && (!jusq || iso(L2) > jusq)) break;
           for (const j of jours){ const dd = iso(plus(L2, j)); if (dd === ref.d || (jusq && w && dd > jusq)) continue;
-            if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); nc++; } }
-        for (const dd of DTS){ if (!/^\d{4}-\d\d-\d\d$/.test(dd) || dd === ref.d) continue; if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); nc++; }
+            if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); avk(y); nc++; } }
+        for (const dd of DTS){ if (!/^\d{4}-\d\d-\d\d$/.test(dd) || dd === ref.d) continue; if (L.some(y => y.d === dd && y.de === ref.de)) { saut++; continue; } const y = Object.assign({}, ref, { d:dd }); kDe(y); L.push(y); avk(y); nc++; }
         SEL = new Set([base._k]); fermer();
         apres((dupl ? "" : neuf ? "Cours ajouté" : "Cours modifié") + (nc ? (dupl ? "" : " + ") + pl(nc, "copie") : (dupl ? "Aucune copie" : "")) + (saut ? " · " + saut + " jour" + (saut > 1 ? "s" : "") + " déjà pris à cette heure (gardés)" : "") + "."); };
     }); }
@@ -923,5 +927,5 @@ window.ADMIN_HORAIRE = (function(){
     const e = m.de ? (D.horaire[G] || []).find(x => x.d === m.d && x.de === m.de) : null;
     if (a === "modifier" && e) editer(e); else if (a === "dupliquer" && e) editer(e, null, true); else if (a === "copier" && e) copier([e]); else if (a === "supprimer" && e) supprimer([e]);
     else if (a === "ajouter" && m.d) editer(null, { d:m.d, p:m.p || "am" }); else if (a === "coller" && m.d && CLIP.length) coller({ d:m.d, p:m.p || (e ? caseDe(e) : "am") }); else return false; return true; }
-  return { vue, assurer:charger, cibler, action, aClip:() => CLIP.length > 0, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
+  return { vue, assurer:charger, cibler, action, aClip:() => CLIP.length > 0, _muets:MUETS, _avis:AVIS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

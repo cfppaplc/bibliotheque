@@ -5656,7 +5656,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   /* 4 déc. (Jeremy : « suggérer les matières déjà dans cet horaire ») + « Changement discret » coché par défaut */
   { const ch = await p.$$eval(".hs-tir.on .hs-mchips [data-mch]", L => L.map(b => b.dataset.mch)); vrai(ch.length >= 1, "Modifier : aucune matière suggérée");
     await p.click('.hs-tir.on .hs-mchips [data-mch]:not(.on)').catch(() => {}); const v = await p.inputValue("#hsMod");
-    vrai(ch.includes(v) && await p.isChecked("#hsMuet"), "Modifier : la matière touchée ne remplit pas le champ, ou « Changement discret » pas coché (" + v + ")");
+    vrai(ch.includes(v) && !(await p.isChecked("#hsAvis")), "Modifier : la matière touchée ne remplit pas le champ, ou « Aviser les élèves » coché par défaut (22 déc.) (" + v + ")");
     if (process.env.CAPTURES) await p.locator(".hs-tir.on").screenshot({ path: process.env.CAPTURES + "/horaire-modifier.png" }); }
   await p.fill("#hsMod", "Raccordement d'appareils"); await p.click(".hs-tir [data-ok]"); await attendre(700);
   e = await etat(); vrai(e.L.some(x => x.module === "Raccordement d'appareils") && !e.L.some(x => x.module === "Raccordement"), "Modifier : pas gardé");
@@ -5836,6 +5836,8 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   vrai(JSON.parse((await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl())))["horaires/groupes.chiffre.json"]).cles["sylvie.essai"], "Compte lié : ne reçoit pas l'horaire");
   await p.locator(Z + '[data-hcpt="jeremy"]').selectOption(""); await attendre(300);
   /* 10. fichiers régénérés à « Publier » (même préparation que acces.js), déchiffrés ici */
+  /* 22 déc. : sans case « Aviser les élèves » cochée, aucun avis; ici on fait comme si tout avait été coché pour vérifier le contenu des avis */
+  await p.evaluate(() => { const A = ADMIN_HORAIRE._avis; A._has = A.has; A.has = () => true; });
   const F = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
   vrai(Object.keys(F).sort().join() === "horaires/eleves.json,horaires/fermetures.json,horaires/groupe-2508PLC1.chiffre.json,horaires/groupe-2608PLC1.chiffre.json,horaires/groupe-2708PLC1.chiffre.json,horaires/groupes.chiffre.json", "Fichiers : " + Object.keys(F).join());
   const PE = JSON.parse(F["horaires/groupes.chiffre.json"]), PG = JSON.parse(F["horaires/groupe-2608PLC1.chiffre.json"]), EL = JSON.parse(F["horaires/eleves.json"]);
@@ -5855,11 +5857,11 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     "Avis aux élèves : " + JSON.stringify(HG.avis));
   /* 4 déc. (Jeremy : « changer la matière sans aviser les autres, mais que ça change pour eux aussi ») : case marquée « Changement discret » → aucun avis */
   { const r = HE.horaire["2608PLC1"].find(x => /Raccordement/.test(x.module));
-    await p.evaluate(r => { ADMIN_HORAIRE._muets.add("2608PLC1|" + r.d + "|" + r.de); ADMIN_HORAIRE._etat().D.avisEl = {}; }, r);
+    await p.evaluate(r => { const k0 = "2608PLC1|" + r.d + "|" + r.de; ADMIN_HORAIRE._avis.has = k => k !== k0; ADMIN_HORAIRE._etat().D.avisEl = {}; }, r);
     const F2 = await p.evaluate(async () => ADMIN_HORAIRE._preparer(ACCES_ADMIN.brouillon().comptes, ACCES_ADMIN.regl()));
     const HG2 = await ouvrirF(JSON.parse(F2["horaires/groupe-2608PLC1.chiffre.json"]), "2608plc1", Gk.jwk);
-    vrai(!HG2.avis.some(a => /Raccordement/.test(a.t)) && HG2.horaire["2608PLC1"].some(x => /Raccordement/.test(x.module)), "Changement discret : avis encore envoyé, ou cours absent de l'horaire " + JSON.stringify(HG2.avis));
-    await p.evaluate(() => ADMIN_HORAIRE._muets.clear()); }
+    vrai(!HG2.avis.some(a => /Raccordement/.test(a.t)) && HG2.horaire["2608PLC1"].some(x => /Raccordement/.test(x.module)), "Case Aviser non cochée : avis encore envoyé, ou cours absent de l'horaire " + JSON.stringify(HG2.avis));
+    await p.evaluate(() => { const A = ADMIN_HORAIRE._avis; A.has = A._has; delete A._has; }); }
   vrai(HE.etiquettes["labo-ouvert"] && HE.etiquettes.examen && HE.horaire["2508PLC1"][0].et.join() === "examen" && HE.horaire["2508PLC1"][0].examen === true && HE.horaire["2608PLC1"].some(x => (x.et || []).includes("labo-ouvert") && x.etx), "Fichier des enseignants : étiquettes absentes ou ancien « examen » pas migré");
   { const Lg = HG.horaire["2608PLC1"], r = Lg.find(x => /Raccordement/.test(x.module)), sj = JSON.stringify(HG);
     vrai(r.et.join() === "apporter" && r.etx === "Apporter : calculatrice, règle de 30 cm, crayon et le cahier de la compétence 9 pour le travail en équipe de cet après-midi" && Lg.some(x => (x.et || []).includes("annule")) && !/Labo ouvert|labo-ouvert|"examen"|Examen|reprise|preparer/.test(sj) && Object.values(HG.etiquettes).every(t => t.el === true) && HG.etiquettes.apporter && !HG.etiquettes.examen,

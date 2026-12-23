@@ -118,3 +118,6 @@
 .hm-t em mark.etx-fvert{background:#B8F0C2}.hm-t em mark.etx-frose{background:#FFC2DC}.hm-t em mark.etx-fbleu{background:#BFE0FF}
 .hm-t em .etx-rouge{color:#C9362E;font-weight:700}.hm-t em .etx-bleu{color:#2F72D6;font-weight:700}.hm-t em .etx-vert{color:#1E8A55;font-weight:700}.hm-t em .etx-orange{color:#D9651C;font-weight:700}
 .hm-t em b{font-weight:800}
+/* 22 déc. (Jeremy : « le bouton Modifier devrait devenir une roue de paramètres ») */
+.hm-mod{width:44px;min-width:44px;height:44px;padding:0;border-radius:22px;display:grid;place-items:center}
+.hm-mod:active svg{transform:rotate(60deg)}.hm-mod svg{transition:transform .3s cubic-bezier(.16,1,.3,1)}
