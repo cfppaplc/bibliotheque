@@ -4310,7 +4310,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 1 h à Michel/.test(tx) && /Changements à venir/.test(tx) && /Jeremy\s*remplace\s*Michel/.test(tx) && /Annuler/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
     if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echanges.png" }); }
     /* 22 déc. : banque d'heures (administrateur) : changer le solde Jeremy–Michel à 0 */
-    { await p.evaluate(() => mpHoraire.banque()); await attendre(300);
+    { await p.evaluate(() => mpHoraire.banque()); await attendre(300); if (CAP) { await attendre(500); await p.screenshot({ path: CAP + "/banque.png" }); }
       const t1 = await p.locator("#ccHor .hg-bulle").innerText();
       await p.evaluate(() => { const s = document.querySelector("#ccHor .hg-bulle [data-bqs]"); if (s && s.value !== "jeremy.raymond") { s.value = "jeremy.raymond"; s.dispatchEvent(new Event("change")); } }); await attendre(600);
       await p.evaluate(() => { const b = document.querySelector('#ccHor .hg-bulle [data-bqk="michel.beauchesne"]'); b.click(); }); await attendre(200);

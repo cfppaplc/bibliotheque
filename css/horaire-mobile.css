@@ -200,3 +200,25 @@
   .hm .hm-j.hm-lun{margin-left:30px;position:relative;overflow:visible}
   .hm .hm-j.hm-lun::before{content:attr(data-sem);position:absolute;left:-15px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:center;white-space:nowrap;width:0;display:flex;justify-content:center;font:800 10.5px/1 system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--hm-sem,#8A93A6);pointer-events:none}
 }
+/* 23 déc. (Jeremy : « pourquoi ça suit pas le nouveau style ») : fiche, échanges et banque = même allure que la feuille Réglages */
+@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+  html.hm-on #ccHor #hgOv.hm-bul .hg-bulle{padding:8px 0 calc(20px + env(safe-area-inset-bottom));color:#141b2b}
+  html.hm-on #hgOv.hm-bul .hg-bc{border:0;border-radius:0;box-shadow:none;background:none;padding:22px 20px 0;color:#141b2b}
+  html.hm-on #hgOv.hm-bul .hg-bc::before{content:"";position:absolute;top:4px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#d5d9e3}
+  html.hm-on #hgOv.hm-bul .hg-bj{font:700 13.5px system-ui;color:#6b7280}
+  html.hm-on #hgOv.hm-bul .hg-bm{font:800 12px system-ui!important;letter-spacing:.08em;text-transform:uppercase;color:#7b8396;margin:18px 0 8px!important}
+  html.hm-on #hgOv.hm-bul .hg-bc>.hg-bm:first-of-type,html.hm-on #hgOv.hm-bul .hg-bj+.hg-bm{font:800 22px/1.2 system-ui!important;letter-spacing:-.01em;text-transform:none;color:#141b2b;margin:4px 0 2px!important}
+  html.hm-on #hgOv.hm-bul .hg-bx{top:14px;right:12px;width:40px;height:40px;background:#eef0f5;color:#3b4457;font-size:15px}
+  html.hm-on #hgOv.hm-bul .hg-rdvb{gap:8px}
+  html.hm-on #hgOv.hm-bul .hg-rdvb button{min-height:48px;border:0;border-radius:14px;background:#eef0f5;color:#1E2A44;font:700 15px system-ui}
+  html.hm-on #hgOv.hm-bul .hg-rdvb button.rouge{background:rgba(214,69,53,.1);color:#b3261e}
+  html.hm-on #hgOv.hm-bul .hg-rdvb button.vert,html.hm-on #hgOv.hm-bul .hg-rdvok,html.hm-on #hgOv.hm-bul [data-bqo]{min-height:52px;border:0;border-radius:16px;background:#EB6A22;color:#fff;font:800 16px system-ui}
+  html.hm-on #hgOv.hm-bul .hg-echt{padding:3px;border-radius:14px;background:#eef0f5}
+  html.hm-on #hgOv.hm-bul .hg-echt button{min-height:42px;border-radius:11px;color:#3b4457;font:700 14.5px system-ui}
+  html.hm-on #hgOv.hm-bul .hg-echt button.on{background:#1E2A44;color:#fff}
+  html.hm-on #hgOv.hm-bul select,html.hm-on #hgOv.hm-bul input[type=number],html.hm-on #hgOv.hm-bul input[type=text]{min-height:46px;border:0;border-radius:14px;background:#f5f6fa;color:#141b2b;font:600 15px system-ui}
+  html.hm-on #hgOv.hm-bul .hg-echs p,html.hm-on #hgOv.hm-bul .hg-echd{border-radius:14px}
+  html.hm-on #hgOv.hm-bul .hg-echd{background:#f5f6fa;padding:10px 12px;margin:6px 0}
+  html.hm-on #hgOv.hm-bul .hg-bqc{border:0;background:#fff;border-radius:10px;min-height:34px}
+  html.hm-on #hgOv.hm-bul .hg-bq>.hg-bj:first-child{font:800 22px/1.2 system-ui;color:#141b2b;margin-bottom:6px}
+}

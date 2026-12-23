@@ -623,7 +623,8 @@
     const i = b.querySelector("i"); i.hidden = !att; i.textContent = att; }
   /* 22 déc. (Jeremy : « l'admin devrait pouvoir ajouter ou changer les banques d'horaire des autres ») : administrateur seulement (vérifié par admin_ok) */
   let BQ_SEL = "";
-  async function banquePanneau(){ const bu = OV && OV.querySelector(".hg-bulle"), E = absEns(); if (!bu || !E) return; await comptesP();
+  async function banquePanneau(){ const bu = (document.documentElement.classList.contains("hm-on") ? bulMob() : null) || (OV && OV.querySelector(".hg-bulle")), E = absEns(); if (!bu || !E) return; await comptesP();
+    bu.hidden = false; requestAnimationFrame(() => bu.classList.add("vu"));
     const profs = Object.keys(CPT).filter(k => !CPT[k].eleve && k !== "claude.assistant").sort((a, b) => prenomDe(a).localeCompare(prenomDe(b), "fr"));
     if (!BQ_SEL || !profs.includes(BQ_SEL)) BQ_SEL = profs.includes(E.ens) ? E.ens : profs[0];
     bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Banque d\'heures</p><p class="hg-bd2">Chargement…</p><button class="hg-bx" aria-label="Fermer">✕</button></div>';

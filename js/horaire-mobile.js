@@ -135,7 +135,7 @@
     car.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) annuler(); }, { passive:true });
     ["pointerup", "pointercancel", "scroll"].forEach(t => car.addEventListener(t, annuler, true));
     car.addEventListener("contextmenu", ev => { if (cible(ev.target)) ev.preventDefault(); });
-    car.addEventListener("click", ev => { const b = ev.target.closest(".hm-b"); if (b && Date.now() - (LPT || 0) > 700 && mpHoraire.mobFiche) { mpHoraire.mobFiche(b.dataset.g, b.dataset.d, b.dataset.de); return; }   /* 22 déc. : toucher un cours = sa fiche (remplacement, échange) */
+    car.addEventListener("click", ev => { /* 23 déc. (Jeremy) : le toucher court n'ouvre plus la fiche; « Changer l'enseignant » est dans l'appui long */
       const l = ev.target.closest(".hm-lib"); if (!l || typeof window.mpHoraireColler !== "function") return;   /* 22 déc. : cours copié → toucher une case libre le colle */
       if (mpHoraireColler({ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p })) { l.classList.add("hm-press"); l.textContent = "Collage…"; } }); }
 
