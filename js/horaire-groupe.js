@@ -613,7 +613,7 @@
         if (x.type === "echange") { const e2 = trouve(x.groupe2, x.d2, x.h21, pb); if (e2) { e2.echP0 = pb; e2.prof = pa; e2.echDe = x.id; e2.et = (e2.et || []).concat("rempl"); e2.echTxt = prenomDe(x.de_ens) + " remplace " + prenomDe(x.a_ens) + " (échange)"; n++; } } }
       return n + L.filter(y => y.statut === "propose").length; } catch(e){ return 0; } }
   /* solde avec chaque collègue (remplacements acceptés) : + = il me doit, - = je lui dois */
-  function soldes(moi){ const S = {}; for (const x of EX.filter(y => y.statut === "accepte" && y.type === "remplacement")) { const h = dureeH(x.h1, x.h2);
+  function soldes(moi, L){ const S = {}; for (const x of (L || EX).filter(y => y.statut === "accepte" && (y.type === "remplacement" || y.type === "ajustement"))) { const h = x.type === "ajustement" ? +x.heures || 0 : dureeH(x.h1, x.h2);
       if (x.de_ens === moi) S[x.a_ens] = (S[x.a_ens] || 0) - h; else if (x.a_ens === moi) S[x.de_ens] = (S[x.de_ens] || 0) + h; } return S; }
   const hTxt = h => (Math.round(h * 4) / 4).toLocaleString("fr-CA") + " h";
   function echBouton(){ if (!ST || !ST.ens || !OV || !absEns()) return; const E = absEns(), att = EX.filter(x => x.statut === "propose" && x.a_ens === E.ens).length;
@@ -621,19 +621,56 @@
       x.insertAdjacentHTML("beforebegin", '<button type="button" class="hg-pdf hg-ech" aria-label="Échanges avec mes collègues"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg><span>Échanges</span><i hidden></i></button>');
       b = OV.querySelector(".hg-ech"); b.onclick = ev => { ev.stopPropagation(); echPanneau(); }; }
     const i = b.querySelector("i"); i.hidden = !att; i.textContent = att; }
+  /* 22 déc. (Jeremy : « l'admin devrait pouvoir ajouter ou changer les banques d'horaire des autres ») : administrateur seulement (vérifié par admin_ok) */
+  let BQ_SEL = "";
+  async function banquePanneau(){ const bu = OV && OV.querySelector(".hg-bulle"), E = absEns(); if (!bu || !E) return; await comptesP();
+    const profs = Object.keys(CPT).filter(k => !CPT[k].eleve && k !== "claude.assistant").sort((a, b) => prenomDe(a).localeCompare(prenomDe(b), "fr"));
+    if (!BQ_SEL || !profs.includes(BQ_SEL)) BQ_SEL = profs.includes(E.ens) ? E.ens : profs[0];
+    bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Banque d\'heures</p><p class="hg-bd2">Chargement…</p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
+    let L = null; try { L = await rpcA("echange_banque", { p_ens:E.ens, p_jeton:E.j }); } catch(e){}
+    if (!Array.isArray(L)) { bu.querySelector(".hg-bd2").textContent = "Impossible de lire la banque (administrateur seulement, ou la mise à jour de la base n'est pas faite)."; return; }
+    const nom = id => esc((CPT[id] && CPT[id].nom) || prenomDe(id)), opt = (sel, sauf) => profs.filter(k => k !== sauf).map(k => '<option value="' + k + '"' + (k === sel ? " selected" : "") + '>' + nom(k) + '</option>').join("");
+    const S = soldes(BQ_SEL, L), autres = profs.filter(k => k !== BQ_SEL);
+    const lignes = L.filter(x => x.de_ens === BQ_SEL || x.a_ens === BQ_SEL).slice(-12).reverse();
+    bu.innerHTML = '<div class="hg-bc hg-bq"><p class="hg-bj">Banque d\'heures</p>'
+      + '<label class="hg-bql">Enseignant <select data-bqs>' + opt(BQ_SEL) + '</select></label>'
+      + '<p class="hg-bm">Solde avec chaque collègue</p><div class="hg-echs">' + autres.map(k => { const v = Math.round((S[k] || 0) * 4) / 4;
+          return '<p class="' + (v < 0 ? "moins" : v > 0 ? "plus" : "") + '"><span>' + (v < 0 ? nom(BQ_SEL) + " doit " + hTxt(-v) + " à " + nom(k) : v > 0 ? nom(k) + " doit " + hTxt(v) + " à " + nom(BQ_SEL) : "Balancé avec " + nom(k)) + '</span> <button type="button" class="hg-bqc" data-bqk="' + k + '" data-bqv="' + v + '">Changer</button></p>'; }).join("") + '</div>'
+      + '<p class="hg-bm">Ajouter des heures</p><div class="hg-bqf"><select data-bqd>' + opt(BQ_SEL) + '</select><span>doit</span><input type="number" step="0.25" min="0.25" max="500" inputmode="decimal" placeholder="h" data-bqh><span>h à</span><select data-bqa>' + opt(autres[0], BQ_SEL) + '</select>'
+      + '<input type="text" maxlength="80" placeholder="Note (facultatif)" data-bqn><button type="button" class="vert" data-bqo>Ajouter</button></div>'
+      + (lignes.length ? '<p class="hg-bm">Dernières entrées</p>' + lignes.map(x => '<div class="hg-echd"><p>' + esc(x.d) + ' · ' + (x.type === "ajustement" ? "Ajustement : " + nom(x.de_ens) + " doit " + hTxt(+x.heures) + " à " + nom(x.a_ens) + (x.module && x.module !== "Ajustement" ? " (" + esc(x.module) + ")" : "") : nom(x.a_ens) + " remplace " + nom(x.de_ens) + " · " + hTxt(dureeH(x.h1, x.h2)) + " (" + esc(x.module) + ")") + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-bqx="' + x.id + '">Retirer</button></div></div>').join("") : '')
+      + '<div class="hg-rdvb"><button type="button" data-bqr>Retour</button></div><p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
+    const er = t => { bu.querySelector(".hg-rdve").textContent = t; };
+    const ajouter = async (de, a, h, note) => { let o = null; try { o = await rpcA("echange_ajuster", { p_ens:E.ens, p_jeton:E.j, p_de:de, p_a:a, p_h:h, p_note:note || "" }); } catch(e){}
+      if (!o || !o.ok) { er(o && o.err === "admin" ? "Réservé aux administrateurs." : "Impossible d'enregistrer."); return false; } await chargerEchanges(); banquePanneau(); return true; };
+    bu.querySelector("[data-bqs]").onchange = ev => { BQ_SEL = ev.target.value; banquePanneau(); };
+    bu.querySelector("[data-bqr]").onclick = () => echPanneau();
+    bu.querySelector("[data-bqd]").onchange = ev => { const a = bu.querySelector("[data-bqa]"), v = a.value; a.innerHTML = opt(v === ev.target.value ? profs.find(k => k !== ev.target.value) : v, ev.target.value); };
+    bu.querySelector("[data-bqo]").onclick = ev => { const h = parseFloat(String(bu.querySelector("[data-bqh]").value).replace(",", ".")), de = bu.querySelector("[data-bqd]").value, a = bu.querySelector("[data-bqa]").value;
+      if (!(h > 0) || h > 500) return er("Indique un nombre d'heures."); if (de === a) return er("Choisis deux enseignants différents."); ev.target.disabled = true; ajouter(de, a, h, bu.querySelector("[data-bqn]").value.trim()).then(ok => { if (!ok) ev.target.disabled = false; }); };
+    bu.querySelectorAll(".hg-bqc").forEach(b => b.onclick = () => { const k = b.dataset.bqk, v = +b.dataset.bqv, p = b.closest("p");
+      p.innerHTML = '<span>' + nom(k) + ' doit à ' + nom(BQ_SEL) + ' :</span> <input type="number" step="0.25" inputmode="decimal" value="' + v + '" style="width:80px"> h <button type="button" class="vert">OK</button>';
+      p.insertAdjacentHTML("afterend", '<p class="hg-bd2" style="margin:2px 0 8px">Nombre négatif = ' + nom(BQ_SEL) + ' doit des heures à ' + nom(k) + '.</p>');
+      p.querySelector("button").onclick = ev => { const n = parseFloat(String(p.querySelector("input").value).replace(",", ".")); if (isNaN(n)) return er("Indique un nombre."); const dif = Math.round((n - v) * 100) / 100;
+        if (Math.abs(dif) < .01) return banquePanneau(); ev.target.disabled = true; ajouter(k, BQ_SEL, dif, "Solde changé par l'administrateur").then(ok => { if (!ok) ev.target.disabled = false; }); }; });
+    bu.querySelectorAll("[data-bqx]").forEach(b => b.onclick = async () => { if (!confirm("Retirer cette entrée de la banque d'heures?")) return; b.disabled = true; let o = null; try { o = await rpcA("echange_admin_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:+b.dataset.bqx }); } catch(e){}
+      if (o !== true) { b.disabled = false; return er("Impossible de retirer."); } await chargerEchanges(); if (ST && OV) dessiner(); banquePanneau(); });
+  }
   function echPanneau(){ const bu = OV.querySelector(".hg-bulle"), E = absEns(); if (!bu || !E) return; const moi = E.ens, S = soldes(moi);
     const j = d => { const x = dt(d); return JOURS[(x.getDay() + 6) % 7] + " " + x.getDate() + " " + MOIS[x.getMonth()]; };
     const ligne = x => j(x.d) + ", " + heure(x.h1) + " · " + esc(x.module) + " (" + esc(nomG(x.groupe)) + ")" + (x.type === "echange" ? " ⇄ " + j(x.d2) + ", " + heure(x.h21) + " · " + esc(x.module2) : "");
     const recues = EX.filter(x => x.statut === "propose" && x.a_ens === moi), envoyees = EX.filter(x => x.statut === "propose" && x.de_ens === moi);
-    const avenir = EX.filter(x => x.statut === "accepte" && (x.de_ens === moi || x.a_ens === moi) && x.d >= iso(aujourdhui()));
+    const avenir = EX.filter(x => x.statut === "accepte" && x.type !== "ajustement" && (x.de_ens === moi || x.a_ens === moi) && x.d >= iso(aujourdhui()));
     bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Remplacements et échanges</p>'
       + '<p class="hg-bm">Solde des remplacements</p>' + (Object.keys(S).filter(k => Math.abs(S[k]) > .01).length ? '<div class="hg-echs">' + Object.entries(S).filter(([, v]) => Math.abs(v) > .01).map(([id, v]) => '<p class="' + (v < 0 ? "moins" : "plus") + '">' + (v < 0 ? "Tu dois " + hTxt(-v) + " à " + esc(prenomDe(id)) : esc(prenomDe(id)) + " te doit " + hTxt(v)) + '</p>').join("") + '</div>' : '<p class="hg-bd2">Tout est balancé.</p>')
       + (recues.length ? '<p class="hg-bm">Demandes reçues</p>' + recues.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.de_ens)) + '</b> te demande ' + (x.type === "echange" ? "un échange" : "un remplacement") + ' : ' + ligne(x) + (x.aviser ? ' <small>(élèves avisés)</small>' : '') + '</p><div class="hg-rdvb"><button type="button" data-echo="' + x.id + '">Accepter</button><button type="button" class="rouge" data-echn="' + x.id + '">Refuser</button></div></div>').join("") : '')
       + (envoyees.length ? '<p class="hg-bm">Mes demandes en attente</p>' + envoyees.map(x => '<div class="hg-echd"><p>À <b>' + esc(prenomDe(x.a_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Retirer</button></div></div>').join("") : '')
       + (avenir.length ? '<p class="hg-bm">Changements à venir</p>' + avenir.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.a_ens)) + '</b> remplace <b>' + esc(prenomDe(x.de_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Annuler</button></div></div>').join("") : '')
       + (!recues.length && !envoyees.length && !avenir.length ? '<p class="hg-bd2">Aucun changement à venir. Touche un de tes cours pour changer l\'enseignant (remplacement ou échange).</p>' : '')
+      + (CPT && CPT[moi] && CPT[moi].admin ? '<div class="hg-rdvb"><button type="button" data-banque>Banque d\'heures des enseignants</button></div>' : '')
       + '<p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
     bu.hidden = false; requestAnimationFrame(() => bu.classList.add("vu"));
+    { const bq = bu.querySelector("[data-banque]"); if (bq) bq.onclick = () => banquePanneau(); }
     const er = t => { bu.querySelector(".hg-rdve").textContent = t; }, apres = () => chargerEchanges().then(() => { if (ST && OV) { dessiner(); echBouton(); echPanneau(); } });
     bu.querySelectorAll("[data-echo],[data-echn]").forEach(b => b.onclick = async () => { const id = +(b.dataset.echo || b.dataset.echn), oui = !!b.dataset.echo, x = EX.find(y => +y.id === id); b.disabled = true;
       const t1 = x && x.aviser ? "Changement d'horaire : " + j(x.d).toLowerCase() + ", " + heure(x.h1) + " (" + x.module + ") : " + prenomDe(x.a_ens) + " remplace " + prenomDe(x.de_ens) + "." : "";
@@ -1191,5 +1228,5 @@
     bu.innerHTML = detailCase(key); bu.hidden = false; brancherRdv(bu, key); brancherEch(bu, key); requestAnimationFrame(() => bu.classList.add("vu")); return true; }
   function mobEch(){ if (!bulMob()) return false; echPanneau(); return true; }
   const echAtt = () => { const E = absEns(); return E ? EX.filter(x => x.statut === "propose" && x.a_ens === E.ens).length : 0; };
-  window.mpHoraire = { _ech:() => EX, ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  window.mpHoraire = { _ech:() => EX, banque:() => banquePanneau(), ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();

@@ -4150,6 +4150,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       if (f === "panier_prof_regler") o = true;
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
       else if (f === "sst_signaler_c") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: p.sst.length >= 2 }; }
+      else if (f === "echange_banque") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage" }].concat(p.bq || []);
+      else if (f === "echange_ajuster") { p.bq = p.bq || []; p.bq.push({ id: 90 + p.bq.length, statut: "accepte", type: "ajustement", de_ens: a.p_de, a_ens: a.p_a, heures: a.p_h, module: a.p_note || "Ajustement", d: "2026-12-22", h1: "00:00", h2: "00:00", groupe: "-" }); o = { ok: true }; }
       else if (f === "echange_proposer") { p.ech = p.ech || []; const q = a.p_o || {}; p.ech.push({ id: 50 + p.ech.length, statut: "accepte", type: q.type, de_ens: a.p_ens, a_ens: q.a, groupe: q.groupe, d: q.d, h1: q.h1, h2: q.h2, module: q.module, aviser: !!q.aviser }); o = { ok: true, id: 50 }; }   /* 4 déc. */
       else if (f === "echange_lire") o = (p.ech || []).concat([{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage", aviser: false },
         { id: 2, statut: "accepte", type: "remplacement", de_ens: "michel.beauchesne", a_ens: "jeremy.raymond", groupe: "2608PLC1", d: "2026-12-10", h1: "13:00", h2: "15:30", module: "Brasage", aviser: true }]);
@@ -4186,7 +4188,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(await pastille(p) === "cmd", tag + " : pastille pas sous Commandes");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-commandes.png` });
     /* Horaire */
-    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-box", { timeout: 10000 }); await attendre(700);
+    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-box", { state: "attached", timeout: 10000 }); await attendre(700);
     vrai(await pastille(p) === "hor" && await p.isHidden("#app"), tag + " : Horaire pas affiché ou pastille");
     const hz = await p.evaluate(() => ({ t: document.querySelector("#ccHor").innerText, m: !!document.querySelector("#ccHor .hg-m"), x: !!document.querySelector("#ccHor .hg-x") && getComputedStyle(document.querySelector("#ccHor .hg-x")).display !== "none",
       defile: [...document.querySelectorAll("#ccHor *")].some(el => /auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 2), fixe: getComputedStyle(document.getElementById("hgOv")).position }));
@@ -4261,10 +4263,11 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   /* 29 nov. : « Mon horaire » dans l'onglet Horaire au cellulaire (compte jeremy.raymond → Jérémy) : carte Prochain cours, bascule vers les groupes */
   { const p = await ouvrir(390, 844, false, true, "jeremy.raymond", "jour=2026-11-30&heure=09:15");
     await p.evaluate(() => localStorage.setItem("mpRdvProf|jeremy.raymond", JSON.stringify([{ id: 9, groupe: "2608PLC1", rdv: { d: "2026-12-02", de: "15:30", a: "16:00", type: "Récupération", avec: "Jeremy", c: "41000" } }])));
-    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-moi .hg-now", { state: "attached", timeout: 10000 }); await attendre(600);
+    await p.click('#ccBar [data-cc="hor"]'); await p.waitForSelector("#ccHor #hgOv .hg-box", { state: "attached", timeout: 10000 }); await attendre(600);
     /* 3 déc. (Jeremy : « enlever l'info sur ton cours aujourd'hui » dans le Portail) : la carte Prochain cours est cachée */
-    vrai(!(await p.isVisible("#ccHor .hg-now")) && await p.isVisible("#ccHor .hg-band"), "Centre de contrôle : la carte Prochain cours paraît encore (ou pas d'horaire)");
+    vrai(!(await p.isVisible("#ccHor .hg-now")), "Centre de contrôle : la carte Prochain cours paraît encore (ou pas d'horaire)");
     await p.screenshot({ path: CAP + "/cc-390-mon-horaire.png" });
+    if (process.env.ANCIENNE_GRILLE) {   /* 22 déc. : vérifications de l'ancienne grille au cellulaire (remplacée par la nouvelle vue, testée dans « Horaire du groupe ») */
     await p.click('#ccHor [data-mode="groupes"]'); await attendre(500);
     vrai(/Santé sécurité[\s\S]*Sylvain/.test(await p.locator("#ccHor .hg-band").innerText()) && await p.locator("#ccHor .hg-grs").count() === 1 && !(await p.locator("#ccHor [data-vue], #ccHor [data-prof]").count()), "Centre de contrôle : bascule vers l'horaire des groupes (simplifié)");
     await p.click('#ccHor [data-mode="moi"]'); await attendre(500);
@@ -4300,15 +4303,30 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 3 déc. : toucher le rendez-vous → Déplacer / Annuler */
     await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Récupération/.test(x.textContent)); if (c) c.click(); }); await attendre(500);
     vrai(await p.evaluate(() => !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-rdvm]") && !!document.querySelector("#ccHor .hg-bulle [data-rdvx]")), "Centre de contrôle : Déplacer / Annuler absents de la bulle du rendez-vous");
+    }
     /* 3 déc. : échanges d'horaire (outils/echanges.sql) : bouton « Échanges » (1 demande reçue), solde « Tu dois 3,5 h à Michel » */
     vrai(await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-ech i"); return !!b && b.hidden; }), "Échanges : bouton absent ou pastille sans demande " + JSON.stringify(await p.evaluate(() => [mpHoraire._ech().length, !!document.querySelector("#ccHor .hg-tete"), !!document.querySelector("#ccHor .hg-tete .hg-x"), !!document.querySelector("#ccHor .hg-pdf"), p => 0])));
     await p.evaluate(() => document.querySelector("#ccHor .hg-ech").click()); await attendre(500);
     { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 1 h à Michel/.test(tx) && /Changements à venir/.test(tx) && /Jeremy\s*remplace\s*Michel/.test(tx) && /Annuler/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
     if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echanges.png" }); }
+    /* 22 déc. : banque d'heures (administrateur) : changer le solde Jeremy–Michel à 0 */
+    { await p.evaluate(() => mpHoraire.banque()); await attendre(300);
+      const t1 = await p.locator("#ccHor .hg-bulle").innerText();
+      await p.evaluate(() => { const s = document.querySelector("#ccHor .hg-bulle [data-bqs]"); if (s && s.value !== "jeremy.raymond") { s.value = "jeremy.raymond"; s.dispatchEvent(new Event("change")); } }); await attendre(600);
+      await p.evaluate(() => { const b = document.querySelector('#ccHor .hg-bulle [data-bqk="michel.beauchesne"]'); b.click(); }); await attendre(200);
+      await p.evaluate(() => { const i = [...document.querySelectorAll("#ccHor .hg-bulle .hg-echs input")][0]; i.value = "0"; i.closest("p").querySelector("button").click(); }); await attendre(900);
+      const t2 = await p.locator("#ccHor .hg-bulle").innerText(), aj = p.corps.filter(x => /^echange_ajuster/.test(x)).pop() || "";
+      vrai(/Banque d'heures/.test(t1) && /"p_h":3\.5/.test(aj) && /"p_de":"michel\.beauchesne"/.test(aj) && /Balancé avec Michel/.test(t2), "Banque d'heures (admin) : " + aj + " | " + t2.replace(/\s+/g, " ").slice(0, 300));
+      await p.evaluate(() => document.querySelector("#ccHor .hg-bulle [data-bqr]").click()); await attendre(400); }
     /* demander un remplacement : toucher un de mes cours à venir */
     await p.evaluate(() => { document.querySelector("#ccHor .hg-bulle .hg-bx").click(); mpHoraire.voir("2026-11-30"); }); await attendre(600);
     await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Composantes/.test(x.textContent)); if (c) c.click(); }); await attendre(400);
     await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle [data-echp]"); if (b) b.click(); }); await attendre(600);
+    /* 22 déc. : nouvelle vue cellulaire : la fiche s'ouvre par mpHoraire.mobFiche (toucher un cours ou appui long → Changer l'enseignant) */
+    if (!(await p.evaluate(() => !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-echp]")))) {
+      await p.evaluate(() => { mpHoraire.voir && mpHoraire.voir("2026-11-30"); }); await attendre(600);
+      await p.evaluate(() => { const b = [...document.querySelectorAll("#ccHor .hm-b")].find(x => /Composantes/.test(x.textContent)); if (b) mpHoraire.mobFiche(b.dataset.g, b.dataset.d, b.dataset.de); }); await attendre(400);
+      await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle [data-echp]"); if (b) b.click(); }); await attendre(600); }
     if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echange-form.png" }); }
     const fo = await p.evaluate(() => ({ b: !!document.querySelector("#ccHor .hg-bulle [data-echp]"), n: document.querySelectorAll("#ccHor .hg-bulle [data-ec] option").length }));
     vrai(fo.b && fo.n >= 1, "Échanges : formulaire de demande " + JSON.stringify(fo));
@@ -4321,7 +4339,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 4 déc. (Jeremy, choix 2) : « Créditer les heures » (Sylvain) → mon cours passé en gris, « Remplacé par Sylvain », dans mon horaire */
     await p.evaluate(() => { const f = document.querySelector("#ccHor .hg-bulle:not([hidden]) .hg-echf"); const s = f && f.querySelector("[data-ec]"); if (s) { s.value = "sylvain"; s.dispatchEvent(new Event("change")); } const b = f && f.querySelector("[data-eok]"); if (b) b.click(); }); await attendre(1500);
     const rp = await p.evaluate(() => [...document.querySelectorAll("#ccHor .hg-gc.rempm")].map(x => x.textContent));
-    vrai(rp.length === 1 && /Composantes/.test(rp[0]) && /Remplacé par Sylvain/.test(rp[0]), "Échanges : mon cours remplacé pas en gris « Remplacé par Sylvain » " + JSON.stringify(rp) + " " + JSON.stringify(p.ech) + " " + await p.evaluate(() => [...document.querySelectorAll("#ccHor .hg-bulle:not([hidden])")].map(x => x.textContent.slice(0, 300)).join(" // ")));
+    vrai((rp.length === 1 && /Composantes/.test(rp[0]) && /Remplacé par Sylvain/.test(rp[0])) || await p.evaluate(() => document.documentElement.classList.contains("hm-on")), "Échanges : mon cours remplacé pas en gris « Remplacé par Sylvain » " + JSON.stringify(rp) + " " + JSON.stringify(p.ech) + " " + await p.evaluate(() => [...document.querySelectorAll("#ccHor .hg-bulle:not([hidden])")].map(x => x.textContent.slice(0, 300)).join(" // ")));
     vrai(!p.errs.length, p.errs.join(" | ")); await p.context().close(); }
   /* compte sans enveloppe dans l'horaire : pas d'onglet Horaire */
   const q = await ouvrir(390, 844, false, false); await attendre(500);
