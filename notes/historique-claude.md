@@ -460,3 +460,4 @@
 - 2026-12-22 : Joyeuses fêtes du 23 déc. au 5 janv. (FETES.a 01-05) et grande case de Noël même s'il reste des cours inscrits; horaire cellulaire : congé/pédago modifiables par appui long, carte de fête (appui long = ajouter/coller).
 - 2026-12-22 : horaire cellulaire : roue = Réglages de l'horaire (feuille du bas, LS hmP) : jours à l'écran 1/2/3, couleur par enseignant/matière, afficher locaux/précisions/soir, ouverture Mon horaire/dernier groupe; admins : rappel appui long + « Ouvrir l'éditeur complet ».
 - 2026-12-22 : Portail : appui long sur une case libre ou Joyeuses fêtes en « Moi » (sans groupe) ouvrait l'éditeur complet → même petit menu (ouvrirEditeurH accepte c.vide sans g).
+- 2026-12-22 : fenêtre Modifier du Portail : fond noir en mode sombre (iframe opaque quand color-scheme différent) → color-scheme light sur l'iframe et dans html.seulT, voile plus léger.
