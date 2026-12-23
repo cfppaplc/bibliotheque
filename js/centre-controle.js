@@ -300,11 +300,11 @@
     const z = $("#ccHor"); if (HOR_FAIT) return HOR_P; HOR_FAIT = true; return HOR_P = new Promise(fin => {
     const t = document.querySelector(".top"); if (t) document.documentElement.style.setProperty("--cc-haut", Math.round(t.getBoundingClientRect().bottom) + "px");
     z.innerHTML = `<p class="sous" style="margin-top:12px">Chargement de l'horaire…</p>`;
-    const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); horModif(z); fin(true); })
+    const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); horModif(z); try { window.mpHoraireMobile && mpHoraireMobile.monter(); } catch(e){} fin(true); })
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=66"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=67"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=68"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
@@ -338,7 +338,7 @@
   function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); d.classList.toggle("on", tir); if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
     document.documentElement.classList.toggle("cc-edhOn", tir); edhEnvoyer({ mp:"horaire-mode", tir }); }
   async function edhRafraichir(){ FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier();
-    if (window.mpHoraire && mpHoraire.recharger && await mpHoraire.recharger().catch(() => false)) return;   /* 22 déc. : sur place, sans tout refaire */
+    if (window.mpHoraire && mpHoraire.recharger && await mpHoraire.recharger().catch(() => false)) { try { window.mpHoraireMobile && mpHoraireMobile.rendre(); } catch(e){} return; }   /* 22 déc. : sur place, sans tout refaire */
     HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); const t = document.getElementById("ccHtoast"); if (t && t.classList.contains("att")) t.classList.remove("on", "att"); }

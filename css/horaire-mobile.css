@@ -1,0 +1,51 @@
+/* 22 déc. 2026 : horaire du Portail au cellulaire (js/horaire-mobile.js) — maquette choisie par Jeremy */
+.hm{display:none}
+@media (max-width:760px){
+  html.hm-on #ccHor #hgOv,html.hm-on #ccHor .cc-hmod,html.hm-on #ccHor .cc-hmodA{display:none!important}
+  html.hm-on #ccHor .hm{display:block;margin:0 -16px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .hm-h{margin:6px 10px 0;padding:14px 14px 12px;border-radius:26px;background:#1E2A44;color:#fff;box-shadow:0 14px 30px -18px rgba(20,30,50,.6)}
+  .hm-r1{display:flex;align-items:center;gap:6px}
+  .hm-r1 b{flex:1;font-size:17px;font-weight:800;letter-spacing:-.01em;text-align:center}
+  .hm-w{width:38px;height:38px;border:0;border-radius:19px;background:rgba(255,255,255,.1);color:#fff;font:700 22px/1 system-ui;display:grid;place-items:center}
+  .hm-mod{min-height:38px;padding:0 14px;border:0;border-radius:19px;background:rgba(255,255,255,.14);color:#fff;font:700 14px system-ui}
+  .hm-seg{display:flex;gap:3px;margin-top:12px;padding:3px;border-radius:14px;background:rgba(255,255,255,.1);overflow-x:auto;scrollbar-width:none}
+  .hm-seg::-webkit-scrollbar{display:none}
+  .hm-seg button{flex:1;min-width:max-content;min-height:38px;padding:0 12px;border:0;border-radius:11px;background:none;color:#c3cbe0;font:700 14px system-ui;transition:background .2s,color .2s}
+  .hm-seg button.on{background:#fff;color:#1E2A44}
+  .hm-wk{display:flex;justify-content:space-between;margin-top:12px}
+  .hm-wk button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 2px;border:0;border-radius:16px;background:none;color:#8f9ab3;font:700 11.5px system-ui;letter-spacing:.06em;transition:background .25s}
+  .hm-wk b{font-size:21px;color:#fff;letter-spacing:0}
+  .hm-wk i{height:10px;font-style:normal;font-size:14px;line-height:8px;color:#EB6A22;letter-spacing:1px}
+  .hm-wk .auj b{color:#EB6A22}
+  .hm-wk .on{background:rgba(255,255,255,.12)}
+  .hm-car{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none;padding:12px 18px 4px;scroll-padding:0 18px;-webkit-overflow-scrolling:touch}
+  .hm-car::-webkit-scrollbar{display:none}
+  .hm-j{flex:0 0 calc(100% - 26px);scroll-snap-align:center;display:flex;flex-direction:column;background:var(--carte,#fff);border-radius:26px;padding:16px;box-shadow:0 14px 34px -18px rgba(20,30,50,.35);min-height:0}
+  .hm-j header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+  .hm-j header b{font-size:21px;font-weight:800;letter-spacing:-.01em}.hm-j header span{font:700 14px system-ui;color:#9aa1b2}
+  .hm-j.auj header b{color:#EB6A22}
+  .hm-z{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+  .hm-p{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}.hm-p2{flex:2}.hm-ps{flex:.7}
+  .hm-b{position:relative;flex:1;min-height:92px;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;border-radius:20px;color:#fff;overflow:hidden;
+    background:linear-gradient(145deg,var(--c),color-mix(in srgb,var(--c) 70%,#000));box-shadow:0 12px 26px -14px var(--c);transition:transform .18s cubic-bezier(.16,1,.3,1)}
+  .hm-b.hm-press{transform:scale(.97)}
+  .hm-b small{position:absolute;top:14px;left:16px;right:90px;font:800 11px system-ui;letter-spacing:.08em;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hm-et{position:absolute;top:11px;right:12px;max-width:50%;background:#fff;color:var(--c);font:800 10.5px system-ui;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hm-t{padding-right:84px;padding-top:22px}
+  .hm-t b{display:block;font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.015em}
+  .hm-t em{display:block;margin-top:4px;font-style:normal;font-size:13px;line-height:1.3;opacity:.92}
+  .hm-t em mark{background:rgba(255,255,255,.85);color:#141b2b;border-radius:3px;padding:0 2px}
+  .hm-t span{display:block;margin-top:3px;font:600 14px system-ui;opacity:.88}
+  .hm-l{position:absolute;right:12px;bottom:12px;font-style:normal;background:rgba(255,255,255,.22);padding:5px 10px;border-radius:10px;font:800 13.5px system-ui}
+  .hm-ann{filter:grayscale(.7);opacity:.7}.hm-ann .hm-t b{text-decoration:line-through}
+  .hm-lib{flex:1;min-height:70px;display:flex;align-items:center;justify-content:center;border:1.5px dashed #d5d9e3;border-radius:20px;color:#9aa1b2;font:700 14px system-ui;letter-spacing:.03em;transition:transform .18s}
+  .hm-lib.hm-press{transform:scale(.97);background:rgba(235,106,34,.06)}
+  .hm-off,.hm-fete{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:20px;text-align:center;padding:20px;
+    background:repeating-linear-gradient(135deg,rgba(30,42,68,.05) 0 12px,transparent 12px 24px),#f6f7fb}
+  .hm-off b,.hm-fete b{font-size:20px;font-weight:800}.hm-off span{font:600 14px system-ui;color:#7b8396}
+  .hm-fete{background:linear-gradient(160deg,#e9f1ff,#f8fbff)}
+  .hm.hm-chg .hm-car{animation:hmF .26s ease-out}
+  .hm.hm-sv .hm-car{animation:hmSv .38s cubic-bezier(.16,1,.3,1)}.hm.hm-sp .hm-car{animation:hmSp .38s cubic-bezier(.16,1,.3,1)}
+  @keyframes hmF{from{opacity:.4}}@keyframes hmSv{from{opacity:0;transform:translateX(40px)}}@keyframes hmSp{from{opacity:0;transform:translateX(-40px)}}
+  @media (prefers-reduced-motion:reduce){.hm *{animation:none!important;transition:none!important}}
+}

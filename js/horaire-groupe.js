@@ -1180,5 +1180,7 @@
     if (!H || !H.groupes || !H.groupes[s.groupe]) return false; ST = s; dessiner();
     OV.querySelectorAll(".hg-cel[data-d]").forEach(c => { const k = c.dataset.d + "|" + c.dataset.r; if (av.has(k) && av.get(k) !== c.textContent) { c.classList.remove("hg-maj"); void c.offsetWidth; c.classList.add("hg-maj"); } });
     return true; }
-  window.mpHoraire = { _ech:() => EX, ouvrir, recharger, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  /* 22 déc. : données pour la vue cellulaire du Portail (js/horaire-mobile.js) */
+  const mob = () => (H && ST) ? { H, ST, duJour, plageDe, nomG, feteDe, aujourdhui, iso, dt, lundi, plus, etqVis, etxH, annule, profDuCompte } : null;
+  window.mpHoraire = { _ech:() => EX, ouvrir, recharger, mob, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();
