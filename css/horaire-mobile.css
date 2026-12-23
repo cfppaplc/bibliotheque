@@ -4,7 +4,7 @@
   html.hm-on #ccHor #hgOv,html.hm-on #ccHor .cc-hmod,html.hm-on #ccHor .cc-hmodA{display:none!important}
   html.hm-on #ccHor .hm{display:block;margin:0 -16px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   /* en-tête : comme la maquette (pleine largeur, du haut de l'écran; la barre du Portail est cachée sur cet onglet) */
-  html.hm-on body:has(#ccHor:not([hidden])) .top{display:none}
+  html.hm-on body:has(#ccHor:not([hidden])) :is(.top,#ccLT,#ccNav){display:none!important}
   html.hm-on #ccHor{padding-top:0!important;margin-top:0!important}
   html.hm-on #ccHor>h1,html.hm-on #ccHor>.sous{display:none}
   .hm-h{margin:0;padding:calc(env(safe-area-inset-top) + 14px) 20px 52px;background:#1E2A44;color:#fff}

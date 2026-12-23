@@ -63,7 +63,7 @@
     let t = 0, arr = 0; car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const mid = car.scrollLeft + car.clientWidth / 2;
         const J = [...car.querySelectorAll(".hm-j")], i = J.findIndex(c => mid >= c.offsetLeft - 5 && mid <= c.offsetLeft + c.offsetWidth + 5);
         if (i >= 0 && i !== IDX) { IDX = i; Z.querySelectorAll(".hm-wk button").forEach(b => b.classList.toggle("on", +b.dataset.j === i)); } });
-      clearTimeout(arr); arr = setTimeout(() => { const mid = car.scrollLeft + car.clientWidth / 2, S = [...car.querySelectorAll(".hm-sem")].find(c => mid >= c.offsetLeft && mid <= c.offsetLeft + c.offsetWidth);
+      clearTimeout(arr); arr = setTimeout(() => { const R = car.getBoundingClientRect(), S = [...car.querySelectorAll(".hm-sem")].find(c => { const r = c.getBoundingClientRect(), v = Math.min(r.right, R.right) - Math.max(r.left, R.left); return v / r.width > .55; });   /* 22 déc. : carte « Semaine du… » visible à plus de la moitié (le bout de la bande ne peut pas la centrer) */
         if (S) { const w = +S.dataset.w; BASE = plus(BASE, 7 * w); IDX = w > 0 ? 0 : 4; Z.classList.add(w > 0 ? "hm-sv" : "hm-sp"); rendre(); setTimeout(() => Z.classList.remove("hm-sv", "hm-sp"), 400); } }, 180); }, { passive:true });
     Z.querySelectorAll(".hm-wk button").forEach(b => b.onclick = () => car.scrollTo({ left:posJ(+b.dataset.j), behavior:"smooth" }));
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
