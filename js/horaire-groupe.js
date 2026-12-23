@@ -627,33 +627,46 @@
     bu.hidden = false; requestAnimationFrame(() => bu.classList.add("vu"));
     const profs = Object.keys(CPT).filter(k => !CPT[k].eleve && k !== "claude.assistant").sort((a, b) => prenomDe(a).localeCompare(prenomDe(b), "fr"));
     if (!BQ_SEL || !profs.includes(BQ_SEL)) BQ_SEL = profs.includes(E.ens) ? E.ens : profs[0];
-    bu.innerHTML = '<div class="hg-bc"><p class="hg-bj">Banque d\'heures</p><p class="hg-bd2">Chargement…</p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
+    if (!bu.querySelector(".hg-bq")) bu.innerHTML = '<div class="hg-bc hg-bq"><p class="hg-bj">Banque d\'heures</p><p class="hg-bd2">Chargement…</p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
     let L = null; try { L = await rpcA("echange_banque", { p_ens:E.ens, p_jeton:E.j }); } catch(e){}
-    if (!Array.isArray(L)) { bu.querySelector(".hg-bd2").textContent = "Impossible de lire la banque (administrateur seulement, ou la mise à jour de la base n'est pas faite)."; return; }
-    const nom = id => esc((CPT[id] && CPT[id].nom) || prenomDe(id)), opt = (sel, sauf) => profs.filter(k => k !== sauf).map(k => '<option value="' + k + '"' + (k === sel ? " selected" : "") + '>' + nom(k) + '</option>').join("");
-    const S = soldes(BQ_SEL, L), autres = profs.filter(k => k !== BQ_SEL);
-    const lignes = L.filter(x => x.de_ens === BQ_SEL || x.a_ens === BQ_SEL).slice(-12).reverse();
+    if (!Array.isArray(L)) { bu.innerHTML = '<div class="hg-bc hg-bq"><p class="hg-bj">Banque d\'heures</p><p class="hg-bd2">Impossible de lire la banque (administrateur seulement, ou la mise à jour de la base n\'est pas faite).</p><div class="hg-rdvb"><button type="button" data-bqr>Retour</button></div><button class="hg-bx" aria-label="Fermer">✕</button></div>'; bu.querySelector("[data-bqr]").onclick = () => echPanneau(); return; }
+    const pr = id => esc(prenomDe(id)), opt = (sel, sauf) => profs.filter(k => k !== sauf).map(k => '<option value="' + k + '"' + (k === sel ? " selected" : "") + '>' + esc((CPT[k] && CPT[k].nom) || prenomDe(k)) + '</option>').join("");
+    const S = soldes(BQ_SEL, L), autres = profs.filter(k => k !== BQ_SEL), arr = v => Math.round(v * 4) / 4;
+    const phrase = (k, v) => v > 0 ? pr(k) + " doit " + hTxt(v) + " à " + pr(BQ_SEL) : v < 0 ? pr(BQ_SEL) + " doit " + hTxt(-v) + " à " + pr(k) : "Balancé";
+    const nonNuls = autres.filter(k => Math.abs(arr(S[k] || 0)) > .01), nuls = autres.filter(k => !nonNuls.includes(k));
+    const carte = k => { const v = arr(S[k] || 0); return '<button type="button" class="hg-bqk' + (v > 0 ? " plus" : v < 0 ? " moins" : "") + '" data-bqk="' + k + '" data-bqv="' + v + '"><span><b>' + pr(k) + '</b><small>' + phrase(k, v) + '</small></span><em>' + (v ? (v > 0 ? "+" : "−") + hTxt(Math.abs(v)) : "0 h") + '</em></button>'; };
+    const hist = L.filter(x => x.de_ens === BQ_SEL || x.a_ens === BQ_SEL).slice(-15).reverse();
     bu.innerHTML = '<div class="hg-bc hg-bq"><p class="hg-bj">Banque d\'heures</p>'
-      + '<label class="hg-bql">Enseignant <select data-bqs>' + opt(BQ_SEL) + '</select></label>'
-      + '<p class="hg-bm">Solde avec chaque collègue</p><div class="hg-echs">' + autres.map(k => { const v = Math.round((S[k] || 0) * 4) / 4;
-          return '<p class="' + (v < 0 ? "moins" : v > 0 ? "plus" : "") + '"><span>' + (v < 0 ? nom(BQ_SEL) + " doit " + hTxt(-v) + " à " + nom(k) : v > 0 ? nom(k) + " doit " + hTxt(v) + " à " + nom(BQ_SEL) : "Balancé avec " + nom(k)) + '</span> <button type="button" class="hg-bqc" data-bqk="' + k + '" data-bqv="' + v + '">Changer</button></p>'; }).join("") + '</div>'
-      + '<p class="hg-bm">Ajouter des heures</p><div class="hg-bqf"><select data-bqd>' + opt(BQ_SEL) + '</select><span>doit</span><input type="number" step="0.25" min="0.25" max="500" inputmode="decimal" placeholder="h" data-bqh><span>h à</span><select data-bqa>' + opt(autres[0], BQ_SEL) + '</select>'
-      + '<input type="text" maxlength="80" placeholder="Note (facultatif)" data-bqn><button type="button" class="vert" data-bqo>Ajouter</button></div>'
-      + (lignes.length ? '<p class="hg-bm">Dernières entrées</p>' + lignes.map(x => '<div class="hg-echd"><p>' + esc(x.d) + ' · ' + (x.type === "ajustement" ? "Ajustement : " + nom(x.de_ens) + " doit " + hTxt(+x.heures) + " à " + nom(x.a_ens) + (x.module && x.module !== "Ajustement" ? " (" + esc(x.module) + ")" : "") : nom(x.a_ens) + " remplace " + nom(x.de_ens) + " · " + hTxt(dureeH(x.h1, x.h2)) + " (" + esc(x.module) + ")") + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-bqx="' + x.id + '">Retirer</button></div></div>').join("") : '')
-      + '<div class="hg-rdvb"><button type="button" data-bqr>Retour</button></div><p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
+      + '<p class="hg-bd2">Heures dues entre enseignants (remplacements). Touche un collègue pour corriger.</p>'
+      + '<label class="hg-bql"><span>Enseignant</span><select data-bqs>' + opt(BQ_SEL) + '</select></label>'
+      + '<p class="hg-bm">Soldes de ' + pr(BQ_SEL) + '</p>'
+      + (nonNuls.length ? '<div class="hg-bqls">' + nonNuls.map(carte).join("") + '</div>' : '<p class="hg-bd2">Tout est balancé.</p>')
+      + (nuls.length ? '<details class="hg-bqz"><summary>Balancé avec ' + nuls.length + ' collègue' + (nuls.length > 1 ? "s" : "") + '</summary><div class="hg-bqls">' + nuls.map(carte).join("") + '</div></details>' : '')
+      + '<p class="hg-bm">Inscrire un remplacement</p><div class="hg-bqf"><select data-bqa>' + opt(autres[0], BQ_SEL) + '</select><span>a remplacé</span><select data-bqd>' + opt(BQ_SEL) + '</select>'
+      + '<span>pendant</span><div class="hg-bqst"><button type="button" data-bqm="-0.5" aria-label="Moins">−</button><output data-bqh>1 h</output><button type="button" data-bqm="0.5" aria-label="Plus">+</button></div>'
+      + '<input type="text" maxlength="80" placeholder="Note (facultatif)" data-bqn><button type="button" class="vert" data-bqo>Inscrire</button></div>'
+      + (hist.length ? '<details class="hg-bqz"><summary>Historique (' + hist.length + ')</summary>' + hist.map(x => '<div class="hg-echd"><p><small>' + esc(x.d) + '</small> ' + (x.type === "ajustement" ? (+x.heures > 0 ? pr(x.de_ens) + " doit " + hTxt(+x.heures) + " à " + pr(x.a_ens) : pr(x.a_ens) + " doit " + hTxt(-x.heures) + " à " + pr(x.de_ens)) + (x.module && x.module !== "Ajustement" ? " · " + esc(x.module) : "") : pr(x.a_ens) + " a remplacé " + pr(x.de_ens) + " · " + hTxt(dureeH(x.h1, x.h2)) + " · " + esc(x.module)) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-bqx="' + x.id + '">Retirer</button></div></div>').join("") + '</details>' : '')
+      + '<div class="hg-rdvb"><button type="button" data-bqr>Retour aux échanges</button></div><p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
     const er = t => { bu.querySelector(".hg-rdve").textContent = t; };
     const ajouter = async (de, a, h, note) => { let o = null; try { o = await rpcA("echange_ajuster", { p_ens:E.ens, p_jeton:E.j, p_de:de, p_a:a, p_h:h, p_note:note || "" }); } catch(e){}
       if (!o || !o.ok) { er(o && o.err === "admin" ? "Réservé aux administrateurs." : "Impossible d'enregistrer."); return false; } await chargerEchanges(); banquePanneau(); return true; };
     bu.querySelector("[data-bqs]").onchange = ev => { BQ_SEL = ev.target.value; banquePanneau(); };
     bu.querySelector("[data-bqr]").onclick = () => echPanneau();
-    bu.querySelector("[data-bqd]").onchange = ev => { const a = bu.querySelector("[data-bqa]"), v = a.value; a.innerHTML = opt(v === ev.target.value ? profs.find(k => k !== ev.target.value) : v, ev.target.value); };
-    bu.querySelector("[data-bqo]").onclick = ev => { const h = parseFloat(String(bu.querySelector("[data-bqh]").value).replace(",", ".")), de = bu.querySelector("[data-bqd]").value, a = bu.querySelector("[data-bqa]").value;
-      if (!(h > 0) || h > 500) return er("Indique un nombre d'heures."); if (de === a) return er("Choisis deux enseignants différents."); ev.target.disabled = true; ajouter(de, a, h, bu.querySelector("[data-bqn]").value.trim()).then(ok => { if (!ok) ev.target.disabled = false; }); };
-    bu.querySelectorAll(".hg-bqc").forEach(b => b.onclick = () => { const k = b.dataset.bqk, v = +b.dataset.bqv, p = b.closest("p");
-      p.innerHTML = '<span>' + nom(k) + ' doit à ' + nom(BQ_SEL) + ' :</span> <input type="number" step="0.25" inputmode="decimal" value="' + v + '" style="width:80px"> h <button type="button" class="vert">OK</button>';
-      p.insertAdjacentHTML("afterend", '<p class="hg-bd2" style="margin:2px 0 8px">Nombre négatif = ' + nom(BQ_SEL) + ' doit des heures à ' + nom(k) + '.</p>');
-      p.querySelector("button").onclick = ev => { const n = parseFloat(String(p.querySelector("input").value).replace(",", ".")); if (isNaN(n)) return er("Indique un nombre."); const dif = Math.round((n - v) * 100) / 100;
-        if (Math.abs(dif) < .01) return banquePanneau(); ev.target.disabled = true; ajouter(k, BQ_SEL, dif, "Solde changé par l'administrateur").then(ok => { if (!ok) ev.target.disabled = false; }); }; });
+    let H0 = 1; const hOut = bu.querySelector("[data-bqh]");
+    bu.querySelectorAll("[data-bqm]").forEach(b => b.onclick = () => { H0 = Math.max(.5, Math.min(40, H0 + +b.dataset.bqm)); hOut.textContent = hTxt(H0); });
+    const lier = (x, y) => () => { const a = bu.querySelector(x), b = bu.querySelector(y); if (a.value === b.value) b.value = profs.find(k => k !== a.value); };
+    bu.querySelector("[data-bqa]").onchange = lier("[data-bqa]", "[data-bqd]"); bu.querySelector("[data-bqd]").onchange = lier("[data-bqd]", "[data-bqa]");
+    bu.querySelector("[data-bqo]").onclick = ev => { const a = bu.querySelector("[data-bqa]").value, de = bu.querySelector("[data-bqd]").value;
+      if (de === a) return er("Choisis deux enseignants différents."); ev.target.disabled = true; ajouter(de, a, H0, bu.querySelector("[data-bqn]").value.trim() || "Remplacement inscrit par l'administrateur").then(ok => { if (!ok) ev.target.disabled = false; }); };
+    /* toucher un collègue : régler le solde avec − / + et voir la phrase changer */
+    bu.querySelectorAll(".hg-bqk").forEach(b => b.onclick = () => { const k = b.dataset.bqk, v0 = +b.dataset.bqv; let v = v0;
+      bu.querySelectorAll(".hg-bqe").forEach(x => x.remove()); bu.querySelectorAll(".hg-bqk.ouv").forEach(x => x.classList.remove("ouv"));
+      b.classList.add("ouv"); b.insertAdjacentHTML("afterend", '<div class="hg-bqe"><p class="hg-bqph"></p><div class="hg-bqst"><button type="button" data-d="-1">−1</button><button type="button" data-d="-0.25">−¼</button><output></output><button type="button" data-d="0.25">+¼</button><button type="button" data-d="1">+1</button></div>'
+        + '<div class="hg-rdvb"><button type="button" data-z>Remettre à 0</button><button type="button" class="vert" data-ok>Enregistrer</button></div></div>');
+      const e = b.nextElementSibling, maj = () => { e.querySelector(".hg-bqph").innerHTML = v ? phrase(k, v) : "Balancé (personne ne doit rien)"; e.querySelector("output").textContent = (v > 0 ? "+" : v < 0 ? "−" : "") + hTxt(Math.abs(v)); e.querySelector("[data-ok]").disabled = Math.abs(v - v0) < .01; };
+      maj(); e.querySelectorAll("[data-d]").forEach(x => x.onclick = () => { v = arr(v + +x.dataset.d); maj(); });
+      e.querySelector("[data-z]").onclick = () => { v = 0; maj(); };
+      e.querySelector("[data-ok]").onclick = ev => { const dif = Math.round((v - v0) * 100) / 100; if (Math.abs(dif) < .01) return; ev.target.disabled = true; ajouter(k, BQ_SEL, dif, "Solde corrigé par l'administrateur").then(ok => { if (!ok) ev.target.disabled = false; }); }; });
     bu.querySelectorAll("[data-bqx]").forEach(b => b.onclick = async () => { if (!confirm("Retirer cette entrée de la banque d'heures?")) return; b.disabled = true; let o = null; try { o = await rpcA("echange_admin_annuler", { p_ens:E.ens, p_jeton:E.j, p_id:+b.dataset.bqx }); } catch(e){}
       if (o !== true) { b.disabled = false; return er("Impossible de retirer."); } await chargerEchanges(); if (ST && OV) dessiner(); banquePanneau(); });
   }

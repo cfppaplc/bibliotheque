@@ -913,3 +913,19 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-bq .hg-bqc{font:600 13px system-ui;padding:6px 12px;border-radius:10px;border:1px solid #cfd6e2;background:#fff;color:#1b2333;cursor:pointer}
 #hgOv .hg-bq .hg-bqf{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #hgOv .hg-bq .hg-bqf [data-bqh]{width:76px}#hgOv .hg-bq .hg-bqf [data-bqn]{flex:1 1 100%}
+/* 23 déc. : banque d'heures plus simple : cartes par collègue, − / +, inscrire un remplacement */
+#hgOv .hg-bq .hg-bql{display:flex;align-items:center;gap:10px;margin:12px 0 4px}#hgOv .hg-bq .hg-bql span{font-weight:800}#hgOv .hg-bq .hg-bql select{flex:1}
+#hgOv .hg-bqls{display:grid;gap:8px}
+#hgOv .hg-bqk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:0;border-radius:14px;background:#f5f6fa;color:#141b2b;font:inherit;cursor:pointer}
+#hgOv .hg-bqk span{flex:1;min-width:0}#hgOv .hg-bqk b{display:block;font-size:16px}#hgOv .hg-bqk small{display:block;font-size:13px;color:#6b7280;margin-top:2px}
+#hgOv .hg-bqk em{font-style:normal;font-weight:800;font-size:17px;color:#6b7280}
+#hgOv .hg-bqk.plus em{color:#1d7a45}#hgOv .hg-bqk.moins em{color:#b3261e}#hgOv .hg-bqk.ouv{box-shadow:inset 0 0 0 2px #1E2A44}
+#hgOv .hg-bqe{padding:10px 4px 6px}#hgOv .hg-bqph{font-weight:700;font-size:15px;text-align:center;margin:0 0 8px!important}
+#hgOv .hg-bqst{display:flex;align-items:center;gap:6px;justify-content:center}
+#hgOv .hg-bqst button{min-width:48px;min-height:44px;border:0;border-radius:12px;background:#eef0f5;color:#1E2A44;font:800 16px system-ui;cursor:pointer}
+#hgOv .hg-bqst output{min-width:78px;text-align:center;font:800 20px system-ui;color:#141b2b}
+#hgOv .hg-bq .hg-bqf{display:grid;grid-template-columns:1fr;gap:6px}#hgOv .hg-bq .hg-bqf>span{font-size:13px;font-weight:700;color:#6b7280}
+#hgOv .hg-bq .hg-bqf .hg-bqst{justify-content:flex-start}
+#hgOv .hg-bqz{margin-top:14px}#hgOv .hg-bqz summary{cursor:pointer;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#7b8396;padding:6px 0;list-style:none}
+#hgOv .hg-bqz summary::before{content:"▸ "}#hgOv .hg-bqz[open] summary::before{content:"▾ "}#hgOv .hg-bqz .hg-bqls{margin-top:6px}
+#hgOv .hg-bq button:disabled{opacity:.45}

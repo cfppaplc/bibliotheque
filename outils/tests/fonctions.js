@@ -4310,13 +4310,12 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     { const tx = await p.locator("#ccHor .hg-bulle").innerText(); vrai(/Tu dois 1 h à Michel/.test(tx) && /Changements à venir/.test(tx) && /Jeremy\s*remplace\s*Michel/.test(tx) && /Annuler/.test(tx), "Échanges : panneau " + tx.replace(/\s+/g, " ").slice(0, 300)); }
     if (CAP) { await p.evaluate(() => document.querySelector("#ccHor .hg-bulle").scrollIntoView({ block: "end" })); await attendre(300); await p.screenshot({ path: CAP + "/echanges.png" }); }
     /* 22 déc. : banque d'heures (administrateur) : changer le solde Jeremy–Michel à 0 */
-    { await p.evaluate(() => mpHoraire.banque()); await attendre(300); if (CAP) { await attendre(500); await p.screenshot({ path: CAP + "/banque.png" }); }
+    { await p.evaluate(() => mpHoraire.banque()); await attendre(300); if (CAP) { await attendre(500); await p.screenshot({ path: CAP + "/banque.png" }); await p.evaluate(() => document.querySelector('#ccHor .hg-bulle [data-bqk="michel.beauchesne"]').click()); await attendre(300); await p.screenshot({ path: CAP + "/banque2.png" });  }
       const t1 = await p.locator("#ccHor .hg-bulle").innerText();
       await p.evaluate(() => { const s = document.querySelector("#ccHor .hg-bulle [data-bqs]"); if (s && s.value !== "jeremy.raymond") { s.value = "jeremy.raymond"; s.dispatchEvent(new Event("change")); } }); await attendre(600);
-      await p.evaluate(() => { const b = document.querySelector('#ccHor .hg-bulle [data-bqk="michel.beauchesne"]'); b.click(); }); await attendre(200);
-      await p.evaluate(() => { const i = [...document.querySelectorAll("#ccHor .hg-bulle .hg-echs input")][0]; i.value = "0"; i.closest("p").querySelector("button").click(); }); await attendre(900);
+      await p.evaluate(() => { document.querySelector('#ccHor .hg-bulle [data-bqk="michel.beauchesne"]').click(); document.querySelector("#ccHor .hg-bqe [data-z]").click(); document.querySelector("#ccHor .hg-bqe [data-ok]").click(); }); await attendre(900);
       const t2 = await p.locator("#ccHor .hg-bulle").innerText(), aj = p.corps.filter(x => /^echange_ajuster/.test(x)).pop() || "";
-      vrai(/Banque d'heures/.test(t1) && /"p_h":3\.5/.test(aj) && /"p_de":"michel\.beauchesne"/.test(aj) && /Balancé avec Michel/.test(t2), "Banque d'heures (admin) : " + aj + " | " + t2.replace(/\s+/g, " ").slice(0, 300));
+      vrai(/Banque d'heures/.test(t1) && /"p_h":3\.5/.test(aj) && /"p_de":"michel\.beauchesne"/.test(aj) && /Balancé avec 7 collègues/i.test(t2) && /Tout est balancé/i.test(t2), "Banque d'heures (admin) : " + aj + " | " + t2.replace(/\s+/g, " ").slice(0, 300));
       await p.evaluate(() => document.querySelector("#ccHor .hg-bulle [data-bqr]").click()); await attendre(400); }
     /* demander un remplacement : toucher un de mes cours à venir */
     await p.evaluate(() => { document.querySelector("#ccHor .hg-bulle .hg-bx").click(); mpHoraire.voir("2026-11-30"); }); await attendre(600);
