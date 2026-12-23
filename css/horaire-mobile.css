@@ -147,3 +147,24 @@
 .hm-sw input:checked+i{background:#EB6A22}.hm-sw input:checked+i::after{transform:translateX(20px)}
 .hm-sb{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:14px;background:#eef0f5;color:#1E2A44;font:700 15px system-ui}
 .hm-sok{display:block;width:100%;min-height:52px;margin-top:20px;border:0;border-radius:16px;background:#EB6A22;color:#fff;font:800 16px system-ui}
+/* 22 déc. : squelette de chargement (même allure) et feuille « Aller à » */
+@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+  .hm.hm-sq{display:block;margin:0 -16px}
+  .hm-sq .hm-seg i{flex:1;height:40px;border-radius:11px;background:rgba(255,255,255,.08)}.hm-sq .hm-seg i:first-child{background:rgba(255,255,255,.22)}
+  .hm-sq .hm-wk b{color:rgba(255,255,255,.3)}
+  .hm-sq .hm-car{height:min(540px,62vh)}.hm-sq .hm-j{gap:8px}
+  .hm-sq .hm-j i{flex:1;border-radius:18px;background:linear-gradient(100deg,#eef0f5 30%,#f8f9fc 50%,#eef0f5 70%);background-size:300% 100%;animation:hmSq 1.2s linear infinite}
+  @keyframes hmSq{from{background-position:100% 0}to{background-position:-50% 0}}
+  .hm-r1{gap:8px}.hm-r1 h2{flex:1}
+}
+.hm-qk{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.hm-qk button{min-height:40px;padding:0 14px;border:0;border-radius:20px;background:#eef0f5;color:#1E2A44;font:700 14px system-ui}
+.hm-qk button:first-child{background:#EB6A22;color:#fff}
+.hm-cm{margin-top:14px}
+.hm-cmh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.hm-cmh b{font-size:17px;text-transform:capitalize}
+.hm-cmh button{width:40px;height:40px;border:0;border-radius:20px;background:#eef0f5;font:800 20px system-ui;color:#1E2A44}
+.hm-cmg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.hm-cmg span{font:800 11px system-ui;color:#9aa1b2;padding:4px 0}
+.hm-cmg button{height:42px;border:0;background:none;display:grid;place-items:center;padding:0}
+.hm-cmg button b{width:38px;height:38px;border-radius:19px;display:grid;place-items:center;font:700 15px system-ui;color:#141b2b}
+.hm-cmg button.we b{color:#b4bac7}.hm-cmg b.auj{color:#EB6A22;box-shadow:inset 0 0 0 2px #EB6A22}.hm-cmg b.vu{background:#1E2A44;color:#fff;box-shadow:none}

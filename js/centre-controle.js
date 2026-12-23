@@ -299,7 +299,7 @@
   function horaire(){
     const z = $("#ccHor"); if (HOR_FAIT) return HOR_P; HOR_FAIT = true; return HOR_P = new Promise(fin => {
     const t = document.querySelector(".top"); if (t) document.documentElement.style.setProperty("--cc-haut", Math.round(t.getBoundingClientRect().bottom) + "px");
-    z.innerHTML = `<p class="sous" style="margin-top:12px">Chargement de l'horaire…</p>`;
+    z.innerHTML = ""; if (!(window.mpHoraireMobile && mpHoraireMobile.squelette(z))) z.innerHTML = `<p class="sous" style="margin-top:12px">Chargement de l'horaire…</p>`;   /* 22 déc. : au cellulaire, le chargement a l'allure du nouvel horaire */
     const go = () => window.mpHoraire.ouvrir({ enseignant:true, dans:z, acces:LECTEUR }).then(ok => { const p = z.querySelector(":scope>p.sous"); if (p) p.remove(); if (!ok) throw new Error("vide"); horModif(z); try { window.mpHoraireMobile && mpHoraireMobile.monter(); } catch(e){} fin(true); })
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
@@ -335,13 +335,15 @@
      de modification paraît, par-dessus. Tout s'enregistre seul et l'horaire du Portail se met à jour. */
   let EDH_CLIP = false, EDH_Q = [], EDH_CLIPG = null;
   function edhEnvoyer(m){ const d = edhPreparer(); if (!EDH_PRET) { EDH_Q.push(m); return; } try { d.querySelector("iframe").contentWindow.postMessage(m, location.origin); } catch(e){} }
-  function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); d.classList.toggle("on", tir); if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
+  function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); if (!tir) d.classList.remove("on");   /* 22 déc. : montrée seulement quand la fenêtre de modification est ouverte (pas de page blanche « Chargement ») */
+    if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
     document.documentElement.classList.toggle("cc-edhOn", tir); edhEnvoyer({ mp:"horaire-mode", tir }); }
   async function edhRafraichir(){ FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier();
     if (window.mpHoraire && mpHoraire.recharger && await mpHoraire.recharger().catch(() => false)) { try { window.mpHoraireMobile && mpHoraireMobile.rendre(); } catch(e){} return; }   /* 22 déc. : sur place, sans tout refaire */
     HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data) return; const m = ev.data;
     if (m.mp === "horaire-pret") { const q = EDH_Q; EDH_Q = []; q.forEach(edhEnvoyer); const t = document.getElementById("ccHtoast"); if (t && t.classList.contains("att")) t.classList.remove("on", "att"); }
+    if (m.mp === "horaire-tiroir" && m.ouvert && document.querySelector("#ccEdH.tir")) { document.querySelector("#ccEdH").classList.add("on"); const t = document.getElementById("ccHtoast"); if (t && t.classList.contains("att")) t.classList.remove("on", "att"); }
     if (m.mp === "horaire-tiroir" && !m.ouvert && document.querySelector("#ccEdH.tir")) edhMode(false);
     if (m.mp === "horaire-fait") { EDH_CLIP = !!m.clip; if (!m.ok) toastH("Ce cours n'a pas été trouvé dans l'horaire. Rafraîchis la page."); else if (m.a === "copier") { toastH("Cours copié."); clipBande(true); } else if (m.a === "coller") clipBande(false); }
     if (m.mp === "horaire-enregistre") { toastH("Horaire enregistré : les élèves le voient tout de suite."); edhRafraichir(); } });
