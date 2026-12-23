@@ -453,3 +453,4 @@
 - 2026-12-22 : horaire cellulaire : bande continue (3 semaines, s'allonge aux bouts; changement de semaine sans recharger, jours du haut en fondu); heure du cours dans le flux (plus de chevauchement); hauteur partagée selon le nombre de cours par période (--n).
 - 2026-12-22 : horaire cellulaire : cartes de jour plus petites (largeur 100 % − 64 px, hauteur 94 %, coins et marges plus fins).
 - 2026-12-22 : horaire cellulaire aussi en paysage ((pointer:coarse) and (max-height:520px)) : en-tête compact sur une ligne, ~2,5 jours à l'écran.
+- 2026-12-22 : horaire cellulaire : deux jours côte à côte debout (trois couché), textes réduits, AM/PM alignés d'un jour à l'autre (flex 1:1), jour choisi à gauche.

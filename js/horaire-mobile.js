@@ -58,10 +58,10 @@
       + '<div class="hm-car">' + semaine(plus(BASE, -7)) + semaine(BASE) + semaine(plus(BASE, 7)) + '</div>';
     const car = Z.querySelector(".hm-car"), WK = Z.querySelector(".hm-wk"); let PREM = plus(BASE, -7), DERN = plus(BASE, 7); hauteur();
     const bandeau = () => { WK.innerHTML = JC.map((j, i) => { const d = plus(BASE, i); return '<button type="button" data-d="' + iso(d) + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join(""); };
-    const posD = d => { const c = car.querySelector('.hm-j[data-d="' + d + '"]'); return c ? c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2 : null; };
+    const posD = d => { const c = car.querySelector('.hm-j[data-d="' + d + '"]'); return c ? c.offsetLeft - parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) : null; };   /* 22 déc. : deux jours à l'écran, le jour choisi à gauche */
     bandeau();
     requestAnimationFrame(() => { const p0 = y0 != null ? y0 : posD(iso(plus(BASE, IDX))); if (p0 != null) car.scrollLeft = p0; });
-    const centre = () => { const mid = car.scrollLeft + car.clientWidth / 2; return [...car.querySelectorAll(".hm-j")].find(c => mid >= c.offsetLeft - 6 && mid <= c.offsetLeft + c.offsetWidth + 6); };
+    const centre = () => { const mid = car.scrollLeft + parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) + 20; return [...car.querySelectorAll(".hm-j")].find(c => mid >= c.offsetLeft - 6 && mid <= c.offsetLeft + c.offsetWidth + 6); };
     let t = 0, arr = 0;
     car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const c = centre(); if (!c) return; const d = M.dt(c.dataset.d), l = lundi(d), i = +c.dataset.i;
         if (iso(l) !== iso(BASE)) { BASE = l; IDX = i; bandeau(); WK.classList.remove("hm-wk-a"); void WK.offsetWidth; WK.classList.add("hm-wk-a"); }

@@ -90,3 +90,24 @@
   .hm-j{flex:0 0 calc(40% - 8px)}
   .hm-b{min-height:56px}.hm-t b{font-size:17px}
 }
+/* 22 déc. (Jeremy : « j'aimerais voir minimum deux jours en mode normal ») : deux jours côte à côte au cellulaire debout, trois couché */
+@media (max-width:760px){
+  .hm-car{gap:8px;padding:0 12px 4px;scroll-padding:0 12px}
+  .hm-j{flex:0 0 calc(50% - 4px);scroll-snap-align:start;padding:12px 8px 8px;border-radius:22px}
+  .hm-j header{flex-direction:column;align-items:flex-start;gap:0;margin:0 4px 8px}.hm-j header b{font-size:17px}.hm-j header span{font-size:12.5px}
+  .hm-z{gap:6px}.hm-p{gap:6px}
+  .hm-b{min-height:64px;border-radius:16px;padding:10px 10px 11px;gap:4px}
+  .hm-b small{font-size:9.5px;letter-spacing:.04em;padding-right:0;white-space:normal;line-height:1.25}
+  .hm-b:has(.hm-et) small{padding-right:0}
+  .hm-et{position:static;align-self:flex-start;max-width:100%;font-size:9.5px;padding:3px 6px;margin-top:2px}
+  .hm-t{padding-right:0}.hm-t b{font-size:15.5px;line-height:1.18;hyphens:auto;overflow-wrap:anywhere}
+  .hm-t em{font-size:11.5px}.hm-t span{font-size:12px}
+  .hm-l{position:static;align-self:flex-start;margin-top:4px;font-size:11.5px;padding:3px 8px;border-radius:8px}
+  .hm-lib{min-height:50px;font-size:12px;border-radius:16px}
+  .hm-off b,.hm-fete b{font-size:15px}
+}
+@media (pointer:coarse) and (max-height:520px) and (min-width:561px){
+  .hm-j{flex:0 0 calc(33.333% - 6px)}
+}
+/* deux jours côte à côte : AM et PM à la même hauteur d'un jour à l'autre (lignes alignées) */
+@media (max-width:760px),(pointer:coarse) and (max-height:520px){ .hm-p{flex:1 1 0}.hm-p2{flex:2 1 0}.hm-ps{flex:.6 1 0} }
