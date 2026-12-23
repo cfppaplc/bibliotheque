@@ -454,3 +454,4 @@
 - 2026-12-22 : horaire cellulaire : cartes de jour plus petites (largeur 100 % − 64 px, hauteur 94 %, coins et marges plus fins).
 - 2026-12-22 : horaire cellulaire aussi en paysage ((pointer:coarse) and (max-height:520px)) : en-tête compact sur une ligne, ~2,5 jours à l'écran.
 - 2026-12-22 : horaire cellulaire : deux jours côte à côte debout (trois couché), textes réduits, AM/PM alignés d'un jour à l'autre (flex 1:1), jour choisi à gauche.
+- 2026-12-22 : horaire cellulaire : une seule plage verte par jour (plusieurs groupes fusionnés : de la 1re heure à la dernière, groupes listés).

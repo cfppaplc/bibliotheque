@@ -16,11 +16,15 @@
     const { H, ST, duJour } = M; const out = [];
     if (SEL === "moi") { const moi = ST.moi; if (!moi) return out; for (const g in H.groupes) duJour(g, d).forEach(e => { if (e.prof === moi || e.type === "conge" || e.type === "pedago" || e.type === "plage") out.push({ g, e }); }); }
     else if (H.groupes[SEL]) duJour(SEL, d).forEach(e => out.push({ g:SEL, e }));
+    /* 22 déc. (Jeremy : « les plages vertes ne devraient jamais apparaître en double ») : une seule plage verte par jour, de la première heure à la dernière */
+    const pl = out.filter(x => x.e.type === "plage").sort((x, y) => x.e.de.localeCompare(y.e.de));   /* la première garde son heure de début (appui long = cette plage-là) */
+    if (pl.length > 1) { const de = pl.map(x => x.e.de).sort()[0], a = pl.map(x => x.e.a).sort().pop(), gs = [...new Set(pl.map(x => x.g))];
+      const un = { g:pl[0].g, gs, e:Object.assign({}, pl[0].e, { de, a }) }; out.splice(0, out.length, ...out.filter(x => x.e.type !== "plage"), un); }
     const vu = new Set(); return out.filter(({ e }) => { if (e.type !== "conge" && e.type !== "pedago" && !(SEL === "moi" && e.type === "plage")) return true; const k = e.type + e.module + e.d + e.de; if (vu.has(k)) return false; vu.add(k); return true; })
       .sort((a, b) => a.e.de.localeCompare(b.e.de)); }
 
-  function bloc(g, e, cls){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (/^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
-    const qui = SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
+  function bloc(g, e, cls, gs){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (/^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
+    const qui = gs && gs.length > 1 ? gs.map(nomG).join(" · ") : SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
     return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '">'
       + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + hh(e.de) + ' – ' + hh(e.a) + '</small>'
       + (et.length ? '<span class="hm-et">' + et.map(x => esc(x.nom)).join(" · ") + '</span>' : '')
@@ -36,9 +40,9 @@
       C.forEach(x => par[plageDe(x.e)].push(x));
       if (fete && fete.f && !C.length) h += '<div class="hm-fete"><b>' + esc(fete.f.msg) + '</b></div>';
       else {
-        if (par.jour.length) h += '<div class="hm-p hm-p2" style="--n:' + (2 * par.jour.length) + '">' + par.jour.map(x => bloc(x.g, x.e, "z-jour")).join("") + '</div>';
-        else ["am", "pm"].forEach(p => { h += '<div class="hm-p" style="--n:' + Math.max(1, par[p].length) + '">' + (par[p].length ? par[p].map(x => bloc(x.g, x.e, "z-" + p)).join("") : '<div class="hm-lib" data-d="' + d + '" data-p="' + p + '">' + p.toUpperCase() + ' · Libre</div>') + '</div>'; });
-        if (par.soir.length) h += '<div class="hm-p hm-ps" style="--n:' + par.soir.length + '">' + par.soir.map(x => bloc(x.g, x.e, "z-soir")).join("") + '</div>';
+        if (par.jour.length) h += '<div class="hm-p hm-p2" style="--n:' + (2 * par.jour.length) + '">' + par.jour.map(x => bloc(x.g, x.e, "z-jour", x.gs)).join("") + '</div>';
+        else ["am", "pm"].forEach(p => { h += '<div class="hm-p" style="--n:' + Math.max(1, par[p].length) + '">' + (par[p].length ? par[p].map(x => bloc(x.g, x.e, "z-" + p, x.gs)).join("") : '<div class="hm-lib" data-d="' + d + '" data-p="' + p + '">' + p.toUpperCase() + ' · Libre</div>') + '</div>'; });
+        if (par.soir.length) h += '<div class="hm-p hm-ps" style="--n:' + par.soir.length + '">' + par.soir.map(x => bloc(x.g, x.e, "z-soir", x.gs)).join("") + '</div>';
       }
     }
     return h + '</div></section>'; }
