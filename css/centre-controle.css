@@ -632,3 +632,28 @@ dialog.cc-dos .de-tu>b{font-weight:800}
 dialog.cc-dos .de-c{border:0;border-radius:22px;box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1px var(--ligne,rgba(30,42,68,.06))}
 dialog.cc-dos .de-c h4{font-weight:800;letter-spacing:.08em}
 @media (max-width:760px){ html.cc-dn #ccLTd{color:#b9c2d6} }
+/* 23 déc. (Jeremy : « Aujourd'hui détonne un peu, refais-la ») : même langage que l'horaire : marine, cartes blanches arrondies, orange pour ce qui attend */
+#ccAuj .aj-ciel,#ccAuj .aj-ciel[class*="m-"]{background:#1E2A44;border-radius:24px;box-shadow:none;min-height:0;overflow:visible;padding:18px 18px 0;margin-bottom:46px}
+#ccAuj .aj-astre,#ccAuj .aj-et{display:none}
+#ccAuj .aj-sal2{font-size:24px;text-shadow:none}#ccAuj .aj-res{color:#b9c2d6;opacity:1}
+#ccAuj .aj-cours{margin:16px -8px -34px;padding:14px 16px;border-radius:22px;background:#fff;color:#141b2b;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 14px 34px -18px rgba(20,30,50,.5)}
+#ccAuj .aj-ck{color:#7b8396;opacity:1;letter-spacing:.08em;font-weight:800}#ccAuj .aj-cm{color:#141b2b}#ccAuj .aj-cs{color:#6b7280;opacity:1}
+#ccAuj .aj-cd{background:#EB6A22;color:#fff}
+#ccAuj .aj-ciel .aj-pg{background:#eef0f5}#ccAuj .aj-ciel .aj-pg i{background:#EB6A22}
+#ccAuj .aj-t{border-radius:22px;background:#fff;color:#141b2b;box-shadow:0 14px 34px -22px rgba(20,30,50,.45)}
+#ccAuj .aj-t .aj-ts{color:#6b7280}
+#ccAuj .aj-t.chaud{background:#fff;color:#141b2b;box-shadow:inset 0 0 0 1.5px rgba(235,106,34,.45),0 14px 34px -22px rgba(20,30,50,.45)}
+#ccAuj .aj-t.chaud::after{display:none}
+#ccAuj .aj-t.chaud .aj-nb{color:#EB6A22}#ccAuj .aj-t.chaud .aj-ts{color:#6b7280}#ccAuj .aj-t.chaud .aj-ic{background:#EB6A22}
+#ccAuj .aj-ic{border-radius:50%;width:36px;height:36px;background:#1E2A44}
+#ccAuj .aj-ic.o{background:#EB6A22}#ccAuj .aj-ic.r{background:#d64535}#ccAuj .aj-ic.v{background:#1f9d58}#ccAuj .aj-ic.g{background:#8a93a6}#ccAuj .aj-ic.b{background:#1E2A44}
+#ccAuj .aj-t:not(.chaud) .aj-ic.o,#ccAuj .aj-t .aj-ic.r{background:#eef0f5;color:#1E2A44}
+#ccAuj .aj-nb.r{color:#d64535}
+#ccAuj .aj-li{border-radius:22px;background:#fff;color:#141b2b;box-shadow:0 14px 34px -22px rgba(20,30,50,.45)}
+#ccAuj .aj-rac button{border-radius:18px;background:#fff;color:#141b2b;min-height:60px;box-shadow:0 14px 34px -22px rgba(20,30,50,.45)}
+#ccAuj .aj-rac .aj-ic,#ccAuj .aj-rac .aj-ic[class]{background:#eef0f5;color:#1E2A44}#ccAuj .aj-rac .aj-ic svg{stroke:#1E2A44}
+@media (max-width:760px){
+  html.cc-dn #ccAuj{padding-top:0}
+  html.cc-dn #ccAuj .aj-ciel{width:calc(100% + 32px);margin:0 -16px 46px;border-radius:0;padding:2px 20px 0}
+  html.cc-dn #ccAuj .aj-cours{margin:14px -6px -34px}
+}
