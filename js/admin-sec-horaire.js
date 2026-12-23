@@ -166,6 +166,15 @@ window.ADMIN_HORAIRE = (function(){
       T.push(n.type === "conge" || n.type === "pedago" ? jr(n.d) + " : " + n.module + " (pas de cours)." : "Nouveau : " + n.module + " le " + jr(n.d) + " à " + heure(n.de) + "."); });
     resteO.forEach(x => T.push(x.type === "conge" || x.type === "pedago" ? jr(x.d) + " : finalement pas de " + x.module.toLowerCase() + "." : x.module + " (" + jr(x.d) + ") : retiré de l'horaire."));
     return T.slice(0, 12); }
+  /* 23 déc. : jours sans école (→ magasin fermé) : au moins un groupe a un congé ou une pédagogique ce jour-là et AUCUN groupe n'a de cours de jour
+     (Jeremy : « le 6 janvier c'est pédagogique et le magasin est fermé »; un groupe sans rien d'inscrit ne bloque pas) */
+  function joursSansEcole(Hm, a0){ const off = new Set(), cours = new Set();
+    for (const g in Hm || {}) (Hm[g] || []).forEach(e => { if (!e.d || e.d < a0) return; if (e.type === "conge" || e.type === "pedago") off.add(e.d); else if ((e.type === "cours" || e.type === "autre") && !(e.de >= "16:30")) cours.add(e.d); });
+    return [...off].filter(d => !cours.has(d)).sort(); }
+  /* dans le Portail d'un administrateur : si la liste publiée n'est plus à jour (nouvelle règle, horaire changé ailleurs), on la réenregistre tout seul, une fois */
+  async function verifierSansEcole(){ try { if (!document.documentElement.classList.contains("seulH") || !D) return; const a0 = iso(plus(aujd(), -1));
+      const veut = joursSansEcole(exporter(iso(new Date()), "Administration").horaire, a0).join(), F = await (await fetch("horaires/fermetures.json", { cache:"no-cache" })).json(), a = ((F && F.S) || []).filter(d => d >= a0).join();
+      if (veut !== a && !ENR && !nChang()) enregistrer(); } catch(e){} }
   async function preparer(C, R){   /* appelé par « Publier » (acces.js) : { fichier:texte } */
     const out = exporter(iso(new Date()), "Administration"), ids = idsEnseignants(C), f = {}, liste = {}; IDS_PUB = ids.slice().sort().join();
     for (const g in out.horaire) out.horaire[g] = trier(out.horaire[g].concat(calDeploie(g, out.calendrier).map(propre).map(x => Object.assign(x, { cal:true }))));
@@ -191,9 +200,7 @@ window.ADMIN_HORAIRE = (function(){
         if (M.size) { liste[g].m = [...M.values()].sort((a, b) => a.f.localeCompare(b.f)); liste[g].mv = 2; } } }
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste }); LISTE_PUB = liste;
     { const a0 = iso(plus(aujd(), -1)); /* 23 déc. : S = jours sans école (chaque groupe a un congé ou une pédagogique, aucun cours de jour) → magasin fermé */
-      const GS = Object.keys(out.horaire || {}).filter(g => (out.horaire[g] || []).length), nb = {}, cours = new Set();
-      GS.forEach(g => { const vus = new Set(); out.horaire[g].forEach(e => { if (!e.d || e.d < a0) return; if (e.type === "conge" || e.type === "pedago") vus.add(e.d); else if ((e.type === "cours" || e.type === "autre") && !(e.de >= "16:30")) cours.add(e.d); }); vus.forEach(d => nb[d] = (nb[d] || 0) + 1); });
-      const S = GS.length ? Object.keys(nb).filter(d => nb[d] === GS.length && !cours.has(d)).sort() : [];
+      const S = joursSansEcole(out.horaire, a0);
       f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })), S }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
     F_HOR = f; return f; }
@@ -586,7 +593,7 @@ window.ADMIN_HORAIRE = (function(){
       if (!PUBL) try { PUBL = await fetch("horaires/eleves.json", { cache:"no-cache" }).then(r => r.ok ? r.json() : {}); } catch(e){ PUBL = {}; }   /* 2 déc. : sansCompetences() */
       D = normaliser(H); await groupesClasse(); B0 = signature(); G = Object.keys(D.groupes).sort()[0] || ""; ETAT = "";
       try { G = (sessionStorage.getItem("hsGroupe") && D.groupes[sessionStorage.getItem("hsGroupe")]) ? sessionStorage.getItem("hsGroupe") : G; } catch(e){}
-      try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} return true; })().finally(() => { CHARGE = null; });
+      try { cx().horaire({ n:nChang, prep:preparer, fait }); } catch(e){} setTimeout(verifierSansEcole, 3000); return true; })().finally(() => { CHARGE = null; });
     return CHARGE; }
   async function vue(z){
     Z = z; z.classList.add("hs-z");
