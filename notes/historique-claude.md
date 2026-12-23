@@ -465,3 +465,4 @@
 - 2026-12-22 : flash à la fermeture de Modifier : le mode « tiroir seul » de l'iframe n'est retiré qu'après le fondu (400 ms), sinon l'éditeur complet apparaissait un instant.
 - 2026-12-22 : horaire cellulaire : blocs jamais écrasés sous leur contenu (heure + étiquette Examen devenaient une ligne blanche, local coupé), carte qui défile si besoin; période « Libre » inscrite = case libre en pointillé.
 - 2026-12-22 : horaire cellulaire : étiquettes à leur couleur (Examen mauve #7d4bc2), une pastille par étiquette.
+- 2026-12-22 : horaire cellulaire : précision sans fond blanc (texte blanc, surlignés aux couleurs exactes, textes en couleur en teinte claire).
