@@ -107,6 +107,15 @@
       const o = car.style.transformOrigin; ZN = n2; rendre(); const c2 = Z.querySelector(".hm-car"); if (!c2) return; c2.style.transformOrigin = o;
       doux(c2, Math.max(.5, Math.min(2.2, r * n2 / n))); };
     car.addEventListener("touchend", ev => { if (ev.touches.length < 2) fin(); }, { passive:true }); car.addEventListener("touchcancel", fin, { passive:true });
+    /* 23 déc. (Jeremy : « la roulette de la souris pour zoomer / dézoomer, à la façon pincer ») : roulette vers le haut = moins de jours, vers le bas = plus de jours;
+       le glissement horizontal (pavé tactile) continue de changer de semaine */
+    let wt = 0; car.addEventListener("wheel", ev => { if (ev.shiftKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return; ev.preventDefault(); const t = Date.now(); if (t - wt < 380 || Math.abs(ev.deltaY) < 4) return;
+      const n = ZN || P.jours, i = NIV.indexOf(n) < 0 ? 1 : NIV.indexOf(n), n2 = NIV[Math.max(0, Math.min(NIV.length - 1, i + (ev.deltaY > 0 ? 1 : -1)))]; if (n2 === n) return; wt = t;
+      const el = document.elementFromPoint(ev.clientX, ev.clientY), j = el && el.closest(".hm-j"), ox = ev.clientX - car.getBoundingClientRect().left;
+      if (j) { const x = M.dt(j.dataset.d), w = x.getDay(); BASE = M.lundi(x); IDX = w >= 1 && w <= 5 ? w - 1 : 0; }
+      ZN = n2; rendre(); const c = Z.querySelector(".hm-car"); if (!c) return;
+      c.style.transformOrigin = ox + "px 40%"; c.style.transition = "none"; c.style.transform = "scale(" + Math.max(.6, Math.min(1.7, n2 / n)) + ")"; void c.offsetWidth;
+      c.style.transition = "transform .3s cubic-bezier(.2,.8,.2,1)"; c.style.transform = "scale(1)"; setTimeout(() => { c.style.transition = c.style.transform = ""; }, 340); }, { passive:false });
     car.addEventListener("gesturestart", ev => ev.preventDefault()); }
   function allerA(){ document.querySelectorAll(".hm-set").forEach(x => x.remove()); const { iso, plus, lundi } = M, auj = M.aujourdhui(); let mo = new Date(plus(BASE, IDX)); mo.setDate(1);
     const d = document.createElement("div"); d.className = "hm-set"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Aller à une date");

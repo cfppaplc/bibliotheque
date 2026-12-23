@@ -3349,6 +3349,10 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
         return { cl: document.querySelector(".hm-pcw .hm").className, vis: j.length, ov: getComputedStyle(document.getElementById("hgOv")).display, x: !!document.querySelector(".hm-pcw .hm-x"), h: Math.round(c.getBoundingClientRect().bottom), ih: innerHeight }; });
       if (CAP) await p.screenshot({ path: CAP + "/horaire-pc.png" });
       vrai(/hm-n5/.test(r.cl) && /hm-pc/.test(r.cl) && r.vis === 5 && r.ov === "none" && r.x && r.h <= r.ih, tag + " : Mon horaire du site, nouvelle vue : " + JSON.stringify(r));
+      /* roulette de la souris = zoom (5 → 3 jours → 5) */
+      { await p.mouse.move(640, 450); await p.mouse.wheel(0, -120); await attendre(600); const c1 = await p.evaluate(() => document.querySelector(".hm-pcw .hm").className);
+        await p.mouse.wheel(0, 120); await attendre(600); const c2 = await p.evaluate(() => document.querySelector(".hm-pcw .hm").className);
+        vrai(/hm-n3/.test(c1) && /hm-n5/.test(c2), tag + " : roulette = zoom : " + c1 + " / " + c2); }
       await p.click(".hm-pcw .hm-x"); await attendre(500);
       vrai(!(await p.evaluate(() => !!document.querySelector(".hm-pcw") || document.documentElement.classList.contains("hm-on"))), tag + " : la nouvelle vue ne se ferme pas");
       await p.evaluate(() => { localStorage.hmPC = "0"; }); await p.click("#compteBtn"); await attendre(300); }
