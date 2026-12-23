@@ -452,3 +452,4 @@
 - 2026-12-22 : horaire cellulaire : entête du Portail (#ccLT date + « Horaire », #ccNav) cachée sur cet onglet; changement de semaine = carte « Semaine du… » visible à plus de 55 % (le bout de la bande ne pouvait pas la centrer).
 - 2026-12-22 : horaire cellulaire : bande continue (3 semaines, s'allonge aux bouts; changement de semaine sans recharger, jours du haut en fondu); heure du cours dans le flux (plus de chevauchement); hauteur partagée selon le nombre de cours par période (--n).
 - 2026-12-22 : horaire cellulaire : cartes de jour plus petites (largeur 100 % − 64 px, hauteur 94 %, coins et marges plus fins).
+- 2026-12-22 : horaire cellulaire aussi en paysage ((pointer:coarse) and (max-height:520px)) : en-tête compact sur une ligne, ~2,5 jours à l'écran.

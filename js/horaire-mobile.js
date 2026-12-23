@@ -3,7 +3,7 @@
    qui remplissent toute la hauteur). Vue du Portail (magasin.html?mode=prof) au cellulaire seulement (≤ 760 px); ailleurs, l'horaire habituel.
    Les données viennent de js/horaire-groupe.js (mpHoraire.mob()); garder le doigt sur un cours ou une période libre → window.mpHoraireModifier. */
 (function(){
-  const MQ = matchMedia("(max-width:760px)");
+  const MQ = matchMedia("(max-width:760px), (pointer:coarse) and (max-height:520px)");   /* 22 déc. : aussi le cellulaire couché */
   const PAL = ["#14A38B", "#2F72D6", "#7B5CD6", "#E0852B", "#D6457A", "#0E94B8", "#4B5BD6", "#C2852B", "#3A9A4A"];
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[c]);
   const hh = t => String(t || "").replace(/^0?(\d+):(\d\d)$/, (m, h, mi) => h + " h " + mi);
@@ -75,7 +75,7 @@
     const md = Z.querySelector(".hm-mod"); md.hidden = typeof window.mpHoraireModifier !== "function"; md.onclick = () => window.mpHoraireModifier && mpHoraireModifier();
     appuiLong(car); }
     function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
-    const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(400, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .94)) + "px"; }
+    const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 400, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .94)) + "px"; }
 
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
     const cible = el => { const b = el.closest(".hm-b"); if (b) return [{ g:b.dataset.g, d:b.dataset.d, de:b.dataset.de }, b];
