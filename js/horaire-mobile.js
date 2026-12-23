@@ -14,7 +14,7 @@
   const PD = { jours:2, couleur:"prof", local:true, prec:true, soir:true, ouvrir:"moi" };
   let P = PD; try { P = Object.assign({}, PD, JSON.parse(LS.get("hmP", "{}"))); } catch(e){}
   const garderP = () => LS.set("hmP", JSON.stringify(P));
-  let ZN = 0, LPT = 0, Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
+  let PC = null, ZN = 0, LPT = 0, Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
 
   function entrees(d){   /* [{g, e}] du jour pour la sélection */
     const { H, ST, duJour } = M; const out = [];
@@ -53,7 +53,7 @@
     }
     return h + '</div></section>'; }
 
-  function rendre(garder){ if (!Z || !MQ.matches) return; M = window.mpHoraire && mpHoraire.mob && mpHoraire.mob(); if (!M) return;
+  function rendre(garder){ if (!Z || !actif()) return; M = window.mpHoraire && mpHoraire.mob && mpHoraire.mob(); if (!M) return;
     const { H, ST, iso, plus, lundi } = M, auj = M.aujourdhui();
     if (!BASE) { const w = auj.getDay(); BASE = lundi(w === 0 || w === 6 ? plus(auj, 7) : auj); IDX = w >= 1 && w <= 5 ? w - 1 : 0; }
     if (SEL !== "moi" && !H.groupes[SEL]) SEL = "moi"; if (SEL === "moi" && !ST.moi) SEL = Object.keys(H.groupes)[0] || "moi";
@@ -70,7 +70,7 @@
     const bandeau = () => { WK.innerHTML = JC.map((j, i) => { const d = plus(BASE, i); return '<button type="button" data-d="' + iso(d) + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join(""); };
     const posD = d => { const c = car.querySelector('.hm-j[data-d="' + d + '"]'); return c ? c.offsetLeft - parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) : null; };   /* 22 déc. : deux jours à l'écran, le jour choisi à gauche */
     bandeau();
-    { const n = ZN || P.jours; Z.className = "hm hm-n" + n; Z.style.setProperty("--hm-n", n); if (car.clientWidth) Z.style.setProperty("--hm-cw", ((car.clientWidth - 40) / 5) + "px"); }
+    largeurs(car);
     { const p0 = posD(iso(plus(BASE, (ZN || P.jours) === 5 ? 0 : IDX))); if (p0 != null) { car.style.scrollSnapType = "none"; car.scrollLeft = p0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }   /* 22 déc. : sans saut ni flash */
     const centre = () => { const mid = car.scrollLeft + parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) + 20; return [...car.querySelectorAll(".hm-j")].find(c => mid >= c.offsetLeft - 6 && mid <= c.offsetLeft + c.offsetWidth + 6); };
     let t = 0, arr = 0;
@@ -83,7 +83,8 @@
         if (iso(l) <= iso(plus(PREM, 7))) { const w0 = car.scrollWidth, x0 = car.scrollLeft; let h2 = ""; for (let k = 0; k < 3; k++) { PREM = plus(PREM, -7); h2 = semaine(PREM) + h2; } car.style.scrollSnapType = "none"; car.insertAdjacentHTML("afterbegin", h2); car.scrollLeft = x0 + car.scrollWidth - w0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }, 140); }, { passive:true });
     WK.addEventListener("click", ev => { const b = ev.target.closest("button[data-d]"); if (!b) return; const p1 = posD(b.dataset.d); if (p1 != null) car.scrollTo({ left:p1, behavior:"smooth" }); });
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
-    { const n = ZN || P.jours; Z.className = "hm hm-n" + n; Z.style.setProperty("--hm-n", n); if (car.clientWidth) Z.style.setProperty("--hm-cw", ((car.clientWidth - 40) / 5) + "px"); }
+    largeurs(car);
+    if (PC && !Z.querySelector(".hm-x")) { const r1 = Z.querySelector(".hm-r1"); if (r1) { r1.insertAdjacentHTML("beforeend", '<button type="button" class="hm-mod hm-x" aria-label="Fermer l\'horaire" title="Fermer (Échap)">✕</button>'); r1.querySelector(".hm-x").onclick = () => window.mpHoraire && mpHoraire.fermer(); } }
     pincer(car);
     Z.querySelector(".hm-cal").onclick = allerA;
     { const ex = Z.querySelector(".hm-ex"), n = mpHoraire.echAtt ? mpHoraire.echAtt() : 0; ex.querySelector("i").hidden = !n; ex.querySelector("i").textContent = n; ex.onclick = () => mpHoraire.mobEch && mpHoraire.mobEch(); }
@@ -132,16 +133,19 @@
       + '<h4>Afficher</h4><div class="hm-sl">' + sw("local", "Locaux") + sw("prec", "Précisions", "Le texte sous le nom du cours (groupes, consignes…)") + sw("soir", "Cours du soir") + '</div>'
       + '<h4>À l\'ouverture</h4>' + seg("ouvrir", [["moi", "Mon horaire"], ["dernier", "Dernier groupe vu"]])
       + (ad ? '<h4>Modifier</h4><p class="hm-sn">Garde le doigt sur un cours ou une période libre pour le modifier, le copier, le coller ou le supprimer.</p><button type="button" class="hm-sb" data-rp>Remplacer un enseignant…</button><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
+      + (PC ? '<h4>Grille complète</h4><p class="hm-sn">L\'ancienne grille : vue du mois, plusieurs groupes côte à côte, PDF.</p><button type="button" class="hm-sb" data-gc>Ouvrir la grille complète</button>' : '')
       + '<button type="button" class="hm-sok">Terminé</button></div>';
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
     const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
     d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sok").onclick = fermer;
+    { const gc = d.querySelector("[data-gc]"); if (gc) gc.onclick = () => { fermer(); setTimeout(demonterPC, 200); }; }
     d.querySelectorAll(".hm-sseg button").forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k; P[k] = k === "jours" ? +b.dataset.v : b.dataset.v; garderP();
       b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); rendre(true); });
     d.querySelectorAll(".hm-sw input").forEach(i => i.onchange = () => { P[i.dataset.k] = i.checked; garderP(); rendre(true); });
     const rp = d.querySelector("[data-rp]"); if (rp) rp.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier && mpHoraireModifier({ remplacer:true }), 200); };   /* 22 déc. (Jeremy : « les remplacements, on y a accès comment ») */
     const ed = d.querySelector("[data-ed]"); if (ed) ed.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier(), 200); }; }
-  function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
+  function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return;
+    if (PC) { car.style.height = Math.max(320, innerHeight - car.getBoundingClientRect().top - 18) + "px"; return; } const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }
 
   /* 23 déc. (Jeremy : « long press, on pourrait ajouter un rendez-vous… ça le met dans notre horaire et dans celui de l'élève ») */
@@ -212,6 +216,7 @@
     car.addEventListener("pointerdown", ev => { const c = cible(ev.target); if (!c) return; fin();
       c[1].classList.add("hm-press"); lp = { x:ev.clientX, y:ev.clientY, el:c[1], t:setTimeout(() => { c[1].classList.remove("hm-press"); lp = null; LPT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} appui(c[0], c[1]); }, 500) }; });
     const annuler = () => { if (lp) lp.el.classList.remove("hm-press"); fin(); };
+    car.addEventListener("contextmenu", ev => { const c = cible(ev.target); if (!c) return; ev.preventDefault(); fin(); c[1].classList.remove("hm-press"); LPT = Date.now(); appui(c[0], c[1]); });   /* 23 déc. : à l'ordinateur, clic droit */
     car.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) annuler(); }, { passive:true });
     ["pointerup", "pointercancel", "scroll"].forEach(t => car.addEventListener(t, annuler, true));
     car.addEventListener("contextmenu", ev => { if (cible(ev.target)) ev.preventDefault(); });
@@ -219,16 +224,28 @@
       const l = ev.target.closest(".hm-lib"); if (!l || typeof window.mpHoraireColler !== "function") return;   /* 22 déc. : cours copié → toucher une case libre le colle */
       if (mpHoraireColler({ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p })) { l.classList.add("hm-press"); l.textContent = "Collage…"; } }); }
 
+  const actif = () => MQ.matches || !!(PC && Z && PC.contains(Z));
+  /* largeur exacte des colonnes en mode semaine (Safari calcule les % autrement) */
+  function largeurs(car){ const n = ZN || P.jours; Z.className = "hm hm-n" + n + (PC ? " hm-pc" : ""); Z.style.setProperty("--hm-n", n);
+    if (!car.clientWidth) return; const cs = getComputedStyle(car), g = parseFloat(cs.columnGap) || 4; Z.style.setProperty("--hm-cw", ((car.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4 * g) / 5) + "px"); }
+  /* 23 déc. (Jeremy : « la même horaire sur le site, section Mon horaire ») : plein écran à l'ordinateur, appelé par horaire-groupe.js (Mon horaire, enseignant) */
+  function monterPC(){ try { if (localStorage.getItem("hmPC") === "0") return false; } catch(e){} demonterPC(); PC = document.createElement("div"); PC.className = "hm-pcw"; Z = document.createElement("div"); Z.className = "hm"; PC.appendChild(Z); document.body.appendChild(PC);
+    document.documentElement.classList.add("hm-on", "hm-pcon"); BASE = null; ZN = MQ.matches ? 0 : 5; rendre();
+    { const p0 = PC, att = n => { if (PC !== p0) return; if (getComputedStyle(p0).position === "fixed") { rendre(); setTimeout(() => { if (PC === p0) { hauteur(); const c = Z && Z.querySelector(".hm-car"); if (c) largeurs(c); } }, 350); } else if (n < 80) setTimeout(() => att(n + 1), 50); };
+      if (getComputedStyle(p0).position !== "fixed") att(0); else setTimeout(() => { if (PC === p0) hauteur(); }, 350); }   /* la feuille de style arrive parfois après le script */
+    return true; }
+  function demonterPC(){ if (!PC) return; const p = PC; PC = null; if (Z && p.contains(Z)) Z = null; p.remove(); document.querySelectorAll(".hm-set").forEach(x => x.remove());
+    document.documentElement.classList.remove("hm-pcon"); if (!MQ.matches || !document.getElementById("ccHor")) document.documentElement.classList.remove("hm-on"); }
   /* branchement : #ccHor (onglet Horaire du Portail) */
-  function monter(){ const h = document.getElementById("ccHor"); if (!h) return; h.querySelectorAll(".hm-sq").forEach(x => x.remove()); if (!Z || !h.contains(Z)) { Z = document.createElement("div"); Z.className = "hm"; h.appendChild(Z); }
+  function monter(){ const h = document.getElementById("ccHor"); if (!h) return; if (PC) demonterPC(); h.querySelectorAll(".hm-sq").forEach(x => x.remove()); if (!Z || !h.contains(Z)) { Z = document.createElement("div"); Z.className = "hm"; h.appendChild(Z); }
     document.documentElement.classList.toggle("hm-on", MQ.matches); BASE = null; ZN = 0; rendre();
     /* 23 déc. (Jeremy) : l'horaire s'ouvre toujours à la date d'aujourd'hui (onglet réaffiché ou retour dans l'appli après 10 min) */
     if (!h._hmObs) { h._hmObs = new MutationObserver(() => { if (!h.hidden && Z && h.contains(Z) && MQ.matches) { BASE = null; rendre(); } }); h._hmObs.observe(h, { attributes:true, attributeFilter:["hidden"] }); } }
   { let caché = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) caché = Date.now(); else if (caché && Date.now() - caché > 6e5 && Z && MQ.matches) { const h = document.getElementById("ccHor"); if (h && !h.hidden && h.contains(Z)) { BASE = null; rendre(); } } }); }
-  MQ.addEventListener && MQ.addEventListener("change", () => { document.documentElement.classList.toggle("hm-on", MQ.matches); if (MQ.matches) rendre(true); });
-  addEventListener("resize", () => { hauteur(); const c = Z && Z.querySelector(".hm-car"); if (c && c.clientWidth) Z.style.setProperty("--hm-cw", ((c.clientWidth - 40) / 5) + "px"); }, { passive:true });
+  MQ.addEventListener && MQ.addEventListener("change", () => { document.documentElement.classList.toggle("hm-on", actif()); if (actif()) rendre(true); });
+  addEventListener("resize", () => { hauteur(); const c = Z && Z.querySelector(".hm-car"); if (c) largeurs(c); }, { passive:true });
   /* 22 déc. (Jeremy : « la page devient blanche et écrit Chargement… pas dans la nouvelle interface ») : chargement dessiné comme l'horaire */
   function squelette(z){ if (!MQ.matches || !z) return false; document.documentElement.classList.add("hm-on");
     z.insertAdjacentHTML("afterbegin", '<div class="hm hm-sq" aria-label="Chargement de l\'horaire"><div class="hm-h"><div class="hm-r1"><h2>Horaire</h2></div><div class="hm-seg"><i></i><i></i><i></i></div><div class="hm-wk">' + JC.map(j => '<button type="button">' + j + '<b>·</b></button>').join("") + '</div></div><div class="hm-car"><section class="hm-j"><i></i><i></i></section><section class="hm-j"><i></i><i></i></section></div></div>'); return true; }
-  window.mpHoraireMobile = { monter, squelette, rendre:() => rendre(true) };
+  window.mpHoraireMobile = { monter, monterPC, demonterPC, squelette, rendre:() => rendre(true) };
 })();

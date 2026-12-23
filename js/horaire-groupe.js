@@ -971,6 +971,7 @@
     construire();
     if (!o.dans) try { document.documentElement.classList.add("hg-ouvert"); } catch(e){}
     dessiner(); requestAnimationFrame(() => requestAnimationFrame(() => OV && OV.classList.add("vu")));
+    if (!o.dans && !EL && window.mpHoraireMobile && mpHoraireMobile.monterPC) try { mpHoraireMobile.monterPC(); } catch(e){}   /* 23 déc. (Jeremy) : Mon horaire du site = même vue que le Portail */
     /* 22 déc. (Jeremy : « un appui long sur la plage horaire à modifier devrait faire apparaître Modifier, Copier, Coller ») :
        administrateur dans le Portail (window.mpHoraireModifier, js/centre-controle.js) : garder le doigt sur un cours (ou clic droit) → éditeur sur ce cours */
     { let lp = null; const lpFin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
@@ -1037,7 +1038,7 @@
     return true; }
 
   function fermer(tout){
-    const o = OV; if (!o) return; OV = null; document.removeEventListener("keydown", o._k); removeEventListener("resize", o._r);
+    const o = OV; if (!o) return; OV = null; try { window.mpHoraireMobile && mpHoraireMobile.demonterPC && mpHoraireMobile.demonterPC(); } catch(e){} document.removeEventListener("keydown", o._k); removeEventListener("resize", o._r);
     document.removeEventListener("visibilitychange", o._v); clearInterval(o._t); clearInterval(o._p); clearTimeout(o._pt);
     document.documentElement.classList.remove("hg-ouvert");
     if (tout || o.classList.contains("hg-dans")) { o.remove(); return; }

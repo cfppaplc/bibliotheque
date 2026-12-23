@@ -1,6 +1,6 @@
 /* 22 déc. 2026 : horaire du Portail au cellulaire (js/horaire-mobile.js) — maquette choisie par Jeremy */
 .hm{display:none}
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   html.hm-on #ccHor #hgOv,html.hm-on #ccHor .cc-hmod,html.hm-on #ccHor .cc-hmodA{display:none!important}
   html.hm-on #ccHor .hm{display:block;margin:0 -16px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   /* en-tête : comme la maquette (pleine largeur, du haut de l'écran; la barre du Portail est cachée sur cet onglet) */
@@ -54,7 +54,7 @@
   @keyframes hmF{from{opacity:.4}}@keyframes hmSv{from{opacity:0;transform:translateX(40px)}}@keyframes hmSp{from{opacity:0;transform:translateX(-40px)}}
   @media (prefers-reduced-motion:reduce){.hm *{animation:none!important;transition:none!important}}
 }
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm-wk.hm-wk-a button{animation:hmWk .32s cubic-bezier(.16,1,.3,1) both}
   .hm-wk.hm-wk-a button:nth-child(2){animation-delay:.02s}.hm-wk.hm-wk-a button:nth-child(3){animation-delay:.04s}.hm-wk.hm-wk-a button:nth-child(4){animation-delay:.06s}.hm-wk.hm-wk-a button:nth-child(5){animation-delay:.08s}
   @keyframes hmWk{from{opacity:0;transform:translateY(6px)}}
@@ -63,7 +63,7 @@
 
 /* 22 déc. (Jeremy, capture : « un peu d'overlapping ») : l'heure n'est plus posée par-dessus (elle prend sa place en haut), la hauteur se partage
    selon le nombre de cours de chaque période (3 cours l'après-midi = 3 parts), le titre reste en bas quand il y a de la place */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm-p{flex:var(--n,1) 1 0}
   .hm-b{min-height:74px;justify-content:space-between;gap:6px;padding:13px 16px 14px}
   .hm-b small{position:static;right:auto;padding-right:70px}
@@ -72,7 +72,7 @@
   .hm-b:has(.hm-et) small{padding-right:96px}
 }
 /* 22 déc. (Jeremy : « les cartes de jour un peu plus petites ») : plus étroites (les jours voisins dépassent davantage), marges plus fines */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm-car{gap:12px;padding:0 32px 4px}
   .hm-j{flex:0 0 calc(100% - 64px);padding:14px 12px 12px;border-radius:24px}
   .hm-j header{margin:0 4px 8px}.hm-j header b{font-size:19px}
@@ -110,7 +110,7 @@
   .hm-j{flex:0 0 calc(33.333% - 6px)}
 }
 /* deux jours côte à côte : AM et PM à la même hauteur d'un jour à l'autre (lignes alignées) */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){ .hm-p{flex:1 1 0}.hm-p2{flex:2 1 0}.hm-ps{flex:.6 1 0} }
+@media all{ .hm-p{flex:1 1 0}.hm-p2{flex:2 1 0}.hm-ps{flex:.6 1 0} }
 /* 22 déc. (Jeremy : « les surlignages et la couleur des pastilles ne sont pas les mêmes ») : la précision garde exactement les couleurs de l'horaire
    (surligné jaune / vert / rose / bleu, texte rouge / bleu / vert / orange), sur un fond blanc lisible dans le bloc de couleur */
 .hm-t em{display:inline-block;margin-top:5px;padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.95);color:#1d2340;font-style:normal;opacity:1!important}
@@ -123,7 +123,7 @@
 .hm-mod:active svg{transform:rotate(60deg)}.hm-mod svg{transition:transform .3s cubic-bezier(.16,1,.3,1)}
 .hm-fete span{font:600 14px system-ui;color:#5b6478}.hm-off.hm-press,.hm-fete.hm-press{transform:scale(.97)}.hm-off,.hm-fete{transition:transform .18s}
 /* 22 déc. : réglages de l'horaire (roue) : nombre de jours à l'écran, couleurs, affichage, ouverture */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm .hm-j{flex:0 0 calc((100% - (var(--hm-n,2) - 1) * 8px) / var(--hm-n,2))}
   .hm.hm-n1 .hm-j{padding:16px 12px 12px}.hm.hm-n1 .hm-j header{flex-direction:row;align-items:baseline;justify-content:space-between}.hm.hm-n1 .hm-j header b{font-size:21px}
   .hm.hm-n1 .hm-b{padding:14px 16px}.hm.hm-n1 .hm-b small{font-size:11px;letter-spacing:.08em}.hm.hm-n1 .hm-t b{font-size:22px}.hm.hm-n1 .hm-t span{font-size:14px}.hm.hm-n1 .hm-l{font-size:13.5px}
@@ -148,7 +148,7 @@
 .hm-sb{display:block;width:100%;min-height:48px;margin-top:10px;border:0;border-radius:14px;background:#eef0f5;color:#1E2A44;font:700 15px system-ui}
 .hm-sok{display:block;width:100%;min-height:52px;margin-top:20px;border:0;border-radius:16px;background:#EB6A22;color:#fff;font:800 16px system-ui}
 /* 22 déc. : squelette de chargement (même allure) et feuille « Aller à » */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm.hm-sq{display:block;margin:0 -16px}
   .hm-sq .hm-seg i{flex:1;height:40px;border-radius:11px;background:rgba(255,255,255,.08)}.hm-sq .hm-seg i:first-child{background:rgba(255,255,255,.22)}
   .hm-sq .hm-wk b{color:rgba(255,255,255,.3)}
@@ -170,14 +170,14 @@
 .hm-cmg button.we b{color:#b4bac7}.hm-cmg b.auj{color:#EB6A22;box-shadow:inset 0 0 0 2px #EB6A22}.hm-cmg b.vu{background:#1E2A44;color:#fff;box-shadow:none}
 /* 22 déc. (Jeremy, capture : « ça overlap et il y a une ligne blanche ») : un bloc ne rapetisse jamais sous son contenu (l'heure et l'étiquette
    étaient écrasées en une ligne blanche, le local coupé); s'il manque de place, la carte du jour défile verticalement */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm-z{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -4px;padding:0 4px 4px}.hm-z::-webkit-scrollbar{display:none}
   .hm-p{min-height:min-content}
   .hm-b{flex:1 0 auto}.hm-b>*{flex-shrink:0}
   .hm-et{line-height:1.3}
 }
 /* 22 déc. : étiquettes à leur couleur (Examen = mauve), comme l'horaire */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm-ets{display:flex;flex-wrap:wrap;gap:4px;align-self:flex-start}
   .hm .hm-et{position:static;max-width:100%;background:var(--e);color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
 }
@@ -187,7 +187,7 @@
 .hm .hm-t em .etx-rouge{color:#FFB8B1}.hm .hm-t em .etx-bleu{color:#C9DEFF}.hm .hm-t em .etx-vert{color:#BDF2CB}.hm .hm-t em .etx-orange{color:#FFD3AE}
 .hm .hm-t em mark{color:#1d2340}
 /* 22 déc. : fiche d'un cours et panneau des échanges en feuille par-dessus la vue cellulaire */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   html.hm-on #ccHor #hgOv.hm-bul{display:block!important;position:fixed;inset:0;z-index:9250;background:rgba(10,16,30,.42);overflow:hidden}
   html.hm-on #ccHor #hgOv.hm-bul *{visibility:hidden}
   html.hm-on #ccHor #hgOv.hm-bul .hg-bulle,html.hm-on #ccHor #hgOv.hm-bul .hg-bulle *{visibility:visible}
@@ -196,12 +196,12 @@
   .hm-ex{position:relative}.hm-ex i{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;border-radius:10px;background:#EB6A22;color:#fff;font:800 11px/20px system-ui;font-style:normal;text-align:center;padding:0 5px}
 }
 /* 22 déc. (Jeremy) : espace entre vendredi et lundi pour voir qu'on change de semaine */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm .hm-j.hm-lun{margin-left:30px;position:relative;overflow:visible}
   .hm .hm-j.hm-lun::before{content:attr(data-sem);position:absolute;left:-15px;top:50%;transform:translateY(-50%) rotate(-90deg);transform-origin:center;white-space:nowrap;width:0;display:flex;justify-content:center;font:800 10.5px/1 system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--hm-sem,#8A93A6);pointer-events:none}
 }
 /* 23 déc. (Jeremy : « pourquoi ça suit pas le nouveau style ») : fiche, échanges et banque = même allure que la feuille Réglages */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   html.hm-on #ccHor #hgOv.hm-bul .hg-bulle{padding:8px 0 calc(20px + env(safe-area-inset-bottom));color:#141b2b}
   html.hm-on #hgOv.hm-bul .hg-bc{border:0;border-radius:0;box-shadow:none;background:none;padding:22px 20px 0;color:#141b2b}
   html.hm-on #hgOv.hm-bul .hg-bc::before{content:"";position:absolute;top:4px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#d5d9e3}
@@ -223,22 +223,22 @@
   html.hm-on #hgOv.hm-bul .hg-bq>.hg-bj:first-child{font:800 22px/1.2 system-ui;color:#141b2b;margin-bottom:6px}
 }
 /* 23 déc. : semaine au complet (pincer pour dézoomer) */
-@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+@media all{
   .hm.hm-n5 .hm-car{gap:4px}
   .hm.hm-n5 .hm-j{box-sizing:border-box;flex-basis:var(--hm-cw,calc((100vw - 40px) / 5));scroll-snap-align:none;padding:8px 3px 4px;border-radius:14px}
   .hm.hm-n5 .hm-j.hm-lun{scroll-snap-align:start;margin-left:30px}
-  .hm.hm-n5 .hm-j{min-width:0;overflow:hidden}.hm.hm-n5 .hm-j header{min-width:0}.hm.hm-n5 .hm-j header>*{display:block;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
-  .hm.hm-n5 .hm-j header b{font-size:12px}.hm.hm-n5 .hm-j header>:not(b){font-size:9.5px}
-  .hm.hm-n5 .hm-b,.hm.hm-n5 .hm-lib,.hm.hm-n5 .hm-off,.hm.hm-n5 .hm-fete{min-width:0;overflow:hidden}
-  .hm.hm-n5 .hm-b{padding:6px 5px;border-radius:10px;gap:2px}
-  .hm.hm-n5 .hm-b small{font-size:7.5px;letter-spacing:0}.hm.hm-n5 .hm-t b{font-size:11px;line-height:1.15;word-break:break-word;hyphens:auto}
-  .hm.hm-n5 .hm-t em,.hm.hm-n5 .hm-t span,.hm.hm-n5 .hm-l,.hm.hm-n5 .hm-ets{display:none}
-  .hm.hm-n5 .hm-lib,.hm.hm-n5 .hm-off,.hm.hm-n5 .hm-fete{font-size:9.5px;padding:4px}
+  .hm.hm-n5:not(.hm-pc) .hm-j{min-width:0;overflow:hidden}.hm.hm-n5:not(.hm-pc) .hm-j header{min-width:0}.hm.hm-n5:not(.hm-pc) .hm-j header>*{display:block;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+  .hm.hm-n5:not(.hm-pc) .hm-j header b{font-size:12px}.hm.hm-n5:not(.hm-pc) .hm-j header>:not(b){font-size:9.5px}
+  .hm.hm-n5:not(.hm-pc) .hm-b,.hm.hm-n5:not(.hm-pc) .hm-lib,.hm.hm-n5:not(.hm-pc) .hm-off,.hm.hm-n5:not(.hm-pc) .hm-fete{min-width:0;overflow:hidden}
+  .hm.hm-n5:not(.hm-pc) .hm-b{padding:6px 5px;border-radius:10px;gap:2px}
+  .hm.hm-n5:not(.hm-pc) .hm-b small{font-size:7.5px;letter-spacing:0}.hm.hm-n5:not(.hm-pc) .hm-t b{font-size:11px;line-height:1.15;word-break:break-word;hyphens:auto}
+  .hm.hm-n5:not(.hm-pc) .hm-t em,.hm.hm-n5:not(.hm-pc) .hm-t span,.hm.hm-n5:not(.hm-pc) .hm-l,.hm.hm-n5:not(.hm-pc) .hm-ets{display:none}
+  .hm.hm-n5:not(.hm-pc) .hm-lib,.hm.hm-n5:not(.hm-pc) .hm-off,.hm.hm-n5:not(.hm-pc) .hm-fete{font-size:9.5px;padding:4px}
   /* 23 déc. : semaine alignée : largeur en vw (Safari calcule les % autrement), bandeau des jours aligné sur les colonnes, en-tête des cartes caché (le bandeau donne déjà les dates) */
   .hm.hm-n5 .hm-wk{justify-content:flex-start;gap:4px;margin-left:-8px;margin-right:-8px}
   .hm.hm-n5 .hm-wk button{width:var(--hm-cw,calc((100vw - 40px) / 5));flex:0 0 auto}
-  .hm.hm-n5 .hm-j>header{display:none}
-  .hm.hm-n5 .hm-j{padding-top:4px}
+  .hm.hm-n5:not(.hm-pc) .hm-j>header{display:none}
+  .hm.hm-n5:not(.hm-pc) .hm-j{padding-top:4px}
 }
 /* 23 déc. : rendez-vous avec un élève (feuille) */
 .hm-set .hm-chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -251,3 +251,33 @@
 .hm-set .hm-rq input[type=time]{grid-column:auto}.hm-set .hm-rq{grid-template-columns:1fr auto 1fr}
 .hm-set .hm-rr{min-height:1em;margin:14px 0 0;font-weight:700;color:#1E2A44;text-align:center}
 .hm-set h4 small{font-weight:600;text-transform:none;letter-spacing:0}
+/* 23 déc. (Jeremy : « l'horaire de mon Portail est tellement bonne, ça devrait être la même sur le site, section Mon horaire ») :
+   à l'ordinateur, « Mon horaire » du site ouvre la même vue, en plein écran (.hm-pcw), 5 jours par défaut */
+html.hm-pcon{overflow:hidden}
+.hm-pcw{position:fixed;inset:0;z-index:9000;background:#f1f3f8;overflow:hidden;color:#141b2b}
+.hm-pcw .hm{display:block;-webkit-user-select:none;user-select:none}
+.hm-pcw .hm-h{padding:20px 32px 54px}
+.hm-pcw .hm-h h2{font-size:34px}
+.hm-pcw .hm-car{padding:0 26px 6px;scroll-padding:0 26px}
+.hm-pcw .hm-seg{max-width:720px}
+.hm-pcw .hm-x{font:700 20px system-ui}
+.hm.hm-pc.hm-n5 .hm-car{gap:12px}
+.hm.hm-pc.hm-n5 .hm-j{padding:14px 10px 10px;border-radius:22px}
+.hm.hm-pc.hm-n5 .hm-j.hm-lun{margin-left:40px}
+.hm.hm-pc.hm-n5 .hm-wk{gap:12px;margin-left:-6px;margin-right:-6px}
+.hm.hm-pc .hm-b{cursor:context-menu}
+html.hm-pcon #hgOv:not(.hm-bul){display:none!important}
+html.hm-pcon #hgOv.hm-bul{display:block!important;position:fixed;inset:0;z-index:9250;background:rgba(10,16,30,.42)}
+html.hm-pcon #hgOv.hm-bul *{visibility:hidden}
+html.hm-pcon #hgOv.hm-bul .hg-bulle,html.hm-pcon #hgOv.hm-bul .hg-bulle *{visibility:visible}
+html.hm-pcon #hgOv.hm-bul .hg-bulle{position:fixed;left:50%;top:50%;bottom:auto;right:auto;width:min(560px,92vw);margin:0;max-height:86vh;overflow:auto;padding:8px 0 20px;border-radius:26px;background:#fff;color:#141b2b;box-shadow:0 20px 60px rgba(0,0,0,.25);transform:translate(-50%,-46%);opacity:0;transition:transform .28s cubic-bezier(.16,1,.3,1),opacity .2s}
+html.hm-pcon #hgOv.hm-bul .hg-bulle.vu{transform:translate(-50%,-50%);opacity:1}
+html.hm-pcon .hm-set .hm-sp{left:max(0px,calc(50% - 290px));right:max(0px,calc(50% - 290px));border-radius:26px 26px 0 0}
+/* le site (biblio.css) donne un style fixe à tous les <header> : on le remet à zéro dans les cartes */
+.hm .hm-j>header{position:static;z-index:auto;inset:auto;background:none;padding:0;height:auto;min-height:0;box-shadow:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;gap:0;pointer-events:auto;transition:none;transform:none;opacity:1}
+.hm.hm-pc .hm-j>header{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;margin:0 6px 10px;gap:8px}
+.hm.hm-pc .hm-j>header b{font-size:19px;color:#141b2b}.hm.hm-pc .hm-j.auj>header b{color:#EB6A22}
+.hm.hm-pc.hm-n5 .hm-j{min-width:0}
+.hm-pcw{z-index:2147480000}
+html.hm-pcon #hgOv.hm-bul{z-index:2147480100}html.hm-pcon .hm-set{z-index:2147480100}html.hm-pcon .cc-hmenu{z-index:2147480200}
+.hm.hm-pc .hm-b small{white-space:normal;overflow:visible;text-overflow:clip}

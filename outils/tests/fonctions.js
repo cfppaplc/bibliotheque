@@ -7,7 +7,7 @@ const test = (nom, f) => tests.push([nom, f]);
 const attendre = ms => new Promise(r => setTimeout(r, ms));
 async function page(b, opt = {}, prep) {
   const ctx = await b.newContext(Object.assign({ viewport: { width: 1440, height: 900 } }, opt));
-  await ctx.addInitScript(p => { localStorage.bienvenueVu = "1"; if (p) localStorage.dernierId = p; }, prep || "");
+  await ctx.addInitScript(p => { localStorage.bienvenueVu = "1"; if (!localStorage.hmPC) localStorage.hmPC = "0";   /* 23 déc. : les tests de la grille gardent l'ancienne grille; la nouvelle vue à l'ordinateur a son propre test (hmPC = "1") */ if (p) localStorage.dernierId = p; }, prep || "");
   const p = await ctx.newPage(); p.errs = []; p.on("pageerror", e => p.errs.push(e.message));
   p.envois = { supabase: 0, ntfy: 0 };
   await p.route(/comptes\.json/, r => r.fulfill({ body: JSON.stringify(comptesEssai()), contentType: "application/json" }));
@@ -3343,6 +3343,15 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     const tag = w + " px " + (clair ? "clair" : "foncé"), p = await ouvrir(w, h, "prof", clair);
     await p.click("#compteBtn"); await attendre(300);
     vrai(await p.locator('#accesMenu [data-a="horaire"]').isVisible(), tag + " : « Horaire du groupe » absent du menu du compte de l'enseignant");
+    if (w === 1280 && !clair) {   /* 23 déc. : Mon horaire du site = même vue que le Portail (plein écran, 5 jours), Échap ferme, la grille complète reste accessible */
+      await p.evaluate(() => { localStorage.hmPC = "1"; }); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector(".hm-pcw .hm-car .hm-j", { timeout: 10000 }); await attendre(600);
+      const r = await p.evaluate(() => { const c = document.querySelector(".hm-pcw .hm-car"), j = [...c.querySelectorAll(".hm-j")].filter(x => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth + 1; });
+        return { cl: document.querySelector(".hm-pcw .hm").className, vis: j.length, ov: getComputedStyle(document.getElementById("hgOv")).display, x: !!document.querySelector(".hm-pcw .hm-x"), h: Math.round(c.getBoundingClientRect().bottom), ih: innerHeight }; });
+      if (CAP) await p.screenshot({ path: CAP + "/horaire-pc.png" });
+      vrai(/hm-n5/.test(r.cl) && /hm-pc/.test(r.cl) && r.vis === 5 && r.ov === "none" && r.x && r.h <= r.ih, tag + " : Mon horaire du site, nouvelle vue : " + JSON.stringify(r));
+      await p.click(".hm-pcw .hm-x"); await attendre(500);
+      vrai(!(await p.evaluate(() => !!document.querySelector(".hm-pcw") || document.documentElement.classList.contains("hm-on"))), tag + " : la nouvelle vue ne se ferme pas");
+      await p.evaluate(() => { localStorage.hmPC = "0"; }); await p.click("#compteBtn"); await attendre(300); }
     await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-sem", { timeout: 10000 }); await attendre(450);
     vrai(!(await p.locator("#hgOv .hg-m").count()), tag + " : version cellulaire au lieu de la grille");
     let t = await texte(p);
