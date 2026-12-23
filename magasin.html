@@ -4,7 +4,7 @@
 <!-- 20 déc. (Jeremy : « fais le ménage des anciennes interfaces, on les voit à l'ouverture de l'app ») : au Portail, rien de l'ancienne interface
      (barre du haut, titre, contenu) n'est montré avant que la nouvelle soit prête; seulement le logo. Connexion ou erreur : tout réapparaît. -->
 <script src="js/horaire-base.js?v=1"></script>
-<link rel="stylesheet" href="css/horaire-mobile.css?v=22"><script src="js/horaire-mobile.js?v=26" defer></script>
+<link rel="stylesheet" href="css/horaire-mobile.css?v=22"><script src="js/horaire-mobile.js?v=27" defer></script>
 <script>if (/[?&]mode=prof/.test(location.search)) { document.documentElement.classList.add("cc-pre"); setTimeout(function(){ document.documentElement.classList.remove("cc-pre"); }, 6000); }</script>
 <style>html.cc-pre :is(.top,main,#barre,.mgFerme,#ccLT,#ccBar,.cc-seg,#ccNav){visibility:hidden}
 html.cc-pre body::after{content:"";position:fixed;left:50%;top:42%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:20px;background:url(img/metier-plus-icone.svg) center/contain no-repeat;animation:ccPre 1.1s ease-in-out infinite alternate}
@@ -1449,7 +1449,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=107"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=108"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();
@@ -1555,7 +1555,7 @@ async function dessinerProf(force){
           + `<div class="abK-b"><button class="m" data-aj="m" data-id="${esc(a.ids.join(","))}">Motivée</button><button class="n" data-aj="n" data-id="${esc(a.ids.join(","))}">Non motivée</button>${a.statut === "b" ? "" : `<button class="b" data-aj="b" data-id="${esc(a.ids.join(","))}">Billet</button>`}</div>`
           + `<div class="abK-l">${window.CC && CC.horaire ? `<button class="abK-h" data-ah="${esc(a.du)}|${esc(a.ids[0])}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Voir dans l'horaire</button>` : ""}<button class="abK-x" data-ax="${esc(a.ids.join(","))}">Annuler le signalement</button></div></div>`;
         z.innerHTML = L2.map(a => (a.du !== d0 ? (d0 = a.du, `<div class="abK-j">${esc(jr(a.du))}</div>`) : "") + c(a)).join("")
-          + `<p class="abK-p">Motivée ou non motivée : l'absence est classée au dossier de l'élève. Billet : en attente du billet, elle reste ici.</p>`;
+          + ``;
       } else
       z.innerHTML = `<button type="button" class="sec absTog${red ? " red" : ""}" aria-expanded="${!red}">Absences signalées${nv.length ? ` <span class="pastN">${nv.length}</span>` : ""}<svg class="absCh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="carte absL${red ? " red" : ""}" style="padding:6px 16px">${nv.map(l).join("")}<p class="sous" style="font-size:.8rem;margin:8px 0">Motivée ou non motivée : l'absence est classée au dossier de l'élève. En attente de billet : elle reste ici.</p>${V.length ? `<details${nv.length ? "" : " open"}><summary class="sous" style="padding:8px 0;cursor:pointer">Déjà vues, à venir (${V.length})</summary>${V.map(l).join("")}</details>` : ""}</div>`;
       z.querySelectorAll("[data-ah]").forEach(b => b.onclick = () => { const [d, id] = b.dataset.ah.split("|"); CC.voirHoraire(d, id); });

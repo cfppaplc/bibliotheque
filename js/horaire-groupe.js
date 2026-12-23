@@ -637,7 +637,6 @@
     const carte = k => { const v = arr(S[k] || 0); return '<button type="button" class="hg-bqk' + (v > 0 ? " plus" : v < 0 ? " moins" : "") + '" data-bqk="' + k + '" data-bqv="' + v + '"><span><b>' + pr(k) + '</b><small>' + phrase(k, v) + '</small></span><em>' + (v ? (v > 0 ? "+" : "−") + hTxt(Math.abs(v)) : "0 h") + '</em></button>'; };
     const hist = L.filter(x => x.de_ens === BQ_SEL || x.a_ens === BQ_SEL).slice(-15).reverse();
     bu.innerHTML = '<div class="hg-bc hg-bq"><p class="hg-bj">Banque d\'heures</p>'
-      + '<p class="hg-bd2">Heures dues entre enseignants (remplacements). Touche un collègue pour corriger.</p>'
       + '<div class="hg-bqps" role="tablist" aria-label="Enseignant">' + profs.map(k => { const n = Object.values(soldes(k, L)).filter(v => Math.abs(v) > .01).length;
           return '<button type="button" role="tab" data-bqp="' + k + '"' + (k === BQ_SEL ? ' class="on" aria-selected="true"' : '') + '><i>' + esc(prenomDe(k).charAt(0)) + '</i>' + pr(k) + (n ? '<u>' + n + '</u>' : '') + '</button>'; }).join("") + '</div>'
       + '<p class="hg-bm">Soldes de ' + pr(BQ_SEL) + '</p>'
@@ -684,7 +683,7 @@
       + (recues.length ? '<p class="hg-bm">Demandes reçues</p>' + recues.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.de_ens)) + '</b> te demande ' + (x.type === "echange" ? "un échange" : "un remplacement") + ' : ' + ligne(x) + (x.aviser ? ' <small>(élèves avisés)</small>' : '') + '</p><div class="hg-rdvb"><button type="button" data-echo="' + x.id + '">Accepter</button><button type="button" class="rouge" data-echn="' + x.id + '">Refuser</button></div></div>').join("") : '')
       + (envoyees.length ? '<p class="hg-bm">Mes demandes en attente</p>' + envoyees.map(x => '<div class="hg-echd"><p>À <b>' + esc(prenomDe(x.a_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Retirer</button></div></div>').join("") : '')
       + (avenir.length ? '<p class="hg-bm">Changements à venir</p>' + avenir.map(x => '<div class="hg-echd"><p><b>' + esc(prenomDe(x.a_ens)) + '</b> remplace <b>' + esc(prenomDe(x.de_ens)) + '</b> : ' + ligne(x) + '</p><div class="hg-rdvb"><button type="button" class="rouge" data-echx="' + x.id + '">Annuler</button></div></div>').join("") : '')
-      + (!recues.length && !envoyees.length && !avenir.length ? '<p class="hg-bd2">Aucun changement à venir. Touche un de tes cours pour changer l\'enseignant (remplacement ou échange).</p>' : '')
+      + (!recues.length && !envoyees.length && !avenir.length ? '<p class="hg-bd2">Aucun changement à venir.</p>' : '')
       + (CPT && CPT[moi] && CPT[moi].admin ? '<div class="hg-rdvb"><button type="button" data-banque>Banque d\'heures des enseignants</button></div>' : '')
       + '<p class="hg-rdve"></p><button class="hg-bx" aria-label="Fermer">✕</button></div>';
     bu.hidden = false; requestAnimationFrame(() => bu.classList.add("vu"));

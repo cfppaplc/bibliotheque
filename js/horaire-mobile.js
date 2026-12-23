@@ -136,13 +136,13 @@
     const ad = typeof window.mpHoraireModifier === "function", seg = (k, L) => '<div class="hm-sseg" data-k="' + k + '">' + L.map(([v, t]) => '<button type="button" data-v="' + v + '"' + (String(P[k]) === String(v) ? ' class="on"' : '') + '>' + t + '</button>').join("") + '</div>';
     const sw = (k, t, st) => '<label class="hm-sw"><span><b>' + t + '</b>' + (st ? '<small>' + st + '</small>' : '') + '</span><input type="checkbox" data-k="' + k + '"' + (P[k] ? ' checked' : '') + '><i></i></label>';
     const d = document.createElement("div"); d.className = "hm-set"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Réglages de l'horaire");
-    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Réglages de l\'horaire</h3><p class="hm-sn">Sur cet appareil seulement.</p>'
+    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Réglages de l\'horaire</h3>'
       + '<h4>Jours à l\'écran</h4>' + seg("jours", [[1, "1 jour"], [2, "2 jours"], [3, "3 jours"]])
       + '<h4>Couleur des cours</h4>' + seg("couleur", [["prof", "Par enseignant"], ["matiere", "Par matière"]])
       + '<h4>Afficher</h4><div class="hm-sl">' + sw("local", "Locaux") + sw("prec", "Précisions", "Le texte sous le nom du cours (groupes, consignes…)") + sw("soir", "Cours du soir") + '</div>'
       + '<h4>À l\'ouverture</h4>' + seg("ouvrir", [["moi", "Mon horaire"], ["dernier", "Dernier groupe vu"]])
-      + (ad ? '<h4>Modifier</h4><p class="hm-sn">Garde le doigt sur un cours ou une période libre pour le modifier, le copier, le coller ou le supprimer.</p><button type="button" class="hm-sb" data-rp>Remplacer un enseignant…</button><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
-      + (PC ? '<h4>Grille complète</h4><p class="hm-sn">L\'ancienne grille : vue du mois, plusieurs groupes côte à côte, PDF.</p><button type="button" class="hm-sb" data-gc>Ouvrir la grille complète</button>' : '')
+      + (ad ? '<h4>Modifier</h4><button type="button" class="hm-sb" data-rp>Remplacer un enseignant…</button><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
+      + (PC ? '<h4>Grille complète</h4><button type="button" class="hm-sb" data-gc>Ouvrir la grille complète</button>' : '')
       + '<button type="button" class="hm-sok">Terminé</button></div>';
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
     const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
@@ -175,7 +175,7 @@
     const AUJ = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     const per = { am:["08:30", "09:30"], pm:["13:00", "14:00"], soir:["17:00", "18:00"] }[c.p || "pm"] || ["13:00", "14:00"], de0 = c.de && !c.vide ? c.de : per[0], a0 = c.de && !c.vide && c.a ? c.a : per[1];
     const d = document.createElement("div"); d.className = "hm-set hm-rdv"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Rendez-vous avec un élève");
-    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Rendez-vous avec un élève</h3><p class="hm-sn">L\'élève le reçoit sur son cellulaire et le voit dans son horaire. Il s\'ajoute aussi au tien.</p>'
+    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Rendez-vous avec un élève</h3>'
       + '<h4>Groupe</h4><div class="hm-chips" data-gr><span class="hm-sn">Chargement de tes groupes…</span></div>'
       + '<h4>Élève</h4><div class="hm-chips" data-el><span class="hm-sn">Choisis un groupe.</span></div>'
       + '<h4>Pour</h4><div class="hm-chips" data-ty>' + RDV_T.map((t, i) => '<button type="button" data-v="' + esc(t) + '"' + (i ? '' : ' class="on"') + '>' + esc(t) + '</button>').join("") + '</div>'

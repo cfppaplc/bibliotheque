@@ -93,7 +93,7 @@
     $("#tTitre").textContent = "Portail"; document.title = "Portail";
     const app = $("#app");
     app.insertAdjacentHTML("beforebegin", `<main id="ccAuj" class="cc-p" hidden aria-label="Aujourd'hui"></main>`);
-    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><p class="sous">Absences signalées par tes élèves. Décide si elles sont motivées.</p><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main><main id="ccRech" class="cc-p" hidden aria-label="Chercher un article"></main>`);
+    app.insertAdjacentHTML("afterend", `<main id="ccAbs" class="cc-p" hidden aria-label="Absences"><h1>Absences</h1><div id="absZ"></div></main><main id="ccHor" class="cc-p" hidden aria-label="Horaire"></main><main id="ccSig" class="cc-p" hidden aria-label="Signaler"></main><main id="ccDos" class="cc-p" hidden aria-label="Dossiers"></main><main id="ccMag" class="cc-p" hidden aria-label="Comptoir"></main><main id="ccRech" class="cc-p" hidden aria-label="Chercher un article"></main>`);
     /* 20 déc. (Jeremy : « changement majeur d'interface », « comme une vraie app iPhone »; « l'en-tête prend trop de place », « difficile de trouver les choses ») :
        plus de barre du haut; un grand titre par onglet (Commandes, Horaire, Dossiers) avec la pastille du compte à droite (paramètres, se déconnecter). */
     app.insertAdjacentHTML("beforebegin", `<header id="ccLT"><div class="cc-ltg"><p id="ccLTd">${esc(new Date().toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }))}</p><h1 id="ccLTt">Commandes</h1></div></header>`);
@@ -212,7 +212,7 @@
   const depuis = t => { const m = Math.max(0, Math.round((Date.now() - new Date(t)) / 60000)); return m < 1 ? "à l'instant" : m < 60 ? "il y a " + m + " min" : "il y a " + Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
   async function comptoir(){
     const z = $("#ccMag"); clearTimeout(MAG_T);
-    if (!z.dataset.fait) { z.dataset.fait = "1"; z.innerHTML = `<h1>Comptoir</h1><p class="sous">Les commandes du magasinier, comme au comptoir, et ce qu'il t'a demandé de commander.</p><div id="ccMagL"><p class="sous">Chargement…</p></div>`; }
+    if (!z.dataset.fait) { z.dataset.fait = "1"; z.innerHTML = `<h1>Comptoir</h1><div id="ccMagL"><p class="sous">Chargement…</p></div>`; }
     let L; try { L = await rpc("panier_magasin_c", { p_cle:"prof:" + ENS + ":" + JETON }) || []; }
     catch(e){ $("#ccMagL").innerHTML = `<p class="err">Pas de connexion pour l'instant. On réessaie tout seul.</p>`; MAG_T = setTimeout(() => { if (ONG === "mag") comptoir(); }, 20000); return; }
     try { if (typeof prenomsComptoir === "function") await prenomsComptoir(L); } catch(e){}
@@ -268,7 +268,7 @@
       z.querySelectorAll(".cc-dgr").forEach(sc => { let vu = false; sc.querySelectorAll(".cc-nom").forEach(b => { const h = (!!q && !b.dataset.n.split(/[\s-]+/).some(m => m.startsWith(q)) && !b.dataset.n.includes(q)) || (!!DOS_G && !q && sc.dataset.g !== DOS_G); b.hidden = h; if (!h) vu = true; }); sc.hidden = !vu; });
       const v = $("#ccDv"); if (v) v.classList.toggle("cc-cache", !!q || !!DOS_G); };
     if (!DOS_FAIT) { DOS_FAIT = true;
-      z.innerHTML = `<h1>Dossiers des élèves</h1><p class="sous">Absences, commandes, avis du magasinier et santé-sécurité de chaque élève.</p>
+      z.innerHTML = `<h1>Dossiers des élèves</h1>
         <div class="cc-dh"><input id="ccDch" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)"><button type="button" id="ccDrdv" aria-label="Rendez-vous avec un élève" title="Rendez-vous avec un élève"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M12 10.5v6M9 13.5h6"/></svg></button></div>
         <div class="cc-dw"><div id="ccDv" hidden></div><div class="cc-dchips" id="ccDg" role="group" aria-label="Groupe"></div><div id="ccDnoms"><p class="sous cc-vide">Chargement…</p></div></div>`;
       $("#ccDch").oninput = filtrer;
@@ -329,7 +329,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=71"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=78"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=79"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
@@ -558,7 +558,7 @@
   async function signaler(){
     const z = $("#ccSig");
     if (!SIG_FAIT) { SIG_FAIT = true;
-      z.innerHTML = `<div class="cc-a"><h1>Signaler</h1><p class="sous">Santé-sécurité à l'atelier : ajouté au dossier de l'élève.</p>
+      z.innerHTML = `<div class="cc-a"><h1>Signaler</h1>
           <input id="ccCh" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)">
           <div class="cc-noms" id="ccNoms"></div></div>
         <div class="cc-b" hidden><div id="ccEl"></div>
