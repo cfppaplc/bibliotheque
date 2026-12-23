@@ -529,3 +529,20 @@ html.cc-edhOn,html.cc-edhOn body{overflow:hidden}
 .cc-htoast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9200;transform:translate(-50%,20px);opacity:0;max-width:min(92vw,520px);padding:12px 18px;border-radius:14px;background:#1E2A44;color:#fff;font-weight:700;font-size:15px;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:opacity .2s,transform .25s;pointer-events:none}
 .cc-htoast.on{opacity:1;transform:translate(-50%,0)}
 .cc-htoast.att::before{content:"";display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:-2px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:ccEdhT .8s linear infinite}
+
+/* 22 déc. (Jeremy, captures du cellulaire : « l'horaire est genre rétréci », « pas encore assez mobile friendly », « quand je tiens longtemps ça sélectionne le texte ») :
+   au cellulaire, un jour = toute la largeur (on glisse ou on touche les pastilles des jours), cases à la hauteur de leur contenu (plus de texte coupé),
+   AM / PM / Soir écrits dans la case au lieu de la colonne tournée, et pas de sélection de texte à l'appui long. */
+#ccHor #hgOv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (max-width:760px){
+  #ccHor #hgOv .hg-bd{margin:0;gap:0}
+  #ccHor #hgOv .hg-rl3,#ccHor #hgOv .hg-ws{display:none}
+  #ccHor #hgOv .hg-band{gap:12px}
+  #ccHor #hgOv .hg-dc{flex:0 0 100%;gap:8px}
+  #ccHor #hgOv :is(.hg-dz,.hg-doff,.hg-dz.z-jour){height:auto!important;min-height:84px;overflow:visible;padding:30px 8px 8px;position:relative}
+  #ccHor #hgOv .hg-dz::before{position:absolute;top:9px;left:14px;font:800 11px var(--ec-police,system-ui,sans-serif);letter-spacing:.1em;color:var(--ec-doux,#6b7280)}
+  #ccHor #hgOv .hg-dz.z-am::before{content:"AM"}#ccHor #hgOv .hg-dz.z-pm::before{content:"PM"}#ccHor #hgOv .hg-dz.z-soir::before{content:"SOIR"}#ccHor #hgOv .hg-dz.z-jour::before{content:"JOURNÉE"}
+  #ccHor #hgOv .hg-doff{padding:20px 12px;min-height:120px}
+  #ccHor #hgOv .hg-c b,#ccHor #hgOv .hg-dz .hg-gc b{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:18px;line-height:1.25}
+  #ccHor #hgOv .hg-c{min-height:0}
+}

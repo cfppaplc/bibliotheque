@@ -264,6 +264,7 @@ html.hs-glisse,html.hs-glisse *{cursor:grabbing!important;user-select:none!impor
 /* 21 déc. : quatre couleurs de surlignage */
 .hs-etg{align-self:center;font-size:12px;font-weight:700;color:var(--doux,#6b7280);margin:0 2px 0 4px}
 .hs-etb .hs-sw{width:32px;padding:0;border-radius:8px}
+.hs-etb .hs-sw.etx-fjaune{background:#FFE45C}.hs-etb .hs-sw.etx-fvert{background:#B8F0C2}.hs-etb .hs-sw.etx-frose{background:#FFC2DC}.hs-etb .hs-sw.etx-fbleu{background:#BFE0FF}   /* 22 déc. (Jeremy : « on voit juste 4 cases blanches ») */
 mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{background:#B8F0C2}mark.etx-frose,.etx-frose{background:#FFC2DC}mark.etx-fbleu,.etx-fbleu{background:#BFE0FF}
 :is(.hs-et,.hs-etp) mark[class]{color:inherit;padding:0 2px;border-radius:3px}
 /* 21 déc. (Jeremy : « modifier l'horaire sans publier ») : bouton Enregistrer dans la barre de la semaine */
