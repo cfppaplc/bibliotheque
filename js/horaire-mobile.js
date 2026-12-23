@@ -14,7 +14,7 @@
   const PD = { jours:2, couleur:"prof", local:true, prec:true, soir:true, ouvrir:"moi" };
   let P = PD; try { P = Object.assign({}, PD, JSON.parse(LS.get("hmP", "{}"))); } catch(e){}
   const garderP = () => LS.set("hmP", JSON.stringify(P));
-  let LPT = 0, Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
+  let ZN = 0, LPT = 0, Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
 
   function entrees(d){   /* [{g, e}] du jour pour la sélection */
     const { H, ST, duJour } = M; const out = [];
@@ -70,7 +70,7 @@
     const bandeau = () => { WK.innerHTML = JC.map((j, i) => { const d = plus(BASE, i); return '<button type="button" data-d="' + iso(d) + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join(""); };
     const posD = d => { const c = car.querySelector('.hm-j[data-d="' + d + '"]'); return c ? c.offsetLeft - parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) : null; };   /* 22 déc. : deux jours à l'écran, le jour choisi à gauche */
     bandeau();
-    { const p0 = posD(iso(plus(BASE, IDX))); if (p0 != null) { car.style.scrollSnapType = "none"; car.scrollLeft = p0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }   /* 22 déc. : sans saut ni flash */
+    { const p0 = posD(iso(plus(BASE, (ZN || P.jours) === 5 ? 0 : IDX))); if (p0 != null) { car.style.scrollSnapType = "none"; car.scrollLeft = p0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }   /* 22 déc. : sans saut ni flash */
     const centre = () => { const mid = car.scrollLeft + parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) + 20; return [...car.querySelectorAll(".hm-j")].find(c => mid >= c.offsetLeft - 6 && mid <= c.offsetLeft + c.offsetWidth + 6); };
     let t = 0, arr = 0;
     car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const c = centre(); if (!c) return; const d = M.dt(c.dataset.d), l = lundi(d), i = +c.dataset.i;
@@ -82,12 +82,30 @@
         if (iso(l) <= iso(plus(PREM, 7))) { const w0 = car.scrollWidth, x0 = car.scrollLeft; let h2 = ""; for (let k = 0; k < 3; k++) { PREM = plus(PREM, -7); h2 = semaine(PREM) + h2; } car.style.scrollSnapType = "none"; car.insertAdjacentHTML("afterbegin", h2); car.scrollLeft = x0 + car.scrollWidth - w0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }, 140); }, { passive:true });
     WK.addEventListener("click", ev => { const b = ev.target.closest("button[data-d]"); if (!b) return; const p1 = posD(b.dataset.d); if (p1 != null) car.scrollTo({ left:p1, behavior:"smooth" }); });
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
-    Z.className = "hm hm-n" + P.jours; Z.style.setProperty("--hm-n", P.jours);
+    { const n = ZN || P.jours; Z.className = "hm hm-n" + n; Z.style.setProperty("--hm-n", n); }
+    pincer(car);
     Z.querySelector(".hm-cal").onclick = allerA;
     { const ex = Z.querySelector(".hm-ex"), n = mpHoraire.echAtt ? mpHoraire.echAtt() : 0; ex.querySelector("i").hidden = !n; ex.querySelector("i").textContent = n; ex.onclick = () => mpHoraire.mobEch && mpHoraire.mobEch(); }
     const md = Z.querySelector(".hm-mod:not(.hm-cal):not(.hm-ex)"); md.setAttribute("aria-label", "Réglages de l'horaire"); md.title = "Réglages"; md.onclick = reglages;
     appuiLong(car); }
     /* 22 déc. (Jeremy : « un bouton pour changer de place dans l'horaire rapidement ») : petit calendrier du mois; toucher un jour = y aller */
+  /* 23 déc. (Jeremy : « pincer pour dézoomer et voir la semaine au complet ») : pincer = 1, 2, 3 jours ou la semaine (5) */
+  function pincer(car){ let d0 = 0, r = 1, mx = 0, jour = null; const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY), NIV = [1, 2, 3, 5];
+    /* 23 déc. (Jeremy : « ça doit être smooth ») : l'horaire suit les doigts (transform seulement), puis glisse en douceur vers 1, 2, 3 jours ou la semaine */
+    car.addEventListener("touchstart", ev => { if (ev.touches.length !== 2) return; d0 = dist(ev.touches); r = 1; const b = car.getBoundingClientRect(); mx = (ev.touches[0].clientX + ev.touches[1].clientX) / 2;
+      const el = document.elementFromPoint(mx, (ev.touches[0].clientY + ev.touches[1].clientY) / 2), j = el && el.closest(".hm-j"); jour = j ? j.dataset.d : null;
+      car.style.transition = "none"; car.style.transformOrigin = (mx - b.left) + "px 40%"; car.style.willChange = "transform"; }, { passive:true });
+    car.addEventListener("touchmove", ev => { if (ev.touches.length !== 2 || !d0) return; ev.preventDefault(); r = Math.max(.45, Math.min(1.8, dist(ev.touches) / d0)); car.style.transform = "scale(" + r + ")"; }, { passive:false });
+    const fin = () => { if (!d0) return; d0 = 0; const n = ZN || P.jours, i = NIV.indexOf(n) < 0 ? 1 : NIV.indexOf(n); let n2 = n;
+      if (r < .82) n2 = NIV[Math.min(NIV.length - 1, i + (r < .6 ? 2 : 1))]; else if (r > 1.22) n2 = NIV[Math.max(0, i - (r > 1.55 ? 2 : 1))];
+      const doux = (c, de) => { c.style.transition = "none"; c.style.transform = "scale(" + de + ")"; c.style.willChange = "transform"; void c.offsetWidth;
+        c.style.transition = "transform .34s cubic-bezier(.2,.8,.2,1)"; c.style.transform = "scale(1)"; setTimeout(() => { c.style.transition = c.style.transform = c.style.willChange = ""; }, 380); };
+      if (n2 === n) { doux(car, r); return; }
+      if (jour) { const x = M.dt(jour), w = x.getDay(); BASE = M.lundi(x); IDX = w >= 1 && w <= 5 ? w - 1 : 0; }
+      const o = car.style.transformOrigin; ZN = n2; rendre(); const c2 = Z.querySelector(".hm-car"); if (!c2) return; c2.style.transformOrigin = o;
+      doux(c2, Math.max(.5, Math.min(2.2, r * n2 / n))); };
+    car.addEventListener("touchend", ev => { if (ev.touches.length < 2) fin(); }, { passive:true }); car.addEventListener("touchcancel", fin, { passive:true });
+    car.addEventListener("gesturestart", ev => ev.preventDefault()); }
   function allerA(){ document.querySelectorAll(".hm-set").forEach(x => x.remove()); const { iso, plus, lundi } = M, auj = M.aujourdhui(); let mo = new Date(plus(BASE, IDX)); mo.setDate(1);
     const d = document.createElement("div"); d.className = "hm-set"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Aller à une date");
     const dessin = () => { const an = mo.getFullYear(), m = mo.getMonth(), p1 = (new Date(an, m, 1).getDay() + 6) % 7, nb = new Date(an, m + 1, 0).getDate(), vu = iso(plus(BASE, IDX));
@@ -141,7 +159,10 @@
 
   /* branchement : #ccHor (onglet Horaire du Portail) */
   function monter(){ const h = document.getElementById("ccHor"); if (!h) return; h.querySelectorAll(".hm-sq").forEach(x => x.remove()); if (!Z || !h.contains(Z)) { Z = document.createElement("div"); Z.className = "hm"; h.appendChild(Z); }
-    document.documentElement.classList.toggle("hm-on", MQ.matches); rendre(); }
+    document.documentElement.classList.toggle("hm-on", MQ.matches); BASE = null; ZN = 0; rendre();
+    /* 23 déc. (Jeremy) : l'horaire s'ouvre toujours à la date d'aujourd'hui (onglet réaffiché ou retour dans l'appli après 10 min) */
+    if (!h._hmObs) { h._hmObs = new MutationObserver(() => { if (!h.hidden && Z && h.contains(Z) && MQ.matches) { BASE = null; rendre(); } }); h._hmObs.observe(h, { attributes:true, attributeFilter:["hidden"] }); } }
+  { let caché = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) caché = Date.now(); else if (caché && Date.now() - caché > 6e5 && Z && MQ.matches) { const h = document.getElementById("ccHor"); if (h && !h.hidden && h.contains(Z)) { BASE = null; rendre(); } } }); }
   MQ.addEventListener && MQ.addEventListener("change", () => { document.documentElement.classList.toggle("hm-on", MQ.matches); if (MQ.matches) rendre(true); });
   addEventListener("resize", () => hauteur(), { passive:true });
   /* 22 déc. (Jeremy : « la page devient blanche et écrit Chargement… pas dans la nouvelle interface ») : chargement dessiné comme l'horaire */

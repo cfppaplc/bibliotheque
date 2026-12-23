@@ -192,6 +192,7 @@
 - 3 déc. (Jeremy : « les renseignements santé-sécurité devraient être chiffrés ») : sst_signaler_c (outils/sst-chiffre.sql) : manquement + note chiffrés par le Portail (envPour) pour chaque compte enseignant (pas les groupes ni claude.assistant); sst_dossier rend data->>p_ens, ouvert dans dossier-eleve.js (ouvreur). Plus de rappel à l'élève (Jeremy). Ancienne sst_signaler retirée (revoke). centre-controle v40, dossier-eleve v18. confidentialite.html : le CSS est responsable (plus Jeremy), plus « aucun compte individuel ».
 
 ## 8. Horaires
+- 2026-12-23 : horaire cellulaire : s'ouvre toujours à aujourd'hui (montage, onglet réaffiché, retour après 10 min); pincer = 1/2/3 jours ou semaine complète (hm-n5), suit les doigts en transform puis glisse (pincer() dans horaire-mobile.js).
 - 2026-12-23 : panneau Échanges (enseignant) : « Ma banque d'heures » = total (rouge/vert) + une carte par collègue (« Tu lui dois N h » / « Te doit N h »).
 - 2026-12-23 : banque d'heures : choix de l'enseignant en pastilles (initiale + prénom, pastille orange = nombre de soldes non nuls) au lieu de la liste déroulante.
 - 2026-12-23 : banque d'heures refaite (cartes par collègue avec phrase « X doit N h à Y », − / + et Remettre à 0, « Inscrire un remplacement : A a remplacé B pendant N h », historique replié).
