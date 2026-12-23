@@ -42,7 +42,7 @@
     if (off && !noel) h += '<div class="hm-off" data-g="' + esc(off.g) + '" data-d="' + esc(off.e.d) + '" data-de="' + esc(off.e.de) + '"><b>' + esc(off.e.module) + '</b><span>' + (off.e.type === "pedago" ? "Journée pédagogique" : "Pas de cours") + '</span></div>';   /* 22 déc. : appui long = Modifier / Supprimer */
     else if (noel) h += '<div class="hm-fete" data-d="' + d + '" data-p="am"><b>' + esc(fete.f.msg) + '</b><span>Bon congé!</span></div>';
     else {
-      const C = L.filter(x => x.e.type !== "conge" && x.e.type !== "pedago"), par = { am:[], pm:[], soir:[], jour:[] };
+      const C = L.filter(x => x.e.type !== "conge" && x.e.type !== "pedago" && x.e.type !== "libre"), par = { am:[], pm:[], soir:[], jour:[] };   /* 22 déc. : une période « Libre » inscrite = case libre (pointillé), pas un cours */
       C.forEach(x => par[plageDe(x.e)].push(x));
       if (fete && fete.f && !C.length) h += '<div class="hm-fete" data-d="' + d + '" data-p="am"><b>' + esc(fete.f.msg) + '</b></div>';
       else {

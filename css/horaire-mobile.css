@@ -168,3 +168,11 @@
 .hm-cmg button{height:42px;border:0;background:none;display:grid;place-items:center;padding:0}
 .hm-cmg button b{width:38px;height:38px;border-radius:19px;display:grid;place-items:center;font:700 15px system-ui;color:#141b2b}
 .hm-cmg button.we b{color:#b4bac7}.hm-cmg b.auj{color:#EB6A22;box-shadow:inset 0 0 0 2px #EB6A22}.hm-cmg b.vu{background:#1E2A44;color:#fff;box-shadow:none}
+/* 22 déc. (Jeremy, capture : « ça overlap et il y a une ligne blanche ») : un bloc ne rapetisse jamais sous son contenu (l'heure et l'étiquette
+   étaient écrasées en une ligne blanche, le local coupé); s'il manque de place, la carte du jour défile verticalement */
+@media (max-width:760px),(pointer:coarse) and (max-height:520px){
+  .hm-z{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -4px;padding:0 4px 4px}.hm-z::-webkit-scrollbar{display:none}
+  .hm-p{min-height:min-content}
+  .hm-b{flex:1 0 auto}.hm-b>*{flex-shrink:0}
+  .hm-et{line-height:1.3}
+}
