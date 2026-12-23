@@ -31,7 +31,7 @@
     const qui = gs && gs.length > 1 ? gs.map(nomG).join(" · ") : SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
     return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '">'
       + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + (plage ? '14 h 00 – 16 h 20' : hh(e.de) + ' – ' + hh(e.a)) + '</small>'   /* 22 déc. (Jeremy : « les plages vertes c'est de 14 h à 16 h 20 ») */
-      + (et.length ? '<span class="hm-et">' + et.map(x => esc(x.nom)).join(" · ") + '</span>' : '')
+      + (et.length ? '<span class="hm-ets">' + et.map(x => '<span class="hm-et" style="--e:' + (/^#[0-9a-f]{6}$/i.test(x.c || "") ? x.c : "#5b6b7f") + '">' + esc(x.nom) + '</span>').join("") + '</span>' : '')   /* 22 déc. (Jeremy : « la pastille Examen n'est pas censée être mauve ? ») : couleur de l'étiquette, comme l'horaire */
       + '<div class="hm-t"><b>' + esc(e.module || (plage ? "Plage" : "Cours")) + '</b>' + (e.etx && P.prec ? '<em>' + etxH(e.etx) + '</em>' : '') + '<span>' + esc(qui) + '</span></div>'
       + (e.local && P.local ? '<i class="hm-l">' + esc(e.local) + '</i>' : '') + '</div>'; }
 

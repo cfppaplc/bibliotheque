@@ -464,3 +464,4 @@
 - 2026-12-22 : horaire cellulaire : chargement en squelette du même style (mpHoraireMobile.squelette), 9 semaines prêtes à l'ouverture (+3 semaines aux bouts), position posée sans saut; bouton calendrier « Aller à » (Aujourd'hui, semaine prochaine/passée, mini-calendrier du mois); fenêtre Modifier montrée seulement quand le tiroir est ouvert (plus de page blanche).
 - 2026-12-22 : flash à la fermeture de Modifier : le mode « tiroir seul » de l'iframe n'est retiré qu'après le fondu (400 ms), sinon l'éditeur complet apparaissait un instant.
 - 2026-12-22 : horaire cellulaire : blocs jamais écrasés sous leur contenu (heure + étiquette Examen devenaient une ligne blanche, local coupé), carte qui défile si besoin; période « Libre » inscrite = case libre en pointillé.
+- 2026-12-22 : horaire cellulaire : étiquettes à leur couleur (Examen mauve #7d4bc2), une pastille par étiquette.
