@@ -3486,13 +3486,13 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
     await p.click("#compteBtn"); await attendre(300); await p.click('#accesMenu [data-a="horaire"]'); await p.waitForSelector("#hgOv.vu .hg-moi .hg-now", { timeout: 10000 }); await attendre(500); if (process.env.CAPTURES) { await attendre(500); await p.screenshot({ path: process.env.CAPTURES + "/mon-horaire-" + (await p.evaluate(() => innerWidth)) + ".jpg", type: "jpeg", quality: 75 }); }
     /* 22 déc. : vue cellulaire du Portail (js/horaire-mobile.js), montée ici dans un #ccHor d'essai avec les mêmes données */
     if (w < 500) { await p.evaluate(() => new Promise(ok => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-mobile.css"; document.head.appendChild(l); const s = document.createElement("script"); s.src = "js/horaire-mobile.js"; s.onload = ok; document.head.appendChild(s); }));
-      const r = await p.evaluate(() => { const z = document.createElement("div"); z.id = "ccHor"; z.style.cssText = "position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#F2F3F7;padding:0 16px"; document.body.appendChild(z); window.mpHoraireModifier = () => {}; mpHoraireMobile.monter();
+      const r = await p.evaluate(() => { const z = document.createElement("div"); z.id = "ccHor"; z.style.cssText = "position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#F2F3F7;padding:0 16px"; document.body.appendChild(z); document.getElementById("hgOv").style.visibility = "hidden"; window.mpHoraireModifier = () => {}; mpHoraireMobile.monter();
         return { j: document.querySelectorAll("#ccHor .hm-j").length, b: document.querySelectorAll("#ccHor .hm-b").length, seg: [...document.querySelectorAll("#ccHor .hm-seg button")].map(b => b.textContent).join(",") }; });
       await attendre(500); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/hm-" + w + "-" + (clair ? "c" : "f") + ".png" });
       vrai(r.j === 5 && r.b > 0, tag + " : vue cellulaire du Portail : " + JSON.stringify(r));
-      await p.evaluate(() => { const c = document.querySelector("#ccHor .hm-car"); c.scrollLeft = c.querySelector(".hm-j").getBoundingClientRect().width * 2 + 20; }); await attendre(500);
+      await p.evaluate(() => document.querySelectorAll("#ccHor .hm-wk button")[3].click()); await attendre(900);
       if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/hm2-" + w + "-" + (clair ? "c" : "f") + ".png" });
-      await p.evaluate(() => { document.getElementById("ccHor").remove(); document.documentElement.classList.remove("hm-on"); }); }
+      await p.evaluate(() => { document.getElementById("ccHor").remove(); document.documentElement.classList.remove("hm-on"); document.getElementById("hgOv").style.visibility = ""; }); }
     { const w = await p.evaluate(() => [document.querySelector("#hgOv .hg-box").getBoundingClientRect().width, innerWidth]); vrai(w[1] < 760 || (w[1] - w[0] >= 20 && w[1] - w[0] <= 40), "Mon horaire : pas la même taille que l'horaire des groupes " + w); }
     await p.click('#hgOv [data-jm="mois"]'); await attendre(600);
     vrai(await p.locator("#hgOv .hg-un").count() === 1 && await p.locator("#hgOv .hg-mg").count() === 1 && await pts("2026-11-30") === 1, tag + " : Mon horaire en Mois, carte gardée, 30 nov. = 1 cours");

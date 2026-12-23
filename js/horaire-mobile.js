@@ -14,12 +14,12 @@
 
   function entrees(d){   /* [{g, e}] du jour pour la sélection */
     const { H, ST, duJour } = M; const out = [];
-    if (SEL === "moi") { const moi = ST.moi; if (!moi) return out; for (const g in H.groupes) duJour(g, d).forEach(e => { if (e.prof === moi || (e.type === "conge" || e.type === "pedago")) out.push({ g, e }); }); }
+    if (SEL === "moi") { const moi = ST.moi; if (!moi) return out; for (const g in H.groupes) duJour(g, d).forEach(e => { if (e.prof === moi || e.type === "conge" || e.type === "pedago" || e.type === "plage") out.push({ g, e }); }); }
     else if (H.groupes[SEL]) duJour(SEL, d).forEach(e => out.push({ g:SEL, e }));
-    const vu = new Set(); return out.filter(({ e }) => { if (e.type !== "conge" && e.type !== "pedago") return true; const k = e.module + e.d; if (vu.has(k)) return false; vu.add(k); return true; })
+    const vu = new Set(); return out.filter(({ e }) => { if (e.type !== "conge" && e.type !== "pedago" && !(SEL === "moi" && e.type === "plage")) return true; const k = e.type + e.module + e.d + e.de; if (vu.has(k)) return false; vu.add(k); return true; })
       .sort((a, b) => a.e.de.localeCompare(b.e.de)); }
 
-  function bloc(g, e, cls){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", c = plage ? "#1E9A55" : coul(e.module), et = etqVis(e);
+  function bloc(g, e, cls){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (/^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
     const qui = SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
     return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '">'
       + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + hh(e.de) + ' – ' + hh(e.a) + '</small>'
@@ -47,24 +47,29 @@
     const { H, ST, iso, plus, lundi } = M, auj = M.aujourdhui();
     if (!BASE) { const w = auj.getDay(); BASE = lundi(w === 0 || w === 6 ? plus(auj, 7) : auj); IDX = w >= 1 && w <= 5 ? w - 1 : 0; }
     if (SEL !== "moi" && !H.groupes[SEL]) SEL = "moi"; if (SEL === "moi" && !ST.moi) SEL = Object.keys(H.groupes)[0] || "moi";
-    const G = Object.keys(H.groupes), y0 = garder && Z.querySelector(".hm-car") ? Z.querySelector(".hm-car").scrollLeft : null, ven = plus(BASE, 4);
+    const G = Object.keys(H.groupes), y0 = garder && Z.querySelector(".hm-car") ? Z.querySelector(".hm-car").scrollLeft : null;
     const fmt = x => x.getDate() + " " + x.toLocaleDateString("fr-CA", { month:"short" });
-    Z.innerHTML = '<div class="hm-h"><div class="hm-r1"><button type="button" class="hm-w" data-w="-1" aria-label="Semaine précédente">‹</button><b>' + fmt(BASE) + ' – ' + fmt(ven) + '</b><button type="button" class="hm-w" data-w="1" aria-label="Semaine suivante">›</button>'
-      + '<button type="button" class="hm-mod">Modifier</button></div>'
+    const pw = plus(BASE, -7), nw = plus(BASE, 7);
+    Z.innerHTML = '<div class="hm-h"><div class="hm-r1"><h2>Horaire</h2><button type="button" class="hm-mod">Modifier</button></div>'
       + '<div class="hm-seg" role="tablist">' + (ST.moi ? '<button type="button" data-s="moi"' + (SEL === "moi" ? ' class="on"' : '') + '>Moi</button>' : '') + G.map(g => '<button type="button" data-s="' + esc(g) + '"' + (SEL === g ? ' class="on"' : '') + '>' + esc(M.nomG(g)) + '</button>').join("") + '</div>'
-      + '<div class="hm-wk">' + JC.map((j, i) => { const d = plus(BASE, i), n = entrees(iso(d)).filter(x => x.e.type !== "conge" && x.e.type !== "pedago").length;
-          return '<button type="button" data-j="' + i + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b><i>' + '•'.repeat(Math.min(n, 3)) + '</i></button>'; }).join("") + '</div></div>'
-      + '<div class="hm-car">' + [0, 1, 2, 3, 4].map(carte).join("") + '</div>';
+      + '<div class="hm-wk">' + JC.map((j, i) => { const d = plus(BASE, i);
+          return '<button type="button" data-j="' + i + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join("") + '</div></div>'
+      + '<div class="hm-car"><section class="hm-sem" data-w="-1"><span>‹</span><b>Semaine du ' + fmt(pw) + '</b><small>Glisse pour y aller</small></section>' + [0, 1, 2, 3, 4].map(carte).join("")
+      + '<section class="hm-sem" data-w="1"><span>›</span><b>Semaine du ' + fmt(nw) + '</b><small>Glisse pour y aller</small></section></div>';
     const car = Z.querySelector(".hm-car"); hauteur();
-    requestAnimationFrame(() => { car.scrollLeft = y0 != null ? y0 : pas() * IDX; });
-    let t = 0; car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const i = Math.round(car.scrollLeft / pas()); if (i !== IDX && i >= 0 && i < 5) { IDX = i; Z.querySelectorAll(".hm-wk button").forEach(b => b.classList.toggle("on", +b.dataset.j === i)); } }); }, { passive:true });
-    Z.querySelectorAll(".hm-wk button").forEach(b => b.onclick = () => car.scrollTo({ left:pas() * +b.dataset.j, behavior:"smooth" }));
+    const posJ = i => { const c = car.querySelectorAll(".hm-j")[i]; return c ? c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2 : 0; };
+    requestAnimationFrame(() => { car.scrollLeft = y0 != null ? y0 : posJ(IDX); });
+    /* jour au centre → pastille du haut; arrêt sur une carte « Semaine du… » → cette semaine-là */
+    let t = 0, arr = 0; car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const mid = car.scrollLeft + car.clientWidth / 2;
+        const J = [...car.querySelectorAll(".hm-j")], i = J.findIndex(c => mid >= c.offsetLeft - 5 && mid <= c.offsetLeft + c.offsetWidth + 5);
+        if (i >= 0 && i !== IDX) { IDX = i; Z.querySelectorAll(".hm-wk button").forEach(b => b.classList.toggle("on", +b.dataset.j === i)); } });
+      clearTimeout(arr); arr = setTimeout(() => { const mid = car.scrollLeft + car.clientWidth / 2, S = [...car.querySelectorAll(".hm-sem")].find(c => mid >= c.offsetLeft && mid <= c.offsetLeft + c.offsetWidth);
+        if (S) { const w = +S.dataset.w; BASE = plus(BASE, 7 * w); IDX = w > 0 ? 0 : 4; Z.classList.add(w > 0 ? "hm-sv" : "hm-sp"); rendre(); setTimeout(() => Z.classList.remove("hm-sv", "hm-sp"), 400); } }, 180); }, { passive:true });
+    Z.querySelectorAll(".hm-wk button").forEach(b => b.onclick = () => car.scrollTo({ left:posJ(+b.dataset.j), behavior:"smooth" }));
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
-    Z.querySelectorAll(".hm-w").forEach(b => b.onclick = () => { BASE = plus(BASE, 7 * +b.dataset.w); IDX = +b.dataset.w > 0 ? 0 : 4; Z.classList.add(+b.dataset.w > 0 ? "hm-sv" : "hm-sp"); rendre(); setTimeout(() => Z.classList.remove("hm-sv", "hm-sp"), 400); });
     const md = Z.querySelector(".hm-mod"); md.hidden = typeof window.mpHoraireModifier !== "function"; md.onclick = () => window.mpHoraireModifier && mpHoraireModifier();
     appuiLong(car); }
-  const pas = () => { const c = Z.querySelector(".hm-j"); return c ? c.getBoundingClientRect().width + 10 : 1; };
-  function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
+    function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(420, innerHeight - (car.getBoundingClientRect().top) - nb - 14) + "px"; }
 
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
