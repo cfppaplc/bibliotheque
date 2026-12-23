@@ -58,7 +58,7 @@
   const CONF = '<p class="hg-cf">Même prof à deux endroits</p>';
   /* 29 nov. (Jeremy : « du 23 déc. au 6 janvier, mets "Joyeuses fêtes" avec une petite animation ») : dates à changer ici au besoin (MM-JJ).
      Les cours réels de la période (ex. Soudage du soir) restent affichés; la case fêtes remplace seulement AM / PM sans cours. */
-  const FETES = { de:"12-23", a:"01-06" };
+  const FETES = { de:"12-23", a:"01-05" };   /* 22 déc. (Jeremy : « du 23 au 5 janvier c'est Joyeuses fêtes pour tous les horaires ») */
   const estFete = d => { const md = String(d).slice(5); return FETES.de <= FETES.a ? md >= FETES.de && md <= FETES.a : md >= FETES.de || md <= FETES.a; };
   /* 29 nov. (Jeremy : « des plus beaux flocons, et on pourrait voir passer le père Noël ») : flocons = cristaux à 6 branches en SVG (4 dessins,
      définis une fois dans #hgFlocons), chute lente avec balancement et rotation douce (CSS, transform / opacity). */
@@ -156,7 +156,7 @@
   const sansCours = L => !L.some(e => (e.type === "cours" || e.type === "autre") && plageDe(e) !== "soir");
   const feteJour = (d, L) => estFete(d) && sansCours(L);
   /* grande case (message + décor à la place de AM / PM) : Noël comme avant; les autres, le jour même seulement, sans cours de jour, pas une journée pédagogique */
-  function grandF(d, L){ const r = feteDe(d); if (!r || !sansCours(L)) return null;
+  function grandF(d, L){ const r = feteDe(d); if (!r || (!sansCours(L) && r.f.id !== "noel")) return null;   /* 22 déc. : Joyeuses fêtes partout, même s'il reste des cours inscrits */
     return r.f.id === "noel" || r.n === 2 && !L.some(e => e.type === "pedago") ? r.f : null; }
   /* jour de fête avec des cours (ou les jours d'avant) : décor léger seulement (en-tête du jour, case du mois) */
   function legerF(d, L){ const r = feteDe(d); return r && r.f.id !== "noel" && !grandF(d, L) ? r : null; }

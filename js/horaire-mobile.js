@@ -34,11 +34,13 @@
   function carte(d0){ const { iso, plageDe, feteDe } = M, d = iso(d0), i = (d0.getDay() + 6) % 7, auj = iso(M.aujourdhui()), L = entrees(d);
     const off = L.find(x => x.e.type === "conge" || x.e.type === "pedago"), fete = feteDe(d), dd = M.dt(d);
     let h = '<section class="hm-j' + (d === auj ? ' auj' : '') + '" data-i="' + i + '" data-d="' + d + '"><header><b>' + JN[i] + '</b><span>' + dd.getDate() + ' ' + dd.toLocaleDateString("fr-CA", { month:"short" }) + '</span></header><div class="hm-z">';
-    if (off) h += '<div class="hm-off"><b>' + esc(off.e.module) + '</b><span>Pas de cours</span></div>';
+    const noel = fete && fete.f && fete.f.id === "noel";
+    if (off && !noel) h += '<div class="hm-off" data-g="' + esc(off.g) + '" data-d="' + esc(off.e.d) + '" data-de="' + esc(off.e.de) + '"><b>' + esc(off.e.module) + '</b><span>' + (off.e.type === "pedago" ? "Journée pédagogique" : "Pas de cours") + '</span></div>';   /* 22 déc. : appui long = Modifier / Supprimer */
+    else if (noel) h += '<div class="hm-fete" data-d="' + d + '" data-p="am"><b>' + esc(fete.f.msg) + '</b><span>Bon congé!</span></div>';
     else {
       const C = L.filter(x => x.e.type !== "conge" && x.e.type !== "pedago"), par = { am:[], pm:[], soir:[], jour:[] };
       C.forEach(x => par[plageDe(x.e)].push(x));
-      if (fete && fete.f && !C.length) h += '<div class="hm-fete"><b>' + esc(fete.f.msg) + '</b></div>';
+      if (fete && fete.f && !C.length) h += '<div class="hm-fete" data-d="' + d + '" data-p="am"><b>' + esc(fete.f.msg) + '</b></div>';
       else {
         if (par.jour.length) h += '<div class="hm-p hm-p2" style="--n:' + (2 * par.jour.length) + '">' + par.jour.map(x => bloc(x.g, x.e, "z-jour", x.gs)).join("") + '</div>';
         else ["am", "pm"].forEach(p => { h += '<div class="hm-p" style="--n:' + Math.max(1, par[p].length) + '">' + (par[p].length ? par[p].map(x => bloc(x.g, x.e, "z-" + p, x.gs)).join("") : '<div class="hm-lib" data-d="' + d + '" data-p="' + p + '">' + p.toUpperCase() + ' · Libre</div>') + '</div>'; });
@@ -82,7 +84,8 @@
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }
 
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
-    const cible = el => { const b = el.closest(".hm-b"); if (b) return [{ g:b.dataset.g, d:b.dataset.d, de:b.dataset.de }, b];
+    const cible = el => { const b = el.closest(".hm-b, .hm-off[data-de]"); if (b) return [{ g:b.dataset.g, d:b.dataset.d, de:b.dataset.de }, b];
+      const f = el.closest(".hm-fete[data-d]"); if (f) { const off = f.closest(".hm-j") && null; return [{ g:SEL === "moi" ? null : SEL, d:f.dataset.d, p:"am", vide:true }, f]; }
       const l = el.closest(".hm-lib"); if (l) return [{ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p, vide:true }, l]; return null; };
     car.addEventListener("pointerdown", ev => { if (typeof window.mpHoraireModifier !== "function") return; const c = cible(ev.target); if (!c) return; fin();
       c[1].classList.add("hm-press"); lp = { x:ev.clientX, y:ev.clientY, el:c[1], t:setTimeout(() => { c[1].classList.remove("hm-press"); lp = null; try { navigator.vibrate && navigator.vibrate(15); } catch(x){} mpHoraireModifier(c[0], c[1]); }, 500) }; });
