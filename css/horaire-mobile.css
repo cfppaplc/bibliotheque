@@ -71,3 +71,11 @@
   .hm-t b{font-size:21px}
   .hm-b:has(.hm-et) small{padding-right:96px}
 }
+/* 22 déc. (Jeremy : « les cartes de jour un peu plus petites ») : plus étroites (les jours voisins dépassent davantage), marges plus fines */
+@media (max-width:760px){
+  .hm-car{gap:12px;padding:0 32px 4px}
+  .hm-j{flex:0 0 calc(100% - 64px);padding:14px 12px 12px;border-radius:24px}
+  .hm-j header{margin:0 4px 8px}.hm-j header b{font-size:19px}
+  .hm-z{gap:8px}.hm-p{gap:7px}
+  .hm-b{border-radius:18px;padding:12px 14px 13px}.hm-t b{font-size:19px}
+}

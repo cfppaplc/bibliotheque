@@ -75,7 +75,7 @@
     const md = Z.querySelector(".hm-mod"); md.hidden = typeof window.mpHoraireModifier !== "function"; md.onclick = () => window.mpHoraireModifier && mpHoraireModifier();
     appuiLong(car); }
     function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
-    const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(420, innerHeight - (car.getBoundingClientRect().top) - nb - 14) + "px"; }
+    const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(400, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .94)) + "px"; }
 
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
     const cible = el => { const b = el.closest(".hm-b"); if (b) return [{ g:b.dataset.g, d:b.dataset.d, de:b.dataset.de }, b];
