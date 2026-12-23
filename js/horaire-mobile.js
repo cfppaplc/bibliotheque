@@ -29,7 +29,7 @@
 
   function bloc(g, e, cls, gs){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (P.couleur === "prof" && /^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
     const qui = gs && gs.length > 1 ? gs.map(nomG).join(" · ") : SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
-    return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '">'
+    return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '"' + (e.rdvProf ? ' data-rdv="1"' : '') + (e.prof && e.prof === M.ST.moi && e.type === "cours" && !e.rdvProf ? ' data-mien="1"' : '') + (e.a ? ' data-a="' + esc(e.a) + '"' : '') + '>'
       + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + (plage ? '14 h 00 – 16 h 20' : hh(e.de) + ' – ' + hh(e.a)) + '</small>'   /* 22 déc. (Jeremy : « les plages vertes c'est de 14 h à 16 h 20 ») */
       + (et.length ? '<span class="hm-ets">' + et.map(x => '<span class="hm-et" style="--e:' + (/^#[0-9a-f]{6}$/i.test(x.c || "") ? x.c : "#5b6b7f") + '">' + esc(x.nom) + '</span>').join("") + '</span>' : '')   /* 22 déc. (Jeremy : « la pastille Examen n'est pas censée être mauve ? ») : couleur de l'étiquette, comme l'horaire */
       + '<div class="hm-t"><b>' + esc(e.module || (plage ? "Plage" : "Cours")) + '</b>' + (e.etx && P.prec ? '<em>' + etxH(e.etx) + '</em>' : '') + '<span>' + esc(qui) + '</span></div>'
@@ -144,12 +144,73 @@
   function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }
 
+  /* 23 déc. (Jeremy : « long press, on pourrait ajouter un rendez-vous… ça le met dans notre horaire et dans celui de l'élève ») */
+  function appui(c, el){ const ad = typeof window.mpHoraireModifier === "function";
+    if (el.dataset.rdv && mpHoraire.mobFiche) { mpHoraire.mobFiche(c.g, c.d, c.de); return; }   /* un rendez-vous : sa fiche (déplacer, annuler) */
+    if (!c.de && !c.vide) return;
+    c.a = el.dataset.a || ""; c.p = c.p || (c.de && c.de >= "16:30" ? "soir" : c.de && c.de >= "12:00" ? "pm" : "am");
+    if (ad) { mpHoraireModifier(c, el); return; }
+    feuille("Que veux-tu faire?", [["rdv", "Rendez-vous avec un élève"]].concat(el.dataset.mien && mpHoraire.mobFiche ? [["ens", "Changer l'enseignant"]] : []), a => {
+      if (a === "rdv") rdvFeuille(c); else if (mpHoraire.mobFiche(c.g, c.d, c.de)) setTimeout(() => { const x = document.querySelector("#hgOv .hg-bulle:not([hidden]) [data-echp]"); if (x) x.click(); }, 60); }); }
+  function feuille(titre, L, fn){ document.querySelectorAll(".hm-set").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "hm-set"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", titre);
+    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>' + esc(titre) + '</h3>' + L.map(([k, t]) => '<button type="button" class="hm-sb" data-k="' + k + '">' + esc(t) + '</button>').join("") + '<button type="button" class="hm-sok hm-sx">Annuler</button></div>';
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on")); const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
+    d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sx").onclick = fermer; d.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { fermer(); setTimeout(() => fn(b.dataset.k), 220); }); }
+  const RDV_T = ["Récupération", "Rencontre", "Reprise d'examen", "Rattrapage", "Suivi"], HP = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
+  async function rdvFeuille(c){ document.querySelectorAll(".hm-set").forEach(x => x.remove()); c = c || {};
+    const per = { am:["08:30", "09:30"], pm:["13:00", "14:00"], soir:["17:00", "18:00"] }[c.p || "pm"] || ["13:00", "14:00"], de0 = c.de && !c.vide ? c.de : per[0], a0 = c.de && !c.vide && c.a ? c.a : per[1];
+    const d = document.createElement("div"); d.className = "hm-set hm-rdv"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Rendez-vous avec un élève");
+    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Rendez-vous avec un élève</h3><p class="hm-sn">L\'élève le reçoit sur son cellulaire et le voit dans son horaire. Il s\'ajoute aussi au tien.</p>'
+      + '<h4>Groupe</h4><div class="hm-chips" data-gr><span class="hm-sn">Chargement de tes groupes…</span></div>'
+      + '<h4>Élève</h4><div class="hm-chips" data-el><span class="hm-sn">Choisis un groupe.</span></div>'
+      + '<h4>Pour</h4><div class="hm-chips" data-ty>' + RDV_T.map((t, i) => '<button type="button" data-v="' + esc(t) + '"' + (i ? '' : ' class="on"') + '>' + esc(t) + '</button>').join("") + '</div>'
+      + '<h4>Quand</h4><div class="hm-rq"><input type="date" data-d value="' + esc(c.d || M.iso(M.aujourdhui())) + '" min="' + M.iso(M.aujourdhui()) + '"><input type="time" data-de value="' + de0 + '" step="300" aria-label="De"><span>à</span><input type="time" data-a value="' + a0 + '" step="300" aria-label="À"></div>'
+      + '<h4>Précision <small>(facultatif)</small></h4><input type="text" class="hm-rx" data-x maxlength="60" placeholder="ex. Local de plomberie">'
+      + '<p class="hm-rr" data-r></p><button type="button" class="hm-sok" data-env disabled>Envoyer le rendez-vous</button><button type="button" class="hm-sb hm-sx">Annuler</button></div>';
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+    const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); }, $ = q => d.querySelector(q), R = $("[data-r]");
+    $(".hm-sv").onclick = fermer; $(".hm-sx").onclick = fermer;
+    $("[data-ty]").querySelectorAll("button").forEach(b => b.onclick = () => { $("[data-ty]").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); });
+    let G = "", EL = [];
+    const choisis = () => [...$("[data-el]").querySelectorAll("button.on[data-c]")].map(b => b.dataset.c);
+    const maj = () => { const n = choisis().length, b = $("[data-env]"); b.disabled = !n; b.textContent = n > 1 ? "Envoyer à " + n + " élèves" : "Envoyer le rendez-vous"; };
+    const eleves = async g => { G = g; $("[data-gr]").querySelectorAll("button").forEach(x => x.classList.toggle("on", x.dataset.g === g)); const Z = $("[data-el]");
+      try { EL = (await CLASSE.eleves(g)).filter(e => e.c).sort((a, b) => String(a.p).localeCompare(String(b.p), "fr")); } catch(e){ EL = []; }
+      Z.innerHTML = EL.length ? EL.map(e => '<button type="button" data-c="' + esc(String(e.c)) + '">' + esc(e.p || ("No " + e.c)) + '</button>').join("") + (EL.length > 1 ? '<button type="button" class="hm-tous" data-tous>Tout le groupe</button>' : '') : '<span class="hm-sn">Aucun élève dans ce groupe.</span>';
+      Z.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { b.classList.toggle("on"); maj(); });
+      const t = Z.querySelector("[data-tous]"); if (t) t.onclick = () => { const tous = choisis().length === EL.length; Z.querySelectorAll("[data-c]").forEach(b => b.classList.toggle("on", !tous)); maj(); };
+      maj(); };
+    try { if (!window.CLASSE && window.mpClasseIci) await mpClasseIci(); if (!window.CLASSE) throw 0; await CLASSE.pret();
+      const GR = (await CLASSE.groupes()).map(x => x.g).filter(Boolean); if (!d.isConnected) return;
+      if (!GR.length) { $("[data-gr]").innerHTML = '<span class="hm-sn">Aucun groupe dans ta Gestion de classe.</span>'; return; }
+      $("[data-gr]").innerHTML = GR.map(g => '<button type="button" data-g="' + esc(g) + '">' + esc(M.nomG ? M.nomG(g) : g) + '</button>').join("");
+      $("[data-gr]").querySelectorAll("button").forEach(b => b.onclick = () => eleves(b.dataset.g));
+      eleves(GR.find(g => c.g && (g === c.g || HP(g) === HP(c.g))) || (SEL !== "moi" && GR.find(g => HP(g) === HP(SEL))) || GR[0]);
+    } catch(e){ $("[data-gr]").innerHTML = '<span class="hm-sn">Tes groupes n\'ont pas pu être chargés. Vérifie la connexion.</span>'; }
+    $("[data-env]").onclick = async ev => { const b = ev.currentTarget, codes = choisis(), q = k => $(k).value.trim();
+      const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || '""') || ""; } catch(x){}
+      if (!j) { R.textContent = "Ouvre « Portail » une fois sur cet appareil (clé d'approbation)."; return; }
+      const r0 = { d:q("[data-d]"), de:q("[data-de]"), a:q("[data-a]"), type:($("[data-ty] .on") || {}).dataset ? $("[data-ty] .on").dataset.v : "Rendez-vous", etx:q("[data-x]") }; if (!r0.etx) delete r0.etx;
+      if (!r0.d || !r0.de || !r0.a || r0.a <= r0.de) { R.textContent = "Choisis la date et une heure de fin après le début."; return; }
+      const jl = new Date(r0.d + "T12:00").toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }), h = v => v.replace(":", " h ").replace(/ h 00$/, " h");
+      const texte = r0.type + ", " + jl + ", " + h(r0.de) + " à " + h(r0.a) + (r0.etx ? " (" + r0.etx + ")" : "");
+      b.disabled = true; b.textContent = "Envoi…"; R.textContent = ""; let ok = 0, err = "";
+      const k = "mpRdvProf|" + id; let L0 = []; try { L0 = (JSON.parse(localStorage.getItem(k) || "[]") || []).filter(y => y && y.rdv && y.rdv.d >= new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10)); } catch(x){}
+      for (const cd of codes) { const r = Object.assign({}, r0, { c:cd });
+        try { const y = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/rdv_envoyer_eleve", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:id, p_jeton:j, p_groupe:G, p_code:cd, p_rdv:r, p_texte:texte }) }).then(x => x.ok ? x.json() : null);
+          if (y && y.ok) { ok++; L0.push({ id:y.id, groupe:G, rdv:r }); } else { err = y && y.err === "cle" ? "clé d'approbation manquante (ouvre « Portail »)" : y && y.err === "date" ? "date passée ou trop loin" : "refusé par le serveur"; if (y && y.err === "cle") break; } }
+        catch(x){ err = "serveur injoignable"; break; } }
+      try { localStorage.setItem(k, JSON.stringify(L0.slice(-60))); } catch(x){}
+      if (ok) { R.textContent = ok > 1 ? "Envoyé à " + ok + " élèves." : "Envoyé."; try { await (mpHoraire.rdvRecharger && mpHoraire.rdvRecharger()); } catch(x){} rendre(true); setTimeout(fermer, err ? 2200 : 700); }
+      if (err) R.textContent = (ok ? ok + " envoyé(s). " : "Pas envoyé : ") + err + ".";
+      b.disabled = false; maj(); }; }
+  window.mpHoraireRdv = rdvFeuille;
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
     const cible = el => { const b = el.closest(".hm-b, .hm-off[data-de]"); if (b) return [{ g:b.dataset.g, d:b.dataset.d, de:b.dataset.de }, b];
       const f = el.closest(".hm-fete[data-d]"); if (f) { const off = f.closest(".hm-j") && null; return [{ g:SEL === "moi" ? null : SEL, d:f.dataset.d, p:"am", vide:true }, f]; }
       const l = el.closest(".hm-lib"); if (l) return [{ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p, vide:true }, l]; return null; };
-    car.addEventListener("pointerdown", ev => { if (typeof window.mpHoraireModifier !== "function") return; const c = cible(ev.target); if (!c) return; fin();
-      c[1].classList.add("hm-press"); lp = { x:ev.clientX, y:ev.clientY, el:c[1], t:setTimeout(() => { c[1].classList.remove("hm-press"); lp = null; LPT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} mpHoraireModifier(c[0], c[1]); }, 500) }; });
+    car.addEventListener("pointerdown", ev => { const c = cible(ev.target); if (!c) return; fin();
+      c[1].classList.add("hm-press"); lp = { x:ev.clientX, y:ev.clientY, el:c[1], t:setTimeout(() => { c[1].classList.remove("hm-press"); lp = null; LPT = Date.now(); try { navigator.vibrate && navigator.vibrate(15); } catch(x){} appui(c[0], c[1]); }, 500) }; });
     const annuler = () => { if (lp) lp.el.classList.remove("hm-press"); fin(); };
     car.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) annuler(); }, { passive:true });
     ["pointerup", "pointercancel", "scroll"].forEach(t => car.addEventListener(t, annuler, true));

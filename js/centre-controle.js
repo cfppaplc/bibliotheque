@@ -304,7 +304,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=71"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=76"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=77"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;
@@ -357,7 +357,7 @@
       b.querySelector("button").onclick = () => { EDH_CLIP = false; clipBande(false); }; } }
   window.mpHoraireColler = c => { if (!EDH_CLIP) return false; edhEnvoyer(Object.assign({ mp:"horaire-action", a:"coller" }, c, { g:c.g || EDH_CLIPG })); return true; };   /* 22 déc. : toucher une case libre colle */
   function menuH(c, el){ if (c.vide && !c.g) c.g = EDH_CLIPG || (window.mpHoraire && mpHoraire.etat && mpHoraire.etat.groupe) || null; document.querySelectorAll(".cc-hmenu").forEach(x => x.remove());
-    const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []).concat([["dupliquer", "Dupliquer"]]).concat(c.de && window.mpHoraire && mpHoraire.mobFiche ? [["enseignant", "Changer l'enseignant"]] : []).concat([["supprimer", "Supprimer"]]);
+    const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []).concat(window.mpHoraireRdv ? [["rdv", "Rendez-vous avec un élève"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []).concat([["dupliquer", "Dupliquer"]]).concat(c.de && window.mpHoraire && mpHoraire.mobFiche ? [["enseignant", "Changer l'enseignant"]] : []).concat(window.mpHoraireRdv ? [["rdv", "Rendez-vous avec un élève"]] : []).concat([["supprimer", "Supprimer"]]);
     const m = document.createElement("div"); m.className = "cc-hmenu"; m.setAttribute("role", "menu");
     m.innerHTML = L.map(([a, t]) => '<button type="button" role="menuitem" data-a="' + a + '"' + (a === "supprimer" ? ' class="dang"' : '') + '>' + t + '</button>').join("");
     document.body.appendChild(m); const r = (el || document.body).getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
@@ -366,6 +366,7 @@
     const fermer = () => { m.remove(); if (el) el.classList.remove("cc-hsel"); removeEventListener("pointerdown", dehors, true); };
     const dehors = ev => { if (!m.contains(ev.target)) fermer(); }; setTimeout(() => addEventListener("pointerdown", dehors, true), 50);
     m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; fermer();
+      if (a === "rdv") { setTimeout(() => mpHoraireRdv(c), 220); return; }   /* 23 déc. */
       if (a === "enseignant") { if (mpHoraire.mobFiche(c.g, c.d, c.de)) setTimeout(() => { const x = document.querySelector("#hgOv .hg-bulle:not([hidden]) [data-echp]"); if (x) x.click(); }, 60); else toastH("Ce cours ne peut pas changer d'enseignant."); return; }   /* 22 déc. (Jeremy) : remplacement / échange depuis l'appui long */
       if (!EDH_PRET) toastH("Un instant : ouverture de l'éditeur…", true);
       if (a === "modifier" || a === "dupliquer" || a === "ajouter") edhMode(true);
@@ -555,6 +556,7 @@
           try { PRD = null; PRD_CF_T = 0; } catch(e){} try { NOMS = Object.assign({}, await prenomsDossier()); } catch(e){} }
       } catch(e){}
       liste(); } }
+  window.mpClasseIci = () => classeIci();   /* 23 déc. : groupes et élèves pour le rendez-vous de l'horaire */
   function classeIci(){ const charge = src => new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = src; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
     return (async () => { if (!window.COFFRE) await charge("coffre.js?v=296"); if (!window.SYNC) await charge("sync-partage.js"); if (!window.CLASSE) await charge("js/classe-donnees.js?v=6");
       await window.CLASSE.pret(); try { await window.CLASSE._.releve(); } catch(e){} })(); }   /* releve : élèves envoyés par le collègue qui partage le groupe */

@@ -4150,6 +4150,8 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       if (f === "panier_prof_regler") o = true;
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
       else if (f === "sst_signaler_c") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: p.sst.length >= 2 }; }
+      else if (f === "rdv_envoyer_eleve") o = { ok: true, id: 700 + (p.nrdv = (p.nrdv || 0) + 1) };
+      else if (f === "rdv_liste_prof") o = [];
       else if (f === "echange_banque") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage" }].concat(p.bq || []);
       else if (f === "echange_ajuster") { p.bq = p.bq || []; p.bq.push({ id: 90 + p.bq.length, statut: "accepte", type: "ajustement", de_ens: a.p_de, a_ens: a.p_a, heures: a.p_h, module: a.p_note || "Ajustement", d: "2026-12-22", h1: "00:00", h2: "00:00", groupe: "-" }); o = { ok: true }; }
       else if (f === "echange_proposer") { p.ech = p.ech || []; const q = a.p_o || {}; p.ech.push({ id: 50 + p.ech.length, statut: "accepte", type: q.type, de_ens: a.p_ens, a_ens: q.a, groupe: q.groupe, d: q.d, h1: q.h1, h2: q.h2, module: q.module, aviser: !!q.aviser }); o = { ok: true, id: 50 }; }   /* 4 déc. */
@@ -4317,6 +4319,13 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       const t2 = await p.locator("#ccHor .hg-bulle").innerText(), aj = p.corps.filter(x => /^echange_ajuster/.test(x)).pop() || "";
       vrai(/Banque d'heures/.test(t1) && /"p_h":3\.5/.test(aj) && /"p_de":"michel\.beauchesne"/.test(aj) && /Balancé avec 7 collègues/i.test(t2) && /Tout est balancé/i.test(t2), "Banque d'heures (admin) : " + aj + " | " + t2.replace(/\s+/g, " ").slice(0, 300));
       await p.evaluate(() => document.querySelector("#ccHor .hg-bulle [data-bqr]").click()); await attendre(400); }
+    /* 23 déc. : appui long → Rendez-vous avec un élève : envoyé à l'élève et ajouté à Mon horaire */
+    { await p.evaluate(() => { window.CLASSE = { pret: async () => 1, groupes: async () => [{ g: "2608PLC1" }], eleves: async () => [{ c: "12345", p: "Alex" }, { c: "23456", p: "Béa" }] }; mpHoraireRdv({ g: "2608PLC1", d: "2026-12-02", p: "pm", vide: true }); }); await attendre(900);
+      if (CAP) await p.screenshot({ path: CAP + "/rdv.png" });
+      await p.evaluate(() => { document.querySelector('.hm-rdv [data-c="12345"]').click(); document.querySelector(".hm-rdv [data-env]").click(); }); await attendre(1200);
+      const r = await p.evaluate(() => { const L = JSON.parse(localStorage.getItem("mpRdvProf|jeremy.raymond") || "[]"); return { n: L.length, d: L.length && L[L.length - 1].rdv.d, de: L.length && L[L.length - 1].rdv.de, bloc: [...document.querySelectorAll("#ccHor .hm-b[data-rdv]")].map(b => b.textContent).join(" | ").slice(0, 120) }; });
+      const env = p.corps.filter(x => /^rdv_envoyer_eleve/.test(x)).pop() || "";
+      vrai(r.n >= 1 && r.d === "2026-12-02" && r.de === "13:00" && /"p_code":"12345"/.test(env) && /"p_groupe":"2608PLC1"/.test(env), "Rendez-vous par appui long : " + JSON.stringify(r) + " " + env.slice(0, 200)); }
     /* demander un remplacement : toucher un de mes cours à venir */
     await p.evaluate(() => { document.querySelector("#ccHor .hg-bulle .hg-bx").click(); mpHoraire.voir("2026-11-30"); }); await attendre(600);
     await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Composantes/.test(x.textContent)); if (c) c.click(); }); await attendre(400);

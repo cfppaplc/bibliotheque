@@ -1246,5 +1246,5 @@
     bu.innerHTML = detailCase(key); bu.hidden = false; brancherRdv(bu, key); brancherEch(bu, key); requestAnimationFrame(() => bu.classList.add("vu")); return true; }
   function mobEch(){ if (!bulMob()) return false; echPanneau(); return true; }
   const echAtt = () => { const E = absEns(); return E ? EX.filter(x => x.statut === "propose" && x.a_ens === E.ens).length : 0; };
-  window.mpHoraire = { _ech:() => EX, banque:() => banquePanneau(), ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  window.mpHoraire = { _ech:() => EX, banque:() => banquePanneau(), rdvRecharger:() => chargerRdv(), ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();
