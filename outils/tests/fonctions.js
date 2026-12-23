@@ -4336,6 +4336,10 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     { await p.evaluate(() => { document.querySelector('#ccBar [data-cc="dos"]').click(); }); await attendre(500); await p.evaluate(() => { const b = document.querySelector('#ccSeg2 [data-cs="dos"]'); if (b) b.click(); }); await attendre(1500);
       const r = await p.evaluate(() => ({ dn: document.documentElement.classList.contains("cc-dn"), ch: !!document.querySelector("#ccDos .cc-dh #ccDch"), n: document.querySelectorAll("#ccDnoms .cc-dgr .cc-nom").length, vide: !!document.querySelector("#ccDnoms .cc-vide"), lt: getComputedStyle(document.getElementById("ccLT")).backgroundColor }));
       if (CAP) await p.screenshot({ path: CAP + "/dossiers.png" });
+      if (CAP) { await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="abs"]').click()); await attendre(900); await p.screenshot({ path: CAP + "/dos-abs.png" });
+        await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="sig"]').click()); await attendre(900); await p.screenshot({ path: CAP + "/dos-sig.png" });
+        await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="dos"]').click()); await attendre(600); await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").click()); await attendre(2500); await p.screenshot({ path: CAP + "/dos-eleve.png" });
+        await p.evaluate(() => { const x = document.querySelector(".de-x, [data-de-x], .cl-x, dialog[open] button[aria-label='Fermer'], [aria-label='Fermer']"); if (x) x.click(); }); await attendre(600); await p.screenshot({ path: CAP + "/dos-apres.png" }); }
       vrai(r.dn && r.ch && (r.n > 0 || r.vide) && r.lt === "rgb(30, 42, 68)", "Page Dossiers refaite : " + JSON.stringify(r));
       await p.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').click()); await attendre(900);
       vrai(!(await p.evaluate(() => document.documentElement.classList.contains("cc-dn"))), "En-tête marine des Dossiers encore là dans l'horaire"); }

@@ -171,13 +171,15 @@
     d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sx").onclick = fermer; d.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { fermer(); setTimeout(() => fn(b.dataset.k), 220); }); }
   const RDV_T = ["Récupération", "Rencontre", "Reprise d'examen", "Rattrapage", "Suivi"], HP = x => { const a = String(x || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase(), m = a.match(/(\d{4}PLC)/); return m ? m[1] : a; };
   async function rdvFeuille(c){ document.querySelectorAll(".hm-set").forEach(x => x.remove()); c = c || {};
+    if (!M) try { M = window.mpHoraire && mpHoraire.mob && mpHoraire.mob() || null; } catch(e){}   /* 23 déc. : aussi depuis la page Dossiers, sans avoir ouvert l'horaire */
+    const AUJ = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
     const per = { am:["08:30", "09:30"], pm:["13:00", "14:00"], soir:["17:00", "18:00"] }[c.p || "pm"] || ["13:00", "14:00"], de0 = c.de && !c.vide ? c.de : per[0], a0 = c.de && !c.vide && c.a ? c.a : per[1];
     const d = document.createElement("div"); d.className = "hm-set hm-rdv"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Rendez-vous avec un élève");
     d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Rendez-vous avec un élève</h3><p class="hm-sn">L\'élève le reçoit sur son cellulaire et le voit dans son horaire. Il s\'ajoute aussi au tien.</p>'
       + '<h4>Groupe</h4><div class="hm-chips" data-gr><span class="hm-sn">Chargement de tes groupes…</span></div>'
       + '<h4>Élève</h4><div class="hm-chips" data-el><span class="hm-sn">Choisis un groupe.</span></div>'
       + '<h4>Pour</h4><div class="hm-chips" data-ty>' + RDV_T.map((t, i) => '<button type="button" data-v="' + esc(t) + '"' + (i ? '' : ' class="on"') + '>' + esc(t) + '</button>').join("") + '</div>'
-      + '<h4>Quand</h4><div class="hm-rq"><input type="date" data-d value="' + esc(c.d || M.iso(M.aujourdhui())) + '" min="' + M.iso(M.aujourdhui()) + '"><input type="time" data-de value="' + de0 + '" step="300" aria-label="De"><span>à</span><input type="time" data-a value="' + a0 + '" step="300" aria-label="À"></div>'
+      + '<h4>Quand</h4><div class="hm-rq"><input type="date" data-d value="' + esc(c.d || AUJ) + '" min="' + AUJ + '"><input type="time" data-de value="' + de0 + '" step="300" aria-label="De"><span>à</span><input type="time" data-a value="' + a0 + '" step="300" aria-label="À"></div>'
       + '<h4>Précision <small>(facultatif)</small></h4><input type="text" class="hm-rx" data-x maxlength="60" placeholder="ex. Local de plomberie">'
       + '<p class="hm-rr" data-r></p><button type="button" class="hm-sok" data-env disabled>Envoyer le rendez-vous</button><button type="button" class="hm-sb hm-sx">Annuler</button></div>';
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
@@ -196,7 +198,7 @@
     try { if (!window.CLASSE && window.mpClasseIci) await mpClasseIci(); if (!window.CLASSE) throw 0; await CLASSE.pret();
       const GR = (await CLASSE.groupes()).map(x => x.g).filter(Boolean); if (!d.isConnected) return;
       if (!GR.length) { $("[data-gr]").innerHTML = '<span class="hm-sn">Aucun groupe dans ta Gestion de classe.</span>'; return; }
-      $("[data-gr]").innerHTML = GR.map(g => '<button type="button" data-g="' + esc(g) + '">' + esc(M.nomG ? M.nomG(g) : g) + '</button>').join("");
+      $("[data-gr]").innerHTML = GR.map(g => '<button type="button" data-g="' + esc(g) + '">' + esc(M && M.nomG ? M.nomG(g) : g) + '</button>').join("");
       $("[data-gr]").querySelectorAll("button").forEach(b => b.onclick = () => eleves(b.dataset.g));
       eleves(GR.find(g => c.g && (g === c.g || HP(g) === HP(c.g))) || (SEL !== "moi" && GR.find(g => HP(g) === HP(SEL))) || GR[0]);
     } catch(e){ $("[data-gr]").innerHTML = '<span class="hm-sn">Tes groupes n\'ont pas pu être chargés. Vérifie la connexion.</span>'; }

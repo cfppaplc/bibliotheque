@@ -122,7 +122,7 @@ window.ACCES = (function(){
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=71"; document.head.appendChild(l);
     if (!el && !window.mpHoraireMobile) { const l2 = document.createElement("link"); l2.rel = "stylesheet"; l2.href = "css/horaire-mobile.css?v=22"; document.head.appendChild(l2);
-      const s2 = document.createElement("script"); s2.src = "js/horaire-mobile.js?v=25"; s2.onload = s2.onerror = () => hg(); document.head.appendChild(s2); }   /* 23 déc. : Mon horaire = même vue que le Portail */
+      const s2 = document.createElement("script"); s2.src = "js/horaire-mobile.js?v=26"; s2.onload = s2.onerror = () => hg(); document.head.appendChild(s2); }   /* 23 déc. : Mon horaire = même vue que le Portail */
     else hg();
     function hg(){ const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=78"; s.onload = go; s.onerror = () => aviser("L'horaire n'a pas pu s'ouvrir (réseau)."); document.head.appendChild(s); } }
   async function dechiffrer(url, f, frais){

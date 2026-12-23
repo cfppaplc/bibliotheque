@@ -129,6 +129,7 @@
     $("#ccAuj").onclick = e => { const b2 = e.target.closest("[data-aj]"); if (b2) aller(b2.dataset.aj); };
     $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
     $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
+    document.documentElement.classList.toggle("cc-dn", ["abs", "dos", "sig", "cmd", "rech", "mag"].includes(ONG));
     document.body.appendChild(BAR); segPos();
     BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(GRP(ONG) === b.dataset.cc ? ONG : b.dataset.cc === "dos" ? SOUS_DOS : b.dataset.cc); };
     addEventListener("resize", placer);
@@ -160,7 +161,7 @@
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
-    document.documentElement.classList.toggle("cc-dn", ["abs", "dos", "sig"].includes(k));   /* 23 déc. : en-tête marine des pages Élèves au cellulaire */
+    document.documentElement.classList.toggle("cc-dn", ["abs", "dos", "sig", "cmd", "rech", "mag"].includes(k));   /* 23 déc. : en-tête marine des pages Élèves au cellulaire */
     { const t = $("#ccLTt"), tt = { auj:"Aujourd'hui", cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t && t.textContent !== tt) { t.textContent = tt; t.classList.remove("cc-tin"); void t.offsetWidth; t.classList.add("cc-tin"); } const n = $("#ccNavT"); if (n) n.textContent = tt; }
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
@@ -258,7 +259,7 @@
 
   /* ---------- onglet Dossiers (tous les enseignants depuis le 18 déc.; effacer = administrateur) ---------- */
   let DOS_FAIT = false;
-  let DOS_G = "";
+  let DOS_G = "", RDVL = {};
   async function dossiers(){
     const z = $("#ccDos");
     /* 23 déc. (Jeremy : « la page Dossiers, le style et tout pas optimal, tu peux tout refaire ») : maquette approuvée : recherche dans l'en-tête,
@@ -268,9 +269,10 @@
       const v = $("#ccDv"); if (v) v.classList.toggle("cc-cache", !!q || !!DOS_G); };
     if (!DOS_FAIT) { DOS_FAIT = true;
       z.innerHTML = `<h1>Dossiers des élèves</h1><p class="sous">Absences, commandes, avis du magasinier et santé-sécurité de chaque élève.</p>
-        <div class="cc-dh"><input id="ccDch" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)"></div>
+        <div class="cc-dh"><input id="ccDch" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)"><button type="button" id="ccDrdv" aria-label="Rendez-vous avec un élève" title="Rendez-vous avec un élève"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M12 10.5v6M9 13.5h6"/></svg></button></div>
         <div class="cc-dw"><div id="ccDv" hidden></div><div class="cc-dchips" id="ccDg" role="group" aria-label="Groupe"></div><div id="ccDnoms"><p class="sous cc-vide">Chargement…</p></div></div>`;
-      $("#ccDch").oninput = filtrer; }
+      $("#ccDch").oninput = filtrer;
+      $("#ccDrdv").onclick = () => { if (window.mpHoraireRdv) mpHoraireRdv({ g:DOS_G || "" }); else toast("Ouvre l'onglet Horaire une fois, puis réessaie."); }; }
     let N = {}; try { N = Object.assign({}, await prenomsDossier()); } catch(e){}
     const I = infos(), L = Object.keys(N).map(c => ({ c, p:N[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" })).sort((a, b) => a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
     const zn = $("#ccDnoms"), zg = $("#ccDg"), zv = $("#ccDv"); if (!L.length) { zg.innerHTML = ""; zv.hidden = true; zn.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion de classe) est sur cet appareil.</p>`; return; }
@@ -285,13 +287,18 @@
     /* « À voir » : absences à décider, puis avis du magasinier et santé-sécurité des 7 derniers jours */
     const aVoir = () => { const d7 = Date.now() - 7 * 864e5, A = new Set((window.ccAbsL || []).map(a => a.c)), V = [];
       zn.querySelectorAll(".cc-nom").forEach(b => { const a = b._ap, t = (a && a.t) || {}, r = k => (t[k] || []).filter(x => x >= d7).length, P = [];
-        if (A.has(b.dataset.c)) P.push(["ab", "Absence à décider"]); if (r("avis")) P.push(["av", "Avis du magasinier"]); if (r("sst")) P.push(["ss", "Santé-sécurité"]);
+        if (A.has(b.dataset.c)) P.push(["ab", "Absence à décider"]); { const r2 = RDVL[b.dataset.c]; if (r2) P.push(r2 === "oui" ? ["ok", "Rendez-vous accepté"] : ["ab", "Rendez-vous refusé"]); } if (r("avis")) P.push(["av", "Avis du magasinier"]); if (r("sst")) P.push(["ss", "Santé-sécurité"]);
         if (P.length) V.push({ b, P, o:A.has(b.dataset.c) ? 0 : 1 }); });
       V.sort((x, y) => x.o - y.o); zv.hidden = !V.length; if (!V.length) return;
       zv.innerHTML = `<div class="cc-gt"><i></i>À voir<span>${V.length}</span></div><div class="cc-noms">` + V.slice(0, 6).map(v => { const b = v.b;
         return carteNom({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, eq:b.dataset.eq }, [b.dataset.g, v.P[0][1] + (v.o ? " cette semaine" : "")].filter(Boolean).join(" · "), `<span class="cc-px">${v.P.map(([k, t]) => `<i class="${k}">${t.split(" ")[0]}</i>`).join("")}</span>`); }).join("") + `</div>`;
       zv.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvre(b)); };
-    aVoir(); apercus(zn).then(aVoir); }
+    aVoir(); apercus(zn).then(aVoir);
+    /* rendez-vous à venir auxquels l'élève a répondu (outils/rdv-prof.sql) */
+    (async () => { try { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || '""') || ""; } catch(e){} if (!id || !j) return;
+        const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/rdv_liste_prof", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:id, p_jeton:j }) }); if (!r.ok) return;
+        const L2 = await r.json(), auj = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); if (!Array.isArray(L2)) return;
+        RDVL = {}; L2.forEach(x => { if (x && x.rdv && x.rdv.c && x.rdv.d >= auj && (x.rep === "oui" || x.rep === "non")) RDVL[String(x.rdv.c)] = x.rep; }); aVoir(); } catch(e){} })(); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
     try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=21"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }

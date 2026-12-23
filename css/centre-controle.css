@@ -583,6 +583,14 @@ html.cc-edhOn,html.cc-edhOn body{overflow:hidden}
   html.cc-dn #ccSeg2.cc-seg.cc-segok::before{background:#fff}
   html.cc-dn #ccSeg2.cc-seg:not(.cc-segok) button[aria-pressed="true"]{background:#fff}
   html.cc-dn #ccSeg2 .cc-n{background:#EB6A22}
+  /* 23 déc. (Jeremy : « il reste juste l'onglet Commandes ») : même en-tête marine pour Commandes / Chercher / Comptoir */
+  html.cc-dn #ccSeg.cc-seg{margin-top:0;background:#35415c;box-shadow:0 0 0 100vmax #1E2A44;clip-path:inset(-2px -100vmax -18px)}
+  html.cc-dn #ccSeg.cc-seg button{color:#b9c2d6}
+  html.cc-dn #ccSeg.cc-seg button[aria-pressed="true"]{color:#1E2A44}
+  html.cc-dn #ccSeg.cc-seg.cc-segok::before{background:#fff}
+  html.cc-dn #ccSeg.cc-seg:not(.cc-segok) button[aria-pressed="true"]{background:#fff}
+  html.cc-dn #ccSeg .cc-n{background:#EB6A22}
+  html.cc-dn #app{padding-top:22px}
   html.cc-dn #ccDos{padding-top:0;margin-top:0}
   html.cc-dn #ccDos>h1,html.cc-dn #ccDos>.sous{display:none}
   html.cc-dn #ccDos .cc-dh{margin:16px -16px 0;padding:0 16px 50px;background:#1E2A44}
@@ -592,3 +600,24 @@ html.cc-edhOn,html.cc-edhOn body{overflow:hidden}
   html.cc-dn #ccDos .cc-dw>:first-child:not([hidden]),html.cc-dn #ccDos #ccDv[hidden]+.cc-dchips{margin-top:0}
 }
 .cc-dchips button[aria-pressed="true"]{background:#EB6A22;color:#fff}
+/* 23 déc. (Jeremy : « finis tout ce qui n'est pas fait dans Dossiers, les anciennes interfaces ») */
+.cc-dh{display:flex;gap:10px;align-items:center}.cc-dh .cc-ch{flex:1;min-width:0}
+#ccDrdv{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:#1E2A44;color:#fff;display:grid;place-items:center;cursor:pointer}
+#ccNoms .cc-nom{border:0;border-radius:18px;box-shadow:0 10px 26px -20px rgba(20,30,50,.55),inset 0 0 0 1px var(--ec-bord,rgba(30,42,68,.06))}
+#ccNoms .cc-av{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px;background:linear-gradient(160deg,hsl(var(--h) 62% 52%),hsl(var(--h) 66% 36%))}
+#ccSig .cc-ch{border:0;border-radius:16px;min-height:50px;box-shadow:0 10px 26px -20px rgba(20,30,50,.55),inset 0 0 0 1px var(--ec-bord,rgba(30,42,68,.08))}
+#ccAbs #absZ>.vide{margin-top:8px;padding:28px 16px;border-radius:22px;background:var(--ec-carte,#fff);box-shadow:0 14px 34px -22px rgba(20,30,50,.45);font-weight:700}
+@media (max-width:760px){
+  html.cc-dn #ccDrdv{background:#35415c}
+  html.cc-dn #ccAbs>h1,html.cc-dn #ccAbs>.sous,html.cc-dn #ccSig h1,html.cc-dn #ccSig h1+.sous{display:none}
+  html.cc-dn #ccAbs,html.cc-dn #ccSig{padding-top:26px}
+}
+/* dossier d'un élève ouvert depuis le Portail : en-tête marine, tuiles arrondies */
+dialog.cc-dos .de-t{position:relative;background:#1E2A44;color:#fff;box-shadow:0 0 0 100vmax #1E2A44;clip-path:inset(-100vmax -100vmax -16px);margin-bottom:30px}
+dialog.cc-dos .de-t h3{color:#fff}dialog.cc-dos .de-t small{color:#b9c2d6}
+dialog.cc-dos .de-t .de-bt,dialog.cc-dos .de-t .de-x,dialog.cc-dos .de-t button{background:rgba(255,255,255,.14);border-color:transparent;color:#fff}
+dialog.cc-dos .de-t .de-bt.plein{background:#EB6A22}
+dialog.cc-dos .de-per{border:0;border-radius:16px;background:rgba(127,127,127,.14)}
+dialog.cc-dos .de-tu{border:0;border-radius:22px;box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1px var(--ligne,rgba(30,42,68,.06))}
+dialog.cc-dos .de-tu>b{font-weight:800}
+.cc-dgr .cc-q>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
