@@ -281,3 +281,7 @@ html.hm-pcon .hm-set .hm-sp{left:max(0px,calc(50% - 290px));right:max(0px,calc(5
 .hm-pcw{z-index:2147480000}
 html.hm-pcon #hgOv.hm-bul{z-index:2147480100}html.hm-pcon .hm-set{z-index:2147480100}html.hm-pcon .cc-hmenu{z-index:2147480200}
 .hm.hm-pc .hm-b small{white-space:normal;overflow:visible;text-overflow:clip}
+/* 23 déc. : mois de la semaine affichée, sous le titre */
+.hm .hm-mois{display:block;margin-top:2px;font:700 15px/1.2 system-ui;letter-spacing:0;color:#b9c2d6}
+.hm .hm-mois::first-letter{text-transform:uppercase}
+.hm-pcw .hm-mois{display:inline;margin-left:14px;font-size:18px}
