@@ -10,7 +10,11 @@
   const coul = s => { let h = 0; for (const c of String(s || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
   const JN = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi"], JC = ["LUN", "MAR", "MER", "JEU", "VEN"];
   const LS = { get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : v; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, v); } catch(e){} } };
-  let Z = null, M = null, SEL = LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
+  /* 22 déc. (Jeremy : « la roue de paramètres devrait devenir des paramètres intéressants pour l'horaire ») : réglages de cet appareil */
+  const PD = { jours:2, couleur:"prof", local:true, prec:true, soir:true, ouvrir:"moi" };
+  let P = PD; try { P = Object.assign({}, PD, JSON.parse(LS.get("hmP", "{}"))); } catch(e){}
+  const garderP = () => LS.set("hmP", JSON.stringify(P));
+  let Z = null, M = null, SEL = P.ouvrir === "moi" ? "moi" : LS.get("hmSel", "moi"), BASE = null, IDX = 0, RO = null;
 
   function entrees(d){   /* [{g, e}] du jour pour la sélection */
     const { H, ST, duJour } = M; const out = [];
@@ -23,13 +27,13 @@
     const vu = new Set(); return out.filter(({ e }) => { if (e.type !== "conge" && e.type !== "pedago" && !(SEL === "moi" && e.type === "plage")) return true; const k = e.type + e.module + e.d + e.de; if (vu.has(k)) return false; vu.add(k); return true; })
       .sort((a, b) => a.e.de.localeCompare(b.e.de)); }
 
-  function bloc(g, e, cls, gs){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (/^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
+  function bloc(g, e, cls, gs){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (P.couleur === "prof" && /^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
     const qui = gs && gs.length > 1 ? gs.map(nomG).join(" · ") : SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
     return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '">'
       + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + (plage ? '14 h 00 – 16 h 20' : hh(e.de) + ' – ' + hh(e.a)) + '</small>'   /* 22 déc. (Jeremy : « les plages vertes c'est de 14 h à 16 h 20 ») */
       + (et.length ? '<span class="hm-et">' + et.map(x => esc(x.nom)).join(" · ") + '</span>' : '')
-      + '<div class="hm-t"><b>' + esc(e.module || (plage ? "Plage" : "Cours")) + '</b>' + (e.etx ? '<em>' + etxH(e.etx) + '</em>' : '') + '<span>' + esc(qui) + '</span></div>'
-      + (e.local ? '<i class="hm-l">' + esc(e.local) + '</i>' : '') + '</div>'; }
+      + '<div class="hm-t"><b>' + esc(e.module || (plage ? "Plage" : "Cours")) + '</b>' + (e.etx && P.prec ? '<em>' + etxH(e.etx) + '</em>' : '') + '<span>' + esc(qui) + '</span></div>'
+      + (e.local && P.local ? '<i class="hm-l">' + esc(e.local) + '</i>' : '') + '</div>'; }
 
   function carte(d0){ const { iso, plageDe, feteDe } = M, d = iso(d0), i = (d0.getDay() + 6) % 7, auj = iso(M.aujourdhui()), L = entrees(d);
     const off = L.find(x => x.e.type === "conge" || x.e.type === "pedago"), fete = feteDe(d), dd = M.dt(d);
@@ -44,7 +48,7 @@
       else {
         if (par.jour.length) h += '<div class="hm-p hm-p2" style="--n:' + (2 * par.jour.length) + '">' + par.jour.map(x => bloc(x.g, x.e, "z-jour", x.gs)).join("") + '</div>';
         else ["am", "pm"].forEach(p => { h += '<div class="hm-p" style="--n:' + Math.max(1, par[p].length) + '">' + (par[p].length ? par[p].map(x => bloc(x.g, x.e, "z-" + p, x.gs)).join("") : '<div class="hm-lib" data-d="' + d + '" data-p="' + p + '">' + p.toUpperCase() + ' · Libre</div>') + '</div>'; });
-        if (par.soir.length) h += '<div class="hm-p hm-ps" style="--n:' + par.soir.length + '">' + par.soir.map(x => bloc(x.g, x.e, "z-soir", x.gs)).join("") + '</div>';
+        if (par.soir.length && P.soir) h += '<div class="hm-p hm-ps" style="--n:' + par.soir.length + '">' + par.soir.map(x => bloc(x.g, x.e, "z-soir", x.gs)).join("") + '</div>';
       }
     }
     return h + '</div></section>'; }
@@ -78,9 +82,28 @@
         if (iso(l) === iso(PREM)) { const w0 = car.scrollWidth; PREM = plus(PREM, -7); car.insertAdjacentHTML("afterbegin", semaine(PREM)); car.scrollLeft += car.scrollWidth - w0; } }, 120); }, { passive:true });
     WK.addEventListener("click", ev => { const b = ev.target.closest("button[data-d]"); if (!b) return; const p1 = posD(b.dataset.d); if (p1 != null) car.scrollTo({ left:p1, behavior:"smooth" }); });
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
-    const md = Z.querySelector(".hm-mod"); md.hidden = typeof window.mpHoraireModifier !== "function"; md.onclick = () => window.mpHoraireModifier && mpHoraireModifier();
+    Z.className = "hm hm-n" + P.jours; Z.style.setProperty("--hm-n", P.jours);
+    const md = Z.querySelector(".hm-mod"); md.setAttribute("aria-label", "Réglages de l'horaire"); md.title = "Réglages"; md.onclick = reglages;
     appuiLong(car); }
-    function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
+    function reglages(){ document.querySelectorAll(".hm-set").forEach(x => x.remove());
+    const ad = typeof window.mpHoraireModifier === "function", seg = (k, L) => '<div class="hm-sseg" data-k="' + k + '">' + L.map(([v, t]) => '<button type="button" data-v="' + v + '"' + (String(P[k]) === String(v) ? ' class="on"' : '') + '>' + t + '</button>').join("") + '</div>';
+    const sw = (k, t, st) => '<label class="hm-sw"><span><b>' + t + '</b>' + (st ? '<small>' + st + '</small>' : '') + '</span><input type="checkbox" data-k="' + k + '"' + (P[k] ? ' checked' : '') + '><i></i></label>';
+    const d = document.createElement("div"); d.className = "hm-set"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Réglages de l'horaire");
+    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Réglages de l\'horaire</h3><p class="hm-sn">Sur cet appareil seulement.</p>'
+      + '<h4>Jours à l\'écran</h4>' + seg("jours", [[1, "1 jour"], [2, "2 jours"], [3, "3 jours"]])
+      + '<h4>Couleur des cours</h4>' + seg("couleur", [["prof", "Par enseignant"], ["matiere", "Par matière"]])
+      + '<h4>Afficher</h4><div class="hm-sl">' + sw("local", "Locaux") + sw("prec", "Précisions", "Le texte sous le nom du cours (groupes, consignes…)") + sw("soir", "Cours du soir") + '</div>'
+      + '<h4>À l\'ouverture</h4>' + seg("ouvrir", [["moi", "Mon horaire"], ["dernier", "Dernier groupe vu"]])
+      + (ad ? '<h4>Modifier</h4><p class="hm-sn">Garde le doigt sur un cours ou une période libre pour le modifier, le copier, le coller ou le supprimer.</p><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
+      + '<button type="button" class="hm-sok">Terminé</button></div>';
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+    const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
+    d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sok").onclick = fermer;
+    d.querySelectorAll(".hm-sseg button").forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k; P[k] = k === "jours" ? +b.dataset.v : b.dataset.v; garderP();
+      b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); rendre(true); });
+    d.querySelectorAll(".hm-sw input").forEach(i => i.onchange = () => { P[i.dataset.k] = i.checked; garderP(); rendre(true); });
+    const ed = d.querySelector("[data-ed]"); if (ed) ed.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier(), 200); }; }
+  function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }
 
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
