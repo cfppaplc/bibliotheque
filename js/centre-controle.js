@@ -337,7 +337,9 @@
   function edhEnvoyer(m){ const d = edhPreparer(); if (!EDH_PRET) { EDH_Q.push(m); return; } try { d.querySelector("iframe").contentWindow.postMessage(m, location.origin); } catch(e){} }
   function edhMode(tir){ const d = edhPreparer(); d.classList.toggle("tir", tir); if (!tir) d.classList.remove("on");   /* 22 déc. : montrée seulement quand la fenêtre de modification est ouverte (pas de page blanche « Chargement ») */
     if (tir) d.removeAttribute("aria-hidden"); else d.setAttribute("aria-hidden", "true");
-    document.documentElement.classList.toggle("cc-edhOn", tir); edhEnvoyer({ mp:"horaire-mode", tir }); }
+    document.documentElement.classList.toggle("cc-edhOn", tir); clearTimeout(edhMode.t);
+    if (tir) edhEnvoyer({ mp:"horaire-mode", tir:true });
+    else edhMode.t = setTimeout(() => { if (!d.classList.contains("tir")) edhEnvoyer({ mp:"horaire-mode", tir:false }); }, 400); }   /* 22 déc. (Jeremy : « encore un petit flash à la fermeture ») : l'éditeur ne réapparaît dans la fenêtre cachée qu'une fois le fondu fini */
   async function edhRafraichir(){ FICHIER = null; window.mpHoraireBase && mpHoraireBase.oublier();
     if (window.mpHoraire && mpHoraire.recharger && await mpHoraire.recharger().catch(() => false)) { try { window.mpHoraireMobile && mpHoraireMobile.rendre(); } catch(e){} return; }   /* 22 déc. : sur place, sans tout refaire */
     HOR_FAIT = false; const z = $("#ccHor"); if (z) { const y = scrollY; z.innerHTML = ""; horaire(); setTimeout(() => scrollTo(0, y), 600); } }
