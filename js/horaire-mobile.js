@@ -27,18 +27,18 @@
       + '<div class="hm-t"><b>' + esc(e.module || (plage ? "Plage" : "Cours")) + '</b>' + (e.etx ? '<em>' + etxH(e.etx) + '</em>' : '') + '<span>' + esc(qui) + '</span></div>'
       + (e.local ? '<i class="hm-l">' + esc(e.local) + '</i>' : '') + '</div>'; }
 
-  function carte(i){ const { iso, plus, plageDe, feteDe } = M, d = iso(plus(BASE, i)), auj = iso(M.aujourdhui()), L = entrees(d);
+  function carte(d0){ const { iso, plageDe, feteDe } = M, d = iso(d0), i = (d0.getDay() + 6) % 7, auj = iso(M.aujourdhui()), L = entrees(d);
     const off = L.find(x => x.e.type === "conge" || x.e.type === "pedago"), fete = feteDe(d), dd = M.dt(d);
-    let h = '<section class="hm-j' + (d === auj ? ' auj' : '') + '" data-i="' + i + '"><header><b>' + JN[i] + '</b><span>' + dd.getDate() + ' ' + dd.toLocaleDateString("fr-CA", { month:"short" }) + '</span></header><div class="hm-z">';
+    let h = '<section class="hm-j' + (d === auj ? ' auj' : '') + '" data-i="' + i + '" data-d="' + d + '"><header><b>' + JN[i] + '</b><span>' + dd.getDate() + ' ' + dd.toLocaleDateString("fr-CA", { month:"short" }) + '</span></header><div class="hm-z">';
     if (off) h += '<div class="hm-off"><b>' + esc(off.e.module) + '</b><span>Pas de cours</span></div>';
     else {
       const C = L.filter(x => x.e.type !== "conge" && x.e.type !== "pedago"), par = { am:[], pm:[], soir:[], jour:[] };
       C.forEach(x => par[plageDe(x.e)].push(x));
       if (fete && fete.f && !C.length) h += '<div class="hm-fete"><b>' + esc(fete.f.msg) + '</b></div>';
       else {
-        if (par.jour.length) h += '<div class="hm-p hm-p2">' + par.jour.map(x => bloc(x.g, x.e, "z-jour")).join("") + '</div>';
-        else ["am", "pm"].forEach(p => { h += '<div class="hm-p">' + (par[p].length ? par[p].map(x => bloc(x.g, x.e, "z-" + p)).join("") : '<div class="hm-lib" data-d="' + d + '" data-p="' + p + '">' + p.toUpperCase() + ' · Libre</div>') + '</div>'; });
-        if (par.soir.length) h += '<div class="hm-p hm-ps">' + par.soir.map(x => bloc(x.g, x.e, "z-soir")).join("") + '</div>';
+        if (par.jour.length) h += '<div class="hm-p hm-p2" style="--n:' + (2 * par.jour.length) + '">' + par.jour.map(x => bloc(x.g, x.e, "z-jour")).join("") + '</div>';
+        else ["am", "pm"].forEach(p => { h += '<div class="hm-p" style="--n:' + Math.max(1, par[p].length) + '">' + (par[p].length ? par[p].map(x => bloc(x.g, x.e, "z-" + p)).join("") : '<div class="hm-lib" data-d="' + d + '" data-p="' + p + '">' + p.toUpperCase() + ' · Libre</div>') + '</div>'; });
+        if (par.soir.length) h += '<div class="hm-p hm-ps" style="--n:' + par.soir.length + '">' + par.soir.map(x => bloc(x.g, x.e, "z-soir")).join("") + '</div>';
       }
     }
     return h + '</div></section>'; }
@@ -47,25 +47,30 @@
     const { H, ST, iso, plus, lundi } = M, auj = M.aujourdhui();
     if (!BASE) { const w = auj.getDay(); BASE = lundi(w === 0 || w === 6 ? plus(auj, 7) : auj); IDX = w >= 1 && w <= 5 ? w - 1 : 0; }
     if (SEL !== "moi" && !H.groupes[SEL]) SEL = "moi"; if (SEL === "moi" && !ST.moi) SEL = Object.keys(H.groupes)[0] || "moi";
-    const G = Object.keys(H.groupes), y0 = garder && Z.querySelector(".hm-car") ? Z.querySelector(".hm-car").scrollLeft : null;
+    const G = Object.keys(H.groupes), y0 = null;   /* on revient toujours au jour affiché (BASE + IDX) */
     const fmt = x => x.getDate() + " " + x.toLocaleDateString("fr-CA", { month:"short" });
-    const pw = plus(BASE, -7), nw = plus(BASE, 7);
+    /* 22 déc. (Jeremy : « la transition entre les semaines est lente et pas belle ») : une seule bande continue (semaine d'avant, cette semaine,
+       semaine d'après); on glisse d'une semaine à l'autre sans rien recharger; la bande s'allonge toute seule aux deux bouts. */
+    const semaine = l => [0, 1, 2, 3, 4].map(k => carte(plus(l, k))).join("");
     Z.innerHTML = '<div class="hm-h"><div class="hm-r1"><h2>Horaire</h2><button type="button" class="hm-mod">Modifier</button></div>'
       + '<div class="hm-seg" role="tablist">' + (ST.moi ? '<button type="button" data-s="moi"' + (SEL === "moi" ? ' class="on"' : '') + '>Moi</button>' : '') + G.map(g => '<button type="button" data-s="' + esc(g) + '"' + (SEL === g ? ' class="on"' : '') + '>' + esc(M.nomG(g)) + '</button>').join("") + '</div>'
-      + '<div class="hm-wk">' + JC.map((j, i) => { const d = plus(BASE, i);
-          return '<button type="button" data-j="' + i + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join("") + '</div></div>'
-      + '<div class="hm-car"><section class="hm-sem" data-w="-1"><span>‹</span><b>Semaine du ' + fmt(pw) + '</b><small>Glisse pour y aller</small></section>' + [0, 1, 2, 3, 4].map(carte).join("")
-      + '<section class="hm-sem" data-w="1"><span>›</span><b>Semaine du ' + fmt(nw) + '</b><small>Glisse pour y aller</small></section></div>';
-    const car = Z.querySelector(".hm-car"); hauteur();
-    const posJ = i => { const c = car.querySelectorAll(".hm-j")[i]; return c ? c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2 : 0; };
-    requestAnimationFrame(() => { car.scrollLeft = y0 != null ? y0 : posJ(IDX); });
-    /* jour au centre → pastille du haut; arrêt sur une carte « Semaine du… » → cette semaine-là */
-    let t = 0, arr = 0; car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const mid = car.scrollLeft + car.clientWidth / 2;
-        const J = [...car.querySelectorAll(".hm-j")], i = J.findIndex(c => mid >= c.offsetLeft - 5 && mid <= c.offsetLeft + c.offsetWidth + 5);
-        if (i >= 0 && i !== IDX) { IDX = i; Z.querySelectorAll(".hm-wk button").forEach(b => b.classList.toggle("on", +b.dataset.j === i)); } });
-      clearTimeout(arr); arr = setTimeout(() => { const R = car.getBoundingClientRect(), S = [...car.querySelectorAll(".hm-sem")].find(c => { const r = c.getBoundingClientRect(), v = Math.min(r.right, R.right) - Math.max(r.left, R.left); return v / r.width > .55; });   /* 22 déc. : carte « Semaine du… » visible à plus de la moitié (le bout de la bande ne peut pas la centrer) */
-        if (S) { const w = +S.dataset.w; BASE = plus(BASE, 7 * w); IDX = w > 0 ? 0 : 4; Z.classList.add(w > 0 ? "hm-sv" : "hm-sp"); rendre(); setTimeout(() => Z.classList.remove("hm-sv", "hm-sp"), 400); } }, 180); }, { passive:true });
-    Z.querySelectorAll(".hm-wk button").forEach(b => b.onclick = () => car.scrollTo({ left:posJ(+b.dataset.j), behavior:"smooth" }));
+      + '<div class="hm-wk"></div></div>'
+      + '<div class="hm-car">' + semaine(plus(BASE, -7)) + semaine(BASE) + semaine(plus(BASE, 7)) + '</div>';
+    const car = Z.querySelector(".hm-car"), WK = Z.querySelector(".hm-wk"); let PREM = plus(BASE, -7), DERN = plus(BASE, 7); hauteur();
+    const bandeau = () => { WK.innerHTML = JC.map((j, i) => { const d = plus(BASE, i); return '<button type="button" data-d="' + iso(d) + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join(""); };
+    const posD = d => { const c = car.querySelector('.hm-j[data-d="' + d + '"]'); return c ? c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2 : null; };
+    bandeau();
+    requestAnimationFrame(() => { const p0 = y0 != null ? y0 : posD(iso(plus(BASE, IDX))); if (p0 != null) car.scrollLeft = p0; });
+    const centre = () => { const mid = car.scrollLeft + car.clientWidth / 2; return [...car.querySelectorAll(".hm-j")].find(c => mid >= c.offsetLeft - 6 && mid <= c.offsetLeft + c.offsetWidth + 6); };
+    let t = 0, arr = 0;
+    car.addEventListener("scroll", () => { cancelAnimationFrame(t); t = requestAnimationFrame(() => { const c = centre(); if (!c) return; const d = M.dt(c.dataset.d), l = lundi(d), i = +c.dataset.i;
+        if (iso(l) !== iso(BASE)) { BASE = l; IDX = i; bandeau(); WK.classList.remove("hm-wk-a"); void WK.offsetWidth; WK.classList.add("hm-wk-a"); }
+        else if (i !== IDX) { IDX = i; WK.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.d === c.dataset.d)); } });
+      clearTimeout(arr); arr = setTimeout(() => {   /* au repos : on allonge la bande si on approche d'un bout */
+        const c = centre(); if (!c) return; const l = lundi(M.dt(c.dataset.d));
+        if (iso(l) === iso(DERN)) { DERN = plus(DERN, 7); car.insertAdjacentHTML("beforeend", semaine(DERN)); }
+        if (iso(l) === iso(PREM)) { const w0 = car.scrollWidth; PREM = plus(PREM, -7); car.insertAdjacentHTML("afterbegin", semaine(PREM)); car.scrollLeft += car.scrollWidth - w0; } }, 120); }, { passive:true });
+    WK.addEventListener("click", ev => { const b = ev.target.closest("button[data-d]"); if (!b) return; const p1 = posD(b.dataset.d); if (p1 != null) car.scrollTo({ left:p1, behavior:"smooth" }); });
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
     const md = Z.querySelector(".hm-mod"); md.hidden = typeof window.mpHoraireModifier !== "function"; md.onclick = () => window.mpHoraireModifier && mpHoraireModifier();
     appuiLong(car); }

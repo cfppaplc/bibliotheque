@@ -54,3 +54,20 @@
   @keyframes hmF{from{opacity:.4}}@keyframes hmSv{from{opacity:0;transform:translateX(40px)}}@keyframes hmSp{from{opacity:0;transform:translateX(-40px)}}
   @media (prefers-reduced-motion:reduce){.hm *{animation:none!important;transition:none!important}}
 }
+@media (max-width:760px){
+  .hm-wk.hm-wk-a button{animation:hmWk .32s cubic-bezier(.16,1,.3,1) both}
+  .hm-wk.hm-wk-a button:nth-child(2){animation-delay:.02s}.hm-wk.hm-wk-a button:nth-child(3){animation-delay:.04s}.hm-wk.hm-wk-a button:nth-child(4){animation-delay:.06s}.hm-wk.hm-wk-a button:nth-child(5){animation-delay:.08s}
+  @keyframes hmWk{from{opacity:0;transform:translateY(6px)}}
+  .hm-j{transition:transform .25s}
+}
+
+/* 22 déc. (Jeremy, capture : « un peu d'overlapping ») : l'heure n'est plus posée par-dessus (elle prend sa place en haut), la hauteur se partage
+   selon le nombre de cours de chaque période (3 cours l'après-midi = 3 parts), le titre reste en bas quand il y a de la place */
+@media (max-width:760px){
+  .hm-p{flex:var(--n,1) 1 0}
+  .hm-b{min-height:74px;justify-content:space-between;gap:6px;padding:13px 16px 14px}
+  .hm-b small{position:static;right:auto;padding-right:70px}
+  .hm-t{padding-top:0;margin-top:auto}
+  .hm-t b{font-size:21px}
+  .hm-b:has(.hm-et) small{padding-right:96px}
+}

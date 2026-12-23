@@ -3489,9 +3489,11 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
       const r = await p.evaluate(() => { const z = document.createElement("div"); z.id = "ccHor"; z.style.cssText = "position:fixed;inset:0;z-index:2147483000;overflow:auto;background:#F2F3F7;padding:0 16px"; document.body.appendChild(z); [...document.body.children].forEach(x => { if (x !== z && !x.matches("script,link,style")) { x.dataset.hmCache = x.style.display; x.style.display = "none"; } }); z.style.display = "block"; window.mpHoraireModifier = () => {}; mpHoraireMobile.monter();
         return { j: document.querySelectorAll("#ccHor .hm-j").length, b: document.querySelectorAll("#ccHor .hm-b").length, seg: [...document.querySelectorAll("#ccHor .hm-seg button")].map(b => b.textContent).join(",") }; });
       await attendre(500); if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/hm-" + w + "-" + (clair ? "c" : "f") + ".png" });
-      vrai(r.j === 5 && r.b > 0, tag + " : vue cellulaire du Portail : " + JSON.stringify(r));
+      vrai(r.j === 15 && r.b > 0, tag + " : vue cellulaire du Portail : " + JSON.stringify(r));
       await p.evaluate(() => document.querySelectorAll("#ccHor .hm-wk button")[3].click()); await attendre(900);
       if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/hm2-" + w + "-" + (clair ? "c" : "f") + ".png" });
+      { const avant = await p.locator("#ccHor .hm-wk button b").first().innerText(); await p.evaluate(() => { const c = document.querySelector("#ccHor .hm-car"); c.scrollLeft = c.scrollWidth; }); await attendre(1200);
+        const apres = await p.locator("#ccHor .hm-wk button b").first().innerText(); vrai(avant !== apres, tag + " : glisser au bout ne change pas de semaine (" + avant + " → " + apres + ")"); }
       await p.evaluate(() => { document.getElementById("ccHor").remove(); document.documentElement.classList.remove("hm-on"); [...document.body.children].forEach(x => { if (x.dataset.hmCache !== undefined) { x.style.display = x.dataset.hmCache; delete x.dataset.hmCache; } }); }); }
     { const w = await p.evaluate(() => [document.querySelector("#hgOv .hg-box").getBoundingClientRect().width, innerWidth]); vrai(w[1] < 760 || (w[1] - w[0] >= 20 && w[1] - w[0] <= 40), "Mon horaire : pas la même taille que l'horaire des groupes " + w); }
     await p.click('#hgOv [data-jm="mois"]'); await attendre(600);
