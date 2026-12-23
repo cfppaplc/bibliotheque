@@ -26,7 +26,7 @@
   function bloc(g, e, cls, gs){ const { H, nomG, etqVis, etxH, annule } = M, plage = e.type === "plage", pc = (H.profs[e.prof] || {}).c, c = plage ? "#1E9A55" : (/^#[0-9a-f]{6}$/i.test(pc || "") ? pc : coul(e.module))   /* 22 déc. (Jeremy : « les couleurs ne suivent pas celles de l'horaire ») : couleur de l'enseignant, comme l'horaire */, et = etqVis(e);
     const qui = gs && gs.length > 1 ? gs.map(nomG).join(" · ") : SEL === "moi" ? nomG(g) : ((H.profs[e.prof] || {}).nom || (e.type === "cours" ? "Non assigné" : ""));
     return '<div class="hm-b ' + cls + (annule(e) ? ' hm-ann' : '') + '" style="--c:' + c + '" data-g="' + esc(g) + '" data-d="' + esc(e.d) + '" data-de="' + esc(e.de) + '">'
-      + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + hh(e.de) + ' – ' + hh(e.a) + '</small>'
+      + '<small>' + (cls === "z-jour" ? "JOURNÉE" : cls === "z-pm" ? "PM" : cls === "z-soir" ? "SOIR" : "AM") + ' · ' + (plage ? '14 h 00 – 16 h 20' : hh(e.de) + ' – ' + hh(e.a)) + '</small>'   /* 22 déc. (Jeremy : « les plages vertes c'est de 14 h à 16 h 20 ») */
       + (et.length ? '<span class="hm-et">' + et.map(x => esc(x.nom)).join(" · ") + '</span>' : '')
       + '<div class="hm-t"><b>' + esc(e.module || (plage ? "Plage" : "Cours")) + '</b>' + (e.etx ? '<em>' + etxH(e.etx) + '</em>' : '') + '<span>' + esc(qui) + '</span></div>'
       + (e.local ? '<i class="hm-l">' + esc(e.local) + '</i>' : '') + '</div>'; }
@@ -79,7 +79,7 @@
     const md = Z.querySelector(".hm-mod"); md.hidden = typeof window.mpHoraireModifier !== "function"; md.onclick = () => window.mpHoraireModifier && mpHoraireModifier();
     appuiLong(car); }
     function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
-    const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 400, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .94)) + "px"; }
+    const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }
 
   function appuiLong(car){ let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp = null; } };
     const cible = el => { const b = el.closest(".hm-b"); if (b) return [{ g:b.dataset.g, d:b.dataset.d, de:b.dataset.de }, b];
@@ -89,7 +89,9 @@
     const annuler = () => { if (lp) lp.el.classList.remove("hm-press"); fin(); };
     car.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) annuler(); }, { passive:true });
     ["pointerup", "pointercancel", "scroll"].forEach(t => car.addEventListener(t, annuler, true));
-    car.addEventListener("contextmenu", ev => { if (cible(ev.target)) ev.preventDefault(); }); }
+    car.addEventListener("contextmenu", ev => { if (cible(ev.target)) ev.preventDefault(); });
+    car.addEventListener("click", ev => { const l = ev.target.closest(".hm-lib"); if (!l || typeof window.mpHoraireColler !== "function") return;   /* 22 déc. : cours copié → toucher une case libre le colle */
+      if (mpHoraireColler({ g:SEL === "moi" ? null : SEL, d:l.dataset.d, p:l.dataset.p })) { l.classList.add("hm-press"); l.textContent = "Collage…"; } }); }
 
   /* branchement : #ccHor (onglet Horaire du Portail) */
   function monter(){ const h = document.getElementById("ccHor"); if (!h) return; if (!Z || !h.contains(Z)) { Z = document.createElement("div"); Z.className = "hm"; h.appendChild(Z); }

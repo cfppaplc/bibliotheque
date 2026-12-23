@@ -349,10 +349,11 @@
     e.textContent = t; e.classList.remove("on"); e.classList.toggle("att", !!att); void e.offsetWidth; e.classList.add("on"); clearTimeout(e._t); if (!att) e._t = setTimeout(() => e.classList.remove("on"), 3200); }
   function clipBande(on){ let b = document.getElementById("ccClip"); if (!on) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement("div"); b.id = "ccClip"; b.className = "cc-clip"; b.setAttribute("role", "status");
-      b.innerHTML = '<span><b>1 cours copié</b> Garde le doigt sur une case libre pour le coller.</span><button type="button">Annuler</button>'; document.body.appendChild(b);
+      b.innerHTML = '<span><b>1 cours copié</b> Touche une case libre (ou garde le doigt sur un cours) pour le coller.</span><button type="button">Annuler</button>'; document.body.appendChild(b);
       b.querySelector("button").onclick = () => { EDH_CLIP = false; clipBande(false); }; } }
+  window.mpHoraireColler = c => { if (!EDH_CLIP) return false; edhEnvoyer(Object.assign({ mp:"horaire-action", a:"coller" }, c, { g:c.g || EDH_CLIPG })); return true; };   /* 22 déc. : toucher une case libre colle */
   function menuH(c, el){ if (c.vide && !c.g) c.g = EDH_CLIPG || (window.mpHoraire && mpHoraire.etat && mpHoraire.etat.groupe) || null; document.querySelectorAll(".cc-hmenu").forEach(x => x.remove());
-    const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"], ["dupliquer", "Dupliquer sur d'autres jours"], ["supprimer", "Supprimer"]];
+    const L = c.vide ? [["ajouter", "Ajouter un cours"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []) : [["modifier", "Modifier"], ["copier", "Copier"]].concat(EDH_CLIP ? [["coller", "Coller ici"]] : []).concat([["dupliquer", "Dupliquer"], ["supprimer", "Supprimer"]]);
     const m = document.createElement("div"); m.className = "cc-hmenu"; m.setAttribute("role", "menu");
     m.innerHTML = L.map(([a, t]) => '<button type="button" role="menuitem" data-a="' + a + '"' + (a === "supprimer" ? ' class="dang"' : '') + '>' + t + '</button>').join("");
     document.body.appendChild(m); const r = (el || document.body).getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;

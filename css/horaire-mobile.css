@@ -111,3 +111,10 @@
 }
 /* deux jours côte à côte : AM et PM à la même hauteur d'un jour à l'autre (lignes alignées) */
 @media (max-width:760px),(pointer:coarse) and (max-height:520px){ .hm-p{flex:1 1 0}.hm-p2{flex:2 1 0}.hm-ps{flex:.6 1 0} }
+/* 22 déc. (Jeremy : « les surlignages et la couleur des pastilles ne sont pas les mêmes ») : la précision garde exactement les couleurs de l'horaire
+   (surligné jaune / vert / rose / bleu, texte rouge / bleu / vert / orange), sur un fond blanc lisible dans le bloc de couleur */
+.hm-t em{display:inline-block;margin-top:5px;padding:4px 7px;border-radius:8px;background:rgba(255,255,255,.95);color:#1d2340;font-style:normal;opacity:1!important}
+.hm-t em mark{background:#FFE45C;color:#1d2340;padding:0 2px;border-radius:3px}
+.hm-t em mark.etx-fvert{background:#B8F0C2}.hm-t em mark.etx-frose{background:#FFC2DC}.hm-t em mark.etx-fbleu{background:#BFE0FF}
+.hm-t em .etx-rouge{color:#C9362E;font-weight:700}.hm-t em .etx-bleu{color:#2F72D6;font-weight:700}.hm-t em .etx-vert{color:#1E8A55;font-weight:700}.hm-t em .etx-orange{color:#D9651C;font-weight:700}
+.hm-t em b{font-weight:800}

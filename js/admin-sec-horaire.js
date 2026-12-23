@@ -720,7 +720,7 @@ window.ADMIN_HORAIRE = (function(){
     const sc = Z.closest(".ad-scene"); if (sc) sc.addEventListener("scroll", fermerMenu, { once:true, passive:true });
     const b0 = m.querySelector("button"); if (b0 && !matchMedia("(pointer:coarse)").matches) b0.focus(); }
   function menuCours(c, e){ if (!e) return;
-    menu(c, [["Modifier", () => editer(e)], ["Copier", () => copier([e])], ["Dupliquer sur d'autres jours", () => editer(e, null, true)], ["Supprimer", () => supprimer([e]), "dang"]]); }
+    menu(c, [["Modifier", () => editer(e)], ["Copier", () => copier([e])], ["Dupliquer", () => editer(e, null, true)], ["Supprimer", () => supprimer([e]), "dang"]]); }
   function menuSemaine(b){ const n = liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).length;
     menu(b, [["Copier cette semaine (" + pl(n, "cours") + ")", () => { SEMCLIP = { g:G, de:iso(BASE), L:liste().filter(e => e.d >= iso(BASE) && e.d <= iso(plus(BASE, 4))).map(propre) }; toast("Semaine copiée : va à une autre semaine, puis « Coller la semaine ici »."); }]]
       .concat(SEMCLIP ? [["Coller la semaine copiée ici", collerSemaine]] : []).concat([["Remplacer un enseignant…", remplacer], ["Imprimer…", imprimer], ["Importer un fichier (Outlook .ics, Excel .csv)", importer], ["Calendrier scolaire : ajouter un jour", () => calJour(null)]]).concat(n ? [["Vider cette semaine", () => { avant(); const a = iso(BASE), z = iso(plus(BASE, 4)); D.horaire[G] = liste().filter(e => e.d < a || e.d > z); SEL.clear(); apres(pl(n, "cours retiré", "cours retirés") + " (Ctrl+Z pour annuler)."); }, "dang"]] : [])); }
@@ -801,7 +801,7 @@ window.ADMIN_HORAIRE = (function(){
     const fq = new Map(); (D.horaire[G] || []).forEach(y => { if (y.type === "cours" && y.module) fq.set(y.module, (fq.get(y.module) || 0) + 1); });
     const modsG = [...fq.keys()].sort((a, b) => fq.get(b) - fq.get(a) || a.localeCompare(b, "fr")).slice(0, 12);
     const wd = (dt(d).getDay() + 6) % 7;
-    tiroir(dupl ? "Dupliquer sur d'autres jours" : neuf ? "Ajouter un cours" : "Modifier le cours", (z, fermer) => {
+    tiroir(dupl ? "Dupliquer" : neuf ? "Ajouter un cours" : "Modifier le cours", (z, fermer) => {
       z.innerHTML = '<div class="cl-chp"><span>Type</span><div class="hs-types" role="radiogroup" aria-label="Type">' + TYPES.map(([k, t]) => '<label><input type="radio" name="hsT" value="' + k + '"' + (x.type === k ? ' checked' : '') + '><span>' + t + '</span></label>').join("") + '</div></div>'
         + '<label class="cl-chp hs-f-mod"><span>Module ou titre</span><input id="hsMod" list="hsMods" autocomplete="off" value="' + esc(x.module) + '" placeholder="ex. Raccordement d\'appareils"><datalist id="hsMods">' + mods.map(m => '<option value="' + esc(m) + '">').join("") + '</datalist></label>'
         + (modsG.length ? '<div class="hs-mchips" role="group" aria-label="Matières de cet horaire"><small>Matières de cet horaire</small>' + modsG.map(m => '<button type="button" data-mch="' + esc(m) + '"' + (m === x.module ? ' class="on"' : '') + '>' + esc(m) + '</button>').join("") + '</div>' : '')
@@ -816,7 +816,7 @@ window.ADMIN_HORAIRE = (function(){
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsAv"' + (x.av ? ' checked' : '') + '><span>Aviser les élèves sur leur cellulaire <small>(à « Publier », une seule fois; il faut une précision)</small></span></label></div>'
         + (!neuf && !dupl ? '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsMuet" checked><span>Changement de matière discret : aucun avis aux élèves <small>(l\'horaire change quand même pour tous à « Publier »; une annulation ou un changement d\'heure avise toujours)</small></span></label></div>' : '')
         + '<div class="cl-ck hs-ck"><label><input type="checkbox" id="hsSoir"' + (x.de >= "17:00" ? ' checked' : '') + ' disabled><span>Cours du soir <small>(dès 17 h, automatique)</small></span></label></div>'
-        + '<details class="hs-rep"' + (dupl ? ' open' : '') + '><summary>Copier sur d\'autres jours, répéter chaque semaine</summary>'
+        + '<details class="hs-rep' + (dupl ? ' hs-dupl' : '') + '"' + (dupl ? ' open' : '') + '><summary>' + (dupl ? 'Dupliquer aux dates' : 'Copier sur d\'autres jours, répéter chaque semaine') + '</summary>'
         + '<div class="cl-chp"><span>Aussi ces jours-là (même semaine)</span><div class="hs-jrs">' + JC.map((j, i) => '<label><input type="checkbox" value="' + i + '"' + (i === wd ? ' disabled' : '') + '><span>' + j + '</span></label>').join("") + '</div></div>'
         + '<label class="cl-chp"><span>Répéter chaque semaine jusqu\'au</span><input type="date" id="hsJusq" min="' + esc(d) + '"></label>'
         + '<div class="cl-chp"><span>Ou à des dates précises (une ou plusieurs)</span><input type="date" id="hsAj"><span class="hs-dtl"></span></div></details>'   /* 22 déc. (Jeremy : « dans dupliquer aucun moyen de changer la date ») */
@@ -860,7 +860,7 @@ window.ADMIN_HORAIRE = (function(){
         if (n.de >= "17:00") n.soir = true;
         const jrs = [...z.querySelectorAll(".hs-jrs input:checked")].map(i => +i.value), jusq = q("#hsJusq").value, DTS = [...z.querySelectorAll(".hs-dtl [data-dt]")].map(b => b.dataset.dt);
         if (q("#hsAj").value && !DTS.includes(q("#hsAj").value)) DTS.push(q("#hsAj").value);
-        if (dupl && !jrs.length && !jusq && !DTS.length) return err("Choisis des jours, une date précise ou une date de fin.");
+        if (dupl && !jrs.length && !jusq && !DTS.length) return err(dupl ? "Choisis au moins une date." : "Choisis des jours, une date précise ou une date de fin.");
         if (!neuf && !dupl && n.module !== x.module && q("#hsMuet") && q("#hsMuet").checked) { MUETS.add(G + "|" + x.d + "|" + x.de); MUETS.add(G + "|" + n.d + "|" + n.de); }
         avant();
         if (n._np){ D.profs[n._np.k] = n._np.p; delete n._np; }
@@ -922,6 +922,6 @@ window.ADMIN_HORAIRE = (function(){
   function action(a, m){ if (!D) return false; if (m.g && D.groupes && D.groupes[m.g]) G = m.g; if (m.d) BASE = lundi(dt(m.d)); dessiner();
     const e = m.de ? (D.horaire[G] || []).find(x => x.d === m.d && x.de === m.de) : null;
     if (a === "modifier" && e) editer(e); else if (a === "dupliquer" && e) editer(e, null, true); else if (a === "copier" && e) copier([e]); else if (a === "supprimer" && e) supprimer([e]);
-    else if (a === "ajouter" && m.d) editer(null, { d:m.d, p:m.p || "am" }); else if (a === "coller" && m.d && CLIP.length) coller({ d:m.d, p:m.p || "am" }); else return false; return true; }
+    else if (a === "ajouter" && m.d) editer(null, { d:m.d, p:m.p || "am" }); else if (a === "coller" && m.d && CLIP.length) coller({ d:m.d, p:m.p || (e ? caseDe(e) : "am") }); else return false; return true; }
   return { vue, assurer:charger, cibler, action, aClip:() => CLIP.length > 0, _muets:MUETS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

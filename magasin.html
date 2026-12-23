@@ -4,7 +4,7 @@
 <!-- 20 déc. (Jeremy : « fais le ménage des anciennes interfaces, on les voit à l'ouverture de l'app ») : au Portail, rien de l'ancienne interface
      (barre du haut, titre, contenu) n'est montré avant que la nouvelle soit prête; seulement le logo. Connexion ou erreur : tout réapparaît. -->
 <script src="js/horaire-base.js?v=1"></script>
-<link rel="stylesheet" href="css/horaire-mobile.css?v=7"><script src="js/horaire-mobile.js?v=8" defer></script>
+<link rel="stylesheet" href="css/horaire-mobile.css?v=8"><script src="js/horaire-mobile.js?v=10" defer></script>
 <script>if (/[?&]mode=prof/.test(location.search)) { document.documentElement.classList.add("cc-pre"); setTimeout(function(){ document.documentElement.classList.remove("cc-pre"); }, 6000); }</script>
 <style>html.cc-pre :is(.top,main,#barre,.mgFerme,#ccLT,#ccBar,.cc-seg,#ccNav){visibility:hidden}
 html.cc-pre body::after{content:"";position:fixed;left:50%;top:42%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:20px;background:url(img/metier-plus-icone.svg) center/contain no-repeat;animation:ccPre 1.1s ease-in-out infinite alternate}
@@ -1449,7 +1449,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=95"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=96"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();

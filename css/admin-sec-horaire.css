@@ -275,3 +275,6 @@ mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{backgro
 /* 22 déc. : dupliquer à des dates précises */
 .hs-dtl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.hs-dtl:empty{display:none}
 .hs-dt{min-height:34px;padding:0 12px;border:0;border-radius:17px;background:var(--ad-acc,#EB6A22);color:#fff;font:700 13.5px inherit;cursor:pointer}
+/* 22 déc. (Jeremy : « dupliquer devrait être seulement dupliquer et on choisit quelle date ») */
+.hs-rep.hs-dupl>summary,.hs-rep.hs-dupl .cl-chp:has(.hs-jrs),.hs-rep.hs-dupl .cl-chp:has(#hsJusq){display:none}
+.hs-rep.hs-dupl .cl-chp:has(#hsAj)>span:first-child{font-weight:800}

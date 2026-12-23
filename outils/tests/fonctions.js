@@ -5710,10 +5710,13 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   await p.click(Z + '.hs-c:has-text("Santé sécurité") >> nth=2'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Supprimer")'); await p.click('.hs-menu button.dang'); await attendre(500);
   e = await etat(); vrai(!e.L.some(x => x.module === "Santé sécurité" && x.d === "2026-12-02"), "Supprimer : le cours reste");
   /* 8. dupliquer sur d'autres jours + répéter chaque semaine */
-  await p.click(Z + '.hs-c:has-text("Mécanique")'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Dupliquer")'); await p.waitForSelector(".hs-tir.on .hs-jrs");
-  await p.click('.hs-jrs label:has-text("Ven")'); await p.fill("#hsJusq", "2026-12-18"); await p.click(".hs-tir [data-ok]"); await attendre(600);
+  await p.click(Z + '.hs-c:has-text("Mécanique")'); await p.waitForSelector(".hs-menu.on"); await p.click('.hs-menu button:has-text("Dupliquer")'); await p.waitForSelector(".hs-tir.on #hsAj");
+  /* 22 déc. (Jeremy : « dupliquer = seulement choisir les dates ») : plus de jours de la semaine ni de répétition, des dates */
+  vrai(!(await p.isVisible(".hs-tir.on .hs-jrs")) && !(await p.isVisible(".hs-tir.on #hsJusq")), "Dupliquer : jours/répétition encore affichés");
+  for (const d of ["2026-12-04", "2026-12-10", "2026-12-11", "2026-12-17", "2026-12-18"]) { await p.fill("#hsAj", d); await p.dispatchEvent("#hsAj", "change"); }
+  await p.click(".hs-tir [data-ok]"); await attendre(600);
   e = await etat(); const mec = e.L.filter(x => x.module === "Mécanique tuyauterie").map(x => x.d).sort().join();
-  vrai(mec === "2026-12-03,2026-12-04,2026-12-10,2026-12-11,2026-12-17,2026-12-18", "Dupliquer / répéter : " + mec);
+  vrai(mec === "2026-12-03,2026-12-04,2026-12-10,2026-12-11,2026-12-17,2026-12-18", "Dupliquer aux dates : " + mec);
   /* 1er déc. : calendrier scolaire commun (Férié le 4 déc., exception DEP 3) */
   await p.click(Z + '[data-a="calnv"]'); await p.waitForSelector(".hs-tir.on #hcD");
   await p.click('.hs-tir .hs-types label:has-text("Férié")'); await p.fill("#hcD", "2026-12-04"); await p.fill("#hcN", "Journée test"); await p.click('.hs-tir .hs-jrs label:has-text("DEP 3")'); await p.click(".hs-tir [data-ok]"); await attendre(600);
@@ -5906,6 +5909,13 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
     await q.keyboard.press("Escape"); await q.evaluate(() => { const e = ADMIN_HORAIRE._etat(); e.D.horaire["2608PLC1"].push({ d: "2026-12-03", de: "13:00", a: "14:00", type: "cours", module: "Essai auto", prof: "jeremy" }); ADMIN_HORAIRE.vue(document.querySelector("#gPlus_horaire")); });
     await q.waitForFunction(() => ADMIN_HORAIRE._etat().n === 0, null, { timeout: 8000 }).catch(() => {});
     vrai(ecr2 && Object.keys(ecr2.p_fichiers || {}).includes("horaires/eleves.json"), "Éditeur seul : changement pas enregistré tout seul");
+    /* 22 déc. (Jeremy : « le copier-coller fonctionne toujours pas ») : copier puis coller demandés par le Portail (messages) */
+    { const av = await q.evaluate(() => ADMIN_HORAIRE._etat().D.horaire["2608PLC1"].length);
+      const rep = await q.evaluate(e0 => new Promise(ok => { const R = []; addEventListener("message", ev => { if (ev.data && ev.data.mp === "horaire-fait") { R.push(ev.data); if (R.length === 2) ok(R); } });
+        postMessage({ mp:"horaire-action", a:"copier", g:"2608PLC1", d:e0.d, de:e0.de }, location.origin);
+        setTimeout(() => postMessage({ mp:"horaire-action", a:"coller", g:"2608PLC1", d:"2026-12-04", p:"soir" }, location.origin), 300); setTimeout(() => ok(R), 3000); }), e0);
+      const ap = await q.evaluate(() => ADMIN_HORAIRE._etat().D.horaire["2608PLC1"].filter(x => x.d === "2026-12-04").map(x => x.de + "-" + x.module));
+      vrai(rep.length === 2 && rep[0].ok && rep[0].clip && rep[1].ok, "Portail → copier/coller : réponses " + JSON.stringify(rep) + " · 4 déc. : " + JSON.stringify(ap)); }
     vrai(!q.errs.length, "Éditeur seul : " + q.errs.join(" | ")); await q.close(); }
   vrai(!p.errs.length, p.errs.join(" | "));
   await p.context().close();
