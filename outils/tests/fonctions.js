@@ -4163,6 +4163,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       if (f === "panier_prof_regler") o = true;
       else if (f === "panier_prof_lire") o = [{ id: "c1", etat: "attente", t: new Date().toISOString(), ens: "essai.prof", groupe: "2608PLC1", code: "41000", items: [{ n: "X", nom: "Coude 90°", q: 2 }] }];
       else if (f === "sst_signaler_c") { p.sst.push(a); o = { ok: true, id: "s" + p.sst.length, avise: p.sst.length >= 2 }; }
+      else if (f === "absence_prof_lire" && process.env.ABS_ESSAI) o = [{ id: "a1", t: new Date().toISOString(), code: "41000", groupe: "2608PLC1", genre: "absence", du: "2026-11-30", au: "2026-11-30", motif: 2 }, { id: "a2", t: new Date().toISOString(), code: "41037", groupe: "2608PLC1", genre: "retard", du: "2026-11-30", au: "2026-11-30", statut: "b" }];   /* pour voir les cartes d'absence (captures) */
       else if (f === "rdv_envoyer_eleve") o = { ok: true, id: 700 + (p.nrdv = (p.nrdv || 0) + 1) };
       else if (f === "rdv_liste_prof") o = [];
       else if (f === "echange_banque") o = [{ id: 1, statut: "accepte", type: "remplacement", de_ens: "jeremy.raymond", a_ens: "michel.beauchesne", groupe: "2608PLC1", d: "2026-11-20", h1: "08:00", h2: "11:30", module: "Soudage" }].concat(p.bq || []);
