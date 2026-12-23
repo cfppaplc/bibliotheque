@@ -185,24 +185,68 @@
   const enteteG = (g, n) => `<div class="cc-gt" style="--h:${teinte(g)}"><i></i>${esc(g || "Autres élèves")}<span>${n} élève${n > 1 ? "s" : ""}</span></div>`;
   /* ---------- Chercher un article (tous les enseignants) ----------
      même recherche que le comptoir (js/magasin-recherche.js, et un numéro de case comme « I35 » donne les pièces de la case) */
+  /* 23 déc. (Jeremy : « améliorer la page Chercher, avec les catégories; l'admin pourrait modifier les articles avec un appui long ») */
+  let RC = "", RM = "", RN = 40;
+  const admArt = () => typeof COMPTES !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin;
   async function chercherArticle(){
     const z = $("#ccRech");
     if (!z.dataset.fait) { z.dataset.fait = "1";
-      z.innerHTML = `<h1>Chercher un article</h1><p class="sous">Nom, numéro de pièce ou case (ex. « coude 1 1/2 », « P2A0201 », « I35 »).</p>
-        <input id="ccRq" class="cc-ch" type="search" autocomplete="off" spellcheck="false" placeholder="Cherche un article" aria-label="Cherche un article du magasin"><div id="ccRr" class="cc-rr"></div>`;
-      let t0 = 0; $("#ccRq").oninput = () => { clearTimeout(t0); t0 = setTimeout(afficherArticles, 150); }; }
+      z.innerHTML = `<h1>Chercher un article</h1>
+        <div class="cc-dh"><input id="ccRq" class="cc-ch" type="search" autocomplete="off" spellcheck="false" placeholder="Nom, numéro de pièce ou case" aria-label="Cherche un article du magasin"></div>
+        <div class="cc-dw"><div class="cc-dchips" id="ccRc" role="group" aria-label="Catégorie"></div><div class="cc-dchips cc-rm" id="ccRm" role="group" aria-label="Matériau" hidden></div><div id="ccRr" class="cc-rr"></div></div>`;
+      let t0 = 0; $("#ccRq").oninput = () => { clearTimeout(t0); t0 = setTimeout(() => { RN = 40; afficherArticles(); }, 150); };
+      /* appui long (ou clic droit) sur un article : l'administrateur le modifie */
+      const r = $("#ccRr"); let lp = null; const fin = () => { if (lp) { clearTimeout(lp.t); lp.el.classList.remove("cc-press"); lp = null; } };
+      r.addEventListener("pointerdown", ev => { if (!admArt()) return; const c = ev.target.closest(".cc-art[data-id]"); if (!c) return; fin(); c.classList.add("cc-press");
+        lp = { el:c, x:ev.clientX, y:ev.clientY, t:setTimeout(() => { const id = c.dataset.id; fin(); try { navigator.vibrate && navigator.vibrate(15); } catch(e){} modifierArticle(id); }, 500) }; });
+      r.addEventListener("pointermove", ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 10) fin(); }, { passive:true });
+      ["pointerup", "pointercancel", "pointerleave"].forEach(t => r.addEventListener(t, fin)); addEventListener("scroll", fin, { passive:true });
+      r.addEventListener("contextmenu", ev => { const c = ev.target.closest(".cc-art[data-id]"); if (!c || !admArt()) return; ev.preventDefault(); fin(); modifierArticle(c.dataset.id); }); }
     try { if (typeof CAT !== "undefined" && !CAT.length && typeof chargerCatalogue === "function") await chargerCatalogue(); } catch(e){}
     afficherArticles(); if (!matchMedia("(pointer:coarse)").matches) setTimeout(() => { const q = $("#ccRq"); q && q.focus({ preventScroll:true }); }, 60); }
   function afficherArticles(){
-    const t = ($("#ccRq").value || "").trim(), z = $("#ccRr"); if (!z) return;
-    if (typeof CAT === "undefined" || !CAT.length) { z.innerHTML = `<p class="sous cc-vide">Catalogue pas encore chargé. Réessaie dans un instant.</p>`; return; }
-    if (!t) { z.innerHTML = `<p class="sous cc-vide">${CAT.length} articles dans le magasin.</p>`; return; }
-    let C = []; try { C = typeof parCase === "function" ? parCase(t) : []; } catch(e){}
-    const L = C.length ? C.slice(0, 40) : ((window.RechercheMag ? RechercheMag.chercher(t) : { L:[] }).L || []).slice(0, 30);
+    const t = ($("#ccRq").value || "").trim(), z = $("#ccRr"), zc = $("#ccRc"), zm = $("#ccRm"); if (!z) return;
+    if (typeof CAT === "undefined" || !CAT.length) { zc.innerHTML = ""; zm.hidden = true; z.innerHTML = `<p class="sous cc-vide">Catalogue pas encore chargé. Réessaie dans un instant.</p>`; return; }
+    const NC = {}; CAT.forEach(a => { const c = a.cat || "Autres"; NC[c] = (NC[c] || 0) + 1; }); const CS = Object.keys(NC).sort((a, b) => NC[b] - NC[a]); if (RC && !NC[RC]) RC = "";
+    zc.innerHTML = [["", "Tout", CAT.length]].concat(CS.map(c => [c, c, NC[c]])).map(([c, n, k]) => `<button type="button" data-rc="${esc(c)}" aria-pressed="${c === RC}">${esc(n)}<i>${k}</i></button>`).join("");
+    zc.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { RC = b.dataset.rc; RM = ""; RN = 40; afficherArticles(); });
+    const NM = {}; if (RC) CAT.forEach(a => { if ((a.cat || "Autres") === RC && a.mat) NM[a.mat] = (NM[a.mat] || 0) + 1; }); const MS = Object.keys(NM).sort((a, b) => NM[b] - NM[a]); if (RM && !NM[RM]) RM = "";
+    zm.hidden = MS.length < 2; zm.innerHTML = [["", "Tous les matériaux"]].concat(MS.map(m => [m, m])).map(([m, n]) => `<button type="button" data-rm="${esc(m)}" aria-pressed="${m === RM}">${esc(n)}</button>`).join("");
+    zm.querySelectorAll("[data-rm]").forEach(b => b.onclick = () => { RM = b.dataset.rm; RN = 40; afficherArticles(); });
     const cs = a => { try { return casesDe({ id:a.id }).map(caseTxt); } catch(e){ return []; } };
-    z.innerHTML = (C.length ? `<div class="cc-gt" style="--h:25"><i></i>Case ${esc(t.toUpperCase())}<span>${C.length} pièce${C.length > 1 ? "s" : ""}</span></div>` : "")
-      + (L.length ? L.map(a => `<div class="carte cc-art">${typeof vignette === "function" ? vignette(a) : ""}<span class="cc-artn"><b>${esc(a.nom)}</b><small>${esc(a.n || "")}</small>${cs(a).length ? `<span class="cc-acc">Case ${esc(cs(a).join(", "))}</span>` : ""}</span></div>`).join("")
-        : `<p class="sous cc-vide">Aucun article trouvé pour « ${esc(t)} ».</p>`); }
+    const filtre = a => (!RC || (a.cat || "Autres") === RC) && (!RM || a.mat === RM);
+    if (!t && !RC) {   /* accueil : une tuile par catégorie */
+      z.innerHTML = `<div class="cc-rcat">` + CS.map(c => `<button type="button" data-rc="${esc(c)}" style="--h:${teinte(c)}"><b>${esc(c)}</b><small>${NC[c]} article${NC[c] > 1 ? "s" : ""}</small></button>`).join("") + `</div>`;
+      z.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => { RC = b.dataset.rc; RM = ""; RN = 40; afficherArticles(); window.scrollTo(0, 0); }); return; }
+    let C = []; try { C = t && typeof parCase === "function" ? parCase(t).filter(filtre) : []; } catch(e){}
+    const T = C.length ? C : ((window.RechercheMag ? RechercheMag.chercher(t, filtre) : { L:[] }).L || []), L = T.slice(0, RN);
+    z.innerHTML = `<div class="cc-gt" style="--h:25"><i></i>${C.length ? "Case " + esc(t.toUpperCase()) : esc(RC || "Résultats") + (RM ? " · " + esc(RM) : "")}<span>${T.length} article${T.length > 1 ? "s" : ""}</span></div>`
+      + (L.length ? `<div class="cc-rl">` + L.map(a => `<div class="cc-art" data-id="${esc(a.id)}">${typeof vignette === "function" ? vignette(a) : ""}<span class="cc-artn"><b>${esc(a.nom)}</b><small>${esc([a.n, a.mat, a.d ? a.d + " po" : ""].filter(Boolean).join(" · "))}</small></span>${cs(a).length ? `<span class="cc-acc">Case ${esc(cs(a).join(", "))}</span>` : ""}</div>`).join("") + `</div>`
+          + (T.length > L.length ? `<button type="button" class="cc-rplus">Afficher plus (${T.length - L.length})</button>` : "")
+        : `<p class="sous cc-vide">Aucun article trouvé${t ? " pour « " + esc(t) + " »" : ""}.</p>`);
+    const pl = z.querySelector(".cc-rplus"); if (pl) pl.onclick = () => { RN += 60; afficherArticles(); }; }
+  /* administrateur : feuille de modification d'un article (corrections gardées dans la base, par-dessus le catalogue) */
+  function modifierArticle(id){ const a = (typeof CAT !== "undefined" ? CAT : []).find(x => x.id === id); if (!a) return; document.querySelectorAll(".hm-set").forEach(x => x.remove());
+    const cats = [...new Set(CAT.map(x => x.cat).filter(Boolean))].sort(), corr = !!(window.ART_CORR && ART_CORR[id]);
+    const ch = (k, t, v, x) => `<label class="cc-af"><span>${t}</span><input data-k="${k}" value="${esc(v == null ? "" : String(v))}" ${x || ""}></label>`;
+    const d = document.createElement("div"); d.className = "hm-set cc-aset"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Modifier l'article");
+    d.innerHTML = `<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Modifier l'article</h3>`
+      + ch("nom", "Nom", a.nom, 'maxlength="160"') + `<div class="cc-af2">` + ch("n", "Numéro de pièce", a.n, 'maxlength="40"') + ch("r", "Case", a.r, 'maxlength="20"') + `</div>`
+      + `<label class="cc-af"><span>Catégorie</span><select data-k="cat">${cats.map(c => `<option${c === a.cat ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`
+      + `<div class="cc-af2">` + ch("mat", "Matériau", a.mat, 'maxlength="40"') + ch("d", "Diamètre (po)", a.d, 'maxlength="20"') + `</div>` + ch("prix", "Prix ($)", a.prix, 'inputmode="decimal"')
+      + `<p class="hm-rr" data-r></p><button type="button" class="hm-sok" data-ok>Enregistrer</button>`
+      + `<button type="button" class="hm-sb" data-cache>Retirer du magasin</button>` + (corr ? `<button type="button" class="hm-sb" data-orig>Revenir au catalogue d'origine</button>` : "") + `<button type="button" class="hm-sb hm-sx">Annuler</button></div>`;
+    document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
+    const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); }, R = d.querySelector("[data-r]");
+    d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sx").onclick = fermer;
+    const envoyer = async (donnees, b) => { b.disabled = true; R.textContent = ""; let o = null; try { o = await rpc("magasin_article_ecrire", { p_ens:ENS, p_jeton:JETON, p_id:id, p_donnees:donnees }); } catch(e){}
+      if (!o || !o.ok) { b.disabled = false; R.textContent = o && o.err === "admin" ? "Réservé aux administrateurs." : o && o.err === "donnees" ? "Vérifie le nom et le prix." : "Pas enregistré : exécute outils/magasin-articles.sql dans Supabase, ou vérifie la connexion."; return; }
+      try { await chargerCatalogue(); } catch(e){} fermer(); afficherArticles(); toast(donnees === null ? "Article remis comme au catalogue" : donnees.cache ? "Article retiré du magasin" : "Article modifié"); };
+    d.querySelector("[data-ok]").onclick = ev => { const D = {}; d.querySelectorAll("[data-k]").forEach(i => { D[i.dataset.k] = i.value.trim(); });
+      const px = parseFloat(String(D.prix).replace(",", ".")); if (D.prix === "") delete D.prix; else if (isNaN(px) || px < 0) { R.textContent = "Le prix doit être un nombre."; return; } else D.prix = px;
+      if (D.nom.length < 2) { R.textContent = "Écris le nom de l'article."; return; } envoyer(D, ev.currentTarget); };
+    d.querySelector("[data-cache]").onclick = ev => { if (!confirm("Retirer « " + a.nom + " » du magasin ? Les élèves ne le verront plus. Tu pourras le remettre dans Supabase.")) return; envoyer({ nom:a.nom, cache:true }, ev.currentTarget); };
+    const og = d.querySelector("[data-orig]"); if (og) og.onclick = ev => envoyer(null, ev.currentTarget); }
 
   /* ---------- onglet Comptoir (administrateur) ----------
      18 déc. (Jeremy : « les commandes du magasinier pourraient apparaître dans mon Portail, sur un nouvel onglet, seulement dans mon compte

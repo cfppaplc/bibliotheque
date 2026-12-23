@@ -5452,6 +5452,17 @@ test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en c
   vrai(/Adaptateur 1 1\/4 M[\s\S]*P2A0201[\s\S]*Case Z-69/.test(await p.locator("#ccRr").innerText()) && (await p.getAttribute('#ccBar [data-cc="cmd"]', "aria-current")) === "page", "Chercher : P2A0201 pas trouvé " + (await p.locator("#ccRr").innerText()).slice(0, 200));
   await p.fill("#ccRq", "coude abs"); await attendre(600); vrai(await p.locator("#ccRr .cc-art").count() >= 3 && /Coude/i.test(await p.locator("#ccRr").innerText()), "Chercher : « coude abs » ne trouve rien");
   await p.fill("#ccRq", "Z69"); await attendre(600); vrai(/Case Z69/i.test(await p.locator("#ccRr").innerText()) && await p.locator("#ccRr .cc-art").count() >= 2, "Chercher : la case Z69 ne liste pas ses pièces");
+  /* 23 déc. : catégories (tuiles à l'accueil, pastilles, « Afficher plus ») et modification par l'administrateur (clic droit / appui long) */
+  { await p.fill("#ccRq", ""); await attendre(500); const nt = await p.locator("#ccRr .cc-rcat button").count();
+    await p.click("#ccRr .cc-rcat button >> nth=0"); await attendre(500);
+    const r = await p.evaluate(() => ({ n: document.querySelectorAll("#ccRr .cc-art").length, pr: (document.querySelector('#ccRc [aria-pressed="true"]') || {}).textContent || "", plus: !!document.querySelector("#ccRr .cc-rplus"), mat: !document.getElementById("ccRm").hidden, adm: !!(typeof COMPTES !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin) }));
+    vrai(nt >= 5 && r.n === 40 && /Raccords/.test(r.pr) && r.plus && r.mat, "Chercher : catégories " + nt + " " + JSON.stringify(r));
+    if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/chercher.png" });
+    await p.locator("#ccRr .cc-art >> nth=0").click({ button: "right" }); await attendre(500);
+    const f = await p.evaluate(() => { const d = document.querySelector(".cc-aset"); return d ? d.querySelector('[data-k="nom"]').value : ""; });
+    vrai(r.adm ? f.length > 2 : !f, "Chercher : modification d'un article (admin " + r.adm + ") : « " + f + " »");
+    if (process.env.CAPTURES && f) await p.screenshot({ path: process.env.CAPTURES + "/chercher-modifier.png" });
+    await p.evaluate(() => { const x = document.querySelector(".cc-aset .hm-sx"); if (x) x.click(); document.querySelector('#ccRc [data-rc=""]').click(); }); await attendre(400); }
   if (process.env.CAPTURES) await p.screenshot({ path: process.env.CAPTURES + "/portail-chercher.jpg", type: "jpeg", quality: 80 });
   await p.click('#ccSeg [data-cs="cmd"]'); await attendre(300);
   /* 18 déc. : Signaler dans l'onglet Dossiers pour l'administrateur */
