@@ -1490,10 +1490,8 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   vrai(!!(await m.$("#acL .ac-l .ph")), "Pièces à commander : pas de photo dans la liste");
   if (process.env.CAPTURES) await m.screenshot({ path: process.env.CAPTURES + "/acom-liste.png" });
   await m.click("#acF"); await attendre(300);
-  await m.keyboard.type("MP-45678-AAAAAA"); await m.keyboard.press("Enter"); await attendre(300);
-  await m.waitForFunction(() => !document.querySelector("[data-rem]"), null, { timeout: 2500 }).catch(() => {});   /* 29 nov. : la carte filtrée sort en fondu */
-  vrai(!(await m.$("[data-rem]")), "Code 45678 : la commande de 12345 s'affiche");
-  await m.keyboard.type("MP-12345-K7Q9X2"); await m.keyboard.press("Enter"); await attendre(300);
+  /* 23 déc. : depuis le 21 déc., le comptoir n'a plus de champ « numéro de l'élève » (Jeremy : le numéro au magasin n'est pas utile) : on vérifie qu'il est bien caché et que la commande reste affichée */
+  vrai(!(await m.evaluate(() => !!document.getElementById("mC").offsetParent)), "Comptoir : le champ du numéro d'élève est encore visible");
   vrai(!!(await m.$("[data-rem]")), "Code 12345 : commande absente");
   vrai(/^[A-Z]-\d+/.test((await m.textContent("td.rg")).trim()), "Rangée absente au comptoir");
   vrai(!!(await m.$(".cmd td.vg .ph")), "Comptoir : la photo du raccord ne s'affiche pas");
@@ -1534,7 +1532,7 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
   vrai(/haut/.test(vf[0]) && !/du bas/.test(vf[0]) && /du bas/.test(vf[1]) && !/du haut/.test(vf[1]), "Vue de face : les deux étagères J s'affichent au lieu d'une");
   vrai(/à venir/.test(vf[2]), "Vue de face : une rangée sans cases devrait dire « à venir »");
   vrai(await m.evaluate(() => /#F2C230/.test(PlanMagasin.vueFace("J", [], 1)) && PlanMagasin.place("J-145")), "Vue de face : les cases jaunes 143-152 (partie 5) ne sont pas jaunes ou plus placées");
-  for (const c of await m.$$("[data-k]")) { await c.click(); await attendre(150); }
+  { const n = await m.$$eval("[data-k]", L => L.length); for (let i = 0; i < n; i++) { await m.evaluate(i => { const c = document.querySelectorAll("[data-k]")[i]; if (c) c.click(); }, i); await attendre(150); } }   /* 23 déc. : la liste se redessine à chaque coche */
   vrai(await m.$$eval(".pm-s.actif", L => L.length) === 0, "Plan : une rangée clignote encore après tout coché");
   await m.click('[data-lieu="1"]'); await attendre(600); vrai(P[0].etat === "remis", "Remis : " + P[0].etat);   /* 28 nov. : « Tout est prêt » = choix de la boîte */
   vrai(A.length === 1 && A[0].regle === 2, "Règlement pas envoyé à la confirmation « Remis » : " + JSON.stringify(A));
@@ -1552,13 +1550,16 @@ test("Magasin : l'élève (carte scannée) envoie son panier, l'enseignant appro
     await h.click(".art .aj"); await attendre(200); await h.click("#bVoir"); await attendre(300);
     vrai(await h.$eval("#pEnv", b => b.disabled && /fermé/.test(b.textContent)) && !!(await h.$(".fermeN")), "Heures : le panier part même quand le magasin est fermé");
     if (process.env.CAPTURES) await h.screenshot({ path: process.env.CAPTURES + "/ferme.png" }); { const e = await h.evaluate(() => { HEURES = HEURES_DEF; return [etatMag(new Date(2026, 10, 26, 11, 45)), etatMag(new Date(2026, 10, 26, 9, 32)), etatMag(new Date(2026, 10, 26, 12, 10)), etatMag(new Date(2026, 10, 27, 17, 0)), etatMag(new Date(2026, 10, 26, 9, 25))].map(etatTxt); });
-      vrai(/ferme bientôt.*11 h 50.*5 min/.test(e[0]) && /^Magasin ouvert · ferme à 9 h 30/.test(e[4]) && /fermé · rouvre à 9 h 35/.test(e[1]) && /rouvre à 13 h 00/.test(e[2]) && /rouvre lundi à 8 h 30/.test(e[3]), "Heures : états faux : " + e.join(" | ")); }
+      vrai(/ferme bientôt.*11 h 50.*5 min/.test(e[0]) && /^Magasin ouvert · ferme à 9 h 30/.test(e[4]) && /fermé · ouvre à 9 h 35/.test(e[1]) && /· ouvre à 13 h 00/.test(e[2]) && /· ouvre lundi à 8 h 30/.test(e[3]), "Heures : états faux : " + e.join(" | ")); }
       { const f = await h.evaluate(() => [etatMag(new Date(2026, 10, 23, 9, 40)), etatMag(new Date(2026, 10, 23, 9, 25)), etatMag(new Date(2026, 10, 24, 10, 0)), etatMag(new Date(2026, 10, 27, 11, 35))].map(etatTxt));   /* 27 nov. : fermetures fixes (photo) */
-        const jf = await h.evaluate(() => { HEURES = JSON.parse(JSON.stringify(HEURES_DEF)); const d = new Date(); d.setDate(d.getDate() + 8); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);   /* 5 déc. : date future (le 3 déc. fixe était passé) */
+        const jf = await h.evaluate(() => { HEURES = JSON.parse(JSON.stringify(HEURES_DEF)); const d = new Date(); d.setDate(d.getDate() + 8); while (d.getDay() === 0 || d.getDay() === 6 || sansEcole(d)) d.setDate(d.getDate() + 1);   /* 5 déc. : date future (le 3 déc. fixe était passé) */
           const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"), txt = d.toLocaleDateString("fr-CA", { day:"numeric", month:"long" });
           HEURES.fermes = [iso]; HSEM = 0; voirHoraire(); const L = []; for (let i = 0; i < 6; i++) { if ((document.querySelector(".hAv")?.textContent || "").includes(txt)) return document.querySelectorAll(".hG th.jf").length; voirHoraire(1); } return -1; });   /* jour fermé d'avance */
         vrai(jf === 1, "Horaire de la semaine : le jour fermé d'avance n'est pas montré (" + jf + ")"); await h.evaluate(() => document.querySelector(".hOv")?.remove());
-        vrai(/fermé · rouvre à 10 h 15/.test(f[0]) && /ferme bientôt · à 9 h 30/.test(f[1]) && /fermé · rouvre à 11 h 30/.test(f[2]) && /^Magasin ouvert · ferme à 11 h 50/.test(f[3]), "Heures : fermetures de la semaine fausses : " + f.join(" | ")); }
+        vrai(/fermé · ouvre à 10 h 15/.test(f[0]) && /ferme bientôt · à 9 h 30/.test(f[1]) && /fermé · ouvre à 11 h 30/.test(f[2]) && /^Magasin ouvert · ferme à 11 h 50/.test(f[3]), "Heures : fermetures de la semaine fausses : " + f.join(" | ")); }
+      /* 23 déc. : fermé au temps des fêtes (23 déc.–5 janv.) et les jours sans école publiés par l'horaire (congés, pédagogiques) */
+      { const g = await h.evaluate(() => { HEURES = HEURES_DEF; MAG_SC = new Set(["2026-11-20"]); const r = [etatMag(new Date(2026, 11, 28, 9, 0)), etatMag(new Date(2026, 11, 22, 9, 0)), etatMag(new Date(2027, 0, 6, 9, 0)), etatMag(new Date(2026, 10, 20, 9, 0)), etatMag(new Date(2026, 10, 19, 17, 0))].map(etatTxt); MAG_SC = new Set(); return r; });
+        vrai(/fermé · ouvre le mercredi 6 janvier à 8 h 30/.test(g[0]) && /^Magasin ouvert/.test(g[1]) && /^Magasin ouvert/.test(g[2]) && /fermé · ouvre lundi à 8 h 30/.test(g[3]) && /fermé · ouvre lundi à 8 h 30/.test(g[4]), "Magasin fermé aux fêtes, congés et pédagogiques : " + g.join(" | ")); }
     await h.evaluate(() => localStorage.removeItem("magHeuresTest")); await h.close(); }
   await p.click(".art .aj"); await attendre(200); await p.click("#bVoir"); await attendre(300); await p.click("#pEnv"); await attendre(1200);
   await q.reload(); await attendre(1500);

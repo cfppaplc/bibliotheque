@@ -1029,7 +1029,12 @@ function enTete(){ $("#tQui").innerHTML = MOI.prenom ? `<b>Bonjour ${esc(MOI.pre
 const HEURES_DEF = { jours:[1, 2, 3, 4, 5], plages:[["08:30", "09:30"], ["09:35", "10:35"], ["10:50", "11:50"], ["13:00", "14:00"], ["14:05", "15:05"], ["15:20", "16:20"]], fermes:[], coupures:[{ j:[1, 3], de:"09:30", a:"10:15" }, { j:[2, 5], de:"09:30", a:"11:30" }] };   /* 27 nov. : fermetures de la photo de Jeremy */
 let HEURES = HEURES_DEF;
 let MAG_PUBLIC = false;
-async function chargerHeures(){ try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} await chargerFermeture(); }
+/* 23 déc. (Jeremy : « durant les congés, le temps des fêtes et les pédagogiques, le magasin devrait être fermé ») :
+   fêtes = 23 déc. au 5 janv.; congés et pédagogiques = horaires/fermetures.json (champ S, écrit par Administration → Horaire quand aucun groupe n'a de cours ce jour-là) */
+let MAG_SC = new Set();
+const sansEcole = d => { const k = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); return k >= "12-23" || k <= "01-05" || MAG_SC.has(d.getFullYear() + "-" + k); };
+async function chargerHeures(){ try { const F = await (await fetch("horaires/fermetures.json", { cache:"no-cache" })).json(); MAG_SC = new Set((F && F.S) || []); } catch(e){}
+  try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} await chargerFermeture(); }
 /* 30 nov. (Jeremy : « un switch dans l'onglet Magasin qui permet de le fermer manuellement ») : Administration → Magasin.
    D'abord le serveur (outils/magasin-fermeture.sql : instantané, sans publication), sinon reglages.json (magasinFerme, magasinFermeMsg, après « Publier »). */
 const FERME_MSG = "Utilise les ordinateurs et fais signer les feuilles par ton enseignant.";
@@ -1056,13 +1061,13 @@ function etatMag(d){ d = d || new Date(); const H = HEURES || HEURES_DEF;
   if (FERME && FERME.force && !FERME.ferme) return { ouvert:true, force:true };
   if (navigator.webdriver && !LS.get("magHeuresTest", false)) return { ouvert:true };   /* tests automatiques : toujours ouvert, sauf le test des heures */
   if (!(H.plages || []).length) return { ouvert:true }; const P = plagesDu(H, d.getDay());
-  const ouvJ = x => (H.jours || []).includes(x.getDay()) && !(H.fermes || []).includes(jourCle(x)), m = d.getHours() * 60 + d.getMinutes();
+  const ouvJ = x => (H.jours || []).includes(x.getDay()) && !(H.fermes || []).includes(jourCle(x)) && !sansEcole(x), m = d.getHours() * 60 + d.getMinutes();
   if (ouvJ(d)) { const p = P.find(([a, b]) => m >= hm(a) && m < hm(b)); if (p) { const r = hm(p[1]) - m, nx = P.find(([a]) => hm(a) >= hm(p[1])), coupe = !nx || hm(nx[0]) - hm(p[1]) > 20;   /* Jeremy : « pas pour les pauses », seulement dîner et fin de journée */
     return { ouvert:true, fin:p[1], bientot:coupe && r <= 10, reste:r }; }
     const n = P.find(([a]) => hm(a) > m); if (n) return { ouvert:false, quand:"à " + hTxt(n[0]) }; }
-  for (let i = 1; i <= 21; i++) { const x = new Date(d); x.setDate(d.getDate() + i); const Px = plagesDu(H, x.getDay()); if (ouvJ(x) && Px.length) return { ouvert:false, quand:(i === 1 ? "demain" : x.toLocaleDateString("fr-CA", { weekday:"long" })) + " à " + hTxt(Px[0][0]) }; }
+  for (let i = 1; i <= 21; i++) { const x = new Date(d); x.setDate(d.getDate() + i); const Px = plagesDu(H, x.getDay()); if (ouvJ(x) && Px.length) return { ouvert:false, quand:(i === 1 ? "demain" : i > 6 ? "le " + x.toLocaleDateString("fr-CA", { weekday:"long", day:"numeric", month:"long" }) : x.toLocaleDateString("fr-CA", { weekday:"long" })) + " à " + hTxt(Px[0][0]) }; }
   return { ouvert:false, quand:"" }; }
-const etatTxt = e => e.force ? "Magasin ouvert · hors des heures (magasinier présent)" : e.ouvert ? (e.bientot ? "Le magasin ferme bientôt · à " + hTxt(e.fin) + " (dans " + e.reste + " min)" : "Magasin ouvert" + (e.fin ? " · ferme à " + hTxt(e.fin) : "")) : "Magasin fermé" + (e.quand ? " · rouvre " + e.quand : "");
+const etatTxt = e => e.force ? "Magasin ouvert · hors des heures (magasinier présent)" : e.ouvert ? (e.bientot ? "Le magasin ferme bientôt · à " + hTxt(e.fin) + " (dans " + e.reste + " min)" : "Magasin ouvert" + (e.fin ? " · ferme à " + hTxt(e.fin) : "")) : "Magasin fermé" + (e.quand ? " · ouvre " + e.quand : "");
 const etatPill = () => { const e = etatMag(); return `<button type="button" class="mgEtat ${e.bientot ? "bientot" : e.ouvert ? "on" : "off"}" onclick="voirHoraire()" title="Voir l'horaire du magasin"><i></i><b>${etatTxt(e)}</b><span class="mgH">Horaire ›</span></button>`; };
 /* 26 nov. (Jeremy : « quand on clique dessus, on devrait voir l'horaire ») */
 /* 27 nov. (Jeremy : « l'horaire pourrait être dynamique et montrer la journée où il est fermé ») : la semaine complète (lundi au vendredi),
@@ -1073,7 +1078,7 @@ function voirHoraire(dec){ if (typeof dec === "number") HSEM += dec; else HSEM =
   const base = (H.plages || []).slice().sort((a, b) => hm(a[0]) - hm(b[0])), lun = new Date(auj); lun.setHours(12, 0, 0, 0);
   lun.setDate(lun.getDate() - ((lun.getDay() + 6) % 7) + (auj.getDay() === 6 || auj.getDay() === 0 ? 7 : 0) + 7 * HSEM);
   const jours = [0, 1, 2, 3, 4].map(k => { const d = new Date(lun); d.setDate(lun.getDate() + k); return d; });
-  const ferme = d => !(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(jourCle(d)), memeJ = (a, b) => jourCle(a) === jourCle(b);
+  const ferme = d => !(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(jourCle(d)) || sansEcole(d), memeJ = (a, b) => jourCle(a) === jourCle(b);
   const cell = (d, [a, b]) => { if (ferme(d)) return `<td class="hx">Fermé</td>`;
     const D = plagesDu(H, d.getDay()).filter(([x, y]) => hm(y) > hm(a) && hm(x) < hm(b)), cour = memeJ(d, auj) && m >= hm(a) && m < hm(b);
     if (!D.length) return `<td class="hx${cour ? " cour" : ""}">Fermé</td>`;
@@ -1082,7 +1087,7 @@ function voirHoraire(dec){ if (typeof dec === "number") HSEM += dec; else HSEM =
     return `<td class="${t ? "hp" : "ho"}${cour ? " cour" : ""}">${t || (cour ? "En ce moment" : "Ouvert")}</td>`; };
   let rows = ""; base.forEach((p, i) => { rows += `<tr><th class="hh">${hTxt(p[0])}<small>${hTxt(p[1])}</small></th>${jours.map(d => cell(d, p)).join("")}</tr>`;
     const n = base[i + 1]; if (n && hm(p[1]) <= 720 && hm(n[0]) >= 780) rows += `<tr class="hd"><th></th><td colspan="5">Dîner · fermé</td></tr>`; });
-  const fermesSem = jours.filter(d => (H.jours || []).includes(d.getDay()) && (H.fermes || []).includes(jourCle(d)));
+  const fermesSem = jours.filter(d => (H.jours || []).includes(d.getDay()) && ((H.fermes || []).includes(jourCle(d)) || sansEcole(d)));
   const titre = HSEM === 0 && !(auj.getDay() === 6 || auj.getDay() === 0) ? "Cette semaine" : "Semaine du " + lun.getDate() + " " + lun.toLocaleDateString("fr-CA", { month:"long" });
   let ov = document.querySelector(".hOv:not(.sort)"); if (!ov) { ov = document.createElement("div"); ov.className = "hOv"; ov.onclick = e => { if (e.target === ov || e.target.closest("[data-hf]")) sortir(ov); }; document.body.appendChild(ov); setTimeout(() => ov.classList.add("vu"), 400); }
   ov.innerHTML = `<div class="hBo hSem" role="dialog" aria-label="Horaire du magasin"><div class="hT"><b>Horaire du magasin</b><button class="lien" data-hf>Fermer</button></div>
@@ -1092,7 +1097,7 @@ function voirHoraire(dec){ if (typeof dec === "number") HSEM += dec; else HSEM =
     <p class="sous" style="margin:10px 0 0">Fermé pendant les pauses, les fins de semaine, les congés et les journées pédagogiques.</p></div>`; }
 
 function majEtat(){ const e = etatMag(); document.querySelectorAll(".mgEtat").forEach(el => { el.className = "mgEtat " + (e.bientot ? "bientot" : e.ouvert ? "on" : "off"); el.querySelector("b").textContent = etatTxt(e); });
-  const b = $("#pEnv"); if (b && !b.dataset.envoi) { const ferme = !e.ouvert && !essai(); if (ferme !== !!b.dataset.ferme) { if (ferme) { b.dataset.txt = b.textContent; b.textContent = "Magasin fermé · rouvre " + (e.quand || "bientôt"); b.disabled = true; b.dataset.ferme = "1"; } else { b.textContent = b.dataset.txt || "Envoyer à mon enseignant"; delete b.dataset.ferme; b.disabled = !nbPanier(); } } } }
+  const b = $("#pEnv"); if (b && !b.dataset.envoi) { const ferme = !e.ouvert && !essai(); if (ferme !== !!b.dataset.ferme) { if (ferme) { b.dataset.txt = b.textContent; b.textContent = "Magasin fermé · ouvre " + (e.quand || "bientôt"); b.disabled = true; b.dataset.ferme = "1"; } else { b.textContent = b.dataset.txt || "Envoyer à mon enseignant"; delete b.dataset.ferme; b.disabled = !nbPanier(); } } } }
 setInterval(() => { if (document.querySelector(".mgEtat, #pEnv")) majEtat(); }, 20000);
 /* =================================================================== absences (27 nov.) =====================================================
    Jeremy : « sur la carte, l'élève pourrait signaler une absence, déjà faite ou future; choix des motifs, avertissements »; « l'élève choisit avec qui il était

@@ -964,15 +964,17 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   /* 21 déc. (Jeremy : « devrait dire par exemple Ouvre à 11 h 30 ») : prochaine ouverture, aujourd'hui ou un autre jour */
   const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], hh = v => Math.floor(v / 60) + " h " + String(v % 60).padStart(2, "0");
   const isoD = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const ouvertA = (d, n) => { if (!(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(isoD(d))) return false; if ((H.coupures || []).some(c => (c.j || []).includes(d.getDay()) && n >= hm(c.de) && n < hm(c.a))) return false; return (H.plages || []).some(x => n >= hm(x[0]) && n < hm(x[1])); };
-  function prochaine(d0){ for (let k = 0; k < 8; k++) { const d = new Date(d0); d.setDate(d.getDate() + k); const n0 = k ? 0 : d0.getHours() * 60 + d0.getMinutes() + 1;
+  let SC = new Set(); const sansEcole = d => { const k = isoD(d).slice(5); return k >= "12-23" || k <= "01-05" || SC.has(isoD(d)); };   /* 23 déc. : fermé aux fêtes, congés et pédagogiques (comme magasin.html) */
+  fetch("horaires/fermetures.json", { cache:"no-cache" }).then(r => r.json()).then(f => { SC = new Set((f && f.S) || []); dessiner(); }).catch(() => {});
+  const ouvertA = (d, n) => { if (!(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(isoD(d)) || sansEcole(d)) return false; if ((H.coupures || []).some(c => (c.j || []).includes(d.getDay()) && n >= hm(c.de) && n < hm(c.a))) return false; return (H.plages || []).some(x => n >= hm(x[0]) && n < hm(x[1])); };
+  function prochaine(d0){ for (let k = 0; k < 21; k++) { const d = new Date(d0); d.setDate(d.getDate() + k); const n0 = k ? 0 : d0.getHours() * 60 + d0.getMinutes() + 1;
       const C = [...(H.plages || []).map(x => hm(x[0])), ...(H.coupures || []).filter(c => (c.j || []).includes(d.getDay())).map(c => hm(c.a))].filter(v => v >= n0).sort((a, b) => a - b);
-      const t = C.find(v => ouvertA(d, v)); if (t != null) return { k, t, j:d.getDay() }; } return null; }
+      const t = C.find(v => ouvertA(d, v)); if (t != null) return { k, t, j:d.getDay(), d }; } return null; }
   function etat(){ const d = new Date(), n = d.getHours() * 60 + d.getMinutes();
     if (F) return { o:false, t:"Fermé pour l'instant" };
     if (ouvertA(d, n)) { let fin = n; while (fin < 24 * 60 && ouvertA(d, fin)) fin++; const deb = (H.plages || []).map(x => [hm(x[0]), hm(x[1])]).find(x => n >= x[0] && n < x[1]); return { o:true, reste:fin - n, fin, debut:deb ? deb[0] : n }; }
     const p = prochaine(d); if (!p) return { o:false, t:"Fermé" };
-    const quand = p.k === 0 ? "" : p.k === 1 ? "demain " : JN[p.j] + " ";
+    const quand = p.k === 0 ? "" : p.k === 1 ? "demain " : p.k > 6 ? "le " + p.d.toLocaleDateString("fr-CA", { day:"numeric", month:"long" }) + " " : JN[p.j] + " ";
     return { o:false, t:"Ouvre " + quand + "à " + hh(p.t), dans:p.k === 0 ? p.t - n : null }; }
   function dessiner(){ const e = etat(), C = 2 * Math.PI * 34, a = $q("m2ra"); if (!e) return; $q("mag2").classList.toggle("ferme", !e.o);
     $q("m2e").textContent = e.o ? "Ouvert · ferme à " + Math.floor(e.fin / 60) + " h " + String(e.fin % 60).padStart(2, "0") : e.t; $q("m2d").className = "m2d " + (e.o ? "v" : "r");

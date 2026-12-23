@@ -190,7 +190,11 @@ window.ADMIN_HORAIRE = (function(){
         M.forEach(x => { const d = [...x.ks].map(k => FI[k]).filter(Boolean).sort()[0]; if (d) { if (d < x.f) x.f = d; x.t = 1; } delete x.ks; });   /* « Marquer terminée » = badge tout de suite */
         if (M.size) { liste[g].m = [...M.values()].sort((a, b) => a.f.localeCompare(b.f)); liste[g].mv = 2; } } }
     f["horaires/eleves.json"] = JSON.stringify({ v:1, maj:out.maj, groupes:liste }); LISTE_PUB = liste;
-    { const a0 = iso(plus(aujd(), -1)); f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })) }); }
+    { const a0 = iso(plus(aujd(), -1)); /* 23 déc. : S = jours sans école (chaque groupe a un congé ou une pédagogique, aucun cours de jour) → magasin fermé */
+      const GS = Object.keys(out.horaire || {}).filter(g => (out.horaire[g] || []).length), nb = {}, cours = new Set();
+      GS.forEach(g => { const vus = new Set(); out.horaire[g].forEach(e => { if (!e.d || e.d < a0) return; if (e.type === "conge" || e.type === "pedago") vus.add(e.d); else if ((e.type === "cours" || e.type === "autre") && !(e.de >= "16:30")) cours.add(e.d); }); vus.forEach(d => nb[d] = (nb[d] || 0) + 1); });
+      const S = GS.length ? Object.keys(nb).filter(d => nb[d] === GS.length && !cours.has(d)).sort() : [];
+      f["horaires/fermetures.json"] = JSON.stringify({ v:1, L:(out.calendrier || []).filter(c => c.type === "tempete" && c.d >= a0).map(c => ({ d:c.d, nom:c.nom || "", rep:c.rep || {}, sauf:c.sauf || [] })), S }); }
     LIGNES = { maj:out.maj, L:lignesProf(out, C) }; D.maj = out.maj; D.source = out.source;
     F_HOR = f; return f; }
   let IDS_PUB = null;
