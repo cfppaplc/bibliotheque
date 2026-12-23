@@ -621,3 +621,14 @@ dialog.cc-dos .de-per{border:0;border-radius:16px;background:rgba(127,127,127,.1
 dialog.cc-dos .de-tu{border:0;border-radius:22px;box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1px var(--ligne,rgba(30,42,68,.06))}
 dialog.cc-dos .de-tu>b{font-weight:800}
 .cc-dgr .cc-q>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 23 déc. (Jeremy : « refais tout ») : Aujourd'hui avec l'en-tête marine; cartes d'absence et sections du dossier d'un élève au même style */
+@media (max-width:760px){ html.cc-dn #ccLT{padding-bottom:16px} html.cc-dn #ccAuj{padding-top:18px} html.cc-dn #ccLT .cc-date,html.cc-dn #ccLT small{color:#b9c2d6} }
+#ccAbs .abK{border:0;box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1px var(--ec-bord,rgba(30,42,68,.06))}
+#ccAbs .abK.bil{box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1.5px rgba(235,106,34,.4)}
+#ccAbs .abK-av{width:44px;height:44px;color:#fff;font-size:17px;background:linear-gradient(160deg,#f08a4b,#c4541a)}
+#ccAbs .abK-b button{min-height:48px;border:0;border-radius:14px;background:rgba(127,127,127,.13)}
+#ccAbs .abK-b .m{background:#1f9d58;color:#fff}#ccAbs .abK-b .n{background:rgba(214,69,53,.1);color:#b3261e}
+#ccAbs .abK-h{border:0;background:rgba(127,127,127,.13)}
+dialog.cc-dos .de-c{border:0;border-radius:22px;box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1px var(--ligne,rgba(30,42,68,.06))}
+dialog.cc-dos .de-c h4{font-weight:800;letter-spacing:.08em}
+@media (max-width:760px){ html.cc-dn #ccLTd{color:#b9c2d6} }

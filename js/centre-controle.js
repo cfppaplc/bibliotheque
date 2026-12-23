@@ -129,7 +129,7 @@
     $("#ccAuj").onclick = e => { const b2 = e.target.closest("[data-aj]"); if (b2) aller(b2.dataset.aj); };
     $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
     $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
-    document.documentElement.classList.toggle("cc-dn", ["abs", "dos", "sig", "cmd", "rech", "mag"].includes(ONG));
+    document.documentElement.classList.toggle("cc-dn", ["auj", "abs", "dos", "sig", "cmd", "rech", "mag"].includes(ONG));
     document.body.appendChild(BAR); segPos();
     BAR.onclick = e => { const b = e.target.closest("[data-cc]"); if (b) aller(GRP(ONG) === b.dataset.cc ? ONG : b.dataset.cc === "dos" ? SOUS_DOS : b.dataset.cc); };
     addEventListener("resize", placer);
@@ -161,7 +161,7 @@
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
-    document.documentElement.classList.toggle("cc-dn", ["abs", "dos", "sig", "cmd", "rech", "mag"].includes(k));   /* 23 déc. : en-tête marine des pages Élèves au cellulaire */
+    document.documentElement.classList.toggle("cc-dn", ["auj", "abs", "dos", "sig", "cmd", "rech", "mag"].includes(k));   /* 23 déc. : en-tête marine des pages Élèves au cellulaire */
     { const t = $("#ccLTt"), tt = { auj:"Aujourd'hui", cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t && t.textContent !== tt) { t.textContent = tt; t.classList.remove("cc-tin"); void t.offsetWidth; t.classList.add("cc-tin"); } const n = $("#ccNavT"); if (n) n.textContent = tt; }
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
