@@ -142,7 +142,8 @@ window.COFFRES = (function(){
     sauver(); }
   const peutValider = cf => !!cf && (cf.moi ? ADM : regVal(cf.at) === "ens");
   /* journal des actions de l'administrateur : { k:"adm", txt, d, t, par, at, und:{…} } (annulable si und), jamais de donnée d'élève */
-  function journal(txt, und, at){ const t = Date.now(), id = "j" + nid(); K.ev[id] = { k:"adm", txt:String(txt).slice(0, 200), d:t, t, par:MOI, at:at === undefined ? atCourant() : at, und:und || undefined }; return id; }
+  let JT = 0;   /* 23 déc. : deux actions dans la même milliseconde gardent leur ordre dans le journal (« Annuler » défaisait parfois l'avant-dernière) */
+  function journal(txt, und, at){ const t = JT = Math.max(Date.now(), JT + 1), id = "j" + nid(); K.ev[id] = { k:"adm", txt:String(txt).slice(0, 200), d:t, t, par:MOI, at:at === undefined ? atCourant() : at, und:und || undefined }; return id; }
   function nouvelInventaire(ids){ const t = Date.now(), N = []; ids.forEach(id => { const c = K.cf[id]; if (!c) return; c.tour = (c.tour || 0) + 1; c.chg = !!etat(Object.assign({ id }, c)).der; c.t = t; const u = "n" + nid(); N.push(u); K.ev[u] = { cf:id, k:"nouveau", d:t, t, par:MOI }; }); sauver(); emit("inventaire", ids); return N; }
 
   /* ---------- attributions (29 nov.) ----------

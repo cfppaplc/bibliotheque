@@ -95,6 +95,10 @@
   #accesBox.gestion .as-seg{flex-wrap:wrap}
   #accesBox.gestion .as-seg .abtn{min-width:44px}
   #accesBox.gestion .as-hpl input{min-height:40px}
+  /* 23 déc. : les lignes de l'horaire du magasin dépassaient de 19 px à 360 px de large (test « Administration au cellulaire ») */
+  #accesBox.gestion .as-mag .as-hp{min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
+  #accesBox.gestion .as-hpl{box-sizing:border-box;max-width:100%;min-width:0}
+  #accesBox.gestion .as-hpl [data-hx],#accesBox.gestion .as-hpl [data-cx],#accesBox.gestion .as-hpl [data-fx]{flex:none}
   #accesBox.gestion .as-hpl:has(input[type=time]){flex:1 1 100%}
   #accesBox.gestion .as-hpl input[type=time]{flex:1 1 0;width:0!important;min-width:0}
   /* Approbation : texte d'aide au-dessus des boutons */
