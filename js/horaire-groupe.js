@@ -638,7 +638,8 @@
     const hist = L.filter(x => x.de_ens === BQ_SEL || x.a_ens === BQ_SEL).slice(-15).reverse();
     bu.innerHTML = '<div class="hg-bc hg-bq"><p class="hg-bj">Banque d\'heures</p>'
       + '<p class="hg-bd2">Heures dues entre enseignants (remplacements). Touche un collègue pour corriger.</p>'
-      + '<label class="hg-bql"><span>Enseignant</span><select data-bqs>' + opt(BQ_SEL) + '</select></label>'
+      + '<div class="hg-bqps" role="tablist" aria-label="Enseignant">' + profs.map(k => { const n = Object.values(soldes(k, L)).filter(v => Math.abs(v) > .01).length;
+          return '<button type="button" role="tab" data-bqp="' + k + '"' + (k === BQ_SEL ? ' class="on" aria-selected="true"' : '') + '><i>' + esc(prenomDe(k).charAt(0)) + '</i>' + pr(k) + (n ? '<u>' + n + '</u>' : '') + '</button>'; }).join("") + '</div>'
       + '<p class="hg-bm">Soldes de ' + pr(BQ_SEL) + '</p>'
       + (nonNuls.length ? '<div class="hg-bqls">' + nonNuls.map(carte).join("") + '</div>' : '<p class="hg-bd2">Tout est balancé.</p>')
       + (nuls.length ? '<details class="hg-bqz"><summary>Balancé avec ' + nuls.length + ' collègue' + (nuls.length > 1 ? "s" : "") + '</summary><div class="hg-bqls">' + nuls.map(carte).join("") + '</div></details>' : '')
@@ -650,7 +651,7 @@
     const er = t => { bu.querySelector(".hg-rdve").textContent = t; };
     const ajouter = async (de, a, h, note) => { let o = null; try { o = await rpcA("echange_ajuster", { p_ens:E.ens, p_jeton:E.j, p_de:de, p_a:a, p_h:h, p_note:note || "" }); } catch(e){}
       if (!o || !o.ok) { er(o && o.err === "admin" ? "Réservé aux administrateurs." : "Impossible d'enregistrer."); return false; } await chargerEchanges(); banquePanneau(); return true; };
-    bu.querySelector("[data-bqs]").onchange = ev => { BQ_SEL = ev.target.value; banquePanneau(); };
+    bu.querySelectorAll("[data-bqp]").forEach(b => b.onclick = () => { if (b.dataset.bqp === BQ_SEL) return; BQ_SEL = b.dataset.bqp; banquePanneau(); });
     bu.querySelector("[data-bqr]").onclick = () => echPanneau();
     let H0 = 1; const hOut = bu.querySelector("[data-bqh]");
     bu.querySelectorAll("[data-bqm]").forEach(b => b.onclick = () => { H0 = Math.max(.5, Math.min(40, H0 + +b.dataset.bqm)); hOut.textContent = hTxt(H0); });

@@ -929,3 +929,10 @@ body.clair #hgOv .hg-absF input{color-scheme:light}
 #hgOv .hg-bqz{margin-top:14px}#hgOv .hg-bqz summary{cursor:pointer;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#7b8396;padding:6px 0;list-style:none}
 #hgOv .hg-bqz summary::before{content:"▸ "}#hgOv .hg-bqz[open] summary::before{content:"▾ "}#hgOv .hg-bqz .hg-bqls{margin-top:6px}
 #hgOv .hg-bq button:disabled{opacity:.45}
+/* 23 déc. : choix de l'enseignant en pastilles (au lieu d'une liste déroulante) */
+#hgOv .hg-bqps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}
+#hgOv .hg-bqps button{position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 4px;border:0;border-radius:22px;background:#eef0f5;color:#1E2A44;font:700 14.5px system-ui;cursor:pointer}
+#hgOv .hg-bqps i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#1E2A44;font:800 15px system-ui;font-style:normal}
+#hgOv .hg-bqps button.on{background:#1E2A44;color:#fff}#hgOv .hg-bqps button.on i{background:#EB6A22;color:#fff}
+#hgOv .hg-bqps u{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#EB6A22;color:#fff;font:800 11px/18px system-ui;text-decoration:none;text-align:center}
+#hgOv .hg-bqps button.on u{background:#fff;color:#1E2A44}
