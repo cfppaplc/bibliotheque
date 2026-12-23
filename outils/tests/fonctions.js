@@ -4332,6 +4332,13 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
       const t2 = await p.locator("#ccHor .hg-bulle").innerText(), aj = p.corps.filter(x => /^echange_ajuster/.test(x)).pop() || "";
       vrai(/Banque d'heures/.test(t1) && /"p_h":3\.5/.test(aj) && /"p_de":"michel\.beauchesne"/.test(aj) && /Balancé avec 7 collègues/i.test(t2) && /Tout est balancé/i.test(t2), "Banque d'heures (admin) : " + aj + " | " + t2.replace(/\s+/g, " ").slice(0, 300));
       await p.evaluate(() => document.querySelector("#ccHor .hg-bulle [data-bqr]").click()); await attendre(400); }
+    /* 23 déc. : page Dossiers refaite (en-tête marine, recherche, cartes par groupe) */
+    { await p.evaluate(() => { document.querySelector('#ccBar [data-cc="dos"]').click(); }); await attendre(500); await p.evaluate(() => { const b = document.querySelector('#ccSeg2 [data-cs="dos"]'); if (b) b.click(); }); await attendre(1500);
+      const r = await p.evaluate(() => ({ dn: document.documentElement.classList.contains("cc-dn"), ch: !!document.querySelector("#ccDos .cc-dh #ccDch"), n: document.querySelectorAll("#ccDnoms .cc-dgr .cc-nom").length, vide: !!document.querySelector("#ccDnoms .cc-vide"), lt: getComputedStyle(document.getElementById("ccLT")).backgroundColor }));
+      if (CAP) await p.screenshot({ path: CAP + "/dossiers.png" });
+      vrai(r.dn && r.ch && (r.n > 0 || r.vide) && r.lt === "rgb(30, 42, 68)", "Page Dossiers refaite : " + JSON.stringify(r));
+      await p.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').click()); await attendre(900);
+      vrai(!(await p.evaluate(() => document.documentElement.classList.contains("cc-dn"))), "En-tête marine des Dossiers encore là dans l'horaire"); }
     /* 23 déc. : appui long → Rendez-vous avec un élève : envoyé à l'élève et ajouté à Mon horaire */
     { await p.evaluate(() => { window.CLASSE = { pret: async () => 1, groupes: async () => [{ g: "2608PLC1" }], eleves: async () => [{ c: "12345", p: "Alex" }, { c: "23456", p: "Béa" }] }; mpHoraireRdv({ g: "2608PLC1", d: "2026-12-02", p: "pm", vide: true }); }); await attendre(900);
       if (CAP) await p.screenshot({ path: CAP + "/rdv.png" });

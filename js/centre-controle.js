@@ -160,6 +160,7 @@
     if (k === "hor" && !HOR) k = "cmd";
     if (k === ONG) { if (!sansAnim) window.scrollTo({ top:0, behavior:"smooth" }); return; }
     SCROLL[ONG] = window.scrollY; ONG = k; try { sessionStorage.setItem("ccOnglet", k); } catch(e){}
+    document.documentElement.classList.toggle("cc-dn", ["abs", "dos", "sig"].includes(k));   /* 23 déc. : en-tête marine des pages Élèves au cellulaire */
     { const t = $("#ccLTt"), tt = { auj:"Aujourd'hui", cmd:"Commandes", hor:"Horaire", dos:"Dossiers" }[GRP(k)] || "Portail"; if (t && t.textContent !== tt) { t.textContent = tt; t.classList.remove("cc-tin"); void t.offsetWidth; t.classList.add("cc-tin"); } const n = $("#ccNavT"); if (n) n.textContent = tt; }
     BAR.querySelectorAll("[data-cc]").forEach(b => { if (b.dataset.cc === GRP(k)) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     if (GRP(k) === "dos") { SOUS_DOS = k; try { sessionStorage.setItem("ccSousDos", k); } catch(e){} }
@@ -257,23 +258,40 @@
 
   /* ---------- onglet Dossiers (tous les enseignants depuis le 18 déc.; effacer = administrateur) ---------- */
   let DOS_FAIT = false;
+  let DOS_G = "";
   async function dossiers(){
     const z = $("#ccDos");
+    /* 23 déc. (Jeremy : « la page Dossiers, le style et tout pas optimal, tu peux tout refaire ») : maquette approuvée : recherche dans l'en-tête,
+       « À voir », filtre par groupe en pastilles, une carte par groupe, pastilles à droite */
+    const filtrer = () => { const q = norm($("#ccDch").value || "").trim();
+      z.querySelectorAll(".cc-dgr").forEach(sc => { let vu = false; sc.querySelectorAll(".cc-nom").forEach(b => { const h = (!!q && !b.dataset.n.split(/[\s-]+/).some(m => m.startsWith(q)) && !b.dataset.n.includes(q)) || (!!DOS_G && !q && sc.dataset.g !== DOS_G); b.hidden = h; if (!h) vu = true; }); sc.hidden = !vu; });
+      const v = $("#ccDv"); if (v) v.classList.toggle("cc-cache", !!q || !!DOS_G); };
     if (!DOS_FAIT) { DOS_FAIT = true;
       z.innerHTML = `<h1>Dossiers des élèves</h1><p class="sous">Absences, commandes, avis du magasinier et santé-sécurité de chaque élève.</p>
-        <input id="ccDch" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)">
-        <div class="cc-noms" id="ccDnoms"><p class="sous cc-vide">Chargement…</p></div>`;
-      $("#ccDch").oninput = () => { const q = norm($("#ccDch").value || "").trim(); z.querySelectorAll(".cc-nom").forEach(b => b.hidden = !!q && !b.dataset.n.split(/[\s-]+/).some(m => m.startsWith(q)) && !b.dataset.n.includes(q));
-        z.querySelectorAll(".cc-gt").forEach(t => { let n = t.nextElementSibling, vu = false; while (n && !n.classList.contains("cc-gt")) { if (!n.hidden) vu = true; n = n.nextElementSibling; } t.hidden = !vu; }); }; }
+        <div class="cc-dh"><input id="ccDch" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)"></div>
+        <div class="cc-dw"><div id="ccDv" hidden></div><div class="cc-dchips" id="ccDg" role="group" aria-label="Groupe"></div><div id="ccDnoms"><p class="sous cc-vide">Chargement…</p></div></div>`;
+      $("#ccDch").oninput = filtrer; }
     let N = {}; try { N = Object.assign({}, await prenomsDossier()); } catch(e){}
     const I = infos(), L = Object.keys(N).map(c => ({ c, p:N[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" })).sort((a, b) => a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
-    const zn = $("#ccDnoms"); if (!L.length) { zn.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion de classe) est sur cet appareil.</p>`; return; }
-    const NB = {}; L.forEach(x => NB[x.g] = (NB[x.g] || 0) + 1);
-    let g0 = null; zn.innerHTML = L.map(x => (x.g !== g0 ? (g0 = x.g, enteteG(x.g, NB[x.g])) : "")
-      + carteNom(x, ["N° " + x.c, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "), '<span class="cc-px"></span>')).join("");
-    apercus(zn);
-    zn.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvrirDossier({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, k:(CLES_DOSSIER[b.dataset.c] || {}).k || "" }));
-    $("#ccDch").oninput(); }
+    const zn = $("#ccDnoms"), zg = $("#ccDg"), zv = $("#ccDv"); if (!L.length) { zg.innerHTML = ""; zv.hidden = true; zn.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion de classe) est sur cet appareil.</p>`; return; }
+    const NB = {}; L.forEach(x => NB[x.g] = (NB[x.g] || 0) + 1); const GS = Object.keys(NB); if (DOS_G && !NB[DOS_G]) DOS_G = "";
+    zg.hidden = GS.length < 2; zg.innerHTML = [["", "Tous", L.length]].concat(GS.map(g => [g, g || "Autres", NB[g]])).map(([g, t, n]) => `<button type="button" data-dg="${esc(g)}" aria-pressed="${g === DOS_G}">${esc(t)}<i>${n}</i></button>`).join("");
+    zg.querySelectorAll("[data-dg]").forEach(b => b.onclick = () => { DOS_G = b.dataset.dg; zg.querySelectorAll("[data-dg]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); filtrer(); });
+    zn.innerHTML = GS.map(g => `<section class="cc-dgr" data-g="${esc(g)}">${enteteG(g, NB[g])}<div class="cc-noms">`
+      + L.filter(x => x.g === g).map(x => carteNom(x, ["N° " + x.c, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · "), '<span class="cc-px"></span>')).join("") + `</div></section>`).join("");
+    const ouvre = b => ouvrirDossier({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, k:(CLES_DOSSIER[b.dataset.c] || {}).k || "" });
+    zn.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvre(b));
+    filtrer();
+    /* « À voir » : absences à décider, puis avis du magasinier et santé-sécurité des 7 derniers jours */
+    const aVoir = () => { const d7 = Date.now() - 7 * 864e5, A = new Set((window.ccAbsL || []).map(a => a.c)), V = [];
+      zn.querySelectorAll(".cc-nom").forEach(b => { const a = b._ap, t = (a && a.t) || {}, r = k => (t[k] || []).filter(x => x >= d7).length, P = [];
+        if (A.has(b.dataset.c)) P.push(["ab", "Absence à décider"]); if (r("avis")) P.push(["av", "Avis du magasinier"]); if (r("sst")) P.push(["ss", "Santé-sécurité"]);
+        if (P.length) V.push({ b, P, o:A.has(b.dataset.c) ? 0 : 1 }); });
+      V.sort((x, y) => x.o - y.o); zv.hidden = !V.length; if (!V.length) return;
+      zv.innerHTML = `<div class="cc-gt"><i></i>À voir<span>${V.length}</span></div><div class="cc-noms">` + V.slice(0, 6).map(v => { const b = v.b;
+        return carteNom({ c:b.dataset.c, p:N[b.dataset.c], g:b.dataset.g, eq:b.dataset.eq }, [b.dataset.g, v.P[0][1] + (v.o ? " cette semaine" : "")].filter(Boolean).join(" · "), `<span class="cc-px">${v.P.map(([k, t]) => `<i class="${k}">${t.split(" ")[0]}</i>`).join("")}</span>`); }).join("") + `</div>`;
+      zv.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => ouvre(b)); };
+    aVoir(); apercus(zn).then(aVoir); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
     try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=21"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
@@ -283,7 +301,7 @@
         mpOrDuMois(b.dataset.g || K.g, b.dataset.c, K.k).then(v => { if (v && !b.querySelector(".mp-cour")) { (b.querySelector("b") || b).insertAdjacentHTML("beforeend", " " + mpCouronne); b.classList.add("or"); } }); });
       const un = async () => { while (i < B.length) { const b = B[i++]; let a = null; try { a = await DOSSIER_EL.apercu(b.dataset.c); } catch(e){} if (!a || !b.isConnected) continue;
         const P = [a.abs ? `<i class="ab">${a.abs} abs.</i>` : "", a.avis ? `<i class="av">${a.avis} avis</i>` : "", a.sst ? `<i class="ss">${a.sst} SST</i>` : ""].filter(Boolean).join("");
-        const z = b.querySelector(".cc-px"); if (z) z.innerHTML = P || `<i class="ok">Rien en 30 jours</i>`; } };
+        b._ap = a; const z = b.querySelector(".cc-px"); if (z) z.innerHTML = P || `<i class="ok">Rien en 30 jours</i>`; } };
       await Promise.all([un(), un(), un(), un()]); } catch(e){} }
   async function ouvrirDossier(e){
     if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=14"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
