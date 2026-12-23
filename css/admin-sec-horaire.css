@@ -278,3 +278,26 @@ mark.etx-fjaune,.etx-fjaune{background:#FFE45C}mark.etx-fvert,.etx-fvert{backgro
 /* 22 déc. (Jeremy : « dupliquer devrait être seulement dupliquer et on choisit quelle date ») */
 .hs-rep.hs-dupl>summary,.hs-rep.hs-dupl .cl-chp:has(.hs-jrs),.hs-rep.hs-dupl .cl-chp:has(#hsJusq){display:none}
 .hs-rep.hs-dupl .cl-chp:has(#hsAj)>span:first-child{font-weight:800}
+/* 23 déc. (Jeremy : « change celle du panneau admin dans la section Horaire aussi ») : même allure que l'horaire du Portail
+   (cartes de jour arrondies, cours en couleur pleine de l'enseignant, cases libres en pointillé). L'édition ne change pas. */
+.hs-sem{gap:8px 12px}
+.hs-j{background:var(--ad-fort);border-radius:22px;padding:12px 8px 8px;box-shadow:0 14px 34px -22px rgba(20,30,50,.45),inset 0 0 0 1px var(--ad-bord)}
+.hs-jt{flex-direction:row;align-items:baseline;justify-content:space-between;gap:6px;padding:0 6px;text-align:left;border-radius:0}
+.hs-jt b{font-size:18px;font-weight:800;letter-spacing:-.01em}.hs-jt span{font-size:12.5px;font-weight:700}
+.hs-j.auj .hs-jt{background:none;color:#EB6A22}.hs-j.auj .hs-jt span{color:var(--ad-doux);opacity:1}
+.hs-case{background:none;box-shadow:none;border-radius:18px;padding:22px 0 0}
+.hs-case.vide{box-shadow:inset 0 0 0 1.5px transparent;background-image:none;outline:1.5px dashed var(--ad-bord);outline-offset:-1.5px}
+.hs-case:hover,.hs-case:focus-visible,.hs-case.act{box-shadow:none;outline:2px solid var(--ad-acc);outline-offset:-2px}
+.hs-case.hs-cible{box-shadow:none;outline:3px solid var(--ad-acc);outline-offset:-3px}
+.hs-c.t-cours:not(.na),.hs-c.t-plage,.hs-c.t-autre{border-left:0;border-radius:16px;padding:10px 12px 14px;color:#fff;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--p) 90%,#fff),color-mix(in srgb,var(--p) 80%,#000));box-shadow:0 10px 22px -14px var(--p)}
+.hs-c.t-cours:not(.na) b,.hs-c.t-plage b,.hs-c.t-autre b{font-size:15px;font-weight:800;color:#fff}
+.hs-c.t-cours:not(.na) span,.hs-c.t-plage span,.hs-c.t-autre span{color:rgba(255,255,255,.86)}
+.hs-c.t-cours:not(.na) .hs-h,.hs-c.t-plage .hs-h,.hs-c.t-autre .hs-h{color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.04em}
+.hs-c.t-cours:not(.na) .hs-pr i{display:none}
+.hs-c.t-cours:not(.na) .hs-et>em,.hs-c.t-plage .hs-et>em,.hs-c.t-autre .hs-et>em{color:#fff}
+.hs-c.t-cours:not(.na) .hs-et i,.hs-c.t-plage .hs-et i,.hs-c.t-autre .hs-et i{box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.hs-c.t-conge,.hs-c.t-pedago,.hs-c.t-libre,.hs-c.na{border-radius:16px}
+.hs-c.sel{box-shadow:0 0 0 3px var(--ad-fort),0 0 0 5px var(--ad-acc)}
+.hs-c.conf{box-shadow:0 0 0 3px var(--ad-rouge)}
+.hs-c.hs-fant{background:linear-gradient(160deg,color-mix(in srgb,var(--p) 90%,#fff),color-mix(in srgb,var(--p) 80%,#000))}

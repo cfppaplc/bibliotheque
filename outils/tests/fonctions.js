@@ -5677,7 +5677,7 @@ test("Administration → Horaire : ajouter, modifier, glisser, copier-coller, an
   let e = await etat();
   vrai(e.G === "2508PLC1" || e.G === "2608PLC1", "Groupe pas choisi");
   if (e.G !== "2608PLC1") { await p.click(Z + '.hs-seg [data-g="2608PLC1"]'); await attendre(300); }
-  vrai(await p.locator(Z + ".hs-c").count() === 3 && /Santé sécurité/.test(await p.locator(Z + ".hs-sem").innerText()), "Semaine du 30 nov. : cours absents");
+  vrai(await p.locator(Z + ".hs-c").count() === 3 && /Santé sécurité/.test(await p.locator(Z + ".hs-sem").innerText()), "Semaine du 30 nov. : cours absents"); if (process.env.CAPTURES) await p.locator(Z + ".hs-cal").screenshot({ path: process.env.CAPTURES + "/horaire-admin-sem.png" });
   vrai(await p.locator(Z + ".hs-seg button").count() === 2, "Les deux groupes ne sont pas offerts");
   /* 1er déc. : un groupe créé dans la Gestion de classe a tout de suite son horaire (vide), sans changement à publier de plus */
   const nAv = (await etat()).n;
