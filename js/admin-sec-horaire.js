@@ -926,6 +926,6 @@ window.ADMIN_HORAIRE = (function(){
   function action(a, m){ if (!D) return false; if (m.g && D.groupes && D.groupes[m.g]) G = m.g; if (m.d) BASE = lundi(dt(m.d)); dessiner();
     const e = m.de ? (D.horaire[G] || []).find(x => x.d === m.d && x.de === m.de) : null;
     if (a === "modifier" && e) editer(e); else if (a === "dupliquer" && e) editer(e, null, true); else if (a === "copier" && e) copier([e]); else if (a === "supprimer" && e) supprimer([e]);
-    else if (a === "ajouter" && m.d) editer(null, { d:m.d, p:m.p || "am" }); else if (a === "coller" && m.d && CLIP.length) coller({ d:m.d, p:m.p || (e ? caseDe(e) : "am") }); else return false; return true; }
+    else if (a === "ajouter" && m.d) editer(null, { d:m.d, p:m.p || "am" }); else if (a === "remplacer") remplacer(); else if (a === "coller" && m.d && CLIP.length) coller({ d:m.d, p:m.p || (e ? caseDe(e) : "am") }); else return false; return true; }
   return { vue, assurer:charger, cibler, action, aClip:() => CLIP.length > 0, _muets:MUETS, _avis:AVIS, _etat:() => ({ D, B0, G, n:nChang(), CLIP:CLIP.length, UNDO:UNDO.length }), _preparer:preparer, _sansComp:() => { const G = PUBL && PUBL.groupes; return G && Object.values(G).every(o => o.m && o.mv === 2) ? "deja" : sansCompetences(); }, _lignes:() => LIGNES, _tempeteAviser:async () => { BAN = null; await tempeteAviser(); return BAN; }, _coursAviser:async () => { BAN = null; await coursAviser(); return BAN; } };
 })();

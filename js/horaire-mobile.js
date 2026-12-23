@@ -111,7 +111,7 @@
       + '<h4>Couleur des cours</h4>' + seg("couleur", [["prof", "Par enseignant"], ["matiere", "Par matière"]])
       + '<h4>Afficher</h4><div class="hm-sl">' + sw("local", "Locaux") + sw("prec", "Précisions", "Le texte sous le nom du cours (groupes, consignes…)") + sw("soir", "Cours du soir") + '</div>'
       + '<h4>À l\'ouverture</h4>' + seg("ouvrir", [["moi", "Mon horaire"], ["dernier", "Dernier groupe vu"]])
-      + (ad ? '<h4>Modifier</h4><p class="hm-sn">Garde le doigt sur un cours ou une période libre pour le modifier, le copier, le coller ou le supprimer.</p><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
+      + (ad ? '<h4>Modifier</h4><p class="hm-sn">Garde le doigt sur un cours ou une période libre pour le modifier, le copier, le coller ou le supprimer.</p><button type="button" class="hm-sb" data-rp>Remplacer un enseignant…</button><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
       + '<button type="button" class="hm-sok">Terminé</button></div>';
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
     const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
@@ -119,6 +119,7 @@
     d.querySelectorAll(".hm-sseg button").forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k; P[k] = k === "jours" ? +b.dataset.v : b.dataset.v; garderP();
       b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); rendre(true); });
     d.querySelectorAll(".hm-sw input").forEach(i => i.onchange = () => { P[i.dataset.k] = i.checked; garderP(); rendre(true); });
+    const rp = d.querySelector("[data-rp]"); if (rp) rp.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier && mpHoraireModifier({ remplacer:true }), 200); };   /* 22 déc. (Jeremy : « les remplacements, on y a accès comment ») */
     const ed = d.querySelector("[data-ed]"); if (ed) ed.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier(), 200); }; }
   function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return; const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }

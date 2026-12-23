@@ -466,3 +466,4 @@
 - 2026-12-22 : horaire cellulaire : blocs jamais écrasés sous leur contenu (heure + étiquette Examen devenaient une ligne blanche, local coupé), carte qui défile si besoin; période « Libre » inscrite = case libre en pointillé.
 - 2026-12-22 : horaire cellulaire : étiquettes à leur couleur (Examen mauve #7d4bc2), une pastille par étiquette.
 - 2026-12-22 : horaire cellulaire : précision sans fond blanc (texte blanc, surlignés aux couleurs exactes, textes en couleur en teinte claire).
+- 2026-12-22 : Portail → horaire cellulaire → roue : « Remplacer un enseignant… » (admins) ouvre la fenêtre de remplacement seule par-dessus l'horaire (action remplacer).

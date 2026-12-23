@@ -368,7 +368,8 @@
     m.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { const a = b.dataset.a; fermer(); if (!EDH_PRET) toastH("Un instant : ouverture de l'éditeur…", true);
       if (a === "modifier" || a === "dupliquer" || a === "ajouter") edhMode(true);
       if (a === "copier") EDH_CLIPG = c.g; edhEnvoyer(Object.assign({ mp:"horaire-action", a }, c)); }); }
-  function ouvrirEditeurH(c, el){ if (c && c.d && (c.g || c.vide)) return menuH(c, el);   /* 22 déc. : case libre / fête en « Moi » (sans groupe) = même menu, pas l'éditeur complet */
+  function ouvrirEditeurH(c, el){ if (c && c.d && (c.g || c.vide)) return menuH(c, el);
+    if (c && c.remplacer) { edhMode(true); edhEnvoyer({ mp:"horaire-action", a:"remplacer" }); return; }   /* 22 déc. : « Remplacer un enseignant… » depuis les réglages : sa fenêtre seule, par-dessus l'horaire */   /* 22 déc. : case libre / fête en « Moi » (sans groupe) = même menu, pas l'éditeur complet */
     const d = edhPreparer(); d.classList.remove("tir"); edhEnvoyer({ mp:"horaire-mode", tir:false }); d.classList.add("on"); d.removeAttribute("aria-hidden"); document.documentElement.classList.add("cc-edhOn"); }
   /* 21 déc. (Jeremy : idée 2) : bande des jours de la semaine au-dessus de Mon horaire (cellulaire) : Lun à Ven, points de couleur par cours,
      aujourd'hui dans un rond orange, le jour à l'écran souligné; toucher un jour = y aller. Construite à partir de la bande de l'horaire (rien de neuf chargé). */
