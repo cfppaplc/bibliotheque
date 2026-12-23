@@ -396,7 +396,6 @@
     return d; }
   addEventListener("message", ev => { if (ev.origin !== location.origin || !ev.data || ev.data.mp !== "horaire-pret") return; EDH_PRET = true;
     const d = document.getElementById("ccEdH"); if (d) d.classList.add("pret"); });
-  function edhCibler(c){ const f = document.querySelector("#ccEdH iframe"); try { f.contentWindow.postMessage(Object.assign({ mp:"horaire-cibler" }, c), location.origin); } catch(e){} }
   /* 22 déc. (Jeremy : « je veux que ça reste sur l'app sans rien quitter », « ça prend une éternité ») : l'éditeur est préparé d'avance, caché, dès que
      l'onglet Horaire s'ouvre (administrateur); toucher longtemps un cours ou « Modifier l'horaire » le montre tout de suite, au bon cours. */
   /* 22 déc. (Jeremy : « ça ouvre pas directement modifié, ça m'amène à un deuxième horaire ») : garder le doigt sur un cours de SON horaire
@@ -513,7 +512,7 @@
         <p class="aj-cd"></p>${R.maintenant ? `<span class="aj-pg"><i style="width:${Math.round(R.prog * 100)}%"></i></span>` : ""}</div>`; }
     else if (R && R.repos) ciel += `<div class="aj-cours"><p class="aj-cm">${esc(R.repos)}</p></div>`;
     else if (HOR && !R) ciel += `<div class="aj-cours"><p class="aj-cs">Chargement de l'horaire…</p></div>`;
-    let x = `<button type="button" class="aj-ciel m-${moment}"${HOR ? ' data-aj="hor"' : ""}><i class="aj-astre" aria-hidden="true"></i><i class="aj-et" aria-hidden="true"></i>${ciel}</button>`;
+    let x = `<button type="button" class="aj-ciel m-${moment}"${HOR ? ' data-aj="hor"' : ""}>${ciel}</button>`;
     /* tuiles : commandes (orange si des paniers attendent) et absences, avec pastille d'icône de couleur, chiffre qui compte */
     x += `<div class="aj-g">
       <button type="button" class="aj-t${A.length ? " chaud" : ""}" data-aj="cmd"><span class="aj-ic o">${ico("cmd")}</span><b class="aj-nb" data-n="${A.length}">0</b><span class="aj-tl">${A.length ? pl(A.length, "Commande à approuver", "Commandes à approuver") : "Rien à approuver"}</span>

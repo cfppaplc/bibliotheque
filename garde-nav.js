@@ -316,7 +316,6 @@ html.clair .mp-plusM,body.clair .mp-plusM{background:#fff;color:#1E2A44;border-c
   }
   /* l'outil demandé est affiché seul (navigation.js ouvre le nouveau puis ferme l'ancien 260 ms plus tard) */
   const rendu = k => etat() === k && ["#planOv", "#actOv", "#accueilOv"].filter(vis).length <= (k === "biblio" ? 0 : 1);
-  function attendreRendu(k, fin){ const t0 = Date.now(); const v = () => { if (rendu(k) || Date.now() - t0 > 650) return setTimeout(fin, 40); setTimeout(v, 30); }; setTimeout(v, 30); }
   function aller(k, e, href){
     href = href || HREF[k];
     if (BIB && window.mpAller && k !== "labo" && k !== "labo3d" && k !== "outils"){

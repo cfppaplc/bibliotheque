@@ -123,12 +123,12 @@ html.mc .fi-av{background:var(--mc-acc);color:var(--mc-acc-txt)}
 html.mc .fi-t button{width:46px;height:46px;background:var(--mc-carte-fort)}
 html.mc .fi-b{padding:6px 24px 24px}
 html.mc .fi-b h4{color:var(--mc-acc)}
-html.mc .fi-eq button{min-width:50px;min-height:50px;border-radius:16px;background:var(--am-op2);border-color:var(--mc-bord)}
-html.mc .fi-eq button.on{background:var(--mc-acc);border-color:var(--mc-acc);color:var(--mc-acc-txt)}
+
+
 html.mc .fi-l div{background:var(--mc-carte);border-color:var(--mc-bord);border-radius:16px;padding:11px 14px}
-html.mc .pd-l label{background:var(--mc-carte);border-color:var(--mc-bord);border-radius:16px;min-height:52px}
+
 html.mc :is(#gaAide,#lbDlg)>button,html.mc #locDlg .pd-nv{min-height:50px;border-radius:25px;background:var(--mc-acc);color:var(--mc-acc-txt);border:0;padding:0 24px}
-html.mc #locDlg .pd-nv{background:none;border:1px dashed var(--mc-bord);color:var(--mc-txt)}
+
 html:is(.mc,.mcc) .bx :is(textarea,input[type=text]){border-color:var(--mc-bord);background:var(--am-op2);border-radius:16px}
 html.mc .ga-toast,html:is(.mc,.mcc) .toast{background:var(--mc-txt);color:var(--mc-fond);border-radius:22px;padding:14px 22px;box-shadow:var(--mc-ombre-p)}
 

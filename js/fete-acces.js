@@ -38,7 +38,6 @@
   function fantome(r){ return toile(Math.ceil(r * 2.6), function(g){ g.fillStyle = "rgba(240,236,255,.85)"; g.beginPath(); g.moveTo(-r * .8, r * .9); g.lineTo(-r * .8, -r * .1); g.arc(0, -r * .1, r * .8, Math.PI, 0); g.lineTo(r * .8, r * .9);
     for (var k = 0; k < 4; k++){ g.quadraticCurveTo(r * (.6 - k * .4), r * .6, r * (.4 - k * .4), r * .9); } g.fill(); g.fillStyle = "#1a1024"; g.beginPath(); g.ellipse(-r * .28, -r * .15, r * .13, r * .2, 0, 0, 6.29); g.ellipse(r * .28, -r * .15, r * .13, r * .2, 0, 0, 6.29); g.fill(); g.beginPath(); g.ellipse(0, r * .2, r * .12, r * .16, 0, 0, 6.29); g.fill(); }); }
   function etincelle(r, col){ return toile(Math.ceil(r * 2.4), function(g){ g.fillStyle = col; g.shadowColor = col; g.shadowBlur = r * .6; g.beginPath(); g.moveTo(0, -r); g.quadraticCurveTo(r * .12, -r * .12, r, 0); g.quadraticCurveTo(r * .12, r * .12, 0, r); g.quadraticCurveTo(-r * .12, r * .12, -r, 0); g.quadraticCurveTo(-r * .12, -r * .12, 0, -r); g.fill(); }); }
-  function petale(r, col){ return toile(Math.ceil(r * 2.4), function(g){ g.fillStyle = col; g.beginPath(); g.ellipse(0, 0, r * .6, r, 0, 0, 6.29); g.fill(); }); }
   var SPR = {
     noel: { img:[flocon(4), flocon(7), flocon(11)], sens:1, n:46 },
     halloween: { img:[feuille(6, "#F07A1F"), chauve(9, "#6e4fa0"), feuille(8, "#c4561a"), chauve(13, "#8a68c0"), fantome(14)], sens:1, n:30, chauves:true, vol:[1, 3, 4] },

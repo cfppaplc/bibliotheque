@@ -724,13 +724,13 @@ html.zflou .reader:not(.wbon) #rinner{will-change:transform}
 
   /* ---------- Apparitions et disparitions en fondu (entrée ET sortie) ---------- */
   :root{--ease:cubic-bezier(.2,.8,.2,1)}
-  .resume,.toast,.timer,.penbar,.noir,.spot,.cache,.wbboard,.laser,.mmenu,.admin,.pwbox,.classe-out{
+  .resume,.toast,.timer,.penbar,.noir,.spot,.cache,.wbboard,.laser,.mmenu,.admin,.classe-out{
     transition:opacity .32s ease,translate .32s var(--ease),scale .32s var(--ease),display .32s allow-discrete}
-  .resume[hidden],.toast[hidden],.timer[hidden],.penbar[hidden],.noir[hidden],.spot[hidden],.cache[hidden],.wbboard[hidden],.laser[hidden],.mmenu[hidden],.admin[hidden],.pwbox[hidden]{opacity:0}
+  .resume[hidden],.toast[hidden],.timer[hidden],.penbar[hidden],.noir[hidden],.spot[hidden],.cache[hidden],.wbboard[hidden],.laser[hidden],.mmenu[hidden],.admin[hidden]{opacity:0}
   .resume[hidden]{translate:-50% -14px}
   .toast[hidden],.timer[hidden],.penbar[hidden]{translate:0 14px}
-  .mmenu[hidden] .mmenu-box,.admin[hidden] .admin-box,.pwbox[hidden] .pwcard{scale:.96;translate:0 12px}
-  .mmenu .mmenu-box,.admin .admin-box,.pwbox .pwcard{transition:scale .32s var(--ease),translate .32s var(--ease)}
+  .mmenu[hidden] .mmenu-box,.admin[hidden] .admin-box{scale:.96;translate:0 12px}
+  .mmenu .mmenu-box,.admin .admin-box{transition:scale .32s var(--ease),translate .32s var(--ease)}
   @starting-style{
     .resume:not([hidden]){opacity:0;translate:-50% -14px}
     .toast:not([hidden]),.timer:not([hidden]),.penbar:not([hidden]){opacity:0;translate:0 14px}

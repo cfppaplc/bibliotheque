@@ -274,12 +274,11 @@ body.photo .ciel-j{opacity:0}
 .photo .lg-tit{display:inline-flex}
 .lg-groupe{grid-column:1/-1;display:block;width:100%;height:clamp(130px,24vh,280px);object-fit:cover;object-position:center 31%;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.4);margin-top:10px;animation:lgMonte .9s both}
 
-/* cartes « affiche de film » : photo pleine carte, titre en lettres de cinéma */
-.j-film-im{position:relative;aspect-ratio:3/4;background:#222 center/cover no-repeat}
-.j-film-im::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgba(8,10,16,.92))}
-.j-film-t{position:absolute;left:0;right:0;bottom:16px;z-index:1;text-align:center;color:#F4EFE6;font-family:Georgia,"Times New Roman",serif;font-size:30px;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 2px 12px rgba(0,0,0,.8)}
-.j-film.loups .j-film-t{color:#FFB199}
-.j-film p:first-of-type{margin-top:14px}
+/* cartes « affiche de film » : photo pleine carte{position:relative;aspect-ratio:3/4;background:#222 center/cover no-repeat}
+
+
+
+
 .lg-film{width:210px;height:280px}
 .lg-film .lg-rev-face{background:#111}
 .lg-film-im{position:absolute;inset:0;background:#222 center/cover no-repeat;animation:lgGris 1.2s ease calc(var(--d) + 1.6s) forwards}

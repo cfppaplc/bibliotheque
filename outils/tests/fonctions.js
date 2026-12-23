@@ -2882,7 +2882,7 @@ test("Sécurité (28 nov.) : la boîte se lit avec le compte + la clé d'approba
 });
 test("Sécurité (28 nov.) : avis seulement par mp_avis (secret partagé), la fonction panier-avis exige x-mp-secret et limite CORS", async () => {
   const fs = require("fs"), path = require("path"), RAC = path.join(__dirname, "..", "..");
-  const sql = fs.readFileSync(path.join(RAC, "outils", "securite-28nov.sql"), "utf8"), ts = fs.readFileSync(path.join(RAC, "outils", "supabase", "panier-avis", "index.ts"), "utf8");
+  const sql = fs.readFileSync(path.join(RAC, "outils", "sql-archive", "securite-28nov.sql"), "utf8"), ts = fs.readFileSync(path.join(RAC, "outils", "supabase", "panier-avis", "index.ts"), "utf8");
   vrai((sql.match(/net\.http_post/g) || []).length === 1 && /function public\.mp_avis[\s\S]{0,600}x-mp-secret/.test(sql), "Un net.http_post n'utilise pas mp_avis");
   vrai(/x-mp-secret/.test(ts) && /MP_SECRET/.test(ts) && /"Access-Control-Allow-Origin": "https:\/\/metierplus\.app"/.test(ts) && !/err: String\(e\)/.test(ts), "panier-avis : secret, CORS ou message d'erreur");
   vrai(!/8f2f917e3d5a/.test(sql), "Le code d'essai (empreinte) est recopié dans securite-28nov.sql");
@@ -4283,43 +4283,6 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 3 déc. (Jeremy : « enlever l'info sur ton cours aujourd'hui » dans le Portail) : la carte Prochain cours est cachée */
     vrai(!(await p.isVisible("#ccHor .hg-now")), "Centre de contrôle : la carte Prochain cours paraît encore (ou pas d'horaire)");
     await p.screenshot({ path: CAP + "/cc-390-mon-horaire.png" });
-    if (process.env.ANCIENNE_GRILLE) {   /* 22 déc. : vérifications de l'ancienne grille au cellulaire (remplacée par la nouvelle vue, testée dans « Horaire du groupe ») */
-    await p.click('#ccHor [data-mode="groupes"]'); await attendre(500);
-    vrai(/Santé sécurité[\s\S]*Sylvain/.test(await p.locator("#ccHor .hg-band").innerText()) && await p.locator("#ccHor .hg-grs").count() === 1 && !(await p.locator("#ccHor [data-vue], #ccHor [data-prof]").count()), "Centre de contrôle : bascule vers l'horaire des groupes (simplifié)");
-    await p.click('#ccHor [data-mode="moi"]'); await attendre(500);
-    /* 21 déc. (« quand on ouvre l'onglet Horaire, ça devrait ouvrir à la date d'aujourd'hui ») : après être allé à une autre semaine, revenir à l'onglet = aujourd'hui */
-    { await p.evaluate(() => mpHoraire.voir("2026-12-14")); await attendre(500); const av = await p.locator("#ccHor").innerText();
-      await p.click('#ccBar [data-cc="cmd"]'); await attendre(400); await p.click('#ccBar [data-cc="hor"]'); await attendre(700); const ap = await p.locator("#ccHor").innerText();
-      vrai(/Aujourd'hui/.test(av) && !/Aujourd'hui/.test(ap) && /Lun\s*30/i.test(ap), "Horaire : en revenant à l'onglet, pas à la semaine d'aujourd'hui " + av.slice(0, 90).replace(/\n/g, " ") + " → " + ap.slice(0, 160).replace(/\n/g, " ")); }
-    /* 21 déc. (idées 2 et 4) : bande des jours Lun à Ven (aujourd'hui en orange) et détail d'un cours en fiche qui monte du bas */
-    { await attendre(400); const sm = await p.evaluate(() => [...document.querySelectorAll("#ccHor .cc-sem button")].map(b => b.textContent.replace(/\s+/g, "") + (b.classList.contains("auj") ? "*" : "")));
-      vrai(sm.length === 5 && sm[0] === "Lun30*", "Horaire : bande des jours absente ou fausse " + sm.join(","));
-      await p.click('#ccHor .cc-sem [data-d="2026-12-02"]'); await attendre(700);
-      vrai(await p.evaluate(() => document.querySelector('#ccHor .cc-sem [data-d="2026-12-02"]').classList.contains("vu")), "Horaire : toucher Mer 2 dans la bande ne va pas à ce jour");
-      await p.click('#ccHor .cc-sem [data-d="2026-11-30"]'); await attendre(600);
-      const g = p.locator("#ccHor .hg-gc").first(); if (await g.count()) { await g.click(); await attendre(600);
-        const bu = await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-bulle"); return b && !b.hidden ? getComputedStyle(b).position : ""; });
-        vrai(bu === "fixed", "Horaire : le détail du cours n'est pas une fiche du bas " + bu); await p.screenshot({ path: CAP + "/cc-390-horaire-fiche.png" });
-        await p.click("#ccLT h1"); await attendre(400); } }
-    /* 21 déc. (« ça commence à faire chargé ») : une seule rangée (Mon horaire | Groupes + ⋯); Jours / Mois et le reste dans la fiche d'options */
-    { const vis = await p.evaluate(() => [".hg-jm", ".hg-disc", ".hg-tete"].filter(x => { const e = document.querySelector("#ccHor " + x); return e && e.offsetHeight; }));
-      vrai(!vis.length && await p.isVisible("#ccHor .cc-plus"), "Horaire : la rangée de commandes n'est pas simplifiée " + vis);
-      await p.click("#ccHor .cc-plus"); await attendre(500); vrai(await p.isVisible('#ccHm [data-hm="mois"]'), "Horaire : la fiche d'options ne s'ouvre pas");
-      if (CAP) await p.screenshot({ path: CAP + "/cc-390-horaire-options.png" });
-      await p.click('#ccHm [data-hm="mois"]'); await attendre(700); vrai(await p.evaluate(() => !!document.querySelector('#ccHor [data-jm="mois"].on')), "Horaire : Mois dans la fiche ne change pas la vue");
-      await p.click("#ccHor .cc-plus"); await attendre(500); await p.click('#ccHm [data-hm="jours"]'); await attendre(700); }
-    vrai(await p.locator("#ccHor .hg-now").count() === 1, "Centre de contrôle : retour à Mon horaire");
-    /* 3 déc. : Absences → « Voir dans l'horaire » : bon jour, case en évidence */
-    await p.click('#ccHor [data-mode="groupes"]'); await attendre(400);
-    await p.evaluate(() => CC.voirHoraire("2026-12-02", "x")); await attendre(1500);
-    const vh = await p.evaluate(() => ({ o: CC.onglet, mj: mpHoraire.etat.mj, mode: mpHoraire.etat.mode, fl: !!document.querySelector("#ccHor .hg-flash") }));
-    vrai(vh.o === "hor" && vh.mj === "2026-12-02" && vh.mode === "moi" && vh.fl, "Centre de contrôle : Voir dans l'horaire " + JSON.stringify(vh));
-    /* 3 déc. (« le rendez-vous doit aussi se mettre dans l'horaire du prof ») */
-    await attendre(2500); await p.evaluate(() => mpHoraire.voir("2026-12-02")); await attendre(800); { const tx = await p.locator("#ccHor").innerText(); vrai(/Récupération/.test(tx), "Centre de contrôle : rendez-vous absent de Mon horaire : " + tx.replace(/\s+/g, " ").slice(0, 400)); }
-    /* 3 déc. : toucher le rendez-vous → Déplacer / Annuler */
-    await p.evaluate(() => { const c = [...document.querySelectorAll("#ccHor [data-ce]")].find(x => /Récupération/.test(x.textContent)); if (c) c.click(); }); await attendre(500);
-    vrai(await p.evaluate(() => !!document.querySelector("#ccHor .hg-bulle:not([hidden]) [data-rdvm]") && !!document.querySelector("#ccHor .hg-bulle [data-rdvx]")), "Centre de contrôle : Déplacer / Annuler absents de la bulle du rendez-vous");
-    }
     /* 3 déc. : échanges d'horaire (outils/echanges.sql) : bouton « Échanges » (1 demande reçue), solde « Tu dois 3,5 h à Michel » */
     vrai(await p.evaluate(() => { const b = document.querySelector("#ccHor .hg-ech i"); return !!b && b.hidden; }), "Échanges : bouton absent ou pastille sans demande " + JSON.stringify(await p.evaluate(() => [mpHoraire._ech().length, !!document.querySelector("#ccHor .hg-tete"), !!document.querySelector("#ccHor .hg-tete .hg-x"), !!document.querySelector("#ccHor .hg-pdf"), p => 0])));
     await p.evaluate(() => document.querySelector("#ccHor .hg-ech").click()); await attendre(500);
