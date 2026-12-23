@@ -225,7 +225,7 @@
 /* 23 déc. : semaine au complet (pincer pour dézoomer) */
 @media (max-width:760px),(pointer:coarse) and (max-height:520px){
   .hm.hm-n5 .hm-car{gap:4px}
-  .hm.hm-n5 .hm-j{flex-basis:calc((100% - 40px) / 5);scroll-snap-align:none;padding:8px 3px 4px;border-radius:14px}
+  .hm.hm-n5 .hm-j{box-sizing:border-box;flex-basis:var(--hm-cw,calc((100vw - 40px) / 5));scroll-snap-align:none;padding:8px 3px 4px;border-radius:14px}
   .hm.hm-n5 .hm-j.hm-lun{scroll-snap-align:start;margin-left:30px}
   .hm.hm-n5 .hm-j{min-width:0;overflow:hidden}.hm.hm-n5 .hm-j header{min-width:0}.hm.hm-n5 .hm-j header>*{display:block;max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
   .hm.hm-n5 .hm-j header b{font-size:12px}.hm.hm-n5 .hm-j header>:not(b){font-size:9.5px}
@@ -234,4 +234,9 @@
   .hm.hm-n5 .hm-b small{font-size:7.5px;letter-spacing:0}.hm.hm-n5 .hm-t b{font-size:11px;line-height:1.15;word-break:break-word;hyphens:auto}
   .hm.hm-n5 .hm-t em,.hm.hm-n5 .hm-t span,.hm.hm-n5 .hm-l,.hm.hm-n5 .hm-ets{display:none}
   .hm.hm-n5 .hm-lib,.hm.hm-n5 .hm-off,.hm.hm-n5 .hm-fete{font-size:9.5px;padding:4px}
+  /* 23 déc. : semaine alignée : largeur en vw (Safari calcule les % autrement), bandeau des jours aligné sur les colonnes, en-tête des cartes caché (le bandeau donne déjà les dates) */
+  .hm.hm-n5 .hm-wk{justify-content:flex-start;gap:4px;margin-left:-8px;margin-right:-8px}
+  .hm.hm-n5 .hm-wk button{width:var(--hm-cw,calc((100vw - 40px) / 5));flex:0 0 auto}
+  .hm.hm-n5 .hm-j>header{display:none}
+  .hm.hm-n5 .hm-j{padding-top:4px}
 }

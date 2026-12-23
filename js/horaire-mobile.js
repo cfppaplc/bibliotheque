@@ -70,6 +70,7 @@
     const bandeau = () => { WK.innerHTML = JC.map((j, i) => { const d = plus(BASE, i); return '<button type="button" data-d="' + iso(d) + '" class="' + (iso(d) === iso(auj) ? 'auj ' : '') + (i === IDX ? 'on' : '') + '">' + j + '<b>' + d.getDate() + '</b></button>'; }).join(""); };
     const posD = d => { const c = car.querySelector('.hm-j[data-d="' + d + '"]'); return c ? c.offsetLeft - parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) : null; };   /* 22 déc. : deux jours à l'écran, le jour choisi à gauche */
     bandeau();
+    { const n = ZN || P.jours; Z.className = "hm hm-n" + n; Z.style.setProperty("--hm-n", n); if (car.clientWidth) Z.style.setProperty("--hm-cw", ((car.clientWidth - 40) / 5) + "px"); }
     { const p0 = posD(iso(plus(BASE, (ZN || P.jours) === 5 ? 0 : IDX))); if (p0 != null) { car.style.scrollSnapType = "none"; car.scrollLeft = p0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }   /* 22 déc. : sans saut ni flash */
     const centre = () => { const mid = car.scrollLeft + parseFloat(getComputedStyle(car).scrollPaddingLeft || 0) + 20; return [...car.querySelectorAll(".hm-j")].find(c => mid >= c.offsetLeft - 6 && mid <= c.offsetLeft + c.offsetWidth + 6); };
     let t = 0, arr = 0;
@@ -82,7 +83,7 @@
         if (iso(l) <= iso(plus(PREM, 7))) { const w0 = car.scrollWidth, x0 = car.scrollLeft; let h2 = ""; for (let k = 0; k < 3; k++) { PREM = plus(PREM, -7); h2 = semaine(PREM) + h2; } car.style.scrollSnapType = "none"; car.insertAdjacentHTML("afterbegin", h2); car.scrollLeft = x0 + car.scrollWidth - w0; requestAnimationFrame(() => { car.style.scrollSnapType = ""; }); } }, 140); }, { passive:true });
     WK.addEventListener("click", ev => { const b = ev.target.closest("button[data-d]"); if (!b) return; const p1 = posD(b.dataset.d); if (p1 != null) car.scrollTo({ left:p1, behavior:"smooth" }); });
     Z.querySelectorAll(".hm-seg button").forEach(b => b.onclick = () => { SEL = b.dataset.s; LS.set("hmSel", SEL); Z.classList.add("hm-chg"); rendre(true); setTimeout(() => Z.classList.remove("hm-chg"), 260); });
-    { const n = ZN || P.jours; Z.className = "hm hm-n" + n; Z.style.setProperty("--hm-n", n); }
+    { const n = ZN || P.jours; Z.className = "hm hm-n" + n; Z.style.setProperty("--hm-n", n); if (car.clientWidth) Z.style.setProperty("--hm-cw", ((car.clientWidth - 40) / 5) + "px"); }
     pincer(car);
     Z.querySelector(".hm-cal").onclick = allerA;
     { const ex = Z.querySelector(".hm-ex"), n = mpHoraire.echAtt ? mpHoraire.echAtt() : 0; ex.querySelector("i").hidden = !n; ex.querySelector("i").textContent = n; ex.onclick = () => mpHoraire.mobEch && mpHoraire.mobEch(); }
@@ -164,7 +165,7 @@
     if (!h._hmObs) { h._hmObs = new MutationObserver(() => { if (!h.hidden && Z && h.contains(Z) && MQ.matches) { BASE = null; rendre(); } }); h._hmObs.observe(h, { attributes:true, attributeFilter:["hidden"] }); } }
   { let caché = 0; document.addEventListener("visibilitychange", () => { if (document.hidden) caché = Date.now(); else if (caché && Date.now() - caché > 6e5 && Z && MQ.matches) { const h = document.getElementById("ccHor"); if (h && !h.hidden && h.contains(Z)) { BASE = null; rendre(); } } }); }
   MQ.addEventListener && MQ.addEventListener("change", () => { document.documentElement.classList.toggle("hm-on", MQ.matches); if (MQ.matches) rendre(true); });
-  addEventListener("resize", () => hauteur(), { passive:true });
+  addEventListener("resize", () => { hauteur(); const c = Z && Z.querySelector(".hm-car"); if (c && c.clientWidth) Z.style.setProperty("--hm-cw", ((c.clientWidth - 40) / 5) + "px"); }, { passive:true });
   /* 22 déc. (Jeremy : « la page devient blanche et écrit Chargement… pas dans la nouvelle interface ») : chargement dessiné comme l'horaire */
   function squelette(z){ if (!MQ.matches || !z) return false; document.documentElement.classList.add("hm-on");
     z.insertAdjacentHTML("afterbegin", '<div class="hm hm-sq" aria-label="Chargement de l\'horaire"><div class="hm-h"><div class="hm-r1"><h2>Horaire</h2></div><div class="hm-seg"><i></i><i></i><i></i></div><div class="hm-wk">' + JC.map(j => '<button type="button">' + j + '<b>·</b></button>').join("") + '</div></div><div class="hm-car"><section class="hm-j"><i></i><i></i></section><section class="hm-j"><i></i><i></i></section></div></div>'); return true; }
