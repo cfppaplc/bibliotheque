@@ -14,7 +14,8 @@
   "use strict";
   if (window.CC) return;
   /* même liste que outils/sst.sql, js/dossier-eleve.js et la fonction panier-avis */
-  const SST_L = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
+  const SST_L = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre", "Utilisation du cellulaire"];   /* 24 déc. (Jeremy) : 10 = cellulaire, affiché avant « Autre » */
+  const SST_ORDRE = [1, 2, 3, 4, 5, 6, 7, 8, 10, 9], jourIci = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const I = {
     cmd:'<path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
     dos:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 14h6"/>',
@@ -317,6 +318,7 @@
         <div class="cc-dw"><div id="ccDv" hidden></div><div class="cc-dchips" id="ccDg" role="group" aria-label="Groupe"></div><div id="ccDnoms"><p class="sous cc-vide">Chargement…</p></div></div>`;
       $("#ccDch").oninput = filtrer;
       $("#ccDrdv").onclick = () => { if (window.mpHoraireRdv) mpHoraireRdv({ g:DOS_G || "" }); else toast("Ouvre l'onglet Horaire une fois, puis réessaie."); }; }
+    cssDossier();   /* 24 déc. : la mise en page du dossier se charge d'avance */
     let N = {}; try { N = Object.assign({}, await prenomsDossier()); } catch(e){}
     const I = infos(), L = Object.keys(N).map(c => ({ c, p:N[c], g:(I[c] && I[c].g) || (CLES_DOSSIER[c] && CLES_DOSSIER[c].g) || "", eq:(I[c] && I[c].eq) || "" })).sort((a, b) => a.g.localeCompare(b.g) || a.p.localeCompare(b.p, "fr"));
     const zn = $("#ccDnoms"), zg = $("#ccDg"), zv = $("#ccDv"); if (!L.length) { zg.innerHTML = ""; zv.hidden = true; zn.innerHTML = `<p class="sous cc-vide">Tes élèves apparaissent ici quand ton dossier (Gestion de classe) est sur cet appareil.</p>`; return; }
@@ -349,7 +351,7 @@
         RDVL = {}; L2.forEach(x => { if (x && x.rdv && x.rdv.c && x.rdv.d >= auj && (x.rep === "oui" || x.rep === "non")) RDVL[String(x.rdv.c)] = x.rep; }); aVoir(); } catch(e){} })(); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
-    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=21"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+    try { if (!window.DOSSIER_EL) { await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=22"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
       if (!window.DOSSIER_EL || !DOSSIER_EL.apercu) return;
       const B = [...zn.querySelectorAll(".cc-nom")]; let i = 0;
       if (window.mpOrDuMois) B.forEach(b => { const K = CLES_DOSSIER[b.dataset.c]; if (!K || !K.k) return;   /* 5 déc. (Jeremy : « je ne la vois pas dans l'onglet Dossiers du Portail ») */
@@ -358,10 +360,17 @@
         const P = [a.abs ? `<i class="ab">${a.abs} abs.</i>` : "", a.avis ? `<i class="av">${a.avis} avis</i>` : "", a.sst ? `<i class="ss">${a.sst} SST</i>` : ""].filter(Boolean).join("");
         b._ap = a; const z = b.querySelector(".cc-px"); if (z) z.innerHTML = P || `<i class="ok">Rien en 30 jours</i>`; } };
       await Promise.all([un(), un(), un(), un()]); } catch(e){} }
+  let CSSD = null;
+  function cssDossier(){ if (CSSD) return CSSD; return CSSD = new Promise(ok => { let l = document.querySelector('link[href^="css/dossier-eleve.css"]');
+      const pret = () => { try { return !!(l.sheet && l.sheet.cssRules.length); } catch(e){ return false; } }; let fini = false; const fin = v => { if (fini) return; fini = true; if (!v) { CSSD = null; try { l.remove(); } catch(e){} } ok(v); };
+      if (l && pret()) return fin(true);
+      if (!l) { l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=14"; document.head.appendChild(l); }
+      l.addEventListener("load", () => fin(true)); l.addEventListener("error", () => fin(false)); const t0 = Date.now(), v = setInterval(() => { if (pret()) { clearInterval(v); fin(true); } else if (Date.now() - t0 > 12000) { clearInterval(v); fin(false); } }, 150); }); }
   async function ouvrirDossier(e){
-    if (!document.querySelector('link[href^="css/dossier-eleve.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/dossier-eleve.css?v=14"; document.head.appendChild(l); }   /* 3 déc. : le script peut déjà être là (pastilles de la liste) sans la feuille de style */
+    /* 24 déc. (capture de Jeremy, réseau faible : dossier affiché sans mise en page) : on attend que la feuille de style soit arrivée avant d'ouvrir le dossier */
+    if (!(await cssDossier())) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     if (!window.DOSSIER_EL) {
-      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=21"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
+      await new Promise(ok => { const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=22"; sc.onload = sc.onerror = ok; document.head.appendChild(sc); }); }
     if (!window.DOSSIER_EL) { toast("Le dossier n'a pas pu s'ouvrir. Vérifie la connexion."); return; }
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
@@ -614,7 +623,8 @@
           <input id="ccCh" class="cc-ch" type="search" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Cherche un élève" aria-label="Cherche un élève (prénom)">
           <div class="cc-noms" id="ccNoms"></div></div>
         <div class="cc-b" hidden><div id="ccEl"></div>
-          <div class="sec">Manquement</div><div class="cc-regles" role="group" aria-label="Manquement">${SST_L.slice(1).map((t, i) => `<button class="cc-r" data-r="${i + 1}" aria-pressed="false">${esc(t)}</button>`).join("")}</div>
+          <div class="sec">Manquement</div><div class="cc-regles" role="group" aria-label="Manquement">${SST_ORDRE.map(i => `<button class="cc-r" data-r="${i}" aria-pressed="false">${esc(SST_L[i])}</button>`).join("")}</div>
+          <div class="sec">Date</div><div class="cc-sdate"><input id="ccDate" type="date" aria-label="Date du manquement"></div>
           <div class="cc-note"><input id="ccNote" maxlength="80" autocomplete="off" placeholder="Note (facultative)" aria-label="Note courte"><small class="cc-av" id="ccNoteQ">Aucun détail de santé ni aucun nom. 80 caractères au plus.</small></div>
           <button class="btn p cc-go" id="ccGo" disabled>${ico("sig")}<span>Signaler</span></button>
           <p class="cc-aide" id="ccAide">Choisis le manquement.</p></div>`;
@@ -654,7 +664,7 @@
       if (x.c === d) t = `<div class="cc-gt cc-gd"><i></i>Dernier signalé</div>`; else if (x.g !== g0) { g0 = x.g; t = enteteG(x.g, NB[x.g]); }
       return t + carteNom(x, [x.g, x.eq ? "Équipe " + x.eq : ""].filter(Boolean).join(" · ")); }).join("");
     z.querySelectorAll(".cc-nom").forEach(b => b.onclick = () => choisir(b.dataset.c, b.dataset.g, b.dataset.eq));
-    if (!window.mpOrDuMois && !liste.ch) { liste.ch = 1; const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=21"; sc.onload = () => liste(); document.head.append(sc); }
+    if (!window.mpOrDuMois && !liste.ch) { liste.ch = 1; const sc = document.createElement("script"); sc.src = "js/dossier-eleve.js?v=22"; sc.onload = () => liste(); document.head.append(sc); }
     if (window.mpOrDuMois) z.querySelectorAll(".cc-nom").forEach(b => { const c = b.dataset.c, K = CLES_DOSSIER[c]; if (!K || !K.k) return;   /* 5 déc. : couronne de l'élève du mois */
       mpOrDuMois(b.dataset.g || K.g, c, K.k).then(v => { if (v && !b.querySelector(".mp-cour")) { const n = b.querySelector("b") || b; n.insertAdjacentHTML("beforeend", " " + mpCouronne); b.classList.add("or"); } }); });
     filtrer(); }
@@ -667,14 +677,16 @@
     $("#ccGo").disabled = !ok;
     $("#ccAide").textContent = !SIG.regle ? "Choisis le manquement." : SIG.regle === 9 && !n.trim() ? "Écris une note courte pour « Autre »." : "C'est ajouté au dossier de l'élève."; }
   function choisir(code, groupe, eq){
-    SIG.el = { code, groupe:groupe || "", eq:eq || "", prenom:NOMS[code] || "" }; etat(true); maj(); window.scrollTo(0, 0); }
+    SIG.el = { code, groupe:groupe || "", eq:eq || "", prenom:NOMS[code] || "" }; etat(true); maj(); window.scrollTo(0, 0);
+    { const d = $("#ccDate"); if (d) { d.max = jourIci(); d.min = new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10); d.value = jourIci(); } } }
   async function envoyer(){
     const b = $("#ccGo"); if (b.disabled) return; b.disabled = true;
     const n = $("#ccNote").value.trim().slice(0, 80);
     /* 3 déc. (Jeremy : « les renseignements santé-sécurité devraient être chiffrés ») : le manquement et la note sont chiffrés ici,
        une enveloppe par compte enseignant (clé publique de comptes.json; pas les comptes de groupe ni claude.assistant).
        Le serveur ne garde en clair que le code, le groupe, la date et l'enseignant (outils/sst-chiffre.sql). */
-    const D = {}, txt = JSON.stringify({ r:SIG.regle, n:n || "" });
+    const dj = ($("#ccDate") || {}).value || "", auj = jourIci(), dOk = /^\d{4}-\d\d-\d\d$/.test(dj) && dj < auj && dj >= new Date(Date.now() - 120 * 864e5).toISOString().slice(0, 10);   /* 24 déc. (Jeremy : « signaler pour une date passée ») : la date va dans l'enveloppe chiffrée */
+    const D = {}, txt = JSON.stringify(dOk ? { r:SIG.regle, n:n || "", d:dj } : { r:SIG.regle, n:n || "" });
     try { for (const id of Object.keys(COMPTES)) { const c = COMPTES[id]; if (!c || c.eleve || id === "claude.assistant" || id === "comptoir.magasin" || !c.pub) continue;
         const e = await envPour(c.pub, txt).catch(() => null); if (e) D[id] = e; } } catch(e){}
     if (!D[ENS]) { toast("Ton compte ne peut pas chiffrer le signalement sur cet appareil. Reconnecte-toi, puis réessaie.", false, 4500); b.disabled = false; return; }

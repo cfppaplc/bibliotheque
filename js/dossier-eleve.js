@@ -16,7 +16,7 @@
   const M = [null, "Non motivée", "Motivée selon le règlement", "Non motivée", "Motivée selon le règlement", "Motivée selon le règlement", "Non motivée", "Motivée selon le règlement", "Non motivée", "Non motivée", "Non motivée"];
   const RG = [null, "Ne connaissait pas le nom exact du raccord", "Sans carte étudiante", "Consignes d'accès non respectées", "Matériel rendu sale", "Sans feuille de l'enseignant", "Bris ou usage personnel"];
   /* 29 nov. : manquements santé-sécurité signalés par un enseignant (Portail, outils/sst.sql; même liste que SST_L de magasin.html) */
-  const SST = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
+  const SST = [null, "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre", "Utilisation du cellulaire"];
   const PER = [["session", "Cette session"], ["30", "30 jours"], ["tout", "Tout"]];
   const sorte = m => m === 7 ? "mo" : /non motivée/.test(M[m] || "") ? "nm" : "au";   /* motivée, non motivée, autre (anciens motifs) */
   const jour = d => new Date(String(d).slice(0, 10) + "T12:00:00");
@@ -58,7 +58,7 @@
   async function sst(c, ens, j){ let A = []; try { const r = await rpc("sst_dossier", { p_ens:ens, p_jeton:j, p_code:String(c) }); if (!r.ok) return []; A = await r.json(); } catch(x){ return []; }
     if (!Array.isArray(A)) return [];
     /* 3 déc. : manquement et note chiffrés pour chaque enseignant (outils/sst-chiffre.sql) : ouverts ici avec la clé du compte */
-    if (A.some(a => a.data)) { const ouv = await ouvreur(); for (const a of A) { if (!a.data) continue; try { const o = JSON.parse(await ouv(a.data)); a.regle = +o.r || 9; a.note = o.n || ""; } catch(x){ a.regle = 9; a.note = "(illisible sur cet appareil)"; } } }
+    if (A.some(a => a.data)) { const ouv = await ouvreur(); for (const a of A) { if (!a.data) continue; try { const o = JSON.parse(await ouv(a.data)); a.regle = +o.r || 9; a.note = o.n || ""; if (/^\d{4}-\d\d-\d\d$/.test(o.d || "") && o.d + "T12:00:00" < a.t) a.t = new Date(o.d + "T12:00:00").toISOString();   /* 24 déc. : signalement fait pour une date passée */ } catch(x){ a.regle = 9; a.note = "(illisible sur cet appareil)"; } } }
     return A; }
   async function ouvreur(){ let priv = null; try { await new Promise((ok, ko) => { if (window.COFFRE) return ok(); const sc = document.createElement("script"); sc.src = "coffre.js?v=287"; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); }); const s = await COFFRE.session(); priv = s && s.priv; } catch(x){}
     const S = crypto.subtle, u8 = t => Uint8Array.from(atob(t), ch => ch.charCodeAt(0));

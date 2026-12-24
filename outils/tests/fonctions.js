@@ -4224,7 +4224,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     const vis = await p.evaluate(() => [...document.querySelectorAll("#ccNoms .cc-nom")].filter(b => b.offsetParent).map(b => b.querySelector("b").textContent));
     vrai(vis.join() === "Kaleb", tag + " : « kal » ne donne pas Kaleb seul : " + vis);
     await p.click('#ccNoms .cc-nom[data-c="41052"]'); await attendre(300);
-    vrai(await p.locator("#ccSig [data-r]").count() === 9 && await p.isDisabled("#ccGo") && /Kaleb/.test(await p.textContent("#ccEl")) && !/41052/.test(await p.textContent("#ccEl")), tag + " : carte de l'élève, 9 manquements ou bouton actif sans choix");
+    vrai(await p.locator("#ccSig [data-r]").count() === 10 && await p.isDisabled("#ccGo") && /Kaleb/.test(await p.textContent("#ccEl")) && !/41052/.test(await p.textContent("#ccEl")), tag + " : carte de l'élève, 10 manquements ou bouton actif sans choix");
     vrai(!(await p.locator("#ccSig button", { hasText: /^Rappel$/ }).count()), tag + " : bouton « Rappel » sans archive encore là");
     await p.click('#ccSig [data-r="1"]'); await attendre(300);
     if (w === 390) { const r = await p.evaluate(() => ({ go: document.getElementById("ccGo").getBoundingClientRect().bottom, barre: document.getElementById("ccBar").getBoundingClientRect().top, y: scrollY }));
@@ -4312,9 +4312,15 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
         await p.evaluate(() => { const x = document.querySelector(".de-x, [data-de-x], .cl-x, dialog[open] button[aria-label='Fermer'], [aria-label='Fermer']"); if (x) x.click(); }); await attendre(600); await p.screenshot({ path: CAP + "/dos-apres.png" }); }
       /* 23 déc. : Signaler se fait à partir du dossier de l'élève (l'onglet est caché) */
       { await p.evaluate(() => { document.querySelectorAll("dialog.cc-dos").forEach(d => d.close()); document.querySelector('#ccSeg2 [data-cs="dos"]').click(); }); await attendre(500); await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").click());
-        await p.waitForSelector("dialog.cc-dos [data-sig]", { timeout: 8000 }); const c0 = await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").dataset.c);
+        await p.waitForSelector("dialog.cc-dos [data-sig]", { timeout: 8000 });
+        /* 24 déc. (capture de Jeremy) : le dossier ne s'ouvre qu'avec sa mise en page (icônes à leur taille, feuille chargée) */
+        { const m = await p.evaluate(() => { const l = document.querySelector('link[href^="css/dossier-eleve.css"]'), i = document.querySelector("dialog.cc-dos .de-bt svg"); return { css: !!(l && l.sheet && l.sheet.cssRules.length), ico: i ? Math.round(i.getBoundingClientRect().width) : -1 }; });
+          vrai(m.css && m.ico > 0 && m.ico <= 32, "Dossier d'un élève ouvert sans sa mise en page : " + JSON.stringify(m)); }
+        const c0 = await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").dataset.c);
         const vis = await p.evaluate(() => { const L = [...document.querySelectorAll("dialog.cc-dos [data-sig]")], b = L[L.length - 1], r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const o = { n: L.length, dlg: document.querySelectorAll("dialog.cc-dos").length, vu: !!b.offsetParent && r.width > 20 && r.top >= 0 && r.bottom <= innerHeight, dessus: h === b || b.contains(h) }; b.click(); return o; }); await attendre(900);
         const r2 = await p.evaluate(() => ({ dlg: !!document.querySelector("dialog.cc-dos"), b: !document.querySelector("#ccSig .cc-b").hidden, el: (document.querySelector("#ccEl") || {}).textContent || "", onglet: !!document.querySelector('#ccSeg2 [data-cs="sig"]').offsetParent }));
+        { const f = await p.evaluate(() => { const R = [...document.querySelectorAll("#ccSig .cc-r")].map(b => b.textContent), d = document.getElementById("ccDate"); return { cell: R.indexOf("Utilisation du cellulaire"), autre: R.indexOf("Autre"), n: R.length, d: d && d.value === d.max && d.min < d.max }; });
+          vrai(f.cell >= 0 && f.cell < f.autre && f.n === 10 && f.d, "Signaler : cellulaire ou date passée absents " + JSON.stringify(f)); }   /* 24 déc. */
         vrai(vis.vu && vis.dessus && !r2.dlg && r2.b && r2.el.length > 2 && !r2.onglet, "Signaler depuis le dossier (" + c0 + ") : " + JSON.stringify(vis) + JSON.stringify(r2)); }
       vrai(r.dn && r.ch && (r.n > 0 || r.vide) && r.lt === "rgb(30, 42, 68)", "Page Dossiers refaite : " + JSON.stringify(r));
       await p.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').click()); await attendre(900);

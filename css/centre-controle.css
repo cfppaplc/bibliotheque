@@ -677,3 +677,4 @@ dialog.cc-dos .de-c h4{font-weight:800;letter-spacing:.08em}
   html.cc-dn #ccRech .cc-dw{margin-top:-38px}html.cc-dn #ccRech .cc-dw>.cc-dchips:first-child{margin-top:0}
   .cc-rcat{grid-template-columns:1fr 1fr}
 }
+.cc-sdate{display:grid;gap:4px;margin:4px 0 10px}.cc-sdate input{min-height:48px;padding:0 12px;border:0;border-radius:14px;background:var(--ec-carte,#fff);color:var(--ec-txt,#141b2b);font:600 1rem var(--ec-police,system-ui,sans-serif);box-shadow:inset 0 0 0 1px var(--ec-bord,rgba(30,42,68,.1))}
