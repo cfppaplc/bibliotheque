@@ -147,7 +147,7 @@
   }
   window.ccAbsN = n => { ABSN = n || 0; if (window.ccAujMaj) ccAujMaj(); for (const b of document.querySelectorAll('#ccBar [data-cc="dos"] .cc-n, #ccSeg2 [data-cs="abs"] .cc-n')) { b.hidden = !n; b.textContent = n > 9 ? "9+" : String(n || ""); } };
   /* 20 déc. : contrôle segmenté : la pastille blanche glisse vers le choix (variables --i / --n lues par le CSS) */
-  function segPos(){ for (const sg of document.querySelectorAll(".cc-seg")) { const bs = [...sg.querySelectorAll("[data-cs]")], i = bs.findIndex(b => b.getAttribute("aria-pressed") === "true");
+  function segPos(){ for (const sg of document.querySelectorAll(".cc-seg")) { const bs = [...sg.querySelectorAll("[data-cs]:not([hidden])")], i = bs.findIndex(b => b.getAttribute("aria-pressed") === "true");
     sg.style.setProperty("--n", bs.length); sg.style.setProperty("--i", Math.max(0, i)); sg.classList.toggle("cc-segok", i >= 0); } }
   function placer(saut){
     if (!BAR) return; const b = BAR.querySelector(`[data-cc="${GRP(ONG)}"]`), p = BAR.querySelector(".cc-pill"); if (!b || !b.offsetWidth) return;

@@ -4302,6 +4302,9 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     /* 23 déc. : page Dossiers refaite (en-tête marine, recherche, cartes par groupe) */
     { await p.evaluate(() => { document.querySelector('#ccBar [data-cc="dos"]').click(); }); await attendre(500); await p.evaluate(() => { const b = document.querySelector('#ccSeg2 [data-cs="dos"]'); if (b) b.click(); }); await attendre(1500);
       const r = await p.evaluate(() => ({ dn: document.documentElement.classList.contains("cc-dn"), ch: !!document.querySelector("#ccDos .cc-dh #ccDch"), n: document.querySelectorAll("#ccDnoms .cc-dgr .cc-nom").length, vide: !!document.querySelector("#ccDnoms .cc-vide"), lt: getComputedStyle(document.getElementById("ccLT")).backgroundColor }));
+      /* 23 déc. (capture de Jeremy) : la pastille blanche des onglets couvre exactement l'onglet choisi (l'onglet Signaler caché ne compte pas) */
+      { const g = await p.evaluate(() => { const sg = document.getElementById("ccSeg2"), b = sg.querySelector('[aria-pressed="true"]').getBoundingClientRect(), n = +getComputedStyle(sg).getPropertyValue("--n"), w = (sg.clientWidth - 4) / n; return { n, ecart: Math.round(Math.abs(w - b.width)) }; });
+        vrai(g.n === 2 && g.ecart <= 6, "Onglets Absences / Dossiers : pastille mal placée " + JSON.stringify(g)); }
       if (CAP) await p.screenshot({ path: CAP + "/dossiers.png" });
       if (CAP) { await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="abs"]').click()); await attendre(900); await p.screenshot({ path: CAP + "/dos-abs.png" });
         await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="sig"]').click()); await attendre(900); await p.screenshot({ path: CAP + "/dos-sig.png" });
