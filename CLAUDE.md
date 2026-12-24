@@ -12,7 +12,7 @@
 ## Règles permanentes de Jeremy
 1. **Simple et intuitif** : peu de boutons, gros boutons au TNI, une nouvelle fonction va dans un menu/onglet existant. Toute nouvelle fenêtre réutilise les composants de la bibliothèque (panel, btn, meta) et a sa version claire.
 2. **Quoi de neuf** (`nouveautes.json`, captures JPEG ≤ 960 px dans `nouveautes/`) : une entrée par sujet, court, réécrire l'étape au lieu d'en ajouter.
-3. **Tester avant de publier** (Playwright + Chromium, serveur `python3 -m http.server 8791`, scripts de test hors du dossier du site, `localStorage.bienvenueVu="1"`). Publier : `GARDER_COMPTES=1 bash outils/publier.sh "message"` (vérifie la syntaxe, écrit `version.json`). Dire à Jeremy la version (heure de `version.json`).
+3. **Tester avant de publier** (Playwright + Chromium, serveur `python3 -m http.server 8791`, scripts de test hors du dossier du site, `localStorage.bienvenueVu="1"`). Publier : `GARDER_COMPTES=1 bash outils/publier.sh "message"` (vérifie la syntaxe, écrit `version.json`). Dire à Jeremy la version (heure de `version.json`). **Avant chaque publication : `bash outils/tests/essentiel.sh`** (23 déc. : 21 tests en deux moitiés, moins de 10 min; la suite complète prend plus d'une heure et tourne la nuit sur GitHub).
 4. Réponses courtes, en français, sans jargon; dire ce qui a été testé et ce qui ne l'a pas été.
 5. **Ne rien supprimer sans le lui dire.** Économiser (Jeremy est sur crédits).
 6. Loi 25 : jamais de nom complet, courriel ou note d'élève; toute nouvelle donnée recueillie → `confidentialite.html`.

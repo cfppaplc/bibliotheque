@@ -519,7 +519,7 @@ function orCode(){ const B = document.getElementById("orB"), F = document.getEle
 function themeChoix(){ orCode(); document.querySelectorAll(".th-seg [data-th]").forEach(b => { b.setAttribute("aria-pressed", String(window.mpThemeActuel && mpThemeActuel() === b.dataset.th)); b.onclick = () => { if (window.mpTheme) mpTheme(b.dataset.th); themeChoix(); if (accueilV2.K) accueilV2(accueilV2.K); }; }); }
 /* 1er déc. (vidéo « Déjà chargé ») : pendant que l'élève regarde l'accueil, on charge d'avance l'horaire, le magasin et le NIP (TNI et iPad lents) */
 function prechargerAcces(K){ if (prechargerAcces.fait || navigator.connection && navigator.connection.saveData) return; prechargerAcces.fait = true;
-  const go = () => ["js/horaire-groupe.js?v=79", "css/horaire-groupe.css?v=71", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=14", "css/carte-connexion.css?v=5"]
+  const go = () => ["js/horaire-groupe.js?v=80", "css/horaire-groupe.css?v=71", "horaires/groupe-" + encodeURIComponent(K.g || "") + ".chiffre.json", "magasin.html", "magasin-catalogue.json", "js/carte-connexion.js?v=14", "css/carte-connexion.css?v=5"]
     .forEach(u => { const l = document.createElement("link"); l.rel = "prefetch"; l.href = u; document.head.appendChild(l); });
   (window.requestIdleCallback || (f => setTimeout(f, 1500)))(go, { timeout:4000 }); }
 function majP(t){ return String(t || "").trim().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()); }   /* 1er déc. : prénom toujours avec majuscule */
@@ -913,7 +913,7 @@ async function horaireOuvrir(){
       b.textContent = "Ouverture…"; s = await idbGet("session").catch(() => null);
       if (!ok(s)) throw new Error("L'horaire de ce groupe n'est pas ouvert à ton accès. Demande à ton enseignant."); }
     const AC = fabriquerAC(s, D, P);
-    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=79", "css/horaire-groupe.css?v=71");
+    if (!window.mpHoraire) await charger("js/horaire-groupe.js?v=80", "css/horaire-groupe.css?v=71");
     if (!(await window.mpHoraire.ouvrir({ eleve:true, groupe:HOR.g, fichier:HOR.f, acces:AC, perso:window.mpRdvPerso || [] }))) throw new Error("L'horaire de ton groupe n'est pas disponible.");
   } catch(e){ alert(e && e.message && !/^(OperationError|SyntaxError|InvalidAccessError|DataError)/.test(e.name || "") ? e.message : "L'horaire de ton groupe n'a pas pu s'ouvrir. Demande à ton enseignant."); }
   b.textContent = t0; }
@@ -965,7 +965,7 @@ if ("serviceWorker" in navigator) addEventListener("load", () => navigator.servi
   const JN = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], hh = v => Math.floor(v / 60) + " h " + String(v % 60).padStart(2, "0");
   const isoD = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   let SC = new Set(); const sansEcole = d => { const k = isoD(d).slice(5); return k >= "12-23" || k <= "01-05" || SC.has(isoD(d)); };   /* 23 déc. : fermé aux fêtes, congés et pédagogiques (comme magasin.html) */
-  fetch("horaires/fermetures.json", { cache:"no-cache" }).then(r => r.json()).then(f => { SC = new Set((f && f.S) || []); dessiner(); }).catch(() => {});
+  fetch("horaires/fermetures.json", { cache:"no-cache" }).then(r => r.json()).then(f => { SC = new Set(((f && f.S) || []).concat(((f && f.L) || []).map(x => x.d))); dessiner(); }).catch(() => {});
   const ouvertA = (d, n) => { if (!(H.jours || []).includes(d.getDay()) || (H.fermes || []).includes(isoD(d)) || sansEcole(d)) return false; if ((H.coupures || []).some(c => (c.j || []).includes(d.getDay()) && n >= hm(c.de) && n < hm(c.a))) return false; return (H.plages || []).some(x => n >= hm(x[0]) && n < hm(x[1])); };
   function prochaine(d0){ for (let k = 0; k < 21; k++) { const d = new Date(d0); d.setDate(d.getDate() + k); const n0 = k ? 0 : d0.getHours() * 60 + d0.getMinutes() + 1;
       const C = [...(H.plages || []).map(x => hm(x[0])), ...(H.coupures || []).filter(c => (c.j || []).includes(d.getDay())).map(c => hm(c.a))].filter(v => v >= n0).sort((a, b) => a - b);

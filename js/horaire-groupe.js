@@ -1246,5 +1246,10 @@
     bu.innerHTML = detailCase(key); bu.hidden = false; brancherRdv(bu, key); brancherEch(bu, key); requestAnimationFrame(() => bu.classList.add("vu")); return true; }
   function mobEch(){ if (!bulMob()) return false; echPanneau(); return true; }
   const echAtt = () => { const E = absEns(); return E ? EX.filter(x => x.statut === "propose" && x.a_ens === E.ens).length : 0; };
-  window.mpHoraire = { _ech:() => EX, banque:() => banquePanneau(), rdvRecharger:() => chargerRdv(), ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
+  /* 23 déc. (Jeremy : points 3-4) : PDF de la semaine ou du mois depuis la nouvelle vue (même fabrication que l'ancienne grille) */
+  async function pdfDe(mois, d){ if (!ST) return; const g = { mv:ST.mv, jour:ST.jour, mmois:ST.mmois, vue:ST.vue, dec:ST.dec, mdec:ST.mdec, mode:ST.mode }, x = dt(d), a = aujourdhui();
+    try { if (ST.moi) ST.mode = "moi"; ST.mv = mois ? "mois" : "jour"; ST.jour = d; ST.mmois = iso(new Date(x.getFullYear(), x.getMonth(), 1, 12)); ST.vue = mois ? "mois" : "semaine";
+      ST.dec = Math.round((lundi(x) - lundi(ST.base)) / (7 * 864e5)); ST.mdec = (x.getFullYear() - a.getFullYear()) * 12 + x.getMonth() - a.getMonth(); await envoyerPdf(); }
+    finally { Object.assign(ST, g); } }
+  window.mpHoraire = { _ech:() => EX, banque:() => banquePanneau(), pdf:pdfDe, rdvRecharger:() => chargerRdv(), ouvrir, recharger, mob, mobFiche, mobEch, echAtt, resume, revenir, fermer:() => fermer(), voir, get etat(){ return ST; }, _absPourMoi:a => absPourMoi(a), pdfDonnees:() => pdfDonnees(), envoyerPdf:() => envoyerPdf() };
 })();

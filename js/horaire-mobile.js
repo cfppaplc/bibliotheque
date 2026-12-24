@@ -124,13 +124,15 @@
     const d = document.createElement("div"); d.className = "hm-set"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Aller à une date");
     const dessin = () => { const an = mo.getFullYear(), m = mo.getMonth(), p1 = (new Date(an, m, 1).getDay() + 6) % 7, nb = new Date(an, m + 1, 0).getDate(), vu = iso(plus(BASE, IDX));
       let g = ""; for (let k = 0; k < p1; k++) g += "<i></i>";
-      for (let j = 1; j <= nb; j++) { const x = new Date(an, m, j, 12), di = iso(x), we = x.getDay() === 0 || x.getDay() === 6; g += '<button type="button" data-d="' + di + '"' + (we ? ' class="we"' : '') + '><b class="' + (di === iso(auj) ? 'auj ' : '') + (di === vu ? 'vu' : '') + '">' + j + '</b></button>'; }
+      for (let j = 1; j <= nb; j++) { const x = new Date(an, m, j, 12), di = iso(x), we = x.getDay() === 0 || x.getDay() === 6; let pts = ""; if (!we) try { const fe = M.feteDe && M.feteDe(x), L = fe && fe.id === "noel" ? [] : entrees(di).filter(y => y.e.type !== "libre");
+          pts = L.slice(0, 4).map(y => '<u style="background:' + (y.e.type === "conge" || y.e.type === "pedago" ? "#c3c9d6" : y.e.type === "plage" ? "#1f9d58" : P.couleur === "prof" && /^#[0-9a-f]{6}$/i.test((M.H.profs[y.e.prof] || {}).c || "") ? M.H.profs[y.e.prof].c : coul(y.e.module)) + '"></u>').join(""); } catch(e){}
+        g += '<button type="button" data-d="' + di + '"' + (we ? ' class="we"' : '') + '><b class="' + (di === iso(auj) ? 'auj ' : '') + (di === vu ? 'vu' : '') + '">' + j + '</b><span class="hm-pts">' + pts + '</span></button>'; }
       d.querySelector(".hm-cm").innerHTML = '<div class="hm-cmh"><button type="button" data-m="-1" aria-label="Mois précédent">‹</button><b>' + mo.toLocaleDateString("fr-CA", { month:"long", year:"numeric" }) + '</b><button type="button" data-m="1" aria-label="Mois suivant">›</button></div>'
         + '<div class="hm-cmg"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>' + g + '</div>';
       d.querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mo = new Date(an, m + +b.dataset.m, 1); dessin(); });
       d.querySelectorAll(".hm-cmg [data-d]").forEach(b => b.onclick = () => aller(M.dt(b.dataset.d))); };
     const aller = x => { const w = x.getDay(); BASE = lundi(w === 0 || w === 6 ? plus(x, w === 6 ? 2 : 1) : x); IDX = w >= 1 && w <= 5 ? w - 1 : 0; fermer(); setTimeout(() => { Z.classList.add("hm-chg"); rendre(); setTimeout(() => Z.classList.remove("hm-chg"), 260); }, 120); };
-    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Aller à</h3><div class="hm-qk"><button type="button" data-q="0">Aujourd\'hui</button><button type="button" data-q="7">Semaine prochaine</button><button type="button" data-q="-7">Semaine passée</button></div><div class="hm-cm"></div><button type="button" class="hm-sok">Fermer</button></div>';
+    d.innerHTML = '<div class="hm-sv"></div><div class="hm-sp"><div class="hm-sg"></div><h3>Mois</h3><div class="hm-qk"><button type="button" data-q="0">Aujourd\'hui</button><button type="button" data-q="7">Semaine prochaine</button><button type="button" data-q="-7">Semaine passée</button></div><div class="hm-cm"></div><button type="button" class="hm-sok">Fermer</button></div>';
     document.body.appendChild(d); dessin(); requestAnimationFrame(() => d.classList.add("on"));
     const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
     d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sok").onclick = fermer;
@@ -144,18 +146,19 @@
       + '<h4>Couleur des cours</h4>' + seg("couleur", [["prof", "Par enseignant"], ["matiere", "Par matière"]])
       + '<h4>Afficher</h4><div class="hm-sl">' + sw("local", "Locaux") + sw("prec", "Précisions", "Le texte sous le nom du cours (groupes, consignes…)") + sw("soir", "Cours du soir") + '</div>'
       + '<h4>À l\'ouverture</h4>' + seg("ouvrir", [["moi", "Mon horaire"], ["dernier", "Dernier groupe vu"]])
-      + (ad ? '<h4>Modifier</h4><button type="button" class="hm-sb" data-rp>Remplacer un enseignant…</button><button type="button" class="hm-sb" data-ed>Ouvrir l\'éditeur complet</button>' : '')
-      + (PC ? '<h4>Grille complète</h4><button type="button" class="hm-sb" data-gc>Ouvrir la grille complète</button>' : '')
+      + '<h4>Envoyer en PDF</h4><div class="hm-2b"><button type="button" class="hm-sb" data-pdf="0">Cette semaine</button><button type="button" class="hm-sb" data-pdf="1">Ce mois</button></div>'
+      + (ad ? '<h4>Modifier</h4><button type="button" class="hm-sb" data-rp>Remplacer un enseignant…</button>' : '')
       + '<button type="button" class="hm-sok">Terminé</button></div>';
     document.body.appendChild(d); requestAnimationFrame(() => d.classList.add("on"));
     const fermer = () => { d.classList.remove("on"); setTimeout(() => d.remove(), 280); };
     d.querySelector(".hm-sv").onclick = fermer; d.querySelector(".hm-sok").onclick = fermer;
-    { const gc = d.querySelector("[data-gc]"); if (gc) gc.onclick = () => { fermer(); setTimeout(demonterPC, 200); }; }
+
     d.querySelectorAll(".hm-sseg button").forEach(b => b.onclick = () => { const k = b.parentNode.dataset.k; P[k] = k === "jours" ? +b.dataset.v : b.dataset.v; garderP();
       b.parentNode.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); rendre(true); });
     d.querySelectorAll(".hm-sw input").forEach(i => i.onchange = () => { P[i.dataset.k] = i.checked; garderP(); rendre(true); });
     const rp = d.querySelector("[data-rp]"); if (rp) rp.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier && mpHoraireModifier({ remplacer:true }), 200); };   /* 22 déc. (Jeremy : « les remplacements, on y a accès comment ») */
-    const ed = d.querySelector("[data-ed]"); if (ed) ed.onclick = () => { fermer(); setTimeout(() => window.mpHoraireModifier(), 200); }; }
+    d.querySelectorAll("[data-pdf]").forEach(b => b.onclick = () => { if (!(window.mpHoraire && mpHoraire.pdf)) return; b.disabled = true; const t = b.textContent; b.textContent = "Préparation…";
+      mpHoraire.pdf(b.dataset.pdf === "1", M.iso(M.plus(BASE, IDX))).catch(e => alert("PDF impossible : " + ((e && e.message) || "erreur"))).finally(() => { b.disabled = false; b.textContent = t; }); }); }
   function hauteur(){ const car = Z && Z.querySelector(".hm-car"); if (!car) return;
     if (PC) { car.style.height = Math.max(320, innerHeight - car.getBoundingClientRect().top - 18) + "px"; return; } const nav = document.querySelector(".tabbar, .cc-nav, nav.bas, #ccNav") ; const nb = nav ? nav.getBoundingClientRect().height : 84;
     const top = car.getBoundingClientRect().top + scrollY - (document.querySelector(".top") ? 0 : 0); car.style.height = Math.max(innerHeight < 520 ? 220 : 340, Math.min(innerHeight < 520 ? 9999 : 540, Math.round((innerHeight - car.getBoundingClientRect().top - nb - 14) * .8))) + "px";   /* 22 déc. (Jeremy : « un peu trop étiré vers le bas ») */ }

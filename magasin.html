@@ -4,7 +4,7 @@
 <!-- 20 déc. (Jeremy : « fais le ménage des anciennes interfaces, on les voit à l'ouverture de l'app ») : au Portail, rien de l'ancienne interface
      (barre du haut, titre, contenu) n'est montré avant que la nouvelle soit prête; seulement le logo. Connexion ou erreur : tout réapparaît. -->
 <script src="js/horaire-base.js?v=1"></script>
-<link rel="stylesheet" href="css/horaire-mobile.css?v=23"><script src="js/horaire-mobile.js?v=28" defer></script>
+<link rel="stylesheet" href="css/horaire-mobile.css?v=24"><script src="js/horaire-mobile.js?v=29" defer></script>
 <script>if (/[?&]mode=prof/.test(location.search)) { document.documentElement.classList.add("cc-pre"); setTimeout(function(){ document.documentElement.classList.remove("cc-pre"); }, 6000); }</script>
 <style>html.cc-pre :is(.top,main,#barre,.mgFerme,#ccLT,#ccBar,.cc-seg,#ccNav){visibility:hidden}
 html.cc-pre body::after{content:"";position:fixed;left:50%;top:42%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:20px;background:url(img/metier-plus-icone.svg) center/contain no-repeat;animation:ccPre 1.1s ease-in-out infinite alternate}
@@ -1033,7 +1033,7 @@ let MAG_PUBLIC = false;
    fêtes = 23 déc. au 5 janv.; congés et pédagogiques = horaires/fermetures.json (champ S, écrit par Administration → Horaire quand aucun groupe n'a de cours ce jour-là) */
 let MAG_SC = new Set();
 const sansEcole = d => { const k = String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); return k >= "12-23" || k <= "01-05" || MAG_SC.has(d.getFullYear() + "-" + k); };
-async function chargerHeures(){ try { const F = await (await fetch("horaires/fermetures.json", { cache:"no-cache" })).json(); MAG_SC = new Set((F && F.S) || []); } catch(e){}
+async function chargerHeures(){ try { const F = await (await fetch("horaires/fermetures.json", { cache:"no-cache" })).json(); MAG_SC = new Set(((F && F.S) || []).concat(((F && F.L) || []).map(x => x.d)));   /* 23 déc. : + les jours de tempête du calendrier scolaire */ } catch(e){}
   try { const r = await (await fetch("reglages.json", { cache:"no-cache" })).json(); if (r.magasinHeures) HEURES = r.magasinHeures; MAG_PUBLIC = !!r.magasinPublic; FERME = { ferme:!!r.magasinFerme, message:r.magasinFermeMsg || "" }; } catch(e){} await chargerFermeture(); }
 /* 30 nov. (Jeremy : « un switch dans l'onglet Magasin qui permet de le fermer manuellement ») : Administration → Magasin.
    D'abord le serveur (outils/magasin-fermeture.sql : instantané, sans publication), sinon reglages.json (magasinFerme, magasinFermeMsg, après « Publier »). */
@@ -1457,7 +1457,7 @@ async function deconnexionPortail(){ const b = $("#tSortir"); b.disabled = true;
     + "#app .cmd.gl-ok::after{content:'Approuver';left:12px;background:#1e8a55}#app .cmd.gl-non::after{content:'Refuser';right:12px;background:#c0392b}";
   document.head.append(st); })();
 let CC_P = null;
-const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=110"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
+const ccCharger = () => window.CC ? Promise.resolve() : (CC_P || (CC_P = new Promise(ok => { const s = document.createElement("script"); s.src = "js/centre-controle.js?v=111"; s.onload = s.onerror = ok; document.head.appendChild(s); })));
 async function prof(){
   $("#tTitre").textContent = "Commandes à approuver";
   if (!ENS || (COMPTES[ENS] && COMPTES[ENS].eleve)) return connexionPortail();

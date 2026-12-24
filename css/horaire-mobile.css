@@ -285,3 +285,7 @@ html.hm-pcon #hgOv.hm-bul{z-index:2147480100}html.hm-pcon .hm-set{z-index:214748
 .hm .hm-mois{display:block;margin-top:2px;font:700 15px/1.2 system-ui;letter-spacing:0;color:#b9c2d6}
 .hm .hm-mois::first-letter{text-transform:uppercase}
 .hm-pcw .hm-mois{display:inline;margin-left:14px;font-size:18px}
+/* 23 déc. : vue du mois (points de couleur par jour) et boutons PDF */
+.hm-set .hm-cmg button{display:flex;flex-direction:column;align-items:center;gap:2px}
+.hm-set .hm-pts{display:flex;gap:2px;height:6px}.hm-set .hm-pts u{width:6px;height:6px;border-radius:50%}
+.hm-set .hm-2b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hm-set .hm-2b .hm-sb{margin:0}

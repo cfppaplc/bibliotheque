@@ -127,7 +127,7 @@
       $("#ccSeg").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); }; }
     $("#ccSeg").after($("#ccAuj"));   /* 20 déc. : Aujourd'hui sous le grand titre */
     $("#ccAuj").onclick = e => { const b2 = e.target.closest("[data-aj]"); if (b2) aller(b2.dataset.aj); };
-    $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false">Signaler</button></div>`);
+    $("#ccAbs").insertAdjacentHTML("beforebegin", `<div id="ccSeg2" class="cc-seg" role="group" aria-label="Élèves" hidden><button data-cs="abs" aria-pressed="false">Absences<b class="cc-n" hidden></b></button><button data-cs="dos" aria-pressed="false">Dossiers</button><button data-cs="sig" aria-pressed="false" hidden>Signaler</button></div>`);   /* 23 déc. (Jeremy, point 6) : Signaler se fait à partir du dossier de l'élève; l'onglet est caché */
     $("#ccSeg2").onclick = e => { const b2 = e.target.closest("[data-cs]"); if (b2) aller(b2.dataset.cs); };
     document.documentElement.classList.toggle("cc-dn", ["auj", "abs", "dos", "sig", "cmd", "rech", "mag"].includes(ONG));
     document.body.appendChild(BAR); segPos();
@@ -342,6 +342,10 @@
     (async () => { try { const id = localStorage.getItem("dernierId") || ""; let j = ""; try { j = JSON.parse(localStorage.getItem("magJeton|" + id) || '""') || ""; } catch(e){} if (!id || !j) return;
         const r = await fetch("https://nhxhfiaznuifcbobjuuv.supabase.co/rest/v1/rpc/rdv_liste_prof", { method:"POST", headers:{ apikey:"sb_publishable_GwzHRE-rG-rVafG7QcTOxg_S68OQHXh", "Content-Type":"application/json" }, body:JSON.stringify({ p_ens:id, p_jeton:j }) }); if (!r.ok) return;
         const L2 = await r.json(), auj = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10); if (!Array.isArray(L2)) return;
+        try { const vus = new Set(JSON.parse(localStorage.getItem("ccRdvVus|" + id) || "[]")), nv = L2.filter(x => x && x.rdv && x.rdv.d >= auj && (x.rep === "oui" || x.rep === "non") && !vus.has(x.id + x.rep));
+          if (nv.length) { let N2 = {}; try { N2 = await prenomsDossier(); } catch(e){} const x = nv[0], qui = N2[String(x.rdv.c)] || "Un élève";
+            toast(nv.length > 1 ? nv.length + " réponses à tes rendez-vous : vois « À voir »." : qui + " a " + (x.rep === "oui" ? "accepté" : "refusé") + " ton rendez-vous.");
+            nv.forEach(y => vus.add(y.id + y.rep)); localStorage.setItem("ccRdvVus|" + id, JSON.stringify([...vus].slice(-80))); } } catch(e){}
         RDVL = {}; L2.forEach(x => { if (x && x.rdv && x.rdv.c && x.rdv.d >= auj && (x.rep === "oui" || x.rep === "non")) RDVL[String(x.rdv.c)] = x.rep; }); aVoir(); } catch(e){} })(); }
   /* pastilles des 30 derniers jours (absences, avis du magasinier, santé-sécurité) : DOSSIER_EL.apercu, 4 à la fois */
   async function apercus(zn){
@@ -362,7 +366,12 @@
     const d = document.createElement("dialog"); d.className = "cc-dos"; document.body.appendChild(d);
     d.addEventListener("close", () => d.remove()); d.addEventListener("click", ev => { if (ev.target === d) d.close(); });
     const eq = (infos()[e.c] || {}).eq || "";
-    DOSSIER_EL.ouvrir(d, { e, dep:0, formations:{ fait:0, total:0, demo:0, html:"" }, equipe:"<div>" + (eq ? "Équipe " + esc(eq) : "Aucune équipe") + "</div>", coffres:"", coffresN:0, histo:[], vider:!!(typeof COMPTES !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin), rouvrir:() => { toast("Données effacées"); ouvrirDossier(e); } }); d.showModal(); }
+    DOSSIER_EL.ouvrir(d, { e, dep:0, formations:{ fait:0, total:0, demo:0, html:"" }, equipe:"<div>" + (eq ? "Équipe " + esc(eq) : "Aucune équipe") + "</div>", coffres:"", coffresN:0, histo:[], vider:!!(typeof COMPTES !== "undefined" && COMPTES[ENS] && COMPTES[ENS].admin), rouvrir:() => { toast("Données effacées"); ouvrirDossier(e); } }); d.showModal();
+    /* 23 déc. : bouton « Signaler » (santé-sécurité) dans le dossier, à la place de l'onglet */
+    { let n = 0; const poser = () => { const a = d.querySelector(".de-act"); if (!a) { if (n++ < 40 && d.isConnected) setTimeout(poser, 100); return; } if (a.querySelector("[data-sig]")) return;
+        a.insertAdjacentHTML("afterbegin", '<button type="button" data-sig class="de-bt plein"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/></svg><span>Signaler</span></button>');
+        a.querySelector("[data-sig]").onclick = async () => { d.close(); aller("sig"); try { await signaler(); } catch(x){} choisir(e.c, e.g, eq); if (SIG.el && !SIG.el.prenom && e.p) { SIG.el.prenom = e.p; etat(); } }; };
+      poser(); } }
 
   /* ---------- onglet Horaire ---------- */
   function horaire(){
@@ -373,7 +382,7 @@
       .catch(() => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err" style="margin-top:14px">L'horaire n'a pas pu s'ouvrir. Vérifie la connexion, puis touche de nouveau Horaire.</p>`; });
     if (window.mpHoraire) return go();
     const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "css/horaire-groupe.css?v=71"; document.head.appendChild(l);
-    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=79"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
+    const s = document.createElement("script"); s.src = "js/horaire-groupe.js?v=80"; s.onload = go; s.onerror = () => { fin(false); HOR_FAIT = false; z.innerHTML = `<p class="err">L'horaire n'a pas pu s'ouvrir (réseau).</p>`; }; document.head.appendChild(s); }); }
   let HOR_P = null;
   /* 21 déc. (Jeremy : « changer l'horaire sur mon portail », administrateurs seulement) : lien vers Administration → Horaire (enregistré sans publier) */
   function horModif(z){ const id = localStorage.getItem("dernierId") || ""; if (!id || z.querySelector(".cc-hmod")) return;

@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       const raw = new Uint8Array(await crypto.subtle.exportKey("raw", (k as CryptoKeyPair).publicKey));
       return json({ cle: btoa(String.fromCharCode(...raw)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") });
     }
-    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst, tempete, message } = await req.json();
+    const { id, eleve, avis, comptoir, absence, boite, pret, rappel, sst, tempete, message, rdvrep } = await req.json();
     if (sst) {   /* 29 nov. (Jeremy : « l'élève reçoit un rappel ET c'est ajouté au dossier ») */
       const SST = ["", "Lunettes de sécurité", "Bottes de sécurité", "Protection auditive", "Gants", "Cheveux attachés / bijoux", "Ménage du poste", "Usage dangereux d'un outil", "Soudage / brasage : protection inadéquate", "Autre"];
       const { data: s } = await sb.from("sst_signal").select("id,t,code,regle").eq("id", sst).maybeSingle();
@@ -128,6 +128,13 @@ Deno.serve(async (req) => {
       const { data: L } = await sb.from("magasin_abo").select("endpoint,abo"); let n = 0;
       for (const x of (L || [])) { try { await app.subscribe(x.abo).pushTextMessage(msg, {}); n++; } catch (e) { if (/\b(404|410)\b|gone|expired/i.test(String(e))) await sb.from("magasin_abo").delete().eq("endpoint", x.endpoint); } }
       return json({ ok: true, n });
+    }
+    if (rdvrep) {   /* 23 déc. : l'élève a accepté ou refusé un rendez-vous (outils/rdv-reponse-avis.sql) → l'enseignant qui l'a envoyé */
+      const { data: g } = await sb.from("groupe_message").select("id, ens, rdv, reponse, groupe").eq("id", rdvrep).maybeSingle();
+      if (!g || !g.ens || !g.rdv || !["oui", "non"].includes(g.reponse)) return json({ ok: false });
+      const r = g.rdv as Record<string, string>, jr = r.d ? new Date(r.d + "T12:00:00").toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" }) : "";
+      const msg = JSON.stringify({ title: (g.reponse === "oui" ? "Rendez-vous accepté" : "Rendez-vous refusé") + (r.c ? " : élève " + r.c : ""), code: r.c || "", body: [r.type, jr, r.de ? r.de.replace(":", " h ") : ""].filter(Boolean).join(" · "), url: "/magasin.html?mode=prof", tag: "rdv-" + g.id });
+      return json({ ok: true, n: await envoyer([g.ens], msg, k) });
     }
     if (absence) {   /* 27 nov. : absence signalée par l'élève (Ma carte) → enseignants qu'il a choisis */
       const MOT = ["", "Raison personnelle", "Rendez-vous", "Raison personnelle", "Services aux élèves", "Activité autorisée", "Autre"], G: Record<string, string> = { absence: "Absence", retard: "Retard", depart: "Départ hâtif" };

@@ -1948,13 +1948,10 @@ test("Comptoir : une nouvelle commande approuvée fait apparaître un gros bande
   const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(BASE + "magasin.html?mode=magasin"); await attendre(2500);
   vrai(!(await p.$("#mgBan.on")), "Comptoir : bandeau affiché au premier chargement (il ne doit annoncer que les nouvelles)");
   n = 2; await p.evaluate(() => { clearTimeout(magT); return charger(); }); await attendre(700);
-  const t = await p.textContent("#mgBan.on").catch(() => "");
-  vrai(/Nouvelle commande/.test(t) && /Alex/.test(t) && /59564/.test(t) && /2 raccords/.test(t), "Comptoir : pas de bandeau pour la nouvelle commande (" + t + ")");
-  await p.click("#mgBan"); await attendre(400); vrai(!(await p.$("#mgBan.on")), "Comptoir : le bandeau ne se ferme pas au toucher");
-  /* 1er déc. 16 h 35 (« une lumière qui dit au magasinier qu'une commande est entrée ») : gyrophare jusqu'à « Vu » */
-  vrai(!!(await p.$("#gyro.on")) && /Nouvelle commande/.test(await p.textContent("#gyro .gy-t b")), "Comptoir : pas de voyant « Nouvelle commande »");
-  vrai(await p.$eval("#gyro .gy-bord", e => getComputedStyle(e).display === "none"), "Comptoir : le cadre orange autour de l'écran est encore là");   /* 4 déc. (Jeremy) */
-  await p.click("#gyro .gy-b"); await attendre(300); vrai(!(await p.$("#gyro.on")), "Comptoir : le gyrophare ne s'arrête pas au toucher « Vu »");
+  /* 23 déc. : depuis le 21 déc. (« le bandeau nouvelle commande est dédoublé »), le comptoir en affichage D n'a plus de bandeau : le voyant l'annonce et la commande s'ajoute à la liste */
+  vrai(!(await p.$("#mgBan.on")) && /59564/.test(await p.textContent("#mL")), "Comptoir : la nouvelle commande n'est pas dans la liste, ou le bandeau est revenu");
+  /* 23 déc. : en affichage D, plus de bulle « Nouvelle commande » non plus (21 déc., Jeremy : « la petite bulle noire, enlève ça ») : le halo, l'animation et le son suffisent */
+  vrai(!(await p.$("#gyro.on")), "Comptoir (affichage D) : la bulle « Nouvelle commande » est revenue");
   vrai(!errs.length, "Erreurs : " + errs.join(" | ")); await ctx.close();
 });
 test("Magasin : à la fin de la préparation, le magasinier choisit la boîte (1 à 4) ou le comptoir; l'élève voit « Prête · boîte 2 »", async b => {   /* 28 nov. */
@@ -3350,6 +3347,11 @@ test("Horaire du groupe : enseignant seulement (semaine, mois, Non assigné, con
         return { cl: document.querySelector(".hm-pcw .hm").className, vis: j.length, ov: getComputedStyle(document.getElementById("hgOv")).display, x: !!document.querySelector(".hm-pcw .hm-x"), h: Math.round(c.getBoundingClientRect().bottom), ih: innerHeight }; });
       if (CAP) await p.screenshot({ path: CAP + "/horaire-pc.png" });
       vrai(/hm-n5/.test(r.cl) && /hm-pc/.test(r.cl) && r.vis === 5 && r.ov === "none" && r.x && r.h <= r.ih, tag + " : Mon horaire du site, nouvelle vue : " + JSON.stringify(r));
+      /* 23 déc. : Réglages = PDF (semaine, mois), plus de « grille complète »; calendrier « Mois » avec des points de couleur les jours de cours */
+      { await p.click(".hm-pcw .hm-mod:not(.hm-cal):not(.hm-ex):not(.hm-x)"); await attendre(500);
+        const g = await p.evaluate(() => ({ pdf: document.querySelectorAll(".hm-set [data-pdf]").length, gc: !!document.querySelector(".hm-set [data-gc]"), ed: !!document.querySelector(".hm-set [data-ed]") })); await p.click(".hm-set .hm-sok"); await attendre(400);
+        await p.click(".hm-pcw .hm-cal"); await attendre(500); const m = await p.evaluate(() => ({ t: document.querySelector(".hm-set h3").textContent, pts: document.querySelectorAll(".hm-set .hm-pts u").length })); await p.click(".hm-set .hm-sok"); await attendre(400);
+        vrai(g.pdf === 2 && !g.gc && !g.ed && m.t === "Mois" && m.pts > 0, tag + " : Réglages et mois de la nouvelle vue : " + JSON.stringify(g) + JSON.stringify(m)); }
       /* roulette de la souris = zoom (5 → 3 jours → 5) */
       { await p.mouse.move(640, 450); await p.mouse.wheel(0, -120); await attendre(600); const c1 = await p.evaluate(() => document.querySelector(".hm-pcw .hm").className);
         await p.mouse.wheel(0, 120); await attendre(600); const c2 = await p.evaluate(() => document.querySelector(".hm-pcw .hm").className);
@@ -4213,7 +4215,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
     vrai(!hz.defile, tag + " : une zone défile dans l'horaire (la page doit défiler)");
     await p.screenshot({ path: `${CAP}/cc-${w}-${fonce ? "fonce" : "clair"}-horaire.png` });
     /* Signaler (29 nov., v2 : recherche par prénom seulement) */
-    await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="sig"]')); await p.waitForSelector("#ccNoms .cc-nom", { timeout: 10000 }); await attendre(500);
+    await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="sig"]').click())); await p.waitForSelector("#ccNoms .cc-nom", { timeout: 10000 }); await attendre(500);
     vrai(await pastille(p) === "dos" && (await p.getAttribute('#ccSeg2 [data-cs="sig"]', "aria-pressed")) === "true", tag + " : pastille pas sous Dossiers (Signaler)");
     const v0 = await p.evaluate(() => ({ n: [...document.querySelectorAll("#ccNoms .cc-nom")].filter(b => b.offsetParent).length, champs: [...document.querySelectorAll("#ccSig input")].filter(i => i.offsetParent).map(i => i.id), txt: document.querySelector("#ccSig").innerText }));
     vrai(v0.n === 3 && v0.champs.join() === "ccCh" && !/41000|41052|carte|code/i.test(v0.txt) && /2602PLC2/.test(v0.txt) && /Équipe 3/.test(v0.txt), tag + " : liste complète sans rien taper, un seul champ, aucun code " + JSON.stringify(v0).slice(0, 300));
@@ -4305,6 +4307,12 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
         await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="sig"]').click()); await attendre(900); await p.screenshot({ path: CAP + "/dos-sig.png" });
         await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="dos"]').click()); await attendre(600); await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").click()); await attendre(2500); await p.screenshot({ path: CAP + "/dos-eleve.png" });
         await p.evaluate(() => { const x = document.querySelector(".de-x, [data-de-x], .cl-x, dialog[open] button[aria-label='Fermer'], [aria-label='Fermer']"); if (x) x.click(); }); await attendre(600); await p.screenshot({ path: CAP + "/dos-apres.png" }); }
+      /* 23 déc. : Signaler se fait à partir du dossier de l'élève (l'onglet est caché) */
+      { await p.evaluate(() => { document.querySelectorAll("dialog.cc-dos").forEach(d => d.close()); document.querySelector('#ccSeg2 [data-cs="dos"]').click(); }); await attendre(500); await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").click());
+        await p.waitForSelector("dialog.cc-dos [data-sig]", { timeout: 8000 }); const c0 = await p.evaluate(() => document.querySelector("#ccDnoms .cc-nom").dataset.c);
+        const vis = await p.evaluate(() => { const L = [...document.querySelectorAll("dialog.cc-dos [data-sig]")], b = L[L.length - 1], r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const o = { n: L.length, dlg: document.querySelectorAll("dialog.cc-dos").length, vu: !!b.offsetParent && r.width > 20 && r.top >= 0 && r.bottom <= innerHeight, dessus: h === b || b.contains(h) }; b.click(); return o; }); await attendre(900);
+        const r2 = await p.evaluate(() => ({ dlg: !!document.querySelector("dialog.cc-dos"), b: !document.querySelector("#ccSig .cc-b").hidden, el: (document.querySelector("#ccEl") || {}).textContent || "", onglet: !!document.querySelector('#ccSeg2 [data-cs="sig"]').offsetParent }));
+        vrai(vis.vu && vis.dessus && !r2.dlg && r2.b && r2.el.length > 2 && !r2.onglet, "Signaler depuis le dossier (" + c0 + ") : " + JSON.stringify(vis) + JSON.stringify(r2)); }
       vrai(r.dn && r.ch && (r.n > 0 || r.vide) && r.lt === "rgb(30, 42, 68)", "Page Dossiers refaite : " + JSON.stringify(r));
       await p.evaluate(() => document.querySelector('#ccBar [data-cc="hor"]').click()); await attendre(900);
       vrai(!(await p.evaluate(() => document.documentElement.classList.contains("cc-dn"))), "En-tête marine des Dossiers encore là dans l'horaire"); }
@@ -4344,7 +4352,7 @@ test("Centre de contrôle : commandes, horaire, signaler (rappel + dossier, aucu
   vrai(!q.errs.length, q.errs.join(" | ")); await q.context().close();
   /* 1er déc. (« chez Michel, Signaler est tout blanc ») : sans dossier sur l'appareil, la Gestion de classe est chargée en arrière-plan (partage), sans erreur */
   { const Dsv = JSON.stringify(D); for (const k in D.el) delete D.el[k];
-    const p = await ouvrir(390, 844, false, true); await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.click('#ccSeg2 [data-cs="sig"]'));
+    const p = await ouvrir(390, 844, false, true); await (await p.click('#ccBar [data-cc="dos"]'), await attendre(300), await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="sig"]').click()));
     await p.waitForFunction(() => window.CLASSE && window.CLASSE.pret, null, { timeout: 20000 });
     await p.waitForFunction(() => /apparaissent ici/.test((document.querySelector("#ccNoms") || {}).textContent || ""), null, { timeout: 45000 });
     vrai(!p.errs.length, "Signaler sans dossier : erreurs " + p.errs.join(" | ")); Object.assign(D, JSON.parse(Dsv)); await p.close(); }
@@ -5432,7 +5440,7 @@ test("Portail : onglet Comptoir (administrateur) = commandes du magasinier, en c
   /* 18 déc. : Signaler dans l'onglet Dossiers pour l'administrateur */
   vrai(!(await p.isVisible('#ccBar [data-cc="sig"]')) && !(await p.isVisible('#ccBar [data-cc="abs"]')) && !(await p.isVisible("#ccSeg2")), "Portail : Signaler ou Absences encore dans la barre");
   await p.click('#ccBar [data-cc="dos"]'); await attendre(500); await p.click('#ccSeg2 [data-cs="dos"]'); await attendre(400); vrai(await p.isVisible("#ccSeg2") && await p.isVisible("#ccDos") && !(await p.isVisible("#ccSeg")), "Portail : pas de « Dossiers / Signaler » dans l'onglet Dossiers");
-  await p.click('#ccSeg2 [data-cs="sig"]'); await attendre(600);
+  await p.evaluate(() => document.querySelector('#ccSeg2 [data-cs="sig"]').click()); await attendre(600);
   vrai(await p.isVisible("#ccSig") && !(await p.isVisible("#ccDos")) && (await p.getAttribute('#ccBar [data-cc="dos"]', "aria-current")) === "page", "Portail : Signaler ne s'ouvre pas depuis Dossiers");
   await p.click('#ccBar [data-cc="cmd"]'); await attendre(400);
   if (process.env.CAPTURES) await attendre(800), await p.screenshot({ path: process.env.CAPTURES + "/portail-comptoir-390.jpg", type: "jpeg", quality: 80 });
@@ -6018,7 +6026,12 @@ test("Labo 3D : le niveau d'eau du siphon suit la physique (ligne hors commentai
   /* 20 déc. : le Portail s'ouvre sur « Aujourd'hui »; les anciens tests attendent Commandes au départ (réglage mpPortailDefaut = "cmd").
      Les tests de l'onglet Aujourd'hui retirent ce réglage. */
   { const nc = b.newContext.bind(b); b.newContext = async (...a) => { const c = await nc(...a); await c.addInitScript(() => { if (!sessionStorage.__aujTest) try { localStorage.setItem("mpPortailDefaut", localStorage.getItem("mpPortailDefaut") || "cmd"); } catch(e){} }); return c; }; }
-  for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x)))) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */
+  /* 23 déc. (Jeremy, point 10) : ESSENTIEL=1 = le petit lot à lancer avant chaque publication (outils/tests/essentiel.sh, environ 10 min à deux en parallèle);
+     LOT="1/2" = une moitié de la sélection (pour lancer deux moitiés en même temps) */
+  const ESS = ["Centre de contrôle : commandes, horaire", "Horaire du groupe : enseignant seulement", "Administration → Horaire : ajouter", "Magasin : l'élève (carte scannée)", "Comptoir", "Coffres : module de données", "Administration au cellulaire", "Sécurité (28 nov.)"];
+  if (process.env.ESSENTIEL && !process.env.SEUL) process.env.SEUL = ESS.join("|");
+  const LOT = (process.env.LOT || "").match(/^(\d)\/(\d)$/);
+  for (const [nom, f] of tests.filter(([n]) => !process.env.SEUL || process.env.SEUL.split("|").some(x => n.includes(x))).filter((t, i) => !LOT || i % +LOT[2] === +LOT[1] - 1)) {   /* 1er déc. : SEUL="mot|mot" = seulement ces tests (essais locaux) */
     try { await f(b); console.log("ok   " + nom); }
     catch (e) { echecs++; console.log("ÉCHEC " + nom + "\n     → " + e.message.split("\n")[0]); if (process.env.PILE) console.log(e.stack); }
     /* 29 nov. : fermer les pages laissées ouvertes par un test (réussi ou non) : sinon elles s'accumulent (animations, rafraîchis aux 5 s)
